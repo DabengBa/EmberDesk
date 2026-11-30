@@ -21,7 +21,7 @@ import {
 
 } from './lib.js';
 
-import { humanizedDateTime, favsToHotswap, getMessageTimeStamp, isMobile, initRossMods, shouldSendOnEnter } from './scripts/RossAscends-mods.js';
+import { humanizedDateTime, favsToHotswap, getMessageTimeStamp, isMobile, initRossMods } from './scripts/RossAscends-mods.js';
 import { applyResetChatState } from './scripts/chat-state-reset.js';
 import { createChatImportOperation } from './scripts/chat-import-protocol.js';
 
@@ -3208,6 +3208,8 @@ function getMainChatMessageListReactCommands() {
             },
             ...getChatMessageCommands(),
             ...rowCommands,
+            commitMessageEdit: uid => trackMainChatEdit(rowCommands.commitMessageEdit(uid)),
+            commitMessageReasoningEdit: uid => trackMainChatEdit(rowCommands.commitMessageReasoningEdit(uid)),
             triggerVisibleGeneration: command => {
                 const kind = String(command?.kind ?? '');
                 if (kind === 'submitComposer') {
@@ -6198,7 +6200,15 @@ export function canRegenerateLastReply() {
  * @returns {Promise<boolean>}
  */
 export async function regenerateLastReply() {
-    if (usesWorkspaceGeneration() && (this_chid !== undefined || name2 === neutralCharacterName)) return canRegenerateLastReply() && startWorkspaceGeneration('regenerate');
+    if (usesWorkspaceGeneration() && (this_chid !== undefined || name2 === neutralCharacterName)) {
+        const session = getChatMetadataSession(chat_metadata);
+        const edits = [...pendingMainChatEdits].filter(edit => edit.session === session);
+        if (edits.length) {
+            const results = await Promise.allSettled(edits.map(edit => edit.result));
+            if (getChatMetadataSession(chat_metadata) !== session || results.some(result => result.status !== 'fulfilled' || result.value === false)) return false;
+        }
+        return canRegenerateLastReply() && startWorkspaceGeneration('regenerate');
+    }
     return generationCaller.regenerateLastReply(...arguments);
 }
 
@@ -7311,6 +7321,20 @@ function openMessageDelete() {
 }
 
 let chatMessageCommands;
+const pendingMainChatEdits = new Set();
+
+// The editor closes before its save completes. Regenerate must read the saved chat version.
+async function trackMainChatEdit(result) {
+    // The temporary assistant generates from its in-memory history, not a saved version.
+    if (this_chid === undefined) return result;
+    const edit = { session: getChatMetadataSession(chat_metadata), result };
+    pendingMainChatEdits.add(edit);
+    try {
+        return await result;
+    } finally {
+        pendingMainChatEdits.delete(edit);
+    }
+}
 
 function getChatMessageCommands() {
     return chatMessageCommands ??= createChatMessageCommands({
@@ -9014,7 +9038,6 @@ async function mountChatComposer() {
             composer: { getComposerSnapshot, subscribeComposerState, setComposerValue, updateComposerInteraction, requestComposerFocus, setComposerDraftContext, renameComposerDraftContext },
             submit: sendTextareaMessage,
             stop: stopGeneration,
-            shouldSendOnEnter,
         });
         sendForm.dataset.reactComposerMounted = 'true';
     } catch (error) {

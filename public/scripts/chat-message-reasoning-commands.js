@@ -72,16 +72,17 @@ export function createChatMessageReasoningCommands(deps) {
         if (!message.extra || typeof message.extra !== 'object') message.extra = {};
         message.extra.reasoning = reasoning;
         message.extra.reasoning_type = message.extra.reasoning_type ? 'edited' : 'manual';
+        let saved;
         try {
-            await deps.save();
+            saved = await deps.save();
         } finally {
             if (isCurrent(id, message, chatId)) deps.refresh();
         }
         if (!isCurrent(id, message, chatId)) return false;
         await deps.emit('MESSAGE_REASONING_EDITED', id);
         if (!isCurrent(id, message, chatId)) return false;
-        if (deps.getUiState(id)?.editing) await deps.commitMessageEdit(id);
-        return true;
+        if (deps.getUiState(id)?.editing && await deps.commitMessageEdit(id) === false) return false;
+        return saved !== false;
     }
 
     async function cancelMessageReasoningEdit(messageId) {

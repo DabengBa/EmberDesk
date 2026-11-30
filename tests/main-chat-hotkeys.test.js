@@ -6,16 +6,36 @@ import { loadTsModule } from './helpers/load-ts-module.mjs';
 
 function fixture(overrides = {}) {
     const event = { key: 'Enter', ctrlKey: true, shiftKey: false, altKey: false, metaKey: false, isComposing: false, keyCode: 13, defaultPrevented: false, repeat: false, preventDefault: jest.fn(), ...overrides };
-    const commands = { commitMessageEdit: jest.fn(), commitMessageReasoningEdit: jest.fn(), cancelMessageEdit: jest.fn(), cancelMessageReasoningEdit: jest.fn(), stopVisibleGeneration: jest.fn(), startMessageEdit: jest.fn(), loadMoreUntilMessage: jest.fn().mockResolvedValue(true) };
+    const commands = { commitMessageEdit: jest.fn(), commitMessageReasoningEdit: jest.fn(), cancelMessageEdit: jest.fn(), cancelMessageReasoningEdit: jest.fn(), triggerVisibleGeneration: jest.fn(), stopVisibleGeneration: jest.fn(), startMessageEdit: jest.fn(), loadMoreUntilMessage: jest.fn().mockResolvedValue(true) };
     const snapshot = { orderedMessageIds: ['0'], messagesById: { 0: { uid: 'uid-0', editing: true, reasoningEditing: false } }, composer: { value: '', focused: true }, generation: { phase: 'idle' }, lastMessageTarget: { id: '2', uid: 'uid-2' }, lastUserMessageTarget: { id: '1', uid: 'uid-1' }, lastMessageEditable: true, lastUserMessageEditable: true };
     return { event, commands, snapshot, composerAtStart: true };
 }
 
 describe('chat edit shortcut dispatch', () => {
+    test.each([
+        ['draft', false, 'submitComposer'],
+        ['', true, 'submitComposer'],
+        [' \n', false, 'regenerate'],
+        ['', false, 'regenerate'],
+    ])('routes Ctrl+Enter in the composer (draft=%j, attachment=%s)', (value, attachmentPending, kind) => {
+        const f = fixture();
+        f.snapshot.messagesById[0].editing = false;
+        dispatchChatEditShortcut({ ...f, composerValue: value, attachmentPending });
+        expect(f.commands.triggerVisibleGeneration).toHaveBeenCalledWith({ kind });
+        expect(f.event.preventDefault).toHaveBeenCalled();
+    });
+    test.each([{}, { ctrlKey: false }, { ctrlKey: false, shiftKey: true }, { repeat: true }, { isComposing: true }])('does not generate outside the intended shortcut %j', overrides => {
+        const f = fixture(overrides);
+        f.snapshot.messagesById[0].editing = false;
+        dispatchChatEditShortcut({ ...f, composerValue: Object.keys(overrides).length ? 'draft' : undefined });
+        expect(f.commands.triggerVisibleGeneration).not.toHaveBeenCalled();
+        expect(f.event.preventDefault).not.toHaveBeenCalled();
+    });
     test('commits the active edit by uid and consumes Ctrl+Enter', () => {
         const f = fixture();
-        expect(dispatchChatEditShortcut(f)).toBe(true);
+        expect(dispatchChatEditShortcut({ ...f, composerValue: 'unsent draft' })).toBe(true);
         expect(f.commands.commitMessageEdit).toHaveBeenCalledWith('uid-0');
+        expect(f.commands.triggerVisibleGeneration).not.toHaveBeenCalled();
         expect(f.event.preventDefault).toHaveBeenCalled();
     });
     test('Escape cancels a reasoning edit by uid', () => {

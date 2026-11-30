@@ -377,6 +377,58 @@ test('non-stream feedback retries a failed reply without duplicating the submitt
     expect(requests).toHaveLength(3);
 });
 
+test('Ctrl+Enter sends a multiline draft and regenerates with the latest prompt when empty', async ({ page, characterModel }) => {
+    const requests = await characterModel([{ content: 'KEYBOARD_ORIGINAL' }, { content: 'KEYBOARD_REPLACEMENT' }]);
+    const composer = page.locator('#send_textarea');
+    await page.evaluate(async () => {
+        const { getContext } = await import('/scripts/st-context.js');
+        getContext().chatCompletionSettings.send_if_empty = 'EMPTY_SHORTCUT_MUST_NOT_SEND';
+    });
+
+    await composer.fill('ORIGINAL_PROMPT');
+    await composer.press('Enter');
+    await composer.press('Shift+Enter');
+    await composer.pressSequentially('second paragraph');
+    await expect(composer).toHaveValue('ORIGINAL_PROMPT\n\nsecond paragraph');
+    expect(requests).toHaveLength(0);
+    await expectRunStatus(page, await startCharacterRun(page, 'send', () => composer.press('Control+Enter')), 'completed');
+    await expect.poll(() => lastMessageText(page)).toBe('KEYBOARD_ORIGINAL');
+    await expect(composer).toHaveValue('');
+
+    await composer.press('Control+ArrowUp');
+    const editor = page.locator('#curEditTextarea');
+    await editor.fill('LATEST_PROMPT');
+    await composer.fill('keep this draft');
+
+    await composer.press('Control+Enter');
+    await expect(editor).toHaveCount(0);
+    await expect(composer).toHaveValue('keep this draft');
+    expect((await chatSnapshot(page)).filter(message => message.is_user).map(message => message.mes)).toEqual(['LATEST_PROMPT']);
+    expect(requests).toHaveLength(1);
+
+    await composer.press('Control+a');
+    await composer.press('Backspace');
+    await expect(composer).toHaveValue('');
+    await expectRunStatus(page, await startCharacterRun(page, 'regenerate', () => composer.press('Control+Enter')), 'completed');
+    await expect.poll(() => lastMessageText(page)).toBe('KEYBOARD_REPLACEMENT');
+    expect((await chatSnapshot(page)).filter(message => message.is_user).map(message => message.mes)).toEqual(['LATEST_PROMPT']);
+    expect(requests).toHaveLength(2);
+    expect(JSON.stringify(requests[0].messages)).toContain('ORIGINAL_PROMPT');
+    expect(JSON.stringify(requests[1].messages)).toContain('LATEST_PROMPT');
+    expect(JSON.stringify(requests[1].messages)).not.toMatch(/ORIGINAL_PROMPT|KEYBOARD_ORIGINAL|EMPTY_SHORTCUT_MUST_NOT_SEND|keep this draft/);
+});
+
+test('Ctrl+Enter sends a pending attachment without draft text', async ({ page, characterModel }) => {
+    const requests = await characterModel([{ content: 'ATTACHMENT_REPLY' }]);
+    const composer = page.locator('#send_textarea');
+    await expect(composer).toHaveValue('');
+    await page.locator('#file_form_input').setInputFiles({ name: 'keyboard.txt', mimeType: 'text/plain', buffer: Buffer.from('SHORTCUT_ATTACHMENT') });
+    await expectRunStatus(page, await startCharacterRun(page, 'send', () => composer.press('Control+Enter')), 'completed');
+    await expect.poll(() => lastMessageText(page)).toBe('ATTACHMENT_REPLY');
+    expect(requests).toHaveLength(1);
+    expect(JSON.stringify(requests[0].messages)).toContain('SHORTCUT_ATTACHMENT');
+});
+
 test('non-stream feedback can stop attachment preparation without losing the draft', async ({ page, characterModel }) => {
     const requests = await characterModel([]);
     const uploading = Promise.withResolvers();
@@ -450,6 +502,9 @@ test('continues the saved role reply through the React options menu', async ({ p
         { status: 500 },
         { content: ' RETRIED_SUFFIX' },
         { content: 'CANCELLED_SUFFIX', holdOpen: true },
+        { status: 500 },
+        { status: 500 },
+        { content: 'KEYBOARD_REGENERATED' },
     ]);
     const options = page.locator('#options_button');
     const item = page.locator('#option_continue');
@@ -522,12 +577,44 @@ test('continues the saved role reply through the React options menu', async ({ p
     await expectRunStatus(page, stopped, 'cancelled');
     await expect(page.locator('#chat')).not.toContainText('CANCELLED_SUFFIX');
     expect(await chatSnapshot(page)).toEqual(retried);
+
+    // Unlike the failed continuation's Retry button, the empty shortcut replaces the reply.
+    await expectRunStatus(page, await continueReply(), 'failed');
+    await expect(retry).toBeVisible();
+    const composer = page.locator('#send_textarea');
+    await composer.press('Control+a');
+    await composer.press('Backspace');
+    await expect(composer).toHaveValue('');
+    await expectRunStatus(page, await startCharacterRun(page, 'regenerate', () => composer.press('Control+Enter')), 'completed');
+    await expect.poll(() => lastMessageText(page)).toBe('KEYBOARD_REGENERATED');
+    expect((await chatSnapshot(page)).slice(0, -1)).toEqual(before.slice(0, -1));
+    expect(JSON.stringify(requests.at(-1).messages)).not.toContain('ORIGINAL_REPLY');
 });
 
 async function startTemporaryChat(page) {
     await page.locator('#options_button').click();
     await page.locator('#option_start_new_chat').click();
 }
+
+test('temporary assistant uses the edited in-memory prompt on empty Ctrl+Enter', async ({ page, characterModel }) => {
+    const requests = await characterModel([{ content: 'TEMPORARY_ORIGINAL' }, { content: 'TEMPORARY_REPLACEMENT' }], { temporary: true });
+    await startTemporaryChat(page);
+    const composer = page.locator('#send_textarea');
+    await composer.fill('TEMPORARY_OLD_PROMPT');
+    await expectRunStatus(page, await startCharacterRun(page, 'send', () => composer.press('Control+Enter')), 'completed');
+    await expect.poll(() => lastMessageText(page)).toBe('TEMPORARY_ORIGINAL');
+
+    await composer.press('Control+ArrowUp');
+    const editor = page.locator('#curEditTextarea');
+    await editor.fill('TEMPORARY_LATEST_PROMPT');
+    await composer.press('Control+Enter');
+    await expect(editor).toHaveCount(0);
+    await expectRunStatus(page, await startCharacterRun(page, 'regenerate', () => composer.press('Control+Enter')), 'completed');
+    await expect.poll(() => lastMessageText(page)).toBe('TEMPORARY_REPLACEMENT');
+    expect(requests).toHaveLength(2);
+    expect(JSON.stringify(requests[1].messages)).toContain('TEMPORARY_LATEST_PROMPT');
+    expect(JSON.stringify(requests[1].messages)).not.toMatch(/TEMPORARY_OLD_PROMPT|TEMPORARY_ORIGINAL/);
+});
 
 test('temporary assistant regenerates with a browser action and cancels visibly when the step POST fails', async ({ page, characterModel }) => {
     const requests = await characterModel([
@@ -1310,8 +1397,8 @@ test.describe('chat regenerate', () => {
         await expect(page.locator('#chat').getByText('SCRATCH_REPLACEMENT', { exact: true })).toHaveCount(0);
     });
 
-    test('reports unavailable while editing, offline, or without an active chat', async ({ page, characterModel }) => {
-        await characterModel([{ content: 'REPLY' }]);
+    test('reports unavailable while editing, offline, or without an active chat; empty Ctrl+Enter does not send', async ({ page, characterModel }) => {
+        const requests = await characterModel([{ content: 'REPLY' }]);
         await sendCharacterMessage(page, 'first question', 'REPLY');
 
         const canRegenerate = () => page.evaluate(async () => {
@@ -1348,7 +1435,16 @@ test.describe('chat regenerate', () => {
         await page.evaluate(async () => {
             const script = await import('/script.js');
             await script.closeCurrentChat();
+            const { getContext } = await import('/scripts/st-context.js');
+            getContext().chatCompletionSettings.send_if_empty = 'UNAVAILABLE_MUST_NOT_SEND';
         });
         expect(await canRegenerate()).toBe(false);
+        const composer = page.locator('#send_textarea');
+        const previousRequestCount = requests.length;
+        await expect(composer).toHaveValue('');
+        await composer.press('Control+Enter');
+        expect(await canRegenerate()).toBe(false);
+        expect(requests).toHaveLength(previousRequestCount);
+        expect(await chatSnapshot(page)).toEqual([]);
     });
 });

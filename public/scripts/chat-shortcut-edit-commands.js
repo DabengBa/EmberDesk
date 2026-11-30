@@ -6,7 +6,7 @@ export function isChatShortcutModalOpen(document) {
 }
 
 /** Dispatch chat shortcuts using projected state; the caller owns DOM focus and modal checks. */
-export function dispatchChatEditShortcut({ event, snapshot, commands, modalOpen = false, composerAtStart = false }) {
+export function dispatchChatEditShortcut({ event, snapshot, commands, modalOpen = false, composerAtStart = false, composerValue, attachmentPending = false }) {
     if (modalOpen || event.defaultPrevented || event.isComposing || event.keyCode === 229
         || event.repeat || event.shiftKey || event.altKey || event.metaKey) return false;
 
@@ -25,6 +25,12 @@ export function dispatchChatEditShortcut({ event, snapshot, commands, modalOpen 
             void command(message.uid);
             return true;
         }
+        if (commit && typeof composerValue === 'string' && commands?.triggerVisibleGeneration) {
+            event.preventDefault();
+            const kind = composerValue.trim() || attachmentPending ? 'submitComposer' : 'regenerate';
+            void commands.triggerVisibleGeneration({ kind });
+            return true;
+        }
         if (cancel && ['connecting', 'streaming', 'recovering', 'recoveringPrimary', 'recoveringFallback'].includes(snapshot.generation?.phase) && commands?.stopVisibleGeneration) {
             event.preventDefault();
             void commands.stopVisibleGeneration();
@@ -37,8 +43,8 @@ export function dispatchChatEditShortcut({ event, snapshot, commands, modalOpen 
     // The caller has already verified the live composer's focus and selection.
     const liveComposer = event.target?.id === 'send_textarea' && typeof event.target.value === 'string' ? event.target : null;
     const composerFocused = liveComposer ? composerAtStart : snapshot.composer?.focused;
-    const composerValue = liveComposer ? liveComposer.value : snapshot.composer?.value;
-    if (event.key !== 'ArrowUp' || editing.length || !composerAtStart || !composerFocused || composerValue !== '') return false;
+    const arrowUpComposerValue = liveComposer ? liveComposer.value : snapshot.composer?.value;
+    if (event.key !== 'ArrowUp' || editing.length || !composerAtStart || !composerFocused || arrowUpComposerValue !== '') return false;
     const target = event.ctrlKey ? snapshot.lastUserMessageTarget : snapshot.lastMessageTarget;
     const editable = event.ctrlKey ? snapshot.lastUserMessageEditable : snapshot.lastMessageEditable;
     if (!target || editable === false || !commands?.loadMoreUntilMessage || !commands?.startMessageEdit) return false;

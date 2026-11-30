@@ -9,7 +9,7 @@ related: [page.chat_workspace, feature.chat_message_actions, feature.chat_genera
 
 ## ID 解释
 
-`feature.chat_regenerate` represents the chat-options menu action labelled 重新生成 ("Regenerate reply") in [Chat Workspace](page.chat_workspace). It covers discarding the current turn's generated output and producing a replacement. It does not define message-row actions, composer send behavior, or automatic failure recovery mechanics.
+`feature.chat_regenerate` represents 重新生成 ("Regenerate reply") in [Chat Workspace](page.chat_workspace). It covers discarding the current turn's generated output and producing a replacement. It does not define message-row actions, composer send behavior, or automatic failure recovery mechanics.
 
 ## Purpose
 
@@ -19,6 +19,7 @@ Let users re-roll the current turn — the reply the AI produced after the last 
 
 - The chat-options menu with 开始新聊天 / 关闭聊天 / 管理聊天文件 / 删除消息 exposes a `重新生成` entry between 管理聊天文件 and the destructive 删除消息 section.
 - The entry is always present but disabled while a generation is in flight, while a message is being edited, when no provider is connected, and when there is no active chat or the chat is empty. Availability is re-evaluated whenever the menu opens and re-checked when the entry is used.
+- With no active edit, draft text, or pending attachment, Ctrl+Enter in the composer invokes the same Regenerate action using current prompt inputs. If Regenerate is unavailable the shortcut does nothing; it does not send the configured empty-composer text or invoke the failed-row Retry action.
 - On a server-generated turn, choosing 重新生成 immediately takes the reader to the bottom, hides the previous generated output, shows `重新生成中…` in its place, and makes Stop available. The replacement appears in the same part of the conversation without sending the old reply to the model. If the reader scrolls up after triggering regeneration, incoming output does not pull them back to the bottom. On success, only the new reply remains; there is no version history.
 - Regeneration never creates a duplicate user message, never reads or clears the composer draft, and never attaches pending composer files or sends an empty-composer fallback.
 - When the chat's last message is a user message, the action is still available and fills in the missing assistant reply without deleting anything.

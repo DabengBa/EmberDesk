@@ -67,6 +67,9 @@ test('chat shortcuts use message commands and preserve input priority', async ({
     await composer.press('ArrowUp');
     await expect(editor).toHaveValue('Assistant message 79');
     await editor.fill('Committed through command');
+    await editor.press('Enter');
+    await editor.press('Shift+Enter');
+    await expect(editor).toHaveValue('Committed through command\n\n');
     await editor.dispatchEvent('keydown', { key: 'Enter', ctrlKey: true, isComposing: true, bubbles: true });
     await expect(editor).toHaveCount(1);
     await editor.press('Control+Enter');

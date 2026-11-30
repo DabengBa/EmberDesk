@@ -26,7 +26,7 @@ Let users act on an already rendered chat message through discoverable row contr
 - A failed generation row may expose a retry action only after [Chat Generation Auto Recovery](feature.chat_generation_auto_recovery) has exhausted automatic attempts; using it must not resubmit the already-rendered user message as a duplicate row.
 - Save, regenerate, and retry results persist as one complete chat result without changing action availability or row controls. Turn-level regeneration launched from the chat-options menu is documented by [Chat Turn Regenerate](feature.chat_regenerate).
 - With the empty composer focused at the start of its text, ArrowUp edits the last editable message and Ctrl+ArrowUp edits the last editable user message, loading older history when needed. Editing existing messages remains available without a connection.
-- Ctrl+Enter confirms the current message edit and Escape cancels it; when body and reasoning edits coexist, the body edit has priority. With no active edit, Escape stops visible generation. An open modal, input-method composition, or a nonempty composer/selection takes priority over chat edit shortcuts.
+- Enter and Shift+Enter insert a newline in an editor. Ctrl+Enter confirms the active edit even if the composer is focused and holds a draft; the draft stays unsent. Escape cancels the edit, or stops visible generation when no edit is active. Body edits take priority over reasoning edits. Open modals and input-method composition keep priority; a nonempty composer or selection prevents ArrowUp from starting an edit.
 
 ## Generation Action Boundary
 

@@ -50,6 +50,19 @@ describe('reasoning command state', () => {
         expect(f.deps.save).not.toHaveBeenCalled();
     });
 
+    test('a skipped save still emits the edit and commits the linked body', async () => {
+        const f = fixture();
+        f.deps.save.mockResolvedValue(false);
+        f.deps.setUiState(0, { editing: true });
+        f.commands.startMessageReasoningEdit(0);
+        f.commands.updateMessageReasoningEdit(0, 'in-memory reasoning');
+
+        expect(await f.commands.commitMessageReasoningEdit(0)).toBe(false);
+        expect(f.chat[0].extra.reasoning).toBe('in-memory reasoning');
+        expect(f.deps.emit).toHaveBeenCalledWith('MESSAGE_REASONING_EDITED', 0);
+        expect(f.deps.commitMessageEdit).toHaveBeenCalledWith(0);
+    });
+
     test('literal set preserves macros and regex matches, marks manual and emits no edit event', async () => {
         const f = fixture();
         expect(await f.commands.setMessageReasoning(0, '{{name}} match', { applyRegex: false })).toBe(true);
