@@ -45,8 +45,7 @@ export function createChatMessageCommands(deps) {
         if (deps.getEditingId() === id) deps.setEditingId(undefined);
         await deps.emit('MESSAGE_UPDATED', id);
         if (!isCurrent(id, message, chatId)) return false;
-        try { await deps.save(); } finally { if (isCurrent(id, message, chatId)) deps.refresh(); }
-        return true;
+        try { return await deps.save() !== false; } finally { if (isCurrent(id, message, chatId)) deps.refresh(); }
     }
 
     function cancelMessageEdit(messageId) {

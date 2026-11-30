@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { composerStyles } from '../../styles/composer.styles';
 import { ContractIconButton } from '../contract/ContractIconButton';
 
@@ -15,10 +15,9 @@ export interface ChatComposerProps {
     composer: Pick<ComposerService, 'getComposerSnapshot' | 'subscribeComposerState' | 'setComposerValue' | 'updateComposerInteraction' | 'requestComposerFocus'>;
     submit: (submission: ComposerSnapshot) => Promise<unknown>;
     stop: () => void;
-    shouldSendOnEnter: () => boolean;
 }
 
-export function ChatComposer({ composer, submit, stop, shouldSendOnEnter }: ChatComposerProps) {
+export function ChatComposer({ composer, submit, stop }: ChatComposerProps) {
     useTranslated('');
     const snapshot = useSyncExternalStore(composer.subscribeComposerState, composer.getComposerSnapshot);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -80,12 +79,7 @@ export function ChatComposer({ composer, submit, stop, shouldSendOnEnter }: Chat
         void submit(submission).catch(error => console.error('Composer submission failed', error));
         restoreInputFocus();
     };
-    const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-        if (event.defaultPrevented || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || snapshot.composing || event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || !shouldSendOnEnter()) return;
-        event.preventDefault();
-        event.stopPropagation();
-        send();
-    };
+
     const selection = (textarea: HTMLTextAreaElement) => ({
         selectionStart: textarea.selectionStart,
         selectionEnd: textarea.selectionEnd,
@@ -126,7 +120,7 @@ export function ChatComposer({ composer, submit, stop, shouldSendOnEnter }: Chat
                         />
                     </div>
                     <div className="send_textarea_wrap">
-                        <textarea id="send_textarea" name="text" data-i18n="[aria-label]Chat message;[no_connection_text]Not connected to API!;[connected_text]Type a message" aria-label="Chat message" aria-describedby="send_textarea_hint" placeholder="Not connected to API!" no_connection_text="Not connected to API!" connected_text="Type a message" autoComplete="off" enterKeyHint="send"
+                        <textarea id="send_textarea" name="text" data-i18n="[aria-label]Chat message;[no_connection_text]Not connected to API!;[connected_text]Type a message" aria-label="Chat message" aria-describedby="send_textarea_hint" placeholder="Not connected to API!" no_connection_text="Not connected to API!" connected_text="Type a message" autoComplete="off" enterKeyHint="enter"
                             ref={textareaRef}
                             value={snapshot.value}
                             onChange={event => composer.setComposerValue(event.currentTarget.value, selection(event.currentTarget))}
@@ -146,7 +140,9 @@ export function ChatComposer({ composer, submit, stop, shouldSendOnEnter }: Chat
                                 restoreFocus.current = event.relatedTarget instanceof Element && Boolean(event.relatedTarget.closest('#send_but, #mes_stop'));
                                 composer.updateComposerInteraction({ focused: false, composing: false });
                             }}
-                            onKeyDown={onKeyDown}
+                            onKeyDown={event => {
+                                if (event.key === 'Enter' && event.ctrlKey && composer.getComposerSnapshot().composing) event.stopPropagation();
+                            }}
                         ></textarea>
                         <small id="send_textarea_hint" className="send_textarea_hint" aria-live="polite">{translate('Send requires an API connection.')}</small>
                         <a id="composer_connect_link" className="send_textarea_hint" href="/settings">{translate('Open connection settings →')}</a>

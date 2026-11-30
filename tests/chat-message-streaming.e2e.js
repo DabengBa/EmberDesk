@@ -792,7 +792,7 @@ test.describe('chat message streaming', () => {
         expect(renderedEvents).toHaveLength(0);
     });
 
-    test('composer F7 preserves selection and ignores Enter during IME composition', async ({ page }) => {
+    test('composer F7 preserves selection and ignores Ctrl+Enter during IME composition', async ({ page }) => {
         await testSetup.awaitST({ page });
         await selectCharacterInFreshChat(page, characterName);
         await enableOpenAiStreaming(page);
@@ -813,14 +813,16 @@ test.describe('chat message streaming', () => {
 
         await composer.dispatchEvent('compositionstart', { data: '' });
         await composer.fill('输入法确认');
-        await composer.dispatchEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 229, isComposing: true });
+        await composer.dispatchEvent('keydown', { key: 'Enter', code: 'Enter', ctrlKey: true, keyCode: 229, isComposing: true });
+        await composer.dispatchEvent('keydown', { key: 'Enter', code: 'Enter', ctrlKey: true });
         await expect(composer).toHaveValue('输入法确认');
         expect(await page.evaluate(() => window.__emberdeskStreamingRequests.length)).toBe(0);
         await composer.dispatchEvent('compositionend', { data: '输入法确认' });
-        await composer.press('Enter');
-        await waitForVisibleSendButtonGeneration(page);
+        const created = page.waitForResponse(response => response.url().endsWith('/generation/create')
+            && response.request().postDataJSON()?.action === 'send');
+        await composer.press('Control+Enter');
+        expect((await created).ok()).toBe(true);
         await expect(page.locator('#chat .mes[is_user="true"]').filter({ hasText: '输入法确认' })).toHaveCount(1);
-        expect(await page.evaluate(() => window.__emberdeskStreamingRequests.length)).toBe(1);
     });
 
     test('composer F7 submits captured text and preserves typing during an awaited start', async ({ page }) => {
