@@ -260,6 +260,146 @@ test('reply viewport stays at the new regex card when an earlier card expands', 
     await expect.poll(openingOffset).toBeLessThan(16);
 });
 
+test.describe('reply viewport regressions', () => {
+    test.describe.configure({ mode: 'serial' });
+
+    test('reply viewport stays at the new tall-source regex card when both earlier and latest frames shrink then expand', async ({ page, characterModel }) => {
+        const filler = Array.from({ length: 120 }, (_, i) => `/* source filler line ${i + 1} */`).join('\n');
+        const earlierCard = [
+            '```html', '<!DOCTYPE html><html><head><style>', filler, '</style></head><body>',
+            '<div id="card-start">EARLIER CARD</div><div id="grow" style="height:120px"></div><input>',
+            '<script>window.requestAnimationFrame = callback => setTimeout(callback, 0);</script>',
+            '</body></html>', '```',
+        ].join('\n');
+        const newCard = [
+            '```html', '<!DOCTYPE html><html><head><style>', filler, '</style></head><body>',
+            '<div id="card-start">NEW CARD</div><div style="height:2000px"></div><input>',
+            '</body></html>', '```',
+        ].join('\n');
+        await characterModel([
+            { content: 'EARLIER_CARD', stream: true },
+            { content: 'NEW_CARD', stream: true },
+        ], { streamOpenAi: true });
+        await page.evaluate(async rules => {
+            const { getContext } = await import('/scripts/st-context.js');
+            getContext().featureSettings.regex = rules.map(([id, replaceString]) => ({
+                id, scriptName: id, findRegex: `/^${id}$/`, replaceString, trimStrings: [],
+                placement: [2], markdownOnly: true, promptOnly: false, disabled: false,
+                substituteRegex: 0, minDepth: null, maxDepth: null,
+            }));
+        }, [['EARLIER_CARD', earlierCard], ['NEW_CARD', newCard]]);
+
+        const chat = page.locator('#chat');
+        const reply = chat.locator(':scope > .mes.last_mes');
+        const latestFrame = reply.locator('iframe.ed-frontend-frame__iframe');
+        const earlierFrame = chat.locator('iframe.ed-frontend-frame__iframe').first();
+        const openingOffset = () => reply.evaluate(row => {
+            const viewport = row.parentElement;
+            return Math.abs(row.getBoundingClientRect().top - viewport.getBoundingClientRect().top - viewport.clientTop - 8);
+        });
+        await page.locator('#send_textarea').fill('Show earlier card');
+        await page.locator('#send_but').click();
+        await expect(latestFrame.contentFrame().locator('#card-start')).toHaveText('EARLIER CARD');
+        await waitForRegenerateSettled(page);
+        await earlierFrame.contentFrame().locator('#grow').evaluate(el => { el.style.height = '2000px'; });
+        await expect.poll(() => earlierFrame.evaluate(el => el.offsetHeight)).toBeGreaterThan(1900);
+
+        await page.locator('#send_textarea').fill('Show new card');
+        await page.locator('#send_but').click();
+        await expect(latestFrame.contentFrame().locator('#card-start')).toHaveText('NEW CARD');
+        await waitForRegenerateSettled(page);
+        await expect.poll(() => latestFrame.evaluate(el => el.offsetHeight)).toBeGreaterThan(1900);
+        await expect.poll(() => earlierFrame.evaluate(el => el.offsetHeight)).toBeGreaterThan(100);
+        await expect.poll(openingOffset).toBeLessThan(16);
+        await expect(chat).toHaveAttribute('data-reply-viewport-following', '');
+
+        // Deliver simultaneous shrink on BOTH earlier and latest frames before the
+        // browser's scroll event, then grow only the latest frame back.
+        await chat.evaluate(el => {
+            const [earlier, latest] = el.querySelectorAll('iframe.ed-frontend-frame__iframe');
+            earlier.style.height = '60px';
+            latest.style.height = '60px';
+            void el.scrollTop;
+            latest.style.height = '2200px';
+        });
+        await expect.poll(openingOffset).toBeLessThan(16);
+        await expect(chat).toHaveAttribute('data-reply-viewport-following', '');
+    });
+
+    test('reply viewport keeps following across composer resize on a tall reply', async ({ page, characterModel }) => {
+        const longReply = 'Long reply line.\n\n'.repeat(60).trim();
+        await characterModel([
+            { content: 'Earlier history.\n\n'.repeat(80), stream: true },
+            { content: longReply, stream: true },
+        ], { streamOpenAi: true });
+        await sendCharacterMessage(page, 'Make history', 'Earlier history.\n\n'.repeat(80).trim());
+        await waitForRegenerateSettled(page);
+        await sendCharacterMessage(page, 'Show long reply', longReply);
+        await waitForRegenerateSettled(page);
+
+        const chat = page.locator('#chat');
+        const reply = chat.locator('.mes.last_mes');
+        const replyPosition = () => reply.evaluate(row => {
+            const view = document.querySelector('#chat').getBoundingClientRect();
+            const box = row.getBoundingClientRect();
+            return { top: box.top - view.top, bottom: box.bottom - view.bottom };
+        });
+        await expect.poll(async () => (await replyPosition()).bottom).toBeGreaterThan(100);
+        await expect.poll(async () => (await replyPosition()).top).toBeGreaterThanOrEqual(-5);
+        await expect.poll(async () => (await replyPosition()).top).toBeLessThan(80);
+        await expect(chat).toHaveAttribute('data-reply-viewport-following', '');
+
+        const textarea = page.locator('#send_textarea');
+        const emptyHeight = await textarea.evaluate(el => el.offsetHeight);
+        const multiLineDraft = Array.from({ length: 8 }, (_, i) => `Draft line ${i + 1}`).join('\n');
+        await textarea.fill(multiLineDraft);
+        await expect.poll(() => textarea.evaluate(el => el.offsetHeight)).toBeGreaterThan(emptyHeight + 30);
+        await textarea.fill('');
+        await expect.poll(() => textarea.evaluate(el => el.offsetHeight)).toBeLessThanOrEqual(emptyHeight + 5);
+
+        await expect(chat).toHaveAttribute('data-reply-viewport-following', '');
+        await expect.poll(async () => (await replyPosition()).top).toBeGreaterThanOrEqual(-5);
+        await expect.poll(async () => (await replyPosition()).top).toBeLessThan(80);
+    });
+
+    test('reply viewport opens a regenerated long HTML card at its start', async ({ page, characterModel }) => {
+        const html = [
+            '```html',
+            '<!DOCTYPE html><html><body>',
+            '<div id="card-start">LONG CARD START</div><div id="grow" style="height: 120px"></div><div>LONG CARD END</div>',
+            '<script>setTimeout(() => { document.querySelector("#grow").style.height = "2000px"; }, 600);</script>',
+            '</body></html>',
+            '```',
+        ].join('\n');
+        await characterModel([
+            { content: 'Earlier history.\n\n'.repeat(80), stream: true },
+            { content: 'Initial short reply.', stream: true },
+            { content: html, stream: true },
+        ], { streamOpenAi: true });
+        await sendCharacterMessage(page, 'Make history', 'Earlier history.\n\n'.repeat(80).trim());
+        await waitForRegenerateSettled(page);
+        await sendCharacterMessage(page, 'Show me a reply', 'Initial short reply.');
+        await waitForRegenerateSettled(page);
+
+        await chooseRegenerate(page);
+        const chat = page.locator('#chat');
+        const reply = chat.locator('.mes.last_mes');
+        const frame = reply.locator('iframe.ed-frontend-frame__iframe');
+        await expect(frame.contentFrame().locator('#card-start')).toHaveText('LONG CARD START', { timeout: 15_000 });
+        await waitForRegenerateSettled(page);
+        await expect.poll(() => frame.evaluate(el => el.offsetHeight)).toBeGreaterThan(1900);
+
+        const replyPosition = () => reply.evaluate(row => {
+            const view = document.querySelector('#chat').getBoundingClientRect();
+            const box = row.getBoundingClientRect();
+            return { top: box.top - view.top, bottom: box.bottom - view.bottom };
+        });
+        expect((await replyPosition()).bottom).toBeGreaterThan(100);
+        await expect.poll(async () => (await replyPosition()).top).toBeGreaterThanOrEqual(-5);
+        await expect.poll(async () => (await replyPosition()).top).toBeLessThan(80);
+    });
+});
+
 test('reply viewport preserves history while pending and jumps explicitly to the new reply', async ({ page, characterModel }) => {
     const release = Promise.withResolvers();
     await characterModel([

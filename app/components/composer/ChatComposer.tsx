@@ -47,7 +47,7 @@ export function ChatComposer({ composer, submit, stop }: ChatComposerProps) {
         const bottom = chat ? chat.scrollHeight - chat.scrollTop - chat.offsetHeight : 0;
         textarea.style.height = '1px';
         textarea.style.height = `${textarea.scrollHeight}px`;
-        if (chat && !navigator.userAgent.toLowerCase().includes('firefox')) {
+        if (chat && !chat.hasAttribute('data-reply-viewport-following') && !navigator.userAgent.toLowerCase().includes('firefox')) {
             chat.scrollTop = chat.scrollHeight - chat.offsetHeight - bottom;
         }
     }, [snapshot.value]);
@@ -59,7 +59,7 @@ export function ChatComposer({ composer, submit, stop }: ChatComposerProps) {
         const observer = new ResizeObserver(() => {
             const height = chat.offsetHeight;
             const delta = height - lastHeight;
-            if (Math.abs(chat.scrollHeight - chat.scrollTop - height) > 1 && Math.abs(delta) > 1) {
+            if (!chat.hasAttribute('data-reply-viewport-following') && Math.abs(chat.scrollHeight - chat.scrollTop - height) > 1 && Math.abs(delta) > 1) {
                 chat.scrollTop -= delta;
             }
             lastHeight = height;

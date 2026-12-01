@@ -5910,15 +5910,19 @@ function getWorkspaceSendReplyViewport(view, assistant) {
     const send = workspaceSendViewport;
     if (!send || reactMainChatProjectionCleared || send.contextKey !== getComposerSnapshot().contextKey) return null;
     const optimistic = view?.requestId === send.requestId;
-    const finished = !optimistic && send.completed
-        && (send.completed.temporary || getCurrentChatGenerationTarget()?.version === send.completed.version)
-        && chat[send.questionIndex]?.is_user === true && chat.length > send.questionIndex + 1;
+    const versionMatched = Boolean(send.completed
+        && (send.completed.temporary || send.reconciled || getCurrentChatGenerationTarget()?.version === send.completed.version));
+    if (versionMatched) send.reconciled = true;
+    const validTurn = send.questionIndex === send.replyStart
+        ? chat.length > send.replyStart
+        : chat[send.questionIndex]?.is_user === true && chat.length > send.replyStart;
+    const finished = !optimistic && versionMatched && validTurn;
     if (!optimistic && !finished) return null;
     return {
         requestId: send.requestId,
         questionId: String(send.questionIndex),
         replyId: finished ? String(chat.length - 1) : assistant
-            ? String(send.questionIndex + 1 + Number(Boolean(view.invocations?.length))) : null,
+            ? String(send.replyStart + Number(Boolean(view.invocations?.length))) : null,
         finished: Boolean(finished),
     };
 }
@@ -6011,7 +6015,9 @@ const workspaceGeneration = createWorkspaceGeneration({
 
 eventSource.on(event_types.CHAT_CHANGED, (_chatId, reconciledChatVersion) => {
     workspaceGenerationScroll = null;
-    if (reconciledChatVersion === undefined || workspaceSendViewport?.completed?.version !== reconciledChatVersion) {
+    if (reconciledChatVersion !== undefined && workspaceSendViewport?.completed?.version === reconciledChatVersion) {
+        workspaceSendViewport.reconciled = true;
+    } else {
         workspaceSendViewport = null;
     }
     workspaceGeneration.close();
@@ -6073,12 +6079,36 @@ const workspacePreparation = createWorkspaceGenerationPreparation({
     userName: () => name1,
     clearViewport: () => { workspaceSendViewport = null; },
     beginViewport(action, requestId, composer) {
-        workspaceSendViewport = action === 'send'
-            ? { requestId, contextKey: composer.contextKey, questionIndex: chat.length, completed: null }
-            : null;
+        if (action === 'send') {
+            workspaceSendViewport = {
+                requestId,
+                contextKey: composer.contextKey,
+                questionIndex: chat.length,
+                replyStart: chat.length + 1,
+                completed: null,
+                reconciled: false,
+            };
+        } else if (action === 'regenerate') {
+            const replyStart = findRegenerateTurnStart(chat);
+            const questionIndex = replyStart > 0 && chat[replyStart - 1]?.is_user === true
+                ? replyStart - 1
+                : replyStart;
+            workspaceSendViewport = {
+                requestId,
+                contextKey: composer.contextKey,
+                questionIndex,
+                replyStart,
+                completed: null,
+                reconciled: false,
+            };
+        } else {
+            workspaceSendViewport = null;
+        }
         if (workspaceSendViewport) workspaceGenerationScroll = null;
     },
-    scrollForPreparation: () => queueWorkspaceGenerationScroll(true),
+    scrollForPreparation: () => {
+        if (!workspaceSendViewport) queueWorkspaceGenerationScroll(true);
+    },
     missingTarget: () => toastr.warning('Load or finish saving this chat before generating.'),
     error: error => toastr.error(error.message),
 });

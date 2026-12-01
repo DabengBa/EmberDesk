@@ -222,7 +222,7 @@ export async function printMessages() {
     state.reactMainChatProjectionCleared = false;
     const shouldRestore = hasMainChatMessageListScrollRestore();
     void mountReactMainChatMessageListPanel();
-    if (!shouldRestore) {
+    if (!shouldRestore && !document.getElementById('chat')?.hasAttribute('data-reply-viewport-following')) {
         scrollChatToBottom({ waitForFrame: true });
     }
 }

@@ -14,6 +14,8 @@ export function MainChatReplyViewport({
     const following = useRef(true);
     const seenReply = useRef(false);
     const jump = useRef<() => void>(undefined);
+    const userScrollIntentUntil = useRef(0);
+    const activeUserPointer = useRef(false);
     const [showJump, setShowJump] = useState(false);
     const jumpLabel = useTranslated('View new reply');
 
@@ -27,8 +29,23 @@ export function MainChatReplyViewport({
         const viewportTop = () => chat.getBoundingClientRect().top + chat.clientTop;
         const questionOffset = () => question.getBoundingClientRect().top - viewportTop() + chat.scrollTop;
         const maxScrollTop = () => Math.max(0, chat.scrollHeight - chat.clientHeight);
-        const readPosition = () => ({ top: chat.scrollTop, max: maxScrollTop(), question: questionOffset() });
+        const readPosition = () => ({
+            top: chat.scrollTop,
+            max: maxScrollTop(),
+            scrollHeight: chat.scrollHeight,
+            clientHeight: chat.clientHeight,
+            question: questionOffset(),
+        });
         let expected = readPosition();
+        const hasUserScrollIntent = () => activeUserPointer.current || performance.now() <= userScrollIntentUntil.current;
+        const hasLayoutShifted = () => Math.abs(chat.scrollHeight - expected.scrollHeight) > 2
+            || Math.abs(chat.clientHeight - expected.clientHeight) > 2
+            || Math.abs(questionOffset() - expected.question) > 2;
+
+        function stopFollowing() {
+            following.current = false;
+            chat?.removeAttribute('data-reply-viewport-following');
+        }
 
         function updateJump() {
             if (!chat || !reply || !finished || seenReply.current) {
@@ -46,13 +63,14 @@ export function MainChatReplyViewport({
             const start = question.getBoundingClientRect().top;
             const top = viewportTop();
             const bottom = top + chat.clientHeight;
+            const paddingBottom = parseFloat(getComputedStyle(chat).paddingBottom) || 0;
             if (end.bottom - start > chat.clientHeight) {
                 // The reply can continue below the fold. Put its opening in view.
                 chat.scrollTop += end.top - top - 8;
+            } else if (end.bottom + paddingBottom > bottom) {
+                chat.scrollTop += Math.min(end.bottom + paddingBottom - bottom, start - top);
             } else if (start < top) {
                 chat.scrollTop += start - top;
-            } else if (end.bottom > bottom) {
-                chat.scrollTop += end.bottom - bottom;
             }
             expected = readPosition();
         }
@@ -62,28 +80,69 @@ export function MainChatReplyViewport({
             updateJump();
         }
 
+        function handleLayoutChange() {
+            if (!chat) return;
+            if (!following.current) {
+                updateJump();
+                return;
+            }
+            if (hasUserScrollIntent() && Math.abs(chat.scrollTop - Math.min(expected.top, maxScrollTop())) > 2) {
+                stopFollowing();
+                updateJump();
+                return;
+            }
+            refresh();
+        }
+
         function onScroll() {
             if (!chat) return;
-            // A preceding row can shrink and clamp scrollTop before a later row
-            // grows again. The scroll event may arrive after the range grew back.
+            // Content above or inside the new turn can shrink and clamp scrollTop
+            // before growing back asynchronously. Only yield to real user scroll
+            // intent or an explicit non-layout scroll jump.
             const clamped = Math.min(expected.top, maxScrollTop());
             const actualTop = chat.scrollTop;
             if (following.current && Math.abs(actualTop - clamped) > 2) {
-                const precedingShrink = expected.question - questionOffset();
-                const intermediateMax = Math.max(0, expected.max - precedingShrink);
-                if (actualTop < clamped && precedingShrink > 2 && Math.abs(actualTop - intermediateMax) <= 2) {
+                if (!hasUserScrollIntent() && actualTop < clamped && hasLayoutShifted()) {
                     refresh();
                     return;
                 }
-                // An external scroll (wheel, touch, keyboard, scrollbar) takes over.
-                following.current = false;
-                chat.removeAttribute('data-reply-viewport-following');
+                stopFollowing();
             }
             updateJump();
         }
 
+        const onWheel = (event: WheelEvent) => {
+            if (Math.abs(event.deltaY) > 0) {
+                userScrollIntentUntil.current = performance.now() + 450;
+            }
+        };
+        const onTouch = () => {
+            activeUserPointer.current = true;
+            userScrollIntentUntil.current = performance.now() + 450;
+        };
+        const onPointerDown = (event: PointerEvent) => {
+            if (event.target === chat || event.pointerType === 'touch') {
+                activeUserPointer.current = true;
+                userScrollIntentUntil.current = performance.now() + 450;
+            }
+        };
+        const onPointerEnd = () => {
+            activeUserPointer.current = false;
+        };
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (
+                !event.defaultPrevented
+                && ['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown', ' '].includes(event.key)
+                && !(event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]'))
+            ) {
+                userScrollIntentUntil.current = performance.now() + 450;
+            }
+        };
+
         jump.current = () => {
             if (!reply) return;
+            activeUserPointer.current = false;
+            userScrollIntentUntil.current = 0;
             following.current = true;
             seenReply.current = true;
             chat.setAttribute('data-reply-viewport-following', '');
@@ -94,21 +153,57 @@ export function MainChatReplyViewport({
             reply.focus({ preventScroll: true });
             setShowJump(false);
         };
-        const observer = new ResizeObserver(refresh);
-        observer.observe(chat);
+        const resizeObserver = new ResizeObserver(handleLayoutChange);
+        resizeObserver.observe(chat);
         // Earlier rows can move this turn without resizing it or the viewport.
         for (let row = question.previousElementSibling; row; row = row.previousElementSibling) {
-            observer.observe(row);
+            resizeObserver.observe(row);
         }
-        observer.observe(question);
-        if (reply) observer.observe(reply);
+        resizeObserver.observe(question);
+        if (reply) resizeObserver.observe(reply);
+        const mutationObserver = new MutationObserver(records => {
+            for (const record of records) {
+                if (record.type === 'childList' && record.target === chat) {
+                    for (const node of record.addedNodes) {
+                        if (node instanceof HTMLElement) resizeObserver.observe(node);
+                    }
+                }
+            }
+            handleLayoutChange();
+        });
+        mutationObserver.observe(chat, {
+            subtree: true,
+            childList: true,
+            characterData: true,
+            attributes: true,
+            attributeFilter: ['style', 'class', 'open', 'hidden'],
+        });
+        chat.addEventListener('wheel', onWheel, { passive: true });
+        chat.addEventListener('touchstart', onTouch, { passive: true });
+        chat.addEventListener('touchmove', onTouch, { passive: true });
+        chat.addEventListener('pointerdown', onPointerDown, { passive: true });
         chat.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('pointerup', onPointerEnd, { passive: true });
+        window.addEventListener('pointercancel', onPointerEnd, { passive: true });
+        window.addEventListener('touchend', onPointerEnd, { passive: true });
+        window.addEventListener('touchcancel', onPointerEnd, { passive: true });
+        window.addEventListener('keydown', onKeyDown, { passive: true });
         refresh();
 
         return () => {
             jump.current = undefined;
-            observer.disconnect();
+            resizeObserver.disconnect();
+            mutationObserver.disconnect();
+            chat.removeEventListener('wheel', onWheel);
+            chat.removeEventListener('touchstart', onTouch);
+            chat.removeEventListener('touchmove', onTouch);
+            chat.removeEventListener('pointerdown', onPointerDown);
             chat.removeEventListener('scroll', onScroll);
+            window.removeEventListener('pointerup', onPointerEnd);
+            window.removeEventListener('pointercancel', onPointerEnd);
+            window.removeEventListener('touchend', onPointerEnd);
+            window.removeEventListener('touchcancel', onPointerEnd);
+            window.removeEventListener('keydown', onKeyDown);
             chat.removeAttribute('data-reply-viewport-following');
         };
     }, [questionId, replyId, questionUid, replyUid, finished]);
