@@ -324,12 +324,34 @@ export function registerChatGenerationRoutes(context: ChatRouteContext) {
         return result ? response.json(result) : errorResponse(response, 404, 'generation_not_found');
     }));
     router.get('/generation/:id/events', (request, response) => run(request, response, false, db => {
+        let heartbeat: NodeJS.Timeout | undefined;
+        const stopHeartbeat = () => {
+            if (heartbeat) {
+                clearInterval(heartbeat);
+                heartbeat = undefined;
+            }
+        };
         const detach = service.subscribe(db, String(request.params.id), (event: GenerationEvent) => {
-            if (event.type === 'snapshot') response.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no' });
+            if (event.type === 'snapshot') {
+                response.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no' });
+                response.write('retry: 2000\n\n');
+                if (event.run.status === 'running') {
+                    heartbeat = setInterval(() => {
+                        if (!response.writableEnded) response.write('event: ping\ndata: {}\n\n');
+                    }, 15_000);
+                    heartbeat.unref();
+                }
+            }
             response.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
-            if (event.type === 'terminal' || (event.type === 'snapshot' && event.run.status !== 'running')) response.end();
+            if (event.type === 'terminal' || (event.type === 'snapshot' && event.run.status !== 'running')) {
+                stopHeartbeat();
+                response.end();
+            }
         });
         if (!detach) return errorResponse(response, 404, 'generation_not_found');
-        response.once('close', detach);
+        response.once('close', () => {
+            stopHeartbeat();
+            detach();
+        });
     }));
 }

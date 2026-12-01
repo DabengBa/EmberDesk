@@ -27,3 +27,26 @@ export function getMessageUid(message) {
     }
     return uid;
 }
+
+/**
+ * Copy a stable session UID from a previously mounted message object onto its
+ * reloaded replacement when the message identity is unchanged.
+ * @param {unknown} fromMessage
+ * @param {unknown} toMessage
+ * @returns {string}
+ */
+export function preserveMessageUid(fromMessage, toMessage) {
+    if (!toMessage || typeof toMessage !== 'object') {
+        return '';
+    }
+    const existing = messageUids.get(toMessage);
+    if (existing) {
+        return existing;
+    }
+    const sourceUid = getMessageUid(fromMessage);
+    if (!sourceUid) {
+        return getMessageUid(toMessage);
+    }
+    messageUids.set(toMessage, sourceUid);
+    return sourceUid;
+}

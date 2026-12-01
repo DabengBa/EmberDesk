@@ -309,3 +309,70 @@ test('a permanently disconnected temporary stream releases the workspace', async
     workspace.close();
     expect(requests).toEqual(['/create', '/cancel']);
 });
+
+test('a disconnected persistent stream backs off, reconnects, and resyncs without losing timers', async () => {
+    jest.useFakeTimers();
+    try {
+        const run = { id: 'persist-run', status: 'running', kind: 'send' };
+        const listeners = [];
+        const finished = [];
+        const workspace = createWorkspaceGeneration({
+            async request() { return run; },
+            subscribe(_id, listener) {
+                const entry = { listener, closed: false };
+                listeners.push(entry);
+                return () => { entry.closed = true; };
+            },
+            changed() {},
+            finished(result) { finished.push(result); },
+            reconnectBaseDelayMs: 100,
+            reconnectMaxDelayMs: 400,
+        });
+        await workspace.create({ file_name: 'one' }, { text: 'hello', requestId: 'persist-req' });
+        expect(listeners).toHaveLength(1);
+        listeners[0].listener({ type: 'delta', text: 'part 1' });
+        listeners[0].listener({ type: 'disconnected' });
+        expect(workspace.reconnecting()).toBe(true);
+        expect(workspace.busy()).toBe(true);
+        expect(listeners[0].closed).toBe(true);
+
+        jest.advanceTimersByTime(100);
+        expect(listeners).toHaveLength(2);
+        listeners[1].listener({ type: 'snapshot', run, text: 'part 1 + part 2' });
+        expect(workspace.reconnecting()).toBe(false);
+        expect(workspace.current().text).toBe('part 1 + part 2');
+
+        listeners[1].listener({ type: 'disconnected' });
+        expect(workspace.reconnecting()).toBe(true);
+        await expect(workspace.resync()).resolves.toBe(true);
+        expect(listeners).toHaveLength(3);
+        listeners[2].listener({ type: 'terminal', run: { ...run, status: 'completed' } });
+        expect(workspace.reconnecting()).toBe(false);
+        expect(finished).toEqual([{ ...run, status: 'completed' }]);
+        expect(jest.getTimerCount()).toBe(0);
+    } finally {
+        jest.useRealTimers();
+    }
+});
+
+test('persistent create recovers an already-created run via /find on network failure', async () => {
+    const run = { id: 'recovered-run', status: 'running', kind: 'send', requestId: 'req-42' };
+    const routes = [];
+    let listener;
+    const workspace = createWorkspaceGeneration({
+        async request(route) {
+            routes.push(route);
+            if (route === '/create') throw new TypeError('Failed to fetch');
+            if (route === '/find') return run;
+            return null;
+        },
+        subscribe(_id, cb) { listener = cb; return () => {}; },
+        changed() {},
+        finished() {},
+    });
+    const result = await workspace.create({ avatar_url: 'a.png', file_name: 'one' }, { action: 'send', text: 'hi', requestId: 'req-42' });
+    expect(result).toEqual(run);
+    expect(routes).toEqual(['/create', '/find']);
+    expect(workspace.current()?.run).toEqual(run);
+    listener({ type: 'terminal', run: { ...run, status: 'completed' } });
+});

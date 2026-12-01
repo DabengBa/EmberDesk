@@ -8,6 +8,7 @@ import { isCharacterExternalMediaAllowed } from './external-media-policy.js';
 import { filterMessageInlineStyles } from './message-css-policy.js';
 import { highlightCodeBlock } from './highlight-code-block.js';
 import { requireMessageShellContext } from './message-shell-context.js';
+import { getMessageUid } from './message-uid.js';
 import { uuidv4 } from './utils.js';
 
 function shell() {
@@ -30,18 +31,13 @@ function currentCharacterAllowsExternalMedia() {
     return isCharacterExternalMediaAllowed(state.power_user, character?.avatar, character?.canonical_id);
 }
 
-const messageStyleScopes = new WeakMap();
 const COMMENT_NAME_DEFAULT = 'Note';
 function getMessageStyleScope(messageId, isReasoning) {
     const message = state.chat[messageId];
     if (!message || typeof message !== 'object') return `message-${uuidv4()}`;
-    let scopes = messageStyleScopes.get(message);
-    if (!scopes) {
-        scopes = {};
-        messageStyleScopes.set(message, scopes);
-    }
-    const key = isReasoning ? 'reasoning' : 'message';
-    return scopes[key] ??= `message-${uuidv4()}`;
+    const uid = getMessageUid(message);
+    if (!uid) return `message-${uuidv4()}`;
+    return isReasoning ? `message-${uid}-reasoning` : `message-${uid}`;
 }
 
 

@@ -234,9 +234,9 @@ function shallowUiEqual(left, right) {
     return aKeys.length === bKeys.length && aKeys.every(key => a[key] === b[key]);
 }
 
-function tryReuseProjectedRecord({ entries, uid, index, sig, ui }) {
+function tryReuseProjectedRecord({ entries, uid, message, index, sig, ui }) {
     const prev = entries.get(uid);
-    if (!prev || prev.index !== index || prev.sig !== sig || sig === null) {
+    if (!prev || prev.message !== message || prev.index !== index || prev.sig !== sig || sig === null) {
         return null;
     }
     return shallowUiEqual(prev.ui, ui) ? prev.record : null;
@@ -320,7 +320,6 @@ export function buildMainChatSnapshotFromLegacyChat({
     const normalizedChatId = normalizeString(chatId).trim() || null;
     const canReuse = lastProjection !== null
         && lastProjection.chatId === normalizedChatId
-        && lastProjection.chat === chat
         && lastProjection.length === chat.length
         && lastProjection.epoch === formatEpoch;
     const reusePolicy = canReuse && lastProjection.allowExternalMedia === allowExternalMedia;
@@ -333,11 +332,11 @@ export function buildMainChatSnapshotFromLegacyChat({
         const sig = canReuse ? messageContentSignature(message) : null;
         const ui = messageUiById[id];
         const reused = reusePolicy
-            ? tryReuseProjectedRecord({ entries: lastProjection.entries, uid, index: messageId, sig, ui })
+            ? tryReuseProjectedRecord({ entries: lastProjection.entries, uid, message, index: messageId, sig, ui })
             : null;
         if (reused) {
             messagesById[id] = reused;
-            nextEntries.set(uid, { index: messageId, sig, ui, record: reused });
+            nextEntries.set(uid, { message, index: messageId, sig, ui, record: reused });
             continue;
         }
         const timestamp = timestampForMessage(message, messageId);
@@ -353,7 +352,7 @@ export function buildMainChatSnapshotFromLegacyChat({
             hasItemizedPromptForMessage,
         });
         messagesById[id] = record;
-        nextEntries.set(uid, { index: messageId, sig: sig ?? messageContentSignature(message), ui, record });
+        nextEntries.set(uid, { message, index: messageId, sig: sig ?? messageContentSignature(message), ui, record });
     }
 
     lastProjection = normalizedChatId !== null

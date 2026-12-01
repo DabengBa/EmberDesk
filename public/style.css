@@ -875,6 +875,19 @@ body .panelControlBar {
     background: var(--chat-workspace-bg);
 }
 
+#workspace_connectivity_status {
+    position: absolute;
+    inset-inline-end: 12px;
+    bottom: 8px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--chat-workspace-border);
+    background: var(--chat-workspace-bg);
+    color: var(--SmartThemeBodyColor, inherit);
+    font-size: 0.85em;
+    pointer-events: none;
+}
+
 #sheld > [inert],
 #top-settings-holder[inert],
 body:has(#workspace-startup) #emberdesk-react-workspace-shell-chrome-host {

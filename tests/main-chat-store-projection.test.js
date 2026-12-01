@@ -442,4 +442,31 @@ describe('main chat store projection', () => {
         expect(formatMessage.mock.calls.length).toBeGreaterThan(callsAfterFirst);
         expect(rebuilt.messagesById['0']).not.toBe(first.messagesById['0']);
     });
+
+    test('reuses historical records during streaming when projectedChat is a new array wrapper', () => {
+        const userMsg = { name: 'User', mes: 'question', is_user: true, is_system: false, extra: {} };
+        const assistantMsg = { name: 'Assistant', mes: 'tok1', is_user: false, is_system: false, extra: {} };
+        const formatMessage = jest.fn(createFormatMessage());
+
+        const first = buildMainChatSnapshotFromLegacyChat({
+            chatId: 'stream-reuse-chat',
+            chat: [userMsg, assistantMsg],
+            formatMessage,
+            visibleMessageIds: ['0', '1'],
+        });
+        expect(formatMessage).toHaveBeenCalledTimes(2);
+
+        assistantMsg.mes = 'tok1 tok2';
+        const second = buildMainChatSnapshotFromLegacyChat({
+            chatId: 'stream-reuse-chat',
+            chat: [userMsg, assistantMsg],
+            formatMessage,
+            visibleMessageIds: ['0', '1'],
+        });
+
+        expect(second.messagesById['0']).toBe(first.messagesById['0']);
+        expect(second.messagesById['1']).not.toBe(first.messagesById['1']);
+        expect(second.messagesById['1'].content).toBe('tok1 tok2');
+        expect(formatMessage).toHaveBeenCalledTimes(3);
+    });
 });

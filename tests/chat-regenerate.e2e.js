@@ -1588,3 +1588,105 @@ test.describe('chat regenerate', () => {
         expect(await chatSnapshot(page)).toEqual([]);
     });
 });
+
+test.describe('phase 1 recovery and stability', () => {
+    test.describe.configure({ mode: 'serial' });
+
+    test('reloading chat after a new reply keeps historical HTML card iframes mounted without reload', async ({ page, characterModel }) => {
+        const earlierCard = [
+            '```html', '<!DOCTYPE html><html><body>',
+            '<div id="card-start">EARLIER CARD</div>',
+            '</body></html>', '```',
+        ].join('\n');
+        const newCard = [
+            '```html', '<!DOCTYPE html><html><body>',
+            '<div id="card-start">NEW CARD</div>',
+            '</body></html>', '```',
+        ].join('\n');
+        await characterModel([
+            { content: 'EARLIER_CARD', stream: true },
+            { content: 'NEW_CARD', stream: true },
+        ], { streamOpenAi: true });
+        await page.evaluate(async rules => {
+            const { getContext } = await import('/scripts/st-context.js');
+            getContext().featureSettings.regex = rules.map(([id, replaceString]) => ({
+                id, scriptName: id, findRegex: `/^${id}$/`, replaceString, trimStrings: [],
+                placement: [2], markdownOnly: true, promptOnly: false, disabled: false,
+                substituteRegex: 0, minDepth: null, maxDepth: null,
+            }));
+        }, [['EARLIER_CARD', earlierCard], ['NEW_CARD', newCard]]);
+
+        const readVersion = () => page.evaluate(async () => {
+            const { getCurrentChatGenerationTarget } = await import('/scripts/chat-ops-service.js');
+            return getCurrentChatGenerationTarget()?.version ?? null;
+        });
+        const initialVersion = await readVersion();
+
+        const chat = page.locator('#chat');
+        const earlierFrame = chat.locator('iframe.ed-frontend-frame__iframe').first();
+        await sendCharacterMessage(page, 'First turn', 'EARLIER_CARD');
+        await expect.poll(async () => {
+            const v = await readVersion();
+            return v && v !== initialVersion ? v : null;
+        }).not.toBeNull();
+        const turn1Version = await readVersion();
+        await expect(earlierFrame.contentFrame().locator('#card-start')).toHaveText('EARLIER CARD');
+
+        await earlierFrame.evaluate(frame => {
+            frame.__edHostElementMarker = 'same-dom-node';
+        });
+        await earlierFrame.contentFrame().locator('body').evaluate(body => {
+            body.dataset.edSurvivedReload = 'kept-alive';
+        });
+
+        await sendCharacterMessage(page, 'Second turn', 'NEW_CARD');
+        await expect.poll(async () => {
+            const v = await readVersion();
+            return v && v !== turn1Version ? v : null;
+        }).not.toBeNull();
+        const latestFrame = chat.locator(':scope > .mes.last_mes iframe.ed-frontend-frame__iframe');
+        await expect(latestFrame.contentFrame().locator('#card-start')).toHaveText('NEW CARD');
+
+        const hostMarker = await earlierFrame.evaluate(frame => frame.__edHostElementMarker ?? null);
+        const windowMarker = await earlierFrame.contentFrame().locator('body').evaluate(body => body.dataset.edSurvivedReload ?? null);
+        expect({ hostMarker, windowMarker }).toEqual({
+            hostMarker: 'same-dom-node',
+            windowMarker: 'kept-alive',
+        });
+    });
+
+    test('recovers an interrupted SSE generation stream after reconnect without refreshing the page', async ({ page, characterModel }) => {
+        const finish = Promise.withResolvers();
+        await characterModel([
+            { content: 'BEFORE_DROP ', finish: finish.promise, stream: true },
+        ], { streamOpenAi: true });
+
+        let eventRequests = 0;
+        const eventsPattern = /\/api\/chats\/generation\/[^/]+\/events$/;
+        await page.route(eventsPattern, async route => {
+            eventRequests += 1;
+            if (eventRequests === 1) {
+                await route.abort();
+                return;
+            }
+            await route.continue();
+        });
+
+        try {
+            await page.locator('#send_textarea').fill('Recover without refresh');
+            await page.locator('#send_but').click();
+            await expect.poll(() => eventRequests).toBe(1);
+
+            await page.unroute(eventsPattern);
+            finish.resolve();
+            await page.evaluate(() => window.dispatchEvent(new Event('online')));
+
+            await expect.poll(async () => (await lastMessageText(page)).trim(), { timeout: 15_000 }).toBe('BEFORE_DROP');
+            await waitForRegenerateSettled(page);
+            await expect(page.locator('#workspace_connectivity_status')).toBeHidden();
+        } finally {
+            finish.resolve();
+            await page.unroute(eventsPattern).catch(() => {});
+        }
+    });
+});

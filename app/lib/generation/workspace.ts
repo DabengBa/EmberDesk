@@ -3,7 +3,7 @@ type Step = { id: string } & Record<string, unknown>;
 type Target = { temporary?: boolean } & Record<string, unknown>;
 type Command = { action: string; text?: string; requestId: string } & Record<string, unknown>;
 type Discovery = { discovered: boolean; reconciledChatVersion?: unknown };
-type View = { target: Target; kind?: string; text: string; pendingText: string; requestId?: string; run?: Run; stepId?: string; detach?: () => void; waitTimer?: ReturnType<typeof setTimeout>; waiting?: boolean; invocations?: unknown[]; discovered?: boolean; reconciling?: boolean; preparing?: boolean; creating?: boolean; cancellation?: Promise<Run>; stopRequested?: boolean };
+type View = { target: Target; kind?: string; text: string; pendingText: string; requestId?: string; run?: Run; stepId?: string; detach?: () => void; waitTimer?: ReturnType<typeof setTimeout>; waiting?: boolean; invocations?: unknown[]; discovered?: boolean; reconciling?: boolean; preparing?: boolean; creating?: boolean; cancellation?: Promise<Run>; stopRequested?: boolean; reconnecting?: boolean; reconnectTimer?: ReturnType<typeof setTimeout>; reconnectAttempt?: number };
 type RunningView = View & { run: Run };
 type Event = { type: string; text: string; reset?: boolean; run: Run; invocations?: unknown[]; invocation: unknown; step?: Step };
 interface Ports {
@@ -40,9 +40,9 @@ export async function captureWorkspaceWorldRuntime(
 }
 
 /** Transport for workspace generation; the shell supplies its current request headers. */
-export function createWorkspaceGenerationRequest(getRequestHeaders: () => HeadersInit) {
+export function createWorkspaceGenerationRequest(getRequestHeaders: () => HeadersInit, fetchImpl: typeof fetch = fetch) {
     return async function workspaceGenerationRequest(route: string, body?: unknown, { keepalive = false } = {}) {
-        const response = await fetch(`/api/chats/generation${route}`, {
+        const response = await fetchImpl(`/api/chats/generation${route}`, {
             method: body === undefined ? 'GET' : 'POST', headers: getRequestHeaders(), body: JSON.stringify(body), keepalive,
         });
         if (response.status === 204) return;
@@ -170,9 +170,27 @@ export function createWorkspaceGenerationPreparation(ports: PreparationPorts) {
 }
 
 /** Owns only the currently selected chat's transient subscription. */
-export function createWorkspaceGeneration({ request, subscribe, changed, finished, executeStep, stepFailed, lockStep = (_id, run) => run() }: Ports) {
+export function createWorkspaceGeneration({
+    request,
+    subscribe,
+    changed,
+    finished,
+    executeStep,
+    stepFailed,
+    lockStep = (_id, run) => run(),
+    reconnectBaseDelayMs = 1000,
+    reconnectMaxDelayMs = 10_000,
+}: Ports & { reconnectBaseDelayMs?: number; reconnectMaxDelayMs?: number }) {
     let selection: View | undefined;
     const results = new Map<string | undefined, Promise<unknown>>();
+
+    function clearReconnect(view: View | undefined) {
+        if (!view) return;
+        clearTimeout(view.reconnectTimer);
+        view.reconnectTimer = undefined;
+        view.reconnecting = false;
+        view.reconnectAttempt = 0;
+    }
 
     async function runTemporaryStep(view: RunningView, route: string, step: Step) {
         if (view.stepId === step.id) return;
@@ -215,6 +233,7 @@ export function createWorkspaceGeneration({ request, subscribe, changed, finishe
         selection = undefined;
         view?.detach?.();
         clearTimeout(view?.waitTimer);
+        clearReconnect(view);
 
         changed();
     }
@@ -236,6 +255,7 @@ export function createWorkspaceGeneration({ request, subscribe, changed, finishe
 
     const current = () => selection?.run?.status === 'running' ? selection : null;
     const pending = () => selection && (selection.preparing || selection.creating) && !selection.run;
+    const busy = () => Boolean(selection?.preparing || selection?.creating || selection?.reconciling || current());
 
     function startWaiting(view: View) {
         if (view.kind !== 'send' || view.waitTimer !== undefined || view.waiting) return;
@@ -251,6 +271,7 @@ export function createWorkspaceGeneration({ request, subscribe, changed, finishe
         view.detach?.();
         view.detach = undefined;
         clearTimeout(view.waitTimer);
+        clearReconnect(view);
         view.waiting = false;
         const reconcile = finished(view.run, discovery);
         if (!discovery && !view.run.temporary && reconcile && (view.kind === 'send' || view.run.status === 'completed')) {
@@ -261,6 +282,67 @@ export function createWorkspaceGeneration({ request, subscribe, changed, finishe
             selection = undefined;
         }
         changed();
+    }
+
+    function connectSubscription(runningView: RunningView) {
+        runningView.detach?.();
+        runningView.detach = undefined;
+        clearTimeout(runningView.reconnectTimer);
+        runningView.reconnectTimer = undefined;
+        runningView.detach = subscribe(runningView.run.id, event => {
+            if (selection !== runningView) return;
+            if (event.type === 'ping') {
+                if (runningView.reconnecting) {
+                    runningView.reconnecting = false;
+                    runningView.reconnectAttempt = 0;
+                    changed();
+                }
+                return;
+            }
+            if (event.type === 'disconnected') {
+                if (runningView.run.temporary) {
+                    runningView.run = { ...runningView.run, status: 'interrupted' };
+                    settle(runningView);
+                    return;
+                }
+                runningView.detach?.();
+                runningView.detach = undefined;
+                runningView.reconnecting = true;
+                runningView.reconnectAttempt = (runningView.reconnectAttempt ?? 0) + 1;
+                const delayMs = Math.min(reconnectBaseDelayMs * (2 ** (runningView.reconnectAttempt - 1)), reconnectMaxDelayMs);
+                runningView.reconnectTimer = setTimeout(() => {
+                    runningView.reconnectTimer = undefined;
+                    if (selection === runningView && runningView.run.status === 'running') {
+                        connectSubscription(runningView);
+                    }
+                }, delayMs);
+                changed();
+                return;
+            }
+            runningView.reconnecting = false;
+            runningView.reconnectAttempt = 0;
+            if (event.type === 'snapshot') {
+                runningView.text = event.text;
+                runningView.run = event.run;
+                runningView.invocations = event.invocations;
+            } else if (event.type === 'delta') {
+                runningView.text = event.reset ? event.text : runningView.text + event.text;
+            } else if (event.type === 'invocation') {
+                (runningView.invocations ??= []).push(event.invocation);
+            } else if (event.type === 'terminal') {
+                runningView.run = event.run;
+            }
+            if (runningView.run.status !== 'running') {
+                settle(runningView);
+                return;
+            }
+            if (runningView.text) clearTimeout(runningView.waitTimer);
+            if (runningView.run.status === 'running' && (event.type === 'step' || event.type === 'snapshot')) {
+                // A reconnect repeats the pending step but never an accepted result.
+                void handleStep(runningView, event.step).catch(() => {});
+            }
+            changed();
+        });
     }
 
     function attach(view: View, run: Run, discovery?: Discovery) {
@@ -274,32 +356,7 @@ export function createWorkspaceGeneration({ request, subscribe, changed, finishe
         }
         startWaiting(view);
         changed();
-        view.detach = subscribe(run.id, event => {
-            if (selection !== view) return;
-            if (event.type === 'snapshot') {
-                view.text = event.text;
-                view.run = event.run;
-                view.invocations = event.invocations;
-            } else if (event.type === 'delta') {
-                view.text = event.reset ? event.text : view.text + event.text;
-            } else if (event.type === 'invocation') {
-                (view.invocations ??= []).push(event.invocation);
-            } else if (event.type === 'terminal') {
-                view.run = event.run;
-            } else if (event.type === 'disconnected' && runningView.run.temporary) {
-                runningView.run = { ...runningView.run, status: 'interrupted' };
-            }
-            if (runningView.run.status !== 'running') {
-                settle(runningView);
-                return;
-            }
-            if (view.text) clearTimeout(view.waitTimer);
-            if (runningView.run.status === 'running' && (event.type === 'step' || event.type === 'snapshot')) {
-                // A reconnect repeats the pending step but never an accepted result.
-                void handleStep(runningView, event.step).catch(() => {});
-            }
-            changed();
-        });
+        connectSubscription(runningView);
     }
 
     function begin(target: Target, { action, text = '', requestId }: Command) {
@@ -318,14 +375,35 @@ export function createWorkspaceGeneration({ request, subscribe, changed, finishe
         });
     }
 
+    async function select(target: Target | null | undefined, reconciledChatVersion?: unknown) {
+        close();
+        if (!target) return;
+        const view: View = { target, text: '', pendingText: '' };
+        selection = view;
+        const run = await request('/find', target);
+        if (selection === view && run) attach(view, run, { discovered: true, reconciledChatVersion });
+    }
+
     return {
         current,
         display: () => current() ?? (pending() || selection?.reconciling ? selection : null),
         failedReply: () => selection?.run?.status === 'failed' ? selection.run : undefined,
         canStop: () => Boolean(current() || pending()),
-        busy: () => Boolean(selection?.preparing || selection?.creating || selection?.reconciling || current()),
+        busy,
+        reconnecting: () => Boolean(selection?.reconnecting),
         close,
         leaveTemporary,
+        async resync(target?: Target | null, reconciledChatVersion?: unknown) {
+            if (selection && selection.run?.status === 'running' && !selection.target.temporary) {
+                connectSubscription(selection as RunningView);
+                return true;
+            }
+            if (!busy() && target && !target.temporary) {
+                await select(target, reconciledChatVersion);
+                return true;
+            }
+            return false;
+        },
         prepare(target: Target, command: Command) {
             const view = begin(target, command);
             view.preparing = true;
@@ -337,14 +415,7 @@ export function createWorkspaceGeneration({ request, subscribe, changed, finishe
         releasePreparation(view?: View) {
             if (view && selection === view && view.preparing) detach();
         },
-        async select(target: Target | null | undefined, reconciledChatVersion?: unknown) {
-            close();
-            if (!target) return;
-            const view: View = { target, text: '', pendingText: '' };
-            selection = view;
-            const run = await request('/find', target);
-            if (selection === view && run) attach(view, run, { discovered: true, reconciledChatVersion });
-        },
+        select,
         async create(target: Target, command: Command, prepared?: View) {
             if (prepared && selection !== prepared) return;
             const view = prepared ?? begin(target, command);
@@ -367,6 +438,15 @@ export function createWorkspaceGeneration({ request, subscribe, changed, finishe
                 else if (target.temporary) return;
                 return run;
             } catch (error) {
+                const networkLike = error instanceof TypeError || (error as { name?: string })?.name === 'AbortError';
+                if (!target.temporary && selection === view && !view.run && !view.stopRequested && networkLike) {
+                    const discovered = await request('/find', target).catch(() => null);
+                    if (selection === view && discovered?.requestId === command.requestId) {
+                        view.creating = false;
+                        attach(view, discovered);
+                        return discovered;
+                    }
+                }
                 if (selection === view || !target.temporary) throw error;
             } finally {
                 view.creating = false;

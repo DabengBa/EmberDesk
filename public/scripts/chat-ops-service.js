@@ -1,7 +1,10 @@
 import toastr from './notifications.js';
 import { eventSource, event_types } from './events.js';
 import { CHAT_TRUNCATION, debounce_timeout } from './constants.js';
-import { getRequestHeaders } from './request-context.js';
+import * as requestContext from './request-context.js';
+import { preserveMessageUid } from './message-uid.js';
+
+const getRequestHeaders = (...args) => requestContext.getRequestHeaders(...args);
 import { createOrEditCharacter } from './character-lifecycle-service.js';
 import { ensureMessageMediaIsArray, scrollChatToBottom } from './message-service.js';
 import { runDeleteCharacterClosePreflight } from './delete-character-preflight.js';
@@ -53,6 +56,7 @@ const reloadCurrentChat = (...args) => shell().reloadCurrentChat(...args);
 
 let activeCharacterChatLoad;
 let failedCharacterChatLoad;
+let loadedChatIdentity = null;
 let chatSessionVersion = 0;
 export const getChatSessionVersion = () => chatSessionVersion;
 // Each record belongs to a particular successful read (or explicit creation),
@@ -75,7 +79,8 @@ async function sendChatWrite(request, url = '/api/chats/save') {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 15000);
         try {
-            return await fetch(url, { ...request, signal: controller.signal });
+            const transport = requestContext.fetchWithCsrfRecovery ?? fetch;
+            return await transport(url, { ...request, signal: controller.signal });
         } finally {
             clearTimeout(timer);
         }
@@ -315,7 +320,10 @@ export async function clearChat({ clearData = false, preserveMainChatScrollSnaps
             zoomedAvatars.forEach(avatar => avatar.remove());
         } else { console.debug('saw no avatars'); }
 
-        if (clearData) state.chat.length = 0;
+        if (clearData) {
+            state.chat.length = 0;
+            loadedChatIdentity = null;
+        }
         state.reactMainChatProjectionCleared = true;
         void mountReactMainChatMessageListPanel();
     } finally {
@@ -771,19 +779,22 @@ export async function getChat({ strictReload = false, reconciledChatVersion = un
         if (!version && (Array.isArray(data) || !data || typeof data !== 'object' || Object.keys(data).length)) {
             throw new Error('Chat response is missing its version');
         }
+        const sameLoadedChat = loadedChatIdentity?.avatar === load.avatar && loadedChatIdentity?.chat === load.chat;
+        const previousMessages = sameLoadedChat ? [...state.chat] : [];
         if (reconciledChatVersion !== undefined) persistMainChatMessageListScrollSnapshotBeforeClear(load.chat);
         chatVersions.set(chatSaveKey(load.avatar, load.chat), { version: version || null, pending: null, conflicted: false, session: load.session, chatReference: load.chatReference });
         if (Array.isArray(data) && data.length > 0) {
             /** @type {ChatHeader} */
             const chatHeader = data.shift();
             state.chat_metadata = chatHeader?.chat_metadata ?? {};
-            state.chat.splice(0, state.chat.length, ...data);
-            state.chat.forEach(ensureMessageMediaIsArray);
+            const reconciled = reconcileReloadedMessages(previousMessages, data);
+            state.chat.splice(0, state.chat.length, ...reconciled);
         } else {
             // An empty/corrupted chat file
             state.chat.splice(0, state.chat.length);
             state.chat_metadata = {};
         }
+        loadedChatIdentity = { avatar: load.avatar, chat: load.chat };
         state.reactMainChatProjectionCleared = false;
         if (!state.chat_metadata.integrity) {
             state.chat_metadata.integrity = uuidv4();
@@ -1079,4 +1090,81 @@ export async function closeCurrentChatForDelete() {
             await eventSource.emit(event_types.CHAT_CHANGED, getCurrentChatId());
         },
     });
+}
+
+function sameReloadedMessageIdentity(previous, next) {
+    return Boolean(previous)
+        && typeof previous === 'object'
+        && Boolean(next)
+        && typeof next === 'object'
+        && Boolean(previous.is_user) === Boolean(next.is_user)
+        && Boolean(previous.is_system) === Boolean(next.is_system)
+        && previous.name === next.name
+        && previous.mes === next.mes
+        && previous.send_date === next.send_date;
+}
+
+function serializedReloadedMessageEqual(previous, next) {
+    try {
+        return JSON.stringify(previous) === JSON.stringify(next);
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Reconcile reloaded chat rows against the previously mounted chat array so
+ * unchanged historical rows retain their exact object reference (and WeakMap UID),
+ * preventing React from unmounting/reloading historical DOM and HTML card iframes.
+ * @param {object[]} previousMessages
+ * @param {object[]} incomingMessages
+ * @returns {object[]}
+ */
+export function reconcileReloadedMessages(previousMessages, incomingMessages) {
+    const prior = Array.isArray(previousMessages) ? previousMessages : [];
+    const nextList = Array.isArray(incomingMessages) ? incomingMessages : [];
+    return nextList.map((entry, index) => {
+        ensureMessageMediaIsArray(entry);
+        const prev = prior[index];
+        if (!prev || typeof prev !== 'object') {
+            return entry;
+        }
+        if (serializedReloadedMessageEqual(prev, entry)) {
+            return prev;
+        }
+        if (sameReloadedMessageIdentity(prev, entry)) {
+            preserveMessageUid(prev, entry);
+            return entry;
+        }
+        return entry;
+    });
+}
+
+/**
+ * Retry a failed initial chat load or flush a pending idempotent save after
+ * network recovery when the active session is still open.
+ */
+export async function retryPendingChatOperations() {
+    const character = state.characters[state.this_chid];
+    if (
+        failedCharacterChatLoad
+        && character?.avatar === failedCharacterChatLoad.avatar
+        && character?.chat === failedCharacterChatLoad.chat
+        && !activeCharacterChatLoad
+    ) {
+        return await getChat();
+    }
+    if (!character?.avatar || !character.chat) return false;
+    const key = currentChatSaveKey();
+    const record = chatVersions.get(key);
+    if (
+        record?.pending
+        && !record.conflicted
+        && !chatWriteQueues.has(key)
+        && record.session === chatSessionVersion
+        && record.chatReference === state.chat
+    ) {
+        return await saveChatConditional();
+    }
+    return false;
 }

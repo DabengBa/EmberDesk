@@ -403,12 +403,14 @@ import {
     printMessages,
     renameCharacterChat,
     renamePastChats,
+    retryPendingChatOperations,
     saveChat,
     saveChatConditional,
     saveChatDebounced,
 
     selectChatGreeting,
 } from './scripts/chat-ops-service.js';
+import { createWorkspaceConnectivityController } from './scripts/workspace-connectivity.js';
 import { registerChatOpsShellContext } from './scripts/chat-ops-shell-context.js';
 import { createCharacterListLifecycle } from './scripts/character-list-state.js';
 import {
@@ -424,7 +426,7 @@ import {
 import { parseCharacterLibraryFetchResponse } from './scripts/character-library-query-helpers.js';
 import { mountReactWorkspaceShellChrome, mountReactSettingsPanel, loadWorkspacePanelsModule } from './scripts/workspace-panels-react-bridge.js';
 import { initChatMemory, getChatMemoryDisplayItems } from './scripts/chat-memory-service.js';
-import { getRequestHeaders, loadCsrfToken } from './scripts/request-context.js';
+import { fetchWithCsrfRecovery, getRequestHeaders, loadCsrfToken, refreshCsrfToken } from './scripts/request-context.js';
 import { getCharacterPatchVersion } from './scripts/character-version.js';
 import { createReactRuntimeProvider } from './scripts/react-runtime-provider.js';
 
@@ -5900,11 +5902,34 @@ function getWorkspaceGenerationTarget({ preview = false } = {}) {
     });
 }
 
-const workspaceGenerationRequest = createWorkspaceGenerationRequest(getRequestHeaders);
+const workspaceGenerationRequest = createWorkspaceGenerationRequest(getRequestHeaders, fetchWithCsrfRecovery);
 
 let workspaceGenerationScroll = null;
 let workspaceSendFailureToast = null;
 let workspaceSendViewport = null;
+
+function syncWorkspaceConnectivityBanner() {
+    const actions = document.getElementById('chat_reply_actions');
+    if (!actions) return;
+    const status = workspaceConnectivity.getState();
+    const reconnecting = workspaceGeneration.reconnecting();
+    const visible = status !== 'online' || reconnecting;
+    let badge = /** @type {HTMLOutputElement | null} */ (document.getElementById('workspace_connectivity_status'));
+    if (!visible) {
+        if (badge) badge.hidden = true;
+        return;
+    }
+    if (!badge) {
+        badge = document.createElement('output');
+        badge.id = 'workspace_connectivity_status';
+        badge.setAttribute('aria-live', 'polite');
+        actions.appendChild(badge);
+    }
+    badge.textContent = status === 'offline'
+        ? t`Connection lost — waiting to reconnect…`
+        : t`Reconnecting session…`;
+    badge.hidden = false;
+}
 
 function getWorkspaceSendReplyViewport(view, assistant) {
     const send = workspaceSendViewport;
@@ -5944,14 +5969,53 @@ const workspaceGeneration = createWorkspaceGeneration({
     request: workspaceGenerationRequest,
     subscribe(id, listener) {
         const source = new EventSource(`/api/chats/generation/${encodeURIComponent(id)}/events`);
-        for (const type of ['snapshot', 'delta', 'step', 'invocation', 'terminal']) source.addEventListener(type, event => listener(JSON.parse(event.data)));
-        source.addEventListener('error', () => {
-            if (source.readyState === EventSource.CLOSED) listener({ type: 'disconnected' });
+        let watchdog;
+        let closed = false;
+        const stopWatchdog = () => {
+            if (watchdog !== undefined) {
+                clearTimeout(watchdog);
+                watchdog = undefined;
+            }
+        };
+        const resetWatchdog = () => {
+            stopWatchdog();
+            if (closed) return;
+            watchdog = setTimeout(() => {
+                if (closed) return;
+                closed = true;
+                source.close();
+                workspaceConnectivity.notifyDisconnect();
+                listener({ type: 'disconnected' });
+            }, 45_000);
+        };
+        resetWatchdog();
+        source.addEventListener('ping', () => {
+            resetWatchdog();
+            listener({ type: 'ping' });
         });
-        return () => source.close();
+        for (const type of ['snapshot', 'delta', 'step', 'invocation', 'terminal']) {
+            source.addEventListener(type, event => {
+                resetWatchdog();
+                listener(JSON.parse(event.data));
+            });
+        }
+        source.addEventListener('error', () => {
+            if (!closed && source.readyState === EventSource.CLOSED) {
+                closed = true;
+                stopWatchdog();
+                workspaceConnectivity.notifyDisconnect();
+                listener({ type: 'disconnected' });
+            }
+        });
+        return () => {
+            closed = true;
+            stopWatchdog();
+            source.close();
+        };
     },
     changed() {
         document.body.toggleAttribute('data-workspace-generation-running', workspaceGeneration.canStop());
+        syncWorkspaceConnectivityBanner();
         const view = workspaceGeneration.display();
         if (workspaceSendViewport && (view || !workspaceSendViewport.completed) && view?.requestId !== workspaceSendViewport.requestId) {
             workspaceSendViewport = null;
@@ -6012,6 +6076,21 @@ const workspaceGeneration = createWorkspaceGeneration({
         }
     },
 });
+
+const workspaceConnectivity = createWorkspaceConnectivityController({
+    ping: async signal => {
+        const response = await fetch('/api/ping', { cache: 'no-cache', signal });
+        return response.ok;
+    },
+    refreshCsrf: () => refreshCsrfToken(),
+    resyncGeneration: () => usesWorkspaceGeneration()
+        ? workspaceGeneration.resync(getCurrentChatGenerationTarget())
+        : Promise.resolve(false),
+    retryPendingChats: () => retryPendingChatOperations(),
+    isGenerationReconnecting: () => workspaceGeneration.reconnecting(),
+    onStatusChange: () => syncWorkspaceConnectivityBanner(),
+});
+workspaceConnectivity.start();
 
 eventSource.on(event_types.CHAT_CHANGED, (_chatId, reconciledChatVersion) => {
     workspaceGenerationScroll = null;
@@ -7241,7 +7320,7 @@ const runtimeSettingsPersistence = createRuntimeSettingsPersistence({
     finishSnapshot: finishSettingsSaveSnapshot,
     compress: compressRequest,
     headers: getRequestHeaders,
-    post: request => fetch('/api/settings/save', request),
+    post: request => fetchWithCsrfRecovery('/api/settings/save', request),
     fetchLatest: async () => {
         const response = await requestSettings();
         if (!response.ok) throw new Error('Failed to load current settings');
