@@ -31,6 +31,7 @@ export default defineConfig({
     },
     use: {
         baseURL,
+        channel: chromeExecutablePath ? undefined : 'chrome',
         launchOptions: chromeExecutablePath ? { executablePath: chromeExecutablePath } : undefined,
         video: 'only-on-failure',
         screenshot: 'only-on-failure',

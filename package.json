@@ -64,7 +64,7 @@
         "zustand": "^5.1.0"
     },
     "engines": {
-        "node": ">=26.13.1 <27"
+        "node": ">=26.13.1"
     },
     "overrides": {
         "openai": "^4.17.0",
@@ -79,7 +79,7 @@
     },
     "name": "emberdesk",
     "type": "module",
-    "packageManager": "pnpm@12.21.0",
+    "packageManager": "pnpm@12.23.0",
     "license": "AGPL-3.0",
     "repository": {
         "type": "git",
