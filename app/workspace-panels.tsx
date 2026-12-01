@@ -1,4 +1,4 @@
-import { Component, Fragment, StrictMode, useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { Component, Fragment, StrictMode, Suspense, lazy, useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { createWorkspacePortalMount, type WorkspacePortalMount } from './compat/workspace-portals';
 
@@ -40,33 +40,20 @@ export { mountLocalDialog } from './components/local-dialogs/LocalDialog';
 export { createPopupRuntime } from './components/local-dialogs/PopupRuntime';
 import { clearMainChatFailure, getMainChatFailure, showMainChatFailure } from '../public/scripts/main-chat-failure.js';
 
-import {
-    WorldInfoWorkbenchPanel,
-    type WorldInfoWorkspacePanelState as WorldInfoWorkbenchPanelState,
-} from './world-info-workbench';
-import { SettingsSurface } from './components/settings/SettingsSurface';
-import { ChatBackupsBrowser, type ChatBackupsCommands } from './components/chat-backups/ChatBackupsBrowser';
-
-import { TagManagement } from './components/tags/TagManagement';
-import { BulkTagEditor } from './components/tags/BulkTagEditor';
+import type { WorldInfoWorkspacePanelState as WorldInfoWorkbenchPanelState } from './world-info-workbench';
+import type { ChatBackupsCommands } from './components/chat-backups/ChatBackupsBrowser';
 import type { BulkTagEditorRuntime, TagManagementRuntime } from './components/tags/types';
-
-import { RegexEditor } from './components/regex/RegexEditor';
-import { RegexSettingsPanel } from './components/regex/RegexSettingsPanel';
-import { RegexDebugger } from './components/regex/RegexDebugger';
-import { ToolBindingEditor } from './components/regex/ToolBindingEditor';
 import { RegexImportTargetControl } from './components/regex/RegexImportTargetControl';
-import { MacroBrowserPanel, type MacroBrowserProps } from './components/macros/MacroBrowser';
+import type { MacroBrowserProps } from './components/macros/MacroBrowser';
 import { WorldInfoPanel } from './components/panels/WorldInfoPanel';
 import { WorldInfoEditorMirror } from './components/panels/WorldInfoEditorMirror';
 import type { WorldInfoSelectorRuntime } from './components/panels/world-info-selector-types';
 import { WorkspacePanelShell } from './components/panels/WorkspacePanelShell';
-import { AuthoringWorkspacePanel } from './components/authoring/AuthoringWorkspacePanel';
 import { MainChatMessageListWorkspacePanel } from './components/main-chat/MainChatMessageListWorkspacePanel';
 import { WorkspacePanelChrome } from './components/panels/WorkspacePanelChrome';
 import { ChatComposer, type ChatComposerProps } from './components/composer/ChatComposer';
 import { CharacterPopup } from './components/character-popup/CharacterPopup';
-import { CharacterWorldInfoEditor, type CharacterWorldInfoEditorProps } from './components/character-world-info/CharacterWorldInfoEditor';
+import type { CharacterWorldInfoEditorProps } from './components/character-world-info/CharacterWorldInfoEditor';
 import { RightNavPanel } from './components/right-nav/RightNavPanel';
 export { createWorkspaceDrawerService, updateCharacterSearchSort } from './lib/workspace-drawer-service';
 export { createHistoryPanelController, createHistoryDisplayCommand, createExportPopupController, createExportPopupDismissal, projectHistoryChats, mergeAttachmentFiles } from './lib/history-panel-service';
@@ -77,10 +64,25 @@ export { connectProvider, testProviderConnection } from './lib/provider-connecti
 import type { PresetService } from './lib/preset-service';
 import { PresetSaveButton } from './components/ai-config/PresetActionsMenu';
 import { PromptInspectorButton, PromptManagerAddButton, PromptManagerList, type PromptPanelBridge } from './components/prompt-panel/PromptPanel';
-import { PromptInspector, type PromptInspectorBridge } from './components/prompt-panel/PromptInspector';
-import { WireLogPanel, type WireLogPanelBridge } from './components/wire-log/WireLogPanel';
-import { ChatMemoryPanel } from './components/chat-memory/ChatMemoryPanel';
+import type { PromptInspectorBridge } from './components/prompt-panel/PromptInspector';
+import type { WireLogPanelBridge } from './components/wire-log/WireLogPanel';
 import type { ChatMemoryPanelBridge } from './components/chat-memory/types';
+
+const WorldInfoWorkbenchPanel = lazy(() => import('./world-info-workbench').then(m => ({ default: m.WorldInfoWorkbenchPanel })));
+const SettingsSurface = lazy(() => import('./components/settings/SettingsSurface').then(m => ({ default: m.SettingsSurface })));
+const ChatBackupsBrowser = lazy(() => import('./components/chat-backups/ChatBackupsBrowser').then(m => ({ default: m.ChatBackupsBrowser })));
+const TagManagement = lazy(() => import('./components/tags/TagManagement').then(m => ({ default: m.TagManagement })));
+const BulkTagEditor = lazy(() => import('./components/tags/BulkTagEditor').then(m => ({ default: m.BulkTagEditor })));
+const RegexEditor = lazy(() => import('./components/regex/RegexEditor').then(m => ({ default: m.RegexEditor })));
+const RegexSettingsPanel = lazy(() => import('./components/regex/RegexSettingsPanel').then(m => ({ default: m.RegexSettingsPanel })));
+const RegexDebugger = lazy(() => import('./components/regex/RegexDebugger').then(m => ({ default: m.RegexDebugger })));
+const ToolBindingEditor = lazy(() => import('./components/regex/ToolBindingEditor').then(m => ({ default: m.ToolBindingEditor })));
+const MacroBrowserPanel = lazy(() => import('./components/macros/MacroBrowser').then(m => ({ default: m.MacroBrowserPanel })));
+import { AuthoringWorkspacePanel } from './components/authoring/AuthoringWorkspacePanel';
+const CharacterWorldInfoEditor = lazy(() => import('./components/character-world-info/CharacterWorldInfoEditor').then(m => ({ default: m.CharacterWorldInfoEditor })));
+const PromptInspector = lazy(() => import('./components/prompt-panel/PromptInspector').then(m => ({ default: m.PromptInspector })));
+const WireLogPanel = lazy(() => import('./components/wire-log/WireLogPanel').then(m => ({ default: m.WireLogPanel })));
+const ChatMemoryPanel = lazy(() => import('./components/chat-memory/ChatMemoryPanel').then(m => ({ default: m.ChatMemoryPanel })));
 import { SelectChatPopup } from './components/select-chat/SelectChatPopup';
 import {
     SelectChatList,
@@ -295,7 +297,11 @@ function renderPanel(
 ): ReactNode {
     switch (kind) {
         case 'worldInfo':
-            return <WorldInfoWorkspacePanel state={state} commands={commands as WorldInfoCommands} />;
+            return (
+                <Suspense fallback={null}>
+                    <WorldInfoWorkspacePanel state={state} commands={commands as WorldInfoCommands} />
+                </Suspense>
+            );
         case 'mainChatMessageList':
             return <MainChatMessageListWorkspacePanel commands={commands as MainChatCommands | undefined} />;
         case 'characterAuthoring':
@@ -675,7 +681,9 @@ function renderSettingsPanel(mount: SettingsPanelMount) {
     mount.portal.render(
         <StrictMode>
             <Theme theme={emberDeskTheme} mode="dark">
-                <SettingsDrawerHost initialTab={mount.initialTab} runtime={mount.runtime} />
+                <Suspense fallback={null}>
+                    <SettingsDrawerHost initialTab={mount.initialTab} runtime={mount.runtime} />
+                </Suspense>
             </Theme>
         </StrictMode>,
     );
@@ -847,12 +855,14 @@ function renderChatBackupsBrowser(mount: ChatBackupsMount) {
     mount.portal.render(
         <StrictMode>
             <Theme theme={emberDeskTheme} mode="dark">
-                <ChatBackupsBrowser
-                    buttonContainer={mount.options.buttonContainer}
-                    listContainer={mount.options.listContainer}
-                    commands={mount.options.commands}
-                    refreshToken={mount.options.refreshToken ?? 0}
-                />
+                <Suspense fallback={null}>
+                    <ChatBackupsBrowser
+                        buttonContainer={mount.options.buttonContainer}
+                        listContainer={mount.options.listContainer}
+                        commands={mount.options.commands}
+                        refreshToken={mount.options.refreshToken ?? 0}
+                    />
+                </Suspense>
             </Theme>
         </StrictMode>,
     );
@@ -909,7 +919,9 @@ function mountSmallPanel(container: HTMLElement, element: ReactElement) {
     portal.render(
         <StrictMode>
             <Theme theme={emberDeskTheme} mode="dark">
-                {element}
+                <Suspense fallback={null}>
+                    {element}
+                </Suspense>
             </Theme>
         </StrictMode>,
         true,

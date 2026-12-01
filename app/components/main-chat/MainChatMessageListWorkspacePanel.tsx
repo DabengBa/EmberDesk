@@ -5,6 +5,7 @@ import { MainChatMessageRow } from './MainChatMessageRow';
 import { MainChatReplyViewport } from './MainChatReplyViewport';
 import { MainChatGreetingPicker } from './MainChatGreetingPicker';
 import { useMainChatHotkeys } from './useMainChatHotkeys';
+import { useMainChatVirtualWindow } from './useMainChatVirtualWindow';
 import { TurnSummaryCard } from './TurnSummaryCard';
 import { projectChatTurnCards } from '../../../public/scripts/chat-turn-card-projection.js';
 
@@ -132,6 +133,71 @@ export function MainChatMessageListWorkspacePanel({
             return next;
         });
     }, []);
+    const collapsedNoopIndices = useMemo(() => {
+        const set = new Set<number>();
+        for (let i = 0; i < messages.length; i += 1) {
+            const id = messages[i].id;
+            if (collapsedMessageIds.has(id) && !turnSummaryByAnchor.has(id)) {
+                set.add(i);
+            }
+        }
+        return set;
+    }, [messages, collapsedMessageIds, turnSummaryByAnchor]);
+    const pinnedIndices = useMemo(() => {
+        const set = new Set<number>();
+        for (let i = 0; i < messages.length; i += 1) {
+            const message = messages[i];
+            if (
+                (replyViewport && (message.id === replyViewport.questionId || message.id === replyViewport.replyId))
+                || message.id === snapshot.streaming.activeMessageId
+                || message.editing
+            ) {
+                set.add(i);
+            }
+        }
+        return set;
+    }, [messages, replyViewport, snapshot.streaming.activeMessageId]);
+    const virtualWindow = useMainChatVirtualWindow({
+        chatId: snapshot.chatId,
+        messages,
+        collapsedNoopIndices,
+        pinnedIndices,
+    });
+    const renderMessageItem = (message: (typeof messages)[number]) => {
+        const turnSummary = turnSummaryByAnchor.get(message.id);
+        if (collapsedMessageIds.has(message.id)) {
+            // Collapsed turn: the anchor renders the card, every other
+            // covered row disappears behind it.
+            return turnSummary ? (
+                <TurnSummaryCard
+                    key={`summary:${turnSummary.turnKey}`}
+                    summary={turnSummary}
+                    expanded={false}
+                    turnCard={turnCardByEntryId.get(`summary:${turnSummary.turnKey}`)}
+                    onToggle={handleTurnSummaryToggle}
+                />
+            ) : null;
+        }
+        return (
+            <Fragment key={message.uid || message.id}>
+                {turnSummary ? (
+                    <TurnSummaryCard
+                        summary={turnSummary}
+                        expanded={true}
+                        turnCard={turnCardByEntryId.get(`summary:${turnSummary.turnKey}`)}
+                        onToggle={handleTurnSummaryToggle}
+                    />
+                ) : null}
+                <MainChatMessageRow
+                    message={message}
+                    commands={commands}
+                    isLast={message.id === messageIds.at(-1)}
+                    turnCard={turnCardByEntryId.get(message.id)}
+                />
+            </Fragment>
+        );
+    };
+    const [primarySegment, tailSegment] = virtualWindow.segments;
     return (
         <>
             {/* Message-row controls render as native <button> elements carrying
@@ -166,40 +232,28 @@ button.menu_button {
                 </button>
             ) : null}
             <MainChatGreetingPicker key={mainChatStoreSnapshot.greetings.chatId} greetings={mainChatStoreSnapshot.greetings} commands={commands} />
-            {messages.map(message => {
-                const turnSummary = turnSummaryByAnchor.get(message.id);
-                if (collapsedMessageIds.has(message.id)) {
-                    // Collapsed turn: the anchor renders the card, every other
-                    // covered row disappears behind it.
-                    return turnSummary ? (
-                        <TurnSummaryCard
-                            key={`summary:${turnSummary.turnKey}`}
-                            summary={turnSummary}
-                            expanded={false}
-                            turnCard={turnCardByEntryId.get(`summary:${turnSummary.turnKey}`)}
-                            onToggle={handleTurnSummaryToggle}
-                        />
-                    ) : null;
-                }
-                return (
-                    <Fragment key={message.uid || message.id}>
-                        {turnSummary ? (
-                            <TurnSummaryCard
-                                summary={turnSummary}
-                                expanded={true}
-                                turnCard={turnCardByEntryId.get(`summary:${turnSummary.turnKey}`)}
-                                onToggle={handleTurnSummaryToggle}
-                            />
-                        ) : null}
-                        <MainChatMessageRow
-                            message={message}
-                            commands={commands}
-                            isLast={message.id === messageIds.at(-1)}
-                            turnCard={turnCardByEntryId.get(message.id)}
-                        />
-                    </Fragment>
-                );
-            })}
+            {virtualWindow.topSpacerHeight > 0 ? (
+                <div
+                    className="ed-chat-virtual-spacer"
+                    data-virtual-spacer="top"
+                    aria-hidden="true"
+                    style={{ height: `${virtualWindow.topSpacerHeight}px` }}
+                />
+            ) : null}
+            {primarySegment
+                ? messages.slice(primarySegment.start, primarySegment.end + 1).map(renderMessageItem)
+                : null}
+            {virtualWindow.middleSpacerHeight > 0 ? (
+                <div
+                    className="ed-chat-virtual-spacer"
+                    data-virtual-spacer="middle"
+                    aria-hidden="true"
+                    style={{ height: `${virtualWindow.middleSpacerHeight}px` }}
+                />
+            ) : null}
+            {tailSegment
+                ? messages.slice(tailSegment.start, tailSegment.end + 1).map(renderMessageItem)
+                : null}
             {replyViewport && (
                 <MainChatReplyViewport
                     key={replyViewport.requestId}

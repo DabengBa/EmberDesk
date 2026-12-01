@@ -8328,3 +8328,12 @@ textarea:disabled {
 .wordBreakAll {
     word-break: break-all;
 }
+
+.ed-chat-virtual-spacer {
+    width: 100%;
+    flex: 0 0 auto;
+    pointer-events: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
