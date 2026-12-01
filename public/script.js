@@ -394,6 +394,7 @@ import {
     getChat,
     getCurrentChatGenerationTarget,
     getPastCharacterChats,
+    hasUnresolvedChatWrite,
     shouldPreserveCharacterChatTarget,
     withCurrentChatDeleteVersion,
     getChatSessionVersion,
@@ -411,6 +412,7 @@ import {
     selectChatGreeting,
 } from './scripts/chat-ops-service.js';
 import { createWorkspaceConnectivityController } from './scripts/workspace-connectivity.js';
+import { createWorkspaceRealtimeClient, publishLocalWorkspaceEvent, withWorkspaceTabHeader } from './scripts/workspace-realtime.js';
 import { registerChatOpsShellContext } from './scripts/chat-ops-shell-context.js';
 import { createCharacterListLifecycle } from './scripts/character-list-state.js';
 import {
@@ -4601,12 +4603,33 @@ export function setAnimationDuration(ms = null) {
     document.documentElement.style.setProperty('--animation-duration', `${animation_duration}ms`);
 }
 
+const TAB_ACTIVE_CHARACTER_STORAGE_KEY = 'emberdesk:tab-active-character';
+
+function readTabActiveCharacter() {
+    try {
+        const value = globalThis.sessionStorage?.getItem(TAB_ACTIVE_CHARACTER_STORAGE_KEY);
+        return value === null ? undefined : value;
+    } catch {
+        return undefined;
+    }
+}
+
+function writeTabActiveCharacter(value) {
+    try {
+        globalThis.sessionStorage?.setItem(TAB_ACTIVE_CHARACTER_STORAGE_KEY, value ? String(value) : '');
+    } catch {
+        // Ignore restricted sessionStorage access
+    }
+}
+
 /**
  * Sets the currently active character
  * @param {object|number|string} [entityOrKey] - An entity with id property (character or tag), or directly an id or tag key. If not provided, the active character is reset to `null`.
  */
 export function setActiveCharacter(entityOrKey) {
-    active_character = entityOrKey ? getTagKeyForEntity(entityOrKey) : null;
+    const hasEntity = entityOrKey !== undefined && entityOrKey !== null && entityOrKey !== '';
+    active_character = hasEntity ? getTagKeyForEntity(entityOrKey) : null;
+    writeTabActiveCharacter(active_character);
 }
 
 /**
@@ -5902,7 +5925,7 @@ function getWorkspaceGenerationTarget({ preview = false } = {}) {
     });
 }
 
-const workspaceGenerationRequest = createWorkspaceGenerationRequest(getRequestHeaders, fetchWithCsrfRecovery);
+const workspaceGenerationRequest = createWorkspaceGenerationRequest(() => withWorkspaceTabHeader(getRequestHeaders()), fetchWithCsrfRecovery);
 
 let workspaceGenerationScroll = null;
 let workspaceSendFailureToast = null;
@@ -6077,6 +6100,8 @@ const workspaceGeneration = createWorkspaceGeneration({
     },
 });
 
+let workspaceRealtime = null;
+let lastWorkspaceConnectivityState = 'online';
 const workspaceConnectivity = createWorkspaceConnectivityController({
     ping: async signal => {
         const response = await fetch('/api/ping', { cache: 'no-cache', signal });
@@ -6088,7 +6113,14 @@ const workspaceConnectivity = createWorkspaceConnectivityController({
         : Promise.resolve(false),
     retryPendingChats: () => retryPendingChatOperations(),
     isGenerationReconnecting: () => workspaceGeneration.reconnecting(),
-    onStatusChange: () => syncWorkspaceConnectivityBanner(),
+    onStatusChange: () => {
+        syncWorkspaceConnectivityBanner();
+        const nextState = workspaceConnectivity.getState();
+        if (lastWorkspaceConnectivityState !== 'online' && nextState === 'online') {
+            workspaceRealtime?.reconnect?.();
+        }
+        lastWorkspaceConnectivityState = nextState;
+    },
 });
 workspaceConnectivity.start();
 
@@ -7238,8 +7270,9 @@ async function applyStartupSettingsCore(data) {
         setMainApi(settings.main_api);
         changeMainAPI('openai');
 
-        // Load the active character
-        active_character = settings.active_character;
+        // Load the active character (tab-local sessionStorage overrides shared server fallback)
+        const tabActiveCharacter = readTabActiveCharacter();
+        active_character = tabActiveCharacter !== undefined ? (tabActiveCharacter || null) : settings.active_character;
 
         setWorldInfoSettings(settings.world_info_settings ?? settings, data);
 
@@ -7320,7 +7353,10 @@ const runtimeSettingsPersistence = createRuntimeSettingsPersistence({
     finishSnapshot: finishSettingsSaveSnapshot,
     compress: compressRequest,
     headers: getRequestHeaders,
-    post: request => fetchWithCsrfRecovery('/api/settings/save', request),
+    post: request => fetchWithCsrfRecovery('/api/settings/save', {
+        ...request,
+        headers: withWorkspaceTabHeader(request?.headers),
+    }),
     fetchLatest: async () => {
         const response = await requestSettings();
         if (!response.ok) throw new Error('Failed to load current settings');
@@ -7351,6 +7387,81 @@ function buildRuntimeSettingsPayload() {
 export async function saveSettings(loopCounter = 0) {
     return runtimeSettingsPersistence.saveSettings(loopCounter, arguments[1]);
 }
+
+let remoteSettingsSyncInFlight = false;
+let remoteChatSyncInFlight = false;
+
+async function syncRemoteSettingsRevision(targetRevision) {
+    if (remoteSettingsSyncInFlight || runtimeSettingsConflict.hasConflict()) return;
+    remoteSettingsSyncInFlight = true;
+    try {
+        await runtimeSettingsConflict.runWrite(async () => {
+            if (runtimeSettingsConflict.hasConflict()) return;
+            if (targetRevision != null && targetRevision <= (runtimeSettingsConflict.getRevision() ?? 0)) return;
+            const response = await requestSettings();
+            if (!response.ok) return;
+            const data = await response.json();
+            const { settings: document } = resolveStartupSettingsPlan({ data });
+            if (document && Number.isSafeInteger(data.settings_revision)) {
+                runtimeSettingsPersistence.syncRemoteCanonical(document, data.settings_revision);
+            }
+        });
+    } catch {
+        // Remote settings sync is best-effort
+    } finally {
+        remoteSettingsSyncInFlight = false;
+    }
+}
+
+async function syncRemoteChatUpdate(event) {
+    if (remoteChatSyncInFlight || isChatSaving || hasUnresolvedChatWrite() || workspaceGeneration.busy()) {
+        return;
+    }
+    const target = getCurrentChatGenerationTarget();
+    if (!target?.avatar_url || !target?.file_name || event.avatar !== target.avatar_url || event.chat !== target.file_name) {
+        return;
+    }
+    if (event.version && target.version === event.version) {
+        return;
+    }
+    remoteChatSyncInFlight = true;
+    try {
+        await getChat({ strictReload: true, reconciledChatVersion: event.version ?? undefined });
+    } catch {
+        // Ignore concurrent/aborted remote chat refreshes
+    } finally {
+        remoteChatSyncInFlight = false;
+    }
+}
+
+workspaceRealtime = createWorkspaceRealtimeClient({
+    onEvent(event) {
+        if (!event || typeof event !== 'object') return;
+        if (event.type === 'settings.updated') {
+            const nextRev = Number(event.revision);
+            if (!runtimeSettingsConflict.hasConflict() && Number.isSafeInteger(nextRev) && nextRev > (runtimeSettingsConflict.getRevision() ?? 0)) {
+                void syncRemoteSettingsRevision(nextRev);
+            }
+            return;
+        }
+        if (event.type === 'chat.updated') {
+            void syncRemoteChatUpdate(event);
+            return;
+        }
+        if (event.type === 'character.updated') {
+            if (!is_send_press && !isChatSaving && selected_button !== 'create' && selected_button !== 'character_edit') {
+                void getCharacters().catch(() => {});
+            }
+        }
+    },
+});
+workspaceRealtime.start();
+eventSource.on(event_types.SETTINGS_UPDATED, () => {
+    const revision = runtimeSettingsConflict.getRevision();
+    if (Number.isSafeInteger(revision)) {
+        publishLocalWorkspaceEvent({ type: 'settings.updated', revision });
+    }
+});
 
 /**
  * Sets the generation parameters from a preset object.

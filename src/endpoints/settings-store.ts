@@ -16,7 +16,154 @@ type SettingsPayloadView = { power_user?: PowerUserView };
 type UserOptions = { userId?: unknown };
 type MediaOptions = UserOptions & { characterId?: string; canonicalId?: SQLInputValue; allowed?: unknown; newCharacterId?: string | null };
 type UpsertOptions = UserOptions & { payload?: unknown; expectedRevision?: unknown; nowMs?: unknown; payloadJson?: unknown; preserveMediaAuthorization?: boolean };
+type DomainUpsertOptions = UserOptions & { domain?: unknown; payload?: unknown; expectedDomainRevision?: unknown; nowMs?: unknown; preserveMediaAuthorization?: boolean };
 type SnapshotOptions = UserOptions & { sourceRevision?: unknown; payload?: unknown; payloadJson?: string | null; name?: unknown; nowMs?: unknown; id?: string | null };
+
+export const SETTINGS_DOMAIN_KEYS = Object.freeze({
+    provider_oai: Object.freeze(['oai_settings', 'amount_gen', 'max_context', 'main_api'] as const),
+    ui_prefs: Object.freeze(['power_user', 'background', 'accountStorage', 'selected_button'] as const),
+    world_info: Object.freeze(['world_info_settings'] as const),
+    features: Object.freeze(['feature_settings'] as const),
+    tags: Object.freeze(['tags', 'tag_map'] as const),
+    core: Object.freeze([] as const),
+});
+
+export type SettingsDomainName = keyof typeof SETTINGS_DOMAIN_KEYS;
+export const SETTINGS_DOMAINS = Object.freeze(Object.keys(SETTINGS_DOMAIN_KEYS) as SettingsDomainName[]);
+const NON_CORE_SETTINGS_KEYS = new Set<string>(
+    SETTINGS_DOMAINS.filter(domain => domain !== 'core').flatMap(domain => [...SETTINGS_DOMAIN_KEYS[domain]]),
+);
+
+export function isSettingsDomainName(value: unknown): value is SettingsDomainName {
+    return typeof value === 'string' && Object.hasOwn(SETTINGS_DOMAIN_KEYS, value);
+}
+
+export function extractSettingsDomainPayload(payload: unknown, domain: SettingsDomainName): Record<string, unknown> {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+        return {};
+    }
+    const source = payload as Record<string, unknown>;
+    const slice: Record<string, unknown> = {};
+    if (domain === 'core') {
+        for (const key of Object.keys(source)) {
+            if (!NON_CORE_SETTINGS_KEYS.has(key) && source[key] !== undefined) {
+                slice[key] = source[key];
+            }
+        }
+        return slice;
+    }
+    for (const key of SETTINGS_DOMAIN_KEYS[domain]) {
+        if (Object.hasOwn(source, key) && source[key] !== undefined) {
+            slice[key] = source[key];
+        }
+    }
+    return slice;
+}
+
+export function classifySettingsDomains(payload: unknown): Record<SettingsDomainName, Record<string, unknown>> {
+    const classified = {} as Record<SettingsDomainName, Record<string, unknown>>;
+    for (const domain of SETTINGS_DOMAINS) {
+        classified[domain] = extractSettingsDomainPayload(payload, domain);
+    }
+    return classified;
+}
+
+function isMissingSettingsDomainsTableError(error: unknown): boolean {
+    return String((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: settings_domains');
+}
+
+function syncSettingsDomainsInTransaction(
+    txnDb: DatabaseSync,
+    { userId, payload, nowMs = Date.now() }: { userId: unknown; payload: unknown; nowMs?: number },
+): { changedDomains: SettingsDomainName[]; domainRevisions: Partial<Record<SettingsDomainName, number>> } {
+    let existingRows: Array<{ domain: unknown; revision: unknown; content_hash: unknown }> = [];
+    try {
+        existingRows = txnDb.prepare(`
+            SELECT domain, revision, content_hash
+            FROM settings_domains
+            WHERE user_id = ?
+        `).all(String(userId)) as Array<{ domain: unknown; revision: unknown; content_hash: unknown }>;
+    } catch (error) {
+        if (isMissingSettingsDomainsTableError(error)) {
+            return { changedDomains: [], domainRevisions: {} };
+        }
+        throw error;
+    }
+
+    const existingByDomain = new Map<string, { revision: number; contentHash: string }>();
+    for (const row of existingRows) {
+        existingByDomain.set(String(row.domain), {
+            revision: Number(row.revision),
+            contentHash: String(row.content_hash),
+        });
+    }
+
+    const upsertStmt = txnDb.prepare(`
+        INSERT INTO settings_domains (
+            user_id,
+            domain,
+            revision,
+            payload_json,
+            content_hash,
+            updated_at_ms
+        ) VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(user_id, domain) DO UPDATE SET
+            revision = excluded.revision,
+            payload_json = excluded.payload_json,
+            content_hash = excluded.content_hash,
+            updated_at_ms = excluded.updated_at_ms
+    `);
+
+    const changedDomains: SettingsDomainName[] = [];
+    const domainRevisions: Partial<Record<SettingsDomainName, number>> = {};
+
+    for (const domain of SETTINGS_DOMAINS) {
+        const domainPayload = extractSettingsDomainPayload(payload, domain);
+        const domainJson = stableSettingsPayloadJson(domainPayload);
+        const domainHash = hashSettingsPayload(domainJson);
+        const prior = existingByDomain.get(domain);
+        if (!prior) {
+            upsertStmt.run(String(userId), domain, 1, domainJson, domainHash, Number(nowMs));
+            domainRevisions[domain] = 1;
+            continue;
+        }
+        if (prior.contentHash !== domainHash) {
+            const nextRevision = prior.revision + 1;
+            upsertStmt.run(String(userId), domain, nextRevision, domainJson, domainHash, Number(nowMs));
+            changedDomains.push(domain);
+            domainRevisions[domain] = nextRevision;
+        } else {
+            domainRevisions[domain] = prior.revision;
+        }
+    }
+
+    return { changedDomains, domainRevisions };
+}
+
+export function getCanonicalSettingsDomains(db: DatabaseSync, { userId }: UserOptions = {}): Partial<Record<SettingsDomainName, number>> {
+    let rows: Array<{ domain: unknown; revision: unknown }> = [];
+    try {
+        rows = db.prepare(`
+            SELECT domain, revision
+            FROM settings_domains
+            WHERE user_id = ?
+        `).all(String(userId)) as Array<{ domain: unknown; revision: unknown }>;
+    } catch (error) {
+        if (isMissingSettingsDomainsTableError(error)) {
+            return {};
+        }
+        throw error;
+    }
+
+    const revisions: Partial<Record<SettingsDomainName, number>> = {};
+    for (const row of rows) {
+        const domain = String(row.domain);
+        if (isSettingsDomainName(domain)) {
+            revisions[domain] = Number(row.revision);
+        }
+    }
+    return revisions;
+}
 
 function parseRequiredJson(value: unknown, fieldName: string): SettingsPayloadView {
     if (typeof value !== 'string') {
@@ -112,8 +259,10 @@ export function mutateCharacterMediaAuthorizationInTransaction(db: DatabaseSync,
     }
     if (Object.keys(identityMap).length) power.external_media_authorization_canonical_ids = identityMap;
     else delete power.external_media_authorization_canonical_ids;
+    const nowMs = Date.now();
     const payloadJson = stableSettingsPayloadJson(doc.payload);
-    db.prepare('UPDATE settings_documents SET revision = ?, payload_json = ?, content_hash = ?, updated_at_ms = ? WHERE user_id = ?').run(doc.revision + 1, payloadJson, hashSettingsPayload(payloadJson), Date.now(), String(userId));
+    db.prepare('UPDATE settings_documents SET revision = ?, payload_json = ?, content_hash = ?, updated_at_ms = ? WHERE user_id = ?').run(doc.revision + 1, payloadJson, hashSettingsPayload(payloadJson), nowMs, String(userId));
+    const domainSync = syncSettingsDomainsInTransaction(db, { userId, payload: doc.payload, nowMs });
     const mediaAuthorization: PowerUserView = {};
     for (const key of ['external_media_allowed_overrides', 'external_media_forbidden_overrides'] as const) {
         if (Object.hasOwn(power, key)) mediaAuthorization[key] = power[key];
@@ -121,7 +270,7 @@ export function mutateCharacterMediaAuthorizationInTransaction(db: DatabaseSync,
     if (Object.hasOwn(power, 'external_media_authorization_canonical_ids')) {
         mediaAuthorization.external_media_authorization_canonical_ids = power.external_media_authorization_canonical_ids;
     }
-    return { revision: doc.revision + 1, power_user: mediaAuthorization };
+    return { revision: doc.revision + 1, power_user: mediaAuthorization, domainRevisions: domainSync.domainRevisions };
 }
 
 function getLiveCharacterCanonicalId(db: DatabaseSync, characterId: string | undefined) {
@@ -169,8 +318,8 @@ export function upsertCanonicalSettingsDocument(db: DatabaseSync, {
         const currentRevision = existing ? Number(existing.revision) : 0;
         if (currentRevision !== expected) {
             return {
-                ok: false,
-                conflict: true,
+                ok: false as const,
+                conflict: true as const,
                 currentRevision,
                 current: existing
                     ? {
@@ -219,13 +368,182 @@ export function upsertCanonicalSettingsDocument(db: DatabaseSync, {
             Number(nowMs),
         );
 
+        const domainSync = syncSettingsDomainsInTransaction(txnDb, {
+            userId,
+            payload: resolvedPayload,
+            nowMs: Number(nowMs),
+        });
+
         return {
-            ok: true,
+            ok: true as const,
             revision: nextRevision,
             contentHash,
             updatedAtMs: Number(nowMs),
             payload: resolvedPayload,
             payloadJson: resolvedPayloadJson,
+            changedDomains: domainSync.changedDomains,
+            domainRevisions: domainSync.domainRevisions,
+        };
+    });
+}
+
+export function upsertCanonicalSettingsDomain(db: DatabaseSync, {
+    userId,
+    domain,
+    payload,
+    expectedDomainRevision,
+    nowMs = Date.now(),
+    preserveMediaAuthorization = true,
+}: DomainUpsertOptions = {}) {
+    if (!userId) {
+        throw new Error('userId is required');
+    }
+    if (!isSettingsDomainName(domain)) {
+        throw new Error(`Invalid settings domain: ${String(domain)}`);
+    }
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+        throw new Error('domain payload must be a JSON object');
+    }
+    const expected = Number(expectedDomainRevision);
+    if (!Number.isSafeInteger(expected) || expected < 0) {
+        throw new Error('expectedDomainRevision must be a non-negative integer');
+    }
+
+    const incoming = structuredClone(payload) as Record<string, unknown>;
+    return withCanonicalTransaction(db, (txnDb: DatabaseSync) => {
+        const existingDoc = getSettingsDocumentRow(txnDb, userId);
+        const currentRevision = existingDoc ? Number(existingDoc.revision) : 0;
+        let existingDomainRow: { revision: unknown } | undefined;
+        try {
+            existingDomainRow = txnDb.prepare(`
+                SELECT revision
+                FROM settings_domains
+                WHERE user_id = ? AND domain = ?
+            `).get(String(userId), domain) as { revision: unknown } | undefined;
+        } catch (error) {
+            if (isMissingSettingsDomainsTableError(error)) {
+                throw new Error('settings_domains_table_missing');
+            }
+            throw error;
+        }
+
+        const currentDomainRevision = existingDomainRow ? Number(existingDomainRow.revision) : 0;
+        if (currentDomainRevision !== expected) {
+            return {
+                ok: false as const,
+                conflict: true as const,
+                domain,
+                currentDomainRevision,
+                currentRevision,
+            };
+        }
+
+        const merged = (existingDoc
+            ? parseRequiredJson(existingDoc.payload_json, 'payload_json')
+            : {}) as Record<string, unknown>;
+
+        if (domain === 'core') {
+            for (const key of Object.keys(incoming)) {
+                if (!NON_CORE_SETTINGS_KEYS.has(key) && incoming[key] !== undefined) {
+                    merged[key] = incoming[key];
+                }
+            }
+        } else {
+            for (const key of SETTINGS_DOMAIN_KEYS[domain]) {
+                if (Object.hasOwn(incoming, key) && incoming[key] !== undefined) {
+                    merged[key] = incoming[key];
+                }
+            }
+        }
+
+        if (preserveMediaAuthorization && existingDoc && domain === 'ui_prefs') {
+            const currentDoc = parseRequiredJson(existingDoc.payload_json, 'payload_json');
+            const targetPower = (merged.power_user && typeof merged.power_user === 'object' && !Array.isArray(merged.power_user)
+                ? merged.power_user
+                : {}) as Record<string, unknown>;
+            for (const key of ['external_media_allowed_overrides', 'external_media_forbidden_overrides', 'external_media_authorization_canonical_ids'] as const) {
+                if (Object.hasOwn(currentDoc.power_user ?? {}, key)) {
+                    targetPower[key] = (currentDoc.power_user as PowerUserView)[key];
+                } else {
+                    delete targetPower[key];
+                }
+            }
+            merged.power_user = targetPower;
+        }
+
+        stripRetiredSettingsPassword(merged);
+        const nextRevision = currentRevision + 1;
+        const resolvedPayloadJson = stableSettingsPayloadJson(merged);
+        const contentHash = hashSettingsPayload(resolvedPayloadJson);
+        txnDb.prepare(`
+            INSERT INTO settings_documents (
+                user_id,
+                revision,
+                payload_json,
+                content_hash,
+                updated_at_ms
+            ) VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(user_id) DO UPDATE SET
+                revision = excluded.revision,
+                payload_json = excluded.payload_json,
+                content_hash = excluded.content_hash,
+                updated_at_ms = excluded.updated_at_ms
+        `).run(
+            String(userId),
+            nextRevision,
+            resolvedPayloadJson,
+            contentHash,
+            Number(nowMs),
+        );
+
+        const nextDomainRevision = currentDomainRevision + 1;
+        const domainSlice = extractSettingsDomainPayload(merged, domain);
+        const domainJson = stableSettingsPayloadJson(domainSlice);
+        const domainHash = hashSettingsPayload(domainJson);
+        txnDb.prepare(`
+            INSERT INTO settings_domains (
+                user_id,
+                domain,
+                revision,
+                payload_json,
+                content_hash,
+                updated_at_ms
+            ) VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(user_id, domain) DO UPDATE SET
+                revision = excluded.revision,
+                payload_json = excluded.payload_json,
+                content_hash = excluded.content_hash,
+                updated_at_ms = excluded.updated_at_ms
+        `).run(String(userId), domain, nextDomainRevision, domainJson, domainHash, Number(nowMs));
+
+        // Seed any unmaterialized sibling domains at revision 1 without bumping existing ones.
+        const siblingRevisions = getCanonicalSettingsDomains(txnDb, { userId });
+        const insertMissingStmt = txnDb.prepare(`
+            INSERT OR IGNORE INTO settings_domains (
+                user_id,
+                domain,
+                revision,
+                payload_json,
+                content_hash,
+                updated_at_ms
+            ) VALUES (?, ?, 1, ?, ?, ?)
+        `);
+        for (const sibling of SETTINGS_DOMAINS) {
+            if (sibling !== domain && siblingRevisions[sibling] === undefined) {
+                const sliceJson = stableSettingsPayloadJson(extractSettingsDomainPayload(merged, sibling));
+                insertMissingStmt.run(String(userId), sibling, sliceJson, hashSettingsPayload(sliceJson), Number(nowMs));
+            }
+        }
+
+        return {
+            ok: true as const,
+            domain,
+            domainRevision: nextDomainRevision,
+            revision: nextRevision,
+            contentHash,
+            updatedAtMs: Number(nowMs),
+            payload: merged,
+            domainRevisions: getCanonicalSettingsDomains(txnDb, { userId }),
         };
     });
 }
@@ -243,6 +561,12 @@ export function upsertCanonicalSettingsDocument(db: DatabaseSync, {
 export function ensureCanonicalSettingsDocument(db: DatabaseSync, { userId, userRoot, defaults, nowMs = Date.now() }: UserOptions & { userRoot?: string; defaults?: unknown; nowMs?: unknown } = {}) {
     const existing = getCanonicalSettingsDocument(db, { userId });
     if (existing) {
+        const existingDomains = getCanonicalSettingsDomains(db, { userId });
+        if (Object.keys(existingDomains).length < SETTINGS_DOMAINS.length) {
+            withCanonicalTransaction(db, (txnDb: DatabaseSync) => {
+                syncSettingsDomainsInTransaction(txnDb, { userId, payload: existing.payload, nowMs: Number(nowMs) });
+            });
+        }
         return { ok: true, document: existing, created: false };
     }
     let legacy;
@@ -505,8 +829,8 @@ export function restoreSettingsSnapshot(db: DatabaseSync, {
     const snapshot = getSettingsSnapshot(db, { userId, id: snapshotId });
     if (!snapshot) {
         return {
-            ok: false,
-            notFound: true,
+            ok: false as const,
+            notFound: true as const,
         };
     }
 

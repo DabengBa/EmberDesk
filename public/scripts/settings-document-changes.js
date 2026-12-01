@@ -32,7 +32,7 @@ export function settingsChanges(base, draft) {
         if (!equalSettingsValues(before, value)) changes.push({ id: JSON.stringify(path), path, value });
     };
     for (const key of new Set([...Object.keys(base), ...Object.keys(draft)])) {
-        if (key === 'settings_revision') continue;
+        if (key === 'settings_revision' || key === 'active_character') continue;
         if (fieldSections.has(key)) {
             for (const field of new Set([...Object.keys(own(base, key) ?? {}), ...Object.keys(own(draft, key) ?? {})])) {
                 if (key === 'power_user' && serverOwned.has(field)) continue;

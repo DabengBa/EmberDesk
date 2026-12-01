@@ -31,6 +31,7 @@ import { router as settingsRouter } from './endpoints/settings-routes.ts';
 import { router as chatCompletionsRouter } from './endpoints/backends/chat-completions.ts';
 import { router as backupsRouter } from './endpoints/backups.ts';
 import { router as wireLogRouter } from './endpoints/wire-log.ts';
+import { router as workspaceEventsRouter } from './endpoints/workspace-events.ts';
 import { setupHealthEndpoint } from './endpoints/health.ts';
 
 
@@ -67,6 +68,7 @@ export function setupPrivateEndpoints(app: Express): void {
     app.use('/api/backends/chat-completions', chatCompletionsRouter);
     app.use('/api/backups', backupsRouter);
     app.use('/api/wire-logs', wireLogRouter);
+    app.use('/api/workspace', workspaceEventsRouter);
 }
 
 /**

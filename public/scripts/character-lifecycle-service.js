@@ -9,6 +9,7 @@ import { loadWorkspacePanelsModule } from './workspace-panels-react-bridge.js';
 import { escapeHtml, waitUntilCondition } from './utils.js';
 import { debounce_timeout } from './constants.js';
 import { buildCascadeSectionHtml, showDeleteConfirmWithCascade } from './world-cascade-dialog.js';
+import { beginWorkspaceSessionScope, isWorkspaceAbortError } from './workspace-session-scope.js';
 
 export async function confirmCharacterDeletion() {
     if (state.this_chid === undefined || !state.characters[state.this_chid]) {
@@ -220,8 +221,10 @@ export async function selectCharacterById(id, { switchMenu = true } = {}) {
     if (String(state.this_chid) !== String(id)) {
         //if clicked on a different character from what was currently selected
         if (!state.is_send_press) {
+            const scope = beginWorkspaceSessionScope({ kind: 'character', id: String(id) });
             persistMainChatMessageListScrollSnapshotBeforeClear();
             await clearChat({ clearData: true });
+            if (!scope.isCurrent()) return;
             setCharacterId(undefined);
             setCharacterName('');
             cancelTtsPlay();
@@ -229,7 +232,15 @@ export async function selectCharacterById(id, { switchMenu = true } = {}) {
             state.selected_button = 'character_edit';
             setCharacterId(id);
             state.chat_metadata = {};
-            await getChat();
+            try {
+                await getChat();
+            } catch (error) {
+                if (isWorkspaceAbortError(error) || !scope.isCurrent()) {
+                    return;
+                }
+                throw error;
+            }
+            if (!scope.isCurrent()) return;
             // On narrow screens the authoring drawer covers the chat surface
             // after selecting a character. Leave the chat entry points usable;
             // desktop keeps the existing authoring-panel behavior.

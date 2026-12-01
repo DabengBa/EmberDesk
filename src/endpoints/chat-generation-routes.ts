@@ -20,6 +20,8 @@ import { readManagedMediaContent } from './canonical-managed-media-read-service.
 import { getCanonicalManagedMediaReference } from './canonical-managed-media-store.ts';
 import { readSecret, SECRET_KEYS } from './secrets.ts';
 import type { ChatRouteContext } from './chat-route-context.ts';
+import { getCanonicalChatSession } from './canonical-chat-store.ts';
+import { getRequestSourceTabId, publishWorkspaceEvent } from './workspace-events.ts';
 
 type Action = ServerPromptCommand['action'];
 const isAction = (action: unknown): action is Action => action === 'send' || action === 'regenerate' || action === 'continue';
@@ -264,6 +266,8 @@ export function registerChatGenerationRoutes(context: ChatRouteContext) {
             return response.status(202).json(result);
         }
         let sendSnapshot: ServerPromptSnapshot | undefined;
+        const sourceTabId = getRequestSourceTabId(request);
+        const chatName = path.parse(chat.filePath).name;
         const common = {
             requestId, locator: chat.locator,
             capturePrompt(txn: DatabaseSync, generation: GenerationChat) {
@@ -277,6 +281,15 @@ export function registerChatGenerationRoutes(context: ChatRouteContext) {
                 onAuthorityCommitted(jsonl: string) {
                     getBackupFunction(handle)(directories.backups, chat.cardName, jsonl);
                     syncCanonicalChatStatsAfterCharacterChatMutation(handle, directories, chat.avatar, 'server generation');
+                    const committedVersion = getCanonicalChatSession(db, chat.locator)?.concurrency_token ?? null;
+                    publishWorkspaceEvent(handle, {
+                        type: 'chat.updated',
+                        avatar: chat.avatar,
+                        chat: chatName,
+                        version: committedVersion,
+                        action: 'generation',
+                        sourceTabId,
+                    });
                 },
                 onProjectionFailure() {
                     invalidateCanonicalAuditStatus(db, { scope: getCanonicalStorageSlice('chats').auditScope, handle,

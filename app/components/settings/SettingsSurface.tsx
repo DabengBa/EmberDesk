@@ -24,6 +24,7 @@ import { translate, useTranslated } from '@/compat/i18n.js';
 import { readStoredUiLocale, setUiLocale, uiLocaleOptions } from '../../../public/scripts/ui-locale.js';
 import type { RuntimePort, SettingsConflictChoice, SettingsConflictRow } from '@/compat/runtime-port';
 import { equalSettingsValues, settingsChanges } from '../../../public/scripts/settings-document-changes.js';
+import { withWorkspaceTabHeader } from '../../../public/scripts/workspace-realtime.js';
 import { createSettingsWriteOwner } from '@/lib/settings-write-owner';
 import { connectProvider, ProviderConnectionError, testProviderConnection } from '@/lib/provider-connection-service';
 import {
@@ -446,10 +447,10 @@ export function SettingsSurface({
                     }
                     return fetch('/api/settings/save', {
                         method: 'POST',
-                        headers: {
+                        headers: withWorkspaceTabHeader({
                             'Content-Type': 'application/json',
                             'X-CSRF-Token': csrfToken,
-                        },
+                        }),
                         body: JSON.stringify(nextPayload),
                     });
                 };

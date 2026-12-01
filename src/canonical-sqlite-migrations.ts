@@ -593,6 +593,23 @@ export const CANONICAL_SQLITE_MIGRATIONS = Object.freeze([
             CREATE UNIQUE INDEX chat_generation_one_active ON chat_generation_runs (chat_id) WHERE status = 'running';
         `,
     }),
+    Object.freeze({
+        version: 21,
+        name: 'settings_domain_slices',
+        sql: `
+            CREATE TABLE IF NOT EXISTS settings_domains (
+                user_id TEXT NOT NULL,
+                domain TEXT NOT NULL,
+                revision INTEGER NOT NULL,
+                payload_json TEXT NOT NULL,
+                content_hash TEXT NOT NULL,
+                updated_at_ms INTEGER NOT NULL,
+                PRIMARY KEY (user_id, domain)
+            );
+            CREATE INDEX IF NOT EXISTS settings_domains_user_idx
+                ON settings_domains (user_id, domain);
+        `,
+    }),
 ]);
 
 export class CanonicalMigrationBlockedError extends Error {

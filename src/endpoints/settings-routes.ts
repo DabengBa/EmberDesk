@@ -19,14 +19,18 @@ import {
     createSettingsSnapshot,
     ensureCanonicalSettingsDocument,
     getCanonicalSettingsDocument,
+    getCanonicalSettingsDomains,
     getSettingsSnapshot,
+    isSettingsDomainName,
     listSettingsSnapshots,
     restoreSettingsSnapshot,
     stripRetiredSettingsPassword,
     upsertCanonicalSettingsDocument,
+    upsertCanonicalSettingsDomain,
     mutateCharacterMediaAuthorizationInTransaction,
 
 } from './settings-store.ts';
+import { getRequestSourceTabId, publishWorkspaceEvent } from './workspace-events.ts';
 
 
 const ENABLE_ACCOUNTS = !!getConfigValue('enableUserAccounts', false, 'boolean');
@@ -288,6 +292,13 @@ export async function resetCanonicalSettings(request: Request) {
     if (!saved.ok) {
         return { ok: false, reason: 'settings_revision_conflict', currentRevision: saved.currentRevision };
     }
+    publishWorkspaceEvent(writeState.handle, {
+        type: 'settings.updated',
+        revision: saved.revision,
+        domains: saved.changedDomains,
+        domainRevisions: saved.domainRevisions as Record<string, number> | undefined,
+        sourceTabId: getRequestSourceTabId(request),
+    });
     return { ok: true, revision: saved.revision };
 }
 
@@ -332,6 +343,13 @@ router.post('/character-css-authorization', async (request, response) => {
             });
         });
         if (!result) return response.sendStatus(404);
+        publishWorkspaceEvent(state.handle, {
+            type: 'settings.updated',
+            revision: result.revision,
+            domains: ['ui_prefs'],
+            domainRevisions: result.domainRevisions as Record<string, number> | undefined,
+            sourceTabId: getRequestSourceTabId(request),
+        });
         return response.send({ settings_revision: result.revision, power_user: result.power_user });
     } catch (error) {
         console.error('CSS authorization save failed:', error);
@@ -367,9 +385,18 @@ router.post('/save', async function (request, response) {
                 });
             }
 
+            publishWorkspaceEvent(handle, {
+                type: 'settings.updated',
+                revision: saved.revision,
+                domains: saved.changedDomains,
+                domainRevisions: saved.domainRevisions as Record<string, number> | undefined,
+                sourceTabId: getRequestSourceTabId(request),
+            });
+
             return response.send({
                 result: 'ok',
                 settings_revision: saved.revision,
+                ...(saved.domainRevisions ? { settings_domain_revisions: saved.domainRevisions } : {}),
             });
         }
 
@@ -383,16 +410,85 @@ router.post('/save', async function (request, response) {
     }
 });
 
+router.post('/save-domain', async function (request, response) {
+    try {
+        const writeState = await getCanonicalSettingsWriteState(request);
+        if (!writeState.ok) {
+            return response.status(503).send({
+                error: 'canonical_storage_unavailable',
+                reason: writeState.reason ?? 'canonical_storage_unavailable',
+            });
+        }
+        const body = (request.body && typeof request.body === 'object' ? request.body : {}) as Record<string, unknown>;
+        const domain = body.domain;
+        if (!isSettingsDomainName(domain)) {
+            return response.status(400).send({ error: 'invalid_settings_domain' });
+        }
+        const expectedDomainRevision = body.settings_domain_revision;
+        if (typeof expectedDomainRevision !== 'number' || !Number.isSafeInteger(expectedDomainRevision) || expectedDomainRevision < 0) {
+            return response.status(400).send({ error: 'invalid_settings_domain_revision' });
+        }
+        const rawPayload = Object.hasOwn(body, 'payload') ? body.payload : (() => {
+            const copy = { ...body };
+            delete copy.domain;
+            delete copy.settings_domain_revision;
+            delete copy.source_tab_id;
+            return copy;
+        })();
+        if (rawPayload == null || typeof rawPayload !== 'object' || Array.isArray(rawPayload)) {
+            return response.status(400).send({ error: 'settings domain payload must be a JSON object' });
+        }
+
+        const saved = upsertCanonicalSettingsDomain(writeState.db, {
+            userId: writeState.handle,
+            domain,
+            payload: stripRetiredSettingsPassword(rawPayload),
+            expectedDomainRevision,
+            preserveMediaAuthorization: true,
+        });
+        if (!saved.ok) {
+            return response.status(409).send({
+                error: 'settings_domain_revision_conflict',
+                domain: saved.domain,
+                domain_revision: saved.currentDomainRevision,
+                settings_revision: saved.currentRevision,
+            });
+        }
+        publishWorkspaceEvent(writeState.handle, {
+            type: 'settings.updated',
+            revision: saved.revision,
+            domains: [saved.domain],
+            domainRevisions: saved.domainRevisions as Record<string, number>,
+            sourceTabId: getRequestSourceTabId(request),
+        });
+        return response.send({
+            result: 'ok',
+            domain: saved.domain,
+            domain_revision: saved.domainRevision,
+            settings_revision: saved.revision,
+            settings_domain_revisions: saved.domainRevisions,
+        });
+    } catch (err) {
+        console.error(err);
+        return response.status(500).send({ error: 'settings_domain_save_failed' });
+    }
+});
+
 // Wintermute's code
 router.post('/get', async (request, response) => {
     let settings;
     /** @type {number|undefined} */
     let settingsRevision;
+    let settingsDomainRevisions: Record<string, number> | undefined;
     try {
         const readState = await getCanonicalSettingsReadState(request);
         if (readState.ok) {
             settings = readState.document.payloadJson;
             settingsRevision = readState.document.revision;
+            const domainRevisions = getCanonicalSettingsDomains(readState.db, { userId: readState.handle });
+            if (Object.keys(domainRevisions).length > 0) {
+                settingsDomainRevisions = domainRevisions as Record<string, number>;
+            }
         } else {
             return response.status(503).send({
                 error: 'canonical_storage_unavailable',
@@ -441,6 +537,7 @@ router.post('/get', async (request, response) => {
     response.send({
         settings,
         ...(settingsRevision != null ? { settings_revision: settingsRevision } : {}),
+        ...(settingsDomainRevisions ? { settings_domain_revisions: settingsDomainRevisions } : {}),
         world_names,
         openai_settings,
         openai_setting_names,
@@ -562,6 +659,13 @@ router.post('/restore-snapshot', getFileNameValidationFunction('name'), async (r
                 settings_revision: Reflect.get(restored, 'currentRevision'),
             });
         }
+        publishWorkspaceEvent(handle, {
+            type: 'settings.updated',
+            revision: restored.revision,
+            domains: restored.changedDomains,
+            domainRevisions: restored.domainRevisions as Record<string, number> | undefined,
+            sourceTabId: getRequestSourceTabId(request),
+        });
         return response.sendStatus(204);
     } catch (error) {
         console.error(error);

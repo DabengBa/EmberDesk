@@ -55,6 +55,19 @@ export function createRuntimeSettingsPersistence(ports) {
         if (revision != null) ports.setRevision(Math.max(ports.getRevision() ?? 0, revision));
     }
 
+    /**
+     * Advance canonical baseline from a verified remote settings update without
+     * overwriting `known` or `liveBaseline`, so disjoint edits save without
+     * 409 while true same-field conflicts remain detectable.
+     */
+    function syncRemoteCanonical(document, revision) {
+        if (!canonical || !Number.isSafeInteger(revision) || revision <= canonical.revision || ports.conflict.hasConflict()) {
+            return false;
+        }
+        publish(document, revision);
+        return true;
+    }
+
     function initialize(document, revision) {
         canonical = { document: structuredClone(document), revision };
         known = structuredClone(document);
@@ -255,5 +268,5 @@ export function createRuntimeSettingsPersistence(ports) {
         return live;
     }
 
-    return { buildRuntimeSettingsPayload, initialize, publishForm, saveSettings, resolveConflict, recoveryDocument, conflictRows: () => rows };
+    return { buildRuntimeSettingsPayload, initialize, publishForm, syncRemoteCanonical, saveSettings, resolveConflict, recoveryDocument, conflictRows: () => rows };
 }

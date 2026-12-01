@@ -12,6 +12,8 @@ import { requireChatOpsShellContext } from './chat-ops-shell-context.js';
 import { buildGreetingOptions, canSwitchGreeting, replaceGreeting } from './main-chat-greetings.js';
 import { getComposerSnapshot, renameComposerDraftContext, requestComposerFocus, subscribeComposerState } from './main-chat-composer-service.js';
 import { runDeleteMessageCommand } from './workspace-interaction-commands.js';
+import { publishLocalWorkspaceEvent, withWorkspaceTabHeader } from './workspace-realtime.js';
+import { beginWorkspaceSessionScope, getCurrentWorkspaceSessionScope, isWorkspaceAbortError } from './workspace-session-scope.js';
 
 
 function shell() {
@@ -55,6 +57,7 @@ const reloadCurrentChat = (...args) => shell().reloadCurrentChat(...args);
 
 
 let activeCharacterChatLoad;
+let activeChatLoadController = null;
 let failedCharacterChatLoad;
 let loadedChatIdentity = null;
 let chatSessionVersion = 0;
@@ -64,6 +67,14 @@ export const getChatSessionVersion = () => chatSessionVersion;
 const chatVersions = new Map();
 const chatWriteQueues = new Map();
 let chatClearInProgress = false;
+
+export function hasUnresolvedChatWrite() {
+    const character = state.characters[state.this_chid];
+    if (!character?.avatar || !character?.chat) return false;
+    const key = chatSaveKey(character.avatar, character.chat);
+    const record = chatVersions.get(key);
+    return Boolean(chatWriteQueues.has(key) || (record && (record.pending || record.conflicted)));
+}
 
 async function serializeChatWrite(key, work) {
     const previous = chatWriteQueues.get(key) ?? Promise.resolve();
@@ -80,7 +91,11 @@ async function sendChatWrite(request, url = '/api/chats/save') {
         const timer = setTimeout(() => controller.abort(), 15000);
         try {
             const transport = requestContext.fetchWithCsrfRecovery ?? fetch;
-            return await transport(url, { ...request, signal: controller.signal });
+            return await transport(url, {
+                ...request,
+                headers: withWorkspaceTabHeader(request?.headers ?? {}),
+                signal: controller.signal,
+            });
         } finally {
             clearTimeout(timer);
         }
@@ -303,6 +318,10 @@ export async function clearChat({ clearData = false, preserveMainChatScrollSnaps
         await checkpointChatTransition();
         if (!isCurrent()) return false;
         chatSessionVersion++;
+        if (clearData && activeChatLoadController) {
+            const abortReason = typeof DOMException === 'function' ? new DOMException('Workspace session aborted', 'AbortError') : new Error('Workspace session aborted');
+            activeChatLoadController.abort(abortReason);
+        }
         cancelDebouncedChatSave();
         cancelDebouncedMetadataSave();
         closeMessageEditor();
@@ -583,6 +602,13 @@ export async function saveChat({ chatName, withMetadata, mesId, force = false, c
                 }
                 record.version = data.version;
                 record.pending = null;
+                publishLocalWorkspaceEvent({
+                    type: 'chat.updated',
+                    avatar: character.avatar,
+                    chat: fileName,
+                    version: data.version,
+                    action: 'save',
+                });
                 return true;
             };
             const finish = async request => {
@@ -729,15 +755,34 @@ export async function selectChatGreeting({ index, characterId, chatId }) {
 }
 
 
-export async function getChat({ strictReload = false, reconciledChatVersion = undefined } = {}) {
+export async function getChat({ strictReload = false, reconciledChatVersion = undefined, signal = undefined } = {}) {
     const character = state.characters[state.this_chid];
     const load = { avatar: character?.avatar, chat: character?.chat, session: chatSessionVersion, chatReference: state.chat };
     activeCharacterChatLoad = load;
+    const parentSignal = signal ?? getCurrentWorkspaceSessionScope().signal;
+    const controller = new AbortController();
+    if (activeChatLoadController) {
+        const abortReason = typeof DOMException === 'function' ? new DOMException('Superseded chat load', 'AbortError') : new Error('Superseded chat load');
+        activeChatLoadController.abort(abortReason);
+    }
+    activeChatLoadController = controller;
+    const onParentAbort = () => controller.abort(parentSignal.reason);
+    if (parentSignal?.aborted) {
+        controller.abort(parentSignal.reason);
+    } else if (parentSignal) {
+        parentSignal.addEventListener('abort', onParentAbort, { once: true });
+    }
     const isCurrent = () => {
         const current = state.characters[state.this_chid];
-        return activeCharacterChatLoad === load && current?.avatar === load.avatar && current?.chat === load.chat && chatSessionVersion === load.session && state.chat === load.chatReference;
+        return !controller.signal.aborted
+            && activeCharacterChatLoad === load
+            && current?.avatar === load.avatar
+            && current?.chat === load.chat
+            && chatSessionVersion === load.session
+            && state.chat === load.chatReference;
     };
     try {
+        if (!isCurrent()) return false;
         await unshallowCharacter(state.this_chid);
         if (!isCurrent()) return false;
 
@@ -758,6 +803,7 @@ export async function getChat({ strictReload = false, reconciledChatVersion = un
             method: 'POST',
             headers: getRequestHeaders(),
             cache: 'no-cache',
+            signal: controller.signal,
             body: JSON.stringify({
                 ch_name: state.characters[state.this_chid].name,
                 file_name: state.characters[state.this_chid].chat,
@@ -826,21 +872,25 @@ export async function getChat({ strictReload = false, reconciledChatVersion = un
         });
         return true;
     } catch (error) {
-        if (!isCurrent()) return false;
+        if (isWorkspaceAbortError(error) || controller.signal.aborted || !isCurrent()) return false;
         if (!load.ready) failedCharacterChatLoad = load;
         if (strictReload) throw error;
         console.log(error);
         toastr.error(t`The chat could not be reloaded. Retry before closing.`);
         return false;
     } finally {
+        parentSignal?.removeEventListener?.('abort', onParentAbort);
+        if (activeChatLoadController === controller) activeChatLoadController = null;
         if (activeCharacterChatLoad === load) activeCharacterChatLoad = undefined;
     }
 }
 
 
 export async function openCharacterChat(file_name, isCurrent = () => true) {
+    const scope = beginWorkspaceSessionScope({ kind: 'chat', chat: file_name });
+    const stillCurrent = () => scope.isCurrent() && isCurrent();
     await waitUntilCondition(() => !state.isChatSaving, debounce_timeout.extended, 10);
-    if (!isCurrent()) return;
+    if (!stillCurrent()) return;
     const currentChatId = getCurrentChatId();
     const isReopeningCurrentChat = typeof currentChatId === 'string' && currentChatId === file_name;
     if (isReopeningCurrentChat) {
@@ -848,10 +898,10 @@ export async function openCharacterChat(file_name, isCurrent = () => true) {
         state.mainChatVisibleStartIndices.delete(file_name);
     }
 
-    if (await clearChat({ clearData: true, preserveMainChatScrollSnapshot: !isReopeningCurrentChat, isCurrent }) === false || !isCurrent()) return;
+    if (await clearChat({ clearData: true, preserveMainChatScrollSnapshot: !isReopeningCurrentChat, isCurrent: stillCurrent }) === false || !stillCurrent()) return;
     state.characters[state.this_chid].chat = file_name;
     state.chat_metadata = {};
-    if (await getChat() === false) return;
+    if (await getChat({ signal: scope.signal }) === false || !stillCurrent()) return;
     const selectedChatInput = globalThis.document?.getElementById('selected_chat_pole');
     if (selectedChatInput) selectedChatInput.value = file_name ?? '';
     await createOrEditCharacter(new CustomEvent('newChat'));

@@ -41,6 +41,7 @@ import { CanonicalSqliteDisabledError, getCanonicalStorageStatus, openCanonicalD
 import { CanonicalMigrationBlockedError, runCanonicalMigrations } from '../canonical-sqlite-migrations.ts';
 import { getPersistedCanonicalAuditStatus, invalidateCanonicalAuditStatus } from '../canonical-sqlite-shadow-import.ts';
 import { recordImportLedgerEntry, removeImportLedgerEntry } from '../canonical-import-ledger.ts';
+import { getRequestSourceTabId, publishWorkspaceEvent } from './workspace-events.ts';
 import {
     renameCharacterAvatarBlobReference,
     retireCharacterAvatarBlobReference,
@@ -1648,30 +1649,53 @@ async function importFromPng(uploadPath: string, { request }: Parameters<Charact
 export const router = express.Router();
 router.get('/events', characterLibraryEventsHandler);
 
+function notifyCharacterUpdatedOnSuccess(action: 'create' | 'edit' | 'rename' | 'delete') {
+    return (request: Request, response: Response, next: express.NextFunction) => {
+        response.once('finish', () => {
+            if (response.statusCode >= 200 && response.statusCode < 300) {
+                const user = request.user as (typeof request.user & { handle?: string }) | undefined;
+                const handle = user?.profile?.handle ?? user?.handle ?? 'default-user';
+                const avatar = typeof request.body?.avatar_url === 'string'
+                    ? request.body.avatar_url
+                    : typeof request.body?.avatar === 'string'
+                        ? request.body.avatar
+                        : undefined;
+                publishWorkspaceEvent(handle, {
+                    type: 'character.updated',
+                    ...(avatar ? { avatar } : {}),
+                    action,
+                    sourceTabId: getRequestSourceTabId(request),
+                });
+            }
+        });
+        next();
+    };
+}
+
 const writeHandlers = createCharacterWriteHandlers({
     createWriteDependencies: createCharacterWriteDependencies,
     getBustCache: () => cacheBuster.bust.bind(cacheBuster),
 });
-router.post('/create', getFileNameValidationFunction('file_name'), writeHandlers.create);
-router.post('/rename', validateAvatarUrlMiddleware, writeHandlers.rename);
-router.post('/edit', validateAvatarUrlMiddleware, coordinateWorkspaceWrite('card', request => request.body?.avatar_url, writeHandlers.edit));
+router.post('/create', getFileNameValidationFunction('file_name'), notifyCharacterUpdatedOnSuccess('create'), writeHandlers.create);
+router.post('/rename', validateAvatarUrlMiddleware, notifyCharacterUpdatedOnSuccess('rename'), writeHandlers.rename);
+router.post('/edit', validateAvatarUrlMiddleware, notifyCharacterUpdatedOnSuccess('edit'), coordinateWorkspaceWrite('card', request => request.body?.avatar_url, writeHandlers.edit));
 
 const editHandlers = createCharacterEditHandlers({ canonicalCharacterExistsSafe, getCanonicalCharacterCardJsonSafe, createCharacterWriteDependencies, cacheBuster });
-router.post('/edit-avatar', validateAvatarUrlMiddleware, editHandlers.editAvatar);
-router.post('/edit-attribute', validateAvatarUrlMiddleware, editHandlers.editAttribute);
+router.post('/edit-avatar', validateAvatarUrlMiddleware, notifyCharacterUpdatedOnSuccess('edit'), editHandlers.editAvatar);
+router.post('/edit-attribute', validateAvatarUrlMiddleware, notifyCharacterUpdatedOnSuccess('edit'), editHandlers.editAttribute);
 
-router.post('/merge-attributes', getFileNameValidationFunction('avatar'), createCharacterMergeHandler({ getCanonicalCharacterCardJsonSafe, listCanonicalAvatarFilenamesSafe, createCharacterWriteDependencies }));
+router.post('/merge-attributes', getFileNameValidationFunction('avatar'), notifyCharacterUpdatedOnSuccess('edit'), createCharacterMergeHandler({ getCanonicalCharacterCardJsonSafe, listCanonicalAvatarFilenamesSafe, createCharacterWriteDependencies }));
 
 const textReplaceHandlers = createCharacterTextReplaceHandlers({
     getCanonicalCharacterCardJson: getCanonicalCharacterCardJsonSafe,
     getCharacterWriteDependencies: () => createCharacterWriteDependencies({ bustCache: cacheBuster.bust.bind(cacheBuster) }),
 });
 router.post('/text-replace/preview', validateAvatarUrlMiddleware, textReplaceHandlers.preview);
-router.post('/text-replace/apply', validateAvatarUrlMiddleware, coordinateReplaceIntent(textReplaceHandlers.apply));
+router.post('/text-replace/apply', validateAvatarUrlMiddleware, notifyCharacterUpdatedOnSuccess('edit'), coordinateReplaceIntent(textReplaceHandlers.apply));
 
 router.post('/delete-preflight', createCharacterDeletePreflightHandler(getCanonicalWorldBindingScanState));
 
-router.post('/delete', validateAvatarUrlMiddleware, writeHandlers.delete);
+router.post('/delete', validateAvatarUrlMiddleware, notifyCharacterUpdatedOnSuccess('delete'), writeHandlers.delete);
 
 const readHandlers = createCharacterReadHandlers({
     shallow: useShallowCharacters,
