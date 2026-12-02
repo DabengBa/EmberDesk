@@ -1,5 +1,5 @@
 import { Handlebars } from '../lib.js';
-import { chat, substituteParams } from '../script.js';
+import { getWorkspaceChat, substituteWorkspaceParams } from '/react/login/workspace/runtime.js';
 import { uuidv4 } from './utils.js';
 import { initRegisterMacros, macros as macroSystem } from './macros/macro-system.js';
 
@@ -15,7 +15,7 @@ Handlebars.registerHelper('trim', () => '{{trim}}');
 Handlebars.registerHelper('helperMissing', function () {
     const options = arguments[arguments.length - 1];
     const macroName = options.name;
-    return substituteParams(`{{${macroName}}}`);
+    return substituteWorkspaceParams(`{{${macroName}}}`);
 });
 
 /**
@@ -234,8 +234,9 @@ export class MacrosParser {
  * @returns {number|null} The message id, or null if none was found
  */
 export function getLastMessageId({ filter = null } = {}) {
-    for (let i = chat?.length - 1; i >= 0; i--) {
-        let message = chat[i];
+    const currentChat = getWorkspaceChat();
+    for (let i = currentChat?.length - 1; i >= 0; i--) {
+        let message = currentChat[i];
 
         // Check if no filter is provided, or if the message passes the filter
         if (!filter || filter(message)) {

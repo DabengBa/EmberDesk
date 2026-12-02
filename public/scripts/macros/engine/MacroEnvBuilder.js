@@ -1,4 +1,9 @@
-import { name1, name2, getCharacterCardFieldsLazy, getGeneratingModel } from '../../../script.js';
+import {
+    getWorkspaceCharacterCardFieldsLazy,
+    getWorkspaceCharacterName,
+    getWorkspaceGeneratingModel,
+    getWorkspaceUserName,
+} from '/react/login/workspace/runtime.js';
 import { logMacroGeneralError } from './MacroDiagnostics.js';
 import { getStringHash } from '/scripts/utils.js';
 /**
@@ -95,7 +100,7 @@ class MacroEnvBuilder {
 
         if (ctx.replaceCharacterCard) {
             // Use lazy fields - each property is only resolved when accessed
-            const fields = getCharacterCardFieldsLazy();
+            const fields = getWorkspaceCharacterCardFieldsLazy();
             if (fields) {
                 // Define lazy getters on env.character that delegate to fields
                 const fieldMappings = /** @type {const} */ ([
@@ -128,14 +133,14 @@ class MacroEnvBuilder {
         }
 
         // Names
-        env.names.user = ctx.name1Override ?? name1 ?? '';
-        env.names.char = ctx.name2Override ?? name2 ?? '';
+        env.names.user = ctx.name1Override ?? getWorkspaceUserName() ?? '';
+        env.names.char = ctx.name2Override ?? getWorkspaceCharacterName() ?? '';
         env.names.group = getGroupValue(ctx, { currentChar: env.names.char });
         env.names.groupNotMuted = getGroupValue(ctx, { currentChar: env.names.char });
         env.names.notChar = getGroupValue(ctx, { currentChar: env.names.char, filterOutChar: true, includeUser: env.names.user });
 
         // System
-        env.system.model = getGeneratingModel();
+        env.system.model = getWorkspaceGeneratingModel();
 
         // Functions
         // original (one-shot) and arbitrary additional values

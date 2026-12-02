@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { afterAll, beforeEach, expect, jest, test } from '@jest/globals';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
 // The production card writer uses DOM construction; the isolated shell only
@@ -8,7 +8,6 @@ globalThis.localStorage = { getItem: () => null };
 globalThis.toastr = { info: jest.fn(), clear: jest.fn() };
 const chat = [];
 jest.unstable_mockModule('../public/lib.js', () => ({ DOMPurify: {} }));
-jest.unstable_mockModule('../public/script.js', () => ({ chat, main_api: 'openai', addOneMessage: jest.fn(), getGeneratingApi: jest.fn(), getGeneratingModel: jest.fn(), saveChatConditional: jest.fn(), system_avatar: '', systemUserName: 'System' }));
 jest.unstable_mockModule('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [{ name: 'analyze', enabled: true }, { name: 'respond', enabled: true }] } }));
 jest.unstable_mockModule('../public/scripts/extensions/regex/engine.js', () => ({ getRegexedString: value => value, regex_placement: {} }));
 jest.unstable_mockModule('../public/scripts/message-service.js', () => ({ updateMessageBlock: jest.fn() }));
@@ -16,11 +15,27 @@ jest.unstable_mockModule('../public/scripts/openai.js', () => ({ chat_completion
 jest.unstable_mockModule('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: jest.fn() }));
 jest.unstable_mockModule('../public/scripts/popup.js', () => ({ Popup: {} }));
 
+const { installWorkspaceRuntimeAccessors, resetWorkspaceRuntimeAccessors } = await import('/react/login/workspace/runtime.js');
 const { ToolManager } = await import('../public/scripts/tool-calling.js');
 const runtime = await import('../public/scripts/reply-pipeline.js');
 const { getPipelineRunState } = await import('../public/scripts/reply-pipeline-core.js');
 const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
 const lifecycle = createGenerationLifecycleService(() => ({}));
+
+beforeEach(() => {
+    installWorkspaceRuntimeAccessors({
+        getChat: () => chat,
+        getMainApi: () => 'openai',
+        addOneMessage: jest.fn(),
+        getGeneratingApi: jest.fn(),
+        getGeneratingModel: jest.fn(),
+        saveChatConditional: jest.fn(),
+    });
+});
+
+afterAll(() => {
+    resetWorkspaceRuntimeAccessors();
+});
 
 test('plain text becomes an internal result while in-run history stays plain', () => {
     runtime.endPipelineRun();

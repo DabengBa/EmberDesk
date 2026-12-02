@@ -8,7 +8,7 @@ import {
 } from '../lib.js';
 
 import { getContext } from './feature-settings.js';
-import { characters, processDroppedFiles, this_chid } from '../script.js';
+import { getWorkspaceCharacterIndex, getWorkspaceCharacters, requestProcessDroppedFiles } from '/react/login/workspace/runtime.js';
 import { getRequestHeaders } from './request-context.js';
 import { isMobile } from './RossAscends-mods.js';
 import { collapseNewlines } from './power-user.js';
@@ -2485,15 +2485,17 @@ export function findChar({ name = null, allowAvatar = true, insensitive = true, 
     const matches = (char) => !name || (allowAvatar && char.avatar === name) || (insensitive ? equalsIgnoreCaseAndAccents(char.name, name) : char.name === name);
 
     // Filter characters by tags if provided
-    let filteredCharacters = characters;
+    const allCharacters = getWorkspaceCharacters();
+    let filteredCharacters = allCharacters;
     if (filteredByTags) {
-        filteredCharacters = characters.filter(char => {
+        filteredCharacters = allCharacters.filter(char => {
             const charTags = getTagsList(char.avatar, false);
             return filteredByTags.every(tagName => charTags.some(x => x.name == tagName));
         });
     }
 
-    const currentChars = filteredCharacters.filter(char => characters[this_chid]?.avatar === char.avatar);
+    const currentChar = allCharacters?.[getWorkspaceCharacterIndex()];
+    const currentChars = filteredCharacters.filter(char => currentChar?.avatar === char.avatar);
 
     // If we have a current char and prefer it, return that if it matches
     if (preferCurrentChar) {
@@ -2533,7 +2535,7 @@ export function findChar({ name = null, allowAvatar = true, insensitive = true, 
  */
 export function getCharIndex(char) {
     if (!char) throw new Error('Character is undefined');
-    const index = characters.findIndex(c => c.avatar === char.avatar);
+    const index = getWorkspaceCharacters().findIndex(c => c.avatar === char.avatar);
     if (index === -1) throw new Error(`Character not found: ${char.avatar}`);
     return index;
 }
@@ -2701,7 +2703,7 @@ export async function importFromExternalUrl(url, { preserveFileName = null, show
 
     switch (customContentType) {
         case 'character':
-            return (await processDroppedFiles([file], extraData)).length ? 'character' : 'failed';
+            return (await requestProcessDroppedFiles([file], extraData)).length ? 'character' : 'failed';
         case 'lorebook': {
             const { status } = await importWorldInfo(file);
             if (status === 'success') return 'lorebook';

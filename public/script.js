@@ -9,10 +9,12 @@ import {
     createSettingsWriteOwner, createWorkspaceDrawerService,
     installWorkspaceRuntimeCommands, installWorkspaceRuntimeAccessors, syncWorkspaceRuntimeState,
     parseMesExamples,
+    systemUserName,
+    system_avatar,
     extractMessageFromData as extractMessageFromDataCore,
     extractJsonFromData as extractJsonFromDataCore,
 } from '/react/login/workspace/runtime.js';
-export { streamingProcessor, is_send_press, withGeneratingModel, extension_prompts, parseMesExamples };
+export { streamingProcessor, is_send_press, withGeneratingModel, extension_prompts, parseMesExamples, systemUserName, system_avatar };
 
 import {
     showdown,
@@ -3896,7 +3898,6 @@ export let converter;
 
 // array for prompt token calculations
 
-export const systemUserName = 'EmberDesk System';
 export const neutralCharacterName = 'Assistant';
 let default_user_name = 'User';
 export const name1 = default_user_name;
@@ -3923,7 +3924,6 @@ export let characters = [];
 export let this_chid;
 let saveCharactersPage = 0;
 export const default_avatar = 'img/ai4.png';
-export const system_avatar = 'img/five.png';
 export const comment_avatar = 'img/quill.png';
 export const default_user_avatar = 'img/user-default.png';
 export let CLIENT_VERSION = 'EmberDesk:UNKNOWN:dev'; // For Horde header
@@ -4049,6 +4049,22 @@ installWorkspaceRuntimeAccessors({
     importCharacterChat: (...args) => importCharacterChat(...args),
     renderMarkdown: text => converter.makeHtml(text),
     substituteParams: (...args) => substituteParams(...args),
+    getCurrentChatId: () => getCurrentChatId(),
+    formatMessage: (...args) => messageFormatting(...args),
+    reloadCurrentChat: () => reloadCurrentChat(),
+    getMaxPromptTokens: (...args) => getMaxPromptTokens(...args),
+    getMaxContextTokens: () => getMaxContextTokens(),
+    getMaxResponseTokens: () => getMaxResponseTokens(),
+    getUserName: () => name1,
+    getCharacterName: () => name2,
+    getCharacterCardFieldsLazy: (...args) => getCharacterCardFieldsLazy(...args),
+    getGeneratingApi: () => getGeneratingApi(),
+    getGeneratingModel: (...args) => getGeneratingModel(...args),
+    getMainApi: () => main_api,
+    processDroppedFiles: (...args) => processDroppedFiles(...args),
+    addOneMessage: (...args) => addOneMessage(...args),
+    setSendButtonState: value => setSendButtonState(value),
+    saveChatConditional: (...args) => saveChatConditional(...args),
 });
 export const saveCharacterDebounced = debounce(() => createOrEditCharacter(), DEFAULT_SAVE_EDIT_TIMEOUT);
 

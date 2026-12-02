@@ -5,6 +5,9 @@ export interface WorkspaceRuntimeCommands {
     stopGeneration: () => boolean;
 }
 
+export const systemUserName = 'EmberDesk System';
+export const system_avatar = 'img/five.png';
+
 export interface WorkspaceRuntimeAccessors {
     getChat: () => unknown[];
     getChatMetadata: () => Record<string, unknown>;
@@ -13,7 +16,23 @@ export interface WorkspaceRuntimeAccessors {
     displayPastChats: (highlightNames?: string[]) => unknown;
     importCharacterChat: (formData: FormData, options?: Record<string, unknown>) => Promise<string[]>;
     renderMarkdown: (text: string) => string;
-    substituteParams: (text: string) => string;
+    substituteParams: (text: string, options?: Record<string, unknown>) => string;
+    getCurrentChatId: () => string | undefined;
+    formatMessage: (...args: unknown[]) => string;
+    reloadCurrentChat: () => Promise<unknown>;
+    getMaxPromptTokens: (overrideResponseLength?: number | null) => number;
+    getMaxContextTokens: () => number;
+    getMaxResponseTokens: () => number;
+    getUserName: () => string | undefined;
+    getCharacterName: () => string | undefined;
+    getCharacterCardFieldsLazy: (options?: Record<string, unknown>) => Record<string, unknown> | undefined;
+    getGeneratingApi: () => string;
+    getGeneratingModel: (mes?: unknown) => string;
+    getMainApi: () => string;
+    processDroppedFiles: (files: unknown[], data?: Map<string, unknown>) => Promise<unknown[]>;
+    addOneMessage: (mes: unknown, options?: Record<string, unknown>) => unknown;
+    setSendButtonState: (value: boolean) => unknown;
+    saveChatConditional: (predicate?: () => boolean) => Promise<boolean>;
 }
 
 export interface WorkspaceRuntimeState {
@@ -55,22 +74,45 @@ export function requestWorkspaceStopGeneration(): boolean {
     return Boolean(installedCommands.stopGeneration?.());
 }
 
+const ACCESSOR_KEYS = [
+    'getChat',
+    'getChatMetadata',
+    'getCharacters',
+    'getCharacterIndex',
+    'displayPastChats',
+    'importCharacterChat',
+    'renderMarkdown',
+    'substituteParams',
+    'getCurrentChatId',
+    'formatMessage',
+    'reloadCurrentChat',
+    'getMaxPromptTokens',
+    'getMaxContextTokens',
+    'getMaxResponseTokens',
+    'getUserName',
+    'getCharacterName',
+    'getCharacterCardFieldsLazy',
+    'getGeneratingApi',
+    'getGeneratingModel',
+    'getMainApi',
+    'processDroppedFiles',
+    'addOneMessage',
+    'setSendButtonState',
+    'saveChatConditional',
+] as const;
+
 /**
  * Registers shell data accessors and adapters until state owners fully relocate to app/.
  */
 export function installWorkspaceRuntimeAccessors(accessors: Partial<WorkspaceRuntimeAccessors>): () => void {
     const previous = { ...installedAccessors };
-    installedAccessors = {
-        ...installedAccessors,
-        ...(accessors.getChat !== undefined ? { getChat: accessors.getChat } : {}),
-        ...(accessors.getChatMetadata !== undefined ? { getChatMetadata: accessors.getChatMetadata } : {}),
-        ...(accessors.getCharacters !== undefined ? { getCharacters: accessors.getCharacters } : {}),
-        ...(accessors.getCharacterIndex !== undefined ? { getCharacterIndex: accessors.getCharacterIndex } : {}),
-        ...(accessors.displayPastChats !== undefined ? { displayPastChats: accessors.displayPastChats } : {}),
-        ...(accessors.importCharacterChat !== undefined ? { importCharacterChat: accessors.importCharacterChat } : {}),
-        ...(accessors.renderMarkdown !== undefined ? { renderMarkdown: accessors.renderMarkdown } : {}),
-        ...(accessors.substituteParams !== undefined ? { substituteParams: accessors.substituteParams } : {}),
-    };
+    const next: Partial<WorkspaceRuntimeAccessors> = { ...installedAccessors };
+    for (const key of ACCESSOR_KEYS) {
+        if (accessors[key] !== undefined) {
+            (next as Record<string, unknown>)[key] = accessors[key];
+        }
+    }
+    installedAccessors = next;
     return () => {
         installedAccessors = previous;
     };
@@ -110,8 +152,118 @@ export function renderWorkspaceMarkdown(text: string): string {
     return installedAccessors.renderMarkdown ? installedAccessors.renderMarkdown(text) : text;
 }
 
-export function substituteWorkspaceParams(text: string): string {
-    return installedAccessors.substituteParams ? installedAccessors.substituteParams(text) : text;
+export function substituteWorkspaceParams(text: string, options?: Record<string, unknown>): string {
+    if (!installedAccessors.substituteParams) {
+        return text;
+    }
+    return options !== undefined
+        ? installedAccessors.substituteParams(text, options)
+        : installedAccessors.substituteParams(text);
+}
+
+export function substituteWorkspaceParamsExtended(
+    content: string,
+    additionalMacro: Record<string, unknown> = {},
+    postProcessFn: (value: string) => string = x => x,
+): string {
+    return substituteWorkspaceParams(content, { dynamicMacros: additionalMacro, postProcessFn });
+}
+
+export function getWorkspaceCurrentChatId(): string | undefined {
+    return installedAccessors.getCurrentChatId?.();
+}
+
+export function formatWorkspaceMessage(...args: unknown[]): string {
+    return installedAccessors.formatMessage
+        ? installedAccessors.formatMessage(...args)
+        : String(args[0] ?? '');
+}
+
+export function requestReloadCurrentChat(): Promise<unknown> {
+    return installedAccessors.reloadCurrentChat
+        ? installedAccessors.reloadCurrentChat()
+        : Promise.resolve(undefined);
+}
+
+export function getWorkspaceMaxPromptTokens(overrideResponseLength?: number | null): number {
+    if (!installedAccessors.getMaxPromptTokens) {
+        return 0;
+    }
+    return overrideResponseLength !== undefined
+        ? installedAccessors.getMaxPromptTokens(overrideResponseLength)
+        : installedAccessors.getMaxPromptTokens();
+}
+
+export function getWorkspaceMaxContextTokens(): number {
+    return installedAccessors.getMaxContextTokens?.() ?? 0;
+}
+
+export function getWorkspaceMaxResponseTokens(): number {
+    return installedAccessors.getMaxResponseTokens?.() ?? 0;
+}
+
+export function getWorkspaceUserName(): string | undefined {
+    return installedAccessors.getUserName?.();
+}
+
+export function getWorkspaceCharacterName(): string | undefined {
+    return installedAccessors.getCharacterName?.();
+}
+
+export function getWorkspaceCharacterCardFieldsLazy(options?: Record<string, unknown>): Record<string, unknown> | undefined {
+    if (!installedAccessors.getCharacterCardFieldsLazy) {
+        return undefined;
+    }
+    return options !== undefined
+        ? installedAccessors.getCharacterCardFieldsLazy(options)
+        : installedAccessors.getCharacterCardFieldsLazy();
+}
+
+export function getWorkspaceGeneratingApi(): string {
+    return installedAccessors.getGeneratingApi?.() ?? '';
+}
+
+export function getWorkspaceGeneratingModel(mes?: unknown): string {
+    if (!installedAccessors.getGeneratingModel) {
+        return '';
+    }
+    return mes !== undefined
+        ? installedAccessors.getGeneratingModel(mes)
+        : installedAccessors.getGeneratingModel();
+}
+
+export function getWorkspaceMainApi(): string {
+    return installedAccessors.getMainApi
+        ? installedAccessors.getMainApi()
+        : getWorkspaceRuntimeStateStore().getState().mainApi;
+}
+
+export function requestProcessDroppedFiles(files: unknown[], data?: Map<string, unknown>): Promise<unknown[]> {
+    if (!installedAccessors.processDroppedFiles) {
+        return Promise.resolve([]);
+    }
+    return data !== undefined
+        ? installedAccessors.processDroppedFiles(files, data)
+        : installedAccessors.processDroppedFiles(files);
+}
+
+export function requestAddOneMessage(mes: unknown, options?: Record<string, unknown>): unknown {
+    return options !== undefined
+        ? installedAccessors.addOneMessage?.(mes, options)
+        : installedAccessors.addOneMessage?.(mes);
+}
+
+export function requestSetSendButtonState(value: boolean): unknown {
+    return installedAccessors.setSendButtonState?.(value);
+}
+
+export function requestSaveChatConditional(predicate?: () => boolean): Promise<boolean> {
+    if (!installedAccessors.saveChatConditional) {
+        return Promise.resolve(false);
+    }
+    return predicate !== undefined
+        ? installedAccessors.saveChatConditional(predicate)
+        : installedAccessors.saveChatConditional();
 }
 
 const INITIAL_RUNTIME_STATE = {

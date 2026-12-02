@@ -1,5 +1,12 @@
 import { seedrandom, droll } from '../../../lib.js';
-import { chat_metadata, getMaxPromptTokens, getMaxContextTokens, getMaxResponseTokens, extension_prompts, getCurrentChatId } from '../../../script.js';
+import {
+    extension_prompts,
+    getWorkspaceChatMetadata,
+    getWorkspaceCurrentChatId,
+    getWorkspaceMaxContextTokens,
+    getWorkspaceMaxPromptTokens,
+    getWorkspaceMaxResponseTokens,
+} from '/react/login/workspace/runtime.js';
 import { getStringHash, isFalseBoolean } from '../../utils.js';
 import { inject_ids } from '../../constants.js';
 import { MacroRegistry, MacroCategory, MacroValueType } from '../engine/MacroRegistry.js';
@@ -239,7 +246,7 @@ export function registerCoreMacros() {
         description: 'Maximum prompt context size.',
         returns: 'Maximum prompt context size.',
         returnType: MacroValueType.INTEGER,
-        handler: () => String(getMaxPromptTokens()),
+        handler: () => String(getWorkspaceMaxPromptTokens()),
     });
 
     // {{maxContext}} -> max context token limit
@@ -249,7 +256,7 @@ export function registerCoreMacros() {
         description: 'Maximum context token limit.',
         returns: 'Maximum context token limit.',
         returnType: MacroValueType.INTEGER,
-        handler: () => String(getMaxContextTokens()),
+        handler: () => String(getWorkspaceMaxContextTokens()),
     });
 
     // {{maxResponse}} -> max response token limit
@@ -259,7 +266,7 @@ export function registerCoreMacros() {
         description: 'Maximum response token limit.',
         returns: 'Maximum response token limit.',
         returnType: MacroValueType.INTEGER,
-        handler: () => String(getMaxResponseTokens()),
+        handler: () => String(getWorkspaceMaxResponseTokens()),
     });
 
     // String utilities
@@ -425,7 +432,7 @@ export function registerCoreMacros() {
             const offset = globalOffset;
 
             // Preserve the historical reroll seed when computing existing choices.
-            const rerollSeed = chat_metadata.pick_reroll_seed || null;
+            const rerollSeed = getWorkspaceChatMetadata().pick_reroll_seed || null;
 
             const combinedSeedString = [chatIdHash, rawContentHash, offset, rerollSeed].filter(it => it !== null).join('-');
             const finalSeed = getStringHash(combinedSeedString);
@@ -494,13 +501,14 @@ export function registerCoreMacros() {
 }
 
 function getChatIdHash() {
-    const cachedIdHash = chat_metadata.chat_id_hash;
+    const metadata = getWorkspaceChatMetadata();
+    const cachedIdHash = metadata.chat_id_hash;
     if (typeof cachedIdHash === 'number') {
         return cachedIdHash;
     }
 
-    const chatId = chat_metadata.main_chat ?? getCurrentChatId();
+    const chatId = metadata.main_chat ?? getWorkspaceCurrentChatId();
     const chatIdHash = getStringHash(chatId);
-    chat_metadata.chat_id_hash = chatIdHash;
+    metadata.chat_id_hash = chatIdHash;
     return chatIdHash;
 }

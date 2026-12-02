@@ -1,8 +1,23 @@
+import * as stylex from '@stylexjs/stylex';
+import type { StyleXStyles } from '@stylexjs/stylex';
+import type { CSSProperties } from 'react';
 import { ContractButton } from '../contract/ContractButton';
 import { ContractIconButton } from '../contract/ContractIconButton';
 
 import { translate, useTranslated } from '@/compat/i18n.js';
 import { useInlineDrawer } from '../../lib/workspace-drawer-service';
+import { characterPopupStyles as styles } from './character-popup.styles';
+
+function mergeSx(
+    legacyClass: string,
+    ...styleList: ReadonlyArray<StyleXStyles | false | null | undefined>
+): { className: string; style?: CSSProperties } {
+    const sx = stylex.props(...styleList);
+    return {
+        className: sx.className ? `${legacyClass} ${sx.className}` : legacyClass,
+        style: sx.style as CSSProperties | undefined,
+    };
+}
 /**
  * Advanced Definitions popup markup (React-owned inside #character_popup).
  * React owns the close and confirm events. Field IDs,
@@ -14,11 +29,11 @@ export function CharacterPopup({ onClose, onConfirm, onFieldInput }: { onFieldIn
     useTranslated('');
     return (
         <>
-            <div id="character_popup_text">
+            <div id="character_popup_text" {...stylex.props(styles.headerRow)}>
                 {/* Legacy script fills this heading with the character name
                     before the popup is shown; the fallback text keeps the
                     heading non-empty for assistive tech. */}
-                <h3 id="character_popup-button-h3" className="margin0">Character</h3> <span >{translate('- Advanced Definitions')}</span>
+                <h3 id="character_popup-button-h3" {...mergeSx('margin0', styles.title)}>Character</h3> <span >{translate('- Advanced Definitions')}</span>
             </div>
             <hr className="margin-bot-10px" />
             <ContractIconButton id="character_cross" label="Close" onClick={onClose} icon={<i className="fa-solid fa-circle-xmark" aria-hidden="true" />} />
@@ -35,7 +50,7 @@ export function CharacterPopup({ onClose, onConfirm, onFieldInput }: { onFieldIn
                     <div>
                         <h4 className="flex-container alignItemsBaseline">
                             <span >{translate('Main Prompt')}</span>
-                            <ContractIconButton className="editor_maximize right_menu_button" data-for="system_prompt_textarea" label="Expand the editor" nativeTitle title="Expand the editor" icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
+                            <ContractIconButton className="editor_maximize right_menu_button" xstyle={styles.maximizeButton} data-for="system_prompt_textarea" label="Expand the editor" nativeTitle title="Expand the editor" icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
                         </h4>
                         <textarea id="system_prompt_textarea" onInput={event => onFieldInput?.(event.currentTarget.id, event.currentTarget.value)} name="system_prompt" data-macros data-i18n="[placeholder]Any contents here will replace the default Main Prompt used for this character. (v2 spec: system_prompt)" placeholder={"Any contents here will replace the default Main Prompt used for this character.\n(v2 spec: system_prompt)"} form="form_create" className="text_pole" autoComplete="off" rows={3}></textarea>
                         <div className="extension_token_counter">
@@ -45,7 +60,7 @@ export function CharacterPopup({ onClose, onConfirm, onFieldInput }: { onFieldIn
                     <div>
                         <h4 className="flex-container alignItemsBaseline">
                             <span >{translate('Post-History Instructions')}</span>
-                            <ContractIconButton className="editor_maximize right_menu_button" data-for="post_history_instructions_textarea" label="Expand the editor" nativeTitle title="Expand the editor" icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
+                            <ContractIconButton className="editor_maximize right_menu_button" xstyle={styles.maximizeButton} data-for="post_history_instructions_textarea" label="Expand the editor" nativeTitle title="Expand the editor" icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
                         </h4>
                         <textarea id="post_history_instructions_textarea" onInput={event => onFieldInput?.(event.currentTarget.id, event.currentTarget.value)} name="post_history_instructions" data-macros data-i18n="[placeholder]Any contents here will replace the default Post-History Instructions used for this character. (v2 spec: post_history_instructions)" placeholder={"Any contents here will replace the default Post-History Instructions used for this character.\n(v2 spec: post_history_instructions)"} form="form_create" className="text_pole" autoComplete="off" rows={3}></textarea>
                         <div className="extension_token_counter">
@@ -79,14 +94,14 @@ export function CharacterPopup({ onClose, onConfirm, onFieldInput }: { onFieldIn
                         <div className="flex1">
                             <h4 className="flex-container alignItemsBaseline">
                                 <span >{translate("Creator's Notes")}</span>
-                                <ContractIconButton className="editor_maximize" data-for="creator_notes_textarea" label="Expand the editor" nativeTitle title="Expand the editor" icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
+                                <ContractIconButton className="editor_maximize" xstyle={styles.maximizeButton} data-for="creator_notes_textarea" label="Expand the editor" nativeTitle title="Expand the editor" icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
                             </h4>
                             <textarea id="creator_notes_textarea" onInput={event => onFieldInput?.(event.currentTarget.id, event.currentTarget.value)} name="creator_notes" data-i18n="[placeholder](Describe the bot, give use tips, or list the chat models it has been tested on. This will be displayed in the character list.)" placeholder="(Describe the bot, give use tips, or list the chat models it has been tested on. This will be displayed in the character list.)" form="form_create" className="text_pole" autoComplete="off" rows={4}></textarea>
                         </div>
                         <div className="flex1">
                             <h4 className="flex-container alignItemsBaseline">
                                 <span >{translate('Tags to Embed')}</span>
-                                <ContractIconButton className="editor_maximize" data-for="tags_textarea" label="Expand the editor" nativeTitle title="Expand the editor" icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
+                                <ContractIconButton className="editor_maximize" xstyle={styles.maximizeButton} data-for="tags_textarea" label="Expand the editor" nativeTitle title="Expand the editor" icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
                             </h4>
                             <textarea id="tags_textarea" onInput={event => onFieldInput?.(event.currentTarget.id, event.currentTarget.value)} name="tags" data-i18n="[placeholder](Write a comma-separated list of tags)" placeholder="(Write a comma-separated list of tags)" form="form_create" className="text_pole" autoComplete="off" rows={4}></textarea>
                         </div>
@@ -97,12 +112,12 @@ export function CharacterPopup({ onClose, onConfirm, onFieldInput }: { onFieldIn
             <div id="scenario_div">
                 <h4 className="flex-container alignItemsBaseline">
                     <span >{translate('Scenario')}</span>
-                    <ContractIconButton className="editor_maximize right_menu_button" data-for="scenario_pole" label="Expand the editor" nativeTitle title="Expand the editor" icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
+                    <ContractIconButton className="editor_maximize right_menu_button" xstyle={styles.maximizeButton} data-for="scenario_pole" label="Expand the editor" nativeTitle title="Expand the editor" icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
                     <a href="usage/core-concepts/characterdesign/#scenario" className="notes-link" target="_blank" rel="noreferrer" aria-label="Scenario documentation">
                         <span className="fa-solid fa-circle-question note-link-span" aria-hidden="true"></span>
                     </a>
                 </h4>
-                <textarea id="scenario_pole" onInput={event => onFieldInput?.(event.currentTarget.id, event.currentTarget.value)} name="scenario" data-macros data-i18n="[placeholder](Circumstances and context of the interaction)" placeholder="(Circumstances and context of the interaction)" className="text_pole" defaultValue="" autoComplete="off" form="form_create" rows={4}></textarea>
+                <textarea id="scenario_pole" onInput={event => onFieldInput?.(event.currentTarget.id, event.currentTarget.value)} name="scenario" data-macros data-i18n="[placeholder](Circumstances and context of the interaction)" placeholder="(Circumstances and context of the interaction)" {...mergeSx('text_pole', styles.scenarioTextarea)} defaultValue="" autoComplete="off" form="form_create" rows={4}></textarea>
                 <div className="extension_token_counter">
                     <span >{translate('Tokens:')}</span> <span data-token-counter="scenario_pole" data-token-permanent="true">counting...</span>
                 </div>
@@ -111,7 +126,7 @@ export function CharacterPopup({ onClose, onConfirm, onFieldInput }: { onFieldIn
                 <div className="flex1">
                     <h4 className="flex-container alignItemsBaseline">
                         <span >{translate("Character's Note")}</span>
-                        <ContractIconButton className="editor_maximize right_menu_button" data-for="depth_prompt_prompt" label="Expand the editor" nativeTitle title="Expand the editor" icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
+                        <ContractIconButton className="editor_maximize right_menu_button" xstyle={styles.maximizeButton} data-for="depth_prompt_prompt" label="Expand the editor" nativeTitle title="Expand the editor" icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
                     </h4>
                     <textarea id="depth_prompt_prompt" onInput={event => onFieldInput?.(event.currentTarget.id, event.currentTarget.value)} name="depth_prompt_prompt" data-macros className="text_pole" rows={5} autoComplete="off" form="form_create" data-i18n="[placeholder](Text to be inserted in-chat @ designated depth and role)" placeholder="(Text to be inserted in-chat @ designated depth and role)"></textarea>
                 </div>
@@ -133,7 +148,7 @@ export function CharacterPopup({ onClose, onConfirm, onFieldInput }: { onFieldIn
                     </div>
                 </div>
             </div>
-            <ContractButton id="character_popup_ok" className="menu_button" label="Save" onClick={onConfirm} />
+            <ContractButton id="character_popup_ok" className="menu_button" xstyle={styles.confirmButton} label="Save" onClick={onConfirm} />
         </>
     );
 }

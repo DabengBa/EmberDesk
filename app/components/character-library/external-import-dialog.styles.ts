@@ -1,0 +1,58 @@
+import * as stylex from '@stylexjs/stylex';
+
+export const externalImportDialogStyles = stylex.create({
+    dialog: {
+        boxSizing: 'border-box',
+        width: 'min(520px, calc(100% - 32px))',
+        maxHeight: 'calc(100dvh - 32px)',
+        paddingBlock: '20px',
+        paddingInline: '20px',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'var(--SmartThemeBorderColor)',
+        borderRadius: '8px',
+        color: 'var(--SmartThemeBodyColor)',
+        backgroundColor: 'var(--SmartThemeBlurTintColor)',
+        boxShadow: '0 18px 48px var(--SmartThemeShadowColor)',
+    },
+    title: {
+        marginTop: 0,
+        marginRight: 0,
+        marginBottom: '12px',
+        marginLeft: 0,
+    },
+    textarea: {
+        display: 'block',
+        boxSizing: 'border-box',
+        width: '100%',
+        resize: 'vertical',
+    },
+    results: {
+        listStyleType: 'none',
+        paddingBlock: 0,
+        paddingInline: 0,
+        marginBlock: 0,
+        marginInline: 0,
+        overflowWrap: 'anywhere',
+    },
+    resultRow: {
+        display: 'flex',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+        rowGap: '4px',
+        columnGap: '12px',
+        paddingBlock: '8px',
+        paddingInline: 0,
+        borderBottomWidth: '1px',
+        borderBottomStyle: 'solid',
+        borderBottomColor: 'var(--SmartThemeBorderColor)',
+    },
+    footer: {
+        display: 'flex',
+        flexWrap: 'wrap',
+        justifyContent: 'flex-end',
+        rowGap: '8px',
+        columnGap: '8px',
+        marginTop: '16px',
+    },
+});

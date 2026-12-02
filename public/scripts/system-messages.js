@@ -1,5 +1,5 @@
 import { lodash } from '../lib.js';
-import { addOneMessage, chat, setSendButtonState, system_avatar, systemUserName } from '../script.js';
+import { getWorkspaceChat, requestAddOneMessage, requestSetSendButtonState, system_avatar, systemUserName } from '/react/login/workspace/runtime.js';
 import { t } from './i18n.js';
 import { getMessageTimeStamp } from './RossAscends-mods.js';
 
@@ -134,9 +134,9 @@ export function getSystemMessageByType(type, text, extra = {}) {
  */
 export function sendSystemMessage(type, text, extra = {}) {
     const newMessage = getSystemMessageByType(type, text, extra);
-    chat.push(newMessage);
-    addOneMessage(newMessage);
-    setSendButtonState(false);
+    getWorkspaceChat().push(newMessage);
+    requestAddOneMessage(newMessage);
+    requestSetSendButtonState(false);
 
     if (type === system_message_types.MACROS) {
         const browser = new MacroBrowser();

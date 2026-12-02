@@ -1,9 +1,23 @@
 import { Theme } from '@astryxdesign/core';
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import * as stylex from '@stylexjs/stylex';
+import type { StyleXStyles } from '@stylexjs/stylex';
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { translate } from '../../compat/i18n.js';
 import { createWorkspacePortalMount } from '../../compat/workspace-portals';
 import { emberDeskTheme } from '../../lib/theme-tokens';
 import { ContractButton } from '../contract/ContractButton';
+import { externalImportDialogStyles as styles } from './external-import-dialog.styles';
+
+function mergeSx(
+    legacyClass: string,
+    ...styleList: ReadonlyArray<StyleXStyles | false | null | undefined>
+): { className: string; style?: CSSProperties } {
+    const sx = stylex.props(...styleList);
+    return {
+        className: sx.className ? `${legacyClass} ${sx.className}` : legacyClass,
+        style: sx.style as CSSProperties | undefined,
+    };
+}
 
 const resultLabels = {
     character: 'Character imported', lorebook: 'World book imported', skipped: 'Skipped', failed: 'Import failed',
@@ -62,7 +76,7 @@ function ExternalImportDialog({ importLink, close, openFilePicker }: {
         else close();
     }
 
-    return <dialog ref={dialog} className="external-import-dialog" aria-labelledby={titleId}
+    return <dialog ref={dialog} {...mergeSx('external-import-dialog', styles.dialog)} aria-labelledby={titleId}
         onCancel={event => { event.preventDefault(); dismiss(); }}
         onClose={event => {
             if (busy.current) {
@@ -70,8 +84,8 @@ function ExternalImportDialog({ importLink, close, openFilePicker }: {
             } else close();
         }}>
         <form onSubmit={event => { event.preventDefault(); void submit(); }}>
-            <h2 id={titleId}>{translate('Import by link')}</h2>
-            {phase === 'edit' ? <textarea ref={textarea} className="text_pole" rows={4}
+            <h2 id={titleId} {...stylex.props(styles.title)}>{translate('Import by link')}</h2>
+            {phase === 'edit' ? <textarea ref={textarea} {...mergeSx('text_pole', styles.textarea)} rows={4}
                 aria-label={translate('Link or ID')} placeholder={translate('Link or ID, one per line')}
                 spellCheck={false} value={input} onChange={event => setInput(event.target.value)}
                 onKeyDown={event => {
@@ -82,17 +96,17 @@ function ExternalImportDialog({ importLink, close, openFilePicker }: {
                 <output ref={status} tabIndex={-1} className={phase === 'importing' ? undefined : 'sr-only'}>
                     {phase === 'importing' ? translate('Importing…') : translate('Import complete')}
                 </output>
-                {rows.length > 0 && <ul className="external-import-results" role="list">
-                    {rows.map((row, index) => <li key={index}>
+                {rows.length > 0 && <ul {...mergeSx('external-import-results', styles.results)} role="list">
+                    {rows.map((row, index) => <li key={index} {...stylex.props(styles.resultRow)}>
                         <span>{row.input}</span>
                         <strong>{translate(resultLabels[row.result])}</strong>
                     </li>)}
                 </ul>}
             </>}
-            {phase === 'edit' ? <footer>
+            {phase === 'edit' ? <footer {...stylex.props(styles.footer)}>
                 <ContractButton label="Cancel" onClick={dismiss} />
                 <ContractButton label={retrying ? 'Retry' : 'Import'} variant="primary" type="submit" disabled={!input.trim()} />
-            </footer> : phase === 'results' && <footer>
+            </footer> : phase === 'results' && <footer {...stylex.props(styles.footer)}>
                 {failures.length > 0 && <>
                     <ContractButton label="Import from file" onClick={() => { close(); openFilePicker(); }} />
                     <ContractButton label="Edit and retry" onClick={() => {

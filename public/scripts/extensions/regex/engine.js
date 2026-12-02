@@ -1,5 +1,10 @@
-import { characters, substituteParams, substituteParamsExtended, this_chid } from '../../../script.js';
-import { requestWorkspaceSettingsSave } from '/react/login/workspace/runtime.js';
+import {
+    getWorkspaceCharacterIndex,
+    getWorkspaceCharacters,
+    requestWorkspaceSettingsSave,
+    substituteWorkspaceParams,
+    substituteWorkspaceParamsExtended,
+} from '/react/login/workspace/runtime.js';
 import { feature_settings, writeExtensionField } from '../../feature-settings.js';
 import { getPresetManager, saveSettingsStrict } from '../../preset-manager.js';
 import { regexFromString } from '../../utils.js';
@@ -114,10 +119,12 @@ export function getScriptsByType(scriptType, { allowedOnly } = DEFAULT_GET_REGEX
         case SCRIPT_TYPES.GLOBAL:
             return feature_settings.regex ?? [];
         case SCRIPT_TYPES.SCOPED: {
-            if (allowedOnly && !feature_settings?.character_allowed_regex?.includes(characters?.[this_chid]?.avatar)) {
+            const characters = getWorkspaceCharacters();
+            const currentChid = getWorkspaceCharacterIndex();
+            if (allowedOnly && !feature_settings?.character_allowed_regex?.includes(characters?.[currentChid]?.avatar)) {
                 return [];
             }
-            const scopedScripts = characters[this_chid]?.data?.extensions?.regex_scripts;
+            const scopedScripts = characters[currentChid]?.data?.extensions?.regex_scripts;
             return Array.isArray(scopedScripts) ? scopedScripts : [];
         }
         case SCRIPT_TYPES.PRESET: {
@@ -144,7 +151,7 @@ let globalRegexWriteRevision = 0;
 export function captureRegexTarget(scriptType) {
     if (scriptType === SCRIPT_TYPES.GLOBAL) return { type: scriptType };
     if (scriptType === SCRIPT_TYPES.SCOPED) {
-        const character = characters[this_chid];
+        const character = getWorkspaceCharacters()[getWorkspaceCharacterIndex()];
         if (!character?.avatar) throw new Error('Character not available');
         return { type: scriptType, avatar: character.avatar, character };
     }
@@ -162,7 +169,7 @@ export function captureRegexTarget(scriptType) {
 function resolveRegexTarget(target) {
     if (target?.type === SCRIPT_TYPES.GLOBAL) return target;
     if (target?.type === SCRIPT_TYPES.SCOPED) {
-        const index = characters.indexOf(target.character);
+        const index = getWorkspaceCharacters().indexOf(target.character);
         if (index < 0 || target.character.avatar !== target.avatar) throw new Error('Character no longer exists');
         return { ...target, index };
     }
@@ -286,7 +293,7 @@ export async function saveScriptsByType(scripts, scriptType, target) {
             requestWorkspaceSettingsSave();
             break;
         case SCRIPT_TYPES.SCOPED:
-            await writeExtensionField(this_chid, 'regex_scripts', scripts);
+            await writeExtensionField(getWorkspaceCharacterIndex(), 'regex_scripts', scripts);
             break;
         case SCRIPT_TYPES.PRESET: {
             const presetManager = getPresetManager();
@@ -543,9 +550,9 @@ export function runRegexScript(regexScript, rawString, { characterOverride } = {
             case substitute_find_regex.NONE:
                 return regexScript.findRegex;
             case substitute_find_regex.RAW:
-                return substituteParamsExtended(regexScript.findRegex);
+                return substituteWorkspaceParamsExtended(regexScript.findRegex);
             case substitute_find_regex.ESCAPED:
-                return substituteParamsExtended(regexScript.findRegex, {}, sanitizeRegexMacro);
+                return substituteWorkspaceParamsExtended(regexScript.findRegex, {}, sanitizeRegexMacro);
             default:
                 console.warn(`runRegexScript: Unknown substituteRegex value ${regexScript.substituteRegex}. Using raw regex.`);
                 return regexScript.findRegex;
@@ -585,7 +592,7 @@ export function runRegexScript(regexScript, rawString, { characterOverride } = {
         });
 
         // Substitute at the end
-        return substituteParams(replaceWithGroups);
+        return substituteWorkspaceParams(replaceWithGroups);
     });
 
     return newString;
@@ -601,7 +608,7 @@ export function runRegexScript(regexScript, rawString, { characterOverride } = {
 function filterString(rawString, trimStrings, { characterOverride } = {}) {
     let finalString = rawString;
     trimStrings.forEach((trimString) => {
-        const subTrimString = substituteParams(trimString, { name2Override: characterOverride });
+        const subTrimString = substituteWorkspaceParams(trimString, { name2Override: characterOverride });
         finalString = finalString.replaceAll(subTrimString, '');
     });
 

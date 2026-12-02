@@ -31,6 +31,9 @@ function setup() {
         SCRIPT_TYPES: { GLOBAL: 0, SCOPED: 1, PRESET: 2 }, SCRIPT_TYPE_UNKNOWN: -1,
         DEFAULT_GET_REGEX_SCRIPTS_OPTIONS: { allowedOnly: false }, characters: [alice, bob], this_chid: 0,
         feature_settings: {}, getPresetManager: () => manager, saveSettingsDebounced: jest.fn(),
+        requestWorkspaceSettingsSave: (...args) => context.saveSettingsDebounced(...args),
+        getWorkspaceCharacters: () => context.characters,
+        getWorkspaceCharacterIndex: () => context.this_chid,
         saveSettingsStrict: jest.fn(async () => {}), withStrictSettingsSaveFailureHandler, writeExtensionField: jest.fn(async () => {}),
         lodash: { set: (obj, [key, id], val) => { obj[key] ??= {}; obj[key][id] = val; } }, console,
     };
@@ -394,8 +397,9 @@ test('toolbar propagates strict authorization errors and does not undo a committ
     const source = readFileSync(new URL('../public/scripts/extensions/regex/index.js', import.meta.url), 'utf8');
     const start = source.indexOf('const regexToolbar = {') + 'const regexToolbar = '.length;
     const end = source.indexOf('\n};', start) + 2;
+    const reloadCurrentChat = jest.fn(async () => { throw new Error('refresh failed'); });
     const context = { ...s.context, captureRegexTarget: s.captureRegexTarget, authorizeRegexTarget: s.authorizeRegexTarget,
-        reloadCurrentChat: jest.fn(async () => { throw new Error('refresh failed'); }), t: text => text[0] };
+        requestReloadCurrentChat: reloadCurrentChat, reloadCurrentChat, t: text => text[0] };
     const toolbar = runInNewContext(`(${source.slice(start, end)})`, context);
     s.context.saveSettingsStrict.mockRejectedValueOnce(new Error('offline'));
     await expect(toolbar.setScopedAllowed(true)).rejects.toThrow('offline');
@@ -502,6 +506,7 @@ async function integratedPresetSetup() {
         savePreset: (name, body, options) => service.save(name, body, options), writePresetExtensionField: options => write.call(manager, options) };
     const engineContext = { SCRIPT_TYPES: { GLOBAL: 0, SCOPED: 1, PRESET: 2 }, SCRIPT_TYPE_UNKNOWN: -1,
         DEFAULT_GET_REGEX_SCRIPTS_OPTIONS: { allowedOnly: false }, feature_settings: { regex: [{ id: 'r' }] },
+        getWorkspaceCharacters: () => [], getWorkspaceCharacterIndex: () => undefined, requestWorkspaceSettingsSave: jest.fn(),
         getPresetManager: () => manager, saveSettingsStrict: jest.fn(async () => {}), withStrictSettingsSaveFailureHandler, console };
     const engine = functions('public/scripts/extensions/regex/engine.js', 'export function getRegexScripts(', '\n/**\n * Check if character', engineContext);
     return { service, port, settings, presets, names, manager, context, engine, engineContext };
@@ -610,6 +615,7 @@ function integratedMoveSetup(sourceType, { noJQuery = false, missingField = fals
     const writeExtensionField = extract('public/scripts/feature-settings.js', 'export async function writeExtensionField(', '\n/**', characterContext);
     const engineContext = { SCRIPT_TYPES: { GLOBAL: 0, SCOPED: 1, PRESET: 2 }, SCRIPT_TYPE_UNKNOWN: -1,
         DEFAULT_GET_REGEX_SCRIPTS_OPTIONS: { allowedOnly: false }, characters: [character], this_chid: 0,
+        getWorkspaceCharacters: () => engineContext.characters, getWorkspaceCharacterIndex: () => engineContext.this_chid, requestWorkspaceSettingsSave: jest.fn(),
         feature_settings: featureSettings, getPresetManager: () => null,
         saveSettingsStrict: () => settings.save(0, { strict: true }), withStrictSettingsSaveFailureHandler, writeExtensionField, console };
     const engine = functions('public/scripts/extensions/regex/engine.js', 'export function getRegexScripts(', '\n/**\n * Check if character', engineContext);

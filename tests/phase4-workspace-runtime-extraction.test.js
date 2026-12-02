@@ -3,22 +3,41 @@ import { afterEach, describe, expect, jest, test } from '@jest/globals';
 
 const {
     createWorkspaceRuntimeStateStore,
+    formatWorkspaceMessage,
+    getWorkspaceCharacterCardFieldsLazy,
     getWorkspaceCharacterIndex,
+    getWorkspaceCharacterName,
     getWorkspaceCharacters,
     getWorkspaceChat,
     getWorkspaceChatMetadata,
+    getWorkspaceCurrentChatId,
+    getWorkspaceGeneratingApi,
+    getWorkspaceGeneratingModel,
+    getWorkspaceMainApi,
+    getWorkspaceMaxContextTokens,
+    getWorkspaceMaxPromptTokens,
+    getWorkspaceMaxResponseTokens,
+    getWorkspaceUserName,
     installWorkspaceRuntimeAccessors,
     installWorkspaceRuntimeCommands,
     renderWorkspaceMarkdown,
+    requestAddOneMessage,
     requestDisplayPastChats,
     requestImportCharacterChat,
+    requestProcessDroppedFiles,
+    requestReloadCurrentChat,
+    requestSaveChatConditional,
+    requestSetSendButtonState,
     requestWorkspaceSettingsSave,
     requestWorkspaceStopGeneration,
     resetWorkspaceRuntimeAccessors,
     resetWorkspaceRuntimeCommands,
     resetWorkspaceRuntimeStateStore,
     substituteWorkspaceParams,
+    substituteWorkspaceParamsExtended,
     syncWorkspaceRuntimeState,
+    systemUserName,
+    system_avatar,
 } = await import('../app/lib/workspace-runtime-commands.ts');
 
 const {
@@ -111,12 +130,37 @@ describe('phase 4 typed runtime commands & state store', () => {
         await expect(requestImportCharacterChat(new FormData())).resolves.toEqual([]);
         expect(renderWorkspaceMarkdown('*hi*')).toBe('*hi*');
         expect(substituteWorkspaceParams('hi {{user}}')).toBe('hi {{user}}');
+        expect(substituteWorkspaceParamsExtended('hi {{extra}}', { extra: 'x' })).toBe('hi {{extra}}');
+        expect(getWorkspaceCurrentChatId()).toBeUndefined();
+        expect(formatWorkspaceMessage('hello', 'Char')).toBe('hello');
+        await expect(requestReloadCurrentChat()).resolves.toBeUndefined();
+        expect(getWorkspaceMaxPromptTokens()).toBe(0);
+        expect(getWorkspaceMaxContextTokens()).toBe(0);
+        expect(getWorkspaceMaxResponseTokens()).toBe(0);
+        expect(getWorkspaceUserName()).toBeUndefined();
+        expect(getWorkspaceCharacterName()).toBeUndefined();
+        expect(getWorkspaceCharacterCardFieldsLazy()).toBeUndefined();
+        expect(getWorkspaceGeneratingApi()).toBe('');
+        expect(getWorkspaceGeneratingModel()).toBe('');
+        expect(getWorkspaceMainApi()).toBe('openai');
+        await expect(requestProcessDroppedFiles([])).resolves.toEqual([]);
+        expect(requestAddOneMessage({ mes: 'hi' })).toBeUndefined();
+        expect(requestSetSendButtonState(true)).toBeUndefined();
+        await expect(requestSaveChatConditional()).resolves.toBe(false);
+        expect(systemUserName).toBe('EmberDesk System');
+        expect(system_avatar).toBe('img/five.png');
 
         const chat = [{ mes: 'hello' }];
         const metadata = { variables: { hp: '10' } };
         const characters = [{ name: 'Seraphina', chat: 's1' }];
         const display = jest.fn(names => `shown:${names.join(',')}`);
         const importChat = jest.fn(async () => ['imported.jsonl']);
+        const reloadChat = jest.fn(async () => 'reloaded');
+        const processFiles = jest.fn(async files => files);
+        const addOne = jest.fn(() => 'added');
+        const setSendState = jest.fn();
+        const saveConditional = jest.fn(async predicate => !predicate || predicate());
+        const cardFields = { description: 'Hero' };
 
         const restore = installWorkspaceRuntimeAccessors({
             getChat: () => chat,
@@ -126,7 +170,29 @@ describe('phase 4 typed runtime commands & state store', () => {
             displayPastChats: display,
             importCharacterChat: importChat,
             renderMarkdown: text => `<p>${text}</p>`,
-            substituteParams: text => text.replace('{{user}}', 'Allen'),
+            substituteParams: (text, options) => {
+                if (options?.dynamicMacros?.extra) {
+                    const replaced = text.replace('{{extra}}', String(options.dynamicMacros.extra));
+                    return options.postProcessFn ? options.postProcessFn(replaced) : replaced;
+                }
+                return text.replace('{{user}}', 'Allen');
+            },
+            getCurrentChatId: () => 'chat-1',
+            formatMessage: (text, author) => `${author}:${text}`,
+            reloadCurrentChat: reloadChat,
+            getMaxPromptTokens: override => override ?? 4096,
+            getMaxContextTokens: () => 8192,
+            getMaxResponseTokens: () => 1024,
+            getUserName: () => 'Allen',
+            getCharacterName: () => 'Seraphina',
+            getCharacterCardFieldsLazy: () => cardFields,
+            getGeneratingApi: () => 'openai',
+            getGeneratingModel: () => 'gpt-4o',
+            getMainApi: () => 'textgenerationwebui',
+            processDroppedFiles: processFiles,
+            addOneMessage: addOne,
+            setSendButtonState: setSendState,
+            saveChatConditional: saveConditional,
         });
 
         expect(getWorkspaceChat()).toBe(chat);
@@ -136,8 +202,31 @@ describe('phase 4 typed runtime commands & state store', () => {
         expect(requestDisplayPastChats(['a', 'b'])).toBe('shown:a,b');
         await expect(requestImportCharacterChat(new FormData(), { refresh: false })).resolves.toEqual(['imported.jsonl']);
         expect(renderWorkspaceMarkdown(substituteWorkspaceParams('hi {{user}}'))).toBe('<p>hi Allen</p>');
+        expect(substituteWorkspaceParamsExtended('hi {{extra}}', { extra: 'world' }, value => value.toUpperCase())).toBe('HI WORLD');
+        expect(getWorkspaceCurrentChatId()).toBe('chat-1');
+        expect(formatWorkspaceMessage('hello', 'Char')).toBe('Char:hello');
+        await expect(requestReloadCurrentChat()).resolves.toBe('reloaded');
+        expect(reloadChat).toHaveBeenCalledTimes(1);
+        expect(getWorkspaceMaxPromptTokens()).toBe(4096);
+        expect(getWorkspaceMaxPromptTokens(2048)).toBe(2048);
+        expect(getWorkspaceMaxContextTokens()).toBe(8192);
+        expect(getWorkspaceMaxResponseTokens()).toBe(1024);
+        expect(getWorkspaceUserName()).toBe('Allen');
+        expect(getWorkspaceCharacterName()).toBe('Seraphina');
+        expect(getWorkspaceCharacterCardFieldsLazy()).toBe(cardFields);
+        expect(getWorkspaceGeneratingApi()).toBe('openai');
+        expect(getWorkspaceGeneratingModel()).toBe('gpt-4o');
+        expect(getWorkspaceMainApi()).toBe('textgenerationwebui');
+        await expect(requestProcessDroppedFiles(['file'])).resolves.toEqual(['file']);
+        expect(requestAddOneMessage({ mes: 'hi' })).toBe('added');
+        expect(addOne).toHaveBeenCalledWith({ mes: 'hi' });
+        requestSetSendButtonState(true);
+        expect(setSendState).toHaveBeenCalledWith(true);
+        await expect(requestSaveChatConditional(() => true)).resolves.toBe(true);
 
         restore();
+        syncWorkspaceRuntimeState({ mainApi: 'koboldhorde' });
+        expect(getWorkspaceMainApi()).toBe('koboldhorde');
         expect(getWorkspaceChat()).toEqual([]);
         expect(getWorkspaceCharacterIndex()).toBeUndefined();
     });
@@ -195,6 +284,11 @@ describe('phase 4 typed data helpers, query keys & CSS retirement', () => {
         expect(css).not.toContain('.chat-file-action');
         expect(css).not.toContain('#dialogue_del_mes_ok');
         expect(css).not.toContain('#rawPromptPopup');
+        expect(css).not.toContain('.external-import-dialog');
+        expect(css).not.toContain('#character_popup_ok');
+        expect(css).not.toContain('#options .options-content');
+        expect(css).toContain('#character_popup');
+        expect(css).toContain('.options-content');
         expect(css).toContain('#chat > .turn-summary-row[data-turn-card]');
         expect(css).toContain('.mes_pin_active');
     });
