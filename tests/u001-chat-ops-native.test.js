@@ -1,5 +1,6 @@
 import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
+import { createSessionScopeController } from '../public/scripts/workspace-session-scope.js';
 
 const source = readFileSync(new URL('../public/scripts/chat-ops-service.js', import.meta.url), 'utf8');
 
@@ -11,6 +12,7 @@ test('opening a chat updates the hidden chat name before saving the character wi
     const env = {
         state, globalThis: { document: { getElementById: id => id === 'selected_chat_pole' ? input : null } },
         waitUntilCondition: async () => {}, debounce_timeout: { extended: 1 },
+        beginWorkspaceSessionScope: createSessionScopeController().beginScope,
         getCurrentChatId: () => 'old', clearChat: jest.fn(async () => {}), getChat: async () => true,
         createOrEditCharacter: save, CustomEvent: class { constructor(type) { this.type = type; } },
         $: () => { throw Error('chat selection must not depend on jQuery'); },
@@ -23,7 +25,8 @@ test('opening a chat updates the hidden chat name before saving the character wi
 });
 
 test('closing a deleted chat clears only direct heading children before selecting the character view', async () => {
-    const code = source.slice(source.indexOf('export async function closeCurrentChatForDelete()'));
+    const start = source.indexOf('export async function closeCurrentChatForDelete()');
+    const code = source.slice(start, source.indexOf('\n}', start) + 2);
     const heading = { textContent: 'name' };
     const nestedHeading = { textContent: 'keep' };
     const select = jest.fn();

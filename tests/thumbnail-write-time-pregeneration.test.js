@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { EventEmitter } from 'node:events';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -188,15 +189,15 @@ async function invokeRoute(router, method, routePath, request) {
 
     request.get ??= () => undefined;
 
-    const response = {
+    const response = Object.assign(new EventEmitter(), {
         statusCode: 200,
         body: undefined,
         finished: false,
         status(code) { this.statusCode = code; return this; },
         setHeader() {},
-        send(payload) { this.body = payload; this.finished = true; return this; },
-        sendStatus(code) { this.statusCode = code; this.body = code; this.finished = true; return this; },
-    };
+        send(payload) { this.body = payload; this.finished = true; this.emit('finish'); return this; },
+        sendStatus(code) { this.statusCode = code; return this.send(code); },
+    });
 
     await new Promise((resolve, reject) => {
         let index = 0;

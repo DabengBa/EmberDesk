@@ -124,7 +124,7 @@ describe('wire log viewer contract', () => {
         const workspacePanels = sources['app/workspace-panels.tsx'];
 
         expect(settingsSurface).not.toContain('WireLogBrowser');
-        expect(workspacePanels).toContain('import { WireLogPanel, type WireLogPanelBridge } from \'./components/wire-log/WireLogPanel\';');
+        expect(workspacePanels).toContain('const WireLogPanel = lazy(() => import(\'./components/wire-log/WireLogPanel\')');
         expect(workspacePanels).toContain('export function mountWireLogPanel(');
         expect(workspacePanels).toContain('export function unmountWireLogPanel(');
     });

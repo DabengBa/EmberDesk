@@ -72,11 +72,14 @@ async function fixture() {
     const managerCode = managerSource.slice(managerSource.indexOf('let presetManagerContext;'))
         .replaceAll('export async function ', 'async function ').replaceAll('export function ', 'function ');
     const manager = new Function(...Object.keys(managerEnv), `${managerCode}; return { installPresetManagerContext, initPresetManager, getPresetManager };`)(...Object.values(managerEnv));
-    const saveCode = between(shell, 'const runtimeSettingsPersistence = createRuntimeSettingsPersistence({', '\n/**\n * Sets the generation parameters');
+    const saveStart = shell.indexOf('const runtimeSettingsPersistence = createRuntimeSettingsPersistence({');
+    const saveEnd = shell.indexOf('\n}', shell.indexOf('export async function saveSettings(', saveStart)) + 2;
+    const saveCode = shell.slice(saveStart, saveEnd);
     const installCode = between(shell, 'installPresetManagerContext({', '\n        installPromptManagerDomain(');
     const shellEnv = {
         createRuntimeSettingsPersistence, runtimeSettingsConflict: owner, installPresetManagerContext: manager.installPresetManagerContext,
-        fetch, eventSource, event_types, oai_settings: settings, main_api: 'openai', characters: [], this_chid: 0,
+        fetchWithCsrfRecovery: fetch, withWorkspaceTabHeader: headers => headers,
+        eventSource, event_types, oai_settings: settings, main_api: 'openai', characters: [], this_chid: 0,
         saveSettingsDebounced: jest.fn(), generationCaller: { TempResponseLength: { isCustomized: () => false, restore() {} } },
         currentVersion: '1', deferredVersionTask: { ensure: async () => {} }, resolvePersistedCurrentVersion: () => '1',
         accountStorage: { getState: () => ({}) }, active_character: '', amount_gen: 80, max_context: 2048,

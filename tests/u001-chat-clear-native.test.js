@@ -13,7 +13,7 @@ test('clearing a React-owned chat removes only zoomed character avatars without 
     const names = ['document', 'state', 'beginChatTransition', 'checkpointChatTransition', 'cancelDebouncedChatSave', 'cancelDebouncedMetadataSave', 'closeMessageEditor', 'persistMainChatMessageListScrollSnapshotBeforeClear', 'isReactMainChatOwner', 'mountReactMainChatMessageListPanel', '$'];
     const noop = () => {};
     const values = [document, state, noop, async () => {}, noop, noop, noop, noop, () => true, mount, () => { throw Error('clear chat must not use jQuery for avatar cleanup'); }];
-    const clear = new Function(...names, `let chatSessionVersion = 0; let chatClearInProgress = true; ${clearSource}; return clearChat;`)(...values);
+    const clear = new Function(...names, `let chatSessionVersion = 0; let chatClearInProgress = true; let activeChatLoadController = null; ${clearSource}; return clearChat;`)(...values);
     await clear({ clearData: true });
     expect(document.querySelectorAll).toHaveBeenCalledWith('.zoomed_avatar[forChar]');
     expect(avatars.every(avatar => avatar.remove.mock.calls.length === 1)).toBe(true);
@@ -37,7 +37,7 @@ test.each(['native root', 'existing collection'])('clear updates the React proje
     const names = ['document', 'state', 'beginChatTransition', 'checkpointChatTransition', 'cancelDebouncedChatSave', 'cancelDebouncedMetadataSave', 'closeMessageEditor', 'persistMainChatMessageListScrollSnapshotBeforeClear', 'isReactMainChatOwner', 'mountReactMainChatMessageListPanel'];
     const noop = () => {};
     const values = [document, state, noop, async () => {}, noop, noop, noop, noop, () => false, mount];
-    const clear = new Function(...names, `let chatSessionVersion = 0; let chatClearInProgress = true; ${clearSource}; return clearChat;`)(...values);
+    const clear = new Function(...names, `let chatSessionVersion = 0; let chatClearInProgress = true; let activeChatLoadController = null; ${clearSource}; return clearChat;`)(...values);
     await clear({ clearData: true });
     expect(message.remove).not.toHaveBeenCalled();
     expect(loadMore.remove).not.toHaveBeenCalled();

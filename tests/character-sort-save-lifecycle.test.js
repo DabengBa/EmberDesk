@@ -8,7 +8,7 @@ import { createRuntimeSettingsPersistence } from '../public/scripts/runtime-sett
 function setup() {
     const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
     const start = source.indexOf('export async function saveSettings(loopCounter = 0)');
-    const end = source.indexOf('\n/**', start);
+    const end = source.indexOf('\n}', start) + 2;
     const listeners = new Set();
     const guard = createSortSaveGuard({ addEventListener: (_, f) => listeners.add(f), removeEventListener: (_, f) => listeners.delete(f) });
     const requests = [];
@@ -20,7 +20,8 @@ function setup() {
         power_user, feature_settings: {}, tags: [], tag_map: {}, oai_settings: {}, background_settings: {}, settingsDocumentRevision: 1,
         beginSettingsSaveSnapshot: revision => guard.begin(revision), finishSettingsSaveSnapshot: jest.fn((s, r) => guard.finish(s, r)),
         compressRequest: async request => request, getRequestHeaders: () => ({}),
-        fetch: (_, request) => new Promise(resolve => requests.push({ request, resolve })),
+        withWorkspaceTabHeader: headers => headers,
+        fetchWithCsrfRecovery: (_, request) => new Promise(resolve => requests.push({ request, resolve })),
         requestSettings: async () => ({ ok: true, json: async () => ({ settings_revision: 4, settings: { power_user: { ...power_user, sort_order: 'custom' } } }) }),
         resolveStartupSettingsPlan: ({ data }) => data,
         eventSource: { emit: async () => {} }, event_types: { SETTINGS_UPDATED: 'updated' },

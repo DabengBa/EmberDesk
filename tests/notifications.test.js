@@ -200,7 +200,7 @@ describe('native notifications compatibility', () => {
         delete globalThis.jQuery;
         const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
         const start = source.indexOf('const runtimeSettingsPersistence = createRuntimeSettingsPersistence({');
-        const end = source.indexOf('\n/**', source.indexOf('export async function saveSettings(', start));
+        const end = source.indexOf('\n}', source.indexOf('export async function saveSettings(', start)) + 2;
         const context = {
             createRuntimeSettingsPersistence, runtimeSettingsConflict: createRuntimeSettingsConflictGuard(),
             settingsReady: true, generationCaller: { TempResponseLength: { isCustomized: () => false } }, currentVersion: '1', settings: {},
@@ -208,7 +208,8 @@ describe('native notifications compatibility', () => {
             amount_gen: 1, max_context: 1, main_api: 'x', getWorldInfoSettings: () => ({}), power_user: {},
             feature_settings: {}, tags: [], tag_map: {}, oai_settings: {}, background_settings: {}, settingsDocumentRevision: 1,
             beginSettingsSaveSnapshot: () => ({}), finishSettingsSaveSnapshot: () => {}, compressRequest: async value => value,
-            getRequestHeaders: () => ({}), fetch: async () => ({ ok: false, status, statusText: 'offline', json: async () => ({ settings_revision: 2 }) }),
+            getRequestHeaders: () => ({}), withWorkspaceTabHeader: headers => headers,
+            fetchWithCsrfRecovery: async () => ({ ok: false, status, statusText: 'offline', json: async () => ({ settings_revision: 2 }) }),
             requestSettings: async () => ({ ok: true, json: async () => ({ settings_revision: 2, settings: { amount_gen: 3 } }) }),
             resolveStartupSettingsPlan: ({ data }) => data,
             eventSource: { emit: async () => {} }, event_types: {}, toastr: notifications, t: strings => strings[0],

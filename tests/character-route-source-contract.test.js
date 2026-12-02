@@ -18,7 +18,7 @@ describe('character route source contract', () => {
         const handlers = readRepoFile('src/endpoints/character-write-routes.ts');
 
         expect(source).toContain('router.post(\'/rename\', validateAvatarUrlMiddleware');
-        expect(source).toContain('router.post(\'/rename\', validateAvatarUrlMiddleware, writeHandlers.rename)');
+        expect(source).toContain('router.post(\'/rename\', validateAvatarUrlMiddleware, notifyCharacterUpdatedOnSuccess(\'rename\'), writeHandlers.rename)');
         expect(handlers).toContain('const result = await renameCharacterCard({');
         expect(handlers).toContain('return response.send({ avatar: result.avatarName, mediaAuthorization: result.mediaAuthorization, settings_revision: result.settingsRevision });');
     });
@@ -33,6 +33,6 @@ describe('character route source contract', () => {
         ]);
         expect(source).not.toMatch(/router\.post\([^\n]*async function/);
         expect(source).toContain('coordinateWorkspaceWrite(\'card\', request => request.body?.avatar_url, writeHandlers.edit)');
-        expect(source).toContain('router.post(\'/text-replace/apply\', validateAvatarUrlMiddleware, coordinateReplaceIntent(textReplaceHandlers.apply))');
+        expect(source).toContain('router.post(\'/text-replace/apply\', validateAvatarUrlMiddleware, notifyCharacterUpdatedOnSuccess(\'edit\'), coordinateReplaceIntent(textReplaceHandlers.apply))');
     });
 });

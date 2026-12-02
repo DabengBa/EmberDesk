@@ -101,15 +101,16 @@ function extract(path, start, end, context) {
     return runInNewContext(`(${source.slice(i, source.indexOf(end, i)).replace('export ', '')})`, context);
 }
 
-function settingsSetup() {
+function settingsSetup(featureSettings = {}) {
     const requests = [];
     const context = {
         settingsReady: true, generationCaller: { TempResponseLength: { isCustomized: () => false } }, currentVersion: '1', settings: {},
         resolvePersistedCurrentVersion: () => '1', accountStorage: { getState: () => ({}) }, active_character: null,
         amount_gen: 1, max_context: 1, main_api: 'x', getWorldInfoSettings: () => ({}), power_user: {},
-        feature_settings: {}, tags: [], tag_map: {}, oai_settings: {}, background_settings: {}, settingsDocumentRevision: 1,
+        feature_settings: featureSettings, tags: [], tag_map: {}, oai_settings: {}, background_settings: {}, settingsDocumentRevision: 1,
         beginSettingsSaveSnapshot: () => ({}), finishSettingsSaveSnapshot: jest.fn(), compressRequest: async x => x,
-        getRequestHeaders: () => ({}), fetch: (_, request) => new Promise(resolve => requests.push({ request, resolve })),
+        getRequestHeaders: () => ({}), withWorkspaceTabHeader: headers => headers,
+        fetchWithCsrfRecovery: (_, request) => new Promise(resolve => requests.push({ request, resolve })),
         requestSettings: async () => ({ ok: true, json: async () => ({ settings_revision: 4, settings: { amount_gen: 3 } }) }),
         resolveStartupSettingsPlan: ({ data }) => data,
         eventSource: { emit: async () => {} }, event_types: { SETTINGS_UPDATED: 'updated' },
@@ -120,7 +121,7 @@ function settingsSetup() {
     context.createRuntimeSettingsPersistence = createRuntimeSettingsPersistence;
     const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
     const start = source.indexOf('const runtimeSettingsPersistence = createRuntimeSettingsPersistence({');
-    const end = source.indexOf('\n/**', source.indexOf('export async function saveSettings(', start));
+    const end = source.indexOf('\n}', source.indexOf('export async function saveSettings(', start)) + 2;
     const { saveSettings: save, buildRuntimeSettingsPayload } = runInNewContext(
         `(() => { ${source.slice(start, end).replace('export async function', 'async function')};
             const { settings_revision, ...initial } = buildRuntimeSettingsPayload();
@@ -578,11 +579,12 @@ test('failed preset write preserves newer settings edits rather than rolling the
 // extension writer; only HTTP and browser boundaries are controlled. Each test
 // owns its in-memory state, no shared directory or temp files; budget 10 seconds.
 function integratedMoveSetup(sourceType, { noJQuery = false, missingField = false } = {}) {
-    const settings = settingsSetup();
+    const featureSettings = { regex: sourceType === 0 ? [{ id: 'r' }] : [] };
+    const settings = settingsSetup(featureSettings);
     const character = { avatar: 'alice.png', data: { extensions: { regex_scripts: sourceType === 1 ? [{ id: 'r' }] : [] } } };
     character.json_data = JSON.stringify({ data: character.data });
     let domValue = character.json_data;
-    const featureSettings = { regex: sourceType === 0 ? [{ id: 'r' }] : [] };
+
     const requests = [];
     let failUrl;
     const fetch = jest.fn(async (url, request) => {
@@ -591,8 +593,7 @@ function integratedMoveSetup(sourceType, { noJQuery = false, missingField = fals
         if (url === '/api/characters/merge-attributes') return { ok: true, json: async () => ({ canonical_card_version: 'saved-card-version' }) };
         return success(2);
     });
-    settings.context.feature_settings = featureSettings;
-    settings.context.fetch = fetch;
+    settings.context.fetchWithCsrfRecovery = fetch;
     const characterContext = {
         getContext: () => ({ characters: [character], characterId: 0 }), UNSET_VALUE: '__@@UNSET@@__',
         extensionFieldWrites: new WeakMap(),
