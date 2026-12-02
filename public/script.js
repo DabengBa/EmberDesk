@@ -7,8 +7,12 @@ import {
     captureWorkspaceWorldRuntime as captureWorkspaceWorldRuntimeWithPorts, createWorkspaceGeneration,
     createWorkspaceGenerationPreparation, createWorkspaceGenerationRequest, getWorkspaceGenerationTargetSnapshot,
     createSettingsWriteOwner, createWorkspaceDrawerService,
+    installWorkspaceRuntimeCommands, syncWorkspaceRuntimeState,
+    parseMesExamples,
+    extractMessageFromData as extractMessageFromDataCore,
+    extractJsonFromData as extractJsonFromDataCore,
 } from '/react/login/workspace/runtime.js';
-export { streamingProcessor, is_send_press, withGeneratingModel, extension_prompts };
+export { streamingProcessor, is_send_press, withGeneratingModel, extension_prompts, parseMesExamples };
 
 import {
     showdown,
@@ -4032,6 +4036,10 @@ export const DEFAULT_SAVE_EDIT_TIMEOUT = debounce_timeout.relaxed;
 export const DEFAULT_PRINT_TIMEOUT = debounce_timeout.quick;
 
 export const saveSettingsDebounced = debounce((loopCounter = 0) => saveSettings(loopCounter), DEFAULT_SAVE_EDIT_TIMEOUT);
+installWorkspaceRuntimeCommands({
+    saveSettingsDebounced: (...args) => saveSettingsDebounced(...args),
+    stopGeneration: () => stopGeneration(),
+});
 export const saveCharacterDebounced = debounce(() => createOrEditCharacter(), DEFAULT_SAVE_EDIT_TIMEOUT);
 
 /**
@@ -4287,6 +4295,10 @@ function syncWorkspaceSessionFromRuntime({ replace = false, forceNavigate = fals
     const characterIndex = characterAvatar && this_chid !== undefined ? String(this_chid) : null;
     const chatId = characterAvatar ? (getCurrentChatId() || null) : null;
     sessionStore.getState().setSelection({ characterAvatar, characterIndex, chatId });
+    syncWorkspaceRuntimeState({
+        mainApi: String(main_api ?? 'openai'),
+        chatMessageCount: Array.isArray(chat) ? chat.length : 0,
+    });
     if (forceNavigate || sessionStore.getState().routeHydrated) {
         workspaceRouteBridge.navigateWorkspaceRoute(
             { characterAvatar, chatId },
@@ -5842,26 +5854,6 @@ export function getCharacterCardFields({ chid = undefined } = {}) {
     };
 }
 
-/**
- * Parses an examples string.
- * @param {string} examplesStr
- * @returns {string[]} Examples array with block heading
- */
-export function parseMesExamples(examplesStr) {
-    if (!examplesStr || examplesStr.length === 0 || examplesStr === '<START>') {
-        return [];
-    }
-
-    if (!examplesStr.startsWith('<START>')) {
-        examplesStr = '<START>\n' + examplesStr.trim();
-    }
-
-    const blockHeading = '<START>\n';
-    const splitExamples = examplesStr.split(/<START>/gi).slice(1).map(block => `${blockHeading}${block.trim()}\n`);
-
-    return splitExamples;
-}
-
 export function isStreamingEnabled() {
     return (
         main_api == 'openai' &&
@@ -6789,21 +6781,7 @@ function extractImagesFromData(data, { mainApi = null, chatCompletionSource: _ch
  * @returns {string} Extracted message
  */
 export function extractMessageFromData(data, activeApi = null) {
-    function getResult() {
-        if (typeof data === 'string') {
-            return data;
-        }
-
-        switch (activeApi ?? main_api) {
-            case 'openai':
-                return data?.content?.filter(p => p.type === 'text')?.map(p => p.text)?.join('\n\n') ?? data?.choices?.[0]?.message?.content ?? data?.choices?.[0]?.text ?? data?.text ?? data?.message?.content?.[0]?.text ?? data?.message?.tool_plan ?? '';
-            default:
-                return '';
-        }
-    }
-
-    const result = getResult();
-    return Array.isArray(result) ? result.map(x => x.text).filter(x => x).join('') : result;
+    return extractMessageFromDataCore(data, activeApi, main_api);
 }
 
 /**
@@ -6816,54 +6794,12 @@ export function extractMessageFromData(data, activeApi = null) {
  * @returns {string} Extracted JSON string from the response data
  */
 export function extractJsonFromData(data, { mainApi = null, chatCompletionSource = null, returnInvalidJson = false } = {}) {
-    mainApi = mainApi ?? main_api;
-    chatCompletionSource = chatCompletionSource ?? oai_settings.chat_completion_source;
-
-    const tryParse = (/** @type {string} */ value) => {
-        try {
-            return JSON.parse(value);
-        } catch (e) {
-            console.debug('Failed to parse content as JSON.', e);
-        }
-    };
-
-    let result = {};
-
-    switch (mainApi) {
-        case 'openai': {
-            const text = extractMessageFromData(data, mainApi);
-            switch (chatCompletionSource) {
-                case chat_completion_sources.PERPLEXITY:
-                    result = tryParse(removeReasoningFromString(text));
-                    if (!result && returnInvalidJson) {
-                        return text;
-                    }
-                    break;
-                case chat_completion_sources.DEEPSEEK:
-                case chat_completion_sources.AI21:
-                case chat_completion_sources.GROQ:
-                case chat_completion_sources.POLLINATIONS:
-                case chat_completion_sources.AIMLAPI:
-                case chat_completion_sources.OPENAI:
-                case chat_completion_sources.MISTRALAI:
-                case chat_completion_sources.CUSTOM:
-                case chat_completion_sources.COHERE:
-                case chat_completion_sources.XAI:
-                case chat_completion_sources.ELECTRONHUB:
-                case chat_completion_sources.CHUTES:
-                case chat_completion_sources.AZURE_OPENAI:
-                case chat_completion_sources.ZAI:
-                default:
-                    result = tryParse(text);
-                    if (!result && returnInvalidJson) {
-                        return text;
-                    }
-                    break;
-            }
-        } break;
-    }
-
-    return JSON.stringify(result ?? {});
+    return extractJsonFromDataCore(data, {
+        mainApi: mainApi ?? main_api,
+        chatCompletionSource: chatCompletionSource ?? oai_settings.chat_completion_source,
+        returnInvalidJson,
+        removeReasoning: removeReasoningFromString,
+    });
 }
 
 
@@ -7021,6 +6957,7 @@ export function setOnlineStatus(value) {
     const previousStatus = online_status;
     online_status = value;
     workspaceRouteBridge?.sessionStore.getState().setOnlineStatus(String(value ?? 'no_connection'));
+    syncWorkspaceRuntimeState({ onlineStatus: String(value ?? 'no_connection') });
     displayOnlineStatus();
     void mountReactMainChatMessageListPanel();
     if (previousStatus !== online_status) {

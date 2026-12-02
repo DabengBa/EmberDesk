@@ -1,7 +1,5 @@
-import {
-    main_api,
-    saveSettingsDebounced,
-} from '../script.js';
+import { main_api } from './openai.js';
+import { requestWorkspaceSettingsSave } from '/react/login/workspace/runtime.js';
 //import { getEventSourceStream } from './sse-stream.js';
 //import { getSortableDelay, onlyUnique } from './utils.js';
 import { renderTemplateAsync } from './templates.js';
@@ -178,7 +176,7 @@ async function onSamplerChange() {
             }
         }
 
-        await saveSettingsDebounced();
+        await requestWorkspaceSettingsSave();
 
         const shouldDisplay = isChecked ? targetDisplayType : 'none';
         if (relatedDOMElement) relatedDOMElement.style.display = shouldDisplay;
@@ -275,11 +273,11 @@ export async function validateDisabledSamplers(redraw = false) {
         setSamplerListListeners();
     }
 
-    await saveSettingsDebounced();
+    await requestWorkspaceSettingsSave();
 }
 
 export async function initCustomSelectedSamplers() {
-    await saveSettingsDebounced();
+    await requestWorkspaceSettingsSave();
     const button = document.getElementById('samplerSelectButton');
     button?.removeEventListener('click', showSamplerSelectPopup);
     button?.addEventListener('click', showSamplerSelectPopup);

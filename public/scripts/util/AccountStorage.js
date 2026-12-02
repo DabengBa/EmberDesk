@@ -1,4 +1,4 @@
-import { saveSettingsDebounced } from '../../script.js';
+import { requestWorkspaceSettingsSave } from '/react/login/workspace/runtime.js';
 
 const MIGRATED_MARKER = '__migrated';
 const MIGRATABLE_KEYS = [
@@ -71,7 +71,7 @@ class AccountStorage {
         if (!Object.hasOwn(this.#state, MIGRATED_MARKER)) {
             this.#migrateLocalStorage();
             this.#state[MIGRATED_MARKER] = '1';
-            saveSettingsDebounced();
+            requestWorkspaceSettingsSave();
         }
 
         this.#ready = true;
@@ -107,7 +107,7 @@ class AccountStorage {
         }
 
         this.#state[key] = String(value);
-        saveSettingsDebounced();
+        requestWorkspaceSettingsSave();
     }
 
     /**
@@ -124,7 +124,7 @@ class AccountStorage {
         }
 
         delete this.#state[key];
-        saveSettingsDebounced();
+        requestWorkspaceSettingsSave();
     }
 
     /**

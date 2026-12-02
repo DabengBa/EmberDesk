@@ -3,8 +3,9 @@ import { DOMPurify, Fuse, Handlebars } from '../lib.js';
 import { markCharacterSortChanged } from './character-sort-save-guard.js';
 
 
+import { requestWorkspaceSettingsSave } from '/react/login/workspace/runtime.js';
+
 import {
-    saveSettingsDebounced,
     scrollChatToBottom,
     reloadMarkdownProcessor,
     substituteParams,
@@ -450,7 +451,7 @@ export function applyCharacterSortSelection({ field, order, rule }) {
         markCharacterSortChanged();
     }
     printCharactersDebounced();
-    saveSettingsDebounced();
+    requestWorkspaceSettingsSave();
 }
 
 export function sortEntitiesList(entities, forceSearch, filterHelper = null) {

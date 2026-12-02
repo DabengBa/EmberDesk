@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
         const path = new URL(route.request().url()).pathname;
         const mocks = {
             '/': '<!doctype html><div id="preloader"></div>',
-            '/script.js': 'export function stopGeneration() {}',
+            '/react/login/workspace/runtime.js': 'export function requestWorkspaceStopGeneration() { return false; }',
             '/lib.js': 'export const DOMPurify = { sanitize() { throw new Error("Unexpected toast sanitization"); } };',
             '/scripts/i18n.js': 'export const t = parts => parts[0];',
             '/scripts/popup.js': `

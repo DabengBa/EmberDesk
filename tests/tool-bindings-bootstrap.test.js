@@ -3,7 +3,6 @@ import { expect, jest, test } from '@jest/globals';
 const settings = { tool_bindings: [] };
 const tools = [];
 const save = jest.fn();
-jest.unstable_mockModule('../public/script.js', () => ({ saveSettingsDebounced: save }));
 jest.unstable_mockModule('../public/scripts/events.js', () => ({ eventSource: { on: jest.fn() }, event_types: { SETTINGS_LOADED: 'settings' } }));
 jest.unstable_mockModule('../public/scripts/feature-settings.js', () => ({ feature_settings: settings }));
 jest.unstable_mockModule('../public/scripts/workspace-panels-react-bridge.js', () => ({ loadWorkspacePanelsModule: jest.fn() }));
@@ -32,10 +31,13 @@ test('synchronous shell calls require one installed service and delegate to the 
     expect(instance.refresh).toHaveBeenCalledTimes(2);
     expect(instance.syncPipeline).toHaveBeenCalledWith(['reply'], { activate: true });
     globalThis.document = { addEventListener: jest.fn(), getElementById: jest.fn(() => null) };
+    const { installWorkspaceRuntimeCommands, resetWorkspaceRuntimeCommands } = await import('/react/login/workspace/runtime.js');
+    installWorkspaceRuntimeCommands({ saveSettingsDebounced: save, stopGeneration: jest.fn() });
     try {
         await api.init();
         expect(instance.refresh).toHaveBeenCalledTimes(3);
     } finally {
+        resetWorkspaceRuntimeCommands();
         delete globalThis.document;
     }
 });

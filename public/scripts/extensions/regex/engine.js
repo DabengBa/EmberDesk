@@ -1,4 +1,5 @@
-import { characters, saveSettingsDebounced, substituteParams, substituteParamsExtended, this_chid } from '../../../script.js';
+import { characters, substituteParams, substituteParamsExtended, this_chid } from '../../../script.js';
+import { requestWorkspaceSettingsSave } from '/react/login/workspace/runtime.js';
 import { feature_settings, writeExtensionField } from '../../feature-settings.js';
 import { getPresetManager, saveSettingsStrict } from '../../preset-manager.js';
 import { regexFromString } from '../../utils.js';
@@ -282,7 +283,7 @@ export async function saveScriptsByType(scripts, scriptType, target) {
         case SCRIPT_TYPES.GLOBAL:
             globalRegexWriteRevision++;
             feature_settings.regex = scripts;
-            saveSettingsDebounced();
+            requestWorkspaceSettingsSave();
             break;
         case SCRIPT_TYPES.SCOPED:
             await writeExtensionField(this_chid, 'regex_scripts', scripts);
@@ -323,7 +324,7 @@ export function allowScopedScripts(character) {
     }
     if (!feature_settings.character_allowed_regex.includes(avatar)) {
         feature_settings.character_allowed_regex.push(avatar);
-        saveSettingsDebounced();
+        requestWorkspaceSettingsSave();
     }
 }
 
@@ -344,7 +345,7 @@ export function disallowScopedScripts(character) {
     const index = feature_settings.character_allowed_regex.indexOf(avatar);
     if (index !== -1) {
         feature_settings.character_allowed_regex.splice(index, 1);
-        saveSettingsDebounced();
+        requestWorkspaceSettingsSave();
     }
 }
 
@@ -377,7 +378,7 @@ export function allowPresetScripts(apiId, presetName) {
     }
     if (!feature_settings.preset_allowed_regex[apiId].includes(presetName)) {
         feature_settings.preset_allowed_regex[apiId].push(presetName);
-        saveSettingsDebounced();
+        requestWorkspaceSettingsSave();
     }
 }
 
@@ -398,7 +399,7 @@ export function disallowPresetScripts(apiId, presetName) {
     const index = feature_settings.preset_allowed_regex[apiId].indexOf(presetName);
     if (index !== -1) {
         feature_settings.preset_allowed_regex[apiId].splice(index, 1);
-        saveSettingsDebounced();
+        requestWorkspaceSettingsSave();
     }
 }
 

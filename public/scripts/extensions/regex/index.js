@@ -1,5 +1,6 @@
 import notificationOwner from '../../notifications.js';
-import { characters, getCurrentChatId, messageFormatting, reloadCurrentChat, saveSettingsDebounced, this_chid } from '../../../script.js';
+import { characters, getCurrentChatId, messageFormatting, reloadCurrentChat, this_chid } from '../../../script.js';
+import { requestWorkspaceSettingsSave } from '/react/login/workspace/runtime.js';
 import { eventSource, event_types } from '../../events.js';
 import { feature_settings, renderFeatureTemplateAsync } from '../../feature-settings.js';
 import { loadWorkspacePanelsModule } from '../../workspace-panels-react-bridge.js';
@@ -598,7 +599,7 @@ function migrateSettings() {
     });
 
     if (performSave) {
-        saveSettingsDebounced();
+        requestWorkspaceSettingsSave();
     }
 }
 

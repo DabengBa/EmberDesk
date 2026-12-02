@@ -1,6 +1,6 @@
 import toastr from './notifications.js';
 /** User tool bindings: shell ports and popup/chip compatibility adapters. */
-import { saveSettingsDebounced } from '../script.js';
+import { requestWorkspaceSettingsSave } from '/react/login/workspace/runtime.js';
 import { eventSource, event_types } from './events.js';
 import { feature_settings } from './feature-settings.js';
 import { loadWorkspacePanelsModule } from './workspace-panels-react-bridge.js';
@@ -22,7 +22,7 @@ const store = () => {
 /** Install the cached workspace bundle factory once, before bootstrap consumers. */
 export function installToolBindingsServiceFactory(factory) {
     if (service) return service;
-    service = factory({ settings: feature_settings, save: saveSettingsDebounced, names,
+    service = factory({ settings: feature_settings, save: requestWorkspaceSettingsSave, names,
         register: tool => ToolManager.registerFunctionTool(tool),
         unregister: name => ToolManager.unregisterFunctionTool(name), ownedNames: ownedToolNames });
     service.refresh();

@@ -17,37 +17,31 @@ function contractEntry(file, specifier, names, kind = 'import') {
 
 // This is an exact snapshot of the legacy surface that has not migrated yet.
 export const FIRST_PARTY_SCRIPT_JS_IMPORT_CONTRACT = Object.freeze([
-    contractEntry('action-loader.js', '../script.js', ['stopGeneration']),
     contractEntry('autocomplete/MacroAutoCompleteHelper.js', '/script.js', ['chat_metadata']),
     contractEntry('chat-branch.js', '../script.js', ['characters', 'saveChat', 'this_chid', 'openCharacterChat', 'chat_metadata', 'chat', 'getCurrentChatDetails', 'setOptionsMenuBranchVisibility']),
     contractEntry('chat-backups.js', '/script.js', ['displayPastChats', 'importCharacterChat']),
     contractEntry('chats.js', '../script.js', ['addCopyToCodeBlocks', 'appendMediaToMessage', 'characters', 'chat', 'getCurrentChatId', 'name2', 'this_chid', 'saveChatConditional', 'chat_metadata', 'neutralCharacterName', 'updateChatMetadata', 'system_message_types', 'converter', 'substituteParams', 'getSystemMessageByType', 'printMessages', 'clearChat', 'getMediaIndex', 'getMediaDisplay', 'chatElement']),
-    contractEntry('custom-request.js', '../script.js', ['extractJsonFromData', 'extractMessageFromData']),
-    contractEntry('extensions/regex/engine.js', '../../../script.js', ['characters', 'saveSettingsDebounced', 'substituteParams', 'substituteParamsExtended', 'this_chid']),
-    contractEntry('extensions/regex/index.js', '../../../script.js', ['characters', 'getCurrentChatId', 'messageFormatting', 'reloadCurrentChat', 'saveSettingsDebounced', 'this_chid']),
+    contractEntry('extensions/regex/engine.js', '../../../script.js', ['characters', 'substituteParams', 'substituteParamsExtended', 'this_chid']),
+    contractEntry('extensions/regex/index.js', '../../../script.js', ['characters', 'getCurrentChatId', 'messageFormatting', 'reloadCurrentChat', 'this_chid']),
 
     contractEntry('import-confirm-dialog.js', '../script.js', ['converter', 'substituteParams']),
 
     contractEntry('macros.js', '../script.js', ['chat', 'substituteParams']),
     contractEntry('macros/definitions/chat-macros.js', '../../../script.js', ['chat', 'chat_metadata']),
     contractEntry('macros/definitions/core-macros.js', '../../../script.js', ['chat_metadata', 'getMaxPromptTokens', 'getMaxContextTokens', 'getMaxResponseTokens', 'extension_prompts', 'getCurrentChatId']),
-    contractEntry('macros/definitions/env-macros.js', '../../../script.js', ['parseMesExamples']),
     contractEntry('macros/definitions/time-macros.js', '../../../script.js', ['chat']),
     contractEntry('macros/engine/MacroEnvBuilder.js', '../../../script.js', ['getCharacterCardFieldsLazy', 'getGeneratingModel', 'name1', 'name2']),
 
-    contractEntry('power-user.js', '../script.js', ['ANIMATION_DURATION_DEFAULT', 'chat', 'entitiesFilter', 'extension_prompt_types', 'getFirstDisplayedMessageId', 'messageFormatting', 'printCharactersDebounced', 'reloadMarkdownProcessor', 'saveSettingsDebounced', 'scrollChatToBottom', 'setAnimationDuration', 'substituteParams']),
+    contractEntry('power-user.js', '../script.js', ['ANIMATION_DURATION_DEFAULT', 'chat', 'entitiesFilter', 'extension_prompt_types', 'getFirstDisplayedMessageId', 'messageFormatting', 'printCharactersDebounced', 'reloadMarkdownProcessor', 'scrollChatToBottom', 'setAnimationDuration', 'substituteParams']),
 
-    contractEntry('RossAscends-mods.js', '../script.js', ['buildAvatarList', 'getEntitiesList', 'is_send_press', 'main_api', 'max_context', 'menu_type', 'online_status', 'openWorkspaceChildSlotHost', 'openWorkspaceShellPromptManager', 'openWorkspaceShellWorldInfo', 'saveSettingsDebounced', 'setActiveCharacter', 'substituteParams']),
-    contractEntry('samplerSelect.js', '../script.js', ['main_api', 'saveSettingsDebounced']),
+    contractEntry('RossAscends-mods.js', '../script.js', ['buildAvatarList', 'getEntitiesList', 'is_send_press', 'main_api', 'max_context', 'menu_type', 'online_status', 'openWorkspaceChildSlotHost', 'openWorkspaceShellPromptManager', 'openWorkspaceShellWorldInfo', 'setActiveCharacter', 'substituteParams']),
 
     contractEntry('st-context.js', '../script.js', ['activateSendButtons', 'addOneMessage', 'appendMediaToMessage', 'callPopup', 'characters', 'chat', 'chat_metadata', 'create_save', 'deactivateSendButtons', 'default_user_avatar', 'extension_prompts', 'extractMessageFromData', 'Generate', 'generateQuietPrompt', 'getCharacterAvatar', 'getCharacters', 'getCurrentChatId', 'getThumbnailUrl', 'main_api', 'max_context', 'menu_type', 'messageFormatting', 'name1', 'name2', 'online_status', 'openCharacterChat', 'reloadCurrentChat', 'renameChat', 'saveChatConditional', 'saveMetadata', 'saveReply', 'saveSettingsDebounced', 'selectCharacterById', 'sendGenerationRequest', 'sendStreamingRequest', 'sendSystemMessage', 'setExtensionPrompt', 'stopGeneration', 'streamingProcessor', 'substituteParams', 'substituteParamsExtended', 'this_chid', 'updateChatMetadata', 'updateMessageBlock', 'printMessages', 'clearChat', 'unshallowCharacter', 'deleteLastMessage', 'getCharacterCardFields', 'generateRaw', 'generateRawData', 'deleteMessage', 'ensureMessageMediaIsArray', 'getMediaDisplay', 'getMediaIndex', 'scrollChatToBottom', 'scrollOnMediaLoad', 'getOneCharacter', 'getCharacterSource']),
     contractEntry('system-messages.js', '../script.js', ['addOneMessage', 'chat', 'setSendButtonState', 'system_avatar', 'systemUserName']),
     contractEntry('tokenizers.js', '../script.js', ['characters', 'main_api', 'this_chid']),
-    contractEntry('tool-bindings.js', '../script.js', ['saveSettingsDebounced']),
     contractEntry('tool-calling.js', '../script.js', ['addOneMessage', 'chat', 'getGeneratingApi', 'getGeneratingModel', 'main_api', 'saveChatConditional', 'system_avatar', 'systemUserName']),
-    contractEntry('util/AccountStorage.js', '../../script.js', ['saveSettingsDebounced']),
     contractEntry('utils.js', '../script.js', ['characters', 'processDroppedFiles', 'this_chid']),
-    contractEntry('variables.js', '../script.js', ['chat_metadata', 'saveSettingsDebounced']),
+    contractEntry('variables.js', '../script.js', ['chat_metadata']),
 ]);
 
 export const FIRST_PARTY_SCRIPT_JS_IMPORT_ALLOWLIST = Object.freeze(

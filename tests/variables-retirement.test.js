@@ -1,13 +1,14 @@
-import { beforeEach, expect, jest, test } from '@jest/globals';
+import { afterAll, beforeEach, expect, jest, test } from '@jest/globals';
 
 const metadata = {};
 const settings = { variables: { global: {} } };
 const saveMetadata = jest.fn();
 const saveSettings = jest.fn();
 const convertValueType = jest.fn((value, type) => type === 'number' ? Number(value) : value);
-jest.unstable_mockModule('../public/script.js', () => ({ chat_metadata: metadata, saveSettingsDebounced: saveSettings }));
+jest.unstable_mockModule('../public/script.js', () => ({ chat_metadata: metadata }));
 jest.unstable_mockModule('../public/scripts/feature-settings.js', () => ({ feature_settings: settings, saveMetadataDebounced: saveMetadata }));
 jest.unstable_mockModule('../public/scripts/utils.js', () => ({ convertValueType }));
+const { installWorkspaceRuntimeCommands, resetWorkspaceRuntimeCommands } = await import('/react/login/workspace/runtime.js');
 const variables = await import('../public/scripts/variables.js');
 
 beforeEach(() => {
@@ -16,6 +17,11 @@ beforeEach(() => {
     saveMetadata.mockClear();
     saveSettings.mockClear();
     convertValueType.mockClear();
+    installWorkspaceRuntimeCommands({ saveSettingsDebounced: saveSettings, stopGeneration: jest.fn() });
+});
+
+afterAll(() => {
+    resetWorkspaceRuntimeCommands();
 });
 
 test('retains local and global variable operations, index conversion and persistence', () => {

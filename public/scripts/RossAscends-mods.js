@@ -2,12 +2,13 @@ import toastr from './notifications.js';
 import { DOMPurify, Bowser } from '../lib.js';
 import { runDialoguePopupCommand, runDeleteMessageCommand, runHistoryRowCommand } from './workspace-interaction-commands.js';
 
+import { requestWorkspaceSettingsSave } from '/react/login/workspace/runtime.js';
+
 import {
     online_status,
     main_api,
     is_send_press,
     max_context,
-    saveSettingsDebounced,
     setActiveCharacter,
     getEntitiesList,
     buildAvatarList,
@@ -232,7 +233,7 @@ export async function favsToHotswap() {
                 const characterId = character.getAttribute('data-chid') ?? undefined;
                 void selectCharacterById(Number(characterId));
                 setActiveCharacter(characterId);
-                saveSettingsDebounced();
+                requestWorkspaceSettingsSave();
             });
         }
     }

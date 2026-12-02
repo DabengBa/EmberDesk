@@ -1,4 +1,5 @@
-import { chat_metadata, saveSettingsDebounced } from '../script.js';
+import { chat_metadata } from '../script.js';
+import { requestWorkspaceSettingsSave } from '/react/login/workspace/runtime.js';
 import { feature_settings, saveMetadataDebounced } from './feature-settings.js';
 import { convertValueType } from './utils.js';
 
@@ -112,7 +113,7 @@ export function setGlobalVariable(name, value, args = {}) {
     } else {
         feature_settings.variables.global[name] = value;
     }
-    saveSettingsDebounced();
+    requestWorkspaceSettingsSave();
     return value;
 }
 
@@ -267,6 +268,6 @@ export function deleteGlobalVariable(name) {
     }
 
     delete feature_settings.variables.global[name];
-    saveSettingsDebounced();
+    requestWorkspaceSettingsSave();
     return '';
 }

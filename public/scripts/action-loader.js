@@ -13,7 +13,7 @@ import toastr from './notifications.js';
  */
 
 import { t } from './i18n.js';
-import { stopGeneration } from '../script.js';
+import { requestWorkspaceStopGeneration } from '/react/login/workspace/runtime.js';
 import { Popup, POPUP_RESULT, POPUP_TYPE } from './popup.js';
 import { shouldAnimateOverlayHide } from './startup-helpers.js';
 
@@ -291,7 +291,7 @@ export class ActionLoaderHandle {
                 console.error('Error executing onStop handler', e);
             }
         } else {
-            stopGeneration();
+            requestWorkspaceStopGeneration();
         }
 
         // Dispose without calling onHide (stop is different from hide)

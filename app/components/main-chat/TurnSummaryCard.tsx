@@ -1,6 +1,20 @@
-import type { KeyboardEvent } from 'react';
+import type { CSSProperties, KeyboardEvent } from 'react';
+import * as stylex from '@stylexjs/stylex';
+import type { StyleXStyles } from '@stylexjs/stylex';
 import type { MainChatTurnSummaryRecord } from '../../stores/main-chat-store';
 import { translate, useTranslated } from '@/compat/i18n.js';
+import { turnSummaryCardStyles as styles } from './turn-summary-card.styles';
+
+function mergeSx(
+    legacyClass: string,
+    ...styleList: ReadonlyArray<StyleXStyles | false | null | undefined>
+): { className: string; style?: CSSProperties } {
+    const sx = stylex.props(...styleList);
+    return {
+        className: sx.className ? `${legacyClass} ${sx.className}` : legacyClass,
+        style: sx.style as CSSProperties | undefined,
+    };
+}
 
 // Native buttons dispatch their own click for Enter/Space; keep those keydowns
 // from reaching the document-level interactable shim (public/scripts/keyboard.js).
@@ -31,7 +45,7 @@ export function TurnSummaryCard({
     const toggle = () => onToggle(summary.turnKey, !expanded);
     return (
         <div
-            className={`turn-summary-row${expanded ? ' turn-summary-row-expanded' : ''}`}
+            {...mergeSx(`turn-summary-row${expanded ? ' turn-summary-row-expanded' : ''}`, styles.row)}
             data-turn-summary={summary.turnKey}
             data-turn-card={turnCard?.turnId}
             data-turn-card-position={turnCard?.position}
@@ -39,7 +53,7 @@ export function TurnSummaryCard({
         >
             <button
                 type="button"
-                className="turn-summary-pill"
+                {...mergeSx('turn-summary-pill', styles.pill, expanded && styles.pillExpanded)}
                 onClick={toggle}
                 onKeyDown={stopActivationKeyPropagation}
                 aria-expanded={expanded}
@@ -47,11 +61,11 @@ export function TurnSummaryCard({
                     ? translate('Click to collapse the original text of this turn')
                     : `${summary.text}\n\n${translate('(click to expand ${0} original messages)').replace('${0}', String(summary.coveredMessageIds.length))}`}
             >
-                <span className="turn-summary-tag">{translate('Turn ${0}').replace('${0}', String(summary.turnIndex + 1))}</span>
-                {summary.manual ? <span className="turn-summary-badge">{translate('Handwritten')}</span> : null}
-                {summary.stale ? <span className="turn-summary-badge turn-summary-badge-stale">{translate('Changed')}</span> : null}
-                <span className="turn-summary-text">{summary.text || translate('Summarizing…')}</span>
-                <span className="turn-summary-action">
+                <span {...mergeSx('turn-summary-tag', styles.tag)}>{translate('Turn ${0}').replace('${0}', String(summary.turnIndex + 1))}</span>
+                {summary.manual ? <span {...mergeSx('turn-summary-badge', styles.badge)}>{translate('Handwritten')}</span> : null}
+                {summary.stale ? <span {...mergeSx('turn-summary-badge turn-summary-badge-stale', styles.badge, styles.badgeStale)}>{translate('Changed')}</span> : null}
+                <span {...mergeSx('turn-summary-text', styles.text, expanded && styles.textExpanded)}>{summary.text || translate('Summarizing…')}</span>
+                <span {...mergeSx('turn-summary-action', styles.action)}>
                     {expanded ? translate('Collapse') : translate('${0} msgs').replace('${0}', String(summary.coveredMessageIds.length))}
                     <i className={`fa-solid ${expanded ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" />
                 </span>

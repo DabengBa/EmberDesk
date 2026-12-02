@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { useLocation, useNavigate } from '@tanstack/react-router';
+import * as stylex from '@stylexjs/stylex';
+import type { StyleXStyles } from '@stylexjs/stylex';
 import { translate } from '../../compat/i18n';
 import {
     applyWorkspaceRouteTarget,
@@ -9,6 +11,18 @@ import {
     parseWorkspaceRoutePath,
 } from '../../stores/workspace-session-store';
 import { startWorkspace, useWorkspacePresentation } from './workspace-entry';
+import { workspaceStartupStyles as startupStyles } from './workspace-startup.styles';
+
+function mergeSx(
+    legacyClass: string,
+    ...styleList: ReadonlyArray<StyleXStyles | false | null | undefined>
+): { className: string; style?: CSSProperties } {
+    const sx = stylex.props(...styleList);
+    return {
+        className: sx.className ? `${legacyClass} ${sx.className}` : legacyClass,
+        style: sx.style as CSSProperties | undefined,
+    };
+}
 
 export function WorkspaceHost() {
     const [draggableTemplate, setDraggableTemplate] = useState<HTMLTemplateElement | null>(null);
@@ -602,24 +616,32 @@ export function WorkspaceHost() {
                     </div>
                 </div>
                 {!ready && (
-                    <div id="workspace-startup">
-                        <div className="workspace-startup-chat">
+                    <div id="workspace-startup" {...stylex.props(startupStyles.root)}>
+                        <div {...mergeSx('workspace-startup-chat', startupStyles.chat)}>
                             {startup === 'failed' ? (
-                                <div className="workspace-startup-error">
+                                <div {...mergeSx('workspace-startup-error', startupStyles.error)}>
                                     <p role="alert">{translate('Unable to start the workspace.')}</p>
-                                    <button type="button" className="menu_button" onClick={() => location.reload()}>
+                                    <button type="button" {...mergeSx('menu_button', startupStyles.reloadButton)} onClick={() => location.reload()}>
                                         {translate('Reload page')}
                                     </button>
                                 </div>
                             ) : (
                                 <>
-                                    <div className="workspace-startup-lines" aria-hidden="true"><span /><span /></div>
-                                    <div className="workspace-startup-lines workspace-startup-lines-user" aria-hidden="true"><span /></div>
-                                    <output className="workspace-startup-status">{translate('Loading workspace…')}</output>
+                                    <div {...mergeSx('workspace-startup-lines', startupStyles.lines)} aria-hidden="true">
+                                        <span {...stylex.props(startupStyles.skeletonBar)} />
+                                        <span {...stylex.props(startupStyles.skeletonBar, startupStyles.skeletonBarShort)} />
+                                    </div>
+                                    <div {...mergeSx('workspace-startup-lines workspace-startup-lines-user', startupStyles.lines, startupStyles.linesUser)} aria-hidden="true">
+                                        <span {...stylex.props(startupStyles.skeletonBar)} />
+                                    </div>
+                                    <output {...mergeSx('workspace-startup-status', startupStyles.status)}>{translate('Loading workspace…')}</output>
                                 </>
                             )}
                         </div>
-                        <div className="workspace-startup-composer" aria-hidden="true"><span /><span /></div>
+                        <div {...mergeSx('workspace-startup-composer', startupStyles.composer)} aria-hidden="true">
+                            <span {...stylex.props(startupStyles.skeletonBar, startupStyles.composerLeft)} />
+                            <span {...stylex.props(startupStyles.skeletonBar, startupStyles.composerRight)} />
+                        </div>
                     </div>
                 )}
             </div>

@@ -1,7 +1,7 @@
 import { getPresetManager } from './preset-manager.js';
-import { extractJsonFromData, extractMessageFromData } from '../script.js';
+import { extractJsonFromData, extractMessageFromData } from '/react/login/workspace/runtime.js';
 import { getRequestHeaders } from './request-context.js';
-import { extractReasoningFromData } from './reasoning.js';
+import { extractReasoningFromData, removeReasoningFromString } from './reasoning.js';
 import { getStreamingReply, tryParseStreamingError, createGenerationParameters, settingsToUpdate, oai_settings } from './openai.js';
 import EventSourceStream from './sse-stream.js';
 import { getContext } from './st-context.js';
@@ -115,7 +115,11 @@ export class ChatCompletionService {
             };
             // Try parse JSON
             if (data.json_schema) {
-                result.content = JSON.parse(extractJsonFromData(json, { mainApi: this.TYPE, chatCompletionSource: data.chat_completion_source }));
+                result.content = JSON.parse(extractJsonFromData(json, {
+                    mainApi: this.TYPE,
+                    chatCompletionSource: data.chat_completion_source,
+                    removeReasoning: removeReasoningFromString,
+                }));
             }
             return result;
         }
