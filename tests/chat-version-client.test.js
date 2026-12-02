@@ -18,7 +18,7 @@ jest.unstable_mockModule('../public/scripts/delete-character-preflight.js', () =
 jest.unstable_mockModule('../public/scripts/chat-ops-shell-context.js', () => ({ requireChatOpsShellContext: () => shell }));
 jest.unstable_mockModule('../public/scripts/main-chat-greetings.js', () => ({ buildGreetingOptions: jest.fn(), canSwitchGreeting: jest.fn(), replaceGreeting: jest.fn() }));
 const { getComposerSnapshot, setComposerDraftContext, setComposerValue } = await import('../public/scripts/main-chat-composer-service.js');
-const { getChat, saveChat, withCurrentChatDeleteVersion, renamePastChats, deleteCharacterChatByName, renameCharacterChat } = await import('../public/scripts/chat-ops-service.js');
+const { getChat, saveChat, withCurrentChatDeleteVersion, renamePastChats, deleteCharacterChatByName, renameCharacterChat } = await import('../app/lib/chat/chat-ops-service.js');
 const response = (data, version) => ({ ok: true, headers: new Headers(version ? { 'X-Chat-Version': version } : {}), json: async () => structuredClone(data) });
 
 beforeEach(() => {

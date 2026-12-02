@@ -327,7 +327,15 @@ async function expectMainChatHostPresent(page, expectedMessageCount) {
 
     await expect(page.locator('#chat')).toHaveAttribute('data-react-main-chat-owner', 'react');
     await expect(page.locator('#chat > #emberdesk-react-main-chat-message-list-host')).toHaveCount(0);
-    await expect(page.locator('#chat .mes[mesid]')).toHaveCount(expectedMessageCount);
+    if (expectedMessageCount !== undefined) {
+        await expect(page.locator('#chat .mes[mesid]')).toHaveCount(expectedMessageCount);
+    }
+}
+
+async function expectHistoryWindowStart(page, messageId) {
+    const chat = page.locator('#chat');
+    await chat.evaluate(element => { element.scrollTop = 0; });
+    await expect(chat.locator('.mes[mesid]').first()).toHaveAttribute('mesid', String(messageId));
 }
 
 test.describe('main chat message list walkthrough', () => {
@@ -384,11 +392,12 @@ test.describe('main chat message list walkthrough', () => {
 
         await openPastChat(page, longChatName);
         await expect(page.locator('#show_more_messages')).toBeVisible();
-        await expect(page.locator('#chat .mes[mesid]')).toHaveCount(fixedChatTruncation);
-        await page.locator('#show_more_messages').evaluate(element => element.click());
-        await expect(page.locator('#chat .mes[mesid]')).toHaveCount(fixedChatTruncation * 2);
-        await expectMainChatHostPresent(page, fixedChatTruncation * 2);
+        await expectHistoryWindowStart(page, longMessages.length - fixedChatTruncation);
+        await page.locator('#show_more_messages').click();
+        await expectHistoryWindowStart(page, longMessages.length - fixedChatTruncation * 2);
+        await expectMainChatHostPresent(page);
         await expect(page.locator('#jump_to_latest_message')).toHaveCount(0);
+        await page.locator('#chat').evaluate(element => { element.scrollTop = element.scrollHeight; });
         await expect(page.locator(`#chat .mes[mesid="${longMessages.length - 1}"] .mes_text`)).toContainText(normalizeMessageText(longMessages.at(-1).mes));
 
         expect(getUnexpectedConsoleErrors(consoleErrors)).toEqual([]);
@@ -517,7 +526,8 @@ test.describe('main chat message list walkthrough', () => {
 
         const consoleErrors = createConsoleErrorCollector(page);
         const longMessages = buildLongChatFixture(seededChatPath, longChatMessageCount).slice(1);
-        const anchorMessageId = longMessages.length - fixedChatTruncation - Math.ceil(fixedChatTruncation / 2);
+        const expandedStart = longMessages.length - fixedChatTruncation * 2;
+        const anchorMessageId = expandedStart + 2;
 
         await testSetup.awaitST({ page });
         await selectCharacterFromVisibleList(page, characterName);
@@ -525,15 +535,15 @@ test.describe('main chat message list walkthrough', () => {
         await openPastChat(page, longChatName);
         await expect(page.locator('#show_more_messages')).toBeVisible();
         await expect(page.locator('#show_more_messages')).toHaveAttribute('data-main-chat-load-more-owner', 'react');
-        await page.locator('#show_more_messages').evaluate(element => element.click());
-        await expect(page.locator('#chat .mes[mesid]')).toHaveCount(fixedChatTruncation * 2);
+        await expectHistoryWindowStart(page, longMessages.length - fixedChatTruncation);
+        await page.locator('#show_more_messages').click();
+        await expectHistoryWindowStart(page, expandedStart);
 
         const anchorTopBeforeSwitch = await wheelRowNearViewportTop(page, anchorMessageId);
         await openPastChat(page, alternateChatName);
         await expect(page.locator('#chat .mes[mesid] .mes_text').first()).toBeVisible();
 
         await openPastChat(page, longChatName);
-        await expect(page.locator('#chat .mes[mesid]')).toHaveCount(fixedChatTruncation * 2);
         await expect.poll(async () => {
             const anchorTopAfterSwitch = await getRelativeRowTop(page, anchorMessageId);
             if (anchorTopAfterSwitch === null) {
@@ -544,6 +554,7 @@ test.describe('main chat message list walkthrough', () => {
         }).toBeLessThanOrEqual(12);
         await expect(page.locator('#jump_to_latest_message')).toHaveCount(0);
 
+        let start = expandedStart;
         for (const viewport of mobileViewports) {
             await page.setViewportSize({ width: viewport.width, height: viewport.height });
             // This walkthrough exercises chat history with side drawers dismissed.
@@ -564,19 +575,14 @@ test.describe('main chat message list walkthrough', () => {
 
             const composer = page.getByRole('textbox', { name: /^(Chat message|聊天消息)$/ });
             await expect(composer, `${viewport.name} composer`).toBeVisible();
-            await expect.poll(async () => {
-                return page.locator('#chat .mes[mesid]').count();
-            }, {
-                message: `${viewport.name} restored expanded history window`,
-            }).toBeGreaterThanOrEqual(fixedChatTruncation * 2);
-            const renderedMessageCountBeforeLoadMore = await page.locator('#chat .mes[mesid]').count();
+            await expectHistoryWindowStart(page, start);
             await expect(page.locator('#show_more_messages'), `${viewport.name} load more`).toBeVisible();
             await expect(page.locator('#show_more_messages'), `${viewport.name} react load-more owner`).toHaveAttribute('data-main-chat-load-more-owner', 'react');
             // Element-owned click avoids mobile drawer/composer intercept on the hit-target.
             await page.locator('#show_more_messages').evaluate(element => element.click());
-            const expectedRenderedMessageCount = Math.min(renderedMessageCountBeforeLoadMore + fixedChatTruncation, longMessages.length);
-            await expect(page.locator('#chat .mes[mesid]'), `${viewport.name} rendered messages`).toHaveCount(expectedRenderedMessageCount);
-            await expectMainChatHostPresent(page, expectedRenderedMessageCount);
+            start = Math.max(start - fixedChatTruncation, 0);
+            await expectHistoryWindowStart(page, start);
+            await expectMainChatHostPresent(page);
             await expect(page.locator('#jump_to_latest_message'), `${viewport.name} jump to latest removed`).toHaveCount(0);
 
             const loadMoreGeometry = await page.evaluate(() => {

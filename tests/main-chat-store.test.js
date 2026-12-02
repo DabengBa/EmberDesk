@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const storePath = path.join(repoRoot, 'app', 'stores', 'main-chat-store.ts');
+const storePath = path.join(repoRoot, 'app', 'stores', 'chat-store.ts');
 
 function runStoreProbe(source) {
     const script = `
@@ -304,7 +304,7 @@ describe('main chat store', () => {
         const entrySource = fs.readFileSync(path.join(repoRoot, 'app', 'workspace-panels.tsx'), 'utf8');
 
         expect(workspaceSource).toContain('useSyncExternalStore');
-        expect(workspaceSource).toContain("from '../../stores/main-chat-store'");
+        expect(workspaceSource).toContain("from '../../stores/chat-store'");
         expect(entrySource).toContain('function syncMainChatStoreSnapshot(state: unknown)');
         expect(entrySource).toContain('syncMainChatStoreSnapshot(mount.state);');
         expect(workspaceSource).toContain('mainChatStoreSnapshot.window.visibleMessageIds');

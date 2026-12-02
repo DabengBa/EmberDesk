@@ -10,12 +10,20 @@ const workspaceEntries = {
     'workspace/settings': '/app/compat/workspace-settings.ts',
     'workspace/characters': '/app/compat/workspace-characters.ts',
     'workspace/character-lifecycle': '/app/lib/characters/character-lifecycle-service.js',
+    'workspace/chat': '/app/lib/chat/index.js',
+    'workspace/chat-ops': '/app/lib/chat/chat-ops-service.js',
+    'workspace/chat-render-model': '/app/lib/chat/chat-render-model.js',
+    'workspace/chat-state': '/app/stores/chat-store.ts',
+    'workspace/main-chat/chat-message-commands': '/app/components/main-chat/chat-message-commands.js',
+    'workspace/main-chat/chat-message-reasoning-commands': '/app/components/main-chat/chat-message-reasoning-commands.js',
     'workspace/generation-service': '/app/lib/generation/service.ts',
     'workspace/generation-attempt': '/app/lib/generation/attempt-executor.ts',
 };
 
 function nativeWorkspaceEntries(): Plugin {
     const nativeServicePaths = new Set([
+        'app/lib/chat/chat-render-model.js',
+        'app/lib/chat/chat-ops-service.js',
         'app/lib/generation/service.ts',
         'app/lib/characters/character-lifecycle-service.js',
     ].map(file => normalizePath(path.resolve(process.cwd(), file))));

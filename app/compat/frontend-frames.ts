@@ -32,8 +32,8 @@ import {
     unmountFrontendFrames,
 } from '../../public/scripts/frontend-frame.js';
 import { translate } from './i18n.js';
-import { getMainChatSnapshot } from '../stores/main-chat-store';
-import type { MainChatMessageRecord } from '../stores/main-chat-store';
+import { getMainChatSnapshot } from '../stores/chat-store';
+import type { MainChatMessageRecord } from '../stores/chat-store';
 
 export interface FrontendFrameRuntime {
     getSettings(): unknown;

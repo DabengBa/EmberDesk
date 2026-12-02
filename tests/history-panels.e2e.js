@@ -160,8 +160,17 @@ test('options returns from a branch to its parent with user and programmatic nat
         await context.selectCharacterById(context.characters.findIndex(character => character.name === 'Dev Character 003'));
     });
     const parent = await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatId);
+    const branchRequests = [];
+    page.on('response', response => {
+        if (/\/api\/(?:chats\/save|characters\/chats)$/.test(response.url())) branchRequests.push(`${response.url()} ${response.status()}`);
+    });
     for (const synthetic of [false, true]) {
-        await page.evaluate(async () => { await (await import('/scripts/chat-branch.js')).branchChat(0); });
+        const branch = await page.evaluate(async () => {
+            const { branchChat } = await import('/scripts/chat-branch.js');
+            const name = await branchChat(0);
+            return { name, notice: document.querySelector('#toast-container')?.textContent };
+        });
+        expect(branch.name, `${branch.notice ?? ''} ${branchRequests.join(', ')}`).toBeTruthy();
         await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatId)).not.toBe(parent);
         await page.locator('#options_button').click();
         await expect(page.locator('#option_back_to_main')).toBeVisible();
@@ -198,12 +207,11 @@ test('history renames a chat through the real endpoint and retains the new name 
     await expect.poll(() => page.locator('.select_chat_block').evaluateAll((rows, previous) => rows.some(row => row.getAttribute('file_name') === previous), oldName)).toBe(false);
 });
 
-test('slash delchat deletes the selected chat through the real endpoint', async ({ page }) => {
+test('history row delete deletes the selected chat through the real endpoint', async ({ page }) => {
     await openCharacterHistory(page, 'Dev Character 002');
 
     const name = await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatId);
     await expect(page.locator('.select_chat_block[highlight="true"]')).toHaveAttribute('file_name', name);
-    await page.locator('#select_chat_cross').click();
     await page.evaluate(() => {
         const stale = document.createElement('div');
         stale.className = 'select_chat_block';
@@ -212,25 +220,22 @@ test('slash delchat deletes the selected chat through the real endpoint', async 
         document.body.prepend(stale);
     });
     const deleted = page.waitForResponse(response => response.url().includes('/api/chats/delete') && response.request().method() === 'POST');
-    const result = page.evaluate(async () => {
-        const { executeSlashCommandsOnChatInput } = await import('/scripts/slash-commands.js');
-        return executeSlashCommandsOnChatInput('/delchat', { clearChatInput: false });
-    });
+    await page.locator('#select_chat_div .select_chat_block[highlight="true"] .PastChat_cross').click();
+    const confirm = page.locator('dialog[open]').filter({ has: page.locator('.chat-file-name') });
+    await expect(confirm).toBeVisible();
+    const result = (async () => {
+        await confirm.locator('.popup-button-ok').click();
+    })();
     const response = await deleted;
     expect(response.ok()).toBe(true);
     expect(response.request().postDataJSON().chatfile).toBe(`${name}.jsonl`);
     await result;
-    await page.locator('#options_button').click();
-    const refreshed = page.waitForResponse(response => response.url().includes('/api/chats/search') && response.request().method() === 'POST');
-    await page.locator('#option_select_chat').click();
-    const searchResponse = await refreshed;
-    const searchData = await searchResponse.json();
-    const diagnostic = `deleted=${JSON.stringify(name)}, search=${JSON.stringify(searchData)}, current=${JSON.stringify(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatId))}`;
-    await expect.poll(() => page.locator('#select_chat_div .select_chat_block').evaluateAll((rows, target) => rows.some(row => row.getAttribute('file_name') === target), name), { message: diagnostic }).toBe(false);
+    await expect(page.locator('#shadow_select_chat_popup')).toBeVisible();
+    await expect(page.locator('#select_chat_div .select_chat_block').filter({ has: page.locator(`.PastChat_cross[file_name="${name}"]`) })).toHaveCount(0);
     await expect(page.locator('#shadow_popup')).toBeHidden();
 });
 
-test('slash deletion waits for the real delete response before resolving and reopening history', async ({ page }) => {
+test('history row deletion waits for the real delete response before resolving and reopening history', async ({ page }) => {
     await openCharacterHistory(page, 'Dev Character 003');
 
     const name = await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatId);
@@ -243,7 +248,6 @@ test('slash deletion waits for the real delete response before resolving and reo
         }
     });
     await expect(page.locator('#select_chat_div .select_chat_block[highlight="true"]')).toHaveAttribute('file_name', name);
-    await page.locator('#select_chat_cross').click();
     let release;
     const held = new Promise(resolve => { release = resolve; });
     let deletedOnServer;
@@ -257,71 +261,62 @@ test('slash deletion waits for the real delete response before resolving and reo
         await route.fulfill({ response });
     });
 
-    await page.evaluate(() => {
-        window.__u004SlashDone = false;
-        void import('/scripts/slash-commands.js').then(({ executeSlashCommandsOnChatInput }) =>
-            executeSlashCommandsOnChatInput('/delchat', { clearChatInput: false })).then(() => { window.__u004SlashDone = true; });
-    });
+    await page.locator('#select_chat_div .select_chat_block[highlight="true"] .PastChat_cross').click();
+    const confirm = page.locator('dialog[open]').filter({ has: page.locator('.chat-file-name') });
+    await confirm.locator('.popup-button-ok').click();
     await serverDeleted;
-    expect(await page.evaluate(() => window.__u004SlashDone)).toBe(false);
+    expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatId)).toBe(name);
     await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
-        getContext().chat[0].mes = 'slash pending delete late edit proof';
+        getContext().chat[0].mes = 'history pending delete late edit proof';
         const { saveChatConditional } = await import('/scripts/chat-ops-service.js');
         window.__backgroundSave = saveChatConditional();
     });
     await page.waitForTimeout(200);
     release();
     expect(await page.evaluate(() => window.__backgroundSave)).toBe(false);
-    await expect.poll(() => page.evaluate(() => window.__u004SlashDone)).toBe(true);
+    await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatId)).not.toBe(name);
     await expect(page.locator('#toast-container .toast-error')).toHaveCount(0);
     expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatId)).not.toBe(name);
     await expect.poll(() => page.evaluate(async () => {
         const storage = (await import('/lib.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
         const keys = (await storage.keys()).filter(key => key.startsWith('recovery-v1:playwright-e2e:'));
         return JSON.stringify(await Promise.all(keys.map(key => storage.getItem(key))));
-    })).toContain('slash pending delete late edit proof');
-    await page.locator('#options_button').click();
-    const refreshed = page.waitForResponse(response => response.url().includes('/api/chats/search') && response.request().method() === 'POST');
-    await page.locator('#option_select_chat').click();
-    const response = await refreshed;
-    expect(response.ok()).toBe(true);
-    const data = await response.json();
-    const diagnostic = `deleted=${JSON.stringify(name)} current=${JSON.stringify(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatId))} search=${JSON.stringify(Object.values(data).map(row => row.file_name))} traffic=${JSON.stringify(traffic)}`;
-    expect(Object.values(data).some(row => row.file_name === name || row.file_name === `${name}.jsonl`), diagnostic).toBe(false);
-    await expect.poll(() => page.locator('#select_chat_div .select_chat_block').evaluateAll((rows, target) => rows.some(row => row.getAttribute('file_name') === target), name)).toBe(false);
+    })).toContain('history pending delete late edit proof');
+    await expect(page.locator('#shadow_select_chat_popup')).toBeVisible();
+    await expect.poll(() => page.locator('#select_chat_div .select_chat_block').evaluateAll((rows, target) => rows.some(row => row.getAttribute('file_name') === target), name), { message: JSON.stringify(traffic) }).toBe(false);
 });
 
-test('slash delchat retains the rendered row when refreshing history fails', async ({ page }) => {
+test('history row delete retains the rendered row when refreshing history fails', async ({ page }) => {
     await openCharacterHistory(page, 'Dev Character 003');
     const name = await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatId);
     await expect(page.locator('#select_chat_div .select_chat_block[highlight="true"]')).toHaveAttribute('file_name', name);
-    await page.locator('#select_chat_cross').click();
-    await page.route('**/api/chats/search', route => route.fulfill({ status: 503, body: 'unavailable' }));
     const deleted = page.waitForResponse(response => response.url().includes('/api/chats/delete') && response.request().method() === 'POST');
-    const result = page.evaluate(async () => {
-        const { executeSlashCommandsOnChatInput } = await import('/scripts/slash-commands.js');
-        return executeSlashCommandsOnChatInput('/delchat', { clearChatInput: false });
-    });
+    await page.route('**/api/chats/search', route => route.fulfill({ status: 503, body: 'unavailable' }));
+    await page.locator('#select_chat_div .select_chat_block[highlight="true"] .PastChat_cross').click();
+    const confirm = page.locator('dialog[open]').filter({ has: page.locator('.chat-file-name') });
+    await expect(confirm).toBeVisible();
+    const result = (async () => {
+        await confirm.locator('.popup-button-ok').click();
+    })();
     const response = await deleted;
     expect(response.ok()).toBe(true);
     expect(response.request().postDataJSON().chatfile).toBe(`${name}.jsonl`);
     await result;
 });
 
-test('slash delchat does not delete when the refreshed history has no selected row', async ({ page }) => {
+test('history row delete is unavailable when the refreshed history has no selected row', async ({ page }) => {
     await openCharacterHistory(page, 'Dev Character 001');
     await page.locator('#select_chat_cross').click();
     await page.route('**/api/chats/search', route => route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
     let deletes = 0;
     page.on('request', request => { if (request.url().includes('/api/chats/delete')) deletes++; });
-    await page.evaluate(async () => {
-        const { executeSlashCommandsOnChatInput } = await import('/scripts/slash-commands.js');
-        await executeSlashCommandsOnChatInput('/delchat', { clearChatInput: false });
-    });
+    await page.locator('#options_button').click();
+    await page.locator('#option_select_chat').click();
+    await expect(page.locator('#select_chat_empty')).toBeVisible();
     expect(deletes).toBe(0);
     await expect(page.locator('#select_chat_div .select_chat_block')).toHaveCount(0);
-    await expect(page.locator('#toast-container .toast-error')).toBeVisible();
+    await expect(page.locator('#select_chat_div .PastChat_cross')).toHaveCount(0);
 });
 
 

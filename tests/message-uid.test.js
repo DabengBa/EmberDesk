@@ -46,7 +46,7 @@ describe('message uid', () => {
 
     test('is wired into the projection as record uid', () => {
         const source = fs.readFileSync(
-            path.join(repoRoot, 'public', 'scripts', 'main-chat-store-projection.js'),
+            path.join(repoRoot, 'app', 'lib', 'chat', 'chat-render-model.js'),
             'utf8',
         );
 

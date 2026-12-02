@@ -1,7 +1,7 @@
 import type { CSSProperties, KeyboardEvent } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
-import type { MainChatTurnSummaryRecord } from '../../stores/main-chat-store';
+import type { MainChatTurnSummaryRecord } from '../../stores/chat-store';
 import { translate, useTranslated } from '@/compat/i18n.js';
 import { turnSummaryCardStyles as styles } from './turn-summary-card.styles';
 

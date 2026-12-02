@@ -136,7 +136,7 @@ describe('React runtime boundary', () => {
             'utf8',
         );
 
-        const commandSource = fs.readFileSync(path.join(repoRoot, 'public', 'scripts', 'chat-message-commands.js'), 'utf8');
+        const commandSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'chat-message-commands.js'), 'utf8');
         const moveCommand = commandSource.match(/async function moveMessage\([\s\S]*?\n    \}/)?.[0] ?? '';
 
         expect(moveCommand).toContain('[chat[source], chat[target]] = [chat[target], chat[source]]');
@@ -170,7 +170,7 @@ describe('React runtime boundary', () => {
         expect(rowSource).toContain('commands?.duplicateMessage(messageUid)');
         expect(rowSource).toContain('commands?.deleteMessage(messageUid)');
         expect(rowSource).toContain('commands?.moveMessage(messageUid,');
-        const commandSource = fs.readFileSync(path.join(repoRoot, 'public', 'scripts', 'chat-message-commands.js'), 'utf8');
+        const commandSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'chat-message-commands.js'), 'utf8');
         const portBlock = scriptSource.match(/function getMainChatMessageListReactCommands\(\) \{[\s\S]*?\n\}/)?.[0] ?? '';
         expect(portBlock).toContain('...getChatMessageCommands()');
         expect(portBlock).toContain('...rowCommands');
@@ -193,7 +193,7 @@ describe('React runtime boundary', () => {
             'utf8',
         );
         const projectionSource = fs.readFileSync(
-            path.join(repoRoot, 'public', 'scripts', 'main-chat-store-projection.js'),
+            path.join(repoRoot, 'app', 'lib', 'chat', 'chat-render-model.js'),
             'utf8',
         );
         const scriptSource = fs.readFileSync(
@@ -224,8 +224,8 @@ describe('React runtime boundary', () => {
         expect(rowSource).toContain('commands?.collapseAllMessageReasoning()');
         expect(rowSource).toContain('event.stopPropagation();');
 
-        const commandSource = fs.readFileSync(path.join(repoRoot, 'public', 'scripts', 'chat-message-commands.js'), 'utf8');
-        const reasoningCommandsBlock = fs.readFileSync(path.join(repoRoot, 'public', 'scripts', 'chat-message-reasoning-commands.js'), 'utf8');
+        const commandSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'chat-message-commands.js'), 'utf8');
+        const reasoningCommandsBlock = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'chat-message-reasoning-commands.js'), 'utf8');
         const reasoningSource = fs.readFileSync(path.join(repoRoot, 'public', 'scripts', 'reasoning.js'), 'utf8');
         expect(scriptSource).toContain('getChatMessageCommands: () => getChatMessageCommands()');
         expect(scriptSource).toContain('save: () => saveChatConditional()');
@@ -275,7 +275,7 @@ describe('React runtime boundary', () => {
 
         expect(rowSource).toContain('message.actionsExpanded');
         expect(rowSource).toContain("message.actionsExpanded ? 'extraMesButtons visible' : 'extraMesButtons'");
-        expect(rowSource).toContain('className="mes_button mes_edit_delete');
+        expect(rowSource).toContain('mes_button mes_edit_delete');
         expect(rowSource).toContain('commands?.copyMessage(messageUid)');
         expect(rowSource).toContain('commands?.deleteMessage(messageUid)');
         expect(scriptSource).toContain('actionsExpanded');
@@ -293,7 +293,7 @@ describe('React runtime boundary', () => {
         const deleteBlock = scriptSource.match(
             /export async function deleteMessage\([\s\S]*?\n\}\n\nexport const reloadChatMutex/,
         )?.[0] ?? '';
-        const commandSource = fs.readFileSync(path.join(repoRoot, 'public', 'scripts', 'chat-message-commands.js'), 'utf8');
+        const commandSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'chat-message-commands.js'), 'utf8');
         const deleteCommand = commandSource.match(/async function deleteRange\([\s\S]*?\n    \}/)?.[0] ?? '';
         expect(deleteBlock).toContain('getChatMessageCommands().deleteMessage(id, askConfirmation)');
         expect(deleteBlock).not.toMatch(/messageElement|chatElement|querySelector/);

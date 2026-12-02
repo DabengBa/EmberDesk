@@ -1,6 +1,6 @@
 import { describe, expect, jest, test } from '@jest/globals';
 import { dispatchChatEditShortcut, isChatShortcutModalOpen } from '../public/scripts/chat-shortcut-edit-commands.js';
-import { buildMainChatSnapshotFromLegacyChat } from '../public/scripts/main-chat-store-projection.js';
+import { buildMainChatSnapshotFromLegacyChat } from '../app/lib/chat/chat-render-model.js';
 import { createChatMessageRowCommands } from '../public/scripts/chat-message-row-commands.js';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 

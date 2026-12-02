@@ -3,7 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 
 import type { MainChatCommands } from '../../compat/workspace-commands';
 import { translate, useTranslated } from '../../compat/i18n.js';
-import type { MainChatGreetingsSnapshot } from '../../stores/main-chat-store';
+import type { MainChatGreetingsSnapshot } from '../../stores/chat-store';
 import { getAdjacentGreetingIndex } from '../../../public/scripts/main-chat-greetings.js';
 import { mainChatGreetingPickerStyles as styles } from './MainChatGreetingPicker.styles';
 

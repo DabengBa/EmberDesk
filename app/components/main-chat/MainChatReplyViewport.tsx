@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslated } from '../../compat/i18n.js';
+import * as stylex from '@stylexjs/stylex';
+import { m3ChatStyles } from '../../styles/m3-chat.styles';
 
 export function MainChatReplyViewport({
     questionId, replyId, questionUid, replyUid, finished,
@@ -210,7 +212,7 @@ export function MainChatReplyViewport({
 
     const actions = showJump ? document.getElementById('chat_reply_actions') : null;
     return actions && createPortal(
-        <button type="button" id="chat_show_new_reply" className="menu_button" onClick={() => jump.current?.()}>
+        <button type="button" id="chat_show_new_reply" {...stylex.props(m3ChatStyles.showNewReply)} className="menu_button" onClick={() => jump.current?.()}>
             <i className="fa-solid fa-arrow-down" aria-hidden="true" />
             {jumpLabel}
         </button>,

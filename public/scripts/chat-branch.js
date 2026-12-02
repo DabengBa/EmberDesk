@@ -5,18 +5,17 @@ import {
     getWorkspaceCharacterIndex,
     getWorkspaceChatMetadata,
     getWorkspaceCurrentChatDetails,
-    requestWorkspaceSaveChat,
-    requestWorkspaceOpenCharacterChat,
+
     requestWorkspaceSetOptionsMenuBranchVisibility,
 } from '/react/login/workspace/runtime.js';
 import { getRequestHeaders } from './request-context.js';
 import { getUniqueName } from './utils.js';
 import { CHAT_MEMORY_METADATA_KEY, filterMemoryForBranch, getChatMemoryMetadata } from './chat-memory-core.js';
+import { getChatSessionVersion, saveChat, openCharacterChatLegacy as openCharacterChat } from './chat-ops-service.js';
 
 const branchNameToken = 'Checkpoint #';
 
-const saveChat = (...args) => requestWorkspaceSaveChat(...args);
-const openCharacterChat = (...args) => requestWorkspaceOpenCharacterChat(...args);
+
 const setOptionsMenuBranchVisibility = show => requestWorkspaceSetOptionsMenuBranchVisibility(show);
 
 /**
@@ -117,8 +116,14 @@ export async function createBranch(mesId) {
 
     const sourceChat = chat;
     const sourceCharacter = characters[this_chid];
+    const sourceAvatar = sourceCharacter?.avatar;
     const sourceName = sourceCharacter?.chat;
-    const isCurrent = () => getWorkspaceChat() === sourceChat && getWorkspaceCharacters()[getWorkspaceCharacterIndex()] === sourceCharacter && sourceCharacter?.chat === sourceName;
+    const sourceSession = getChatSessionVersion();
+    const isCurrent = () => {
+        const current = getWorkspaceCharacters()[getWorkspaceCharacterIndex()];
+        return getChatSessionVersion() === sourceSession && getWorkspaceChat() === sourceChat
+            && current?.avatar === sourceAvatar && current?.chat === sourceName;
+    };
     const lastMes = chat[mesId];
     const mainChatName = getWorkspaceCurrentChatDetails().sessionName;
     const newMetadata = { main_chat: mainChatName };

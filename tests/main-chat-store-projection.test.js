@@ -7,10 +7,10 @@ import {
     buildMainChatMessageRecord,
     buildMainChatSnapshotFromLegacyChat,
     invalidateMainChatRenderProjection,
-} from '../public/scripts/main-chat-store-projection.js';
+} from '../app/lib/chat/chat-render-model.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const projectionPath = path.join(repoRoot, 'public', 'scripts', 'main-chat-store-projection.js');
+const projectionPath = path.join(repoRoot, 'app', 'lib', 'chat', 'chat-render-model.js');
 
 function createFormatMessage() {
     return (text, _name, _isSystem, _isUser, messageId, _sanitizerOverrides = {}, isReasoning = false) => {
@@ -322,7 +322,7 @@ describe('main chat store projection', () => {
     test('is connected to the main-chat composition root as a data snapshot', () => {
         const scriptSource = fs.readFileSync(path.join(repoRoot, 'public', 'script.js'), 'utf8');
 
-        expect(scriptSource).toContain("from './scripts/main-chat-store-projection.js';");
+        expect(scriptSource).toContain("from '/react/login/workspace/chat-render-model.js';");
         expect(scriptSource).toContain('const mainChatSnapshot = buildMainChatSnapshotFromLegacyChat({');
         expect(scriptSource).toContain('mainChatSnapshot,');
         expect(scriptSource).toContain('chat,');

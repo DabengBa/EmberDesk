@@ -114,13 +114,14 @@ describe('chat turn card projection', () => {
 
     test('keeps the delete-mode selection highlight visible inside a turn card', () => {
         const styles = readRepoFile('public/style.css');
-        const legacy = styles.slice(styles.indexOf('#chat .mes.selected'));
-        const legacyBlock = legacy.slice(legacy.indexOf('{') + 1, legacy.indexOf('}'));
+        const rowStyles = readRepoFile('app/styles/m3-chat.styles.ts');
+        const selectedStyle = rowStyles.match(/\n    rowSelected: \{[\s\S]*?\n    \},/)?.[0] ?? '';
+        const row = readRepoFile('app/components/main-chat/MainChatMessageRow.tsx');
         const cardSurface = styles.slice(styles.indexOf('#chat > .mes[data-turn-card]'), styles.indexOf('#chat > .turn-summary-row[data-turn-card]'));
 
-        // The batch-selection highlight is the legacy rule; it keeps painting
-        // because the card surface never targets a selected row.
-        expect(legacyBlock).toContain('--SmartThemeQuoteColor');
+        // The selected row keeps its highlight because the card surface never targets it.
+        expect(selectedStyle).toContain('--SmartThemeQuoteColor');
+        expect(row).toContain('m3ChatStyles.rowSelected');
         for (const selector of ['#chat > .mes[data-turn-card]:not(.selected) {',
             '#chat > .mes[data-turn-card]:not(.selected):hover,',
             '#chat > .mes[data-turn-card]:not(.selected):focus-within {']) {

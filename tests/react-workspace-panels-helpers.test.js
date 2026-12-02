@@ -1078,7 +1078,7 @@ describe('React workspace panels bridge helpers', () => {
 
     test('expands only the React window when loading earlier messages', () => {
         const scriptSource = read('public/script.js');
-        const chatOpsSource = read('public/scripts/chat-ops-service.js');
+        const chatOpsSource = read('app/lib/chat/chat-ops-service.js');
         const loadEarlierBlock = chatOpsSource.match(
             /export async function loadEarlierChatMessages\([\s\S]*?\n\}/,
         )?.[0] ?? '';
@@ -1086,7 +1086,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).toContain('function getMainChatReactVisibleWindow(projectedChat)');
         expect(scriptSource).toContain('const mainChatVisibleStartIndices = new Map();');
         expect(loadEarlierBlock).toContain('state.mainChatVisibleStartIndices.set(getCurrentChatId(), Math.max(');
-        expect(loadEarlierBlock).toContain('await eventSource.emit(event_types.MORE_MESSAGES_LOADED);');
+        expect(loadEarlierBlock).toContain("await publishChatEvent('MORE_MESSAGES_LOADED');");
         expect(loadEarlierBlock).not.toContain('updateMessageElement(');
         expect(loadEarlierBlock).not.toContain('messageNodes');
         expect(loadEarlierBlock).not.toContain('chatElement.prepend');

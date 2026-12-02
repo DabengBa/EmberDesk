@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import type { createBulkDeleteController, createDialogueController, createDialoguePresentationController } from '../../lib/dialogue-service';
 import { delMesStyles } from './dialogue-del-mes.styles';
+import { m3PopupStyles } from '../../styles/m3-dialogues.styles';
 
 export function DialoguePopupContent({ controller, renderContent }: { controller: ReturnType<typeof createDialoguePresentationController>; renderContent: (content: unknown) => void }) {
     const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
@@ -18,7 +19,7 @@ export function DialoguePopupInput({ controller }: { controller: ReturnType<type
     useLayoutEffect(() => {
         if (state.open && state.type === 'input') input.current?.focus();
     }, [state.open, state.type]);
-    return <textarea ref={input} id="dialogue_popup_input" className="text_pole" data-react-dialogue-input="true" rows={state.rows} value={state.input} style={{ display: state.type === 'input' ? undefined : 'none' }} onChange={event => controller.setInput(event.currentTarget.value)} />;
+    return <textarea ref={input} id="dialogue_popup_input" className="text_pole" {...stylex.props(m3PopupStyles.input)} data-react-dialogue-input="true" rows={state.rows} value={state.input} style={{ display: state.type === 'input' ? undefined : 'none' }} onChange={event => controller.setInput(event.currentTarget.value)} />;
 }
 
 /**
@@ -32,12 +33,13 @@ export function DialoguePopupControls({ commands }: { commands?: { confirmDialog
             <ContractButton
                 id="dialogue_popup_ok"
                 className="menu_button"
+                xstyle={[m3PopupStyles.okButton]}
                 label="Delete"
                 labelClassName="dialogue-popup-btn-label"
                 data-result="1"
                 onClick={commands?.confirmDialoguePopup}
             />
-            <ContractButton id="dialogue_popup_cancel" className="menu_button" label="Cancel" data-result="0" onClick={commands?.cancelDialoguePopup} />
+            <ContractButton id="dialogue_popup_cancel" className="menu_button" xstyle={[m3PopupStyles.cancelButton]} label="Cancel" data-result="0" onClick={commands?.cancelDialoguePopup} />
         </>
     );
 }

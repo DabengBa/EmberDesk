@@ -49,26 +49,64 @@ test('history highlight passes the native row to the shared motion owner', () =>
     expect(highlight).toHaveBeenCalledWith(row, 1500);
 });
 
-test('message IDs and last-message marker update on the native chat root', () => {
-    const start = source.indexOf('export function updateViewMessageIds(');
-    const end = source.indexOf('export function getFirstDisplayedMessageId(', start);
+test('script.js chat facade wires message-id and editor commands through the app chat runtime', () => {
+    const start = source.indexOf('import * as chatDomain from');
+    const end = source.indexOf('const settingsOwner', start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    expect(source).toContain('return chatOperations.getCurrentChatId(characters, this_chid);');
+    expect(source).toContain('chat_metadata = chatLifecycle.updateChatMetadata(chat_metadata, newValues, reset, getChatMetadataSession, chatMetadataSessions);');
+    expect(source).toContain('return await chatLifecycle.saveMetadata(saveChatConditional);');
+    expect(source).toContain('return getChatViewCommands().updateViewMessageIds(startIndex);');
+    expect(source).toContain('return getChatViewCommands().getFirstDisplayedMessageId();');
+    expect(source).toContain('return getChatViewCommands().closeMessageEditor(what);');
+    expect(source).toContain('return await chatOperations.renameChat(renameCharacterChat, this_chid, oldFileName, newName);');
+    expect(source).toContain('addOneMessage: (...args) => messageOperations.addOneMessage(...args),');
+    expect(start).toBeLessThan(end);
+});
+
+test('chat view commands own message IDs, editor close and metadata delegation in the app layer', () => {
+    const moduleSource = readFileSync(new URL('../app/lib/chat/view-commands.js', import.meta.url), 'utf8');
     const labels = [{ textContent: '' }, { textContent: '' }];
     const rows = labels.map(label => ({
         attributes: {}, classList: { remove: jest.fn(), add: jest.fn() },
         setAttribute(name, value) { this.attributes[name] = String(value); },
+        getAttribute(name) { return this.attributes[name]; },
         querySelectorAll: selector => selector === '.mesIDDisplay' ? [label] : [],
     }));
     const summary = { classList: { remove: jest.fn() } };
-    const chat = { querySelectorAll: selector => selector === '.mes[mesid]' ? rows : [...rows, summary] };
-    const update = jest.fn();
-    const run = new Function('chatElement', 'getFirstDisplayedMessageId', 'updateEditArrowClasses', `${source.slice(start, end).replace('export ', '')}; return updateViewMessageIds;`)(chat, () => 10, update);
-    run();
+    const chatElement = { querySelectorAll: selector => selector === '.mes[mesid]' ? rows : [...rows, summary] };
+    const document = { querySelectorAll: () => rows };
+    const updateEditArrowClasses = jest.fn();
+    const cancelMessageEdit = jest.fn();
+    const cancelMessageReasoningEdit = jest.fn();
+    const commands = { cancelMessageEdit, cancelMessageReasoningEdit };
+    const state = { this_edit_mes_id: 3, mainChatMessageUiState: new Map([[1, { reasoningEditing: true }], [2, {}]]) };
+    const saveChatConditional = jest.fn(async () => 'saved');
+    const create = new Function('document', `return (${moduleSource.replace(/^export function createChatViewCommands/m, 'function createChatViewCommands')});`);
+    const view = create()({
+        document,
+        getChatElement: () => chatElement,
+        getFirstDisplayedMessageId: () => 10,
+        updateEditArrowClasses,
+        getChatMessageCommands: () => commands,
+        state,
+        saveChatConditional,
+    });
+    view.updateViewMessageIds();
     expect(rows.map(row => row.attributes.mesid)).toEqual(['10', '11']);
     expect(labels.map(label => label.textContent)).toEqual(['#10', '#11']);
     expect(summary.classList.remove).toHaveBeenCalledWith('last_mes');
     expect(rows[1].classList.add).toHaveBeenCalledWith('last_mes');
-    expect(update).toHaveBeenCalledTimes(1);
+    expect(updateEditArrowClasses).toHaveBeenCalledTimes(1);
+    expect(view.getFirstDisplayedMessageId()).toBe(10);
+    view.closeMessageEditor('all');
+    expect(cancelMessageEdit).toHaveBeenCalledWith(3);
+    expect(cancelMessageReasoningEdit).toHaveBeenCalledTimes(1);
+    expect(cancelMessageReasoningEdit).toHaveBeenCalledWith(1);
+    return expect(view.saveMetadata()).resolves.toBe('saved');
 });
+
 
 test('dialogue popup configures native controls and preserves React input ownership', async () => {
     const start = source.indexOf('export function callPopup(');

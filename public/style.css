@@ -9,7 +9,7 @@
 @import url(css/scrollable-button.css);
 
 @import url(css/backgrounds.css);
-@import url(css/delete-dialog.css);
+
 
 :root {
     interpolate-size: allow-keywords;
@@ -356,347 +356,9 @@ input[type='checkbox']:focus-visible {
     opacity: 0.7;
 }
 
-.mes[is_system="true"][ch_name="EmberDesk System"] .mes_text br {
-    display: none;
-}
-
-.mes[is_system="true"] .avatar {
-    opacity: 0.9;
-    filter: grayscale(25%);
-}
-
-.mes_text table,
-.mes_reasoning table {
-    border-spacing: 0;
-    border-collapse: collapse;
-    margin-bottom: 10px;
-}
-
-.mes_text td,
-.mes_text th,
-.mes_reasoning td,
-.mes_reasoning th {
-    border: 1px solid;
-    border-collapse: collapse;
-    padding: 0.25em;
-}
-
-.mes_text p,
-.mes_reasoning p {
-    margin-top: 0;
-    margin-bottom: 10px;
-}
-
-.mes_text p:last-child,
-.mes_reasoning p:last-child {
-    margin-bottom: 0;
-}
-
-.mes_text li tt,
-.mes_reasoning li tt {
-    display: inline-block;
-}
-
-.mes_text ol,
-.mes_text ul,
-.mes_reasoning ol,
-.mes_reasoning ul {
-    margin-top: 5px;
-    margin-bottom: 5px;
-}
-
-.mes_text br,
-.mes_bias br,
-.mes_reasoning br {
-    content: ' ';
-}
-
-.mes_bias {
-    display: block;
-    font-size: calc(var(--mainFontSize) - 0.1rem);
-    font-weight: 500;
-    color: var(--SmartThemeQuoteColor);
-}
-
-.mes_reasoning {
-    display: block;
-    border: 1px solid color-mix(in srgb, var(--reasoning-body-color) 18%, var(--SmartThemeBorderColor) 82%);
-    border-radius: 5px;
-    padding: 7px 10px;
-    margin: 4px 0 0.5em;
-    overflow-y: auto;
-    background-color: color-mix(in oklch, var(--reasoning-body-color) 6%, var(--SmartThemeBlurTintColor));
-    color: hsl(from var(--reasoning-body-color) h calc(s * var(--reasoning-saturation)) l);
-}
-
-.mes_reasoning_details {
-    margin-right: var(--mes-right-spacing);
-}
-
-.mes_reasoning_details .mes_reasoning_summary {
-    list-style: none;
-    margin-right: calc(var(--mes-right-spacing) * -1);
-}
-
-.mes_reasoning_details summary::-webkit-details-marker {
-    display: none;
-}
-
-.mes_reasoning *:last-child {
-    margin-bottom: 0;
-}
-
-.mes_reasoning_header_block {
-    flex-grow: 1;
-}
-
-.mes_reasoning_header {
-    cursor: pointer;
-    position: relative;
-    user-select: none;
-    margin: 4px 0;
-    padding: 5px 12px;
-    padding-right: calc(0.7em + 14px);
-    border-radius: 5px;
-    border: 1px solid color-mix(in srgb, var(--reasoning-body-color) 14%, var(--SmartThemeBorderColor) 86%);
-    background-color: color-mix(in srgb, var(--SmartThemeBlurTintColor) 82%, var(--reasoning-body-color) 18%);
-    font-size: calc(var(--mainFontSize) * 0.9);
-    align-items: baseline;
-}
-
-.mes:has(.mes_reasoning:empty) .mes_reasoning_header {
-    cursor: default;
-}
-
-@supports not selector(:has(*)) {
-    .mes_reasoning_details {
-        display: none !important;
-    }
-
-}
-
-.mes_bias:empty,
-.mes:not(.reasoning) .mes_reasoning_details,
-.mes_reasoning_details:not([open]) .mes_reasoning_actions,
-.mes_reasoning_details:has(.reasoning_edit_textarea) .mes_reasoning,
-.mes_reasoning_details:has(.reasoning_edit_textarea) .mes_reasoning_header,
-.mes_reasoning_details:has(.reasoning_edit_textarea) .mes_reasoning_actions .mes_button:not(.edit_button),
-.mes_reasoning_details:not(:has(.reasoning_edit_textarea)) .mes_reasoning_actions .edit_button,
-.mes_block:has(.edit_textarea):has(.reasoning_edit_textarea) .mes_reasoning_actions,
-.mes.reasoning:not([data-reasoning-state="hidden"]) .mes_edit_add_reasoning,
-.mes:has(.mes_reasoning:empty) .mes_reasoning_arrow,
-.mes:has(.mes_reasoning:empty) .mes_reasoning,
-.mes:has(.mes_reasoning:empty) .mes_reasoning_copy {
-    display: none;
-}
-
-.mes[data-reasoning-state="hidden"] .mes_edit_add_reasoning {
-    background-color: color-mix(in srgb, var(--SmartThemeQuoteColor) 33%, var(--SmartThemeBlurTintColor) 66%);
-}
-
-/** Reasoning blocks without content are always hidden */
-#chat:not(:has(.reasoning_edit_textarea)) .mes:has(.mes_reasoning:empty) .mes_reasoning_details {
-    display: none;
-}
-
-.mes_reasoning_details .mes_reasoning_arrow {
-    position: absolute;
-    top: 50%;
-    right: 7px;
-    transform: translateY(-50%);
-    font-size: calc(var(--mainFontSize) * 0.7);
-    width: calc(var(--mainFontSize) * 0.7);
-    height: calc(var(--mainFontSize) * 0.7);
-}
-
-.mes_reasoning_details:not([open]) .mes_reasoning_arrow {
-    transform: translateY(-50%) rotate(180deg);
-}
-
-.mes_reasoning_summary>span {
-    margin-left: 0.5em;
-}
-
-.mes .mes_text {
-    line-height: 1.75;
-}
-
-.mes_text i,
-.mes_text em {
-    color: var(--SmartThemeEmColor);
-    font-size: 1.02em;
-}
-
-.mes_reasoning i,
-.mes_reasoning em {
-    color: hsl(from var(--reasoning-em-color) h calc(s * var(--reasoning-saturation)) l);
-}
-
-.mes_text q i,
-.mes_text q em {
-    color: inherit;
-}
-
-.mes_reasoning q i,
-.mes_reasoning q em {
-    color: hsl(from var(--SmartThemeQuoteColor) h calc(s * var(--reasoning-saturation)) l);
-}
-
-.mes_text u {
-    color: var(--SmartThemeUnderlineColor);
-}
-
-.mes_reasoning u {
-    color: hsl(from var(--SmartThemeUnderlineColor) h calc(s * var(--reasoning-saturation)) l);
-}
-
-.mes_text q {
-    color: var(--SmartThemeQuoteColor);
-}
-
-.mes_reasoning q {
-    color: hsl(from var(--SmartThemeQuoteColor) h calc(s * var(--reasoning-saturation)) l);
-}
-
-.mes_text font[color] em,
-.mes_text font[color] i,
-.mes_text font[color] u,
-.mes_text font[color] q,
-.mes_reasoning font[color] em,
-.mes_reasoning font[color] i,
-.mes_reasoning font[color] u,
-.mes_reasoning font[color] q {
-    color: inherit;
-}
-
-.mes_text rp {
-    display: block;
-}
-
-.mes_text blockquote,
-.mes_reasoning blockquote {
-    padding: 6px 10px;
-    background-color: color-mix(in oklch, var(--SmartThemeQuoteColor) 8%, var(--SmartThemeBlurTintColor));
-    border: 1px solid color-mix(in srgb, var(--SmartThemeQuoteColor) 18%, var(--SmartThemeBorderColor) 82%);
-    border-radius: 5px;
-    margin: 5px 0;
-}
-
-.mes_text strong em,
-.mes_text strong,
-.mes_text h2,
-.mes_text h1,
-.mes_reasoning strong em,
-.mes_reasoning strong,
-.mes_reasoning h2,
-.mes_reasoning h1 {
-    font-weight: bold;
-}
-
-.mes_text pre code,
-.mes_reasoning pre code {
-    position: relative;
-    display: block;
-    overflow-x: auto;
-    padding: 1em;
-    border-radius: 5px;
-    background-color: color-mix(in srgb, var(--SmartThemeBlurTintColor) 78%, var(--black90a) 22%);
-    border: 1px solid var(--chat-message-border-subtle);
-}
-
-.mes_text img:not(.mes_img),
-.mes_reasoning img:not(.mes_img) {
-    max-width: 100%;
-    max-height: var(--doc-height);
-}
-
-.mes_reasoning_details[data-state="thinking"] .mes_reasoning .text_segment,
-.mes_text .text_segment {
-    animation-name: fade-in;
-    animation-timing-function: ease-in-out;
-    /* Not using variables for duration as they are zeroed when reduced motion is enabled */
-    animation-duration: 300ms;
-}
-
-.mes .mes_timer {
-    cursor: default;
-    opacity: 0.7;
-    font-size: calc(var(--mainFontSize) * 0.9);
-    font-weight: 600;
-    text-align: center;
-}
-
-.mes_translate,
-.sd_message_gen,
-.mes_ghost,
-.mes_narrate {
-    display: none;
-}
-
-.mes[is_system="true"] .mes_hide {
-    display: none;
-}
-
-.mes[is_system="false"] .mes_unhide {
-    display: none;
-}
-
-.mes[is_system="true"] .mes_ghost {
-    display: flex;
-}
-
-.mes .mes_media_gallery,
-.mes .mes_media_list {
-    display: none;
-}
-
-.mes[data-media-display="gallery"] .mes_media_gallery,
-.mes[data-media-display="list"] .mes_media_list {
-    display: flex;
-}
-
 small {
     color: var(--SmartThemeBodyColor);
     opacity: 0.7;
-}
-
-.mes.smallSysMes {
-    padding: 5px !important;
-    font-size: calc(var(--mainFontSize)* 0.9);
-    text-align: center;
-}
-
-.mes.smallSysMes pre {
-    text-align: initial;
-    word-break: break-all;
-    margin-top: 5px;
-}
-
-.mes.smallSysMes summary {
-    cursor: pointer;
-}
-
-.mes.smallSysMes .mes_text p:last-child {
-    margin: 0;
-}
-
-.mes.smallSysMes .mes_text {
-    padding: 0 !important;
-    text-align: center;
-}
-
-.mes.smallSysMes .mes_block {
-    margin-right: unset !important;
-}
-
-.mes.smallSysMes:not(:has(.edit_textarea)) .ch_name {
-    display: none;
-}
-
-.mes.smallSysMes .mesAvatarWrapper {
-    display: none;
-    height: unset;
-    min-height: unset;
 }
 
 code {
@@ -827,50 +489,6 @@ body .panelControlBar {
     background: var(--SmartThemeBlurTintColor);
     border: 1px solid var(--SmartThemeBorderColor);
     overflow-wrap: anywhere;
-}
-
-#chat {
-    border: 1px solid var(--chat-workspace-border);
-    border-bottom: 0;
-    border-radius: 6px 6px 0 0;
-    background-color: var(--chat-workspace-bg);
-}
-
-#chat {
-    max-height: calc(100vh - calc(var(--topBarBlockSize) + var(--bottomFormBlockSize)));
-    overflow-x: hidden;
-    padding: 12px 16px;
-    overflow-y: scroll;
-    display: flex;
-    bottom: 10px;
-    backdrop-filter: blur(var(--SmartThemeBlurStrength));
-    -webkit-backdrop-filter: blur(var(--SmartThemeBlurStrength));
-    flex-direction: column;
-    z-index: 30;
-    flex-grow: 1;
-    gap: 2px;
-    scrollbar-gutter: stable;
-}
-
-#chat[data-reply-viewport-following] {
-    overflow-anchor: none;
-}
-
-#chat_reply_actions {
-    position: relative;
-    z-index: 31;
-}
-
-#chat_show_new_reply {
-    position: absolute;
-    inset-inline-start: 50%;
-    bottom: 8px;
-    transform: translateX(-50%);
-    gap: 0.5em;
-    white-space: nowrap;
-    min-height: 44px;
-    padding-inline: 12px;
-    background: var(--chat-workspace-bg);
 }
 
 #workspace_connectivity_status {
@@ -1131,83 +749,6 @@ body[data-workspace-generation-running] #rightSendForm > #send_but {
     vertical-align: middle;
 }
 
-.mes {
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    padding: 14px 5px;
-    margin-top: 0;
-    width: 100%;
-    color: var(--SmartThemeBodyColor);
-    position: relative;
-    border-radius: 8px;
-    transition:
-        background-color var(--animation-duration-2x) ease-out,
-        border-color var(--animation-duration-2x) ease-out;
-}
-
-.mes[is_user="true"]:has(+ .mes[is_user="true"]),
-.mes:not([is_user="true"]):not([is_system="true"]):has(+ .mes:not([is_user="true"]):not([is_system="true"])) {
-    padding-bottom: 5px;
-}
-
-.mes:hover,
-.mes:focus-within {
-    background-color: var(--chat-message-hover-bg);
-}
-
-.mes .mes_block {
-    border: 0;
-    border-radius: 8px;
-    padding: 5px 10px;
-}
-
-.mes[is_user="true"] .mes_block {
-    background-color: var(--chat-user-bubble-bg);
-}
-
-.mes:not([is_user="true"]):not([is_system="true"]) .mes_block {
-    background-color: var(--chat-bot-bubble-bg);
-}
-
-.mes[is_system="true"] .mes_block {
-    background-color: var(--chat-system-bubble-bg);
-    border-style: dashed;
-}
-
-#chat .mes.selected {
-    background-color: color-mix(in oklch, var(--SmartThemeQuoteColor) 20%, transparent);
-}
-
-#chat .style-pins {
-    visibility: hidden;
-    position: fixed;
-    left: -9999px;
-    top: -9999px;
-    width: 0;
-    height: 0;
-    opacity: 0;
-    pointer-events: none;
-}
-
-.mes q:before,
-.mes q:after {
-    content: '';
-
-}
-
-.last_mes {
-    margin-bottom: 0 !important;
-    /*only affects bubblechat to make it sit nicely at the bottom*/
-}
-
-.last_mes:has(.mes_text:empty):has(.mes_reasoning_details) .mes_reasoning:not(:empty) {
-    margin-bottom: var(--mes-right-spacing);
-}
-
-
-
-
 .range-block-range-and-counter {
     flex: 1;
     flex-wrap: nowrap;
@@ -1232,29 +773,6 @@ body[data-workspace-generation-running] #rightSendForm > #send_but {
     border-style: none;
     flex: 1;
     transition: var(--animation-duration-2x);
-}
-
-.mesAvatarWrapper {
-    flex: 0 0 calc(var(--avatar-base-width) + 4px);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-}
-
-.last_mes .mesAvatarWrapper {
-    padding-bottom: var(--avatar-base-height);
-}
-
-.mes .avatar {
-    cursor: pointer;
-    opacity: 0.92;
-    transition: opacity var(--animation-duration-2x) ease-out, filter var(--animation-duration-2x) ease-out;
-}
-
-.mes:hover .avatar,
-.mes:focus-within .avatar {
-    opacity: 1;
 }
 
 .hotswap {
@@ -1348,32 +866,6 @@ body[data-workspace-generation-running] #rightSendForm > #send_but {
     overflow: hidden;
     min-width: 0;
     flex: 0 1 auto;
-}
-
-.mes_text,
-.mes_reasoning {
-    font-weight: 400;
-    line-height: 1.8;
-    max-width: 100%;
-    overflow-wrap: anywhere;
-    text-shadow: 0px 0px calc(var(--shadowWidth) * 1px) var(--SmartThemeShadowColor);
-    text-wrap: pretty;
-}
-
-.mes_text {
-    padding-left: 0;
-    padding-top: 4px;
-    padding-bottom: 4px;
-    padding-right: var(--mes-right-spacing);
-    max-width: min(110ch, 100%);
-}
-
-.mes_text hr {
-    opacity: 0.4;
-}
-
-.mes_text.inline_media:not(:has(.edit_textarea)) {
-    display: none;
 }
 
 br {
@@ -2541,51 +2033,6 @@ input[type=search]:focus::-webkit-search-cancel-button {
 }
 
 
-.mes_block .ch_name {
-    max-width: 100%;
-    min-height: 22px;
-    align-items: flex-start;
-    gap: 8px;
-    min-width: 0;
-    color: var(--chat-meta-color);
-    font-weight: 600;
-}
-
-.mes_block .ch_name .flex1 {
-    min-width: 0;
-}
-
-.mes_block .ch_name .alignItemsBaseline {
-    min-width: 0;
-    gap: 5px;
-}
-
-.mes_block .ch_name .name_text {
-    color: var(--SmartThemeBodyColor);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.mes_block .ch_name .timestamp {
-    flex: 0 1 auto;
-    color: var(--chat-meta-color);
-    font-weight: 500;
-    white-space: nowrap;
-}
-
-.mes[is_user="true"] .mes_block .ch_name .name_text {
-    color: color-mix(in srgb, var(--SmartThemeBodyColor) 90%, var(--SmartThemeUnderlineColor) 10%);
-}
-
-.mes:not([is_user="true"]):not([is_system="true"]) .mes_block .ch_name .name_text {
-    color: color-mix(in srgb, var(--SmartThemeBodyColor) 88%, var(--SmartThemeQuoteColor) 12%);
-}
-
-.mes[is_system="true"] .mes_block .ch_name .name_text {
-    color: color-mix(in srgb, var(--SmartThemeBodyColor) 82%, var(--SmartThemeEmColor) 18%);
-}
-
 #rm_print_characters_block .character_select_container {
     position: relative;
     display: flex;
@@ -2999,8 +2446,7 @@ textarea:focus-visible {
 
 /* Focus */
 
-#bulk_tag_popup,
-#dialogue_popup {
+#bulk_tag_popup {
     width: 500px;
     max-width: 90vw;
     max-width: 90dvw;
@@ -3026,52 +2472,7 @@ textarea:focus-visible {
     overflow-x: hidden;
 }
 
-.large_dialogue_popup {
-    height: 90vh !important;
-    height: 90dvh !important;
-    max-width: 90vw !important;
-    max-width: 90dvw !important;
-}
-
-.wide_dialogue_popup {
-    /* FIXME: Chrome 129 broke max-height for aspect-ratio sized elements */
-    /* aspect-ratio: 1 / 1; */
-    /* width: unset !important; */
-    min-width: var(--sheldWidth);
-}
-
-.wider_dialogue_popup {
-    min-width: 750px;
-    max-width: 90%;
-}
-
-/* If doesn't fit 750px in 90% of the screen, we should re-scale the wider popup */
-@media (max-width: calc(750px / 0.9)) {
-    .wider_dialogue_popup {
-        min-width: 90%;
-    }
-}
-
-.transparent_dialogue_popup {
-    background-color: transparent;
-    box-shadow: none;
-    border: none;
-}
-
-.transparent_dialogue_popup:focus-visible {
-    outline: none;
-}
-
-#dialogue_popup .horizontal_scrolling_dialogue_popup {
-    overflow-x: unset !important;
-}
-
-#dialogue_popup .vertical_scrolling_dialogue_popup {
-    overflow-y: unset !important;
-}
-
-#bulk_tag_popup_holder,
-#dialogue_popup_holder {
+#bulk_tag_popup_holder {
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -3079,29 +2480,14 @@ textarea:focus-visible {
     padding: 0 10px;
 }
 
-#dialogue_popup_text {
-    flex-grow: 1;
-    overflow-y: auto;
-    height: 100%;
-}
-
-#dialogue_popup_controls {
-    margin-top: 10px;
-    display: flex;
-    align-self: center;
-    gap: 20px;
-}
-
 #bulk_tag_popup_reset,
-#bulk_tag_popup_remove_mutual,
-#dialogue_popup_ok {
+#bulk_tag_popup_remove_mutual {
     background-color: var(--crimson70a);
     cursor: pointer;
 }
 
 #bulk_tag_popup_reset:hover,
-#bulk_tag_popup_remove_mutual:hover,
-#dialogue_popup_ok:hover {
+#bulk_tag_popup_remove_mutual:hover {
     background-color: var(--crimson-hover);
 }
 
@@ -3109,13 +2495,7 @@ textarea:focus-visible {
     max-height: 70vh;
 }
 
-#dialogue_popup_input {
-    margin: 10px 0 0 0;
-    width: 100%;
-}
-
-#bulk_tag_popup_cancel,
-#dialogue_popup_cancel {
+#bulk_tag_popup_cancel {
     cursor: pointer;
 }
 

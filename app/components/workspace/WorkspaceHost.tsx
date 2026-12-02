@@ -13,6 +13,8 @@ import {
 import { startWorkspace, useWorkspacePresentation } from './workspace-entry';
 import { workspaceStartupStyles as startupStyles } from './workspace-startup.styles';
 import { characterListStyles, characterOverlayStyles, fileFormStyles, tagStyles } from '@/styles/character-contract.styles';
+import { m3ChatStyles } from '../../styles/m3-chat.styles';
+import { m3PopupStyles, m3SelectChatStyles } from '../../styles/m3-dialogues.styles';
 
 function mergeSx(
     legacyClass: string,
@@ -124,13 +126,13 @@ export function WorkspaceHost() {
                 )}
 
                 <div id="shadow_popup">
-                    <div id="dialogue_popup">
-                        <div id="dialogue_popup_holder">
-                            <div id="dialogue_popup_text">
+                    <div id="dialogue_popup" {...stylex.props(m3PopupStyles.shell)}>
+                        <div id="dialogue_popup_holder" {...stylex.props(m3PopupStyles.holder)}>
+                            <div id="dialogue_popup_text" {...stylex.props(m3PopupStyles.content)}>
                                 <h3 className="margin0">text</h3>
                             </div>
                             <textarea id="dialogue_popup_input" className="text_pole" rows={1}></textarea>
-                            <div id="dialogue_popup_controls">
+                            <div id="dialogue_popup_controls" {...stylex.props(m3PopupStyles.controls)}>
                             </div>
                         </div>
                     </div>
@@ -138,8 +140,9 @@ export function WorkspaceHost() {
                 <div id="character_popup" className="flex-container flexFlowColumn flexNoGap">
                 </div>
 
-                <dialog id="shadow_select_chat_popup" aria-labelledby="selectChatPopupHeaderText">
-                    <div id="select_chat_popup">
+                <dialog id="shadow_select_chat_popup" {...stylex.props(m3SelectChatStyles.shadow)} aria-labelledby="selectChatPopupHeaderText">
+                    <div id="select_chat_popup" {...stylex.props(m3SelectChatStyles.shell)}>
+                        <div {...stylex.props(m3SelectChatStyles.host)} id="emberdesk-react-select-chat-host"></div>
                     </div>
                 </dialog>
                 {/* templates for JS to reuse when needed */}
@@ -607,9 +610,9 @@ export function WorkspaceHost() {
                 </div>
             </div>
             <div id="sheld">
-                <div id="chat" inert={!ready}>
+                <div id="chat" {...stylex.props(m3ChatStyles.chat, ready && m3ChatStyles.chatFollowing)} inert={!ready}>
                 </div>
-                <div id="chat_reply_actions" inert={!ready} />
+                <div id="chat_reply_actions" {...stylex.props(m3ChatStyles.replyActions)} inert={!ready} />
                 <div id="form_sheld" inert={!ready}>
                     <div id="dialogue_del_mes">
                     </div>

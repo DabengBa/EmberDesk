@@ -1,10 +1,10 @@
 import {
     buildChatMessageRenderDescriptor,
-} from './chat-message-render-descriptor.js';
+} from '../../../public/scripts/chat-message-render-descriptor.js';
 import {
     buildChatMessageRichBodyRender,
-} from './chat-message-render-service.js';
-import { getMessageUid } from './message-uid.js';
+} from '../../../public/scripts/chat-message-render-service.js';
+import { getMessageUid } from '../../../public/scripts/message-uid.js';
 
 function normalizeString(value, fallback = '') {
     return typeof value === 'string' ? value : fallback;

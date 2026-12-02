@@ -48,7 +48,7 @@ describe('main chat composer consumers', () => {
 test.each(['edit', 'switch-back'])('delayed chat focus handles %s correctly', async change => {
     const service = await import(`../public/scripts/main-chat-composer-service.js?focus=${Math.random()}`);
     service.setComposerDraftContext('a');
-    const source = readFileSync(new URL('../public/scripts/chat-ops-service.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/chat/chat-ops-service.js', import.meta.url), 'utf8');
     const start = source.indexOf('const focusContext = getComposerSnapshot().contextKey;');
     const end = source.indexOf('\n        });', source.indexOf('delay(debounce_timeout.short).then(() => {', start)) + '\n        });'.length;
     let release;

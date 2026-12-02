@@ -65,7 +65,7 @@ test('image swipe emits the native row before save and media refresh even if $ e
 });
 
 test('message adapters no longer use jQuery or collection-specific shell contracts', () => {
-    for (const file of ['public/scripts/message-service.js', 'public/scripts/chats.js', 'public/scripts/chat-ops-service.js', 'app/lib/generation/service.ts']) {
+    for (const file of ['public/scripts/message-service.js', 'public/scripts/chats.js', 'app/lib/chat/chat-ops-service.js', 'app/lib/generation/service.ts']) {
         const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
         expect(source).not.toMatch(/\.jquery\b|\.pushStack\(|typeof \$ === 'function'|chatElement\?\.\[0\]|chatElement\[0\]/);
     }

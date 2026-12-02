@@ -2,10 +2,10 @@ import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 import { createSessionScopeController } from '../public/scripts/workspace-session-scope.js';
 
-const source = readFileSync(new URL('../public/scripts/chat-ops-service.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../app/lib/chat/chat-ops-service.js', import.meta.url), 'utf8');
 
 test('opening a chat updates the hidden chat name before saving the character without jQuery', async () => {
-    const code = source.slice(source.indexOf('export async function openCharacterChat('), source.indexOf('/**\n * Fetches the metadata of all past chats'));
+    const code = source.slice(source.indexOf('export async function openCharacterChatLegacy('), source.indexOf('/**\n * Fetches the metadata of all past chats'));
     const input = { value: 'old' };
     const state = { isChatSaving: false, characters: [{ chat: 'old' }], this_chid: 0, chat_metadata: { old: true }, mainChatVisibleStartIndices: new Map() };
     const save = jest.fn(async () => { expect(input.value).toBe('new'); });
@@ -17,7 +17,7 @@ test('opening a chat updates the hidden chat name before saving the character wi
         createOrEditCharacter: save, CustomEvent: class { constructor(type) { this.type = type; } },
         $: () => { throw Error('chat selection must not depend on jQuery'); },
     };
-    const open = new Function(...Object.keys(env), `${code.replace('export ', '')}; return openCharacterChat;`)(...Object.values(env));
+    const open = new Function(...Object.keys(env), `${code.replace('export ', '')}; return openCharacterChatLegacy;`)(...Object.values(env));
     await open('new');
     expect(state.characters[0].chat).toBe('new');
     expect(state.chat_metadata).toEqual({});
@@ -57,7 +57,7 @@ test('renaming the active chat applies the server-sanitized name before saving a
         globalThis: { document: { getElementById: () => input } },
         createOrEditCharacter: async () => { expect(input.value).toBe('safe'); order.push('save'); },
         reloadCurrentChat: async () => order.push('reload'),
-        eventSource: { emit: async () => order.push('event') }, event_types: { CHAT_RENAMED: 'renamed' },
+        publishChatEvent: async () => order.push('event'),
         toastr: { error: jest.fn() }, t: strings => strings[0],
         $: () => { throw Error('chat rename must not depend on jQuery'); },
     };

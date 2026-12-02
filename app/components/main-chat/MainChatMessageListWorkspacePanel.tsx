@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { MainChatCommands } from '../../compat/workspace-commands';
-import { getMainChatStore, type MainChatSnapshot } from '../../stores/main-chat-store';
+import { getMainChatStore, type MainChatSnapshot } from '../../stores/chat-store';
 import { MainChatMessageRow } from './MainChatMessageRow';
 import { MainChatReplyViewport } from './MainChatReplyViewport';
 import { MainChatGreetingPicker } from './MainChatGreetingPicker';
@@ -8,6 +8,8 @@ import { useMainChatHotkeys } from './useMainChatHotkeys';
 import { useMainChatVirtualWindow } from './useMainChatVirtualWindow';
 import { TurnSummaryCard } from './TurnSummaryCard';
 import { projectChatTurnCards } from '../../../public/scripts/chat-turn-card-projection.js';
+import * as stylex from '@stylexjs/stylex';
+import { m3ChatStyles } from '../../styles/m3-chat.styles';
 
 const EMPTY_TURN_SUMMARIES: NonNullable<MainChatSnapshot['turnSummaries']> = [];
 
@@ -200,27 +202,11 @@ export function MainChatMessageListWorkspacePanel({
     const [primarySegment, tailSegment] = virtualWindow.segments;
     return (
         <>
-            {/* Message-row controls render as native <button> elements carrying
-                the legacy icon classes; reset the UA button chrome those classes
-                never specified (.menu_button provides its own background/border,
-                so only appearance is reset). */}
-            <style>{`
-button.mes_button {
-    -webkit-appearance: none;
-    appearance: none;
-    background: none;
-    border: none;
-}
-
-button.menu_button {
-    -webkit-appearance: none;
-    appearance: none;
-}
-`}</style>
             {snapshot.window.showMoreVisible ? (
                 <button
                     type="button"
                     id="show_more_messages"
+                    {...stylex.props(m3ChatStyles.showMore)}
                     data-main-chat-windowing-owner="react"
                     data-main-chat-load-more-owner="react"
                     onClick={event => {

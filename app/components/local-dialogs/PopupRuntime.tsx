@@ -2,6 +2,9 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent 
 import { createWorkspacePortalMount } from '../../compat/workspace-portals';
 import { Theme } from '@astryxdesign/core';
 import { emberDeskTheme } from '../../lib/theme-tokens';
+import * as stylex from '@stylexjs/stylex';
+import type { StyleXStyles } from '@stylexjs/stylex';
+import { m3DeleteDialogStyles, m3PopupStyles } from '../../styles/m3-dialogues.styles';
 import type { Popup, PopupOptions, CustomPopupButton, CustomPopupInput } from '../../../public/scripts/popup.js';
 
 type PopupValue = string | number | boolean | null | undefined;
@@ -24,6 +27,37 @@ type CropperConstructor = new (image: HTMLImageElement) => {
     destroy(): void;
 };
 type CropControls = { adjust(x: number, y: number, factor: number): void; preview(): Promise<string> };
+
+const DELETE_DIALOG_CLASS = /(?:^|\s)(?:delete-dialog-|world-cascade-|bulk-delete-avatars|popup-button-danger)/;
+
+/** StyleX-owned compatibility for legacy delete/world-cascade popup markup. */
+function styleDeleteDialogContent(content: HTMLElement) {
+    const selectors: Array<[string, StyleXStyles]> = [
+        ['.delete-dialog-option', m3DeleteDialogStyles.option],
+        ['.world-cascade-section', m3DeleteDialogStyles.section],
+        ['.world-cascade-section-header', m3DeleteDialogStyles.sectionHeader],
+        ['.world-cascade-list', m3DeleteDialogStyles.list],
+        ['.world-cascade-item', m3DeleteDialogStyles.item],
+        ['.world-cascade-item.world-cascade-warn', m3DeleteDialogStyles.itemWarn],
+        ['.world-cascade-label', m3DeleteDialogStyles.label],
+        ['.world-cascade-label strong', m3DeleteDialogStyles.labelStrong],
+        ['.world-cascade-meta', m3DeleteDialogStyles.meta],
+        ['.world-cascade-warning', m3DeleteDialogStyles.warning],
+        ['.bulk-delete-avatars', m3DeleteDialogStyles.avatars],
+        ['.delete-dialog-info', m3DeleteDialogStyles.info],
+        ['.delete-dialog-names', m3DeleteDialogStyles.names],
+        ['.delete-dialog-names .tag', m3DeleteDialogStyles.nameTag],
+        ['.popup-button-danger', m3DeleteDialogStyles.dangerButton],
+        ['.delete-dialog-option input[type="checkbox"], .world-cascade-label input[type="checkbox"]', m3DeleteDialogStyles.nativeCheckbox],
+    ];
+    for (const [selector, style] of selectors) {
+        const className = stylex.props(style).className;
+        if (!className) continue;
+        for (const element of content.querySelectorAll<HTMLElement>(selector)) {
+            for (const token of className.split(' ')) element.classList.add(token);
+        }
+    }
+}
 type Services = {
     translate(text: string): string;
     shouldSendOnEnter(): boolean;
@@ -166,6 +200,13 @@ function PopupDialog({ request, refs, phase, complete, cancel, opened, close, se
             // another React root or attach existing DOM controls inside it.
             refs.content.append(content);
         }
+        const contentHtml = typeof content === 'string' ? content : content instanceof HTMLElement ? content.outerHTML : '';
+        if (DELETE_DIALOG_CLASS.test(contentHtml)) {
+            const scope = stylex.props(m3DeleteDialogStyles.scope).className;
+            if (scope) for (const token of scope.split(' ')) refs.content.classList.add(token);
+            if (typeof content === 'string') styleDeleteDialogContent(refs.content);
+            else if (content instanceof HTMLElement) styleDeleteDialogContent(content);
+        }
         const heading = refs.content.querySelector<HTMLElement>('h1, h2, h3, h4');
         if (heading) {
             heading.id ||= `popup-title-${popup.id}`;
@@ -228,7 +269,7 @@ function PopupDialog({ request, refs, phase, complete, cancel, opened, close, se
     };
     const customButtons = (popup.customButtons ?? []).map((item, index): CustomPopupButton => typeof item === 'string' ? { text: item, result: index + 2 } : item);
     const customButton = (button: CustomPopupButton, index: number) => <button key={index} type="button"
-        className={`menu_button popup-button-custom result-control ${button.result === popup.defaultResult ? 'menu_button_default' : ''} ${Array.isArray(button.classes) ? button.classes.join(' ') : button.classes ?? ''} ${button.icon ? 'menu_button_icon' : ''}`}
+        className={`menu_button popup-button-custom result-control ${button.result === popup.defaultResult ? 'menu_button_default' : ''} ${Array.isArray(button.classes) ? button.classes.join(' ') : button.classes ?? ''} ${button.icon ? 'menu_button_icon' : ''} ${stylex.props(m3DeleteDialogStyles.dangerButton).className ?? ''}`}
         data-result={button.result === null ? 'null' : button.result} title={button.tooltip ?? undefined}
         onClick={event => {
             event.stopPropagation();
@@ -243,6 +284,15 @@ function PopupDialog({ request, refs, phase, complete, cancel, opened, close, se
         }}>
         {button.icon ? <i className={`fa-solid ${button.icon}`} aria-hidden="true" /> : null}<span data-i18n={button.text}>{translate(button.text)}</span>
     </button>;
+    const popupShellSx = stylex.props(
+        m3PopupStyles.shell,
+        options.large && m3PopupStyles.large,
+        options.wide && m3PopupStyles.wide,
+        options.wider && m3PopupStyles.wider,
+        options.transparent && m3PopupStyles.transparent,
+        options.allowHorizontalScrolling && m3PopupStyles.horizontalScroll,
+        options.allowVerticalScrolling && m3PopupStyles.verticalScroll,
+    );
     const classes = ['popup', `popup--animation-${options.animation ?? 'fast'}`];
     for (const [enabled, name] of [[options.wide, 'wide'], [options.wider, 'wider'], [options.large, 'large'], [options.transparent, 'transparent'], [options.allowHorizontalScrolling, 'horizontal_scrolling'], [options.allowVerticalScrolling, 'vertical_scrolling'], [options.leftAlign, 'left_aligned']] as const) {
         if (enabled) classes.push(`${name}_dialogue_popup`);
@@ -254,13 +304,13 @@ function PopupDialog({ request, refs, phase, complete, cancel, opened, close, se
         ['Move crop up', 'fa-arrow-up', 0, -1, 1], ['Move crop down', 'fa-arrow-down', 0, 1, 1],
         ['Shrink crop', 'fa-minus', 0, 0, .9], ['Enlarge crop', 'fa-plus', 0, 0, 1.1], ['Reset crop', 'fa-rotate-left', 0, 0, 0],
     ] as const;
-    return <dialog ref={element => { if (element) refs.dlg = element; }} className={classes.join(' ')} data-id={popup.id} data-react-popup
+    return <dialog ref={element => { if (element) refs.dlg = element; }} className={`${classes.join(' ')}${popupShellSx.className ? ` ${popupShellSx.className}` : ''}`} data-id={popup.id} data-react-popup
         onCancel={event => { event.preventDefault(); event.stopPropagation(); cancel(); }}
         onClose={() => { if (phase === 'open') cancel(); }}
         onKeyDown={keyDown} onClick={clickResult}
         onFocus={event => { if (event.target instanceof HTMLElement) popup.lastFocus = event.target; }}>
         <div className="popup-body" ref={element => { if (element) refs.body = element; }}>
-            <div className="popup-content" ref={element => { if (element) refs.content = element; }} id={`popup-content-${popup.id}`} title={popup.type === INPUT ? undefined : options.tooltip ?? undefined}
+            <div className="popup-content" ref={element => { if (element) refs.content = element; }} {...stylex.props(m3PopupStyles.content)} id={`popup-content-${popup.id}`} title={popup.type === INPUT ? undefined : options.tooltip ?? undefined}
                 dangerouslySetInnerHTML={typeof content === 'string' ? { __html: content } : undefined} />
             <div className="popup-crop-wrap" ref={element => { if (element) refs.cropWrap = element; }} style={{ display: popup.type === CROP ? 'block' : 'none' }}>
                 <img ref={element => { if (element) refs.cropImage = element; }} className="popup-crop-image" src={options.cropImage ?? undefined} alt={translate('Crop avatar')} />
@@ -270,14 +320,14 @@ function PopupDialog({ request, refs, phase, complete, cancel, opened, close, se
                     cropperRef.current?.adjust(x, y, scale);
                 }}><i className={`fa-solid ${icon}`} aria-hidden="true" /></button>)}
             </div> : null}
-            <textarea ref={element => { if (element) refs.mainInput = element; }} className="popup-input text_pole result-control auto-select" rows={options.rows ?? 1}
+            <textarea ref={element => { if (element) refs.mainInput = element; }} className="popup-input text_pole result-control auto-select" {...stylex.props(m3PopupStyles.input)} rows={options.rows ?? 1}
                 data-result="1" data-result-event="submit" style={{ display: popup.type === INPUT ? 'block' : 'none' }}
                 defaultValue={inputValue ?? ''} placeholder={options.placeholder ?? ''} title={popup.type === INPUT ? options.tooltip ?? undefined : undefined} aria-describedby={`popup-content-${popup.id}`} />
             {popup.type === INPUT && (options.rows ?? 1) > 1 ? <small className="popup-input-hint opacity50p">{translate('Press Ctrl+Enter to submit.')}</small> : null}
             <div className="popup-inputs" ref={element => { if (element) refs.inputControls = element; }} style={{ display: popup.customInputs?.length ? 'block' : 'none' }}>
                 {popup.customInputs?.filter(input => input.id).map(input => <CustomInput key={input.id} input={input} translate={translate} />)}
             </div>
-            <div className="popup-controls" ref={element => { if (element) refs.buttonControls = element; }} style={{ display: popup.type === DISPLAY ? 'none' : undefined }}>
+            <div className="popup-controls" ref={element => { if (element) refs.buttonControls = element; }} {...stylex.props(m3PopupStyles.controls)} style={{ display: popup.type === DISPLAY ? 'none' : undefined }}>
                 {customButtons.filter(button => !button.appendAtEnd).map(customButton)}
                 <button ref={element => { if (element) refs.okButton = element; }} type="button" className={`popup-button-ok menu_button result-control ${popup.defaultResult === 1 ? 'menu_button_default' : ''}`} data-result="1" data-i18n={ok}
                     disabled={popup.type === CROP && !cropReady} style={{ display: options.okButton === false ? 'none' : undefined }}>{translate(ok)}</button>

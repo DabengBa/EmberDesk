@@ -34,6 +34,89 @@ import {
     normalizeCharacterId,
 } from '/react/login/workspace/characters.js';
 export { characters, this_chid, name2 } from '/react/login/workspace/characters.js';
+import * as chatDomain from './scripts/chat-domain.js';
+
+const chatOperations = {
+    getCurrentChatId: chatDomain.getCurrentChatId,
+    renameChat: chatDomain.renameChat,
+};
+const chatLifecycle = {
+    updateChatMetadata: chatDomain.updateChatMetadata,
+    saveMetadata: chatDomain.saveMetadata,
+};
+const chatViewState = {
+    get this_edit_mes_id() { return this_edit_mes_id; },
+    get mainChatMessageUiState() { return mainChatMessageUiState; },
+};
+let chatViewCommands;
+function getChatViewCommands() {
+    chatViewCommands ??= chatDomain.createChatViewCommands({
+        document,
+        getChatElement: () => chatRoot,
+        getFirstDisplayedMessageId: () => getFirstDisplayedMessageId(),
+        updateEditArrowClasses: (...args) => updateEditArrowClasses(...args),
+        getChatMessageCommands: () => getChatMessageCommands(),
+        state: chatViewState,
+        saveChatConditional: (...args) => saveChatConditional(...args),
+    });
+    return chatViewCommands;
+}
+const messageOperations = chatDomain.createMessageOperations({
+    mountReactMainChatMessageListPanel: (...args) => mountReactMainChatMessageListPanel(...args),
+    scrollChatToBottom: (...args) => scrollChatToBottom(...args),
+});
+const reloadOperations = chatDomain.createReloadOperations({
+    preserveNeutralChat: (...args) => preserveNeutralChat(...args),
+    clearChat: (...args) => clearChat(...args),
+    getChat: (...args) => getChat(...args),
+    resetChatState: (...args) => resetChatState(...args),
+    restoreNeutralChat: (...args) => restoreNeutralChat(...args),
+    getCharacters: (...args) => getCharacters(...args),
+    printMessages: (...args) => printMessages(...args),
+    emitEvent: (...args) => eventSource.emit(...args),
+    getCurrentChatId: (...args) => getCurrentChatId(...args),
+    eventTypes: event_types,
+    state: {
+        get this_chid() { return this_chid; },
+    },
+});
+const chatSaveGuard = chatDomain.createChatSaveGuard({
+    getChatSaveTimeout: () => chatSaveTimeout,
+    setChatSaveTimeout: value => { chatSaveTimeout = value; },
+});
+const chatResultOperations = chatDomain.createChatResultOperations({
+    getChatState: () => ({ chat, thisChid: this_chid, name2 }),
+    getCharacterState: () => ({ characters, thisChid: this_chid, name2 }),
+    setCharacterName: (...args) => setCharacterName(...args),
+    getFirstMessage: (...args) => getFirstMessage(...args),
+    saveChatConditional: (...args) => saveChatConditional(...args),
+    printMessages: (...args) => printMessages(...args),
+    selectCharacter: (...args) => select_selected_character(...args),
+    emitEvent: (...args) => eventSource.emit(...args),
+    getCurrentChatId: (...args) => getCurrentChatId(...args),
+    eventTypes: event_types,
+});
+const firstMessageFactory = chatDomain.createFirstMessageFactory({
+    getCharacterState: () => ({ characters, thisChid: this_chid, name2 }),
+    getRegexedString: (...args) => getRegexedString(...args),
+    regexPlacement: regex_placement,
+    getMessageTimeStamp: (...args) => getMessageTimeStamp(...args),
+    buildGreetingOptions: (...args) => buildGreetingOptions(...args),
+});
+const chatHistoryOperations = chatDomain.createHistoryOperations({
+    getCharacterState: () => ({ characters, thisChid: this_chid }),
+    getRequestHeaders: (...args) => getRequestHeaders(...args),
+    getThumbnailUrl: (...args) => getThumbnailUrl(...args),
+});
+const pastChatsPresenter = chatDomain.createPastChatsPresenter({
+    getCurrentChatDetails: (...args) => getCurrentChatDetails(...args),
+    loadWorkspacePanelsModule: (...args) => loadWorkspacePanelsModule(...args),
+    getSelectChatListBridge: module => getReactSelectChatListBridge(module),
+    renderSelectChatList: (...args) => renderSelectChatListReact(...args),
+    debounce: (...args) => debounce(...args),
+    addChatBackupsBrowser: (...args) => addChatBackupsBrowser(...args),
+    focusSelectChatSearch: module => module.focusSelectChatSearch(),
+});
 
 const settingsOwner = getWorkspaceSettingsOwner();
 const charactersOwner = getCharactersOwner();
@@ -278,7 +361,9 @@ import {
 import {
     buildMainChatSnapshotFromLegacyChat,
     invalidateMainChatRenderProjection,
-} from './scripts/main-chat-store-projection.js';
+} from '/react/login/workspace/chat-render-model.js';
+import { chat, chat_metadata, isChatSaving, setChatMetadata, setChatSaving } from '/react/login/workspace/chat-state.js';
+export { chat, chat_metadata, isChatSaving } from '/react/login/workspace/chat-state.js';
 import { getStreamingControlState } from './scripts/chat-streaming-control-state.js';
 import { getMainChatComposerState } from './scripts/main-chat-composer-state.js';
 import { getComposerValue, setComposerValue, getComposerSnapshot, subscribeComposerState, updateComposerInteraction, requestComposerFocus, setComposerDraftContext, renameComposerDraftContext } from './scripts/main-chat-composer-service.js';
@@ -438,6 +523,7 @@ import {
     saveChatDebounced,
 
     selectChatGreeting,
+    openCharacterChatLegacy,
 } from './scripts/chat-ops-service.js';
 import { createWorkspaceConnectivityController } from './scripts/workspace-connectivity.js';
 import { createWorkspaceRealtimeClient, publishLocalWorkspaceEvent, withWorkspaceTabHeader } from './scripts/workspace-realtime.js';
@@ -780,8 +866,9 @@ installWorkspaceInteractionCommands({
 });
 
 registerChatOpsShellContext({
+    publishChatEvent: (type, ...args) => eventSource.emit(event_types[type], ...args),
     state: {
-        set chat_metadata(value) { chat_metadata = value; },
+        set chat_metadata(value) { setChatMetadata(value); },
         set extension_prompts(value) { setExtensionPrompts(value); },
         set selected_button(value) { selected_button = value; },
         set this_edit_mes_id(value) { this_edit_mes_id = value; },
@@ -807,7 +894,7 @@ registerChatOpsShellContext({
         get chatSaveTimeout() { return chatSaveTimeout; },
         set chatSaveTimeout(value) { chatSaveTimeout = value; },
         get isChatSaving() { return isChatSaving; },
-        set isChatSaving(value) { isChatSaving = value; },
+        set isChatSaving(value) { setChatSaving(value); },
         get generationPending() { return generationCaller.generationEntryPending || generationCaller.regenerateRequestInFlight; },
 
         get reactMainChatProjectionCleared() { return reactMainChatProjectionCleared; },
@@ -832,6 +919,7 @@ registerChatOpsShellContext({
     equalsIgnoreCaseAndAccents: (...args) => equalsIgnoreCaseAndAccents(...args),
     flashHighlight: (...args) => flashHighlight(...args),
     getChatResult: (...args) => getChatResult(...args),
+    openCharacterChat: (...args) => openCharacterChatLegacy(...args),
     getFirstMessage: (...args) => getFirstMessage(...args),
     getCurrentChatId: (...args) => getCurrentChatId(...args),
     getLastMessageId: (...args) => getLastMessageId(...args),
@@ -893,7 +981,7 @@ registerCharacterLifecycleShellContext({
         set this_edit_mes_id(value) { this_edit_mes_id = value; },
         get chat() { return chat; },
         get chat_metadata() { return chat_metadata; },
-        set chat_metadata(value) { chat_metadata = value; },
+        set chat_metadata(value) { setChatMetadata(value); },
         get create_save() { return create_save; },
         get default_avatar() { return default_avatar; },
         get depth_prompt_depth_default() { return depth_prompt_depth_default; },
@@ -986,6 +1074,7 @@ registerCharacterLifecycleShellContext({
 
 registerMessageShellContext({
     getChatMessageCommands: () => getChatMessageCommands(),
+    addOneMessage: (...args) => messageOperations.addOneMessage(...args),
     saveChatDebounced: (...args) => saveChatDebounced(...args),
     state: {
         get chat() { return chat; },
@@ -3925,11 +4014,11 @@ export const neutralCharacterName = 'Assistant';
 let default_user_name = 'User';
 export const name1 = default_user_name;
 /** @type {ChatMessage[]} */
-export let chat = [];
+
 
 let chatSaveTimeout;
 let importFlashTimeout;
-export let isChatSaving = false;
+
 
 let currentVersion = '0.0.0';
 let deferredCoreFeatureTask = null;
@@ -4021,7 +4110,7 @@ let dialogueCloseStop = false;
 // Retired: prompt itemization storage kept as an inert array for the extension-facing shell contract.
 const itemizedPrompts = [];
 
-export let chat_metadata = {};
+
 const chatMetadataSessions = new WeakMap();
 function getChatMetadataSession(metadata) {
     if (!chatMetadataSessions.has(metadata)) chatMetadataSessions.set(metadata, {});
@@ -4189,9 +4278,7 @@ export function reloadMarkdownProcessor() {
 }
 
 export function getCurrentChatId() {
-    if (this_chid !== undefined) {
-        return characters[this_chid]?.chat;
-    }
+    return chatOperations.getCurrentChatId(characters, this_chid);
 }
 
 export const depth_prompt_depth_default = 4;
@@ -5156,7 +5243,7 @@ async function replaceCurrentChat(isCurrent) {
     const character = characters[this_chid];
     if (getChatSessionVersion() !== session + 1 || getCurrentUserHandle() !== account
         || character?.avatar !== avatar || character.chat !== file) return;
-    chat_metadata = {};
+    setChatMetadata({});
 
     if (chats) {
         chats.sort((a, b) => sortMoments(timestampToMoment(a.last_mes), timestampToMoment(b.last_mes)));
@@ -5309,11 +5396,7 @@ export function scrollOnMediaLoad(renderGeneration = mainChatMessageRenderGenera
  * Cancels the debounced chat save if it is currently pending.
  */
 export function cancelDebouncedChatSave() {
-    if (chatSaveTimeout) {
-        console.debug('Debounced chat save cancelled');
-        clearTimeout(chatSaveTimeout);
-        chatSaveTimeout = null;
-    }
+    chatSaveGuard.cancelDebouncedChatSave();
 }
 
 
@@ -5335,18 +5418,7 @@ export const reloadCurrentChat = reloadChatMutex.update.bind(reloadChatMutex);
  * @returns {Promise<void>} A promise that resolves when the chat is reloaded.
  */
 export async function reloadCurrentChatUnsafe() {
-    preserveNeutralChat();
-    await clearChat({ clearData: true });
-
-    if (this_chid !== undefined) {
-        await getChat();
-    } else {
-        resetChatState();
-        restoreNeutralChat();
-        await getCharacters();
-        await printMessages();
-        await eventSource.emit(event_types.CHAT_CHANGED, getCurrentChatId());
-    }
+    return reloadOperations.reloadCurrentChatUnsafe();
 }
 
 /**
@@ -6841,7 +6913,7 @@ function resetChatStateWithOptions({ clearCharacters = true } = {}) {
     });
     setCharacterName(nextCharacterName);
 
-    chat_metadata = {};
+    setChatMetadata({});
 }
 
 /** @param {'characters' | 'character_edit' | 'create'} value */
@@ -6963,56 +7035,11 @@ export async function unshallowCharacter(characterId) {
 }
 
 async function getChatResult({ switchMenu = true, reconciledChatVersion } = {}) {
-    setCharacterName(characters[this_chid].name);
-    let freshChat = false;
-    if (chat.length === 0) {
-        const message = getFirstMessage(undefined, { recordGreetingIdentity: true });
-        if (message.mes) {
-            chat.push(message);
-            freshChat = true;
-        }
-        // Make sure the chat appears on the server
-        await saveChatConditional();
-    }
-    await printMessages();
-    select_selected_character(this_chid, { switchMenu });
-
-    await eventSource.emit(event_types.CHAT_CHANGED, getCurrentChatId(), reconciledChatVersion);
-    if (freshChat) await eventSource.emit(event_types.CHAT_CREATED);
-
-    if (chat.length === 1) {
-        const chat_id = (chat.length - 1);
-        await eventSource.emit(event_types.MESSAGE_RECEIVED, chat_id, 'first_message');
-        await eventSource.emit(event_types.CHARACTER_MESSAGE_RENDERED, chat_id, 'first_message');
-    }
+    return chatResultOperations.getChatResult({ switchMenu, reconciledChatVersion });
 }
 
 function getFirstMessage(selectedText, { recordGreetingIdentity = false } = {}) {
-    const firstMes = selectedText ?? characters[this_chid]?.first_mes ?? '';
-    const alternateGreetings = characters[this_chid]?.data?.alternate_greetings;
-
-    const message = {
-        name: name2,
-        is_user: false,
-        is_system: false,
-        send_date: getMessageTimeStamp(),
-        mes: getRegexedString(firstMes, regex_placement.AI_OUTPUT),
-        extra: {},
-    };
-
-    let greetingIndex = 0;
-    if (!message.mes && Array.isArray(alternateGreetings) && alternateGreetings.length > 0) {
-        message.mes = getRegexedString(alternateGreetings[0], regex_placement.AI_OUTPUT);
-        greetingIndex = 1;
-    }
-
-    // Unlike explicit selection metadata, this does not suppress the new-chat picker.
-    if (recordGreetingIdentity && message.mes) {
-        const option = buildGreetingOptions(characters[this_chid]).find(item => item.index === greetingIndex);
-        if (option) message.extra.greeting_identity = { index: option.index, text: option.text, rendered: message.mes };
-    }
-
-    return message;
+    return firstMessageFactory.getFirstMessage(selectedText, { recordGreetingIdentity });
 }
 
 export function changeMainAPI(api = null) {
@@ -7373,36 +7400,7 @@ export async function messageEdit(messageId) {
  * callers must not issue requests to the retired endpoint.
  */
 export async function getChatsFromFiles(data, isGroupChat) {
-    if (isGroupChat) {
-        return {};
-    }
-
-    const context = getContext();
-    const chatDict = {};
-    const chatList = Object.values(data).sort((a, b) => a.file_name.localeCompare(b.file_name)).reverse();
-    await Promise.all(chatList.map(async ({ file_name }) => {
-        try {
-            const chatResponse = await fetch('/api/chats/get', {
-                method: 'POST',
-                headers: getRequestHeaders(),
-                body: JSON.stringify({
-                    ch_name: characters[context.characterId].name,
-                    file_name: file_name.replace('.jsonl', ''),
-                    avatar_url: characters[context.characterId].avatar,
-                }),
-                cache: 'no-cache',
-            });
-            if (!chatResponse.ok) {
-                return;
-            }
-            const currentChat = await chatResponse.json();
-            currentChat.shift();
-            chatDict[file_name] = currentChat;
-        } catch (error) {
-            console.error(error);
-        }
-    }));
-    return chatDict;
+    return chatHistoryOperations.getChatsFromFiles(data, isGroupChat, characters[this_chid] ? this_chid : undefined);
 }
 
 
@@ -7410,56 +7408,13 @@ export async function getChatsFromFiles(data, isGroupChat) {
  * Helper for `displayPastChats`, to make the same info consistently available for other functions
  */
 export function getCurrentChatDetails() {
-    if (!characters[this_chid]) {
-        return { sessionName: '', group: null, characterName: '', avatarImgURL: '' };
-    }
-
-    return {
-        sessionName: characters[this_chid].chat,
-        group: null,
-        characterName: characters[this_chid].name,
-        avatarImgURL: getThumbnailUrl('avatar', characters[this_chid].avatar),
-    };
+    return chatHistoryOperations.getCurrentChatDetails();
 }
 
-let selectChatSearchCommand = () => {};
+const selectChatSearchCommand = (...args) => pastChatsPresenter.getSelectChatSearchCommand()(...args);
 
 export async function displayPastChats(hightlightNames = []) {
-    const chatDetails = getCurrentChatDetails();
-    const currentChat = chatDetails.sessionName;
-
-    const avatarImg = chatDetails.avatarImgURL;
-    const module = await loadWorkspacePanelsModule();
-    const controller = getReactSelectChatListBridge(module).controller;
-    controller.setSearchQuery('');
-    const initial = controller.getSnapshot();
-    const listState = { searchQuery: initial.searchQuery, currentChat: String(currentChat ?? ''), avatarImg: String(avatarImg ?? ''), items: initial.items };
-    const mounted = await renderSelectChatListReact(listState, initial);
-    const showHistory = async (searchQuery, highlightNames) => {
-        if (!await controller.displayChats(String(searchQuery ?? ''), highlightNames)) {
-            const snapshot = controller.getSnapshot();
-            if (snapshot.open && snapshot.error && snapshot.searchQuery === searchQuery) {
-                console.error('Error loading chats:', snapshot.error);
-                toastr.error('Could not load chat data. Try reloading the page.');
-            }
-            return;
-        }
-    };
-    const debouncedDisplay = debounce((searchQuery) => {
-        if (controller.getSnapshot().open) void showHistory(searchQuery, []);
-    });
-    selectChatSearchCommand = searchQuery => {
-        controller.setSearchQuery(String(searchQuery ?? ''));
-        debouncedDisplay(String(searchQuery ?? ''));
-    };
-    await showHistory('', hightlightNames);
-
-
-    addChatBackupsBrowser();
-    const snapshot = controller.getSnapshot();
-    if (!mounted || !snapshot.open || !await renderSelectChatListReact(listState, snapshot)) return null;
-    module.focusSelectChatSearch();
-    return controller.getRenderedSelection();
+    return pastChatsPresenter.displayPastChats(hightlightNames);
 }
 
 export function selectRightMenuWithAnimation(selectedMenuId) {
@@ -7704,9 +7659,7 @@ export function removeDepthPrompts(promptMap = extension_prompts) {
  * @param {boolean} reset Should a metadata be reset by this call.
  */
 export function updateChatMetadata(newValues, reset) {
-    const session = reset ? null : getChatMetadataSession(chat_metadata);
-    chat_metadata = reset ? { ...newValues } : { ...chat_metadata, ...newValues };
-    if (session) chatMetadataSessions.set(chat_metadata, session);
+    setChatMetadata(chatLifecycle.updateChatMetadata(chat_metadata, newValues, reset, getChatMetadataSession, chatMetadataSessions));
 }
 
 
@@ -7879,7 +7832,7 @@ export function callPopup(text, type, inputValue = '', { okButton, rows, wide, w
 
 
 export async function saveMetadata() {
-    return await saveChatConditional();
+    return await chatLifecycle.saveMetadata(saveChatConditional);
 }
 
 /**
@@ -7932,26 +7885,11 @@ export async function importCharacterChat(formData, { refresh = true } = {}) {
 }
 
 export function updateViewMessageIds(startIndex = null) {
-    const minId = startIndex ?? getFirstDisplayedMessageId();
-
-    // Only real message rows carry mesid — summary cards share the .mes
-    // styling class but must not be renumbered or misidentified as message 0.
-    const rows = Array.from(chatElement?.querySelectorAll('.mes[mesid]') ?? []);
-    rows.forEach((element, index) => {
-        element.setAttribute('mesid', String(minId + index));
-        element.querySelectorAll('.mesIDDisplay').forEach(label => { label.textContent = `#${minId + index}`; });
-    });
-
-    chatElement?.querySelectorAll('.mes').forEach(element => element.classList.remove('last_mes'));
-    rows.at(-1)?.classList.add('last_mes');
-
-    updateEditArrowClasses();
+    return getChatViewCommands().updateViewMessageIds(startIndex);
 }
 
 export function getFirstDisplayedMessageId() {
-    const allIds = Array.from(document.querySelectorAll('#chat .mes[mesid]')).map(el => Number(el.getAttribute('mesid'))).filter(x => !isNaN(x));
-    const minId = Math.min(...allIds);
-    return minId;
+    return getChatViewCommands().getFirstDisplayedMessageId();
 }
 
 /**
@@ -7959,16 +7897,7 @@ export function getFirstDisplayedMessageId() {
  * @param {'message'|'reasoning'|'all'} what What to close. Default is 'all'.
  */
 export function closeMessageEditor(what = 'all') {
-    if (what === 'message' || what === 'all') {
-        if (this_edit_mes_id >= 0) {
-            void getChatMessageCommands().cancelMessageEdit(this_edit_mes_id);
-        }
-    }
-    if (what === 'reasoning' || what === 'all') {
-        for (const [messageId, state] of mainChatMessageUiState) {
-            if (state.reasoningEditing) void getChatMessageCommands().cancelMessageReasoningEdit(messageId);
-        }
-    }
+    return getChatViewCommands().closeMessageEditor(what);
 }
 
 export function setGenerationProgress(progress) {
@@ -8177,7 +8106,7 @@ export async function doNewChat({ deleteCurrentChat = false } = {}) {
         await saveChatConditional();
     }
 
-    chat_metadata = {};
+    setChatMetadata({});
     characters[this_chid].chat = `${name2} - ${humanizedDateTime()}`;
     const chatField = document.getElementById('selected_chat_pole');
     if (chatField) chatField.value = characters[this_chid].chat;
@@ -8207,12 +8136,7 @@ export async function doNewChat({ deleteCurrentChat = false } = {}) {
  * @param {string} newName New name for the chat (no JSONL extension)
  */
 export async function renameChat(oldFileName, newName) {
-    return await renameCharacterChat({
-        characterId: this_chid,
-        oldFileName: oldFileName,
-        newFileName: newName,
-        loader: true,
-    });
+    return await chatOperations.renameChat(renameCharacterChat, this_chid, oldFileName, newName);
 }
 
 /**
@@ -8229,7 +8153,7 @@ export async function closeCurrentChat() {
         setActiveCharacter(null);
         syncWorkspaceSessionFromRuntime({ replace: false });
         this_edit_mes_id = undefined;
-        chat_metadata = {};
+        setChatMetadata({});
         selected_button = 'characters';
         document.querySelectorAll('#rm_button_selected_ch > h2').forEach(heading => { heading.textContent = ''; });
         select_rm_characters();
@@ -8374,7 +8298,7 @@ export async function newAssistantChat({ temporary: _temporary = false } = {}) {
     workspaceGeneration.close();
     await clearChat();
     chat.splice(0, chat.length);
-    chat_metadata = {};
+    setChatMetadata({});
     setCharacterName(neutralCharacterName);
     setTemporaryChatStatus(true);
     sendSystemMessage(system_message_types.ASSISTANT_NOTE);
@@ -9240,7 +9164,7 @@ async function mountDialogueDelMesControls() {
 // by the settings worker; this bridge only forwards existing local owners.
 installWorkspaceRuntimeAccessors({
     saveChat: (...args) => saveChat(...args),
-    openCharacterChat: (...args) => openCharacterChat(...args),
+    openCharacterChat: (...args) => openCharacterChatLegacy(...args),
     printMessages: (...args) => printMessages(...args),
     clearChat: (...args) => clearChat(...args),
     getCurrentChatDetails: (...args) => getCurrentChatDetails(...args),

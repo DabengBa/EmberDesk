@@ -133,7 +133,7 @@ describe('select chat popup React surface', () => {
     });
 
     test('displayChats is data/sort only; React owns #select_chat_div rows', () => {
-        const service = readRepoFile('public/scripts/chat-ops-service.js');
+        const service = readRepoFile('app/lib/chat/chat-ops-service.js');
         const displayChatsBody = service.match(/export async function displayChats[\s\S]*?\n}/)?.[0] ?? '';
         expect(displayChatsBody).toContain('displayHistoryCompat');
         expect(displayChatsBody).not.toContain('$(\'#past_chat_template');

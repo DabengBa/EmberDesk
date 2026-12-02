@@ -75,7 +75,7 @@ test.describe('phase 3 virtualization and lazy panels', () => {
 
         await page.evaluate(async ([earlyHtml, lateHtml, targetName, targetChat]) => {
             const { getContext } = await import('/scripts/st-context.js');
-            const { invalidateMainChatRenderProjection } = await import('/scripts/main-chat-store-projection.js');
+            const { invalidateMainChatRenderProjection } = await import('/react/login/workspace/chat-render-model.js');
             const ctx = getContext();
             ctx.featureSettings.regex = [
                 {

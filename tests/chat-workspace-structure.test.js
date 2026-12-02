@@ -13,10 +13,10 @@ describe('chat workspace structure', () => {
     test('uses a single shared message-card surface and keeps frontend frames borderless', () => {
         const styleSource = readRepoFile('public/style.css');
         const frameStyleSource = readRepoFile('public/css/toggle-dependent.css');
-        const cardStyles = styleSource.match(/\.mes \.mes_block \{[^}]+\}/)?.[0] ?? '';
+        const cardStyles = readRepoFile('app/styles/m3-chat.styles.ts').match(/\n    block: \{[\s\S]*?\n    \},/)?.[0] ?? '';
 
-        expect(cardStyles).toContain('border: 0;');
-        expect(cardStyles).toContain('border-radius: 8px;');
+        expect(cardStyles).toContain('borderWidth: 0');
+        expect(cardStyles).toContain("borderRadius: '8px'");
         expect(styleSource).not.toMatch(/\.mes\[is_user="true"\] \.mes_block,[\s\S]*?\.mes\[is_system="true"\] \.mes_block \{/);
         expect(frameStyleSource).toContain('.ed-frontend-frame {');
         expect(frameStyleSource).toContain('border: 0;');
@@ -246,7 +246,7 @@ describe('chat workspace structure', () => {
         const rowSource = readRepoFile('app/components/main-chat/MainChatMessageRow.tsx');
         // The legacy delegation and React-owner guard are exercised by
         // u001-reasoning-native.test.js rather than tied to source syntax here.
-        const summaryBlock = rowSource.match(/<summary\s+className="mes_reasoning_summary[\s\S]*?<div className="mes_reasoning_header_block/)?.[0] ?? '';
+        const summaryBlock = rowSource.match(/<summary\s+[\s\S]*?mes_reasoning_summary[\s\S]*?mes_reasoning_header_block/)?.[0] ?? '';
         expectContainsMarkers(rowSource, ['open={message.reasoningOpen}', 'commands?.setMessageReasoningOpen(messageUid, open)']);
         expectContainsMarkers(summaryBlock, ['event.preventDefault();', 'event.stopPropagation();', 'setReasoningOpen(!message.reasoningOpen);']);
     });

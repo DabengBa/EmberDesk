@@ -2,7 +2,7 @@ import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 
 test('clearing a React-owned chat removes only zoomed character avatars without jQuery', async () => {
-    const source = readFileSync(new URL('../public/scripts/chat-ops-service.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/chat/chat-ops-service.js', import.meta.url), 'utf8');
     const start = source.indexOf('export async function clearChat(');
     const end = source.indexOf('export async function renamePastChats(', start);
     const clearSource = source.slice(start, end).replace('export ', '');
@@ -23,7 +23,7 @@ test('clearing a React-owned chat removes only zoomed character avatars without 
 });
 
 test.each(['native root', 'existing collection'])('clear updates the React projection without mutating rows from %s', async (kind) => {
-    const source = readFileSync(new URL('../public/scripts/chat-ops-service.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/chat/chat-ops-service.js', import.meta.url), 'utf8');
     const start = source.indexOf('export async function clearChat(');
     const end = source.indexOf('export async function renamePastChats(', start);
     const clearSource = source.slice(start, end).replace('export ', '');

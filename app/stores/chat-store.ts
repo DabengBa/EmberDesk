@@ -167,6 +167,9 @@ export type MainChatSnapshotInput = Partial<{
 }>;
 
 export interface MainChatStoreState {
+    readonly chat: Record<string, any>[];
+    readonly metadata: Record<string, any>;
+    readonly isSaving: boolean;
     readonly snapshot: MainChatSnapshot;
     readonly getSnapshot: () => MainChatSnapshot;
     readonly replaceSnapshot: (snapshot: MainChatSnapshotInput) => void;
@@ -537,6 +540,9 @@ export function createMainChatStore(initialSnapshot: MainChatSnapshotInput = {})
     };
 
     store = createStore<MainChatStoreState>(() => ({
+        chat: [],
+        metadata: {},
+        isSaving: false,
         snapshot: normalizeSnapshot(initialSnapshot),
         getSnapshot: () => store.getState().snapshot,
         replaceSnapshot,
@@ -547,6 +553,23 @@ export function createMainChatStore(initialSnapshot: MainChatSnapshotInput = {})
 }
 
 const mainChatStore = createMainChatStore();
+
+export const chat = mainChatStore.getState().chat;
+export let chat_metadata = mainChatStore.getState().metadata;
+export let isChatSaving = mainChatStore.getState().isSaving;
+
+mainChatStore.subscribe(state => {
+    chat_metadata = state.metadata;
+    isChatSaving = state.isSaving;
+});
+
+export function setChatSaving(isSaving: boolean) {
+    mainChatStore.setState({ isSaving });
+}
+
+export function setChatMetadata(metadata: MainChatStoreState['metadata']) {
+    mainChatStore.setState({ metadata });
+}
 
 export function getMainChatStore() {
     return mainChatStore;

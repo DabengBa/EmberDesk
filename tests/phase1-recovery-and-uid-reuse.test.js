@@ -26,7 +26,7 @@ jest.unstable_mockModule('../public/scripts/main-chat-composer-service.js', () =
 }));
 jest.unstable_mockModule('../public/scripts/workspace-interaction-commands.js', () => ({ runDeleteMessageCommand() {} }));
 
-const { reconcileReloadedMessages } = await import('../public/scripts/chat-ops-service.js');
+const { reconcileReloadedMessages } = await import('../app/lib/chat/chat-ops-service.js');
 
 describe('Phase 1 recovery and UID reuse', () => {
     test('preserveMessageUid copies UID onto replacement and does not overwrite an existing UID', () => {

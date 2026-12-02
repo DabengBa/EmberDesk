@@ -32,10 +32,10 @@ import {
     resetMainChatObservationStore,
     updateMainChatObservation,
 } from './stores/main-chat-observation-store.js';
-import { getMainChatStore } from './stores/main-chat-store';
+import { getMainChatStore } from './stores/chat-store';
 import type {
     MainChatSnapshot,
-} from './stores/main-chat-store';
+} from './stores/chat-store';
 export { mountLocalDialog } from './components/local-dialogs/LocalDialog';
 export { createPopupRuntime } from './components/local-dialogs/PopupRuntime';
 import { clearMainChatFailure, getMainChatFailure, showMainChatFailure } from '../public/scripts/main-chat-failure.js';
