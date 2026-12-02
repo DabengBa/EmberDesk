@@ -192,7 +192,7 @@ describe('prompt inspector wiring (structure)', () => {
     test('sendMessageAsUser delegates message construction to buildUserMessage', () => {
         const script = read('public/script.js');
         expect(script).toContain('export async function buildUserMessage(');
-        const service = read('public/scripts/user-message-service.js');
+        const service = read('app/lib/generation/user-message-service.js');
         expect(script).toContain('userMessageService.sendMessageAsUser(messageText, messageBias, insertAt, compact, name, { signal })');
         expect(service).toContain('await buildUserMessage(messageText, messageBias, { compact, name })');
         expect(service).toContain('await deps.populateAttachment(message, isCurrent)');

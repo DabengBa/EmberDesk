@@ -33,6 +33,7 @@ import { assertPipelineResponseAllowed, getActivePipelineRunId, getPipelineRunSt
 import { derivePreviewBudget, isUserStoppedGenerationError } from './shared-state';
 
 export { derivePreviewBudget } from './shared-state';
+export { createPromptTokenUtilities } from './prompt-budget.js';
 
 function shell() {
     return requireGenerationShellContext();

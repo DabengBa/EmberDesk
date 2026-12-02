@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { buildRawGenerationPrompt, createGenerationCallerService } from '../app/lib/generation/caller.ts';
 import { createGenerationRuntimeControls } from '../public/scripts/generation-shell-context.js';
+import { createGenerationDispatch } from '../app/lib/generation/dispatch.js';
 
 const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
 
@@ -25,11 +26,12 @@ function shellFixture() {
         mountReactMainChatMessageListPanel: jest.fn(),
     };
     const start = source.indexOf('const generationCaller = createGenerationCallerService({');
-    const end = source.indexOf('//MARK: Generate() ends', start);
+    const end = source.indexOf('const generationDispatch =', start);
     expect(start).toBeGreaterThan(0);
     expect(end).toBeGreaterThan(start);
     const service = runInNewContext(`${source.slice(start, end)}; generationCaller;`, state);
     state.generationCaller = service;
+    state.generationDispatch = createGenerationDispatch({ caller: service, workspace: state.workspaceGeneration });
     const wrappers = {};
     for (const name of ['generateRawData', 'createRawPrompt', 'stopGeneration']) {
         const match = source.match(new RegExp(`export (?:async )?function ${name}\\([^\\n]*\\) \\{\\n[\\s\\S]*?\\n}`));

@@ -1,9 +1,26 @@
+import {
+    substituteParams, substituteParamsExtended, substituteParamsLegacy, extractMessageBias,
+    name1, extension_prompt_types, extension_prompt_roles, MAX_INJECTION_DEPTH,
+    getExtensionPrompt, getExtensionPromptByName, getExtensionPromptMaxDepth, getExtensionPromptRoleByName,
+    setExtensionPrompt, removeDepthPrompts, getStoppingStrings, baseChatReplace, createLazyFields,
+    getCharacterCardFieldsLazy, getCharacterCardFields, converter, reloadMarkdownProcessor,
+    extractMessageFromData, extractJsonFromData,
+    doChatInject, flushWIInjections, getAllExtensionPrompts, patchMarkdownProcessor, extractTitleFromData, extractImagesFromData,
+} from '/react/login/workspace/prompt-runtime.js';
+export {
+    substituteParams, substituteParamsExtended, substituteParamsLegacy, extractMessageBias,
+    name1, extension_prompt_types, extension_prompt_roles, MAX_INJECTION_DEPTH,
+    getExtensionPrompt, getExtensionPromptByName, getExtensionPromptMaxDepth, getExtensionPromptRoleByName,
+    setExtensionPrompt, removeDepthPrompts, getStoppingStrings, baseChatReplace, createLazyFields,
+    getCharacterCardFieldsLazy, getCharacterCardFields, converter, reloadMarkdownProcessor,
+    extractMessageFromData, extractJsonFromData,
+};
 import toastr from './scripts/notifications.js';
 import {
     generation_started, generatingAttemptModel, scrollLock, streamingProcessor, is_send_press, abortController, extension_prompts,
     setGenerationStarted, setGeneratingAttemptModel, setScrollLock, setStreamingProcessor, setSending, setAbortController,
     withGeneratingModel, findRegenerateTurnStart, setExtensionPrompts,
-    buildRawGenerationPrompt, createGenerationCallerService,
+    buildRawGenerationPrompt, createGenerationCallerService, createGenerationDispatch, createUserMessageService,
     captureWorkspaceWorldRuntime as captureWorkspaceWorldRuntimeWithPorts, createWorkspaceGeneration,
     createWorkspaceGenerationPreparation, createWorkspaceGenerationRequest, getWorkspaceGenerationTargetSnapshot,
     createSettingsWriteOwner, createWorkspaceDrawerService,
@@ -11,8 +28,6 @@ import {
     parseMesExamples,
     systemUserName,
     system_avatar,
-    extractMessageFromData as extractMessageFromDataCore,
-    extractJsonFromData as extractJsonFromDataCore,
 } from '/react/login/workspace/runtime.js';
 import {
     createBackgroundSettingsController,
@@ -122,11 +137,9 @@ const settingsOwner = getWorkspaceSettingsOwner();
 const charactersOwner = getCharactersOwner();
 
 import {
-    showdown,
     moment,
     DOMPurify,
     hljs,
-    Handlebars,
     SVGInject,
     Popper,
 
@@ -187,7 +200,6 @@ import {
     loadPowerUserSettings,
     power_user,
 
-    getCustomStoppingStrings,
     renderStoryString,
     sortEntitiesList,
     registerDebugFunction,
@@ -268,7 +280,7 @@ import {
     createTimeout,
     cancelDebounce,
 } from './scripts/utils.js';
-import { CHAT_TRUNCATION, debounce_timeout, IGNORE_SYMBOL, inject_ids, MEDIA_SOURCE, MEDIA_TYPE } from './scripts/constants.js';
+import { CHAT_TRUNCATION, debounce_timeout, IGNORE_SYMBOL, MEDIA_SOURCE, MEDIA_TYPE } from './scripts/constants.js';
 
 import {
     cancelDebouncedMetadataSave,
@@ -318,7 +330,6 @@ import {
     installGenerationAttemptExecutor,
 } from './scripts/chat-generation-command-service.js';
 
-import { markdownUnderscoreExt } from './scripts/showdown-underscore.js';
 
 import { installPromptManagerDomain } from './scripts/PromptManager.js';
 import { normalizeReplyPipeline, pipelineTriggerTag } from './scripts/reply-pipeline-core.js';
@@ -367,14 +378,13 @@ export { chat, chat_metadata, isChatSaving } from '/react/login/workspace/chat-s
 import { getStreamingControlState } from './scripts/chat-streaming-control-state.js';
 import { getMainChatComposerState } from './scripts/main-chat-composer-state.js';
 import { getComposerValue, setComposerValue, getComposerSnapshot, subscribeComposerState, updateComposerInteraction, requestComposerFocus, setComposerDraftContext, renameComposerDraftContext } from './scripts/main-chat-composer-service.js';
-import { createUserMessageService } from './scripts/user-message-service.js';
+
 
 import { getMainChatStreamingTransportState } from './scripts/main-chat-streaming-transport-state.js';
 import { buildGreetingOptions, canSwitchGreeting } from './scripts/main-chat-greetings.js';
 import { createChatMessageActionsController } from './scripts/chat-message-actions-controller.js';
 import { transitionOpacity } from './scripts/chat-ui-motion.js';
 import { ToolManager } from './scripts/tool-calling.js';
-import { addShowdownPatch } from './scripts/util/showdown-patch.js';
 import { applyBrowserFixes } from './scripts/browser-fixes.js';
 import { initBulkEdit } from './scripts/bulk-edit.js';
 import { getContext } from './scripts/st-context.js';
@@ -392,8 +402,6 @@ import { replaceCharacterCard } from './scripts/character-card-replacement.js';
 import { installWorkspaceInteractionCommands } from './scripts/workspace-interaction-commands.js';
 import { AudioPlayer } from './scripts/audio-player.js';
 import { SimpleMutex } from './scripts/util/SimpleMutex.js';
-import { MacroEnvBuilder } from './scripts/macros/engine/MacroEnvBuilder.js';
-import { MacroEngine } from './scripts/macros/engine/MacroEngine.js';
 import { addChatBackupsBrowser } from './scripts/chat-backups.js';
 import { compressRequest, setRequestCompressionConfig } from './scripts/request-compression.js';
 import {
@@ -406,6 +414,7 @@ import { WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS } from './scripts/workspace-pane
 import { showMainChatFailure } from './scripts/main-chat-failure.js';
 import { registerWorldInfoShellContext } from './scripts/world-info-shell-context.js';
 import {
+    createPromptTokenUtilities,
     executeGenerationRequestInShell,
     getCurrentGenerationContextIdentity,
     isUserStoppedGeneration,
@@ -4005,14 +4014,10 @@ initializeCharacterGroupOverlay();
 
 // Markdown converter
 export let mesForShowdownParse; //intended to be used as a context to compare showdown strings against
-/** @type {import('showdown').Converter} */
-export let converter;
 
 // array for prompt token calculations
 
 export const neutralCharacterName = 'Assistant';
-let default_user_name = 'User';
-export const name1 = default_user_name;
 /** @type {ChatMessage[]} */
 
 
@@ -4188,27 +4193,6 @@ function shouldSuppressCharacterDeleteListReprint(startedAtGeneration, { allowDu
     });
 }
 
-/**
- * @enum {number} Extension prompt types
- */
-export const extension_prompt_types = {
-    NONE: -1,
-    IN_PROMPT: 0,
-    IN_CHAT: 1,
-    BEFORE_PROMPT: 2,
-};
-
-/**
- * @enum {number} Extension prompt roles
- */
-export const extension_prompt_roles = {
-    SYSTEM: 0,
-    USER: 1,
-    ASSISTANT: 2,
-};
-
-export const MAX_INJECTION_DEPTH = 10000;
-
 async function getClientVersion() {
     try {
         const response = await fetch('/version');
@@ -4260,22 +4244,6 @@ function _replayWorldInfoSettings() {
     void mountReactMainChatMessageListPanel();
 }
 
-
-export function reloadMarkdownProcessor() {
-    converter = new showdown.Converter({
-        emoji: true,
-        literalMidWordUnderscores: true,
-        parseImgDimensions: true,
-        tables: true,
-        underline: true,
-        simpleLineBreaks: true,
-        strikethrough: true,
-        disableForced4SpacesIndentedSublists: true,
-        extensions: [markdownUnderscoreExt()],
-    });
-
-    return converter;
-}
 
 export function getCurrentChatId() {
     return chatOperations.getCurrentChatId(characters, this_chid);
@@ -4499,7 +4467,7 @@ async function bootstrapWorkspace() {
         bindWorkspacePanelDismissal(workspace);
         initStandaloneMode();
 
-        addShowdownPatch(showdown);
+        patchMarkdownProcessor();
         addDOMPurifyHooks();
         reloadMarkdownProcessor();
         applyBrowserFixes();
@@ -5442,137 +5410,9 @@ export function sendTextareaMessage(composerSubmission = getComposerSnapshot()) 
 }
 
 async function submitComposerMessage(composerSubmission) {
-    if (greetingSelectionPending) return;
-    if (is_send_press || workspaceGeneration.busy()) return;
-    if (generationCaller.regenerateRequestInFlight || generationCaller.generationEntryPending) return;
-
-    const attachmentPending = hasPendingFileAttachment();
-    const textareaText = composerSubmission.value === '' && !attachmentPending && usesWorkspaceGeneration()
-        ? oai_settings.send_if_empty.trim()
-        : composerSubmission.value;
-    const currentComposer = getComposerSnapshot();
-    if (composerSubmission.contextKey !== currentComposer.contextKey || composerSubmission.contextRevision !== currentComposer.contextRevision) return;
-
-    if (settingsOwner.getOnlineStatus() === 'no_connection') {
-        flashComposerSendBlocked();
-        toastr.warning(t`Not connected to API!`, '', { preventDuplicates: true });
-        return;
-    }
-
-    if ((textareaText || attachmentPending) && this_chid === undefined && name2 !== neutralCharacterName) {
-        await newAssistantChat({ temporary: false });
-        if (this_chid !== undefined || name2 !== neutralCharacterName) return;
-        const currentComposer = getComposerSnapshot();
-        composerSubmission = { ...composerSubmission, contextKey: currentComposer.contextKey, contextRevision: currentComposer.contextRevision };
-    }
-
-    if (usesWorkspaceGeneration() && (textareaText.trim() || hasPendingFileAttachment())) {
-        const accepted = await startWorkspaceGeneration('send', textareaText);
-        if (accepted) setComposerValue('', { expected: composerSubmission });
-        return accepted;
-    }
-    return await Generate('normal', { composerSubmission });
+    return generationDispatch.submitComposerMessage(composerSubmission);
 }
 
-
-/**
- * @deprecated Function is not needed anymore, as the new signature of substituteParams is more flexible.
- *
- * Substitutes {{macro}} parameters in a string.
- * @returns {string} The string with substituted parameters.
- */
-export function substituteParamsExtended(content, additionalMacro = {}, postProcessFn = (x) => x) {
-    return substituteParams(content, { dynamicMacros: additionalMacro, postProcessFn });
-}
-
-/**
- * Substitutes {{macro}} parameters in a string.
- * @param {string} content - The string to substitute parameters in.
- * @param {string} [_name1] - The name of the user. Uses global name1 if not provided.
- * @param {string} [_name2] - The name of the character. Uses global name2 if not provided.
- * @param {string} [_original] - The original message for {{original}} substitution.
- * @param {string} [_group] - The group members list for {{group}} substitution.
- * @param {boolean} [_replaceCharacterCard] - Whether to replace character card macros.
- * @param {Record<string,any>} [additionalMacro] - Additional environment variables for substitution.
- * @param {(x: string) => string} [postProcessFn] - Post-processing function for each substituted macro.
- * @returns {string} The string with substituted parameters.
- */
-export function substituteParamsLegacy(content, _name1, _name2, _original, _group, _replaceCharacterCard = true, additionalMacro = {}, postProcessFn = (x) => x) {
-    if (!content) {
-        return '';
-    }
-
-    return substituteParams(content, {
-        name1Override: _name1,
-        name2Override: _name2,
-        original: _original,
-        groupOverride: _group,
-        replaceCharacterCard: _replaceCharacterCard ?? true,
-        dynamicMacros: additionalMacro ?? {},
-        postProcessFn: postProcessFn ?? ((x) => x),
-    });
-}
-
-/** @typedef {import('./scripts/macros/engine/MacroRegistry.js').MacroHandler} MacroHandler */
-
-/**
- * Substitutes {{macros}} in a string using the new macro engine.
- *
- * This will replace all registered macros and dynamic additional macros as environment context.
- *
- * @param {string} content - The string to substitute parameters in.
- * @param {Object} [options={}] - Options for the substitution.
- * @param {string} [options.name1Override] - The name of the user. Uses global name1 if not provided.
- * @param {string} [options.name2Override] - The name of the character. Uses global name2 if not provided.
- * @param {string} [options.original] - The original message for {{original}} substitution.
- * @param {string} [options.groupOverride] - The group members list for {{group}} substitution.
- * @param {boolean} [options.replaceCharacterCard=true] - Whether to replace character card macros.
- * @param {Record<string, import('./scripts/macros/engine/MacroEnv.types.js').DynamicMacroValue>} [options.dynamicMacros={}] - Additional environment variables as dynamic macros for substitution. Registered as macro functions.
- * @param {(x: string) => string} [options.postProcessFn=(x) => x] - Post-processing function for each substituted macro.
- * @param {Record<string, any>} [options.promptMap] - Request-scoped extension prompts for macro evaluation.
- * @returns {string} The string with substituted parameters.
- */
-export function substituteParams(content, options = {}) {
-    if (!content) return '';
-
-    if (typeof content !== 'string') {
-        console.warn('substituteParams: content will be coerced to string', content);
-        content = String(content);
-    }
-
-    // Handle legacy signature calls to substituteParams
-    // We'll simply re-route them to a temporary legacy function. In the future, we'll remove this and cleanly build the options object ourselves.
-    const isOptionsObject = options && typeof options === 'object' && !Array.isArray(options);
-    if (!isOptionsObject) {
-        return substituteParamsLegacy.call(this, ...arguments);
-    }
-
-    const ctx = /** @type {import('./scripts/macros/engine/MacroEnvBuilder.js').MacroEnvRawContext} */ ({
-        content,
-        name1Override: options.name1Override,
-        name2Override: options.name2Override,
-        original: options.original,
-        groupOverride: options.groupOverride,
-        replaceCharacterCard: options.replaceCharacterCard ?? true,
-        dynamicMacros: options.dynamicMacros ?? {},
-        promptMap: options.promptMap,
-        postProcessFn: options.postProcessFn ?? ((x) => x),
-    });
-
-    const env = MacroEnvBuilder.buildFromRawEnv(ctx);
-    const result = MacroEngine.evaluate(content, env);
-    return result;
-}
-
-
-/**
- * Gets stopping sequences for the prompt.
- * @param {string} [_api] Optional API name to get API-specific stopping sequences for
- * @returns {string[]} Array of stopping strings
- */
-export function getStoppingStrings(_api = main_api) {
-    return getCustomStoppingStrings();
-}
 
 /**
  * Background generation based on the provided prompt.
@@ -5595,284 +5435,6 @@ export async function generateQuietPrompt({ quietPrompt = '', quietToLoud = fals
     return generationCaller.generateQuietPrompt(...arguments);
 }
 
-
-/**
- * Extracts the contents of bias macros from a message.
- * @param {string} message Message text
- * @returns {string} Message bias extracted from the message (or an empty string if not found)
- */
-export function extractMessageBias(message) {
-    if (!message) {
-        return '';
-    }
-
-    try {
-        const biasHandlebars = Handlebars.create();
-        const biasMatches = [];
-        biasHandlebars.registerHelper('bias', function (text) {
-            biasMatches.push(text);
-            return '';
-        });
-        const template = biasHandlebars.compile(message);
-        template({});
-
-        if (biasMatches && biasMatches.length > 0) {
-            return ` ${biasMatches.join(' ')}`;
-        }
-
-        return '';
-    } catch {
-        return '';
-    }
-}
-
-
-/**
- * Returns all extension prompts combined.
- * @returns {Promise<string>} Combined extension prompts
- */
-async function getAllExtensionPrompts() {
-    const values = [];
-
-    for (const prompt of Object.values(extension_prompts)) {
-        const value = prompt?.value?.trim();
-
-        if (!value) {
-            continue;
-        }
-
-        const hasFilter = typeof prompt.filter === 'function';
-        if (hasFilter && !await prompt.filter()) {
-            continue;
-        }
-
-        values.push(value);
-    }
-
-    return substituteParams(values.join('\n'));
-}
-
-/**
- * Wrapper to fetch extension prompts by module name
- * @param {string} moduleName Module name
- * @returns {Promise<string>} Extension prompt
- */
-export async function getExtensionPromptByName(moduleName, promptMap = extension_prompts) {
-    if (!moduleName) {
-        return '';
-    }
-
-    const prompt = promptMap[moduleName];
-
-    if (!prompt) {
-        return '';
-    }
-
-    const hasFilter = typeof prompt.filter === 'function';
-
-    if (hasFilter && !await prompt.filter()) {
-        return '';
-    }
-
-    return substituteParams(prompt.value, { promptMap });
-}
-
-/**
- * Gets the maximum depth of extension prompts.
- * @returns {number} Maximum depth of extension prompts
- */
-export function getExtensionPromptMaxDepth() {
-    return MAX_INJECTION_DEPTH;
-    /*
-    const prompts = Object.values(extension_prompts);
-    const maxDepth = Math.max(...prompts.map(x => x.depth ?? 0));
-    // Clamp to 1 <= depth <= MAX_INJECTION_DEPTH
-    return Math.max(Math.min(maxDepth, MAX_INJECTION_DEPTH), 1);
-    */
-}
-
-/**
- * Returns the extension prompt for the given position, depth, and role.
- * If multiple prompts are found, they are joined with a separator.
- * @param {number} [position] Position of the prompt
- * @param {number} [depth] Depth of the prompt
- * @param {string} [separator] Separator for joining multiple prompts
- * @param {number} [role] Role of the prompt
- * @param {boolean} [wrap] Wrap start and end with a separator
- * @param {Record<string, any>} [promptMap] Request-scoped prompts; defaults to the shared map.
- * @returns {Promise<string>} Extension prompt
- */
-export async function getExtensionPrompt(position = extension_prompt_types.IN_PROMPT, depth = undefined, separator = '\n', role = undefined, wrap = true, promptMap = extension_prompts) {
-    const filterByFunction = async (prompt) => {
-        const hasFilter = typeof prompt.filter === 'function';
-        if (hasFilter && !await prompt.filter()) {
-            return false;
-        }
-        return true;
-    };
-    const promptPromises = Object.keys(promptMap)
-        .sort()
-        .map((x) => promptMap[x])
-        .filter(x => x.position == position && x.value)
-        .filter(x => depth === undefined || x.depth === undefined || x.depth === depth)
-        .filter(x => role === undefined || x.role === undefined || x.role === role)
-        .filter(filterByFunction);
-    const prompts = await Promise.all(promptPromises);
-
-    let values = prompts.map(x => x.value.trim()).join(separator);
-    if (wrap && values.length && !values.startsWith(separator)) {
-        values = separator + values;
-    }
-    if (wrap && values.length && !values.endsWith(separator)) {
-        values = values + separator;
-    }
-    if (values.length) {
-        values = substituteParams(values, { promptMap });
-    }
-    return values;
-}
-
-/**
- * Base chat replacement function for character card fields.
- * 1. Substitutes macros using substituteParams.
- * 2. Collapses newlines if enabled in power user settings.
- * 3. Removes carriage return characters.
- * @param {string} value Input string
- * @param {string?} name1Override Override for name1
- * @param {string?} name2Override Override for name2
- * @returns {string} Processed string
- */
-export function baseChatReplace(value, name1Override = null, name2Override = null) {
-    if (typeof value === 'string' && value.length > 0) {
-        value = substituteParams(value, { name1Override, name2Override, replaceCharacterCard: false });
-
-        value = value.replace(/\r/g, '');
-    }
-    return value;
-}
-
-/**
- * @typedef {Object} CharacterCardFields
- * @property {string} system System prompt
- * @property {string} mesExamples Message examples
- * @property {string} description Description
- * @property {string} scenario Scenario
- * @property {string} jailbreak Jailbreak instructions
- * @property {string} version Character version
- * @property {string} charDepthPrompt Character depth note
- * @property {string} creatorNotes Character creator notes
- * @property {string} firstMessage Character first message / greeting
- * @property {string[]} alternateGreetings Character alternate greetings
- */
-
-/**
- * Helper to create an object with lazy, memoized getters from a map of field resolvers.
- * @param {Record<string, () => string|string[]>} resolvers Map of field names to resolver functions
- * @returns {CharacterCardFields} Object with lazy getters
- */
-export function createLazyFields(resolvers) {
-    const result = /** @type {CharacterCardFields} */ ({});
-    for (const [key, resolver] of Object.entries(resolvers)) {
-        let cached;
-        let resolved = false;
-        Object.defineProperty(result, key, {
-            get() {
-                if (!resolved) {
-                    cached = resolver();
-                    resolved = true;
-                }
-                return cached;
-            },
-            enumerable: true,
-            configurable: true,
-        });
-    }
-    return result;
-}
-
-/**
- * Returns the character card fields for the current character as lazy getters.
- * Each field is only processed (baseChatReplace) when first accessed.
- * @param {Object} [options={}]
- * @param {number} [options.chid] Optional character index
- * @returns {CharacterCardFields} Character card fields with lazy evaluation
- */
-export function getCharacterCardFieldsLazy({ chid = undefined } = {}) {
-    const currentChid = chid ?? this_chid;
-    const character = characters[currentChid];
-
-    const resolvers = {
-        system: () => {
-            if (!character) return '';
-            const systemPrompt = chat_metadata.system_prompt || character.data?.system_prompt || '';
-            return baseChatReplace(systemPrompt.trim());
-        },
-        jailbreak: () => {
-            if (!character) return '';
-            return baseChatReplace(character.data?.post_history_instructions?.trim());
-        },
-        version: () => character?.data?.character_version ?? '',
-        charDepthPrompt: () => {
-            if (!character) return '';
-            return baseChatReplace(character.data?.extensions?.depth_prompt?.prompt?.trim());
-        },
-        creatorNotes: () => {
-            if (!character) return '';
-            return baseChatReplace(character.data?.creator_notes?.trim());
-        },
-        description: () => {
-            if (!character) return '';
-            return baseChatReplace(character.description?.trim());
-        },
-        scenario: () => {
-            if (!character) return '';
-            const scenarioText = chat_metadata.scenario || character.scenario || '';
-            return baseChatReplace(scenarioText.trim());
-        },
-        mesExamples: () => {
-            if (!character) return '';
-            const exampleDialog = chat_metadata.mes_example || character.mes_example || '';
-            return baseChatReplace(exampleDialog.trim());
-        },
-        firstMessage: () => {
-            if (!character) return '';
-            const firstMes = character.first_mes?.trim() || '';
-            return baseChatReplace(firstMes);
-        },
-        alternateGreetings: () => {
-            if (!character) return [];
-            const altGreetings = character.data?.alternate_greetings;
-            if (!Array.isArray(altGreetings)) return [];
-            return altGreetings.map(greeting => baseChatReplace(greeting?.trim()));
-        },
-    };
-
-    return createLazyFields(resolvers);
-}
-
-/**
- * Returns the character card fields for the current character.
- * @param {Object} [options={}]
- * @param {number} [options.chid] Optional character index
- * @returns {CharacterCardFields} Character card fields
- */
-export function getCharacterCardFields({ chid = undefined } = {}) {
-    const lazy = getCharacterCardFieldsLazy({ chid });
-
-    // Resolve all lazy fields into a plain object
-    return {
-        system: lazy.system,
-        mesExamples: lazy.mesExamples,
-        description: lazy.description,
-        scenario: lazy.scenario,
-        jailbreak: lazy.jailbreak,
-        version: lazy.version,
-        charDepthPrompt: lazy.charDepthPrompt,
-        creatorNotes: lazy.creatorNotes,
-        firstMessage: lazy.firstMessage,
-        alternateGreetings: lazy.alternateGreetings,
-    };
-}
 
 export function isStreamingEnabled() {
     return (
@@ -5995,10 +5557,7 @@ function removeLastMessage() {
  * @returns {Promise<any>} Returns a promise that resolves when the text is done generating.
  */
 export async function Generate(type, options = {}, dryRun = false) {
-    if (type === 'continue' && !dryRun && usesWorkspaceGeneration() && getWorkspaceGenerationTarget()) {
-        return startWorkspaceGeneration('continue');
-    }
-    return generationCaller.Generate(...arguments);
+    return generationDispatch.Generate(type, options, dryRun);
 }
 
 function usesWorkspaceGeneration() {
@@ -6381,6 +5940,29 @@ const generationCaller = createGenerationCallerService({
     mountMessageList: () => mountReactMainChatMessageListPanel(),
 });
 
+const generationDispatch = createGenerationDispatch({
+    caller: generationCaller,
+    workspace: workspaceGeneration,
+    greetingPending: () => greetingSelectionPending,
+    isSending: () => is_send_press,
+    hasAttachment: () => hasPendingFileAttachment(),
+    usesWorkspace: () => usesWorkspaceGeneration(),
+    sendIfEmpty: () => oai_settings.send_if_empty,
+    composerSnapshot: () => getComposerSnapshot(),
+    connected: () => settingsOwner.getOnlineStatus() !== 'no_connection',
+    blocked: () => { flashComposerSendBlocked(); toastr.warning(t`Not connected to API!`, '', { preventDuplicates: true }); },
+    characterSelected: () => this_chid !== undefined,
+    neutralCharacter: () => name2 === neutralCharacterName,
+    newAssistantChat: () => newAssistantChat({ temporary: false }),
+    startWorkspace: (...args) => startWorkspaceGeneration(...args),
+    clearComposer: expected => setComposerValue('', { expected }),
+    target: () => getWorkspaceGenerationTarget(),
+    session: () => getChatMetadataSession(chat_metadata),
+    pendingEdits: () => pendingMainChatEdits,
+    chat: () => chat,
+    cancelError: error => toastr.error(error.message),
+});
+
 //MARK: Generate() ends
 
 /**
@@ -6417,7 +5999,7 @@ let greetingSelectionPending = false;
  * @returns {boolean}
  */
 export function canRegenerateLastReply() {
-    return !workspaceGeneration.busy() && generationCaller.canRegenerateLastReply(...arguments);
+    return generationDispatch.canRegenerateLastReply();
 }
 
 /**
@@ -6428,16 +6010,7 @@ export function canRegenerateLastReply() {
  * @returns {Promise<boolean>}
  */
 export async function regenerateLastReply() {
-    if (usesWorkspaceGeneration() && (this_chid !== undefined || name2 === neutralCharacterName)) {
-        const session = getChatMetadataSession(chat_metadata);
-        const edits = [...pendingMainChatEdits].filter(edit => edit.session === session);
-        if (edits.length) {
-            const results = await Promise.allSettled(edits.map(edit => edit.result));
-            if (getChatMetadataSession(chat_metadata) !== session || results.some(result => result.status !== 'fulfilled' || result.value === false)) return false;
-        }
-        return canRegenerateLastReply() && startWorkspaceGeneration('regenerate');
-    }
-    return generationCaller.regenerateLastReply(...arguments);
+    return generationDispatch.regenerateLastReply();
 }
 
 /**
@@ -6449,21 +6022,9 @@ export function setOptionsMenuRegenerateAvailability(canRegenerate) {
     return Boolean(optionsMenuModuleRef?.updateOptionsMenuState?.({ canRegenerate: Boolean(canRegenerate) }));
 }
 
-function hasContinuableReply() {
-    const tail = chat.at(-1);
-    return chat.length >= 2 && tail?.is_user === false && !tail.is_system;
-}
-
-function canContinueLastReply() {
-    if (is_send_press || greetingSelectionPending || generationCaller.generationEntryPending || generationCaller.regenerateRequestInFlight
-        || workspaceGeneration.busy() || !usesWorkspaceGeneration() || !hasContinuableReply()) return false;
-    const target = getWorkspaceGenerationTarget();
-    return Boolean(target?.temporary || target?.version);
-}
-
-function continueLastReply() {
-    return canContinueLastReply() && startWorkspaceGeneration('continue');
-}
+function hasContinuableReply() { return generationDispatch.hasContinuableReply(); }
+function canContinueLastReply() { return generationDispatch.canContinueLastReply(); }
+function continueLastReply() { return generationDispatch.continueLastReply(); }
 
 function syncOptionsMenuContinueAvailability() {
     optionsMenuModuleRef?.updateOptionsMenuState({ canContinue: canContinueLastReply() });
@@ -6473,73 +6034,7 @@ function syncOptionsMenuContinueAvailability() {
  * Stops the generation and any streaming if it is currently running.
  */
 export function stopGeneration() {
-    if (workspaceGeneration.canStop()) return workspaceGeneration.cancel().catch(error => toastr.error(error.message));
-    return generationCaller.stopGeneration(...arguments);
-}
-
-/**
- * Injects extension prompts into chat messages.
- * @param {object[]} messages Array of chat messages
- * @returns {Promise<number[]>} Array of indices where the extension prompts were injected
- */
-async function doChatInject(messages, promptMap = extension_prompts) {
-    const injectedMessages = [];
-    let totalInsertedMessages = 0;
-    messages.reverse();
-
-    const maxDepth = getExtensionPromptMaxDepth();
-    for (let i = 0; i <= maxDepth; i++) {
-        // Order of priority (most important go lower)
-        const roles = [extension_prompt_roles.SYSTEM, extension_prompt_roles.USER, extension_prompt_roles.ASSISTANT];
-        const names = {
-            [extension_prompt_roles.SYSTEM]: '',
-            [extension_prompt_roles.USER]: name1,
-            [extension_prompt_roles.ASSISTANT]: name2,
-        };
-        const roleMessages = [];
-        const separator = '\n';
-        const wrap = false;
-
-        for (const role of roles) {
-            const extensionPrompt = String(await getExtensionPrompt(extension_prompt_types.IN_CHAT, i, separator, role, wrap, promptMap)).trimStart();
-            const isNarrator = role === extension_prompt_roles.SYSTEM;
-            const isUser = role === extension_prompt_roles.USER;
-            const name = names[role];
-
-            if (extensionPrompt) {
-                roleMessages.push({
-                    name: name,
-                    is_user: isUser,
-                    mes: extensionPrompt,
-                    extra: {
-                        type: isNarrator ? system_message_types.NARRATOR : null,
-                    },
-                });
-            }
-        }
-
-        if (roleMessages.length) {
-            const depth = i;
-            const injectIdx = Math.min(depth + totalInsertedMessages, messages.length);
-            messages.splice(injectIdx, 0, ...roleMessages);
-            totalInsertedMessages += roleMessages.length;
-            injectedMessages.push(...roleMessages);
-        }
-    }
-
-    const injectedIndices = injectedMessages.map(msg => messages.indexOf(msg));
-    messages.reverse();
-    return injectedIndices;
-}
-
-function flushWIInjections(promptMap = extension_prompts) {
-    const depthPrefix = inject_ids.CUSTOM_WI_DEPTH;
-
-    for (const key of Object.keys(promptMap)) {
-        if (key.startsWith(depthPrefix)) {
-            delete promptMap[key];
-        }
-    }
+    return generationDispatch.stopGeneration();
 }
 
 /**
@@ -6670,36 +6165,25 @@ export async function sendMessageAsUser(messageText, messageBias, insertAt = nul
  * Gets the maximum context token limit (the full context window size before subtracting response length).
  * @returns {number} The maximum context token limit for the current API.
  */
-export function getMaxContextTokens() {
-    if (main_api == 'openai') {
-        return oai_settings.openai_max_context;
-    }
-    return max_context;
-}
+const promptTokenUtilities = createPromptTokenUtilities(() => ({
+    context: main_api == 'openai' ? oai_settings.openai_max_context : max_context,
+    response: main_api == 'openai' ? oai_settings.openai_max_tokens : amount_gen,
+}));
+
+export function getMaxContextTokens() { return promptTokenUtilities.getMaxContextTokens(); }
 
 /**
  * Gets the maximum response token limit (the max generation/reply length).
  * @returns {number} The maximum response token limit for the current API.
  */
-export function getMaxResponseTokens() {
-    if (main_api == 'openai') {
-        return oai_settings.openai_max_tokens;
-    }
-    return amount_gen;
-}
+export function getMaxResponseTokens() { return promptTokenUtilities.getMaxResponseTokens(); }
 
 /**
  * Gets the maximum usable prompt size for the current API.
  * @param {number|null} overrideResponseLength Optional override for the response length.
  * @returns {number} Maximum usable prompt size.
  */
-export function getMaxPromptTokens(overrideResponseLength = null) {
-    if (typeof overrideResponseLength !== 'number' || overrideResponseLength <= 0 || isNaN(overrideResponseLength)) {
-        overrideResponseLength = null;
-    }
-
-    return getMaxContextTokens() - (overrideResponseLength || getMaxResponseTokens());
-}
+export function getMaxPromptTokens(overrideResponseLength = null) { return promptTokenUtilities.getMaxPromptTokens(overrideResponseLength); }
 
 
 function addChatsSeparator(mesSendString) {
@@ -6766,62 +6250,6 @@ export async function sendStreamingRequest(type, data, options = {}) {
             throw new Error('Streaming is enabled, but the current API does not support streaming.');
     }
 }
-
-function extractTitleFromData(_data) {
-    return undefined;
-}
-
-/**
- * Extracts the image from the response data.
- * @param {object} data Response data
- * @param {object} [options] Extraction options
- * @param {string} [options.mainApi] Main API to use
- * @param {string} [options.chatCompletionSource] Chat completion source
- * @returns {string[]} Extracted images or empty array
- */
-function extractImagesFromData(data, { mainApi = null, chatCompletionSource: _chatCompletionSource = null } = {}) {
-    switch (mainApi ?? main_api) {
-        case 'openai': {
-            // Data-shape-driven: OpenAI-compatible endpoints may return Gemini-style
-            // responseContent parts with inline media.
-            const inlineData = data?.responseContent?.parts?.filter(x => x.inlineData && !x.thought)?.map(x => x.inlineData);
-            if (Array.isArray(inlineData) && inlineData.length > 0) {
-                return inlineData.map(x => `data:${x.mimeType};base64,${x.data}`).filter(isDataURL);
-            }
-        } break;
-    }
-
-    return [];
-}
-
-/**
- * Extracts the message from the response data.
- * @param {object} data Response data
- * @param {string} activeApi If it's set, ignores active API
- * @returns {string} Extracted message
- */
-export function extractMessageFromData(data, activeApi = null) {
-    return extractMessageFromDataCore(data, activeApi, main_api);
-}
-
-/**
- * Extracts JSON from the response data.
- * @param {object} data Response data
- * @param {object} [options] Extraction options
- * @param {string} [options.mainApi] Main API to use
- * @param {string} [options.chatCompletionSource] Chat completion source
- * @param {boolean} [options.returnInvalidJson=false] Whether to return the raw JSON string even if it fails to parse
- * @returns {string} Extracted JSON string from the response data
- */
-export function extractJsonFromData(data, { mainApi = null, chatCompletionSource = null, returnInvalidJson = false } = {}) {
-    return extractJsonFromDataCore(data, {
-        mainApi: mainApi ?? main_api,
-        chatCompletionSource: chatCompletionSource ?? oai_settings.chat_completion_source,
-        returnInvalidJson,
-        removeReasoning: removeReasoningFromString,
-    });
-}
-
 
 /**
  * Saves the image to the message object.
@@ -7593,64 +7021,6 @@ function select_rm_characters() {
     setMenuType('characters');
     selectRightMenuWithAnimation('rm_characters_block');
     printCharacters(doFullRefresh);
-}
-
-/**
- * Sets a prompt injection to insert custom text into any outgoing prompt. For use in UI extensions.
- * @param {string} key Prompt injection id.
- * @param {string} value Prompt injection value.
- * @param {number} position Insertion position. 0 is after story string, 1 is in-chat with custom depth.
- * @param {number} depth Insertion depth. 0 represets the last message in context. Expected values up to MAX_INJECTION_DEPTH.
- * @param {number} role Extension prompt role. Defaults to SYSTEM.
- * @param {boolean} scan Should the prompt be included in the world info scan.
- * @param {(function(): Promise<boolean>|boolean)} filter Filter function to determine if the prompt should be injected.
- * @param {Record<string, any>} [promptMap] Optional destination; defaults to the shared prompt map.
- */
-export function setExtensionPrompt(key, value, position, depth, scan = false, role = extension_prompt_roles.SYSTEM, filter = null, promptMap = extension_prompts) {
-    promptMap[key] = {
-        value: String(value),
-        position: Number(position),
-        depth: Number(depth),
-        scan: !!scan,
-        role: Number(role ?? extension_prompt_roles.SYSTEM),
-        filter: filter,
-    };
-}
-
-/**
- * Gets a enum value of the extension prompt role by its name.
- * @param {string} roleName The name of the extension prompt role.
- * @returns {number} The role id of the extension prompt.
- */
-export function getExtensionPromptRoleByName(roleName) {
-    // If the role is already a valid number, return it
-    if (typeof roleName === 'number' && Object.values(extension_prompt_roles).includes(roleName)) {
-        return roleName;
-    }
-
-    switch (roleName) {
-        case 'system':
-            return extension_prompt_roles.SYSTEM;
-        case 'user':
-            return extension_prompt_roles.USER;
-        case 'assistant':
-            return extension_prompt_roles.ASSISTANT;
-    }
-
-    // Skill issue?
-    return extension_prompt_roles.SYSTEM;
-}
-
-/**
- * Removes all char A/N prompt injections from the chat.
- * Clears character depth prompts before applying the current prompt.
- */
-export function removeDepthPrompts(promptMap = extension_prompts) {
-    for (const key of Object.keys(promptMap)) {
-        if (key.startsWith(inject_ids.DEPTH_PROMPT)) {
-            delete promptMap[key];
-        }
-    }
 }
 
 /**

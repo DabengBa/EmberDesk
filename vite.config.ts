@@ -18,6 +18,7 @@ const workspaceEntries = {
     'workspace/main-chat/chat-message-reasoning-commands': '/app/components/main-chat/chat-message-reasoning-commands.js',
     'workspace/generation-service': '/app/lib/generation/service.ts',
     'workspace/generation-attempt': '/app/lib/generation/attempt-executor.ts',
+    'workspace/prompt-runtime': '/app/compat/workspace-prompt-runtime.ts',
 };
 
 function nativeWorkspaceEntries(): Plugin {
@@ -25,6 +26,10 @@ function nativeWorkspaceEntries(): Plugin {
         'app/lib/chat/chat-render-model.js',
         'app/lib/chat/chat-ops-service.js',
         'app/lib/generation/service.ts',
+        'app/lib/generation/markdown.js',
+        'app/lib/generation/prompt-injections.js',
+        'app/lib/generation/response-data.js',
+        'app/lib/macros/substitute.js',
         'app/lib/characters/character-lifecycle-service.js',
     ].map(file => normalizePath(path.resolve(process.cwd(), file))));
     const devEntries = new Map(Object.entries(workspaceEntries).map(([name, source]) => [`/react/login/${name}.js`, source]));
@@ -44,6 +49,7 @@ function nativeWorkspaceEntries(): Plugin {
         resolveId(source, importer) {
             const entry = devEntries.get(source);
             if (entry) return path.resolve(process.cwd(), `.${entry}`);
+            if (source === '/lib.js') return { id: source, external: 'absolute' };
             const prefix = '../../../public/scripts/';
             // The service must use the original browser modules, not bundled copies of their state.
             if (importer && nativeServicePaths.has(normalizePath(importer)) && source.startsWith(prefix)) {

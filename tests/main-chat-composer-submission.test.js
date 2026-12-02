@@ -1,7 +1,7 @@
 import { beforeEach, expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
-import { createUserMessageService } from '../public/scripts/user-message-service.js';
+import { createUserMessageService } from '../app/lib/generation/user-message-service.js';
 
 const events = { emit: jest.fn(async () => {}) };
 jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: { info: jest.fn(), warning: jest.fn(), error: jest.fn(), success: jest.fn() } }));

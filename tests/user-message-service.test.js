@@ -1,6 +1,6 @@
 import { expect, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
-import { createUserMessageService } from '../public/scripts/user-message-service.js';
+import { createUserMessageService } from '../app/lib/generation/user-message-service.js';
 
 function fixture() {
     const chat = [];
