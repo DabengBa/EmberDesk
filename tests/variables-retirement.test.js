@@ -5,10 +5,14 @@ const settings = { variables: { global: {} } };
 const saveMetadata = jest.fn();
 const saveSettings = jest.fn();
 const convertValueType = jest.fn((value, type) => type === 'number' ? Number(value) : value);
-jest.unstable_mockModule('../public/script.js', () => ({ chat_metadata: metadata }));
 jest.unstable_mockModule('../public/scripts/feature-settings.js', () => ({ feature_settings: settings, saveMetadataDebounced: saveMetadata }));
 jest.unstable_mockModule('../public/scripts/utils.js', () => ({ convertValueType }));
-const { installWorkspaceRuntimeCommands, resetWorkspaceRuntimeCommands } = await import('/react/login/workspace/runtime.js');
+const {
+    installWorkspaceRuntimeAccessors,
+    installWorkspaceRuntimeCommands,
+    resetWorkspaceRuntimeAccessors,
+    resetWorkspaceRuntimeCommands,
+} = await import('/react/login/workspace/runtime.js');
 const variables = await import('../public/scripts/variables.js');
 
 beforeEach(() => {
@@ -18,10 +22,12 @@ beforeEach(() => {
     saveSettings.mockClear();
     convertValueType.mockClear();
     installWorkspaceRuntimeCommands({ saveSettingsDebounced: saveSettings, stopGeneration: jest.fn() });
+    installWorkspaceRuntimeAccessors({ getChatMetadata: () => metadata });
 });
 
 afterAll(() => {
     resetWorkspaceRuntimeCommands();
+    resetWorkspaceRuntimeAccessors();
 });
 
 test('retains local and global variable operations, index conversion and persistence', () => {

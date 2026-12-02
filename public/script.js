@@ -7,7 +7,7 @@ import {
     captureWorkspaceWorldRuntime as captureWorkspaceWorldRuntimeWithPorts, createWorkspaceGeneration,
     createWorkspaceGenerationPreparation, createWorkspaceGenerationRequest, getWorkspaceGenerationTargetSnapshot,
     createSettingsWriteOwner, createWorkspaceDrawerService,
-    installWorkspaceRuntimeCommands, syncWorkspaceRuntimeState,
+    installWorkspaceRuntimeCommands, installWorkspaceRuntimeAccessors, syncWorkspaceRuntimeState,
     parseMesExamples,
     extractMessageFromData as extractMessageFromDataCore,
     extractJsonFromData as extractJsonFromDataCore,
@@ -4039,6 +4039,16 @@ export const saveSettingsDebounced = debounce((loopCounter = 0) => saveSettings(
 installWorkspaceRuntimeCommands({
     saveSettingsDebounced: (...args) => saveSettingsDebounced(...args),
     stopGeneration: () => stopGeneration(),
+});
+installWorkspaceRuntimeAccessors({
+    getChat: () => chat,
+    getChatMetadata: () => chat_metadata,
+    getCharacters: () => characters,
+    getCharacterIndex: () => this_chid,
+    displayPastChats: (...args) => displayPastChats(...args),
+    importCharacterChat: (...args) => importCharacterChat(...args),
+    renderMarkdown: text => converter.makeHtml(text),
+    substituteParams: (...args) => substituteParams(...args),
 });
 export const saveCharacterDebounced = debounce(() => createOrEditCharacter(), DEFAULT_SAVE_EDIT_TIMEOUT);
 

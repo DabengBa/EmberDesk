@@ -1,3 +1,4 @@
+import { createServer } from 'node:http';
 import { test, expect } from '@playwright/test';
 
 import { testSetup } from './frontend/frontent-test-utils.js';
@@ -36,6 +37,7 @@ async function enableOpenAiBackend(page) {
         const context = getContext();
         context.chatCompletionSettings.chat_completion_source = 'openai';
         context.chatCompletionSettings.openai_model = 'gpt-4o-mini';
+        context.chatCompletionSettings.custom_url = '';
         context.chatCompletionSettings.stream_openai = false;
         context.chatCompletionSettings.n = 1;
         context.chatCompletionSettings.send_if_empty = '';
@@ -188,23 +190,87 @@ test.describe('prompt inspector (request preview)', () => {
     });
 
     test('preview request body matches the body a real send produces', async ({ page }) => {
-        await testSetup.awaitST({ page });
-        await selectCharacterInSeededChat(page);
-        await enableOpenAiBackend(page);
-        await installGenerateStub(page);
+        const capturedRequests = [];
+        const model = createServer(async (req, res) => {
+            if (req.method !== 'POST' || req.url !== '/v1/chat/completions') {
+                res.writeHead(404).end();
+                return;
+            }
+            let raw = '';
+            for await (const chunk of req) raw += chunk;
+            const body = JSON.parse(raw);
+            capturedRequests.push(body);
+            if (body.stream) {
+                res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+                res.end(`data: ${JSON.stringify({ choices: [{ delta: { content: 'stub reply' } }] })}\n\ndata: [DONE]\n\n`);
+            } else {
+                res.writeHead(200, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ choices: [{ message: { content: 'stub reply' } }] }));
+            }
+        });
+        await new Promise(resolve => model.listen(0, '127.0.0.1', resolve));
 
-        await page.locator('#send_textarea').fill(PROBE_TEXT);
-        const preview = await runPreview(page);
-        expect(preview.kind).toBe('prompt-preview');
+        try {
+            await testSetup.awaitST({ page });
+            await openCharacterLibrary(page);
+            const parityChat = `Prompt Parity ${Date.now()}`;
+            await testSetup.saveCharacterChat({
+                page,
+                characterName,
+                avatarUrl: 'dev-character-001.png',
+                fileName: parityChat,
+                chat: [
+                    { chat_metadata: {}, user_name: 'User', character_name: characterName },
+                    { name: characterName, is_user: false, is_system: false, send_date: Date.now(), mes: 'Opening line.' },
+                ],
+            });
+            await enableOpenAiBackend(page);
+            await page.evaluate(async ({ name, chatName, endpoint }) => {
+                const { getContext } = await import('/scripts/st-context.js');
+                const context = getContext();
+                context.chatCompletionSettings.chat_memory_enabled = false;
+                context.chatCompletionSettings.custom_url = endpoint;
+                context.chatCompletionSettings.reply_pipeline = { enabled: false };
+                const characterId = context.characters.findIndex(character => character?.name === name);
+                if (characterId < 0) throw new Error(`Seeded character not found: ${name}`);
+                await context.selectCharacterById(characterId);
+                await context.openCharacterChat(chatName);
+            }, {
+                name: characterName,
+                chatName: parityChat,
+                endpoint: `http://127.0.0.1:${model.address().port}/v1`,
+            });
 
-        await page.locator('#send_but').click();
-        await expect.poll(async () => page.evaluate(() => window.__promptInspectorRequests.length), { timeout: 20_000 }).toBe(1);
+            await page.locator('#send_textarea').fill(PROBE_TEXT);
+            await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '提示词' }).first().click({ timeout: 10_000 });
+            await page.locator('button', { hasText: '查看 Prompt' }).first().click({ timeout: 10_000 });
+            const overlay = page.locator('.prompt-inspector-overlay');
+            await expect(overlay.locator('.prompt-inspector-item').first()).toBeVisible({ timeout: 15_000 });
+            const preview = await page.evaluate(() => window.__emberDeskPromptInspectorBridge.preview(0, 'send'));
+            expect(preview.kind).toBe('prompt-preview');
+            await page.keyboard.press('Escape');
+            await expect(overlay).toHaveCount(0);
 
-        const [realRequest] = await page.evaluate(() => window.__promptInspectorRequests);
-        // Identical assembly path ⇒ identical wire body.
-        const { _trace, ...providerRequest } = realRequest;
-        expect(_trace.chatId).toBe(seededChatName);
-        expect(preview.request).toEqual(providerRequest);
+            await page.locator('#send_but').click();
+            await expect.poll(() => capturedRequests.length, { timeout: 20_000 }).toBe(1);
+            await expect(page.locator('#chat').getByText('stub reply', { exact: true })).toBeVisible({ timeout: 20_000 });
+
+            const [realRequest] = capturedRequests;
+            expect(realRequest.model).toBe(preview.request.model);
+            expect(realRequest.messages).toEqual(preview.request.messages);
+            expect(realRequest.max_tokens).toBe(preview.request.max_tokens);
+            expect(realRequest.temperature).toBe(preview.request.temperature);
+            expect(realRequest.top_p).toBe(preview.request.top_p);
+            expect(realRequest.frequency_penalty).toBe(preview.request.frequency_penalty);
+            expect(realRequest.presence_penalty).toBe(preview.request.presence_penalty);
+        } finally {
+            await page.evaluate(async () => {
+                const { getContext } = await import('/scripts/st-context.js').catch(() => ({ getContext: null }));
+                if (getContext) getContext().chatCompletionSettings.custom_url = '';
+            }).catch(() => {});
+            model.closeAllConnections();
+            await new Promise(resolve => model.close(resolve));
+        }
     });
 
     test('opens from the prompt drawer and lists assembled messages', async ({ page }) => {

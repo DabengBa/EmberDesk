@@ -5,6 +5,17 @@ export interface WorkspaceRuntimeCommands {
     stopGeneration: () => boolean;
 }
 
+export interface WorkspaceRuntimeAccessors {
+    getChat: () => unknown[];
+    getChatMetadata: () => Record<string, unknown>;
+    getCharacters: () => unknown[];
+    getCharacterIndex: () => number | string | undefined;
+    displayPastChats: (highlightNames?: string[]) => unknown;
+    importCharacterChat: (formData: FormData, options?: Record<string, unknown>) => Promise<string[]>;
+    renderMarkdown: (text: string) => string;
+    substituteParams: (text: string) => string;
+}
+
 export interface WorkspaceRuntimeState {
     readonly onlineStatus: string;
     readonly mainApi: string;
@@ -15,6 +26,7 @@ export interface WorkspaceRuntimeState {
 }
 
 let installedCommands: Partial<WorkspaceRuntimeCommands> = {};
+let installedAccessors: Partial<WorkspaceRuntimeAccessors> = {};
 
 /**
  * Registers runtime command implementations owned by the legacy shell until fully migrated.
@@ -41,6 +53,65 @@ export function requestWorkspaceSettingsSave(loopCounter?: number): unknown {
 
 export function requestWorkspaceStopGeneration(): boolean {
     return Boolean(installedCommands.stopGeneration?.());
+}
+
+/**
+ * Registers shell data accessors and adapters until state owners fully relocate to app/.
+ */
+export function installWorkspaceRuntimeAccessors(accessors: Partial<WorkspaceRuntimeAccessors>): () => void {
+    const previous = { ...installedAccessors };
+    installedAccessors = {
+        ...installedAccessors,
+        ...(accessors.getChat !== undefined ? { getChat: accessors.getChat } : {}),
+        ...(accessors.getChatMetadata !== undefined ? { getChatMetadata: accessors.getChatMetadata } : {}),
+        ...(accessors.getCharacters !== undefined ? { getCharacters: accessors.getCharacters } : {}),
+        ...(accessors.getCharacterIndex !== undefined ? { getCharacterIndex: accessors.getCharacterIndex } : {}),
+        ...(accessors.displayPastChats !== undefined ? { displayPastChats: accessors.displayPastChats } : {}),
+        ...(accessors.importCharacterChat !== undefined ? { importCharacterChat: accessors.importCharacterChat } : {}),
+        ...(accessors.renderMarkdown !== undefined ? { renderMarkdown: accessors.renderMarkdown } : {}),
+        ...(accessors.substituteParams !== undefined ? { substituteParams: accessors.substituteParams } : {}),
+    };
+    return () => {
+        installedAccessors = previous;
+    };
+}
+
+export function resetWorkspaceRuntimeAccessors(): void {
+    installedAccessors = {};
+}
+
+export function getWorkspaceChat(): unknown[] {
+    return installedAccessors.getChat?.() ?? [];
+}
+
+export function getWorkspaceChatMetadata(): Record<string, unknown> {
+    return installedAccessors.getChatMetadata?.() ?? {};
+}
+
+export function getWorkspaceCharacters(): unknown[] {
+    return installedAccessors.getCharacters?.() ?? [];
+}
+
+export function getWorkspaceCharacterIndex(): number | string | undefined {
+    return installedAccessors.getCharacterIndex?.();
+}
+
+export function requestDisplayPastChats(highlightNames?: string[]): unknown {
+    return installedAccessors.displayPastChats?.(highlightNames);
+}
+
+export function requestImportCharacterChat(formData: FormData, options?: Record<string, unknown>): Promise<string[]> {
+    return installedAccessors.importCharacterChat
+        ? installedAccessors.importCharacterChat(formData, options)
+        : Promise.resolve([]);
+}
+
+export function renderWorkspaceMarkdown(text: string): string {
+    return installedAccessors.renderMarkdown ? installedAccessors.renderMarkdown(text) : text;
+}
+
+export function substituteWorkspaceParams(text: string): string {
+    return installedAccessors.substituteParams ? installedAccessors.substituteParams(text) : text;
 }
 
 const INITIAL_RUNTIME_STATE = {

@@ -2732,16 +2732,6 @@ function loadOpenAISettings(data, settings) {
         oai_settings[key] = settings[key] ?? default_settings[key];
     }
 
-
-    // Protect openai_max_context from being overridden by extensions on initial load
-    const loadedMaxContext = oai_settings.openai_max_context;
-    eventSource.once(event_types.SETTINGS_UPDATED, () => {
-        if (oai_settings.openai_max_context !== loadedMaxContext) {
-            oai_settings.openai_max_context = loadedMaxContext;
-            refreshOpenAIPresetService();
-        }
-    });
-
     // Provider form is React-owned; loading settings still needs the side
     // effects the retired #chat_completion_source change handler produced.
     if (oai_settings.openai_model !== previousModel) {

@@ -1,7 +1,7 @@
 import toastr from './notifications.js';
 import { t } from './i18n.js';
 import { getFileExtension } from './utils.js';
-import { displayPastChats, importCharacterChat } from '/script.js';
+import { requestDisplayPastChats as displayPastChats, requestImportCharacterChat as importCharacterChat } from '/react/login/workspace/runtime.js';
 import { getRequestHeaders } from './request-context.js';
 import { getContext } from './st-context.js';
 import { loadWorkspacePanelsModule } from './workspace-panels-react-bridge.js';

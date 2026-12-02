@@ -3,11 +3,21 @@ import { afterEach, describe, expect, jest, test } from '@jest/globals';
 
 const {
     createWorkspaceRuntimeStateStore,
+    getWorkspaceCharacterIndex,
+    getWorkspaceCharacters,
+    getWorkspaceChat,
+    getWorkspaceChatMetadata,
+    installWorkspaceRuntimeAccessors,
     installWorkspaceRuntimeCommands,
+    renderWorkspaceMarkdown,
+    requestDisplayPastChats,
+    requestImportCharacterChat,
     requestWorkspaceSettingsSave,
     requestWorkspaceStopGeneration,
+    resetWorkspaceRuntimeAccessors,
     resetWorkspaceRuntimeCommands,
     resetWorkspaceRuntimeStateStore,
+    substituteWorkspaceParams,
     syncWorkspaceRuntimeState,
 } = await import('../app/lib/workspace-runtime-commands.ts');
 
@@ -24,6 +34,7 @@ const {
 
 afterEach(() => {
     resetWorkspaceRuntimeCommands();
+    resetWorkspaceRuntimeAccessors();
     resetWorkspaceRuntimeStateStore();
 });
 
@@ -90,6 +101,46 @@ describe('phase 4 typed runtime commands & state store', () => {
         syncWorkspaceRuntimeState({ generating: true });
         resetWorkspaceRuntimeStateStore();
     });
+
+    test('installs, dispatches, and resets typed runtime accessors safely', async () => {
+        expect(getWorkspaceChat()).toEqual([]);
+        expect(getWorkspaceChatMetadata()).toEqual({});
+        expect(getWorkspaceCharacters()).toEqual([]);
+        expect(getWorkspaceCharacterIndex()).toBeUndefined();
+        expect(requestDisplayPastChats(['a'])).toBeUndefined();
+        await expect(requestImportCharacterChat(new FormData())).resolves.toEqual([]);
+        expect(renderWorkspaceMarkdown('*hi*')).toBe('*hi*');
+        expect(substituteWorkspaceParams('hi {{user}}')).toBe('hi {{user}}');
+
+        const chat = [{ mes: 'hello' }];
+        const metadata = { variables: { hp: '10' } };
+        const characters = [{ name: 'Seraphina', chat: 's1' }];
+        const display = jest.fn(names => `shown:${names.join(',')}`);
+        const importChat = jest.fn(async () => ['imported.jsonl']);
+
+        const restore = installWorkspaceRuntimeAccessors({
+            getChat: () => chat,
+            getChatMetadata: () => metadata,
+            getCharacters: () => characters,
+            getCharacterIndex: () => 0,
+            displayPastChats: display,
+            importCharacterChat: importChat,
+            renderMarkdown: text => `<p>${text}</p>`,
+            substituteParams: text => text.replace('{{user}}', 'Allen'),
+        });
+
+        expect(getWorkspaceChat()).toBe(chat);
+        expect(getWorkspaceChatMetadata()).toBe(metadata);
+        expect(getWorkspaceCharacters()).toBe(characters);
+        expect(getWorkspaceCharacterIndex()).toBe(0);
+        expect(requestDisplayPastChats(['a', 'b'])).toBe('shown:a,b');
+        await expect(requestImportCharacterChat(new FormData(), { refresh: false })).resolves.toEqual(['imported.jsonl']);
+        expect(renderWorkspaceMarkdown(substituteWorkspaceParams('hi {{user}}'))).toBe('<p>hi Allen</p>');
+
+        restore();
+        expect(getWorkspaceChat()).toEqual([]);
+        expect(getWorkspaceCharacterIndex()).toBeUndefined();
+    });
 });
 
 describe('phase 4 typed data helpers, query keys & CSS retirement', () => {
@@ -135,11 +186,15 @@ describe('phase 4 typed data helpers, query keys & CSS retirement', () => {
         expect(characterChatsQueryKey(null)).toEqual(['workspace', 'character-chats', null]);
     });
 
-    test('retires migrated PromptInspector, TurnSummaryCard, and startup CSS from public/style.css without dropping shared chat rules', () => {
+    test('retires migrated PromptInspector, TurnSummaryCard, startup, SelectChat, DialogueDelMes, and dead rawPromptPopup CSS from public/style.css without dropping shared chat rules', () => {
         const css = fs.readFileSync(new URL('../public/style.css', import.meta.url), 'utf8');
         expect(css).not.toContain('.prompt-inspector-overlay');
         expect(css).not.toContain('.turn-summary-pill');
         expect(css).not.toContain('.workspace-startup-composer');
+        expect(css).not.toContain('.select_chat_block');
+        expect(css).not.toContain('.chat-file-action');
+        expect(css).not.toContain('#dialogue_del_mes_ok');
+        expect(css).not.toContain('#rawPromptPopup');
         expect(css).toContain('#chat > .turn-summary-row[data-turn-card]');
         expect(css).toContain('.mes_pin_active');
     });

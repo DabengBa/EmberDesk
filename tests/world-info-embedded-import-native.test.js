@@ -9,7 +9,6 @@ const characters = [
 ];
 let reference;
 const storage = { getItem: jest.fn(() => 'true'), setItem: jest.fn() };
-jest.unstable_mockModule('../public/script.js', () => ({ characters, converter: {}, substituteParams: x => x }));
 jest.unstable_mockModule('../public/scripts/util/AccountStorage.js', () => ({ accountStorage: storage }));
 jest.unstable_mockModule('../public/scripts/popup.js', () => ({ callGenericPopup: jest.fn(), POPUP_RESULT: {}, POPUP_TYPE: {} }));
 jest.unstable_mockModule('../public/scripts/tags.js', () => ({ tag_import_setting: {} }));

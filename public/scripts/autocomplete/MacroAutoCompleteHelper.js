@@ -25,7 +25,7 @@ import { macros as macroSystem } from '../macros/macro-system.js';
 import { MacroFlagDefinitions, MacroFlagType } from '../macros/engine/MacroFlags.js';
 import { MacroParser } from '../macros/engine/MacroParser.js';
 import { MacroCstWalker } from '../macros/engine/MacroCstWalker.js';
-import { chat_metadata } from '/script.js';
+import { getWorkspaceChatMetadata } from '/react/login/workspace/runtime.js';
 import { feature_settings } from '../feature-settings.js';
 
 /** @typedef {import('./EnhancedMacroAutoCompleteOption.js').MacroAutoCompleteContext} MacroAutoCompleteContext */
@@ -883,7 +883,7 @@ export function getVariableNames(scope) {
         // These are the same sources used by commonEnumProviders.variables
         if (scope === 'local') {
             // Local variables are in chat_metadata.variables
-            return Object.keys(chat_metadata?.variables ?? {});
+            return Object.keys(getWorkspaceChatMetadata()?.variables ?? {});
         } else {
             // Global variables are in feature_settings.variables.global
             return Object.keys(feature_settings?.variables?.global ?? {});

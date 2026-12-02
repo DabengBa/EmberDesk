@@ -55,8 +55,20 @@ export function createWorkspaceGenerationRequest(getRequestHeaders: () => Header
 type ComposerSnapshot = { contextKey: string; contextRevision: unknown };
 type Activation = readonly [unknown, WorldActivation];
 type AttachmentCapture = { attachments: unknown; clearFiles(): void };
+type PreviewMessage = {
+    role: string;
+    content?: unknown;
+    tool_calls?: Array<{ function?: { name?: unknown } }>;
+};
 type PreviewResponse = {
-    connection: { model: unknown }; messages: { role: string }[];
+    connection: {
+        model: unknown;
+        temperature?: number;
+        topP?: number;
+        frequencyPenalty?: number;
+        presencePenalty?: number;
+    };
+    messages: PreviewMessage[];
     budget: { responseTokens: number; contextTokens: number; promptTokens: number };
     tools?: unknown[]; toolChoice?: unknown; maxTokens?: number; reasoningEffort?: unknown; previewPipeline?: unknown;
 };
@@ -155,12 +167,36 @@ export function createWorkspaceGenerationPreparation(ports: PreparationPorts) {
             ...target, action, text: text || undefined, locale: ports.locale(), round,
             ...worldRuntime, ...(draftAttachments.length ? { draftAttachments } : {}),
         });
+        const hasPendingInput = send && text.trim().length > 0;
+        let pendingIndex = -1;
+        if (hasPendingInput) {
+            for (let index = messages.length - 1; index >= 0; index--) {
+                const message = messages[index];
+                if (message.role === 'user' || (message.role === 'assistant' && message.tool_calls?.[0]?.function?.name === 'story_continuation_input')) {
+                    pendingIndex = index;
+                    break;
+                }
+            }
+        }
+        const pendingEntryIdentifier = pendingIndex >= 0 ? 'pending-user-input' : null;
+        const entries = pendingEntryIdentifier
+            ? messages.map((message, index) => (index === pendingIndex
+                ? { index, collection: null, identifier: pendingEntryIdentifier, role: message.role, content: message.content ?? null, name: null, tokens: null }
+                : null))
+            : [];
         return {
             kind: 'prompt-preview', type: send ? 'normal' : action, model: connection.model, stream: true,
-            request: { model: connection.model, messages, max_tokens: maxTokens ?? budget.responseTokens, stream: true,
-                ...(tools?.length ? { tools, tool_choice: toolChoice } : {}), ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}) },
-            entries: [], dropped: [], summarized: [], pipeline: previewPipeline ?? null, warnings: [],
-            pendingMessage: text ? { name: ports.userName(), mes: text } : null, pendingEntryIdentifier: null,
+            request: {
+                model: connection.model, messages, max_tokens: maxTokens ?? budget.responseTokens, stream: true,
+                ...(connection.temperature !== undefined ? { temperature: connection.temperature } : {}),
+                ...(connection.topP !== undefined ? { top_p: connection.topP } : {}),
+                ...(connection.frequencyPenalty !== undefined ? { frequency_penalty: connection.frequencyPenalty } : {}),
+                ...(connection.presencePenalty !== undefined ? { presence_penalty: connection.presencePenalty } : {}),
+                ...(tools?.length ? { tools, tool_choice: toolChoice } : {}),
+                ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
+            },
+            entries, dropped: [], summarized: [], pipeline: previewPipeline ?? null, warnings: [],
+            pendingMessage: text ? { name: ports.userName(), mes: text } : null, pendingEntryIdentifier,
             messagesInContext: messages.filter(message => ['user', 'assistant'].includes(message.role)).length,
             budget: { context: budget.contextTokens, response: budget.responseTokens, used: budget.promptTokens,
                 remaining: budget.contextTokens - budget.responseTokens - budget.promptTokens, totalTokens: budget.promptTokens + budget.responseTokens },

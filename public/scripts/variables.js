@@ -1,9 +1,9 @@
-import { chat_metadata } from '../script.js';
-import { requestWorkspaceSettingsSave } from '/react/login/workspace/runtime.js';
+import { getWorkspaceChatMetadata, requestWorkspaceSettingsSave } from '/react/login/workspace/runtime.js';
 import { feature_settings, saveMetadataDebounced } from './feature-settings.js';
 import { convertValueType } from './utils.js';
 
 export function getLocalVariable(name, args = {}) {
+    const chat_metadata = getWorkspaceChatMetadata();
     if (!chat_metadata.variables) {
         chat_metadata.variables = {};
     }
@@ -34,6 +34,7 @@ export function setLocalVariable(name, value, args = {}) {
         throw new Error('Variable name cannot be empty or undefined.');
     }
 
+    const chat_metadata = getWorkspaceChatMetadata();
     if (!chat_metadata.variables) {
         chat_metadata.variables = {};
     }
@@ -228,6 +229,7 @@ export function getVariableMacros() {
  * @returns {boolean} True if the local variable exists, false otherwise
  */
 export function existsLocalVariable(name) {
+    const chat_metadata = getWorkspaceChatMetadata();
     return chat_metadata.variables && chat_metadata.variables[name] !== undefined;
 }
 
@@ -251,6 +253,7 @@ export function deleteLocalVariable(name) {
         return '';
     }
 
+    const chat_metadata = getWorkspaceChatMetadata();
     delete chat_metadata.variables[name];
     saveMetadataDebounced();
     return '';

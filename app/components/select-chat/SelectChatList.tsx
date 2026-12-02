@@ -1,6 +1,20 @@
 import { translate, useTranslated } from '../../compat/i18n.js';
-import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useRef, useSyncExternalStore, type CSSProperties } from 'react';
+import * as stylex from '@stylexjs/stylex';
+import type { StyleXStyles } from '@stylexjs/stylex';
 import type { createHistoryPanelController, HistoryExportFormat } from '../../lib/history-panel-service';
+import { selectChatListStyles as styles } from './select-chat-list.styles';
+
+function mergeSx(
+    legacyClass: string,
+    ...styleList: ReadonlyArray<StyleXStyles | false | null | undefined>
+): { className: string; style?: CSSProperties } {
+    const sx = stylex.props(...styleList);
+    return {
+        className: sx.className ? `${legacyClass} ${sx.className}` : legacyClass,
+        style: sx.style as CSSProperties | undefined,
+    };
+}
 
 /**
  * React-owned past-chat rows preserve the existing keyboard and row selectors.
@@ -37,9 +51,9 @@ export interface SelectChatListBridge {
 function SelectChatRow({ item, avatarImg, isCurrent, bridge }: { item: SelectChatListItem; avatarImg: string; isCurrent: boolean; bridge: SelectChatListBridge }) {
     useTranslated('');
     return (
-        <div className="select_chat_block_wrapper flex-container">
+        <div {...mergeSx('select_chat_block_wrapper flex-container', styles.wrapper)}>
             <div
-                className="select_chat_block wide100p"
+                {...mergeSx('select_chat_block wide100p', styles.block, isCurrent && styles.blockHighlighted)}
                 role="group"
                 aria-label={item.fileName}
                 tabIndex={-1}
@@ -51,29 +65,29 @@ function SelectChatRow({ item, avatarImg, isCurrent, bridge }: { item: SelectCha
                 {...{ file_name: item.fileName }}
                 {...(isCurrent ? { highlight: 'true' } : {})}
             >
-                <div className="avatar"><img src={avatarImg} alt="" loading="lazy" decoding="async" /></div>
-                <div className="select_chat_name_wrapper">
-                    <div className="select_chat_title">
-                        <button type="button" className="select_chat_open" aria-label={`${translate('Open chat')}: ${item.fileName}`}>
-                            <span className="select_chat_block_filename select_chat_block_filename_item" title={item.fileName}>{item.fileName}</span>
+                <div {...mergeSx('avatar', styles.avatar)}><img src={avatarImg} alt="" loading="lazy" decoding="async" /></div>
+                <div {...mergeSx('select_chat_name_wrapper', styles.nameWrapper)}>
+                    <div {...mergeSx('select_chat_title', styles.title)}>
+                        <button type="button" {...mergeSx('select_chat_open', styles.openButton)} aria-label={`${translate('Open chat')}: ${item.fileName}`}>
+                            <span {...mergeSx('select_chat_block_filename select_chat_block_filename_item', styles.filenameItem, styles.filename)} title={item.fileName}>{item.fileName}</span>
                         </button>
-                        <button type="button" title={translate('Rename chat file')} aria-label={translate('Rename chat file')} className="renameChatButton chat-file-action fa-solid fa-pencil fa-sm" data-i18n="[title][aria-label]Rename chat file" onClick={bridge.renameChat ? event => { event.stopPropagation(); void bridge.renameChat?.(item.fileName); } : undefined} />
+                        <button type="button" title={translate('Rename chat file')} aria-label={translate('Rename chat file')} {...mergeSx('renameChatButton chat-file-action fa-solid fa-pencil fa-sm', styles.actionButton)} data-i18n="[title][aria-label]Rename chat file" onClick={bridge.renameChat ? event => { event.stopPropagation(); void bridge.renameChat?.(item.fileName); } : undefined} />
                     </div>
-                    <div className="select_chat_details">
-                        <div className="select_chat_info flex-container">
-                            <small className="chat_messages_date select_chat_block_filename_item">{item.dateLabel}</small>
-                            <small className="chat_file_size select_chat_block_filename_item">({item.fileSize},</small>
-                            <small className="chat_messages_num select_chat_block_filename_item">{item.messageCount} 💬)</small>
+                    <div {...mergeSx('select_chat_details', styles.details)}>
+                        <div {...mergeSx('select_chat_info flex-container', styles.info)}>
+                            <small {...mergeSx('chat_messages_date select_chat_block_filename_item', styles.filenameItem)}>{item.dateLabel}</small>
+                            <small {...mergeSx('chat_file_size select_chat_block_filename_item', styles.filenameItem)}>({item.fileSize},</small>
+                            <small {...mergeSx('chat_messages_num select_chat_block_filename_item', styles.filenameItem)}>{item.messageCount} 💬)</small>
                         </div>
                         <div className="select_chat_actions flex-container gap10px">
-                            <button type="button" title={translate('Export JSONL chat file')} aria-label={translate('Export JSONL chat file')} data-format="jsonl" className="exportRawChatButton chat-file-action fa-solid fa-file-export" data-i18n="[title][aria-label]Export JSONL chat file" onClick={bridge.exportChat ? event => { event.stopPropagation(); void bridge.exportChat?.(item.fileName, 'jsonl'); } : undefined} />
-                            <button type="button" title={translate('Export chat with attachments (ZIP)')} aria-label={translate('Export chat with attachments (ZIP)')} data-format="zip" className="chat-file-action fa-solid fa-file-zipper" data-i18n="[title][aria-label]Export chat with attachments (ZIP)" onClick={bridge.exportChat ? event => { event.stopPropagation(); void bridge.exportChat?.(item.fileName, 'zip'); } : undefined} />
-                            <button type="button" title={translate('Download chat as plain text document')} aria-label={translate('Download chat as plain text document')} data-format="txt" className="exportChatButton chat-file-action fa-solid fa-file-lines" data-i18n="[title][aria-label]Download chat as plain text document" onClick={bridge.exportChat ? event => { event.stopPropagation(); void bridge.exportChat?.(item.fileName, 'txt'); } : undefined} />
-                            <button type="button" title={translate('Delete chat file')} aria-label={translate('Delete chat file')} {...{ file_name: item.fileName }} className="PastChat_cross chat-file-action fa-solid fa-trash-can" data-i18n="[title][aria-label]Delete chat file" onClick={bridge.deleteChat ? event => { event.stopPropagation(); void bridge.deleteChat?.(item.fileName); } : undefined} />
+                            <button type="button" title={translate('Export JSONL chat file')} aria-label={translate('Export JSONL chat file')} data-format="jsonl" {...mergeSx('exportRawChatButton chat-file-action fa-solid fa-file-export', styles.actionButton)} data-i18n="[title][aria-label]Export JSONL chat file" onClick={bridge.exportChat ? event => { event.stopPropagation(); void bridge.exportChat?.(item.fileName, 'jsonl'); } : undefined} />
+                            <button type="button" title={translate('Export chat with attachments (ZIP)')} aria-label={translate('Export chat with attachments (ZIP)')} data-format="zip" {...mergeSx('chat-file-action fa-solid fa-file-zipper', styles.actionButton)} data-i18n="[title][aria-label]Export chat with attachments (ZIP)" onClick={bridge.exportChat ? event => { event.stopPropagation(); void bridge.exportChat?.(item.fileName, 'zip'); } : undefined} />
+                            <button type="button" title={translate('Download chat as plain text document')} aria-label={translate('Download chat as plain text document')} data-format="txt" {...mergeSx('exportChatButton chat-file-action fa-solid fa-file-lines', styles.actionButton)} data-i18n="[title][aria-label]Download chat as plain text document" onClick={bridge.exportChat ? event => { event.stopPropagation(); void bridge.exportChat?.(item.fileName, 'txt'); } : undefined} />
+                            <button type="button" title={translate('Delete chat file')} aria-label={translate('Delete chat file')} {...{ file_name: item.fileName }} {...mergeSx('PastChat_cross chat-file-action fa-solid fa-trash-can', styles.actionButton, styles.deleteAction)} data-i18n="[title][aria-label]Delete chat file" onClick={bridge.deleteChat ? event => { event.stopPropagation(); void bridge.deleteChat?.(item.fileName); } : undefined} />
                         </div>
                     </div>
                 </div>
-                <div className="select_chat_block_mes">{item.preview}</div>
+                <div {...mergeSx('select_chat_block_mes', styles.preview)}>{item.preview}</div>
             </div>
         </div>
     );
@@ -97,10 +111,10 @@ export function SelectChatList({ state, bridge }: { state: SelectChatListState; 
     }, [state.items, state.highlightNames, state.loading, bridge]);
     if (state.items.length === 0) {
         return (
-            <output id="select_chat_empty" className="select_chat_empty">
+            <output id="select_chat_empty" {...mergeSx('select_chat_empty', styles.empty)}>
                 <span>{state.searchQuery ? translate('No chats match your search.') : translate('No saved chats yet.')}</span>
                 {state.searchQuery ? (
-                    <button type="button" className="menu_button" onClick={() => bridge.clearSearch?.()}>
+                    <button type="button" {...mergeSx('menu_button', styles.emptyButton)} onClick={() => bridge.clearSearch?.()}>
                         {translate('Clear search')}
                     </button>
                 ) : null}

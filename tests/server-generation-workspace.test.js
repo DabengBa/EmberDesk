@@ -80,6 +80,26 @@ test('preview carries staged files and world snapshot into the request and maps 
         request: { model: 'm', max_tokens: 20, tool_choice: 'auto' }, budget: { remaining: 50, totalTokens: 50 } });
 });
 
+test('preview includes sampling parameters and marks trailing pending user entry', async () => {
+    const preview = jest.fn(async () => ({
+        connection: { model: 'gpt-4o-mini', temperature: 0.7, topP: 0.9, frequencyPenalty: 0.1, presencePenalty: 0.2 },
+        messages: [{ role: 'system', content: 'sys' }, { role: 'user', content: 'hi' }],
+        budget: { contextTokens: 1000, responseTokens: 100, promptTokens: 50 },
+    }));
+    const preparation = createWorkspaceGenerationPreparation({
+        generation: {}, target: () => ({ temporary: true }), text: () => 'hi',
+        snapshot: () => ({ contextKey: 'chat' }), hasAttachments: () => false,
+        activations: () => [], captureWorld: async () => ({ worldInfo: [], scanPrompts: [] }),
+        ownsComposer: () => true, flushSettings: async () => {}, locale: () => 'en', preview, userName: () => 'User',
+    });
+    const result = await preparation.preview(0, 'send');
+    expect(result.request).toMatchObject({
+        model: 'gpt-4o-mini', temperature: 0.7, top_p: 0.9, frequency_penalty: 0.1, presence_penalty: 0.2,
+    });
+    expect(result.pendingEntryIdentifier).toBe('pending-user-input');
+    expect(result.entries[1]).toMatchObject({ identifier: 'pending-user-input', role: 'user', content: 'hi' });
+});
+
 test('world runtime captures active entries and only non-empty scan prompts in order', async () => {
     const activations = [['id', { world: 'book', uid: 4, content: 'entry', ignored: true }]];
     const prompts = { first: { scan: true }, skipped: { scan: false }, empty: { scan: true }, last: { scan: true } };

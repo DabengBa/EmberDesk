@@ -1,4 +1,4 @@
-import { converter, substituteParams } from '../script.js';
+import { renderWorkspaceMarkdown, substituteWorkspaceParams } from '/react/login/workspace/runtime.js';
 import { accountStorage } from './util/AccountStorage.js';
 import { callGenericPopup, POPUP_RESULT, POPUP_TYPE } from './popup.js';
 import { tag_import_setting } from './tags.js';
@@ -75,7 +75,7 @@ export function scanImportedCharacter(character) {
 function getStyleContentsFromMarkdown(text) {
     if (!text) return '';
     try {
-        const html = converter.makeHtml(substituteParams(text));
+        const html = renderWorkspaceMarkdown(substituteWorkspaceParams(text));
         const doc = new DOMParser().parseFromString(html, 'text/html');
         return Array.from(doc.querySelectorAll('style'))
             .filter(s => s.textContent.trim().length > 0)

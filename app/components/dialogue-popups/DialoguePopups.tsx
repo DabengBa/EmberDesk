@@ -1,6 +1,8 @@
 import { ContractButton } from '../contract/ContractButton';
 import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import * as stylex from '@stylexjs/stylex';
 import type { createBulkDeleteController, createDialogueController, createDialoguePresentationController } from '../../lib/dialogue-service';
+import { delMesStyles } from './dialogue-del-mes.styles';
 
 export function DialoguePopupContent({ controller, renderContent }: { controller: ReturnType<typeof createDialoguePresentationController>; renderContent: (content: unknown) => void }) {
     const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
@@ -78,9 +80,9 @@ export function DialogueDelMesControls({ controller, dialogue, composer, deletin
 
     return (
         <>
-            <p id="dialogue_del_mes_summary" role="status" aria-live="polite">{state.summary}</p>
-            <ContractButton id="dialogue_del_mes_ok" className="menu_button" label="Delete" ariaLabel={state.ariaLabel} disabled={state.selected === null || state.busy} onClick={() => controller.confirm(deletingLabel(), deleteFrom)} />
-            <ContractButton id="dialogue_del_mes_cancel" className="menu_button" label="Cancel" disabled={state.busy} onClick={controller.finish} />
+            <p id="dialogue_del_mes_summary" role="status" aria-live="polite" {...stylex.props(delMesStyles.summary)}>{state.summary}</p>
+            <ContractButton id="dialogue_del_mes_ok" className="menu_button" label="Delete" ariaLabel={state.ariaLabel} disabled={state.selected === null || state.busy} xstyle={[delMesStyles.button, delMesStyles.okButton]} onClick={() => controller.confirm(deletingLabel(), deleteFrom)} />
+            <ContractButton id="dialogue_del_mes_cancel" className="menu_button" label="Cancel" disabled={state.busy} xstyle={[delMesStyles.button, delMesStyles.cancelButton]} onClick={controller.finish} />
         </>
     );
 }
