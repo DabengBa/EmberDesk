@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { composerStyles } from '../../styles/composer.styles';
+import { fileFormStyles } from '@/styles/character-contract.styles';
 import { ContractIconButton } from '../contract/ContractIconButton';
 import { getWorkspaceSettingsStore } from '../../stores/workspace-settings-store';
 
@@ -94,13 +95,13 @@ export function ChatComposer({ composer, submit, stop }: ChatComposerProps) {
     });
     return (
         <>
-                <form id="file_form" className="wide100p displayNone">
-                    <div className="file_attached">
+                <form id="file_form" className={`wide100p displayNone ${stylex.props(fileFormStyles.form).className ?? ''}`}>
+                    <div className={`file_attached ${stylex.props(fileFormStyles.attached).className ?? ''}`}>
                         <input id="file_form_input" type="file" multiple hidden />
                         <input id="embed_file_input" type="file" multiple hidden />
                         <i className="fa-solid fa-file-alt" />
-                        <span className="file_name">File Name</span>
-                        <span className="file_size">File Size</span>
+                        <span className={`file_name ${stylex.props(fileFormStyles.fileName).className ?? ''}`}>File Name</span>
+                        <span className={`file_size ${stylex.props(fileFormStyles.fileSize).className ?? ''}`}>File Size</span>
                         <ContractIconButton
                             id="file_form_reset"
                             type="reset"

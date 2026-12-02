@@ -443,7 +443,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).toContain("commandResult?.mode !== 'edit'");
         expect(scriptSource).not.toContain('saveGroupAuthoring: payload => applyGroupAuthoringSaveModel(payload)');
         expect(scriptSource).toContain('function applyCharacterAuthoringSaveModel');
-        const characterLifecycleSource = read('public/scripts/character-lifecycle-service.js');
+        const characterLifecycleSource = read('app/lib/characters/character-lifecycle-service.js');
         expect(characterLifecycleSource).toContain('async function saveCharacterAuthoringFromPayload');
         expect(characterLifecycleSource).toContain('buildCharacterAuthoringFormData');
         expect(characterLifecycleSource).toContain('getCharacterAuthoringWriteUrl');
@@ -496,7 +496,7 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('scopes edit-mode save fanout to display-facing fields and silences mirror-write autosaves', () => {
-        const lifecycleSource = read('public/scripts/character-lifecycle-service.js');
+        const lifecycleSource = read('app/lib/characters/character-lifecycle-service.js');
         const scriptSource = read('public/script.js');
         const domHandlersSource = read('public/script.js');
         const workspacePanelSource = read('app/components/authoring/AuthoringWorkspacePanel.tsx');

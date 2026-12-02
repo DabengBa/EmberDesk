@@ -1,3 +1,5 @@
+import * as stylex from '@stylexjs/stylex';
+import { characterOverlayStyles } from '@/styles/character-contract.styles';
 import { useTranslated } from '@/compat/i18n.js';
 /**
  * Character context menu markup (React-owned inside #character_context_menu).
@@ -6,11 +8,11 @@ import { useTranslated } from '@/compat/i18n.js';
  */
 export function CharacterContextMenu() {
     return (
-        <ul>
-            <li><button id="character_context_menu_favorite" >{useTranslated('Favorite')}</button></li>
-            <li><button id="character_context_menu_tag" >{useTranslated('Tag')}</button></li>
-            <li><button id="character_context_menu_duplicate" >{useTranslated('Duplicate')}</button></li>
-            <li><button id="character_context_menu_delete" >{useTranslated('Delete')}</button></li>
+        <ul className={stylex.props(characterOverlayStyles.contextMenuList).className}>
+            <li className={stylex.props(characterOverlayStyles.contextMenuRow).className}><button id="character_context_menu_favorite" className={stylex.props(characterOverlayStyles.contextMenuButton).className}>{useTranslated('Favorite')}</button></li>
+            <li className={stylex.props(characterOverlayStyles.contextMenuRow).className}><button id="character_context_menu_tag" className={stylex.props(characterOverlayStyles.contextMenuButton).className}>{useTranslated('Tag')}</button></li>
+            <li className={stylex.props(characterOverlayStyles.contextMenuRow).className}><button id="character_context_menu_duplicate" className={stylex.props(characterOverlayStyles.contextMenuButton).className}>{useTranslated('Duplicate')}</button></li>
+            <li className={stylex.props(characterOverlayStyles.contextMenuRow).className}><button id="character_context_menu_delete" className={`${stylex.props(characterOverlayStyles.contextMenuButton, characterOverlayStyles.contextMenuDelete).className ?? ''}`}>{useTranslated('Delete')}</button></li>
         </ul>
     );
 }

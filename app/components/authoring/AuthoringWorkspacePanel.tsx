@@ -11,6 +11,7 @@ import { CharacterTagManagerDialog } from '../fields/CharacterTagManagerDialog';
 import { useAutosizeTextareaRef } from '../../lib/autosize-textarea';
 import { authoringStyles } from '../../styles/workspace-panels.styles.js';
 import { chipInputStyles } from '../../styles/fields.styles.js';
+import { characterEditorStyles } from '../../styles/character-contract.styles';
 import { WorkspacePanelShell } from '../panels/WorkspacePanelShell';
 import { CharacterAuthoringTextReplaceDialog } from './CharacterAuthoringTextReplaceDialog';
 
@@ -546,7 +547,7 @@ export function AuthoringWorkspacePanel({
                             <label {...stylex.props(authoringStyles.heroAvatar)} title={translate("Change avatar")} data-react-authoring-field="avatar">
                                 <input
                                     type="button"
-                                    className="avatar-upload-trigger"
+                                    className={`avatar-upload-trigger ${stylex.props(characterEditorStyles.avatarUploadTrigger).className ?? ''}`}
                                     aria-label={translate("Change character avatar")}
                                     onClick={event => {
                                         event.preventDefault();

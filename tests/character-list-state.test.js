@@ -63,6 +63,49 @@ test.each([true, false])('preserves the list page on delete fallback (reconciled
     expect(printCharacters.mock.calls).toEqual(reconciled ? [] : [[false, { allowDuringCharacterDelete: true }]]);
 });
 
+test('routes membership publication through the injected state owner', async () => {
+    const characters = [];
+    const replaceCharacters = jest.fn(next => {
+        characters.splice(0, characters.length, ...next);
+    });
+    const fetchSnapshot = jest.fn().mockResolvedValue([{ avatar: 'owner.png' }]);
+    const lifecycle = createCharacterListLifecycle({
+        getCharacters: () => characters, getActiveAvatar: () => null,
+        preserveLoadedCharacterChat: () => {}, publishSnapshotEvent: () => {},
+        fetchSnapshot, printCharacters: jest.fn(),
+        replaceCharacters,
+    });
+
+    await lifecycle.refresh({ required: true });
+
+    expect(replaceCharacters).toHaveBeenCalledWith([{ avatar: 'owner.png' }]);
+    expect(characters).toEqual([{ avatar: 'owner.png' }]);
+});
+
+test('routes delete removal through the injected state owner', async () => {
+    const characters = [{ avatar: 'keep.png' }, { avatar: 'delete.png' }];
+    const removed = [];
+    const removeCharacters = jest.fn(avatars => {
+        for (const avatar of avatars) {
+            const index = characters.findIndex(character => character.avatar === avatar);
+            if (index !== -1) removed.push(...characters.splice(index, 1));
+        }
+        return removed;
+    });
+    const lifecycle = createCharacterListLifecycle({
+        getCharacters: () => characters,
+        reconcileAfterDelete: jest.fn(async () => true),
+        printCharacters: jest.fn(), markMetric: jest.fn(),
+        removeCharacters,
+    });
+
+    await lifecycle.reconcileAfterDelete({ beforeSnapshot: {}, deletedAvatars: ['delete.png'], deleteContext: {} });
+
+    expect(removeCharacters).toHaveBeenCalledWith(['delete.png']);
+    expect(removed).toEqual([{ avatar: 'delete.png' }]);
+    expect(characters).toEqual([{ avatar: 'keep.png' }]);
+});
+
 function createFakeButton() {
     const classes = new Set();
     const attributes = new Map();

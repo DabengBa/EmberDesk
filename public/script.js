@@ -26,8 +26,17 @@ import {
 } from '/react/login/workspace/settings.js';
 export { settings, settingsReady, online_status, abortStatusCheck } from '/react/login/workspace/settings.js';
 export { streamingProcessor, is_send_press, withGeneratingModel, extension_prompts, parseMesExamples, systemUserName, system_avatar };
+import {
+    getCharactersOwner,
+    characters,
+    this_chid,
+    name2,
+    normalizeCharacterId,
+} from '/react/login/workspace/characters.js';
+export { characters, this_chid, name2 } from '/react/login/workspace/characters.js';
 
 const settingsOwner = getWorkspaceSettingsOwner();
+const charactersOwner = getCharactersOwner();
 
 import {
     showdown,
@@ -449,6 +458,7 @@ import { mountReactWorkspaceShellChrome, mountReactSettingsPanel, loadWorkspaceP
 import { initChatMemory, getChatMemoryDisplayItems } from './scripts/chat-memory-service.js';
 import { fetchWithCsrfRecovery, getRequestHeaders, loadCsrfToken, refreshCsrfToken } from './scripts/request-context.js';
 import { getCharacterPatchVersion } from './scripts/character-version.js';
+import { createCharacterImportExportOperations, createCharacterCardOperations, createAuthoringCharacterOperations, createCharacterQueries, createCharacterSaveScheduler, createCharacterDeleteReconciliation } from '/react/login/workspace/characters.js';
 import { createReactRuntimeProvider } from './scripts/react-runtime-provider.js';
 
 const runtimeSettingsConflict = createSettingsWriteOwner();
@@ -3914,7 +3924,6 @@ export let converter;
 export const neutralCharacterName = 'Assistant';
 let default_user_name = 'User';
 export const name1 = default_user_name;
-export let name2 = systemUserName;
 /** @type {ChatMessage[]} */
 export let chat = [];
 
@@ -3927,14 +3936,6 @@ let deferredCoreFeatureTask = null;
 const deferredVersionTask = createSingleFlightTask(() => measureStartupStage('deferred.getClientVersion', () => getClientVersion()));
 
 
-/** @type {Character[]} */
-export let characters = [];
-
-/**
- * Stringified index of a currently chosen entity in the characters array.
- * @type {string|undefined} Yes, we hate it as much as you do.
- */
-export let this_chid;
 let saveCharactersPage = 0;
 export const default_avatar = 'img/ai4.png';
 export const comment_avatar = 'img/quill.png';
@@ -4079,7 +4080,7 @@ installWorkspaceRuntimeAccessors({
     setSendButtonState: value => setSendButtonState(value),
     saveChatConditional: (...args) => saveChatConditional(...args),
 });
-export const saveCharacterDebounced = debounce(() => createOrEditCharacter(), DEFAULT_SAVE_EDIT_TIMEOUT);
+export const saveCharacterDebounced = createCharacterSaveScheduler(debounce, createOrEditCharacter, DEFAULT_SAVE_EDIT_TIMEOUT);
 
 /**
  * Prints the character list in a debounced fashion without blocking, with a delay of 100 milliseconds.
@@ -5025,26 +5026,15 @@ export function getEntitiesList({ doFilter = false, doSort = true } = {}) {
 
 export async function getOneCharacter(avatarUrl) {
     const requestedCharacter = characters.find(x => x.avatar === avatarUrl);
-    const response = await fetch('/api/characters/get', {
-        method: 'POST',
-        headers: getRequestHeaders(),
-        body: JSON.stringify({
-            avatar_url: avatarUrl,
-        }),
-    });
-
-    if (response.ok) {
-        const getData = await response.json();
-        getData.name = DOMPurify.sanitize(getData.name);
-        getData.chat = String(getData.chat);
-
+    const getData = await characterQueries.readCharacter(avatarUrl);
+    if (getData) {
         const indexOf = characters.findIndex(x => x.avatar === avatarUrl);
 
         if (indexOf !== -1) {
             // A newer list snapshot replaced the target while this request was in flight.
             if (characters[indexOf] !== requestedCharacter) return false;
             preserveLoadedCharacterChat(getData);
-            characters[indexOf] = getData;
+            charactersOwner.replaceCharacterAt(indexOf, getData);
             return true;
         } else {
             toastr.error(t`Character ${avatarUrl} not found in the list`, t`Error`, { timeOut: 5000, preventDuplicates: true });
@@ -5100,33 +5090,14 @@ export function getCharacterSource(chId = this_chid) {
     return '';
 }
 
-function normalizeCharacterListPayload(payload) {
-    if (!Array.isArray(payload)) {
-        return [];
-    }
+const characterQueries = createCharacterQueries({
+    getHeaders: getRequestHeaders,
+    sanitizeName: name => DOMPurify.sanitize(name),
+    fallbackChat: name => `${name} - ${humanizedDateTime()}`,
+    parseList: parseCharacterLibraryFetchResponse,
+});
 
-    return payload.map(character => {
-        const normalizedCharacter = structuredClone(character);
-        normalizedCharacter.name = DOMPurify.sanitize(normalizedCharacter.name);
-
-        if (!normalizedCharacter.chat) {
-            normalizedCharacter.chat = `${normalizedCharacter.name} - ${humanizedDateTime()}`;
-        }
-
-        normalizedCharacter.chat = String(normalizedCharacter.chat);
-        return normalizedCharacter;
-    });
-}
-
-export async function fetchAllCharactersDataOnly() {
-    const response = await fetch('/api/characters/all', {
-        method: 'POST',
-        headers: getRequestHeaders(),
-        body: JSON.stringify({}),
-    });
-
-    return normalizeCharacterListPayload(await parseCharacterLibraryFetchResponse(response));
-}
+export const { fetchAllCharactersDataOnly } = characterQueries;
 
 function preserveLoadedCharacterChat(character) {
     const activeCharacter = characters[this_chid];
@@ -5151,6 +5122,9 @@ const characterListLifecycle = createCharacterListLifecycle({
     reconcileAfterDelete: reconcileCharacterListAfterDelete,
     markMetric: markPerfInteractionMetric,
     fetchSnapshot: fetchAllCharactersDataOnly,
+    replaceCharacters: nextCharacters => charactersOwner.replaceCharacters(nextCharacters),
+    removeCharacters: deletedAvatars => charactersOwner.removeCharactersByAvatar(deletedAvatars),
+    clearState: () => charactersOwner.clearCharacters(),
     isRealtimeRefreshBlocked: () => characterGroupOverlay.isRealtimeRefreshBlocked,
     warnOverflow: () => Popup.show.text(t`Character data length limit reached`, t`To resolve this, set "performance.lazyLoadCharacters" to "true" in config.jsonc and restart the server.`),
 });
@@ -6854,7 +6828,7 @@ export function resetChatState() {
 }
 
 function resetChatStateWithOptions({ clearCharacters = true } = {}) {
-    name2 = applyResetChatState({
+    const nextCharacterName = applyResetChatState({
         currentCharacterId: this_chid,
         neutralCharacterName,
         systemUserName,
@@ -6862,8 +6836,10 @@ function resetChatStateWithOptions({ clearCharacters = true } = {}) {
         safetyChat: SAFETY_CHAT,
         characters,
         setCharacterId,
+        clearState: () => charactersOwner.clearCharacters(),
         clearCharacters,
     });
+    setCharacterName(nextCharacterName);
 
     chat_metadata = {};
 }
@@ -6886,29 +6862,12 @@ export function setExternalAbortController(controller) {
  */
 export function setCharacterId(value) {
     const previousId = this_chid;
-    switch (typeof value) {
-        case 'bigint':
-        case 'number':
-            this_chid = String(value);
-            break;
-        case 'string':
-            this_chid = !isNaN(parseInt(value)) ? value : undefined;
-            break;
-        case 'object':
-            this_chid = characters.indexOf(value) !== -1 ? String(characters.indexOf(value)) : undefined;
-            break;
-        case 'undefined':
-            this_chid = undefined;
-            break;
-        default:
-            console.error('Invalid character ID type:', value);
-            break;
-    }
+    charactersOwner.setCharacterId(normalizeCharacterId(value, characters));
     if (previousId !== this_chid) characterWorldDraftIdentity = {};
 }
 
 export function setCharacterName(value) {
-    name2 = value;
+    charactersOwner.setCharacterName(value);
     syncTemporaryChatStatus();
 }
 
@@ -6953,52 +6912,7 @@ export function setSendButtonState(value) {
  * @returns {Promise<string|undefined>}
  */
 async function processCharacterAvatarFile(file) {
-    const identity = characterWorldDraftIdentity;
-    const creating = getCurrentCharacterAuthoringMode() === 'create';
-    const avatarKey = creating ? undefined : getCurrentCharacterAuthoringSource()?.avatar;
-    if (!creating && !avatarKey) return;
-    const target = creating ? undefined : getCharacterCardTarget();
-    const isCurrent = () => {
-        if (identity !== characterWorldDraftIdentity) return false;
-        if (!target) return true;
-        const current = getCharacterCardTarget();
-        return current.avatar === target.avatar && current.chat === target.chat && current.session === target.session;
-    };
-    const fileData = await getBase64Async(file);
-    if (!isCurrent()) return;
-
-    const dlg = new Popup('Set the crop position of the avatar image', POPUP_TYPE.CROP, '', { cropImage: fileData });
-    const croppedImage = await dlg.show();
-    if (!croppedImage || !isCurrent()) return;
-    const upload = { file, crop: dlg.cropData, preview: String(croppedImage) };
-    if (creating) {
-        create_save.avatar = upload;
-        document.getElementById('avatar_load_preview')?.setAttribute('src', upload.preview);
-        return upload.preview;
-    }
-
-    if (await createOrEditCharacter(undefined, upload) && avatarKey) {
-
-        // Bust cache for the avatar thumbnail and character image
-        const thumbnailUrl = getThumbnailUrl('avatar', avatarKey);
-        await fetch(thumbnailUrl, { method: 'GET', cache: 'reload' });
-        await fetch(`/characters/${avatarKey}`, { method: 'GET', cache: 'reload' });
-
-        // Refresh all visible avatar images that use this thumbnail URL
-        // This handles messages, character list, and any other place using the thumbnail
-        const avatarImages = document.querySelectorAll(`img[src^="${thumbnailUrl}"]`);
-        for (const img of avatarImages) {
-            if (img instanceof HTMLImageElement) {
-                const originalSrc = img.src;
-                img.src = '';
-                img.src = originalSrc;
-            }
-        }
-        console.debug(`Refreshed ${avatarImages.length} avatar images for ${avatarKey}`);
-
-        console.log('Avatar refreshed');
-        if (isCurrent()) return upload.preview;
-    }
+    return await authoringCharacterOperations.processCharacterAvatarFile(file);
 }
 
 /**
@@ -7013,45 +6927,7 @@ export function getThumbnailUrl(type, file, t = false) {
 }
 
 export function buildAvatarList(block, entities, { templateId = 'inline_avatar_template', empty = true, interactable = false, highlightFavs = true } = {}) {
-    // The public shell bridge historically accepted a jQuery collection. Keep
-    // that input contract without making the renderer depend on jQuery.
-    const targets = block?.nodeType ? [block] : Array.from(block ?? []);
-    if (empty) targets.forEach(target => target.replaceChildren());
-    const templates = document.querySelectorAll(`#${templateId} .avatar`);
-
-    for (const entity of entities) {
-        let this_avatar = default_avatar;
-        if (entity.item.avatar !== undefined && entity.item.avatar != 'none') {
-            this_avatar = getThumbnailUrl('avatar', entity.item.avatar);
-        }
-
-        for (const target of targets) {
-            for (const template of templates) {
-                const avatar = template.cloneNode(true);
-                if (entity.type != null) avatar.setAttribute('data-type', entity.type);
-                else if (entity.type === null) avatar.removeAttribute('data-type');
-                if (entity.id != null) avatar.setAttribute('data-chid', entity.id);
-                else if (entity.id === null) avatar.removeAttribute('data-chid');
-                avatar.querySelectorAll('img').forEach(img => {
-                    img.setAttribute('src', this_avatar);
-                    if (entity.item.name != null) img.setAttribute('alt', entity.item.name);
-                    else if (entity.item.name === null) img.removeAttribute('alt');
-                });
-                avatar.setAttribute('title', `[Character] ${entity.item.name}\nFile: ${entity.item.avatar}`);
-                if (highlightFavs) {
-                    const state = entity.item.fav || entity.item.fav == 'true';
-                    if (typeof state === 'boolean') avatar.classList.toggle('is_fav', state);
-                    else avatar.classList.toggle('is_fav');
-                    avatar.querySelectorAll('.ch_fav').forEach(input => { input.value = entity.item.fav == null ? '' : String(entity.item.fav); });
-                }
-                if (interactable) {
-                    avatar.classList.add(INTERACTABLE_CONTROL_CLASS);
-                    avatar.classList.toggle('character_select', entity.type === 'character');
-                }
-                target.append(avatar);
-            }
-        }
-    }
+    return authoringCharacterOperations.buildAvatarList(block, entities, { templateId, empty, interactable, highlightFavs });
 }
 
 /**
@@ -7087,7 +6963,7 @@ export async function unshallowCharacter(characterId) {
 }
 
 async function getChatResult({ switchMenu = true, reconciledChatVersion } = {}) {
-    name2 = characters[this_chid].name;
+    setCharacterName(characters[this_chid].name);
     let freshChat = false;
     if (chat.length === 0) {
         const message = getFirstMessage(undefined, { recordGreetingIdentity: true });
@@ -7854,66 +7730,7 @@ function updateFavButtonState(state) {
 }
 
 export async function setCharacterSettingsOverrides() {
-    if (this_chid === undefined || !characters[this_chid]) {
-        console.warn('setCharacterSettingsOverrides() -- no selected character');
-        return;
-    }
-
-    const scenarioOverrideValue = chat_metadata.scenario || '';
-    const exampleMessagesValue = chat_metadata.mes_example || '';
-    const systemPromptValue = chat_metadata.system_prompt || '';
-    const template = document.createElement('template');
-    template.innerHTML = await renderTemplateAsync('scenarioOverride');
-    const content = template.content;
-    const pendingChanges = {
-        scenario: scenarioOverrideValue,
-        examples: exampleMessagesValue,
-        system_prompt: systemPromptValue,
-    };
-
-    // Keep edits local until the popup is closed/confirmed
-    const scenario = content.querySelector('.chat_scenario');
-    scenario.value = scenarioOverrideValue;
-    scenario.addEventListener('input', function () {
-        pendingChanges.scenario = String(scenario.value);
-    });
-    const systemPrompt = content.querySelector('.chat_system_prompt');
-    systemPrompt.value = systemPromptValue;
-    systemPrompt.addEventListener('input', function () {
-        pendingChanges.system_prompt = String(systemPrompt.value);
-    });
-
-    content.querySelector('.remove_scenario_override').addEventListener('click', async function () {
-        const confirm = await Popup.show.confirm(t`Are you sure you want to remove all overrides?`, t`This action cannot be undone.`);
-        if (!confirm) {
-            return;
-        }
-
-        scenario.value = '';
-        pendingChanges.scenario = '';
-        pendingChanges.examples = '';
-        systemPrompt.value = '';
-        pendingChanges.system_prompt = '';
-    });
-
-    // Wait for popup close/confirm. Only an affirmative result commits —
-    // Cancel and Escape discard the pending edits.
-    const result = await callGenericPopup(content, POPUP_TYPE.TEXT, '', {
-        wide: true,
-        large: true,
-        allowVerticalScrolling: true,
-        okButton: t`Save`,
-        cancelButton: t`Cancel`,
-    });
-
-    if (result !== POPUP_RESULT.AFFIRMATIVE) {
-        return;
-    }
-
-    chat_metadata.scenario = pendingChanges.scenario;
-    chat_metadata.mes_example = pendingChanges.examples;
-    chat_metadata.system_prompt = pendingChanges.system_prompt;
-    await saveMetadata();
+    return await authoringCharacterOperations.setCharacterSettingsOverrides();
 }
 
 /**
@@ -8168,157 +7985,12 @@ export function cancelTtsPlay() {
 }
 
 function updateAlternateGreetingsHintVisibility(root) {
-    const numberOfGreetings = root.querySelectorAll('.alternate_greetings_list .alternate_greeting').length;
-    const hint = root.querySelector('.alternate_grettings_hint');
-    if (hint) hint.style.display = numberOfGreetings === 0 ? '' : 'none';
+    authoringCharacterOperations.updateAlternateGreetingsHintVisibility(root);
 }
 
 async function openAlternateGreetings() {
-    const storedChid = document.querySelector('.open_alternate_greetings')?.dataset.chid;
-    const chid = storedChid === '-1' ? -1 : storedChid;
-
-    if (menu_type != 'create' && chid === undefined) {
-        toastr.error('Does not have an Id for this character in editor menu.');
-        return;
-    } else if (menu_type !== 'create') {
-        await unshallowCharacter(String(chid));
-    } else {
-        // If the character does not have alternate greetings, create an empty array
-        if (characters[chid] && !Array.isArray(characters[chid].data.alternate_greetings)) {
-            characters[chid].data.alternate_greetings = [];
-        }
-    }
-
-    const template = document.querySelector('#alternate_greetings_template .alternate_grettings')?.cloneNode(true);
-    if (!template) return;
-    const sourceArray = menu_type == 'create' ? create_save.alternate_greetings : characters[chid].data.alternate_greetings;
-    const draftArray = Array.isArray(sourceArray) ? [...sourceArray] : [];
-    const getArray = () => draftArray;
-    const popup = new Popup(template, POPUP_TYPE.TEXT, '', {
-        wide: true,
-        large: true,
-        allowVerticalScrolling: true,
-        okButton: t`Save`,
-        cancelButton: t`Cancel`,
-        onClose: async (popup) => {
-            // Only an affirmative result writes the draft back — Cancel and
-            // Escape leave the stored greetings untouched.
-            if (popup.result !== POPUP_RESULT.AFFIRMATIVE) {
-                return;
-            }
-
-            if (Array.isArray(sourceArray)) {
-                sourceArray.splice(0, sourceArray.length, ...draftArray);
-            } else if (menu_type === 'create') {
-                create_save.alternate_greetings = [...draftArray];
-            } else {
-                characters[chid].data.alternate_greetings = [...draftArray];
-            }
-
-            if (menu_type !== 'create') {
-                await createOrEditCharacter();
-            }
-        },
-    });
-
-    for (let index = 0; index < getArray().length; index++) {
-        addAlternateGreeting(template, getArray()[index], index, getArray, popup);
-    }
-
-    template.querySelector('.add_alternate_greeting')?.addEventListener('click', function () {
-        const array = getArray();
-        const index = array.length;
-        array.push('');
-        addAlternateGreeting(template, '', index, getArray, popup);
-        updateAlternateGreetingsHintVisibility(template);
-        const list = template.querySelector('.alternate_greetings_list');
-        if (list) list.scrollTop = list.scrollHeight;
-    });
-
-    popup.show();
-    updateAlternateGreetingsHintVisibility(template);
+    return await authoringCharacterOperations.openAlternateGreetings();
 }
-
-/**
- * Adds an alternate greeting to the template.
- * @param {HTMLElement} template
- * @param {string} greeting
- * @param {number} index
- * @param {() => any[]} getArray
- * @param {Popup} popup
- */
-function addAlternateGreeting(template, greeting, index, getArray, popup) {
-    const greetingBlock = document.querySelector('#alternate_greeting_form_template .alternate_greeting')?.cloneNode(true);
-    if (!greetingBlock) return;
-    greetingBlock.setAttribute('data-index', String(index));
-    const greetingText = greetingBlock.querySelector('.alternate_greeting_text');
-    if (greetingText) {
-        greetingText.setAttribute('id', `alternate_greeting_${index}`);
-        greetingText.addEventListener('input', function () { getArray()[index] = greetingText.value; });
-        greetingText.value = greeting ?? '';
-    }
-    greetingBlock.querySelector('.editor_maximize')?.setAttribute('data-for', `alternate_greeting_${index}`);
-    const greetingIndex = greetingBlock.querySelector('.greeting_index');
-    if (greetingIndex) greetingIndex.textContent = String(index + 1);
-    greetingBlock.querySelector('.delete_alternate_greeting')?.addEventListener('click', async function (event) {
-        event.preventDefault();
-        event.stopPropagation();
-
-        const confirm = await callGenericPopup(t`Are you sure you want to delete this alternate greeting?`, POPUP_TYPE.CONFIRM);
-        if (!confirm) {
-            return;
-        }
-
-        const array = getArray();
-        array.splice(index, 1);
-
-        // We need to reopen the popup to update the index numbers
-        await popup.complete(POPUP_RESULT.AFFIRMATIVE);
-        openAlternateGreetings();
-    });
-    greetingBlock.querySelector('.move_up_alternate_greeting')?.addEventListener('click', function (event) {
-        handleMoveAlternateGreeting(event, -1);
-    });
-    greetingBlock.querySelector('.move_down_alternate_greeting')?.addEventListener('click', function (event) {
-        handleMoveAlternateGreeting(event, 1);
-    });
-
-    /**
-     * Handles moving an alternate greeting up or down in the list.
-     * @param {MouseEvent} event - The click event
-     * @param {number} direction - Direction to move: -1 for up, 1 for down
-     */
-    function handleMoveAlternateGreeting(event, direction) {
-        event.preventDefault();
-        event.stopPropagation();
-
-        const array = getArray();
-        const index = Number(greetingBlock.dataset.index);
-        const newIndex = index + direction;
-
-        // Check bounds
-        if (direction === -1 && index <= 0) {
-            return;
-        }
-        if (direction === 1 && index >= array.length - 1) {
-            return;
-        }
-
-        // Swap the greetings
-        [array[index], array[newIndex]] = [array[newIndex], array[index]];
-
-        // Update current greeting
-        const currentText = greetingBlock.querySelector('.alternate_greeting_text');
-        if (currentText) currentText.value = array[index] ?? '';
-
-        // Update adjacent greeting
-        const adjacentText = template.querySelector(`.alternate_greeting[data-index="${newIndex}"]`)?.querySelector('.alternate_greeting_text');
-        if (adjacentText) adjacentText.value = array[newIndex] ?? '';
-    }
-
-    template.querySelector('.alternate_greetings_list')?.append(greetingBlock);
-}
-
 
 /**
  * Imports supported files dropped into the app window.
@@ -8327,45 +7999,82 @@ function addAlternateGreeting(template, greeting, index, getArray, popup) {
  * @returns {Promise<string[]>} Saved avatar filenames
  */
 export async function processDroppedFiles(files, data = new Map()) {
-    const allowedMimeTypes = [
-        'application/json',
-        'image/png',
-        'application/yaml',
-        'application/x-yaml',
-        'text/yaml',
-        'text/x-yaml',
-    ];
-
-    const allowedExtensions = [
-        'charx',
-        'byaf',
-    ];
-
-    const avatarFileNames = [];
-    for (const file of files) {
-        const extension = file.name.split('.').pop().toLowerCase();
-        if (allowedMimeTypes.some(x => file.type.startsWith(x)) || allowedExtensions.includes(extension)) {
-            const preservedName = data instanceof Map && data.get(file);
-            const avatarFileName = await importCharacter(file, { preserveFileName: preservedName });
-            if (avatarFileName !== undefined) {
-                avatarFileNames.push(avatarFileName);
-            }
-        } else {
-            toastr.warning(t`Unsupported file type: ` + file.name);
-        }
-    }
-
-    if (avatarFileNames.length > 0) {
-        try {
-            await handleUnifiedImport(avatarFileNames);
-            if (!(data instanceof Map && data.size)) selectImportedChar(avatarFileNames[avatarFileNames.length - 1]);
-        } catch (error) {
-            console.error('Could not finish character import follow-up:', error);
-            toastr.warning(t`Character saved, but import follow-up could not finish.`);
-        }
-    }
-    return avatarFileNames;
+    return await characterImportExportOperations.processDroppedFiles(files, data);
 }
+
+// Character authoring/import-export domain (app/lib/characters): the classic
+// composition root only wires live shell state into the factories and keeps
+// thin delegates with the original export names/signatures.
+const characterImportExportOperations = createCharacterImportExportOperations({
+    toastr,
+    t,
+    fetch,
+    getRequestHeaders,
+    scanImportedCharacter,
+    showUnifiedImportConfirm,
+    applyImportChoices,
+    buildSkipAllChoices,
+    importTags,
+    tag_import_setting,
+    getCharacters,
+    getCharactersList: () => characters,
+    getThisChid: () => this_chid,
+    getName1: () => name1,
+    getIsSendPress: () => is_send_press,
+    getThumbnailUrl,
+    select_rm_info,
+});
+const characterCardOperations = createCharacterCardOperations({
+    toastr,
+    t,
+    fetch,
+    getRequestHeaders,
+    escapeHtml,
+    POPUP_RESULT,
+    Popup,
+    replaceCharacterCard,
+    importFromExternalUrl,
+    openCharacterChat,
+    closeCharacterExportPopup,
+    getOptionsMenuModuleRef: () => optionsMenuModuleRef,
+    createOrEditCharacter,
+    getCardTarget: getCharacterCardTarget,
+    getSelectedAvatar: () => characters[this_chid]?.avatar,
+    processDroppedFiles,
+    openCharacterFilePicker,
+    loadWorkspacePanelsModule,
+});
+const authoringCharacterOperations = createAuthoringCharacterOperations({
+    toastr,
+    t,
+    fetch,
+    getRequestHeaders,
+    Popup,
+    POPUP_TYPE,
+    POPUP_RESULT,
+    callGenericPopup,
+    renderTemplateAsync,
+    saveMetadata,
+    getBase64Async,
+    getThumbnailUrl,
+    default_avatar,
+    INTERACTABLE_CONTROL_CLASS,
+    createOrEditCharacter,
+    unshallowCharacter,
+    getCharacterPatchVersion,
+    acknowledgeLegacyCharacterWrite,
+    setWorldInfoButtonClass,
+    deleteCharacter,
+    getThisChid: () => this_chid,
+    getCharactersList: () => characters,
+    getMenuType: () => menu_type,
+    getCreateSave: () => create_save,
+    getChatMetadata: () => chat_metadata,
+    getAuthoringIdentity: () => characterWorldDraftIdentity,
+    getAuthoringMode: getCurrentCharacterAuthoringMode,
+    getAuthoringSource: getCurrentCharacterAuthoringSource,
+    getCharacterCardTarget,
+});
 
 /**
  * Imports tags for the given characters
@@ -8374,13 +8083,7 @@ export async function processDroppedFiles(files, data = new Map()) {
  * @param {import('./scripts/tags.js').tag_import_setting} [options.importSetting] Override tag import setting
  */
 async function importCharactersTags(avatarFileNames, { importSetting = null } = {}) {
-    await getCharacters();
-    const effectiveSetting = importSetting ?? tag_import_setting.ASK;
-    if (effectiveSetting === tag_import_setting.NONE) return;
-    for (let i = 0; i < avatarFileNames.length; i++) {
-        const importedCharacter = characters.find(character => character.avatar === avatarFileNames[i]);
-        await importTags(importedCharacter, { importSetting: effectiveSetting });
-    }
+    return await characterImportExportOperations.importCharactersTags(avatarFileNames, { importSetting });
 }
 
 /**
@@ -8388,31 +8091,7 @@ async function importCharactersTags(avatarFileNames, { importSetting = null } = 
  * @param {string[]} avatarFileNames character avatar filenames
  */
 async function handleUnifiedImport(avatarFileNames) {
-    await getCharacters();
-
-    const scanResults = avatarFileNames.map(av => {
-        const ch = characters.find(c => c.avatar === av);
-        if (!ch) {
-            console.warn(`[unified-import] Character not found after refresh: ${av}`);
-            return null;
-        }
-        return { ...scanImportedCharacter(ch), character: ch, book: ch.data?.character_book };
-    }).filter(Boolean);
-
-    let tagImportSetting = null;
-    if (scanResults.some(r => r.hasAnyContent)) {
-        const importChoices = await showUnifiedImportConfirm(scanResults);
-        const effectiveChoices = importChoices ?? buildSkipAllChoices();
-        for (const result of scanResults) {
-            try {
-                await applyImportChoices(result.character, effectiveChoices, result.book);
-            } catch (e) {
-                console.error(`[unified-import] Failed to apply choices for ${result.avatar}`, e);
-            }
-        }
-        tagImportSetting = effectiveChoices.tagImportSetting;
-    }
-    await importCharactersTags(avatarFileNames, { importSetting: tagImportSetting });
+    return await characterImportExportOperations.handleUnifiedImport(avatarFileNames);
 }
 
 /**
@@ -8420,11 +8099,7 @@ async function handleUnifiedImport(avatarFileNames) {
  * @param {string} charId char to select
  */
 function selectImportedChar(charId) {
-    let oldSelectedChar = null;
-    if (this_chid !== undefined) {
-        oldSelectedChar = characters[this_chid].avatar;
-    }
-    select_rm_info('char_import_no_toast', charId, oldSelectedChar);
+    characterImportExportOperations.selectImportedChar(charId);
 }
 
 /**
@@ -8436,232 +8111,40 @@ function selectImportedChar(charId) {
  * @returns {Promise<string | undefined>}
  */
 async function importCharacter(file, { preserveFileName = '', importTags = false } = {}) {
-    if (is_send_press) {
-        toastr.error(t`Cannot import characters while generating. Stop the request and try again.`, t`Import aborted`);
-        throw new Error('Cannot import character while generating');
-    }
-
-    const ext = file.name.match(/\.(\w+)$/);
-    if (!ext || !(['json', 'png', 'yaml', 'yml', 'charx', 'byaf'].includes(ext[1].toLowerCase()))) {
-        return;
-    }
-
-    const exists = preserveFileName ? characters.find(character => character.avatar === preserveFileName) : undefined;
-
-    const format = ext[1].toLowerCase();
-    const formatInput = document.getElementById('character_import_file_type');
-    if (formatInput) formatInput.value = format;
-    const formData = new FormData();
-    formData.append('avatar', file);
-    formData.append('file_type', format);
-    formData.append('user_name', name1);
-    if (preserveFileName) formData.append('preserved_name', preserveFileName);
-
-    let avatarFileName;
-    try {
-        const result = await fetch('/api/characters/import', {
-            method: 'POST',
-            body: formData,
-            headers: getRequestHeaders({ omitContentType: true }),
-            cache: 'no-cache',
-        });
-
-        if (!result.ok) {
-            throw new Error(`Failed to import character: ${result.statusText}`);
-        }
-
-        const data = await result.json();
-
-        if (data.error) {
-            throw new Error(`Server returned an error: ${data.error}`);
-        }
-
-        if (data.file_name !== undefined) {
-            avatarFileName = `${data.file_name}.png`;
-            const replacementIgnored = data.report?.ignored?.includes('replacement-target-not-found');
-            const replaced = !replacementIgnored && (exists || preserveFileName === avatarFileName);
-
-            // Refresh existing thumbnail
-            if (replaced && this_chid !== undefined) {
-                await fetch(getThumbnailUrl('avatar', avatarFileName), { cache: 'reload' });
-            }
-
-            const searchInput = document.getElementById('character_search_bar');
-            if (searchInput instanceof HTMLInputElement && searchInput.value !== '') {
-                searchInput.value = '';
-                searchInput.dispatchEvent(new Event('input', { bubbles: true }));
-            }
-
-            if (replaced) {
-                toastr.success(t`Character Replaced: ${String(data.file_name).replace('.png', '')}`);
-            } else {
-                toastr.success(t`Character Created: ${String(data.file_name).replace('.png', '')}`);
-            }
-            if (replacementIgnored) {
-                toastr.warning(t`The replacement target was not found. A new character was created.`, t`Character import`);
-            }
-            const auxiliaryMedia = data.report?.auxiliaryMedia;
-            if (auxiliaryMedia?.unconfirmed) {
-                toastr.warning(t`The CharX auxiliary media import could not be confirmed.`, t`Character import`);
-            } else if (auxiliaryMedia?.skipped || auxiliaryMedia?.failed) {
-                toastr.warning(t`CharX auxiliary media: ${auxiliaryMedia.imported} imported, ${auxiliaryMedia.skipped} skipped, ${auxiliaryMedia.failed} failed.`, t`Character import`);
-            }
-            if (data.report?.scenarios?.conflicts > 0) {
-                toastr.warning(t`BYAF: ${data.report.scenarios.conflicts} chat scenario(s) skipped due to a conflict. Existing chats were kept.`, t`Character import`);
-            }
-            const failedScenarios = data.report?.scenarios?.failed;
-            if (Array.isArray(failedScenarios) && failedScenarios.length) {
-                const details = failedScenarios.map(({ name, reason }) => reason === 'conflict'
-                    ? t`${name}: a chat with that name already exists`
-                    : t`${name}: could not be saved`).join('; ');
-                toastr.warning(t`BYAF chat scenarios skipped: ${details}`, t`Character import`, { escapeHtml: true });
-            }
-            const failedBackgrounds = data.report?.backgrounds?.failed;
-            if (Array.isArray(failedBackgrounds) && failedBackgrounds.length) {
-                const details = failedBackgrounds.map(({ name }) => t`${name}: could not be saved`).join('; ');
-                toastr.warning(t`BYAF backgrounds skipped: ${details}`, t`Character import`, { escapeHtml: true });
-            }
-            if (importTags) {
-                await importCharactersTags([avatarFileName]);
-                selectImportedChar(data.file_name);
-            }
-        }
-    } catch (error) {
-        console.error('Error importing character', error);
-        if (avatarFileName) toastr.warning(t`Character saved, but import follow-up could not finish.`);
-        else toastr.error(t`The file is likely invalid or corrupted.`, t`Could not import character`);
-    }
-    return avatarFileName;
+    return await characterImportExportOperations.importCharacter(file, { preserveFileName, importTags });
 }
 
 function openCharacterFilePicker() {
-    document.getElementById('character_import_file')?.click();
+    characterImportExportOperations.openCharacterFilePicker();
 }
 
 async function importSelectedCharacterFiles(files) {
-    document.getElementById('rm_info_avatar')?.replaceChildren();
-    const avatars = [];
-    for (const file of files) {
-        const avatar = await importCharacter(file);
-        if (avatar !== undefined) avatars.push(avatar);
-    }
-    if (avatars.length) {
-        await handleUnifiedImport(avatars);
-        selectImportedChar(avatars.at(-1));
-    }
+    return await characterImportExportOperations.importSelectedCharacterFiles(files);
 }
 
 function getCharacterCardTarget() {
     return { avatar: characters[this_chid]?.avatar, chat: getCurrentChatId(), session: getChatMetadataSession(chat_metadata) };
 }
 
-let replacementFileTarget;
-
 function cancelCharacterReplacementFile() {
-    replacementFileTarget = undefined;
+    return characterCardOperations.cancelCharacterReplacementFile();
 }
 
 async function chooseCharacterReplacement(target, source) {
-    if (!target.avatar) return;
-    const sourceNote = source ? `<p>${t`This character was downloaded from: ${escapeHtml(source)}`}</p>` : '';
-    const result = await Popup.show.confirm(t`Replace Character`,
-        `<p>${t`Choose a new character card to replace this character with.`}</p>${sourceNote}` +
-        `<p>${t`All chats, assets and group memberships will be preserved, but local changes to the character data will be lost.`}<br />${t`Proceed?`}</p>`,
-        {
-            okButton: false,
-            customButtons: [
-                { text: t`Replace with URL`, result: POPUP_RESULT.CUSTOM1, classes: ['popup-button-ok'] },
-                { text: t`Replace with File`, result: POPUP_RESULT.CUSTOM2, classes: ['popup-button-ok'] },
-            ],
-            defaultResult: source ? POPUP_RESULT.CUSTOM1 : POPUP_RESULT.CUSTOM2,
-        });
-    if (result === POPUP_RESULT.CUSTOM1) {
-        const url = await Popup.show.input(t`Replace Character from URL`,
-            `<p>${t`Enter the URL of the character card to replace this character with.`}</p>${sourceNote}`, source);
-        if (url) await replaceCharacterCard(target, async avatar => await importFromExternalUrl(url, { preserveFileName: avatar }) === 'character', getCharacterCardTarget, openCharacterChat);
-    } else if (result === POPUP_RESULT.CUSTOM2) {
-        const input = document.getElementById('character_replace_file');
-        if (!input) return;
-        replacementFileTarget = target;
-        input.addEventListener('cancel', cancelCharacterReplacementFile, { once: true });
-        input.click();
-    }
+    return await characterCardOperations.chooseCharacterReplacement(target, source);
 }
 
 async function replaceCharacterFromFile(file) {
-    const target = replacementFileTarget;
-    replacementFileTarget = undefined;
-    if (!file || !target) return;
-    try {
-        await replaceCharacterCard(target, async avatar => (await processDroppedFiles([file], new Map([[file, avatar]]))).length > 0, getCharacterCardTarget, openCharacterChat);
-    } catch {
-        toastr.error('Failed to replace the character card.', 'Something went wrong');
-    }
+    return await characterCardOperations.replaceCharacterFromFile(file);
 }
 
 async function runCharacterExportCommand(format, { avatar, presaved } = {}) {
-    if (!avatar || characters[this_chid]?.avatar !== avatar) {
-        closeCharacterExportPopup({ restoreFocus: false });
-        return;
-    }
-    return optionsMenuModuleRef.exportCharacter(format, {
-        close: closeCharacterExportPopup,
-        save: presaved ? async () => {} : createOrEditCharacter,
-        request: async format => {
-            const body = { format, avatar_url: avatar };
-            const response = await fetch('/api/characters/export', {
-                method: 'POST',
-                headers: getRequestHeaders(),
-                body: JSON.stringify(body),
-            });
-            if (!response.ok) return { ok: false, data: null };
-            const filename = avatar.replace('.png', `.${format}`);
-            return { ok: true, data: { filename, blob: await response.blob() } };
-        },
-        download: ({ filename, blob }) => {
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.setAttribute('download', filename);
-            document.body.appendChild(a);
-            toastr.success(t`Character export download started.`, t`Export and Download`);
-            a.click();
-            URL.revokeObjectURL(a.href);
-            document.body.removeChild(a);
-        },
-        failure: error => {
-            if (error) console.error('Character export failed', error);
-            toastr.error(t`Could not download file`, t`Export and Download`);
-        },
-    });
+    return await characterCardOperations.runCharacterExportCommand(format, { avatar, presaved });
 }
 
-let externalImportOpen = false;
 async function openExternalCharacterImport() {
-    if (externalImportOpen) return;
-    externalImportOpen = true;
-    const previousFocus = document.activeElement;
-    const host = document.createElement('div');
-    let unmount;
-    const close = () => {
-        externalImportOpen = false;
-        try { unmount?.(); } finally { host.remove(); }
-        if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
-    };
-    const fail = error => {
-        close();
-        console.error('Could not open external import:', error);
-        toastr.error(t`Import failed`);
-    };
-    try {
-        const { mountExternalImportDialog } = await loadWorkspacePanelsModule();
-        document.body.append(host);
-        unmount = mountExternalImportDialog(host, url => importFromExternalUrl(url, { showDownloadErrors: false }), close,
-            openCharacterFilePicker, fail);
-    } catch (error) {
-        fail(error);
-    }
+    return await characterCardOperations.openExternalCharacterImport();
 }
-
 
 function bindCharacterCardDrop() {
     charDragDropHandler = new DragAndDropHandler('body', async (files, event) => {
@@ -8674,25 +8157,7 @@ function bindCharacterCardDrop() {
 }
 
 async function importFromURL(items, files) {
-    for (const item of items) {
-        if (item.type === 'text/uri-list') {
-            const uriList = await new Promise((resolve) => {
-                item.getAsString((uriList) => { resolve(uriList); });
-            });
-            const uris = uriList.split('\n').filter(uri => uri.trim() !== '');
-            try {
-                for (const uri of uris) {
-                    const request = await fetch(uri);
-                    const data = await request.blob();
-                    const fileName = request.headers.get('Content-Disposition')?.split('filename=')[1]?.replace(/"/g, '') || uri.split('/').pop() || 'file.png';
-                    const file = new File([data], fileName, { type: data.type });
-                    files.push(file);
-                }
-            } catch (error) {
-                console.error('Failed to import from URL', error);
-            }
-        }
-    }
+    return await characterImportExportOperations.importFromURL(items, files);
 }
 
 export async function doNewChat({ deleteCurrentChat = false } = {}) {
@@ -8777,26 +8242,7 @@ export async function closeCurrentChat() {
 }
 
 async function persistEmbeddedWorldLink(character, world) {
-    const avatar = character.avatar;
-    const expected = await getCharacterPatchVersion(character);
-    if (!expected) throw new Error('Missing character version');
-    const response = await fetch('/api/characters/merge-attributes', {
-        method: 'POST',
-        headers: getRequestHeaders(),
-        body: JSON.stringify({ avatar, expected_card_json: expected, data: { extensions: { world } } }),
-    });
-    if (!response.ok) throw new Error(`Character link failed (${response.status})`);
-    const { canonical_card_version: version } = await response.json();
-    if (!version) throw new Error('Missing acknowledged character version');
-    const current = characters.find(card => card.avatar === avatar);
-    if (current && (current.canonical_card_version === expected || (current === character && !current.canonical_card_version))) {
-        current.canonical_card_version = version;
-        current.data.extensions ??= {};
-        current.data.extensions.world = world;
-    }
-    if (acknowledgeLegacyCharacterWrite(avatar, expected, version, { world }) && characters[this_chid]?.avatar === avatar) {
-        setWorldInfoButtonClass(this_chid, true);
-    }
+    return await authoringCharacterOperations.persistEmbeddedWorldLink(character, world);
 }
 
 /**
@@ -8842,11 +8288,7 @@ export async function updateRemoteChatName(characterId, newName) {
  * @param {boolean} delete_chats - Whether to delete chats or not.
  */
 export async function handleDeleteCharacter(this_chid, delete_chats) {
-    if (!characters[this_chid]) {
-        return;
-    }
-
-    await deleteCharacter(characters[this_chid].avatar, { deleteChats: delete_chats });
+    return await authoringCharacterOperations.handleDeleteCharacter(this_chid, delete_chats);
 }
 
 function bindCharacterCompatibilityControls() {
@@ -8903,28 +8345,24 @@ function bindCharacterCompatibilityControls() {
  * panel, removing deleted characters from the in-memory list, and reprinting the list.
  * It also ensures to save the settings after all the operations.
  */
-async function removeCharacterFromUI(deletedAvatars = [], { deleteContext = null } = {}) {
-    const refreshStartedAt = performance.now();
-    const beforeDeleteSnapshot = createCharacterListEntitySnapshot(getEntitiesList({ doFilter: true }));
-    characterListLifecycle.markPendingDeletion(deletedAvatars);
-    cancelDebounce(printCharactersDebounced);
-    preserveNeutralChat();
-    await clearChat();
-    document.getElementById('character_cross')?.click();
-    resetChatStateWithOptions({ clearCharacters: false });
-    document.querySelectorAll('#rm_button_selected_ch > h2').forEach(heading => { heading.textContent = ''; });
-    restoreNeutralChat();
-    await characterListLifecycle.reconcileAfterDelete({
-        beforeSnapshot: beforeDeleteSnapshot,
-        deletedAvatars,
-        deleteContext,
-    });
-
-    await printMessages();
-    saveSettingsDebounced();
-    await eventSource.emit(event_types.CHAT_CHANGED, getCurrentChatId());
-    markPerfInteractionMetric('removeCharacterFromUIMs', performance.now() - refreshStartedAt);
-}
+const removeCharacterFromUI = createCharacterDeleteReconciliation({
+    captureList: () => createCharacterListEntitySnapshot(getEntitiesList({ doFilter: true })),
+    markPendingDeletion: characterListLifecycle.markPendingDeletion,
+    cancelListRender: () => cancelDebounce(printCharactersDebounced),
+    preserveNeutralChat,
+    clearChat,
+    closeEditorAndResetChat: () => {
+        document.getElementById('character_cross')?.click();
+        resetChatStateWithOptions({ clearCharacters: false });
+        document.querySelectorAll('#rm_button_selected_ch > h2').forEach(heading => { heading.textContent = ''; });
+    },
+    restoreNeutralChat,
+    reconcile: characterListLifecycle.reconcileAfterDelete,
+    printMessages,
+    saveSettings: saveSettingsDebounced,
+    notifyChatChanged: () => eventSource.emit(event_types.CHAT_CHANGED, getCurrentChatId()),
+    recordDuration: duration => markPerfInteractionMetric('removeCharacterFromUIMs', duration),
+});
 
 /**
  * Creates a new assistant chat.

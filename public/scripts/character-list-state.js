@@ -52,7 +52,7 @@ export function createCharacterListLifecycle(deps) {
             if (deps.getActiveAvatar() !== previousAvatar) return publish(snapshot);
             return deps.reload();
         }
-        characters.splice(0, characters.length, ...normalizedCharacters);
+        commitCharacters(normalizedCharacters);
 
         if (previousAvatar) {
             const newCharacterId = characters.findIndex(x => x.avatar === previousAvatar);
@@ -73,6 +73,15 @@ export function createCharacterListLifecycle(deps) {
         // clamp in renderCharacterListPage; navigation resets only happen on
         // the explicit select_rm_characters re-entry gesture.
         await deps.printCharacters(false);
+    }
+
+    function commitCharacters(normalizedCharacters) {
+        if (typeof deps.replaceCharacters === 'function') {
+            deps.replaceCharacters(normalizedCharacters);
+            return;
+        }
+        // Legacy fallback: publish into the live array in place.
+        deps.getCharacters().splice(0, deps.getCharacters().length, ...normalizedCharacters);
     }
 
     let characterRefreshTail = Promise.resolve();
@@ -168,7 +177,7 @@ export function createCharacterListLifecycle(deps) {
     }
 
     async function reconcileAfterDelete({ beforeSnapshot, deletedAvatars, deleteContext }) {
-        removeCharactersFromState(deps.getCharacters(), deletedAvatars);
+        removeCharactersFromLifecycle(deletedAvatars);
         const reconcileStartedAt = performance.now();
         const reconciled = await deps.reconcileAfterDelete({ beforeSnapshot, deletedAvatars, deleteContext });
         deps.markMetric('characterDeleteReconcileMs', performance.now() - reconcileStartedAt);
@@ -178,6 +187,14 @@ export function createCharacterListLifecycle(deps) {
             await deps.printCharacters(false, { allowDuringCharacterDelete: true });
             deps.markMetric('characterPrintMs', performance.now() - printStartedAt);
         }
+    }
+
+    function removeCharactersFromLifecycle(deletedAvatars) {
+        if (typeof deps.removeCharacters === 'function') {
+            return deps.removeCharacters(deletedAvatars);
+        }
+        // Legacy fallback: remove from the live array in place.
+        return removeCharactersFromState(deps.getCharacters(), deletedAvatars);
     }
 
     return { publish, refresh, startRealtime, markPendingDeletion, reconcileAfterDelete };

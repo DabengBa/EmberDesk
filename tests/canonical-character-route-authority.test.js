@@ -197,17 +197,30 @@ async function callByafImport(directories, uploadName) {
     return response;
 }
 
+function sliceImportCharacterOps(context) {
+    const source = fs.readFileSync(path.join(repoRoot, 'app/lib/characters/import-export.js'), 'utf8');
+    const start = source.indexOf('export function createCharacterImportExportOperations(ports)');
+    const end = source.length;
+    const create = runInNewContext(`(${source.slice(start, end).replace(/^export /, '').replace(/\n$/, '')})`, context);
+    return create({
+        ...context,
+        getCharacters: context.getCharacters ?? (() => {}),
+        getCharactersList: () => [],
+        getThisChid: () => undefined,
+        getName1: context.getName1 ?? (() => context.name1),
+        getIsSendPress: context.getIsSendPress ?? (() => context.is_send_press),
+    });
+}
+
 async function runByafImportNotice(response) {
-    const source = fs.readFileSync(path.join(repoRoot, 'public/script.js'), 'utf8');
-    const entry = source.match(/async function importCharacter\([\s\S]*?\n}\n/)[0];
     const toastr = { success: jest.fn(), warning: jest.fn(), error: jest.fn() };
-    const importCharacter = runInNewContext(`(${entry})`, {
+    const ops = sliceImportCharacterOps({
         is_send_press: false, document: { getElementById: () => null },
         name1: 'User', FormData, HTMLInputElement: class {}, toastr, console,
         t: (parts, ...values) => String.raw({ raw: parts }, ...values),
         getRequestHeaders: () => ({}), fetch: async () => Response.json(response.body),
     });
-    const avatar = await importCharacter(new File([], 'import.byaf'));
+    const avatar = await ops.importCharacter(new File([], 'import.byaf'));
     return { avatar, toastr };
 }
 
@@ -322,11 +335,9 @@ describe('characters projection off', () => {
         });
 
         try {
-            const source = fs.readFileSync(path.join(repoRoot, 'public/script.js'), 'utf8');
-            const entry = source.match(/async function importCharacter\([\s\S]*?\n}\n/)[0];
             const toastr = { success: jest.fn(), warning: jest.fn(), error: jest.fn() };
             let response;
-            const importCharacter = runInNewContext(`(${entry})`, {
+            const ops = sliceImportCharacterOps({
                 is_send_press: false, document: { getElementById: () => null },
                 name1: 'User', FormData, HTMLInputElement: class {}, toastr, console,
                 t: (parts, ...values) => String.raw({ raw: parts }, ...values),
@@ -338,7 +349,7 @@ describe('characters projection off', () => {
                 },
             });
 
-            expect(await importCharacter(new File([zip], 'example.charx'))).toBe('CharX Example.png');
+            expect(await ops.importCharacter(new File([zip], 'example.charx'))).toBe('CharX Example.png');
             expect(toastr.success).toHaveBeenCalledWith('Character Created: CharX Example');
             const auxiliaryMedia = expressionOnly ? { imported: 0, skipped: 1, failed: 0 } : { imported: 1, skipped: 2, failed: 1 };
             expect(toastr.warning).toHaveBeenCalledWith(`CharX auxiliary media: ${auxiliaryMedia.imported} imported, ${auxiliaryMedia.skipped} skipped, ${auxiliaryMedia.failed} failed.`, 'Character import');

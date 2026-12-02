@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import * as stylex from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../compat/i18n.js';
 import { tagSurfaceStyles as s } from '../../styles/tags.styles';
+import { tagStyles } from '@/styles/character-contract.styles';
 import {
     TAG_FOLDER_DEFAULT_VIEW,
     TAG_FOLDER_VIEWS,
@@ -101,7 +102,7 @@ function TagColorPicker({ field, value, onChange }: {
             />
             {value ? (
                 <IconAction
-                    className="fas fa-link fa-xs link_icon right_menu_button"
+                    className={`fas fa-link fa-xs link_icon right_menu_button ${stylex.props(tagStyles.tagViewColorIcon).className ?? ''}`}
                     title={translate('Link to theme color')}
                     ariaLabel={translate('Link to theme color')}
                     onMouseDown={event => {
@@ -197,7 +198,7 @@ export function TagManagementRow({
 
     return (
         <div
-            className="tag_view_item"
+            className={`tag_view_item ${stylex.props(tagStyles.tagViewItem).className ?? ''}`}
             id={tag.id}
             data-tag-id={tag.id}
             aria-busy={disabled || undefined}
@@ -239,7 +240,7 @@ export function TagManagementRow({
                 ☰
             </div>
             <IconAction
-                className={`tag_as_folder fa-solid right_menu_button ${folder.className}`}
+                className={`tag_as_folder fa-solid right_menu_button ${folder.className} ${stylex.props(tagStyles.tagAsFolder).className ?? ''}`}
                 title={translate(folder.tooltip)}
                 ariaLabel={translate(folder.tooltip)}
                 onClick={() => onCycleFolder(tag.id)}
@@ -257,14 +258,14 @@ export function TagManagementRow({
                 ariaLabel={hideTooltip}
                 onClick={() => onToggleHidden(tag.id)}
             />
-            <div className={`tag_view_color_picker ${stylex.props(s.pickerAnchor).className ?? ''}`} data-value="color">
+            <div className={`tag_view_color_picker ${stylex.props(s.pickerAnchor, tagStyles.tagViewColorPicker).className ?? ''}`} data-value="color">
                 <TagColorPicker
                     field="color"
                     value={tag.color ?? ''}
                     onChange={value => onColorChange(tag.id, 'color', value)}
                 />
             </div>
-            <div className={`tag_view_color_picker ${stylex.props(s.pickerAnchor).className ?? ''}`} data-value="color2">
+            <div className={`tag_view_color_picker ${stylex.props(s.pickerAnchor, tagStyles.tagViewColorPicker).className ?? ''}`} data-value="color2">
                 <TagColorPicker
                     field="color2"
                     value={tag.color2 ?? ''}
@@ -299,7 +300,7 @@ export function TagManagementRow({
                 />
             ) : (
                 <div
-                    className={`tag_view_name ${stylex.props(s.focusable, s.name).className ?? ''}`}
+                    className={`tag_view_name ${stylex.props(s.focusable, s.name, tagStyles.tagViewName).className ?? ''}`}
                     role="button"
                     tabIndex={0}
                     title={translate('Click name to rename.')}
@@ -320,12 +321,12 @@ export function TagManagementRow({
                     {tag.name}
                 </div>
             )}
-            <div className={`tag_view_counter ${stylex.props(s.counter).className ?? ''}`}>
+            <div className={`tag_view_counter ${stylex.props(s.counter, tagStyles.tagViewCounter).className ?? ''}`}>
                 <span className="tag_view_counter_value">{tag.count}</span>&nbsp;
                 <span data-i18n="tag_entries">{translate('entries')}</span>
             </div>
             <IconAction
-                className="tag_delete fa-solid fa-trash-can right_menu_button"
+                className={`tag_delete fa-solid fa-trash-can right_menu_button ${stylex.props(tagStyles.tagDelete).className ?? ''}`}
                 title={translate('Delete tag')}
                 ariaLabel={`${translate('Delete tag')}: ${tag.name}`}
                 onClick={() => onDelete(tag.id)}

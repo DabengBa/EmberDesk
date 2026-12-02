@@ -12,6 +12,7 @@ import {
 } from '../../stores/workspace-session-store';
 import { startWorkspace, useWorkspacePresentation } from './workspace-entry';
 import { workspaceStartupStyles as startupStyles } from './workspace-startup.styles';
+import { characterListStyles, characterOverlayStyles, fileFormStyles, tagStyles } from '@/styles/character-contract.styles';
 
 function mergeSx(
     legacyClass: string,
@@ -68,7 +69,7 @@ export function WorkspaceHost() {
             <meta name="theme-color" content="#333" />
 
             <div id="bg1"></div>
-            <div id="character_context_menu" className="hidden">
+            <div id="character_context_menu" className={`hidden ${stylex.props(characterOverlayStyles.contextMenu).className ?? ''}`}>
             </div>
             <div id="top-settings-holder" inert={!ready}>
                 <div id="WI-SP-button" className="drawer">
@@ -145,17 +146,17 @@ export function WorkspaceHost() {
 
 
                 <div id="tag_view_template" className="template_element">
-                    <div className="tag_view_item">
+                    <div className={`tag_view_item ${stylex.props(tagStyles.tagViewItem).className ?? ''}`}>
                         <div className="drag-handle" data-i18n="[title]Drag to reorder tag">☰</div>
                         <div title="Tag as folder" className="tag_as_folder fa-solid fa-folder-open right_menu_button" data-i18n="[title]Use tag as folder">
                             <span className="tag_folder_indicator"></span>
                         </div>
                         <div className="right_menu_button fa-solid fa-eye fa-fw eye-toggle"></div>
-                        <div className="tag_view_color_picker" data-value="color"></div>
-                        <div className="tag_view_color_picker" data-value="color2"></div>
-                        <div className="tag_view_name" contentEditable="true"></div>
-                        <div className="tag_view_counter"><span className="tag_view_counter_value"></span>&nbsp;<span data-i18n="tag_entries">entries</span></div>
-                        <div title="Delete tag" className="tag_delete fa-solid fa-trash-can right_menu_button" data-i18n="[title]Delete tag"></div>
+                        <div className={`tag_view_color_picker ${stylex.props(tagStyles.tagViewColorPicker).className ?? ''}`} data-value="color"></div>
+                        <div className={`tag_view_color_picker ${stylex.props(tagStyles.tagViewColorPicker).className ?? ''}`} data-value="color2"></div>
+                        <div className={`tag_view_name ${stylex.props(tagStyles.tagViewName).className ?? ''}`} contentEditable="true"></div>
+                        <div className={`tag_view_counter ${stylex.props(tagStyles.tagViewCounter).className ?? ''}`}><span className="tag_view_counter_value"></span>&nbsp;<span data-i18n="tag_entries">entries</span></div>
+                        <div title="Delete tag" className={`tag_delete fa-solid fa-trash-can right_menu_button ${stylex.props(tagStyles.tagDelete).className ?? ''}`} data-i18n="[title]Delete tag"></div>
                     </div>
                 </div>
                 <div id="entry_edit_template" className="template_element">
@@ -479,7 +480,7 @@ export function WorkspaceHost() {
                     <div className="avatar flex alignitemscenter textAlignCenter">
                         <i className="bogus_folder_icon fa-solid fa-xl fa-right-from-bracket fa-flip-horizontal"></i>
                     </div>
-                    <div className="bogus_folder_back_placeholder flex alignitemscenter textAlignCenter">
+                    <div className={`bogus_folder_back_placeholder flex alignitemscenter textAlignCenter ${stylex.props(characterListStyles.backPlaceholder).className ?? ''}`}>
                         <i className="bogus_folder_icon fa-solid fa-xl fa-right-from-bracket fa-flip-horizontal"></i>
                     </div>
                     <div className="flex-container wide100pLess70px character_select_container height100p alignitemscenter">
@@ -543,10 +544,10 @@ export function WorkspaceHost() {
 
             {/* Media Templates */}
             <div id="message_file_template" className="template_element">
-                <div className="mes_media_container mes_file_container">
+                <div className={`mes_media_container mes_file_container ${stylex.props(fileFormStyles.fileContainer).className ?? ''}`}>
                     <div className="fa-lg fa-solid fa-file-alt mes_file_icon"></div>
-                    <div className="mes_file_name"></div>
-                    <div className="mes_file_size"></div>
+                    <div className={`mes_file_name ${stylex.props(fileFormStyles.fileName).className ?? ''}`}></div>
+                    <div className={`mes_file_size ${stylex.props(fileFormStyles.fileSize).className ?? ''}`}></div>
                     <div className="right_menu_button mes_file_open fa-solid fa-magnifying-glass" title="View contents" data-i18n="[title]View contents"></div>
                     <div className="right_menu_button mes_file_delete fa-solid fa-trash-can" title="Remove the file" data-i18n="[title]Remove the file"></div>
                 </div>
@@ -583,24 +584,24 @@ export function WorkspaceHost() {
             </div>
 
             <div id="message_audio_template" className="template_element">
-                <div className="mes_media_container mes_audio_container audio-player">
+                <div className={`mes_media_container mes_audio_container audio-player ${stylex.props(fileFormStyles.audioContainer).className ?? ''}`}>
                     <audio className="mes_audio" preload="auto" hidden></audio>
                     <div className="audio-player-header">
                         <div className="audio-player-title">Audio</div>
                         <div className="right_menu_button mes_media_delete fa-fw fa-solid fa-trash-can" title="Delete" data-i18n="[title]Delete"></div>
                     </div>
                     <div className="audio-player-controls">
-                        <button className="audio-player-play-pause right_menu_button fa-fw fa-solid fa-play" title="Play" data-i18n="[title]Play"></button>
+                        <button className={`audio-player-play-pause right_menu_button fa-fw fa-solid fa-play ${stylex.props(fileFormStyles.audioControl).className ?? ''}`} title="Play" data-i18n="[title]Play"></button>
                         <div className="audio-player-time">
                             <span className="audio-player-current-time">0:00</span>
                             <span className="audio-player-time-separator">/</span>
                             <span className="audio-player-total-time">0:00</span>
                         </div>
-                        <div className="audio-player-progress">
-                            <div className="audio-player-progress-bar"></div>
+                        <div className={`audio-player-progress ${stylex.props(fileFormStyles.audioProgress).className ?? ''}`}>
+                            <div className={`audio-player-progress-bar ${stylex.props(fileFormStyles.audioProgressFill).className ?? ''}`}></div>
                         </div>
                         <div className="audio-player-volume-control">
-                            <button className="audio-player-volume right_menu_button fa-fw fa-solid fa-volume-high" title="Mute" data-i18n="[title]Mute"></button>
+                            <button className={`audio-player-volume right_menu_button fa-fw fa-solid fa-volume-high ${stylex.props(fileFormStyles.audioControl).className ?? ''}`} title="Mute" data-i18n="[title]Mute"></button>
                         </div>
                     </div>
                 </div>

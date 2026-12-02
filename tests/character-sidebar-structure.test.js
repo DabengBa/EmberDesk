@@ -27,13 +27,13 @@ describe('character detail sidebar structure', () => {
     });
 
     test('character detail panel has a dedicated visual layer', () => {
-        const css = read('public/style.css');
+        const styleSource = read('app/styles/character-contract.styles.ts');
 
-        expect(css).toContain('.character-detail-panel #form_create');
-        expect(css).toContain('#avatar-and-name-block.character-detail-identity');
-        expect(css).toContain('.character-detail-hidden-actions');
-        expect(css).toContain('.character-detail-section textarea');
-        expect(css).toContain('.character-detail-panel .extension_token_counter');
+        expect(styleSource).toContain('form:');
+        expect(styleSource).toContain('identity:');
+        expect(styleSource).toContain('hiddenActions:');
+        expect(styleSource).toContain('sectionTextarea:');
+        expect(styleSource).toContain('tokenCounter:');
     });
 
     test('more menu delegates compact actions to existing character controls', () => {

@@ -5,6 +5,8 @@ import {
     type CharacterLibraryCharacterRowModel,
 } from '@/lib/character-library-row-helpers';
 
+import * as stylex from '@stylexjs/stylex';
+import { characterListStyles, tagStyles } from '@/styles/character-contract.styles';
 import { translate, useTranslated } from '@/compat/i18n.js';
 interface CharacterLibraryCharacterRowProps {
     model: CharacterLibraryCharacterRowModel;
@@ -29,6 +31,12 @@ export function CharacterLibraryCharacterRow({
     const className = [
         buildCharacterRowClassName({ isFav: model.isFav, isActive: model.isActive }),
         selected ? 'character_selected' : '',
+        stylex.props(
+            characterListStyles.row,
+            model.isActive && characterListStyles.rowActive,
+            model.isFav && characterListStyles.rowFavorite,
+            selected && characterListStyles.rowSelected,
+        ).className,
     ].filter(Boolean).join(' ');
 
     return (
@@ -62,6 +70,7 @@ export function CharacterLibraryCharacterRow({
                 }
             }}
         >
+            {selected ? <i aria-hidden="true" className={`character-selected-check ${stylex.props(characterListStyles.rowSelectedCheck).className ?? ''}`} /> : null}
             {bulkMode ? (
                 <input
                     type="checkbox"
@@ -104,14 +113,14 @@ export function CharacterLibraryCharacterRow({
                     cursor: 'inherit',
                 }}
             >
-                <div className="avatar" title={`[Character] ${model.name}\nFile: ${model.avatar}`}>
+                <div className={`avatar ${stylex.props(model.isFav && characterListStyles.rowAvatarFavorite, model.isActive && characterListStyles.rowAvatarActive).className ?? ''}`} title={`[Character] ${model.name}\nFile: ${model.avatar}`}>
                     <img src={model.avatarUrl} alt={model.name} loading="lazy" decoding="async" />
-                    <i className="ch_fav_icon fa-solid fa-star" aria-hidden="true" />
+                    <i className={`ch_fav_icon fa-solid fa-star ${stylex.props(characterListStyles.favoriteIcon, model.isFav && characterListStyles.favoriteIconVisible).className ?? ''}`} aria-hidden="true" />
                 </div>
                 <div className="flex-container wide100pLess70px character_select_container">
-                    <div className="wide100p character_name_block">
-                        <small className="entity_type_badge character_type_badge" >{translate('Character')}</small>
-                        <span className="ch_name" title={`[Character] ${model.name}`}>{model.name}</span>
+                    <div className={`wide100p character_name_block ${stylex.props(characterListStyles.rowNameContainer).className ?? ''}`}>
+                        <small className={`entity_type_badge character_type_badge ${stylex.props(characterListStyles.entityBadge, characterListStyles.characterTypeBadge).className ?? ''}`} >{translate('Character')}</small>
+                        <span className={`ch_name ${stylex.props(characterListStyles.rowName, selected && characterListStyles.rowSelectedName, model.isFav && characterListStyles.rowFavoriteName).className ?? ''}`} title={`[Character] ${model.name}`}>{model.name}</span>
                         <small className="ch_additional_info ch_add_placeholder">+++</small>
                         {model.auxFieldValue
                             ? <small className="ch_additional_info character_version">{model.auxFieldValue}</small>
@@ -121,17 +130,17 @@ export function CharacterLibraryCharacterRow({
                             : null}
                     </div>
                     <input className="ch_fav" value={String(model.isFav)} hidden readOnly />
-                    <div className="ch_description" title={model.description || undefined}>
+                    <div className={`ch_description ${stylex.props(characterListStyles.rowDescription).className ?? ''}`} title={model.description || undefined}>
                         {model.description || ''}
                     </div>
-                    <div className="tags tags_inline" title={visible.map(tag => tag.name).join('、') || undefined}>
+                    <div className={`tags tags_inline ${stylex.props(tagStyles.tags, tagStyles.tagsInline, characterListStyles.rowInlineTags).className ?? ''}`} title={visible.map(tag => tag.name).join('、') || undefined}>
                         {visible.map(tag => (
-                            <span className="tag" id={tag.id} key={tag.id}>
-                                <span className="tag_name">{tag.name}</span>
+                            <span className={`tag ${stylex.props(tagStyles.tag, tagStyles.inlineTag, characterListStyles.rowInlineTag).className ?? ''}`} id={tag.id} key={tag.id}>
+                                <span className={`tag_name ${stylex.props(tagStyles.tagName).className ?? ''}`}>{tag.name}</span>
                             </span>
                         ))}
                         {skipped > 0 ? (
-                            <span className="tag tag_placeholder">
+                            <span className={`tag tag_placeholder ${stylex.props(tagStyles.tag, tagStyles.inlineTag, characterListStyles.rowInlineTag).className ?? ''}`}>
                                 <span className="tag_name">+{skipped}</span>
                             </span>
                         ) : null}

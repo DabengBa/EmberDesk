@@ -45,4 +45,29 @@ describe('applyResetChatState', () => {
         expect(chat).toEqual(safetyChat);
         expect(characters).toEqual([]);
     });
+
+    test('routes full-reset clearing through the injected state owner', () => {
+        const chat = [{ mes: 'old' }];
+        const safetyChat = [];
+        const characters = [{ avatar: 'alpha.png' }, { avatar: 'beta.png' }];
+        const cleared = [];
+
+        const nextCharacterName = applyResetChatState({
+            currentCharacterId: undefined,
+            neutralCharacterName: 'Neutral',
+            systemUserName: 'System',
+            chat,
+            safetyChat,
+            characters,
+            setCharacterId: () => {},
+            clearState: () => {
+                characters.length = 0;
+                cleared.push(characters);
+            },
+        });
+
+        expect(nextCharacterName).toBe('Neutral');
+        expect(cleared).toEqual([characters]);
+        expect(cleared[0]).toBe(characters);
+    });
 });

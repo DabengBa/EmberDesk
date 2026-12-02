@@ -95,6 +95,7 @@ import { OptionsMenu, type OptionsMenuRuntime } from './components/options-menu/
 import { DialogueDelMesControls, DialoguePopupContent, DialoguePopupControls, DialoguePopupInput } from './components/dialogue-popups/DialoguePopups';
 import { ExportFormatPopup } from './components/export-format/ExportFormatPopup';
 import * as stylex from '@stylexjs/stylex';
+import { characterOverlayStyles } from './styles/character-contract.styles';
 import { workspaceShellStyles } from './styles/workspace-panels.styles.js';
 import { Theme } from '@astryxdesign/core';
 import { emberDeskTheme } from './lib/theme-tokens';
@@ -960,6 +961,8 @@ export function mountBulkTagEditor(
         onOpenTagManager?: () => void;
     },
 ) {
+    const { className } = stylex.props(characterOverlayStyles.bulkShadow);
+    if (className) container.parentElement?.classList.add(...className.split(' '));
     mountSmallPanel(
         container,
         <BulkTagEditor

@@ -10,6 +10,8 @@
  * @param {Array<object>} options.characters
  * @param {(value: undefined) => void} options.setCharacterId
  * @param {boolean} [options.clearCharacters=true]
+ * @param {() => void} [options.clearState] App-owned state clearing; when
+ * provided it replaces the direct array mutation below.
  * @returns {string}
  */
 export function applyResetChatState({
@@ -20,6 +22,7 @@ export function applyResetChatState({
     safetyChat,
     characters,
     setCharacterId,
+    clearState,
     clearCharacters = true,
 }) {
     const nextCharacterName = (currentCharacterId === undefined && neutralCharacterName) ? neutralCharacterName : systemUserName;
@@ -28,7 +31,11 @@ export function applyResetChatState({
     chat.splice(0, chat.length, ...safetyChat);
 
     if (clearCharacters) {
-        characters.length = 0;
+        if (typeof clearState === 'function') {
+            clearState();
+        } else {
+            characters.length = 0;
+        }
     }
 
     return nextCharacterName;

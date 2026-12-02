@@ -8,12 +8,17 @@ import { getDevServerConfig } from './vite-dev-server-config.mjs';
 const workspaceEntries = {
     'workspace/runtime': '/app/compat/workspace-runtime.ts',
     'workspace/settings': '/app/compat/workspace-settings.ts',
+    'workspace/characters': '/app/compat/workspace-characters.ts',
+    'workspace/character-lifecycle': '/app/lib/characters/character-lifecycle-service.js',
     'workspace/generation-service': '/app/lib/generation/service.ts',
     'workspace/generation-attempt': '/app/lib/generation/attempt-executor.ts',
 };
 
 function nativeWorkspaceEntries(): Plugin {
-    const servicePath = normalizePath(path.resolve(process.cwd(), 'app/lib/generation/service.ts'));
+    const nativeServicePaths = new Set([
+        'app/lib/generation/service.ts',
+        'app/lib/characters/character-lifecycle-service.js',
+    ].map(file => normalizePath(path.resolve(process.cwd(), file))));
     const devEntries = new Map(Object.entries(workspaceEntries).map(([name, source]) => [`/react/login/${name}.js`, source]));
     return {
         name: 'native-workspace-entries',
@@ -33,7 +38,7 @@ function nativeWorkspaceEntries(): Plugin {
             if (entry) return path.resolve(process.cwd(), `.${entry}`);
             const prefix = '../../../public/scripts/';
             // The service must use the original browser modules, not bundled copies of their state.
-            if (importer && normalizePath(importer) === servicePath && source.startsWith(prefix)) {
+            if (importer && nativeServicePaths.has(normalizePath(importer)) && source.startsWith(prefix)) {
                 return { id: `/scripts/${source.slice(prefix.length)}`, external: 'absolute' };
             }
         },

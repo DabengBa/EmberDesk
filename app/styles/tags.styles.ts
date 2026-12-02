@@ -2,7 +2,8 @@ import * as stylex from '@stylexjs/stylex';
 
 /**
  * Local chrome for the tag management / bulk tag surfaces. Item rows, chips
- * and controls keep their legacy classes in public/css/tags.css; only the
+ * and controls keep their legacy classes for script and extension hooks; the
+ * shared visual contract lives in character-contract.styles.ts and only the
  * additions React needs (keyboard focus ring, suggestion list) live here.
  */
 export const tagSurfaceStyles = stylex.create({

@@ -15,6 +15,7 @@ import {
 } from '@/lib/character-library-row-helpers';
 import type { CharacterLibraryPaginationState } from '@/lib/character-library-helpers';
 import { characterLibraryStyles } from '@/styles/workspace-panels.styles';
+import { characterListStyles } from '@/styles/character-contract.styles';
 import { translate, useTranslated } from '../../compat/i18n.js';
 
 export interface CharacterLibraryPanelEntity {
@@ -348,7 +349,7 @@ function CharacterLibraryVirtualRows({
                 return (
                     <div
                         key={rowEntities[0]?.renderKey ?? `${rowEntities[0]?.type}:${rowEntities[0]?.id}`}
-                        className={`character-library-react-panel__row ${stylex.props(characterLibraryStyles.panelRow).className ?? ''}`}
+                        className={`character-library-react-panel__row ${stylex.props(characterLibraryStyles.panelRow, characterListStyles.virtualRow).className ?? ''}`}
                         data-index={item.index}
                         ref={virtualizer.measureElement}
                         style={{

@@ -10,6 +10,26 @@ const extract = (start, end, context) => {
     return runInNewContext(`(${source.slice(from, to).replace(/\/\*\*[\s\S]*?\*\/\s*$/, '')})`, context);
 };
 
+const authoringModuleSource = readFileSync(new URL('../app/lib/characters/authoring-ops.js', import.meta.url), 'utf8');
+const createAuthoringOps = context => {
+    const from = authoringModuleSource.indexOf('export function createAuthoringCharacterOperations(ports)');
+    expect(from).toBeGreaterThan(-1);
+    const to = authoringModuleSource.length;
+    const create = runInNewContext(`(${authoringModuleSource.slice(from, to).replace(/^export /, '')})`, context);
+    return create({
+        ...context,
+        getThisChid: () => context.this_chid,
+        getCharactersList: () => context.characters ?? [],
+        getMenuType: () => context.menu_type,
+        getCreateSave: () => context.create_save ?? {},
+        getChatMetadata: () => context.chat_metadata ?? {},
+        getAuthoringIdentity: () => context.characterWorldDraftIdentity ?? {},
+        getAuthoringMode: () => context.menu_type ?? 'create',
+        getAuthoringSource: () => null,
+        getCharacterCardTarget: () => ({ avatar: undefined, chat: '', session: {} }),
+    });
+};
+
 test('create mode resets each greeting identity to the minus-one sentinel', () => {
     const controls = [{ dataset: { chid: '3' } }, { dataset: { chid: '8' } }];
     const stop = new Error('reached world control');
@@ -33,7 +53,7 @@ test('greetings popup reads the current editor identity and preserves the missin
         document: { querySelector: () => control }, menu_type: 'edit', unshallowCharacter,
         toastr: { error }, $: () => { throw new Error('popup greeting identity must not use jQuery'); },
     };
-    const open = extract('async function openAlternateGreetings()', 'function addAlternateGreeting(', context);
+    const open = createAuthoringOps(context).openAlternateGreetings;
     await expect(open()).rejects.toThrow('loaded requested identity');
     expect(unshallowCharacter).toHaveBeenCalledWith('0');
     delete control.dataset.chid;

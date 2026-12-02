@@ -106,7 +106,7 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
     test('keeps protected character-list and extension contracts untouched', () => {
         const script = readRepoFile('public/script.js');
         const context = readRepoFile('public/scripts/st-context.js');
-        const legacyCss = readPublicOrRepoStyle() + readRepoFile('public/css/tags.css');
+        const legacyCss = readPublicOrRepoStyle() + readRepoFile('app/styles/character-contract.styles.ts');
         const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
 
         for (const protectedSelector of [

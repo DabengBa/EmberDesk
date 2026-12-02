@@ -227,11 +227,27 @@ test('greetings popup edits a draft, reorders and commits without jQuery', async
     const context = { document: { querySelector: selector => selector === '.open_alternate_greetings' ? { dataset: { chid: '-1' } } : selector === '#alternate_greetings_template .alternate_grettings' ? { cloneNode: makeRoot } : selector === '#alternate_greeting_form_template .alternate_greeting' ? { cloneNode: makeRow } : null },
         $: () => { throw new Error('greetings popup must not use jQuery'); }, menu_type: 'create', create_save, characters: {}, Popup,
         POPUP_TYPE: { TEXT: 1, CONFIRM: 2 }, POPUP_RESULT: { AFFIRMATIVE: 1 }, t: strings => strings.join(''), callGenericPopup: jest.fn() };
-    context.updateAlternateGreetingsHintVisibility = extract('function updateAlternateGreetingsHintVisibility(', 'async function openAlternateGreetings()', context);
-    context.addAlternateGreeting = extract('function addAlternateGreeting(', '/**\n * Imports supported files', context);
-    const open = extract('async function openAlternateGreetings()', 'function addAlternateGreeting(', context);
-    context.openAlternateGreetings = open;
-    await open();
+    context.unshallowCharacter = jest.fn(async () => {}); context.createOrEditCharacter = jest.fn(async () => {});
+    const authoringModuleSource2 = readFileSync(new URL('../app/lib/characters/authoring-ops.js', import.meta.url), 'utf8');
+    const fromOps = authoringModuleSource2.indexOf('export function createAuthoringCharacterOperations(ports)');
+    const toOps = authoringModuleSource2.length;
+    const createOps = runInNewContext(`(${authoringModuleSource2.slice(fromOps, toOps).replace(/^export /, '')})`, context);
+    const ops = createOps({
+        ...context,
+        getThisChid: () => context.this_chid,
+        getCharactersList: () => context.characters ?? [],
+        getMenuType: () => context.menu_type,
+        getCreateSave: () => context.create_save ?? {},
+        getChatMetadata: () => context.chat_metadata ?? {},
+        getAuthoringIdentity: () => context.characterWorldDraftIdentity ?? {},
+        getAuthoringMode: () => context.menu_type ?? 'create',
+        getAuthoringSource: () => null,
+        getCharacterCardTarget: () => ({ avatar: undefined, chat: '', session: {} }),
+    });
+    context.updateAlternateGreetingsHintVisibility = ops.updateAlternateGreetingsHintVisibility;
+    context.addAlternateGreeting = ops.addAlternateGreeting;
+    context.openAlternateGreetings = ops.openAlternateGreetings;
+    await ops.openAlternateGreetings();
     const list = root.parts['.alternate_greetings_list'];
     expect(list.children).toHaveLength(2); expect(root.parts['.alternate_grettings_hint'].style.display).toBe('none');
     const first = list.children[0], second = list.children[1];
@@ -246,7 +262,7 @@ test('greetings popup edits a draft, reorders and commits without jQuery', async
     instance.result = 1; await instance.options.onClose(instance);
     expect(create_save.alternate_greetings).toEqual(['second', 'edited', '']);
 
-    await open();
+    await ops.openAlternateGreetings();
     root.parts['.alternate_greetings_list'].children[0].parts['.alternate_greeting_text'].value = 'cancelled';
     root.parts['.alternate_greetings_list'].children[0].parts['.alternate_greeting_text'].dispatchEvent(new Event('input'));
     instance.result = 0; await instance.options.onClose(instance);
@@ -254,9 +270,8 @@ test('greetings popup edits a draft, reorders and commits without jQuery', async
 
     context.menu_type = 'edit'; context.characters['17'] = { data: { alternate_greetings: ['A', 'B'] } };
     context.document.querySelector = selector => selector === '.open_alternate_greetings' ? { dataset: { chid: '17' } } : selector === '#alternate_greetings_template .alternate_grettings' ? { cloneNode: makeRoot } : selector === '#alternate_greeting_form_template .alternate_greeting' ? { cloneNode: makeRow } : null;
-    context.unshallowCharacter = jest.fn(async () => {}); context.createOrEditCharacter = jest.fn(async () => {});
     context.callGenericPopup.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
-    await open(); expect(context.unshallowCharacter).toHaveBeenCalledWith('17');
+    await ops.openAlternateGreetings(); expect(context.unshallowCharacter).toHaveBeenCalledWith('17');
     const deleteButton = root.parts['.alternate_greetings_list'].children[0].parts['.delete_alternate_greeting'];
     deleteButton.dispatchEvent(new Event('click', { cancelable: true })); await new Promise(resolve => setImmediate(resolve));
     expect(context.characters['17'].data.alternate_greetings).toEqual(['A', 'B']);

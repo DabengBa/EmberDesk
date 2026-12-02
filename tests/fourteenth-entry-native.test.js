@@ -1,8 +1,9 @@
 import { expect, jest, test } from '@jest/globals';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readFileSync as fsRead } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createCharacterSaveScheduler } from '../app/lib/characters/authoring-ops.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 function probe(expression) {
@@ -188,8 +189,9 @@ test('authoring mode and generation progress use native state', () => {
 });
 
 test('settings override popup keeps draft edits until affirmative confirmation', async () => {
-    const start = source.indexOf('export async function setCharacterSettingsOverrides()');
-    const end = source.indexOf('/**', start);
+    const moduleSource = fsRead(path.join(repoRoot, 'app/lib/characters/authoring-ops.js'), 'utf8');
+    const start = moduleSource.indexOf('export function createAuthoringCharacterOperations(ports)');
+    const end = moduleSource.length;
     const fields = { '.chat_scenario': {}, '.chat_system_prompt': {}, '.remove_scenario_override': {} };
     for (const field of Object.values(fields)) field.addEventListener = (type, handler) => { field[type] = handler; };
     const root = { querySelector: selector => fields[selector] };
@@ -202,7 +204,21 @@ test('settings override popup keeps draft edits until affirmative confirmation',
         expect(metadata.scenario).toBe('old');
         return 0;
     });
-    const run = new Function('document', 'renderTemplateAsync', 'chat_metadata', 'callGenericPopup', 'POPUP_TYPE', 'POPUP_RESULT', 't', 'Popup', 'saveMetadata', `let this_chid = 0, characters = [{}]; ${source.slice(start, end).replace('export ', '')}; return setCharacterSettingsOverrides;`)({ createElement: () => wrapper }, async () => '<div></div>', metadata, popup, { TEXT: 1 }, { AFFIRMATIVE: 1 }, strings => strings[0], {}, jest.fn());
+    const create = new Function('document', `return ${moduleSource.slice(start, end).replace(/^export /, '')}`)({ createElement: () => wrapper });
+    const run = create({
+        toastr: { warn: jest.fn() },
+        t: strings => strings[0],
+        document: { createElement: () => wrapper, querySelector: () => null },
+        Popup: {},
+        POPUP_TYPE: { TEXT: 1 },
+        POPUP_RESULT: { AFFIRMATIVE: 1 },
+        callGenericPopup: popup,
+        renderTemplateAsync: async () => '<div></div>',
+        saveMetadata: jest.fn(),
+        getThisChid: () => 0,
+        getCharactersList: () => [{}],
+        getChatMetadata: () => metadata,
+    }).setCharacterSettingsOverrides;
     await run();
     expect(metadata.scenario).toBe('old');
     expect(popup).toHaveBeenCalledTimes(1);
@@ -221,9 +237,9 @@ test('background application updates native background image', () => {
 });
 
 test('debounced save invokes createOrEditCharacter', () => {
-    const line = source.split('\n').find(value => value.startsWith('export const saveCharacterDebounced ='));
+    expect(source).toContain('createCharacterSaveScheduler(debounce, createOrEditCharacter, DEFAULT_SAVE_EDIT_TIMEOUT)');
     const createOrEditCharacter = jest.fn();
-    const run = new Function('createOrEditCharacter', 'debounce', 'DEFAULT_SAVE_EDIT_TIMEOUT', `${line.replace('export ', '')}; return saveCharacterDebounced;`)(createOrEditCharacter, fn => fn, 0);
+    const run = createCharacterSaveScheduler(fn => fn, createOrEditCharacter, 0);
     run();
     expect(createOrEditCharacter).toHaveBeenCalledTimes(1);
 });
@@ -325,12 +341,25 @@ test('closing a chat clears the direct character heading and emits chat change',
 });
 
 test('character import normalizes the native file type and sends matching multipart field', async () => {
-    const start = source.indexOf('async function importCharacter(');
-    const end = source.indexOf('async function importFromURL(', start);
+    const moduleSource = fsRead(path.join(repoRoot, 'app/lib/characters/import-export.js'), 'utf8');
+    const start = moduleSource.indexOf('export function createCharacterImportExportOperations(ports)');
+    const end = moduleSource.length;
     const input = { value: '' };
     const fields = [];
     class FormData { append(...args) { fields.push(args); } }
-    const run = new Function('document', 'FormData', 'fetch', 'getRequestHeaders', 'toastr', 't', `let is_send_press = false, characters = [], name1 = 'User'; ${source.slice(start, end)}; return importCharacter;`)({ getElementById: () => input }, FormData, async () => ({ ok: true, json: async () => ({}) }), () => ({}), {}, strings => strings[0]);
+    const create = new Function('document', 'FormData', `return ${moduleSource.slice(start, end).replace(/^export /, '')}`)({ getElementById: () => input }, FormData);
+    const run = create({
+        t: strings => strings[0],
+        document: { getElementById: () => input },
+        fetch: async () => ({ ok: true, json: async () => ({}) }),
+        getRequestHeaders: () => ({}),
+        toastr: {},
+        getCharacters: async () => {},
+        getCharactersList: () => [],
+        getThisChid: () => undefined,
+        getName1: () => 'User',
+        getIsSendPress: () => false,
+    }).importCharacter;
     await run({ name: 'CARD.JSON' });
     expect(input.value).toBe('json');
     expect(fields).toContainEqual(['file_type', 'json']);

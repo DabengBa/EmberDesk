@@ -61,7 +61,7 @@ describe('Wave B React surfaces', () => {
         expect(indexJs).toContain('workspacePanels.mountRegexSettings(regexSettingsHost, {');
         expect(indexJs).toContain('workspacePanels.mountRegexDebugger(debuggerHost, {');
         expect(indexJs).toContain('workspacePanels.mountRegexImportTarget(template, {');
-        expect(indexJs).toContain('characterName: characters[this_chid]?.name');
+        expect(indexJs).toContain('characterName: getWorkspaceCharacters()[getWorkspaceCharacterIndex()]?.name');
         expect(importTarget).toContain('disabled: !characterName');
         expect(importTarget).toContain('disabled: !presetName');
         expect(indexJs).not.toContain("renderFeatureTemplateAsync('regex', 'editor')");

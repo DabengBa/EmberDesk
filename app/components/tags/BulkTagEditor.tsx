@@ -3,6 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 import { ContractButton } from '../contract/ContractButton';
 import { t, translate, useTranslated } from '@/compat/i18n.js';
 import { tagSurfaceStyles as s } from '@/styles/tags.styles';
+import { characterOverlayStyles, tagStyles } from '@/styles/character-contract.styles';
 import type { BulkTagEditorRuntime, TagView } from './types';
 
 type ToastrLike = {
@@ -90,14 +91,14 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
     const disabled = busy !== null;
 
     return (
-        <div id="bulk_tag_popup_holder">
+        <div id="bulk_tag_popup_holder" className={stylex.props(characterOverlayStyles.bulkPopup).className}>
             <h3 id="bulk_tag_popup_title" className="marginBot5">
                 {t`Modify tags of ${snapshot.characterCount} characters`}
             </h3>
             <small className="bulk_tags_desc m-b-1">
                 {translate('Add or remove the mutual tags of all selected characters. Import all or existing tags for all selected characters.')}
             </small>
-            <div id="bulk_tags_avatars_block" className="avatars_inline avatars_inline_small tags tags_inline">
+            <div id="bulk_tags_avatars_block" className={`avatars_inline avatars_inline_small tags tags_inline ${stylex.props(tagStyles.tags, tagStyles.tagsInline).className ?? ''}`}>
                 {avatars.map(avatar => (
                     <div key={avatar.id} className={`avatar inline_avatar flex alignitemscenter textAlignCenter${avatar.isFav ? ' is_fav' : ''}`} title={avatar.name}>
                         <img src={avatar.url} alt={avatar.name} loading="lazy" decoding="async" />
@@ -110,7 +111,7 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
                 className="marginBot5"
                 data-character-count={String(snapshot.characterCount)}
             >
-                <div className="tag_controls">
+                <div className={`tag_controls ${stylex.props(tagStyles.tagControls).className ?? ''}`}>
                     <div {...stylex.props(s.suggestionAnchor)}>
                         <input
                             ref={inputRef}
@@ -196,15 +197,15 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
                         }}
                     />
                 </div>
-                <div id="bulkTagList" className="m-t-1 tags">
+                <div id="bulkTagList" className={`m-t-1 tags ${stylex.props(tagStyles.tags).className ?? ''}`}>
                     {snapshot.selectedTags.map(tag => (
                         <div
                             key={tag.id}
-                            className="tag"
+                            className={`tag ${stylex.props(tagStyles.tag, tagStyles.tagSelected).className ?? ''}`}
                             id={tag.id}
                             style={{ backgroundColor: tag.color, color: tag.color2 }}
                         >
-                            <span className="tag_name">{tag.name}</span>
+                            <span className={`tag_name ${stylex.props(tagStyles.tagName).className ?? ''}`}>{tag.name}</span>
                             <div
                                 className={`fa-solid fa-circle-xmark tag_remove ${stylex.props(s.focusable).className ?? ''}`}
                                 role="button"

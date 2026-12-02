@@ -3,23 +3,35 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 function cropHarness(show, mode = 'create') {
-    const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
-    const start = source.indexOf('async function processCharacterAvatarFile(');
-    const end = source.indexOf('\n}\n\n/**', start) + 2;
+    const source = readFileSync(new URL('../app/lib/characters/authoring-ops.js', import.meta.url), 'utf8');
+    const start = source.indexOf('export function createAuthoringCharacterOperations(ports)');
+    const end = source.length;
     expect(start).toBeGreaterThanOrEqual(0);
     const save = jest.fn(async () => true);
     const preview = { setAttribute: jest.fn() };
     const fetch = jest.fn(async () => {});
     class Popup { cropData = { x: 12 }; show = show; }
-    const runtime = runInNewContext(`let characterWorldDraftIdentity = {}, create_save = {}, chat = {};
-        ${source.slice(start, end)};
-        function getCharacterCardTarget() { return { avatar: 'existing.png', chat: 'chat', session: chat }; }
-        ({run: processCharacterAvatarFile, draft: create_save, switchSession() { characterWorldDraftIdentity = {}; }, switchChat() { chat = {}; }});`, {
-        Popup, POPUP_TYPE: { CROP: 1 }, getBase64Async: async () => 'data', createOrEditCharacter: save,
-        getCurrentCharacterAuthoringMode: () => mode, getCurrentCharacterAuthoringSource: () => ({ avatar: 'existing.png' }),
-        getThumbnailUrl: () => '/thumbnail/existing.png', fetch, console,
-        document: { getElementById: () => preview, querySelectorAll: () => [] },
-    });
+    const create = runInNewContext(`(${source.slice(start, end).replace(/^export /, '')})`, { console });
+    let characterWorldDraftIdentity = {}, create_save = {}, chat = {};
+    const runtime = {
+        run: create({
+            Popup,
+            POPUP_TYPE: { CROP: 1 },
+            getAuthoringIdentity: () => characterWorldDraftIdentity,
+            getAuthoringMode: () => mode,
+            getAuthoringSource: () => ({ avatar: 'existing.png' }),
+            getCharacterCardTarget: () => ({ avatar: 'existing.png', chat: 'chat', session: chat }),
+            getCreateSave: () => create_save,
+            getBase64Async: async () => 'data',
+            createOrEditCharacter: save,
+            getThumbnailUrl: () => '/thumbnail/existing.png',
+            fetch,
+            document: { getElementById: () => preview, querySelectorAll: () => [] },
+        }).processCharacterAvatarFile,
+        draft: create_save,
+        switchSession() { characterWorldDraftIdentity = {}; },
+        switchChat() { chat = {}; },
+    };
     return { ...runtime, save, preview, fetch };
 }
 
