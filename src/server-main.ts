@@ -24,16 +24,16 @@ import { serverDirectory } from './server-directory.ts';
 
 import { serverEvents, EVENT_NAMES } from './server-events.ts';
 import { loadPlugins } from './plugin-loader.ts';
-import { initUserStorage, needsSetup } from './user-storage.ts';
-import { getCookieSecret, getCookieSessionName, shouldRedirectToLogin, getSessionCookieAge } from './user-auth.ts';
+import { initUserStorage } from './user-storage.ts';
+import { getCookieSecret, getCookieSessionName, getSessionCookieAge } from './user-auth.ts';
 import { ensurePublicDirectoriesExist, getUserDirectoriesList, cleanUploads, getUserUploadsPath } from './user-directories.ts';
 import { migrateUserData, migratePublicOverrides } from './user-migrations.ts';
 import { requireLoginMiddleware, setUserDataMiddleware } from './user-session.ts';
 import { verifySecuritySettings } from './user-security.ts';
-import { loginPageMiddleware, setupPageMiddleware, settingsPageMiddleware } from './user-pages.ts';
+import { loginPageMiddleware, setupPageMiddleware, settingsPageMiddleware, workspacePageMiddleware } from './user-pages.ts';
 
 import getViteLibServeMiddleware from './middleware/vite-lib-serve.ts';
-import { getReactLoginServeMiddleware, hasReactLoginBuild, sendReactLoginIndex } from './middleware/react-login-serve.ts';
+import { getReactLoginServeMiddleware } from './middleware/react-login-serve.ts';
 import getWhitelistMiddleware from './middleware/whitelist.ts';
 import accessLoggerMiddleware, { getAccessLogPath, migrateAccessLog } from './middleware/accessLogWriter.ts';
 import multerMonkeyPatch from './middleware/multerMonkeyPatch.ts';
@@ -231,25 +231,10 @@ async function registerMiddleware(app: Express, cli: CommandLineArguments): Prom
         return next();
     });
 
-    // Host the workspace through the same React entry as login and settings.
-    app.get('/', cacheBuster.middleware, async (request, response) => {
-        if (await needsSetup()) {
-            return response.redirect('/setup');
-        }
-
-        if (shouldRedirectToLogin(request)) {
-            const query = request.url.split('?')[1];
-            const redirectUrl = query ? `/login?${query}` : '/login';
-            return response.redirect(redirectUrl);
-        }
-
-        if (!hasReactLoginBuild()) {
-            return response.status(503).type('text/plain').send(
-                'React workspace build is missing. Run "pnpm run build:react" and restart the server.',
-            );
-        }
-        return sendReactLoginIndex(response);
-    });
+    // Host the workspace SPA entry across root and semantic character/chat routes.
+    app.get('/', cacheBuster.middleware, workspacePageMiddleware);
+    app.get('/c/:characterId', cacheBuster.middleware, workspacePageMiddleware);
+    app.get('/c/:characterId/:chatId', cacheBuster.middleware, workspacePageMiddleware);
 
     // Callback endpoint for OAuth PKCE flows (e.g. OpenRouter)
     app.get(OAUTH_CALLBACK_ROUTE, oauthCallbackMiddleware);

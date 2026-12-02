@@ -1,5 +1,12 @@
 import { useLayoutEffect } from 'react';
 import { installWorkspaceI18n } from '../../compat/i18n.js';
+import {
+    buildWorkspaceRoutePath,
+    getWorkspaceSessionStore,
+    installWorkspaceRouteTargetHandler,
+    navigateWorkspaceRoute,
+    parseWorkspaceRoutePath,
+} from '../../stores/workspace-session-store';
 
 const stylesheetGroups = [
     ['/style.css', ['/css/brands.min.css', '/css/bright.min.css', '/css/notifications.css']],
@@ -63,7 +70,19 @@ export function startWorkspace(revealWorkspace: () => void): Promise<void> {
         const i18nPath = new URL('/scripts/i18n.js', location.href).href;
         installWorkspaceI18n(await import(/* @vite-ignore */ i18nPath));
         const runtimePath = new URL('/script.js', location.href).href;
-        const { startWorkspaceRuntime, workspaceFrontendFrames, workspaceInitialPanelMounts: mounts } = await import(/* @vite-ignore */ runtimePath);
+        const {
+            installWorkspaceRouteBridge,
+            startWorkspaceRuntime,
+            workspaceFrontendFrames,
+            workspaceInitialPanelMounts: mounts,
+        } = await import(/* @vite-ignore */ runtimePath);
+        installWorkspaceRouteBridge({
+            sessionStore: getWorkspaceSessionStore(),
+            buildWorkspaceRoutePath,
+            parseWorkspaceRoutePath,
+            navigateWorkspaceRoute,
+            installWorkspaceRouteTargetHandler,
+        });
         const { installFrontendFrameRuntime } = await import('../../compat/frontend-frames');
         installFrontendFrameRuntime(workspaceFrontendFrames);
         await mounts.mountChatComposer();

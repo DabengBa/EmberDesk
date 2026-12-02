@@ -142,9 +142,9 @@ async function getLocaleData(language) {
         return {};
     }
 
-    const data = await fetch(`./locales/${language}.json`).then(response => {
+    const data = await fetch(`/locales/${language}.json`).then(response => {
         if (!response.ok) {
-            console.warn(`Locale data not found at ./locales/${language}.json; falling back to source text.`);
+            console.warn(`Locale data not found at /locales/${language}.json; falling back to source text.`);
             return {};
         }
         return response.json();

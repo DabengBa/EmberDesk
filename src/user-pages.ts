@@ -90,6 +90,29 @@ export function createSettingsPageMiddleware({ reactLoginDistRoot }: { reactLogi
     };
 }
 
+export function createWorkspacePageMiddleware({ reactLoginDistRoot }: { reactLoginDistRoot?: string } = {}) {
+    return async function workspacePageMiddleware(request: Request, response: Response) {
+        if (await needsSetup()) {
+            return response.redirect('/setup');
+        }
+
+        if (shouldRedirectToLogin(request)) {
+            const query = request.url.split('?')[1];
+            const redirectUrl = query ? `/login?${query}` : '/login';
+            return response.redirect(redirectUrl);
+        }
+
+        if (hasReactLoginBuild(reactLoginDistRoot)) {
+            return sendReactLoginIndex(response, reactLoginDistRoot);
+        }
+
+        return response.status(503).type('text/plain').send(
+            'React workspace build is missing. Run "pnpm run build:react" and restart the server.',
+        );
+    };
+}
+
 export const loginPageMiddleware = createLoginPageMiddleware();
 export const setupPageMiddleware = createSetupPageMiddleware();
 export const settingsPageMiddleware = createSettingsPageMiddleware();
+export const workspacePageMiddleware = createWorkspacePageMiddleware();

@@ -4273,6 +4273,68 @@ export { getRequestHeaders } from './scripts/request-context.js';
 /** The tag of the active character. (NOT the id) */
 export let active_character = '';
 
+let workspaceRouteBridge = null;
+let isApplyingRouteNavigation = false;
+
+function syncWorkspaceSessionFromRuntime({ replace = false, forceNavigate = false } = {}) {
+    const sessionStore = workspaceRouteBridge?.sessionStore;
+    if (!sessionStore) {
+        return;
+    }
+    const characterAvatar = (this_chid !== undefined && characters[this_chid]?.avatar)
+        ? String(characters[this_chid].avatar)
+        : null;
+    const characterIndex = characterAvatar && this_chid !== undefined ? String(this_chid) : null;
+    const chatId = characterAvatar ? (getCurrentChatId() || null) : null;
+    sessionStore.getState().setSelection({ characterAvatar, characterIndex, chatId });
+    if (forceNavigate || sessionStore.getState().routeHydrated) {
+        workspaceRouteBridge.navigateWorkspaceRoute(
+            { characterAvatar, chatId },
+            { replace: replace || isApplyingRouteNavigation },
+        );
+    }
+}
+
+async function applyWorkspaceRouteFromUrl(target) {
+    if (!workspaceRouteBridge) {
+        return;
+    }
+    isApplyingRouteNavigation = true;
+    try {
+        if (!target?.characterAvatar) {
+            if (this_chid !== undefined) {
+                await closeCurrentChat();
+            }
+            syncWorkspaceSessionFromRuntime({ replace: true, forceNavigate: true });
+            return;
+        }
+        const chid = characters.findIndex(c => c?.avatar === target.characterAvatar);
+        if (chid < 0) {
+            syncWorkspaceSessionFromRuntime({ replace: true, forceNavigate: true });
+            return;
+        }
+        if (String(this_chid) !== String(chid)) {
+            await selectCharacterById(chid, { switchMenu: false });
+            setActiveCharacter(chid);
+        }
+        if (target.chatId && getCurrentChatId() !== target.chatId) {
+            const normalizeChatId = value => String(value ?? '').replace(/\.jsonl$/i, '');
+            const pastChats = characters[chid]?.chat === target.chatId
+                ? [{ file_name: target.chatId }]
+                : await getPastCharacterChats(chid);
+            if (pastChats.some(entry => normalizeChatId(entry?.file_id ?? entry?.file_name) === target.chatId)) {
+                await openCharacterChat(target.chatId);
+            } else {
+                syncWorkspaceSessionFromRuntime({ replace: true, forceNavigate: true });
+                return;
+            }
+        }
+        syncWorkspaceSessionFromRuntime({ replace: true, forceNavigate: true });
+    } finally {
+        isApplyingRouteNavigation = false;
+    }
+}
+
 initializeEntitiesFilter(printCharactersDebounced);
 
 export function getSlideToggleOptions() {
@@ -4434,12 +4496,14 @@ function bindChatPresentationObservers() {
     // must not overwrite it with text belonging to the outgoing chat.
     eventSource.on(event_types.CHAT_CHANGED, (chatId) => {
         setComposerDraftContext({ avatarId: characters[this_chid]?.avatar ?? null, chatId });
+        syncWorkspaceSessionFromRuntime({ replace: false });
         void mountReactWorkspaceShellChromeHost();
         void mountReactMainChatMessageListPanel();
     });
 
     eventSource.on(event_types.CHAT_RENAMED, ({ avatarId, oldFileName, newFileName }) => {
         renameComposerDraftContext(oldFileName, newFileName, avatarId ?? null);
+        syncWorkspaceSessionFromRuntime({ replace: true });
     });
 
     eventSource.on(event_types.CHAT_LOADED, () => {
@@ -4518,7 +4582,12 @@ function bindChatHistoryDrop() {
     });
 }
 
+export function installWorkspaceRouteBridge(routeBridge) {
+    workspaceRouteBridge = routeBridge;
+}
+
 export async function startWorkspaceRuntime(revealWorkspace) {
+    const initialRouteTarget = workspaceRouteBridge?.parseWorkspaceRoutePath(window.location.pathname);
     bindCharacterCardDrop();
     initCharacterSearch();
     bindMessageEditAutofit();
@@ -4556,6 +4625,12 @@ export async function startWorkspaceRuntime(revealWorkspace) {
     revealWorkspace();
     await measureStartupStage('emitAppReady', () => eventSource.emit(event_types.APP_READY));
     characterListLifecycle.startRealtime();
+    workspaceRouteBridge?.installWorkspaceRouteTargetHandler(applyWorkspaceRouteFromUrl);
+    if (initialRouteTarget?.characterAvatar) {
+        await applyWorkspaceRouteFromUrl(initialRouteTarget);
+    }
+    workspaceRouteBridge?.sessionStore.getState().setOnlineStatus(String(online_status ?? 'no_connection'));
+    workspaceRouteBridge?.sessionStore.getState().setRouteHydrated(true);
     startupProfile.appReadyAtMs = roundStartupTime(performance.now());
     markStartup('app:ready');
     queueMicrotask(startDeferredStartupTasks);
@@ -6945,6 +7020,7 @@ function syncTemporaryChatStatus() {
 export function setOnlineStatus(value) {
     const previousStatus = online_status;
     online_status = value;
+    workspaceRouteBridge?.sessionStore.getState().setOnlineStatus(String(value ?? 'no_connection'));
     displayOnlineStatus();
     void mountReactMainChatMessageListPanel();
     if (previousStatus !== online_status) {
@@ -8883,6 +8959,7 @@ export async function closeCurrentChat() {
         setCharacterId(undefined);
         setCharacterName('');
         setActiveCharacter(null);
+        syncWorkspaceSessionFromRuntime({ replace: false });
         this_edit_mes_id = undefined;
         chat_metadata = {};
         selected_button = 'characters';

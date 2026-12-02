@@ -1,13 +1,38 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
+import { useLocation, useNavigate } from '@tanstack/react-router';
 import { translate } from '../../compat/i18n';
+import {
+    applyWorkspaceRouteTarget,
+    getWorkspaceSessionStore,
+    installWorkspaceRouteNavigator,
+    parseWorkspaceRoutePath,
+} from '../../stores/workspace-session-store';
 import { startWorkspace, useWorkspacePresentation } from './workspace-entry';
 
 export function WorkspaceHost() {
     const [draggableTemplate, setDraggableTemplate] = useState<HTMLTemplateElement | null>(null);
     const [startup, setStartup] = useState<'loading' | 'ready' | 'failed'>('loading');
     const ready = startup === 'ready';
+    const navigate = useNavigate();
+    const navigateRef = useRef(navigate);
+    navigateRef.current = navigate;
+    const routePathname = useLocation({ select: loc => loc.pathname });
     useWorkspacePresentation();
+
+    useEffect(() => installWorkspaceRouteNavigator((path, options) => {
+        void navigateRef.current({ to: path as never, replace: Boolean(options?.replace) });
+    }), []);
+
+    useEffect(() => {
+        if (!ready) return;
+        const state = getWorkspaceSessionStore().getState();
+        if (!state.routeHydrated) return;
+        const parsed = parseWorkspaceRoutePath(routePathname);
+        if (parsed.characterAvatar !== state.characterAvatar || parsed.chatId !== state.chatId) {
+            void applyWorkspaceRouteTarget(parsed);
+        }
+    }, [ready, routePathname]);
 
     useEffect(() => {
         // The native template fragment and all legacy hosts are committed now.
@@ -67,7 +92,7 @@ export function WorkspaceHost() {
                             <button type="button" className="fa-fw fa-solid fa-circle-xmark dragClose" id="closeZoom" aria-label="Close avatar preview" title="Close avatar preview" data-i18n="[aria-label][title]Close avatar preview"></button>
                         </div>
                         <div className="zoomed_avatar_container">
-                            <img className="zoomed_avatar_img" src="img/No-Image-Placeholder.svg" alt="" />
+                            <img className="zoomed_avatar_img" src="/img/No-Image-Placeholder.svg" alt="" />
                         </div>
                     </div>
                 </div>
@@ -330,7 +355,7 @@ export function WorkspaceHost() {
             <div id="character_template" className="template_element">
                 <div className="character_select entity_block flex-container wide100p alignitemsflexstart" {...{ chid: '' }} id="">
                     <div className="avatar" title="">
-                        <img src="img/No-Image-Placeholder.svg" loading="lazy" decoding="async" />
+                        <img src="/img/No-Image-Placeholder.svg" loading="lazy" decoding="async" />
                         <i className="ch_fav_icon fa-solid fa-star" aria-hidden="true"></i>
                     </div>
                     <div className="flex-container wide100pLess70px character_select_container">
@@ -355,7 +380,7 @@ export function WorkspaceHost() {
                     <div className="for_checkbox"></div><input type="checkbox" className="del_checkbox" />
                     <div className="mesAvatarWrapper">
                         <div className="avatar">
-                            <img src="img/No-Image-Placeholder.svg" />
+                            <img src="/img/No-Image-Placeholder.svg" />
                         </div>
                         <div className="mes_timer"></div>
                     </div>
@@ -452,7 +477,7 @@ export function WorkspaceHost() {
             </div>
             <div id="inline_avatar_template" className="template_element">
                 <div className="avatar inline_avatar flex alignitemscenter textAlignCenter">
-                    <img src="img/No-Image-Placeholder.svg" loading="lazy" decoding="async" />
+                    <img src="/img/No-Image-Placeholder.svg" loading="lazy" decoding="async" />
                 </div>
             </div>
             <div id="alternate_greetings_template" className="template_element">
@@ -520,7 +545,7 @@ export function WorkspaceHost() {
                         <div title="Caption" className="right_menu_button fa-lg fa-solid fa-envelope-open-text mes_img_caption" data-i18n="[title]Caption"></div>
                         <div title="Delete" className="right_menu_button fa-lg fa-solid fa-trash-can mes_media_delete" data-i18n="[title]Delete"></div>
                     </div>
-                    <img className="mes_img" src="img/No-Image-Placeholder.svg" />
+                    <img className="mes_img" src="/img/No-Image-Placeholder.svg" />
                 </div>
             </div>
 

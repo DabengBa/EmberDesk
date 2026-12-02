@@ -9,14 +9,16 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as WorkspaceRouteImport } from './routes/_workspace'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SetupRouteImport } from './routes/setup'
+import { Route as WorkspaceIndexRouteImport } from './routes/_workspace.index'
+import { Route as WorkspaceCCharacterIdRouteImport } from './routes/_workspace.c.$characterId'
+import { Route as WorkspaceCCharacterIdChatIdRouteImport } from './routes/_workspace.c.$characterId.$chatId'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const WorkspaceRoute = WorkspaceRouteImport.update({
+  id: '/_workspace',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -34,36 +36,79 @@ const SetupRoute = SetupRouteImport.update({
   path: '/setup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WorkspaceIndexRoute = WorkspaceIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => WorkspaceRoute,
+} as any)
+const WorkspaceCCharacterIdRoute = WorkspaceCCharacterIdRouteImport.update({
+  id: '/c/$characterId',
+  path: '/c/$characterId',
+  getParentRoute: () => WorkspaceRoute,
+} as any)
+const WorkspaceCCharacterIdChatIdRoute =
+  WorkspaceCCharacterIdChatIdRouteImport.update({
+    id: '/$chatId',
+    path: '/$chatId',
+    getParentRoute: () => WorkspaceCCharacterIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof WorkspaceIndexRoute
   '/login': typeof LoginRoute
   '/settings': typeof SettingsRoute
   '/setup': typeof SetupRoute
+  '/c/$characterId': typeof WorkspaceCCharacterIdRouteWithChildren
+  '/c/$characterId/$chatId': typeof WorkspaceCCharacterIdChatIdRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/settings': typeof SettingsRoute
   '/setup': typeof SetupRoute
+  '/': typeof WorkspaceIndexRoute
+  '/c/$characterId': typeof WorkspaceCCharacterIdRouteWithChildren
+  '/c/$characterId/$chatId': typeof WorkspaceCCharacterIdChatIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_workspace': typeof WorkspaceRouteWithChildren
   '/login': typeof LoginRoute
   '/settings': typeof SettingsRoute
   '/setup': typeof SetupRoute
+  '/_workspace/': typeof WorkspaceIndexRoute
+  '/_workspace/c/$characterId': typeof WorkspaceCCharacterIdRouteWithChildren
+  '/_workspace/c/$characterId/$chatId': typeof WorkspaceCCharacterIdChatIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/settings' | '/setup'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/settings'
+    | '/setup'
+    | '/c/$characterId'
+    | '/c/$characterId/$chatId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/settings' | '/setup'
-  id: '__root__' | '/' | '/login' | '/settings' | '/setup'
+  to:
+    | '/login'
+    | '/settings'
+    | '/setup'
+    | '/'
+    | '/c/$characterId'
+    | '/c/$characterId/$chatId'
+  id:
+    | '__root__'
+    | '/_workspace'
+    | '/login'
+    | '/settings'
+    | '/setup'
+    | '/_workspace/'
+    | '/_workspace/c/$characterId'
+    | '/_workspace/c/$characterId/$chatId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  WorkspaceRoute: typeof WorkspaceRouteWithChildren
   LoginRoute: typeof LoginRoute
   SettingsRoute: typeof SettingsRoute
   SetupRoute: typeof SetupRoute
@@ -71,11 +116,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_workspace': {
+      id: '/_workspace'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof WorkspaceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -99,11 +144,59 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SetupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_workspace/': {
+      id: '/_workspace/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof WorkspaceIndexRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/c/$characterId': {
+      id: '/_workspace/c/$characterId'
+      path: '/c/$characterId'
+      fullPath: '/c/$characterId'
+      preLoaderRoute: typeof WorkspaceCCharacterIdRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/_workspace/c/$characterId/$chatId': {
+      id: '/_workspace/c/$characterId/$chatId'
+      path: '/$chatId'
+      fullPath: '/c/$characterId/$chatId'
+      preLoaderRoute: typeof WorkspaceCCharacterIdChatIdRouteImport
+      parentRoute: typeof WorkspaceCCharacterIdRoute
+    }
   }
 }
 
+interface WorkspaceCCharacterIdRouteChildren {
+  WorkspaceCCharacterIdChatIdRoute: typeof WorkspaceCCharacterIdChatIdRoute
+}
+
+const WorkspaceCCharacterIdRouteChildren: WorkspaceCCharacterIdRouteChildren = {
+  WorkspaceCCharacterIdChatIdRoute: WorkspaceCCharacterIdChatIdRoute,
+}
+
+const WorkspaceCCharacterIdRouteWithChildren =
+  WorkspaceCCharacterIdRoute._addFileChildren(
+    WorkspaceCCharacterIdRouteChildren,
+  )
+
+interface WorkspaceRouteChildren {
+  WorkspaceIndexRoute: typeof WorkspaceIndexRoute
+  WorkspaceCCharacterIdRoute: typeof WorkspaceCCharacterIdRouteWithChildren
+}
+
+const WorkspaceRouteChildren: WorkspaceRouteChildren = {
+  WorkspaceIndexRoute: WorkspaceIndexRoute,
+  WorkspaceCCharacterIdRoute: WorkspaceCCharacterIdRouteWithChildren,
+}
+
+const WorkspaceRouteWithChildren = WorkspaceRoute._addFileChildren(
+  WorkspaceRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  WorkspaceRoute: WorkspaceRouteWithChildren,
   LoginRoute: LoginRoute,
   SettingsRoute: SettingsRoute,
   SetupRoute: SetupRoute,
