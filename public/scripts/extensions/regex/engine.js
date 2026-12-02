@@ -9,7 +9,7 @@ import { feature_settings, writeExtensionField } from '../../feature-settings.js
 import { getPresetManager, saveSettingsStrict } from '../../preset-manager.js';
 import { regexFromString } from '../../utils.js';
 import { lodash } from '../../../lib.js';
-import { withStrictSettingsSaveFailureHandler } from '../../runtime-settings-persistence.js';
+import { withStrictSettingsSaveFailureHandler } from '/react/login/workspace/settings.js';
 
 /**
  * @readonly

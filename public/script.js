@@ -14,7 +14,20 @@ import {
     extractMessageFromData as extractMessageFromDataCore,
     extractJsonFromData as extractJsonFromDataCore,
 } from '/react/login/workspace/runtime.js';
+import {
+    createBackgroundSettingsController,
+    createGenerationParamsController,
+    createWorkspaceSettingsLifecycle,
+    createRuntimeSettingsPersistence,
+    getWorkspaceSettingsOwner,
+    settings,
+    settingsReady,
+    online_status,
+} from '/react/login/workspace/settings.js';
+export { settings, settingsReady, online_status, abortStatusCheck } from '/react/login/workspace/settings.js';
 export { streamingProcessor, is_send_press, withGeneratingModel, extension_prompts, parseMesExamples, systemUserName, system_avatar };
+
+const settingsOwner = getWorkspaceSettingsOwner();
 
 import {
     showdown,
@@ -261,7 +274,7 @@ import { getStreamingControlState } from './scripts/chat-streaming-control-state
 import { getMainChatComposerState } from './scripts/main-chat-composer-state.js';
 import { getComposerValue, setComposerValue, getComposerSnapshot, subscribeComposerState, updateComposerInteraction, requestComposerFocus, setComposerDraftContext, renameComposerDraftContext } from './scripts/main-chat-composer-service.js';
 import { createUserMessageService } from './scripts/user-message-service.js';
-import { createRuntimeSettingsPersistence } from './scripts/runtime-settings-persistence.js';
+
 import { getMainChatStreamingTransportState } from './scripts/main-chat-streaming-transport-state.js';
 import { buildGreetingOptions, canSwitchGreeting } from './scripts/main-chat-greetings.js';
 import { createChatMessageActionsController } from './scripts/chat-message-actions-controller.js';
@@ -441,7 +454,7 @@ import { createReactRuntimeProvider } from './scripts/react-runtime-provider.js'
 const runtimeSettingsConflict = createSettingsWriteOwner();
 
 const reactRuntimePort = createReactRuntimeProvider({
-    getContext: () => ({ ...getContext(), providerStatus: online_status }),
+    getContext: () => ({ ...getContext(), providerStatus: settingsOwner.getOnlineStatus() }),
     eventSource,
     eventTypes: event_types,
     commands: {
@@ -576,7 +589,7 @@ registerWorldInfoShellContext({
     regexPlacement: regex_placement,
     getExtensionContext: () => getContext(),
     get powerUserSettings() { return power_user; },
-    featureSettings: feature_settings,
+    get featureSettings() { return feature_settings; },
     toastr,
     showWarningToast: (message, title) => toastr.warning(message, title),
     openWorldInfoPanel: () => openWorkspaceShellWorldInfo(),
@@ -596,8 +609,8 @@ registerGenerationShellContext({
         get main_api() { return main_api; },
         get name1() { return name1; },
         get name2() { return name2; },
-        get online_status() { return online_status; },
-        get settings() { return settings; },
+        get online_status() { return settingsOwner.getOnlineStatus(); },
+        get settings() { return settingsOwner.getSettings(); },
         get extension_prompt_roles() { return extension_prompt_roles; },
         get extension_prompt_types() { return extension_prompt_types; },
         get extension_prompts() { return extension_prompts; },
@@ -880,7 +893,7 @@ registerCharacterLifecycleShellContext({
         get menu_type() { return menu_type; },
         get name2() { return name2; },
         get neutralCharacterName() { return neutralCharacterName; },
-        get settingsReady() { return settingsReady; },
+        get settingsReady() { return settingsOwner.isSettingsReady(); },
         get this_chid() { return this_chid; },
         get accountStorage() { return accountStorage; },
         get feature_settings() { return feature_settings; },
@@ -1706,7 +1719,7 @@ function getMainChatComposerBridgeState() {
     const activeContext = getMainChatComposerActiveContext();
     const composer = getComposerSnapshot();
     const valueLength = composer.value.length;
-    const hasBackendConnection = online_status !== 'no_connection';
+    const hasBackendConnection = settingsOwner.getOnlineStatus() !== 'no_connection';
     const isGenerating = workspaceGeneration.busy() || document.body.dataset.generating === 'true';
     const isDisabled = textarea?.disabled === true || sendButton?.disabled === true || !hasBackendConnection;
 
@@ -3908,7 +3921,7 @@ export let chat = [];
 let chatSaveTimeout;
 let importFlashTimeout;
 export let isChatSaving = false;
-export let settingsReady = false;
+
 let currentVersion = '0.0.0';
 let deferredCoreFeatureTask = null;
 const deferredVersionTask = createSingleFlightTask(() => measureStartupStage('deferred.getClientVersion', () => getClientVersion()));
@@ -4027,7 +4040,7 @@ let currentCharacterListPageEntities = [];
 let currentCharacterListEntitySnapshot = null;
 let fav_ch_checked = false;
 
-export let abortStatusCheck = new AbortController();
+
 export let charDragDropHandler = null;
 
 /** @type {debounce_timeout} The debounce timeout used for chat/settings save. debounce_timeout.long: 1.000 ms */
@@ -4035,7 +4048,7 @@ export const DEFAULT_SAVE_EDIT_TIMEOUT = debounce_timeout.relaxed;
 /** @type {debounce_timeout} The debounce timeout used for printing. debounce_timeout.quick: 100 ms */
 export const DEFAULT_PRINT_TIMEOUT = debounce_timeout.quick;
 
-export const saveSettingsDebounced = debounce((loopCounter = 0) => saveSettings(loopCounter), DEFAULT_SAVE_EDIT_TIMEOUT);
+export let saveSettingsDebounced;
 installWorkspaceRuntimeCommands({
     saveSettingsDebounced: (...args) => saveSettingsDebounced(...args),
     stopGeneration: () => stopGeneration(),
@@ -4227,7 +4240,7 @@ export let animation_duration = ANIMATION_DURATION_DEFAULT;
 export let animation_easing = 'ease-in-out';
 let popup_type = '';
 let chat_file_for_del = '';
-export let online_status = 'no_connection';
+
 
 export const isGenerating = () => is_send_press;
 
@@ -4237,67 +4250,16 @@ export const isGenerating = () => is_send_press;
 /** @type {number|undefined} */
 let this_edit_mes_id = undefined;
 
-//settings
-export let settings;
-/** @type {number|null} Canonical settings document revision from last /get, when provided. */
-
-
-const DEFAULT_BACKGROUND_SETTINGS = Object.freeze({
-    name: '__transparent.png',
-    url: 'url("img/__transparent.png")',
-    fitting: 'classic',
-    animation: false,
-});
-
-/**
- * Keeps the persisted active background contract separate from retired gallery settings.
- * @param {object|null|undefined} backgroundSettings
- * @returns {{name: string, url: string, fitting: string, animation: boolean}}
- */
-export function normalizeBackgroundSettings(backgroundSettings) {
-    const source = backgroundSettings && typeof backgroundSettings === 'object' ? backgroundSettings : null;
-    if (!source || typeof source.name !== 'string' || !source.name || typeof source.url !== 'string' || !source.url) {
-        return { ...DEFAULT_BACKGROUND_SETTINGS };
-    }
-
-    return {
-        name: source.name,
-        // '__transparent.png' is a reserved pseudo-entry: the pixel shipped inside
-        // migrated legacy backgrounds folders, so stored URLs point at a path that
-        // fresh installs never have. Remap it to the bundled asset.
-        url: source.name === '__transparent.png' ? DEFAULT_BACKGROUND_SETTINGS.url : source.url,
-        fitting: typeof source.fitting === 'string' && source.fitting ? source.fitting : 'classic',
-        animation: typeof source.animation === 'boolean' ? source.animation : false,
-    };
-}
-
-export let background_settings = { ...DEFAULT_BACKGROUND_SETTINGS };
-
-export function resolveActiveBackgroundUrl(metadata, globalUrl) {
-    const url = metadata?.custom_background || globalUrl || DEFAULT_BACKGROUND_SETTINGS.url;
-    // Per-chat backgrounds saved before the pixel was bundled can still point at
-    // the legacy per-user path; remap it to the bundled asset.
-    return url === 'url("backgrounds/__transparent.png")' ? DEFAULT_BACKGROUND_SETTINGS.url : url;
-}
-
-function setFittingClass(fitting) {
-    const backgrounds = document.getElementById('bg1');
-    for (const option of ['cover', 'contain', 'stretch', 'center']) {
-        backgrounds?.classList.toggle(option, option === fitting);
-    }
-}
-
-export function applyActiveBackground() {
-    const background = document.getElementById('bg1');
-    if (background) background.style.backgroundImage = resolveActiveBackgroundUrl(chat_metadata, background_settings.url);
-}
-
-export function loadBackgroundSettings(settings) {
-    background_settings = normalizeBackgroundSettings(settings?.background);
-    setFittingClass(background_settings.fitting);
+const backgroundSettingsController = createBackgroundSettingsController(document);
+export let background_settings = backgroundSettingsController.getSettings();
+export function loadBackgroundSettings(settingsValue) {
+    background_settings = backgroundSettingsController.load(settingsValue?.background);
     applyActiveBackground();
+    return background_settings;
 }
-
+function applyActiveBackground() {
+    return backgroundSettingsController.apply(chat_metadata);
+}
 //css
 
 
@@ -4420,7 +4382,7 @@ async function bootstrapWorkspace() {
         installChatRecovery(workspace);
 
         installOpenAIContext({
-            get abortStatusCheck() { return abortStatusCheck; },
+            get abortStatusCheck() { return settingsOwner.getAbortStatusCheck(); },
             get main_api() { return main_api; },
             get name1() { return name1; },
             get name2() { return name2; },
@@ -4431,7 +4393,6 @@ async function bootstrapWorkspace() {
             getExtensionPromptMaxDepth: (...args) => getExtensionPromptMaxDepth(...args),
             getMediaDisplay: (...args) => getMediaDisplay(...args),
             getMediaIndex: (...args) => getMediaIndex(...args),
-            displayOnlineStatus: (...args) => displayOnlineStatus(...args),
             saveSettingsDebounced: (...args) => saveSettingsDebounced(...args),
             setOnlineStatus: (...args) => setOnlineStatus(...args),
             substituteParams: (...args) => substituteParams(...args),
@@ -4667,7 +4628,7 @@ export async function startWorkspaceRuntime(revealWorkspace) {
     if (initialRouteTarget?.characterAvatar) {
         await applyWorkspaceRouteFromUrl(initialRouteTarget);
     }
-    workspaceRouteBridge?.sessionStore.getState().setOnlineStatus(String(online_status ?? 'no_connection'));
+    workspaceRouteBridge?.sessionStore.getState().setOnlineStatus(String(settingsOwner.getOnlineStatus() ?? 'no_connection'));
     workspaceRouteBridge?.sessionStore.getState().setRouteHydrated(true);
     startupProfile.appReadyAtMs = roundStartupTime(performance.now());
     markStartup('app:ready');
@@ -4690,20 +4651,7 @@ function initStandaloneMode() {
 }
 
 export function cancelStatusCheck(reason = 'Manually cancelled status check') {
-    abortStatusCheck?.abort(new AbortReason(reason));
-    abortStatusCheck = new AbortController();
-    setOnlineStatus('no_connection');
-}
-
-export function displayOnlineStatus() {
-    const sendTextareaHint = document.getElementById('send_textarea_hint');
-
-    if (online_status == 'no_connection') {
-        const hint = t`Send requires an API connection.`;
-        if (sendTextareaHint) sendTextareaHint.textContent = hint;
-    } else {
-        if (sendTextareaHint) sendTextareaHint.textContent = '';
-    }
+    settingsLifecycle.cancelStatusCheck(new AbortReason(reason));
 }
 
 /**
@@ -5459,7 +5407,7 @@ async function submitComposerMessage(composerSubmission) {
     const currentComposer = getComposerSnapshot();
     if (composerSubmission.contextKey !== currentComposer.contextKey || composerSubmission.contextRevision !== currentComposer.contextRevision) return;
 
-    if (online_status === 'no_connection') {
+    if (settingsOwner.getOnlineStatus() === 'no_connection') {
         flashComposerSendBlocked();
         toastr.warning(t`Not connected to API!`, '', { preventDuplicates: true });
         return;
@@ -6377,7 +6325,7 @@ const generationCaller = createGenerationCallerService({
     redisplay: (...args) => redisplayChat(...args),
     scrollToBottom: (...args) => scrollChatToBottom(...args),
     isSending: () => is_send_press,
-    isConnected: () => online_status !== 'no_connection',
+    isConnected: () => settingsOwner.getOnlineStatus() !== 'no_connection',
     hasCharacter: () => this_chid !== undefined || Boolean(String(name2 ?? '').trim()),
 
     getStreamingProcessor: () => streamingProcessor,
@@ -6980,14 +6928,13 @@ function syncTemporaryChatStatus() {
  * @param {string|'no_connection'} value Connection status value
  */
 export function setOnlineStatus(value) {
-    const previousStatus = online_status;
-    online_status = value;
+    const previousStatus = settingsOwner.getOnlineStatus();
+    settingsOwner.setOnlineStatus(String(value ?? 'no_connection'));
     workspaceRouteBridge?.sessionStore.getState().setOnlineStatus(String(value ?? 'no_connection'));
     syncWorkspaceRuntimeState({ onlineStatus: String(value ?? 'no_connection') });
-    displayOnlineStatus();
     void mountReactMainChatMessageListPanel();
-    if (previousStatus !== online_status) {
-        eventSource.emitAndWait(event_types.ONLINE_STATUS_CHANGED, online_status);
+    if (previousStatus !== settingsOwner.getOnlineStatus()) {
+        eventSource.emitAndWait(event_types.ONLINE_STATUS_CHANGED, settingsOwner.getOnlineStatus());
     }
 }
 
@@ -7192,50 +7139,10 @@ function getFirstMessage(selectedText, { recordGreetingIdentity = false } = {}) 
     return message;
 }
 
-////////// OPTIMZED MAIN API CHANGE FUNCTION ////////////
-
 export function changeMainAPI(api = null) {
-    const selectedVal = api ?? main_api ?? 'openai';
-    const apiElements = {
-        'openai': {
-            apiStreaming: document.getElementById('NULL_SELECTOR'),
-            apiSettings: document.getElementById('openai_settings'),
-            apiPresets: document.getElementById('openai_api-presets'),
-            apiRanges: document.getElementById('range_block_openai'),
-        },
-    };
-    //console.log('--- apiElements--- ');
-    //console.log(apiElements);
-
-    //first, disable everything so the old elements stop showing
-    for (const apiName in apiElements) {
-        const apiObj = apiElements[apiName];
-        //do not hide items to then proceed to immediately show them.
-        if (selectedVal === apiName) {
-            continue;
-        }
-        for (const element of Object.values(apiObj)) if (element) element.style.display = 'none';
-    }
-
-    //then, find and enable the active item.
-    //This is split out of the loop so that different apis can share settings divs
-    const activeItem = apiElements[selectedVal];
-
-    for (const element of Object.values(activeItem)) if (element) element.style.display = 'block';
-
-    if (selectedVal === 'openai') {
-        if (activeItem.apiPresets) activeItem.apiPresets.style.display = 'flex';
-    }
-
-    setMainApi(selectedVal);
-    setOnlineStatus('no_connection');
-    validateDisabledSamplers();
-    setupChatCompletionPromptManager(oai_settings);
-    forceCharacterEditorTokenize();
+    return settingsLifecycle.changeMainAPI(api);
 }
 
-//MARK: getSettings()
-///////////////////////////////////////////
 function requestSettings() {
     return fetch('/api/settings/get', {
         method: 'POST',
@@ -7245,106 +7152,15 @@ function requestSettings() {
     });
 }
 
-async function fetchStartupSettings() {
-    const response = await requestSettings();
-    if (!response.ok) {
-        throw new Error(`Error getting settings: HTTP ${response.status}`);
-    }
-
-    return response.json();
-}
-
-async function applyStartupSettingsCore(data) {
-    const settingsPlan = resolveStartupSettingsPlan({ data });
-    const canonical = structuredClone(settingsPlan.settings ?? {});
-
-    if (settingsPlan.hasSettings && settingsPlan.settings) {
-        settings = settingsPlan.settings;
-        runtimeSettingsConflict.observeRevision(data?.settings_revision);
-
-        accountStorage.init(settings?.accountStorage);
-        await setUserControls(data.enable_accounts);
-        window.dispatchEvent(new Event('emberdesk:recovery-drafts-changed'));
-        setRequestCompressionConfig(data.request_compression);
-
-        // Allow subscribers to mutate settings
-        await eventSource.emit(event_types.SETTINGS_LOADED_BEFORE, settings);
-
-        //Load AI model config settings
-        setAmountGen(settings.amount_gen);
-        if (settings.max_context !== undefined)
-            setMaxContext(parseInt(settings.max_context));
-
-
-        // OpenAI
-        loadOpenAISettings(data, settings.oai_settings ?? settings);
-
-        // Load power user settings
-        await loadPowerUserSettings(settings);
-
-        // Apply theme toggles from power user settings
-        applyPowerUserSettings();
-
-        // Load character tags
-        loadTagsSettings(settings);
-
-        // Load the active background without restoring the retired gallery.
-        loadBackgroundSettings(settings);
-
-        // Allow subscribers to mutate settings
-        await eventSource.emit(event_types.SETTINGS_LOADED_AFTER, settings);
-
-        // Set context size after loading power user (may override the max value)
-        setGenerationParamsFromPreset({ max_length: max_context, genamt: amount_gen });
-
-        //Load which API we are using
-        if (settings.main_api == undefined) {
-            settings.main_api = 'openai';
-        }
-
-        if (['poe', 'kobold', 'koboldhorde', 'novel', 'textgenerationwebui'].includes(settings.main_api)) {
-            settings.main_api = 'openai';
-        }
-
-        setMainApi(settings.main_api);
-        changeMainAPI('openai');
-
-        // Load the active character (tab-local sessionStorage overrides shared server fallback)
-        const tabActiveCharacter = readTabActiveCharacter();
-        active_character = tabActiveCharacter !== undefined ? (tabActiveCharacter || null) : settings.active_character;
-
-        setWorldInfoSettings(settings.world_info_settings ?? settings, data);
-
-        selected_button = settings.selected_button;
-
-        initMacros();
-
-        // Lazy migration: feature_settings replaced extension_settings; the old
-        // key is accepted on load and simply not written back on next save.
-        Object.assign(feature_settings, (settings.feature_settings ?? settings.extension_settings ?? {}));
-    }
-
-    configureDeferredStartupTasks();
-    await validateDisabledSamplers();
-    runtimeSettingsPersistence.initialize(canonical, runtimeSettingsConflict.getRevision());
-    settingsReady = true;
-    await eventSource.emit(event_types.SETTINGS_LOADED);
-
-    return settingsPlan;
-}
-
 export async function getSettings() {
-    return measureStartupStage('getSettings', async () => {
-        const data = await measureStartupStage('getSettings.fetch', () => fetchStartupSettings());
-        return measureStartupStage('getSettings.applyCore', () => applyStartupSettingsCore(data));
-    });
+    return measureStartupStage('getSettings', () => settingsLifecycle.getSettings());
 }
 
 function applyResolvedRuntimeSettings(changes) {
     const document = {
         oai_settings, power_user, feature_settings,
         accountStorage: accountStorage.getState(), world_info_settings: getWorldInfoSettings(),
-        background: structuredClone(background_settings), tags, tag_map: structuredClone(tag_map),
+        background: structuredClone(backgroundSettingsController.getSettings()), tags, tag_map: structuredClone(tag_map),
         amount_gen, max_context,
     };
     const previousModel = oai_settings.openai_model;
@@ -7370,7 +7186,6 @@ function applyResolvedRuntimeSettings(changes) {
     if (sections.has('oai_settings')) refreshOpenAIPresetService();
 }
 
-//MARK: saveSettings()
 const runtimeSettingsPersistence = createRuntimeSettingsPersistence({
     conflict: runtimeSettingsConflict,
     isReady: () => settingsReady,
@@ -7384,10 +7199,10 @@ const runtimeSettingsPersistence = createRuntimeSettingsPersistence({
     amountGen: () => amount_gen, maxContext: () => max_context, mainApi: () => main_api,
     worldInfoSettings: () => getWorldInfoSettings(), powerUser: () => power_user,
     featureSettings: () => feature_settings, tags: () => tags, tagMap: () => tag_map,
-    oaiSettings: () => oai_settings, background: () => background_settings,
+    oaiSettings: () => oai_settings, background: () => backgroundSettingsController.getSettings(),
     getRevision: runtimeSettingsConflict.getRevision,
     setRevision: runtimeSettingsConflict.observeRevision,
-    setDocument: value => { settings = value; },
+    setDocument: value => settingsOwner.setSettings(value),
     beginSnapshot: beginSettingsSaveSnapshot,
     finishSnapshot: finishSettingsSaveSnapshot,
     compress: compressRequest,
@@ -7420,6 +7235,35 @@ const runtimeSettingsPersistence = createRuntimeSettingsPersistence({
     onError: () => toastr.error(t`Check the server connection and reload the page to prevent data loss.`, t`Settings could not be saved`),
     emitUpdated: () => eventSource.emit(event_types.SETTINGS_UPDATED),
 });
+
+async function applyStartupSettingsSideEffects(settingsValue, data) {
+    accountStorage.init(settingsValue?.accountStorage);
+    await setUserControls(data.enable_accounts);
+    window.dispatchEvent(new Event('emberdesk:recovery-drafts-changed'));
+    setRequestCompressionConfig(data.request_compression);
+    await eventSource.emit(event_types.SETTINGS_LOADED_BEFORE, settingsValue);
+    setAmountGen(settingsValue.amount_gen);
+    if (settingsValue.max_context !== undefined) setMaxContext(parseInt(settingsValue.max_context));
+    loadOpenAISettings(data, settingsValue.oai_settings ?? settingsValue);
+    await loadPowerUserSettings(settingsValue);
+    applyPowerUserSettings();
+    loadTagsSettings(settingsValue);
+    loadBackgroundSettings(settingsValue);
+    await eventSource.emit(event_types.SETTINGS_LOADED_AFTER, settingsValue);
+    setGenerationParamsFromPreset({ max_length: max_context, genamt: amount_gen });
+    if (settingsValue.main_api == undefined || ['poe', 'kobold', 'koboldhorde', 'novel', 'textgenerationwebui'].includes(settingsValue.main_api)) {
+        settingsValue.main_api = 'openai';
+    }
+    setMainApi(settingsValue.main_api);
+    changeMainAPI('openai');
+    const tabActiveCharacter = readTabActiveCharacter();
+    active_character = tabActiveCharacter !== undefined ? (tabActiveCharacter || null) : settingsValue.active_character;
+    setWorldInfoSettings(settingsValue.world_info_settings ?? settingsValue, data);
+    selected_button = settingsValue.selected_button;
+    initMacros();
+    Object.assign(feature_settings, (settingsValue.feature_settings ?? settingsValue.extension_settings ?? {}));
+}
+
 function buildRuntimeSettingsPayload() {
     return runtimeSettingsPersistence.buildRuntimeSettingsPayload();
 }
@@ -7427,29 +7271,41 @@ export async function saveSettings(loopCounter = 0) {
     return runtimeSettingsPersistence.saveSettings(loopCounter, arguments[1]);
 }
 
-let remoteSettingsSyncInFlight = false;
+export const setGenerationParamsFromPreset = createGenerationParamsController({
+    document, setAmountGen, setMaxContext,
+    getAmountGen: () => amount_gen,
+    getMaxContext: () => max_context,
+});
+
+const settingsLifecycle = createWorkspaceSettingsLifecycle({
+    owner: settingsOwner,
+    conflict: runtimeSettingsConflict,
+    getPersistence: () => runtimeSettingsPersistence,
+    fetchSettings: requestSettings,
+    resolveStartupSettingsPlan,
+    document,
+    debounce,
+    saveEditTimeout: DEFAULT_SAVE_EDIT_TIMEOUT,
+    measureStartupStage,
+    applyStartupSettings: applyStartupSettingsSideEffects,
+    afterStartupSettings: async () => {
+        configureDeferredStartupTasks();
+        await validateDisabledSamplers();
+    },
+    emitSettingsLoaded: () => eventSource.emit(event_types.SETTINGS_LOADED),
+
+    setOnlineStatus: value => setOnlineStatus(value),
+    validateDisabledSamplers,
+    setupChatCompletionPromptManager,
+    forceCharacterEditorTokenize,
+    oaiSettings: oai_settings,
+});
+saveSettingsDebounced = settingsLifecycle.saveSettingsDebounced;
+
 let remoteChatSyncInFlight = false;
 
 async function syncRemoteSettingsRevision(targetRevision) {
-    if (remoteSettingsSyncInFlight || runtimeSettingsConflict.hasConflict()) return;
-    remoteSettingsSyncInFlight = true;
-    try {
-        await runtimeSettingsConflict.runWrite(async () => {
-            if (runtimeSettingsConflict.hasConflict()) return;
-            if (targetRevision != null && targetRevision <= (runtimeSettingsConflict.getRevision() ?? 0)) return;
-            const response = await requestSettings();
-            if (!response.ok) return;
-            const data = await response.json();
-            const { settings: document } = resolveStartupSettingsPlan({ data });
-            if (document && Number.isSafeInteger(data.settings_revision)) {
-                runtimeSettingsPersistence.syncRemoteCanonical(document, data.settings_revision);
-            }
-        });
-    } catch {
-        // Remote settings sync is best-effort
-    } finally {
-        remoteSettingsSyncInFlight = false;
-    }
+    return settingsLifecycle.syncRemoteSettingsRevision(targetRevision);
 }
 
 async function syncRemoteChatUpdate(event) {
@@ -7506,23 +7362,7 @@ eventSource.on(event_types.SETTINGS_UPDATED, () => {
  * Sets the generation parameters from a preset object.
  * @param {{ genamt?: number, max_length?: number }} preset Preset object
  */
-export function setGenerationParamsFromPreset(preset) {
-    if (preset.genamt !== undefined) {
-        setAmountGen(preset.genamt);
-        for (const id of ['amount_gen', 'amount_gen_counter']) {
-            const input = document.getElementById(id);
-            if (input) input.value = amount_gen;
-        }
-    }
 
-    if (preset.max_length !== undefined) {
-        setMaxContext(preset.max_length);
-        for (const id of ['max_context', 'max_context_counter']) {
-            const input = document.getElementById(id);
-            if (input) input.value = max_context;
-        }
-    }
-}
 
 function applyMessageEditText(messageId, inputText) {
     const mes = chat[messageId];
@@ -9956,3 +9796,33 @@ async function mountDialogueDelMesControls() {
         console.error('Failed to mount dialogue delete-message controls:', error);
     }
 }
+
+// M1 composition-root bridge: public scripts consume typed runtime accessors
+// instead of reverse-importing this module. Settings functions remain owned
+// by the settings worker; this bridge only forwards existing local owners.
+installWorkspaceRuntimeAccessors({
+    saveChat: (...args) => saveChat(...args),
+    openCharacterChat: (...args) => openCharacterChat(...args),
+    printMessages: (...args) => printMessages(...args),
+    clearChat: (...args) => clearChat(...args),
+    getCurrentChatDetails: (...args) => getCurrentChatDetails(...args),
+    updateChatMetadata: (...args) => updateChatMetadata(...args),
+    getFirstDisplayedMessageId: (...args) => getFirstDisplayedMessageId(...args),
+    reloadMarkdownProcessor: (...args) => reloadMarkdownProcessor(...args),
+    setAnimationDuration: (...args) => setAnimationDuration(...args),
+    getAnimationDurationDefault: () => ANIMATION_DURATION_DEFAULT,
+    openWorkspaceChildSlotHost: (...args) => openWorkspaceChildSlotHost(...args),
+    openWorkspaceShellPromptManager: (...args) => openWorkspaceShellPromptManager(...args),
+    openWorkspaceShellWorldInfo: (...args) => openWorkspaceShellWorldInfo(...args),
+
+
+    getExtensionPromptTypes: () => extension_prompt_types,
+    isSendPress: () => is_send_press,
+    getMenuType: () => menu_type,
+    setActiveCharacter: (...args) => setActiveCharacter(...args),
+    getEntitiesList: (...args) => getEntitiesList(...args),
+    buildAvatarList: (...args) => buildAvatarList(...args),
+    getOnlineStatus: () => settingsOwner.getOnlineStatus(),
+    getMaxContext: () => max_context,
+    setOptionsMenuBranchVisibility: (...args) => setOptionsMenuBranchVisibility(...args),
+});

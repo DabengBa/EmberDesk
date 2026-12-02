@@ -41,7 +41,7 @@ const { postProcessPrompt } = await import('../src/prompt-converters.ts');
 jest.unstable_mockModule('../public/lib.js', () => ({ DOMPurify: {} }));
 jest.unstable_mockModule('../public/script.js', () => Object.fromEntries([
     'abortStatusCheck', 'extension_prompt_roles', 'extension_prompt_types', 'getExtensionPrompt', 'getExtensionPromptMaxDepth',
-    'getMediaDisplay', 'getMediaIndex', 'is_send_press', 'main_api', 'name1', 'name2', 'displayOnlineStatus',
+    'getMediaDisplay', 'getMediaIndex', 'is_send_press', 'main_api', 'name1', 'name2',
     'saveSettingsDebounced', 'setOnlineStatus', 'substituteParams', 'system_message_types', 'withGeneratingModel',
 ].map(key => [key, key === 'substituteParams' ? substitute : key === 'withGeneratingModel' ? (_model, callback) => callback() : key === 'system_message_types' ? { NARRATOR: 'narrator' } : jest.fn()])));
 jest.unstable_mockModule('../public/scripts/PromptManager.js', () => ({ chatCompletionDefaultPrompts: [],

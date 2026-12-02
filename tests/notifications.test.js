@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globa
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { createRuntimeSettingsConflictGuard } from '../public/scripts/react-runtime-provider.js';
-import { createRuntimeSettingsPersistence } from '../public/scripts/runtime-settings-persistence.js';
+import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-settings-persistence.js';
+import { createBackgroundSettingsController, createWorkspaceSettingsOwner } from '/react/login/workspace/settings.js';
 
 // Component-level DOM double: real browser/dialog and real jQuery integration are
 // separately owned by the coordinator's browser validation.
@@ -201,8 +202,11 @@ describe('native notifications compatibility', () => {
         const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
         const start = source.indexOf('const runtimeSettingsPersistence = createRuntimeSettingsPersistence({');
         const end = source.indexOf('\n}', source.indexOf('export async function saveSettings(', start)) + 2;
+        const controllerStart = source.indexOf('const backgroundSettingsController = createBackgroundSettingsController(document);');
         const context = {
-            createRuntimeSettingsPersistence, runtimeSettingsConflict: createRuntimeSettingsConflictGuard(),
+            createRuntimeSettingsPersistence, createBackgroundSettingsController,
+            settingsOwner: createWorkspaceSettingsOwner(),
+            runtimeSettingsConflict: createRuntimeSettingsConflictGuard(),
             settingsReady: true, generationCaller: { TempResponseLength: { isCustomized: () => false } }, currentVersion: '1', settings: {},
             resolvePersistedCurrentVersion: () => '1', accountStorage: { getState: () => ({}) }, active_character: null,
             amount_gen: 1, max_context: 1, main_api: 'x', getWorldInfoSettings: () => ({}), power_user: {},
@@ -215,7 +219,8 @@ describe('native notifications compatibility', () => {
             eventSource: { emit: async () => {} }, event_types: {}, toastr: notifications, t: strings => strings[0],
             window: { dispatchEvent: jest.fn() }, Event: class Event {}, saveSettingsDebounced: jest.fn(), console: { warn: jest.fn(), error: jest.fn() },
         };
-        const save = runInNewContext(`(() => { ${source.slice(start, end).replace('export async function', 'async function')};
+        context.document = { getElementById: () => null };
+        const save = runInNewContext(`(() => { ${source.slice(controllerStart, source.indexOf('\n', controllerStart) + 1)}${source.slice(start, end).replace('export async function', 'async function')};
             const { settings_revision, ...initial } = buildRuntimeSettingsPayload();
             runtimeSettingsPersistence.initialize(initial, settings_revision);
             return saveSettings; })()`, context);

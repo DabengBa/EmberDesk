@@ -33,6 +33,28 @@ export interface WorkspaceRuntimeAccessors {
     addOneMessage: (mes: unknown, options?: Record<string, unknown>) => unknown;
     setSendButtonState: (value: boolean) => unknown;
     saveChatConditional: (predicate?: () => boolean) => Promise<boolean>;
+    saveChat: (options?: Record<string, unknown>) => Promise<unknown>;
+    openCharacterChat: (fileName: string, isCurrent?: () => boolean) => Promise<unknown>;
+    printMessages: () => unknown;
+    clearChat: (options?: Record<string, unknown>) => unknown;
+    getCurrentChatDetails: () => { sessionName: string; group: unknown; characterName: string; avatarImgURL: string };
+    updateChatMetadata: (newValues: Record<string, unknown>, reset?: boolean) => unknown;
+    getFirstDisplayedMessageId: () => number;
+    reloadMarkdownProcessor: () => unknown;
+    setAnimationDuration: (ms: number) => unknown;
+    getAnimationDurationDefault: () => number;
+    openWorkspaceChildSlotHost: (...args: unknown[]) => unknown;
+    openWorkspaceShellPromptManager: (...args: unknown[]) => unknown;
+    openWorkspaceShellWorldInfo: (...args: unknown[]) => unknown;
+    getExtensionPromptTypes: () => Record<string, number>;
+    isSendPress: () => boolean;
+    getMenuType: () => string;
+    setActiveCharacter: (entityOrKey: unknown) => unknown;
+    getEntitiesList: (options?: Record<string, unknown>) => unknown[];
+    buildAvatarList: (...args: unknown[]) => unknown;
+    getOnlineStatus: () => string;
+    getMaxContext: () => number;
+    setOptionsMenuBranchVisibility: (show: boolean) => boolean;
 }
 
 export interface WorkspaceRuntimeState {
@@ -99,6 +121,28 @@ const ACCESSOR_KEYS = [
     'addOneMessage',
     'setSendButtonState',
     'saveChatConditional',
+    'saveChat',
+    'openCharacterChat',
+    'printMessages',
+    'clearChat',
+    'getCurrentChatDetails',
+    'updateChatMetadata',
+    'getFirstDisplayedMessageId',
+    'reloadMarkdownProcessor',
+    'setAnimationDuration',
+    'getAnimationDurationDefault',
+    'openWorkspaceChildSlotHost',
+    'openWorkspaceShellPromptManager',
+    'openWorkspaceShellWorldInfo',
+    'getExtensionPromptTypes',
+    'isSendPress',
+    'getMenuType',
+    'setActiveCharacter',
+    'getEntitiesList',
+    'buildAvatarList',
+    'getOnlineStatus',
+    'getMaxContext',
+    'setOptionsMenuBranchVisibility',
 ] as const;
 
 /**
@@ -264,6 +308,102 @@ export function requestSaveChatConditional(predicate?: () => boolean): Promise<b
     return predicate !== undefined
         ? installedAccessors.saveChatConditional(predicate)
         : installedAccessors.saveChatConditional();
+}
+
+export async function requestWorkspaceSaveChat(options?: Record<string, unknown>): Promise<unknown> {
+    return options !== undefined
+        ? installedAccessors.saveChat?.(options)
+        : installedAccessors.saveChat?.();
+}
+
+export async function requestWorkspaceOpenCharacterChat(fileName: string, isCurrent?: () => boolean): Promise<unknown> {
+    return isCurrent !== undefined
+        ? installedAccessors.openCharacterChat?.(fileName, isCurrent)
+        : installedAccessors.openCharacterChat?.(fileName);
+}
+
+export function requestWorkspacePrintMessages(): unknown {
+    return installedAccessors.printMessages?.();
+}
+
+export function requestWorkspaceClearChat(options?: Record<string, unknown>): unknown {
+    return options !== undefined
+        ? installedAccessors.clearChat?.(options)
+        : installedAccessors.clearChat?.();
+}
+
+export function getWorkspaceCurrentChatDetails(): { sessionName: string; group: unknown; characterName: string; avatarImgURL: string } {
+    return installedAccessors.getCurrentChatDetails?.() ?? { sessionName: '', group: null, characterName: '', avatarImgURL: '' };
+}
+
+export function requestWorkspaceUpdateChatMetadata(newValues: Record<string, unknown>, reset = false): unknown {
+    return installedAccessors.updateChatMetadata?.(newValues, reset);
+}
+
+export function getWorkspaceFirstDisplayedMessageId(): number {
+    return installedAccessors.getFirstDisplayedMessageId?.() ?? Number.POSITIVE_INFINITY;
+}
+
+export function requestWorkspaceReloadMarkdownProcessor(): unknown {
+    return installedAccessors.reloadMarkdownProcessor?.();
+}
+
+export function requestWorkspaceSetAnimationDuration(ms: number): unknown {
+    return installedAccessors.setAnimationDuration?.(ms);
+}
+
+export function getWorkspaceAnimationDurationDefault(): number {
+    return installedAccessors.getAnimationDurationDefault?.() ?? 125;
+}
+
+export function requestWorkspaceOpenChildSlotHost(...args: unknown[]): unknown {
+    return installedAccessors.openWorkspaceChildSlotHost?.(...args);
+}
+
+export function requestWorkspaceOpenPromptManager(...args: unknown[]): unknown {
+    return installedAccessors.openWorkspaceShellPromptManager?.(...args);
+}
+
+export function requestWorkspaceOpenWorldInfo(...args: unknown[]): unknown {
+    return installedAccessors.openWorkspaceShellWorldInfo?.(...args);
+}
+
+export function getWorkspaceExtensionPromptTypes(): Record<string, number> {
+    return installedAccessors.getExtensionPromptTypes?.() ?? { NONE: -1, IN_PROMPT: 0, IN_CHAT: 1, BEFORE_PROMPT: 2 };
+}
+
+export function isWorkspaceSendPress(): boolean {
+    return Boolean(installedAccessors.isSendPress?.());
+}
+
+export function getWorkspaceMenuType(): string {
+    return installedAccessors.getMenuType?.() ?? '';
+}
+
+export function requestWorkspaceSetActiveCharacter(entityOrKey: unknown): unknown {
+    return installedAccessors.setActiveCharacter?.(entityOrKey);
+}
+
+export function getWorkspaceEntitiesList(options?: Record<string, unknown>): unknown[] {
+    return options !== undefined
+        ? installedAccessors.getEntitiesList?.(options) ?? []
+        : installedAccessors.getEntitiesList?.() ?? [];
+}
+
+export function buildWorkspaceAvatarList(...args: unknown[]): unknown {
+    return installedAccessors.buildAvatarList?.(...args);
+}
+
+export function getWorkspaceOnlineStatus(): string {
+    return installedAccessors.getOnlineStatus?.() ?? getWorkspaceRuntimeStateStore().getState().onlineStatus;
+}
+
+export function getWorkspaceMaxContext(): number {
+    return installedAccessors.getMaxContext?.() ?? 2048;
+}
+
+export function requestWorkspaceSetOptionsMenuBranchVisibility(show: boolean): boolean {
+    return Boolean(installedAccessors.setOptionsMenuBranchVisibility?.(show));
 }
 
 const INITIAL_RUNTIME_STATE = {

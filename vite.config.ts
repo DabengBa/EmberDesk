@@ -7,6 +7,7 @@ import { getDevServerConfig } from './vite-dev-server-config.mjs';
 
 const workspaceEntries = {
     'workspace/runtime': '/app/compat/workspace-runtime.ts',
+    'workspace/settings': '/app/compat/workspace-settings.ts',
     'workspace/generation-service': '/app/lib/generation/service.ts',
     'workspace/generation-attempt': '/app/lib/generation/attempt-executor.ts',
 };

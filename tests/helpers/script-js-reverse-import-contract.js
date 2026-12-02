@@ -15,15 +15,8 @@ function contractEntry(file, specifier, names, kind = 'import') {
     });
 }
 
-// This is an exact snapshot of the legacy surface that has not migrated yet.
+// M1 leaves only the intentional st-context compatibility facade.
 export const FIRST_PARTY_SCRIPT_JS_IMPORT_CONTRACT = Object.freeze([
-    contractEntry('chat-branch.js', '../script.js', ['characters', 'saveChat', 'this_chid', 'openCharacterChat', 'chat_metadata', 'chat', 'getCurrentChatDetails', 'setOptionsMenuBranchVisibility']),
-    contractEntry('chats.js', '../script.js', ['addCopyToCodeBlocks', 'appendMediaToMessage', 'characters', 'chat', 'getCurrentChatId', 'name2', 'this_chid', 'saveChatConditional', 'chat_metadata', 'neutralCharacterName', 'updateChatMetadata', 'system_message_types', 'converter', 'substituteParams', 'getSystemMessageByType', 'printMessages', 'clearChat', 'getMediaIndex', 'getMediaDisplay', 'chatElement']),
-
-    contractEntry('power-user.js', '../script.js', ['ANIMATION_DURATION_DEFAULT', 'chat', 'entitiesFilter', 'extension_prompt_types', 'getFirstDisplayedMessageId', 'messageFormatting', 'printCharactersDebounced', 'reloadMarkdownProcessor', 'scrollChatToBottom', 'setAnimationDuration', 'substituteParams']),
-
-    contractEntry('RossAscends-mods.js', '../script.js', ['buildAvatarList', 'getEntitiesList', 'is_send_press', 'main_api', 'max_context', 'menu_type', 'online_status', 'openWorkspaceChildSlotHost', 'openWorkspaceShellPromptManager', 'openWorkspaceShellWorldInfo', 'setActiveCharacter', 'substituteParams']),
-
     contractEntry('st-context.js', '../script.js', ['activateSendButtons', 'addOneMessage', 'appendMediaToMessage', 'callPopup', 'characters', 'chat', 'chat_metadata', 'create_save', 'deactivateSendButtons', 'default_user_avatar', 'extension_prompts', 'extractMessageFromData', 'Generate', 'generateQuietPrompt', 'getCharacterAvatar', 'getCharacters', 'getCurrentChatId', 'getThumbnailUrl', 'main_api', 'max_context', 'menu_type', 'messageFormatting', 'name1', 'name2', 'online_status', 'openCharacterChat', 'reloadCurrentChat', 'renameChat', 'saveChatConditional', 'saveMetadata', 'saveReply', 'saveSettingsDebounced', 'selectCharacterById', 'sendGenerationRequest', 'sendStreamingRequest', 'sendSystemMessage', 'setExtensionPrompt', 'stopGeneration', 'streamingProcessor', 'substituteParams', 'substituteParamsExtended', 'this_chid', 'updateChatMetadata', 'updateMessageBlock', 'printMessages', 'clearChat', 'unshallowCharacter', 'deleteLastMessage', 'getCharacterCardFields', 'generateRaw', 'generateRawData', 'deleteMessage', 'ensureMessageMediaIsArray', 'getMediaDisplay', 'getMediaIndex', 'scrollChatToBottom', 'scrollOnMediaLoad', 'getOneCharacter', 'getCharacterSource']),
 ]);
 

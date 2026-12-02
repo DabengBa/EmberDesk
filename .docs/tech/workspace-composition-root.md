@@ -23,6 +23,8 @@ WHEN first-party code needs `eventSource` or `event_types`, IF it imports them f
 
 ## Owner relocation and rollback
 
+While the classic shell remains, the workspace runtime commands entry may forward first-party calls to not-yet-migrated owners. Move those consumers to the relevant domain owner as each subsystem migrates, and remove this forwarding bridge with the shell. Do not add its commands to `getContext()`.
+
 WHEN a first-party surface or the workspace shell is migrated to unified React SPA routes (TanStack Router), StyleX/Astryx styling, and domain stores, IF legacy DOM selectors (such as `.character_select`, `.bogus_folder_select`, `data-chid`, legacy `chid`, `id="CharID${chid}"`, `.character_selected`, `.bulk_select_checkbox`, `.tags_inline`, `.ch_fav`, or `#chat > .mes` direct-child coupling), legacy DOM hosts, `public/style.css` rules, or `public/script.js` exports are retired, THEN the replacement React owner, updated compatibility tests (`pnpm run test:compat`), and removal of the replaced legacy implementation and dead CSS MUST ship in the same wave; parallel dual runtime owners MUST NOT coexist.
 
 WHEN a retired API surface such as `/api/groups`, `/api/extensions`, `/api/vector`, `/api/stats`, `/api/moving-ui`, or a non-`openai` `/api/presets` ID is considered, IF any handler or compatibility tombstone is reintroduced, THEN the change MUST be rejected; retired surfaces MUST remain absent. WHEN settings, presets, or provider identifiers are normalized on read, IF legacy `extension_settings` → `feature_settings`, legacy provider IDs → `openai`, or retired `power_user` key stripping is removed, THEN the change MUST be rejected; old user data MUST continue to load.

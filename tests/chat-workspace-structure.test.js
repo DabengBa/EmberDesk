@@ -116,7 +116,8 @@ describe('chat workspace structure', () => {
     test('keeps send-form controls discoverable by role and accessible name', () => {
         const host = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
         const composerSource = readRepoFile('app/components/composer/ChatComposer.tsx');
-        const scriptSource = readRepoFile('public/script.js');
+        const composerStyles = readRepoFile('app/styles/composer.styles.ts');
+        const settingsStore = readRepoFile('app/stores/workspace-settings-store.ts');
         const keyboardSource = readRepoFile('public/scripts/keyboard.js');
 
         // ContractIconButton renders a real <button> (implicit button role)
@@ -139,11 +140,12 @@ describe('chat workspace structure', () => {
         expect(composerSource).toMatch(/id="send_textarea"[^>]*\baria-describedby="send_textarea_hint"/);
         expect(composerSource).toContain('id="send_textarea_hint"');
         expect(composerSource).toContain("translate('Send requires an API connection.')");
+        expect(composerSource).toContain('getWorkspaceSettingsStore()');
+        expect(composerSource).toContain("useSyncExternalStore(settingsStore.subscribe, getOnlineStatus)");
+        expect(composerSource).toContain("onlineStatus === 'no_connection'");
+        expect(composerStyles).toContain('connectionHintHidden:');
+        expect(settingsStore).toContain('onlineStatus:');
         expect(host).toContain('id="send_form"');
-        expect(scriptSource).toContain("const sendTextareaHint = document.getElementById('send_textarea_hint');");
-        expect(scriptSource).toContain('const hint = t`Send requires an API connection.`;');
-        expect(scriptSource).toContain('if (sendTextareaHint) sendTextareaHint.textContent = hint;');
-        expect(scriptSource).toContain("if (sendTextareaHint) sendTextareaHint.textContent = '';");
         expect(keyboardSource).toContain("'.mes_stop', // Stop button in the chat bar");
         expect(keyboardSource).toContain("event.key === 'Enter' || event.key === ' '");
         expect(keyboardSource).toContain("event.key === ' '");

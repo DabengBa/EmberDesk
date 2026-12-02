@@ -1,4 +1,4 @@
-import { equalSettingsValues as equal, settingsChanges, settingsValue, setSettingsValue } from './settings-document-changes.js';
+import { equalSettingsValues as equal, settingsChanges, settingsValue, setSettingsValue } from '../../../public/scripts/settings-document-changes.js';
 
 // These are resume/version markers, not settings that the user needs to merge.
 const resumeMetadata = new Set(['active_character', 'currentVersion', 'main_api']);

@@ -1,6 +1,31 @@
 import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { createWorkspaceSettingsOwner } from '/react/login/workspace/settings.js';
+import { changeMainApi } from '../app/lib/settings/connection.ts';
+import { createGenerationParamsController } from '../app/lib/settings/generation-params.ts';
+
+// The provider VM slices used here exercise the pure provider functions; the
+// migrated state bindings below are supplied by the real app-side owner.
+function stripExportBindings(source) {
+    return source
+        .replace(/^export\s*\{[^}]*\}\s*from\s*['"][^'"]+['"];?\s*$/gm, '')
+        .replaceAll('export ', '');
+}
+
+function providerScope(extra = {}) {
+    const owner = createWorkspaceSettingsOwner();
+    return {
+        scope: vm.createContext({
+            ...extra,
+            get main_api() { return owner.getMainApi(); },
+            setMainApi: value => owner.setMainApi(value),
+            structuredClone,
+            AbortController,
+        }),
+        owner,
+    };
+}
 
 test('provider owns the original defaults and live generation settings', () => {
     const source = readFileSync(new URL('../public/scripts/openai.js', import.meta.url), 'utf8');
@@ -8,17 +33,19 @@ test('provider owns the original defaults and live generation settings', () => {
     const start = source.indexOf('export let amount_gen');
     const end = source.indexOf('export function installOpenAIContext', start);
     expect(start).toBeGreaterThan(-1);
-    const scope = vm.createContext({});
-    vm.runInContext(source.slice(start, end).replaceAll('export ', '') + '\nglobalThis.api = { get amount() { return amount_gen; }, get context() { return max_context; }, get api() { return main_api; }, setAmountGen, setMaxContext, setMainApi };', scope);
+    const { scope, owner } = providerScope();
+    vm.runInContext(stripExportBindings(source.slice(start, end)) + '\nglobalThis.api = { get amount() { return amount_gen; }, get context() { return max_context; }, get api() { return main_api; }, setAmountGen, setMaxContext, setMainApi };', scope);
     expect([scope.api.amount, scope.api.context, scope.api.api]).toEqual([80, 2048, undefined]);
     scope.api.setAmountGen(13);
     scope.api.setMaxContext(4096);
     scope.api.setMainApi('openai');
     expect([scope.api.amount, scope.api.context, scope.api.api]).toEqual([13, 4096, 'openai']);
+    expect(owner.getMainApi()).toBe('openai');
     expect(root).toContain('export { amount_gen, max_context, main_api };');
-    expect(root).toContain('setAmountGen(settings.amount_gen)');
-    expect(root).toContain('setMaxContext(parseInt(settings.max_context))');
-    expect(root).toContain('setMainApi(selectedVal)');
+    expect(changeMainApi.toString()).toContain('ports.setMainApi(selectedVal)');
+    expect(createGenerationParamsController.toString()).toContain('ports.setAmountGen(preset.genamt)');
+    expect(createGenerationParamsController.toString()).toContain('ports.setMaxContext(preset.max_length)');
+
 });
 
 test('provider initialization leaves textarea sizing to React and does not bind retired Azure inputs', () => {
@@ -47,29 +74,31 @@ test('the provider runtime uses the currently installed shell state, including a
     expect(contextStart).toBeGreaterThan(-1);
     const start = source.indexOf('let providerConnectionService;');
     const end = source.indexOf('/**\n * Check if the model supports image inlining', start);
-    const scope = vm.createContext({
+    const { scope, owner } = providerScope({
         oai_settings: { custom_url: 'http://saved/v1', openai_model: 'saved', chat_completion_source: 'openai' },
         secret_state: {}, SECRET_KEYS: { OPENAI: 'openai' }, getRequestHeaders: () => ({}),
         fetch: jest.fn(), model_list: [], console,
     });
-    vm.runInContext(source.slice(contextStart, contextEnd).replaceAll('export ', '')
-        + source.slice(start, end).replaceAll('export ', '')
+    vm.runInContext(stripExportBindings(source.slice(contextStart, contextEnd))
+        + stripExportBindings(source.slice(start, end))
         + '\nglobalThis.api = { installOpenAIContext, installProviderConnectionService, connectProviderConnection, reconnectOpenAi };', scope);
-    let controller = new AbortController();
+    const initialController = owner.getAbortStatusCheck();
     let mainApi = 'other';
     const setOnlineStatus = jest.fn();
     scope.api.installOpenAIContext({
-        get abortStatusCheck() { return controller; },
+        get abortStatusCheck() { return owner.getAbortStatusCheck(); },
         get main_api() { return mainApi; },
-        setOnlineStatus, displayOnlineStatus: jest.fn(),
+        setOnlineStatus,
     });
     const connectProvider = jest.fn().mockResolvedValue({ status: 'online', models: [] });
     scope.api.installProviderConnectionService({ connectProvider });
     await scope.api.connectProviderConnection();
-    expect(connectProvider.mock.calls[0][1].signal).toBe(controller.signal);
-    controller = new AbortController();
+    expect(connectProvider.mock.calls[0][1].signal).toBe(initialController.signal);
+    owner.replaceStatusCheck('reconnect');
+    expect(initialController.signal.aborted).toBe(true);
+    const replacedController = owner.getAbortStatusCheck();
     await scope.api.connectProviderConnection();
-    expect(connectProvider.mock.calls[1][1].signal).toBe(controller.signal);
+    expect(connectProvider.mock.calls[1][1].signal).toBe(replacedController.signal);
     scope.api.reconnectOpenAi();
     expect(connectProvider).toHaveBeenCalledTimes(2);
     mainApi = 'openai';

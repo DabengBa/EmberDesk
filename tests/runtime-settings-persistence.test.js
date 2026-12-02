@@ -1,6 +1,6 @@
 import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
-import { createRuntimeSettingsPersistence, withStrictSettingsSaveFailureHandler } from '../public/scripts/runtime-settings-persistence.js';
+import { createRuntimeSettingsPersistence, withStrictSettingsSaveFailureHandler } from '../app/lib/settings/runtime-settings-persistence.js';
 import { createSettingsWriteOwner } from '../app/lib/settings-write-owner.ts';
 
 function fixture() {
@@ -187,7 +187,8 @@ test('production settings exports forward payload and strict saves to the real o
         resolvePersistedCurrentVersion: ({ currentVersion }) => currentVersion,
         accountStorage: { getState: () => ({ test: true }) }, active_character: 'alice', amount_gen: 80,
         max_context: 2048, main_api: 'openai', getWorldInfoSettings: () => ({}), power_user: {}, feature_settings: {},
-        tags: [], tag_map: {}, oai_settings: {}, background_settings: {},
+        tags: [], tag_map: {}, oai_settings: {}, background_settings: {}, backgroundSettingsController: { getSettings: () => ({}) },
+        settingsOwner: { setSettings: jest.fn() },
         beginSettingsSaveSnapshot: () => {}, finishSettingsSaveSnapshot: () => {},
         compressRequest: async x => x, getRequestHeaders: () => ({}),
     };

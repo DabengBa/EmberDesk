@@ -2,24 +2,22 @@ import toastr from './notifications.js';
 import { DOMPurify, Bowser } from '../lib.js';
 import { runDialoguePopupCommand, runDeleteMessageCommand, runHistoryRowCommand } from './workspace-interaction-commands.js';
 
-import { requestWorkspaceSettingsSave } from '/react/login/workspace/runtime.js';
-
 import {
-    online_status,
-    main_api,
-    is_send_press,
-    max_context,
-    setActiveCharacter,
-    getEntitiesList,
-    buildAvatarList,
-
-    menu_type,
-    substituteParams,
-    openWorkspaceChildSlotHost,
-
-    openWorkspaceShellPromptManager,
-    openWorkspaceShellWorldInfo,
-} from '../script.js';
+    requestWorkspaceSettingsSave,
+    substituteWorkspaceParams,
+    getWorkspaceMainApi,
+    getWorkspaceOnlineStatus,
+    isWorkspaceSendPress,
+    getWorkspaceMenuType,
+    getWorkspaceMaxContext,
+    requestWorkspaceSetActiveCharacter,
+    getWorkspaceEntitiesList,
+    buildWorkspaceAvatarList,
+    requestWorkspaceOpenChildSlotHost,
+    requestWorkspaceOpenPromptManager,
+    requestWorkspaceOpenWorldInfo,
+} from '/react/login/workspace/runtime.js';
+import { main_api as mainApiBinding, max_context as maxContextBinding } from './openai.js';
 
 import { eventSource, event_types } from './events.js';
 import {
@@ -41,6 +39,15 @@ import { getCurrentUserHandle } from './user.js';
 import { getComposerValue, setComposerValue, subscribeComposerValue } from './main-chat-composer-service.js';
 import { scrollChatTo } from './chat-ui-motion.js';
 import { selectCharacterById } from './character-lifecycle-service.js';
+
+
+const setActiveCharacter = (...args) => requestWorkspaceSetActiveCharacter(...args);
+const getEntitiesList = (...args) => getWorkspaceEntitiesList(...args);
+const buildAvatarList = (...args) => buildWorkspaceAvatarList(...args);
+const substituteParams = (...args) => substituteWorkspaceParams(...args);
+const openWorkspaceChildSlotHost = (...args) => requestWorkspaceOpenChildSlotHost(...args);
+const openWorkspaceShellPromptManager = (...args) => requestWorkspaceOpenPromptManager(...args);
+const openWorkspaceShellWorldInfo = (...args) => requestWorkspaceOpenWorldInfo(...args);
 
 
 // Populated in initRossMods: drawer/panel markup is React-mounted after module eval.
@@ -183,7 +190,7 @@ export async function RA_CountCharTokens() {
             permanent_tokens += isPermanent ? Number(counter.textContent) : 0;
         } else {
             // We substitute macro for existing characters, but not for the character being created
-            const valueToCount = menu_type === 'create' ? value : substituteParams(value);
+            const valueToCount = getWorkspaceMenuType() === 'create' ? value : substituteParams(value);
             const tokens = await getTokenCountAsync(valueToCount);
 
             if (counterNonceLocal !== counterNonce) {
@@ -198,7 +205,7 @@ export async function RA_CountCharTokens() {
     }
 
     // Warn if total tokens exceeds the limit of half the max context
-    const tokenLimit = Math.max(((main_api !== 'openai' ? max_context : oai_settings.openai_max_context) / 2), 1024);
+    const tokenLimit = Math.max(((mainApiBinding !== 'openai' ? maxContextBinding : oai_settings.openai_max_context) / 2), 1024);
     const showWarning = (total_tokens > tokenLimit);
     const total = document.getElementById('result_info_total_tokens');
     const permanent = document.getElementById('result_info_permanent_tokens');
@@ -241,6 +248,7 @@ export async function favsToHotswap() {
 
 //changes input bar and send button display depending on connection status
 function RA_checkOnlineStatus() {
+    const online_status = getWorkspaceOnlineStatus();
     if (online_status == 'no_connection') {
         const send_textarea = document.getElementById('send_textarea');
         if (send_textarea?.hasAttribute('no_connection_text')) send_textarea.setAttribute('placeholder', send_textarea.getAttribute('no_connection_text'));
@@ -255,7 +263,7 @@ function RA_checkOnlineStatus() {
             connection_made = true;
             retry_delay = 100;
 
-            if (!is_send_press) {
+            if (!isWorkspaceSendPress()) {
                 document.getElementById('send_but')?.classList.remove('displayNone');
             }
         }
@@ -264,13 +272,14 @@ function RA_checkOnlineStatus() {
 //Auto-connect to API (when set to kobold, API URL exists, and auto_connect is true)
 
 function RA_autoconnect(_PrevApi) {
+    const online_status = getWorkspaceOnlineStatus();
     // secrets.js or script.js not loaded
     if (SECRET_KEYS === undefined || online_status === undefined) {
         setTimeout(RA_autoconnect, 100);
         return;
     }
     if (online_status === 'no_connection' && power_user.auto_connect) {
-        switch (main_api) {
+        switch (mainApiBinding) {
             case 'openai':
                 // Single-provider contract: only the unified OpenAI-compatible key/endpoint remains.
                 if ((secret_state[SECRET_KEYS.OPENAI] || isValidUrl(oai_settings.custom_url))

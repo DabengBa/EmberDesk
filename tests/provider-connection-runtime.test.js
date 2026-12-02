@@ -12,7 +12,7 @@ function runtime() {
     const scope = vm.createContext({
         oai_settings: settings, secret_state: {}, SECRET_KEYS: { OPENAI: 'openai' },
         getRequestHeaders: () => ({}), fetch: jest.fn(),
-        openAIContext: { abortStatusCheck: new AbortController(), main_api: 'openai', setOnlineStatus: status, displayOnlineStatus: jest.fn() },
+        openAIContext: { abortStatusCheck: new AbortController(), main_api: 'openai', setOnlineStatus: status },
         model_list: [], console,
     });
     vm.runInContext(source.slice(start, end).replaceAll('export ', '') + '\nglobalThis.api = { installProviderConnectionService, connectProviderConnection, testProviderConnection };', scope);

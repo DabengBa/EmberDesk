@@ -1,25 +1,31 @@
 import toastr from './notifications.js';
 import {
-    characters,
-    saveChat,
-    this_chid,
-    openCharacterChat,
-    chat_metadata,
-    chat,
-    getCurrentChatDetails,
-    setOptionsMenuBranchVisibility,
-} from '../script.js';
+    getWorkspaceChat,
+    getWorkspaceCharacters,
+    getWorkspaceCharacterIndex,
+    getWorkspaceChatMetadata,
+    getWorkspaceCurrentChatDetails,
+    requestWorkspaceSaveChat,
+    requestWorkspaceOpenCharacterChat,
+    requestWorkspaceSetOptionsMenuBranchVisibility,
+} from '/react/login/workspace/runtime.js';
 import { getRequestHeaders } from './request-context.js';
 import { getUniqueName } from './utils.js';
 import { CHAT_MEMORY_METADATA_KEY, filterMemoryForBranch, getChatMemoryMetadata } from './chat-memory-core.js';
 
 const branchNameToken = 'Checkpoint #';
 
+const saveChat = (...args) => requestWorkspaceSaveChat(...args);
+const openCharacterChat = (...args) => requestWorkspaceOpenCharacterChat(...args);
+const setOptionsMenuBranchVisibility = show => requestWorkspaceSetOptionsMenuBranchVisibility(show);
+
 /**
  * Gets the names of existing chats for the current character.
  * @returns {Promise<string[]>} - Returns a promise that resolves to an array of existing chat names.
  */
 async function getExistingChatNames() {
+    const characters = getWorkspaceCharacters();
+    const this_chid = getWorkspaceCharacterIndex();
     if (this_chid === undefined) {
         return [];
     }
@@ -45,6 +51,9 @@ async function getExistingChatNames() {
 }
 
 function getMainChatName() {
+    const characters = getWorkspaceCharacters();
+    const this_chid = getWorkspaceCharacterIndex();
+    const chat_metadata = getWorkspaceChatMetadata();
     if (chat_metadata) {
         if (chat_metadata.main_chat) {
             return chat_metadata.main_chat;
@@ -63,6 +72,7 @@ const branchButtonDisplays = new WeakMap();
  * Toggles the "Back to parent chat" option based on whether the current chat is a branch.
  */
 export function showBranchChatButtons() {
+    const chat_metadata = getWorkspaceChatMetadata();
     let show = false;
     try {
         show = Boolean(chat_metadata.main_chat);
@@ -91,6 +101,10 @@ export function showBranchChatButtons() {
 
 // Export is used by Timelines extension. Do not remove.
 export async function createBranch(mesId) {
+    const chat = getWorkspaceChat();
+    const characters = getWorkspaceCharacters();
+    const this_chid = getWorkspaceCharacterIndex();
+    const chat_metadata = getWorkspaceChatMetadata();
     if (!chat.length) {
         toastr.warning('The chat is empty.', 'Branch creation failed');
         return;
@@ -104,9 +118,9 @@ export async function createBranch(mesId) {
     const sourceChat = chat;
     const sourceCharacter = characters[this_chid];
     const sourceName = sourceCharacter?.chat;
-    const isCurrent = () => chat === sourceChat && characters[this_chid] === sourceCharacter && sourceCharacter?.chat === sourceName;
+    const isCurrent = () => getWorkspaceChat() === sourceChat && getWorkspaceCharacters()[getWorkspaceCharacterIndex()] === sourceCharacter && sourceCharacter?.chat === sourceName;
     const lastMes = chat[mesId];
-    const mainChatName = (getCurrentChatDetails()).sessionName;
+    const mainChatName = getWorkspaceCurrentChatDetails().sessionName;
     const newMetadata = { main_chat: mainChatName };
     // Carry over only the memory entries whose covered messages survive into
     // the branch snapshot — orphaned summaries must not leak across chats.
@@ -164,7 +178,7 @@ export async function backToMainChat() {
  * @returns {Promise<string?>} Branch file name
  */
 export async function branchChat(mesId) {
-    if (this_chid === undefined) {
+    if (getWorkspaceCharacterIndex() === undefined) {
         toastr.info('No character selected.', 'Create Branch');
         return null;
     }

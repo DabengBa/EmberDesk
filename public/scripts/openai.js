@@ -64,10 +64,9 @@ let openAIContext;
 // Provider settings are live bindings consumed by the workspace and extensions.
 export let amount_gen = 80;
 export let max_context = 2048;
-export let main_api;
 export function setAmountGen(value) { amount_gen = value; }
 export function setMaxContext(value) { max_context = value; }
-export function setMainApi(value) { main_api = value; }
+export { main_api, setMainApi } from '/react/login/workspace/settings.js';
 
 export function installOpenAIContext(context) {
     openAIContext = context;
@@ -2934,13 +2933,11 @@ async function runProviderAction(kind, input = committedProviderInput()) {
             // Discovery must not silently replace the configured model.
             if (result.models) model_list = result.models;
             openAIContext.setOnlineStatus(result.status);
-            openAIContext.displayOnlineStatus();
         }
         return result;
     } catch (error) {
         if (wasCommitted && matchesCommittedProvider(input)) {
             openAIContext.setOnlineStatus('no_connection');
-            openAIContext.displayOnlineStatus();
         }
         throw error;
     }
@@ -2957,7 +2954,6 @@ export function testProviderConnection(input) {
 function reconnectOpenAi() {
     if (openAIContext.main_api == 'openai') {
         openAIContext.setOnlineStatus('no_connection');
-        openAIContext.displayOnlineStatus();
         void connectProviderConnection().catch(error => console.warn('Provider reconnect failed:', error.message));
     }
 }

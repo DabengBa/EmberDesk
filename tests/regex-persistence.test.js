@@ -5,7 +5,8 @@ import { stripTypeScriptTypes } from 'node:module';
 import { createRegexListBridge } from '../public/scripts/extensions/regex/regex-list-bridge.js';
 import { setValueByPath } from '../public/scripts/util/primitives.js';
 import { createRuntimeSettingsConflictGuard } from '../public/scripts/react-runtime-provider.js';
-import { createRuntimeSettingsPersistence, withStrictSettingsSaveFailureHandler } from '../public/scripts/runtime-settings-persistence.js';
+import { createRuntimeSettingsPersistence, withStrictSettingsSaveFailureHandler } from '../app/lib/settings/runtime-settings-persistence.js';
+import { createBackgroundSettingsController, createWorkspaceSettingsOwner } from '/react/login/workspace/settings.js';
 
 // Unit proof: production functions with controlled browser and persistence boundaries.
 // The lane creates isolated data/tmp roots; the invoking worker owns cleanup. Budget: 10s.
@@ -107,6 +108,8 @@ function extract(path, start, end, context) {
 function settingsSetup(featureSettings = {}) {
     const requests = [];
     const context = {
+        createBackgroundSettingsController,
+        settingsOwner: createWorkspaceSettingsOwner(),
         settingsReady: true, generationCaller: { TempResponseLength: { isCustomized: () => false } }, currentVersion: '1', settings: {},
         resolvePersistedCurrentVersion: () => '1', accountStorage: { getState: () => ({}) }, active_character: null,
         amount_gen: 1, max_context: 1, main_api: 'x', getWorldInfoSettings: () => ({}), power_user: {},
@@ -125,8 +128,11 @@ function settingsSetup(featureSettings = {}) {
     const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
     const start = source.indexOf('const runtimeSettingsPersistence = createRuntimeSettingsPersistence({');
     const end = source.indexOf('\n}', source.indexOf('export async function saveSettings(', start)) + 2;
+    const controllerStart = source.indexOf('const backgroundSettingsController = createBackgroundSettingsController(document);');
+    expect(controllerStart).toBeGreaterThan(-1);
+    context.document = { getElementById: () => null };
     const { saveSettings: save, buildRuntimeSettingsPayload } = runInNewContext(
-        `(() => { ${source.slice(start, end).replace('export async function', 'async function')};
+        `(() => { ${source.slice(controllerStart, source.indexOf('\n', controllerStart) + 1)}${source.slice(start, end).replace('export async function', 'async function')};
             const { settings_revision, ...initial } = buildRuntimeSettingsPayload();
             runtimeSettingsPersistence.initialize(initial, settings_revision);
             return { saveSettings, buildRuntimeSettingsPayload }; })()`, context,

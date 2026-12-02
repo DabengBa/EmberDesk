@@ -2,7 +2,7 @@ import { expect, jest, test } from '@jest/globals';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
-import { createRuntimeSettingsPersistence } from '../public/scripts/runtime-settings-persistence.js';
+import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-settings-persistence.js';
 import { createSettingsWriteOwner } from '../app/lib/settings-write-owner.ts';
 
 globalThis.$ = jest.fn(() => ({ children: () => ({ each: jest.fn() }) }));

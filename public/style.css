@@ -1456,31 +1456,6 @@ button {
     order: 3;
 }
 
-.send_textarea_hint {
-    color: var(--SmartThemeBodyColor);
-    font-size: calc(var(--mainFontSize) * 0.85);
-    line-height: 1.2;
-    opacity: 0.72;
-    padding: 0 6px 4px;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    display: none;
-}
-
-#send_form.no-connection .send_textarea_hint {
-    display: block;
-}
-
-#composer_connect_link {
-    color: var(--frost-blue);
-    opacity: 1;
-    text-decoration: none;
-}
-
-#composer_connect_link:is(:hover, :focus-visible) {
-    text-decoration: underline;
-}
-
 #send_textarea:placeholder-shown {
     overflow: hidden;
 }

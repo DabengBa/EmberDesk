@@ -3,21 +3,19 @@ import { DOMPurify, Fuse, Handlebars } from '../lib.js';
 import { markCharacterSortChanged } from './character-sort-save-guard.js';
 
 
-import { requestWorkspaceSettingsSave } from '/react/login/workspace/runtime.js';
-
 import {
-    scrollChatToBottom,
-    reloadMarkdownProcessor,
-    substituteParams,
-    printCharactersDebounced,
-    chat,
-    getFirstDisplayedMessageId,
-    setAnimationDuration,
-    ANIMATION_DURATION_DEFAULT,
-    entitiesFilter,
-    messageFormatting,
-    extension_prompt_types,
-} from '../script.js';
+    requestWorkspaceSettingsSave,
+    getWorkspaceChat,
+    substituteWorkspaceParams,
+    getWorkspaceFirstDisplayedMessageId,
+    getWorkspaceExtensionPromptTypes,
+    requestWorkspaceSetAnimationDuration,
+    getWorkspaceAnimationDurationDefault,
+    requestWorkspaceReloadMarkdownProcessor,
+} from '/react/login/workspace/runtime.js';
+import { scrollChatToBottom, messageFormatting } from './message-service.js';
+import { entitiesFilter } from './filters.js';
+import { requireCharacterTagsShellContext } from './character-tags-shell-context.js';
 import { favsToHotswap } from './RossAscends-mods.js';
 
 import { tag_sort_mode } from './tags.js';
@@ -27,6 +25,11 @@ import { FILTER_TYPES, fuzzySearchCategories } from './filters.js';
 import { accountStorage } from './util/AccountStorage.js';
 import { fixToastrForDialogs } from './popup.js';
 import { DEFAULT_FRONTEND_FRAME_SETTINGS, normalizeFrontendFramesSettings } from './frontend-frame.js';
+
+const substituteParams = (...args) => substituteWorkspaceParams(...args);
+const getFirstDisplayedMessageId = () => getWorkspaceFirstDisplayedMessageId();
+const reloadMarkdownProcessor = () => requestWorkspaceReloadMarkdownProcessor();
+const printCharactersDebounced = (...args) => requireCharacterTagsShellContext().printCharactersDebounced(...args);
 
 export const toastPositionClasses = [
     'toast-top-left',
@@ -45,7 +48,7 @@ export const DEFAULT_CONTEXT = Object.freeze({
     story_string: '{{#if system}}{{system}}\n{{/if}}{{#if wiBefore}}{{wiBefore}}\n{{/if}}{{#if description}}{{description}}\n{{/if}}{{#if scenario}}Scenario: {{scenario}}\n{{/if}}{{#if wiAfter}}{{wiAfter}}\n{{/if}}',
     chat_start: '***',
     example_separator: '***',
-    story_string_position: extension_prompt_types.IN_PROMPT,
+    story_string_position: 0,
 });
 export const INERT_INSTRUCT = Object.freeze({ enabled: false });
 const defaultToastPosition = 'toast-top-center';
@@ -90,7 +93,7 @@ export function collapseNewlines(x) {
 // no shadows). Reduced motion still follows the OS preference.
 function switchReducedMotion() {
     const osReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setAnimationDuration(osReduced ? 0 : ANIMATION_DURATION_DEFAULT);
+    requestWorkspaceSetAnimationDuration(osReduced ? 0 : getWorkspaceAnimationDurationDefault());
     document.body.classList.toggle('reduced-motion', osReduced);
 }
 
@@ -148,7 +151,7 @@ export function applyStylePins() {
             return;
         }
 
-        const firstMessage = chat[0];
+        const firstMessage = getWorkspaceChat()[0];
         if (!firstMessage) {
             return;
         }
@@ -336,7 +339,8 @@ export function renderStoryString(params, { customStoryString = null, customCont
     try {
         const contextSettings = structuredClone({ ...DEFAULT_CONTEXT, ...customContextSettings });
         const storyString = customStoryString ?? contextSettings.story_string;
-        const storyStringPosition = contextSettings.story_string_position ?? extension_prompt_types.IN_PROMPT;
+        const extensionPromptTypes = getWorkspaceExtensionPromptTypes();
+        const storyStringPosition = contextSettings.story_string_position ?? extensionPromptTypes.IN_PROMPT;
 
         // Validate and log possible warnings/errors
         validateStoryString(storyString, params);
@@ -354,7 +358,7 @@ export function renderStoryString(params, { customStoryString = null, customCont
         output = output.replace(/^\n+/, '');
 
         // add a newline to the end of the story string if it doesn't have one
-        if (output.length > 0 && !output.endsWith('\n') && storyStringPosition !== extension_prompt_types.IN_CHAT) {
+        if (output.length > 0 && !output.endsWith('\n') && storyStringPosition !== extensionPromptTypes.IN_CHAT) {
             output += '\n';
         }
 

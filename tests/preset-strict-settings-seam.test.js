@@ -5,7 +5,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import { afterAll, afterEach, beforeAll, expect, jest, test } from '@jest/globals';
 import lodash from 'lodash';
 import { createSettingsWriteOwner } from '../app/lib/settings-write-owner.ts';
-import { createRuntimeSettingsPersistence } from '../public/scripts/runtime-settings-persistence.js';
+import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-settings-persistence.js';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 function between(source, start, end) {
@@ -83,7 +83,8 @@ async function fixture() {
         saveSettingsDebounced: jest.fn(), generationCaller: { TempResponseLength: { isCustomized: () => false, restore() {} } },
         currentVersion: '1', deferredVersionTask: { ensure: async () => {} }, resolvePersistedCurrentVersion: () => '1',
         accountStorage: { getState: () => ({}) }, active_character: '', amount_gen: 80, max_context: 2048,
-        getWorldInfoSettings: () => ({}), power_user: {}, feature_settings: {}, tags: [], tag_map: {}, background_settings: {},
+        getWorldInfoSettings: () => ({}), power_user: {}, feature_settings: {}, tags: [], tag_map: {}, background_settings: {}, backgroundSettingsController: { getSettings: () => ({}) },
+        settingsOwner: { setSettings: jest.fn() },
         beginSettingsSaveSnapshot: () => 'snapshot', finishSettingsSaveSnapshot: () => {},
         compressRequest: async request => request, getRequestHeaders: () => ({}),
         requestSettings: async () => {

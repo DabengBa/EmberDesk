@@ -1,7 +1,23 @@
 import { expect, jest, test } from '@jest/globals';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+function probe(expression) {
+    return JSON.parse(execFileSync(process.execPath, ['--experimental-strip-types', '--input-type=module', '--eval', `
+        import { changeMainApi } from ${JSON.stringify(path.join(repoRoot, 'app/lib/settings/connection.ts'))};
+        import { createGenerationParamsController } from ${JSON.stringify(path.join(repoRoot, 'app/lib/settings/generation-params.ts'))};
+        import { createBackgroundSettingsController } from ${JSON.stringify(path.join(repoRoot, 'app/lib/settings/background.ts'))};
+        ${expression}
+    `], { cwd: repoRoot, encoding: 'utf8' }));
+}
 
 const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+const connectionSource = readFileSync(new URL('../app/lib/settings/connection.ts', import.meta.url), 'utf8');
+const generationSource = readFileSync(new URL('../app/lib/settings/generation-params.ts', import.meta.url), 'utf8');
+const backgroundSource = readFileSync(new URL('../app/lib/settings/background.ts', import.meta.url), 'utf8');
 
 test('authoring mirror emits a bubbling native input while suppressing edit saves', () => {
     const start = source.indexOf('let authoringMirrorWriteDepth = 0;');
@@ -97,17 +113,23 @@ test('bulk delete opens the shared controller only when generation is idle', () 
 });
 
 test('generation preset synchronizes both paired controls, leaving absent values unchanged', () => {
-    const start = source.indexOf('export function setGenerationParamsFromPreset(');
-    const end = source.indexOf('function applyMessageEditText(', start);
-    const inputs = Object.fromEntries(['amount_gen', 'amount_gen_counter', 'max_context', 'max_context_counter'].map(id => [id, { value: '' }]));
-    const run = new Function('document', `let amount_gen, max_context; const setAmountGen = v => { amount_gen = v; }, setMaxContext = v => { max_context = v; }; ${source.slice(start, end).replace('export ', '')}; return setGenerationParamsFromPreset;`)({ getElementById: id => inputs[id] });
-    run({ genamt: 42 });
-    expect(inputs.amount_gen.value).toBe(42);
-    expect(inputs.amount_gen_counter.value).toBe(42);
-    expect(inputs.max_context.value).toBe('');
-    run({ max_length: 1024 });
-    expect(inputs.max_context.value).toBe(1024);
-    expect(inputs.max_context_counter.value).toBe(1024);
+    const result = probe(`
+        const inputs = Object.fromEntries(['amount_gen', 'amount_gen_counter', 'max_context', 'max_context_counter'].map(id => [id, { value: '' }]));
+        let amount_gen, max_context;
+        const controller = createGenerationParamsController({
+            document: { getElementById: id => inputs[id] },
+            setAmountGen: v => { amount_gen = v; },
+            getAmountGen: () => amount_gen,
+            setMaxContext: v => { max_context = v; },
+            getMaxContext: () => max_context,
+        });
+        controller({ genamt: 42 });
+        const afterAmount = JSON.parse(JSON.stringify(inputs));
+        controller({ max_length: 1024 });
+        console.log(JSON.stringify({ afterAmount, afterMax: inputs }));
+    `);
+    expect(result.afterAmount).toMatchObject({ amount_gen: { value: '42' }, amount_gen_counter: { value: '42' }, max_context: { value: '' }, max_context_counter: { value: '' } });
+    expect(result.afterMax).toMatchObject({ amount_gen: { value: '42' }, amount_gen_counter: { value: '42' }, max_context: { value: '1024' }, max_context_counter: { value: '1024' } });
 });
 
 test('stop button emits generation end once when transitioning from visible', () => {
@@ -126,17 +148,25 @@ test('stop button emits generation end once when transitioning from visible', ()
 });
 
 test('API selection displays openai controls and invokes existing setup in order', () => {
-    const start = source.indexOf('export function changeMainAPI(');
-    const end = source.indexOf('\n}', start) + 2;
-    const nodes = Object.fromEntries(['openai_settings', 'openai_api-presets', 'range_block_openai'].map(id => [id, { style: {} }]));
-    const calls = [];
-    const callback = name => () => calls.push(name);
-    const run = new Function('document', 'setOnlineStatus', 'validateDisabledSamplers', 'setupChatCompletionPromptManager', 'forceCharacterEditorTokenize', 'oai_settings', `let main_api; const setMainApi = v => { main_api = v; }; ${source.slice(start, end).replace('export ', '')}; return changeMainAPI;`)({ getElementById: id => nodes[id] }, callback('status'), callback('samplers'), callback('prompts'), callback('tokenize'), {});
-    run('openai');
-    expect(nodes.openai_settings.style.display).toBe('block');
-    expect(nodes.range_block_openai.style.display).toBe('block');
-    expect(nodes['openai_api-presets'].style.display).toBe('flex');
-    expect(calls).toEqual(['status', 'samplers', 'prompts', 'tokenize']);
+    const result = probe(`
+        const nodes = Object.fromEntries(['openai_settings', 'openai_api-presets', 'range_block_openai'].map(id => [id, { style: {} }]));
+        const calls = [];
+        changeMainApi({
+            document: { getElementById: id => nodes[id] },
+            getMainApi: () => undefined,
+            setMainApi: v => calls.push('setMainApi:' + v),
+            setOnlineStatus: () => calls.push('status'),
+            validateDisabledSamplers: () => calls.push('samplers'),
+            setupChatCompletionPromptManager: () => calls.push('prompts'),
+            forceCharacterEditorTokenize: () => calls.push('tokenize'),
+            oaiSettings: {},
+        }, 'openai');
+        console.log(JSON.stringify({ nodes, calls }));
+    `);
+    expect(result.nodes.openai_settings.style.display).toBe('block');
+    expect(result.nodes.range_block_openai.style.display).toBe('block');
+    expect(result.nodes['openai_api-presets'].style.display).toBe('flex');
+    expect(result.calls).toEqual(['setMainApi:openai', 'status', 'samplers', 'prompts', 'tokenize']);
 });
 
 test('authoring mode and generation progress use native state', () => {
@@ -180,12 +210,14 @@ test('settings override popup keeps draft edits until affirmative confirmation',
 
 
 test('background application updates native background image', () => {
-    const start = source.indexOf('export function applyActiveBackground()');
-    const end = source.indexOf('export function loadBackgroundSettings(', start);
-    const background = { style: {} };
-    const run = new Function('document', 'resolveActiveBackgroundUrl', 'chat_metadata', 'background_settings', `${source.slice(start, end).replace('export ', '')}; return applyActiveBackground;`)({ getElementById: () => background }, () => 'url("safe.png")', {}, {});
-    run();
-    expect(background.style.backgroundImage).toBe('url("safe.png")');
+    const result = probe(`
+        const background = { style: {}, classList: { toggle: () => {} } };
+        const controller = createBackgroundSettingsController({ getElementById: () => background });
+        controller.load({ name: 'global.jpg', url: 'url("global.jpg")' });
+        controller.apply();
+        console.log(JSON.stringify({ image: background.style.backgroundImage }));
+    `);
+    expect(result.image).toBe('url("global.jpg")');
 });
 
 test('debounced save invokes createOrEditCharacter', () => {
@@ -286,7 +318,7 @@ test('closing a chat clears the direct character heading and emits chat change',
     const end = source.indexOf('\n}\n', start) + 2;
     const heading = { textContent: 'old' };
     const emit = jest.fn();
-    const run = new Function('document', 'waitUntilCondition', 'debounce_timeout', 'clearChat', 'setCharacterId', 'setCharacterName', 'setActiveCharacter', 'select_rm_characters', 'eventSource', 'event_types', 'getCurrentChatId', `let is_send_press = false, isChatSaving = false, this_edit_mes_id, chat_metadata, selected_button; ${source.slice(start, end).replace('export ', '')}; return closeCurrentChat;`)({ querySelectorAll: () => [heading] }, async () => {}, { extended: 1 }, async () => {}, jest.fn(), jest.fn(), jest.fn(), jest.fn(), { emit }, { CHAT_CHANGED: 'change' }, () => null);
+    const run = new Function('document', 'waitUntilCondition', 'debounce_timeout', 'clearChat', 'setCharacterId', 'setCharacterName', 'setActiveCharacter', 'syncWorkspaceSessionFromRuntime', 'select_rm_characters', 'eventSource', 'event_types', 'getCurrentChatId', `let is_send_press = false, isChatSaving = false, this_edit_mes_id, chat_metadata, selected_button; ${source.slice(start, end).replace('export ', '')}; return closeCurrentChat;`)({ querySelectorAll: () => [heading] }, async () => {}, { extended: 1 }, async () => {}, jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn(), { emit }, { CHAT_CHANGED: 'change' }, () => null);
     expect(await run()).toBe(true);
     expect(heading.textContent).toBe('');
     expect(emit).toHaveBeenCalledWith('change', null);

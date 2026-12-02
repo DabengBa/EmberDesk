@@ -30,7 +30,7 @@ function setup(entities) {
     const document = { querySelectorAll: selector => selector === '#right-nav-panel .hotswap' ? [container] : selector === '#inline_avatar_template .avatar' ? [avatar] : [] };
     const context = { document, default_avatar: 'img/ai4.png', INTERACTABLE_CONTROL_CLASS: 'interactable',
         getThumbnailUrl: (type, file) => `${type}:${file}`, getEntitiesList: () => entities,
-        DOMPurify: { sanitize: value => `clean:${value}` }, selectCharacterById: jest.fn(), setActiveCharacter: jest.fn(), saveSettingsDebounced: jest.fn() };
+        DOMPurify: { sanitize: value => `clean:${value}` }, selectCharacterById: jest.fn(), setActiveCharacter: jest.fn(), saveSettingsDebounced: jest.fn(), requestWorkspaceSettingsSave: jest.fn() };
     context.buildAvatarList = jest.fn(extract('public/script.js', 'export function buildAvatarList(', '\n/**', context));
     const refresh = extract('public/scripts/RossAscends-mods.js', 'export async function favsToHotswap()', '\n//changes input bar', context);
     return { refresh, context, container, avatar };
@@ -101,5 +101,5 @@ test('rendered hotswap character selects and persists directly', async () => {
     character.listeners.click({ button: 0 });
     expect(s.context.selectCharacterById).toHaveBeenCalledWith(7);
     expect(s.context.setActiveCharacter).toHaveBeenCalledWith('7');
-    expect(s.context.saveSettingsDebounced).toHaveBeenCalledTimes(1);
+    expect(s.context.requestWorkspaceSettingsSave).toHaveBeenCalledTimes(1);
 });

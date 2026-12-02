@@ -679,6 +679,7 @@ export interface StreamAttemptPorts<ToolCalls, Invocation, Step, Meta, Result> {
 }
 
 /** Own the stream's tool round and completion decisions, with shell effects injected. */
+// oxlint-disable-next-line typescript/no-wrapper-object-types -- The reply carries legacy metadata on a boxed string.
 async function finishStreamAttempt<ToolCalls, Invocation, Step, Meta, Result>(input: { type: string; isOpenAI: boolean; canPerformTools: boolean; attemptModel: string; text: string; processor: CompletedStreamProcessor<ToolCalls> }, ports: StreamAttemptPorts<ToolCalls, Invocation, Step, Meta, Result>): Promise<Result | { pipelineContinuation: true } | String | undefined> {
     const { processor, text, type, attemptModel } = input;
     const check = () => { if (!ports.ownsRun()) throw new Error('Generation was aborted.'); };
@@ -1750,6 +1751,7 @@ export interface PipelineFinalPorts {
 }
 
 /** Commit a final-direct pipeline reply by folding the run's progress card into it. */
+// oxlint-disable-next-line typescript/no-wrapper-object-types -- The reply carries legacy metadata on a boxed string.
 async function finalizePipelineReply(input: PipelineFinalInput, ports: PipelineFinalPorts): Promise<String | undefined> {
     if (!ports.ownsRun()) return;
     const { type, text, step, meta, fromStream = false, reasoning = '', reasoningSignature = null, title, imageUrls = null } = input;

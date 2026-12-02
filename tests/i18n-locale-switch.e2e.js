@@ -70,9 +70,8 @@ test.describe('UI locale switching', () => {
             await page.reload();
             await testSetup.awaitST({ page });
             await page.evaluate(async () => {
-                const { setOnlineStatus, displayOnlineStatus } = await import('/script.js');
+                const { setOnlineStatus } = await import('/script.js');
                 setOnlineStatus('locale-test');
-                displayOnlineStatus();
             });
             await page.locator('#options_button').click();
             await expect(page.locator('#option_regenerate')).toBeVisible();
@@ -82,9 +81,8 @@ test.describe('UI locale switching', () => {
             await expect(page.locator('#option_wire_log')).toHaveAccessibleName(wireLog);
             await expect(page.locator('#send_textarea_hint')).toHaveText('');
             await page.evaluate(async () => {
-                const { setOnlineStatus, displayOnlineStatus } = await import('/script.js');
+                const { setOnlineStatus } = await import('/script.js');
                 setOnlineStatus('no_connection');
-                displayOnlineStatus();
             });
             await expect(page.locator('#send_textarea_hint')).toHaveText(offlineHint);
             // The English source strings only ever appear on the English surface.

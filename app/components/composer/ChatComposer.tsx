@@ -1,8 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import * as stylex from '@stylexjs/stylex';
 import { composerStyles } from '../../styles/composer.styles';
 import { ContractIconButton } from '../contract/ContractIconButton';
+import { getWorkspaceSettingsStore } from '../../stores/workspace-settings-store';
 
 import { translate, useTranslated } from '@/compat/i18n.js';
+
+const settingsStore = getWorkspaceSettingsStore();
+const getOnlineStatus = () => settingsStore.getState().onlineStatus;
 /**
  * React owns input events and renders the shared composer service snapshot.
  * The shell passes its service instance across the bundle boundary. Existing
@@ -19,6 +24,8 @@ export interface ChatComposerProps {
 
 export function ChatComposer({ composer, submit, stop }: ChatComposerProps) {
     useTranslated('');
+    const onlineStatus = useSyncExternalStore(settingsStore.subscribe, getOnlineStatus);
+    const isDisconnected = onlineStatus === 'no_connection';
     const snapshot = useSyncExternalStore(composer.subscribeComposerState, composer.getComposerSnapshot);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const focusRequest = useRef(0);
@@ -144,8 +151,23 @@ export function ChatComposer({ composer, submit, stop }: ChatComposerProps) {
                                 if (event.key === 'Enter' && event.ctrlKey && composer.getComposerSnapshot().composing) event.stopPropagation();
                             }}
                         ></textarea>
-                        <small id="send_textarea_hint" className="send_textarea_hint" aria-live="polite">{translate('Send requires an API connection.')}</small>
-                        <a id="composer_connect_link" className="send_textarea_hint" href="/settings">{translate('Open connection settings →')}</a>
+                        <small
+                            id="send_textarea_hint"
+                            aria-live="polite"
+                            {...stylex.props(
+                                composerStyles.connectionHint,
+                                isDisconnected ? composerStyles.connectionHintVisible : composerStyles.connectionHintHidden,
+                            )}
+                        >{isDisconnected ? translate('Send requires an API connection.') : ''}</small>
+                        <a
+                            id="composer_connect_link"
+                            href="/settings"
+                            {...stylex.props(
+                                composerStyles.connectionHint,
+                                composerStyles.connectLink,
+                                isDisconnected ? composerStyles.connectionHintVisible : composerStyles.connectionHintHidden,
+                            )}
+                        >{translate('Open connection settings →')}</a>
                     </div>
                     <div id="rightSendForm" className="alignContentCenter">
 

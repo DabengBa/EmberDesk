@@ -375,7 +375,7 @@ export function AuthoringWorkspacePanel({
     const boundWorldInfoBookName = resolveBoundWorldInfoBookName(stringDraft('characterWorld'), worldNames);
     const applyAuxBooks = (next: string[]) => {
         setAuxBooks(next);
-        void commands?.setAuxWorldBooks?.({ ...(characterToolActionPayload ?? {}), books: next });
+        void commands?.setAuxWorldBooks?.({ ...characterToolActionPayload, books: next });
     };
     const dirtyFieldSet = new Set(authoringSession.dirtyFields);
     const isFieldDirty = (key: string) => dirtyFieldSet.has(key);
