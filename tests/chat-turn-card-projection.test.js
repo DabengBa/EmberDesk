@@ -98,7 +98,7 @@ describe('chat turn card projection', () => {
     });
 
     test('marks original message rows for one shared card without a wrapper or moved body', () => {
-        const panel = readRepoFile('app/workspace-panels.tsx');
+        const panel = readRepoFile('app/components/main-chat/MainChatMessageListWorkspacePanel.tsx');
         const row = readRepoFile('app/components/main-chat/MainChatMessageRow.tsx');
         const styles = readRepoFile('public/style.css');
 
@@ -152,7 +152,7 @@ describe('chat turn card projection', () => {
     });
 
     test('feeds the projection the exact render order so summaries join their rows instead of a second card', () => {
-        const panel = readRepoFile('app/workspace-panels.tsx');
+        const panel = readRepoFile('app/components/main-chat/MainChatMessageListWorkspacePanel.tsx');
         const entries = panel.slice(panel.indexOf('const cardEntries = useMemo('), panel.indexOf('const turnCardByEntryId = useMemo('));
         const card = readRepoFile('app/components/main-chat/TurnSummaryCard.tsx');
 

@@ -35,15 +35,15 @@ function loadPureFunction(functionName) {
 
 function loadBackgroundDomFunction(functionName, metadata, globalUrl) {
     const functionSource = extractFunctionSource(scriptSource, functionName);
-    const calls = [];
-    const $ = selector => ({
-        css: (property, value) => calls.push([selector, property, value]),
-    });
+    const bg1 = { style: { backgroundImage: '' } };
+    const document = {
+        getElementById: id => (id === 'bg1' ? bg1 : null),
+    };
     const resolveActiveBackgroundUrl = loadPureFunction('resolveActiveBackgroundUrl');
-    const fn = new Function('$', 'chat_metadata', 'background_settings', 'resolveActiveBackgroundUrl', `${functionSource}; return ${functionName};`)(
-        $, metadata, { url: globalUrl }, resolveActiveBackgroundUrl,
+    const fn = new Function('document', 'chat_metadata', 'background_settings', 'resolveActiveBackgroundUrl', `${functionSource}; return ${functionName};`)(
+        document, metadata, { url: globalUrl }, resolveActiveBackgroundUrl,
     );
-    return { fn, calls };
+    return { fn, bg1 };
 }
 
 describe('active background settings', () => {
@@ -119,20 +119,20 @@ describe('active background settings', () => {
         expect(resolveActiveBackgroundUrl(metadata, globalUrl)).toBe(metadata.custom_background);
         const runtime = loadBackgroundDomFunction('applyActiveBackground', metadata, globalUrl);
         runtime.fn();
-        expect(runtime.calls).toEqual([['#bg1', 'background-image', metadata.custom_background]]);
+        expect(runtime.bg1.style.backgroundImage).toBe(metadata.custom_background);
 
         delete metadata.custom_background;
         expect(resolveActiveBackgroundUrl(metadata, globalUrl)).toBe(globalUrl);
         runtime.fn();
-        expect(runtime.calls.at(-1)).toEqual(['#bg1', 'background-image', globalUrl]);
+        expect(runtime.bg1.style.backgroundImage).toBe(globalUrl);
         expect(metadata.chat_backgrounds).toEqual(['custom/chat.jpg']);
     });
 
     test('wires active settings into startup and the global settings payload without gallery fields', () => {
         expect(scriptSource).toContain('loadBackgroundSettings(settings);');
-        expect(scriptSource).toContain('background: background_settings,');
+        expect(scriptSource).toContain('background: () => background_settings,');
         expect(scriptSource).toContain('eventSource.on(event_types.CHAT_CHANGED, applyActiveBackground);');
-        expect(scriptSource).toContain('$(\'#bg1\').css(\'background-image\', resolveActiveBackgroundUrl(chat_metadata, background_settings.url));');
+        expect(scriptSource).toContain('if (background) background.style.backgroundImage = resolveActiveBackgroundUrl(chat_metadata, background_settings.url);');
         expect(scriptSource).not.toContain('sortOrder:');
         expect(scriptSource).not.toContain('thumbnailColumns:');
     });

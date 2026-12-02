@@ -16,7 +16,7 @@ test('create mode resets each greeting identity to the minus-one sentinel', () =
     const chain = new Proxy({}, { get: () => () => chain });
     const context = {
         selected_button: '', create_save: {}, default_avatar: 'default.png',
-        document: { querySelectorAll: () => controls, getElementById: () => { throw stop; } },
+        document: { querySelectorAll: () => controls, getElementById: id => { if (id === 'set_character_world') throw stop; return null; } },
         $: selector => { if (selector === '.open_alternate_greetings') throw new Error('create greeting identity must not use jQuery'); return chain; },
         formatCreatorNotes: () => '', setCharacterSelectionVisibility: jest.fn(),
     };

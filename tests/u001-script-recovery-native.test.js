@@ -91,19 +91,19 @@ test('React recovery and redisplay retain projection ownership', async () => {
     expect(h.rows).toHaveLength(1);
 });
 
-test('message shell receives a native chat root while DOM handlers retain their collection', () => {
-    const root = { name: 'root' }, legacy = { jquery: '3.5.1' };
+test('message, chat ops, and generation shells all receive the native chat root', () => {
+    const root = { name: 'root' };
     expect(source).not.toContain('get messageTemplate()');
+    expect(source).not.toContain('registerDomHandlersShellContext');
     function getter(contextName) {
         const start = source.indexOf(`${contextName}({`);
         const snippet = source.slice(start, source.indexOf('});', start));
         return snippet.match(/get chatElement\(\) \{ return (\w+); \}/)?.[1];
     }
-    const resolveGetter = name => ({ chatRoot: root, chatElement: legacy }[getter(name)]);
+    const resolveGetter = name => ({ chatRoot: root }[getter(name)]);
     expect(resolveGetter('registerMessageShellContext')).toBe(root);
     expect(resolveGetter('registerChatOpsShellContext')).toBe(root);
     expect(resolveGetter('registerGenerationShellContext')).toBe(root);
-    expect(resolveGetter('registerDomHandlersShellContext')).toBe(legacy);
 });
 
 test('media-load scrolling observes native media and ignores stale generations', () => {

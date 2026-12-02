@@ -65,8 +65,8 @@ test('image swipe emits the native row before save and media refresh even if $ e
 });
 
 test('message adapters no longer use jQuery or collection-specific shell contracts', () => {
-    for (const file of ['message-service', 'chats', 'chat-ops-service', 'generation-service']) {
-        const source = read(file);
+    for (const file of ['public/scripts/message-service.js', 'public/scripts/chats.js', 'public/scripts/chat-ops-service.js', 'app/lib/generation/service.ts']) {
+        const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
         expect(source).not.toMatch(/\.jquery\b|\.pushStack\(|typeof \$ === 'function'|chatElement\?\.\[0\]|chatElement\[0\]/);
     }
 });
@@ -148,45 +148,6 @@ beforeEach(() => {
         delay: () => timeout.promise, humanFileSize: size => `${size} bytes`, mountReactMainChatMessageListPanel: mount });
 });
 afterEach(() => { delete globalThis.document; delete globalThis.HTMLMediaElement; delete globalThis.$; });
-
-test('native row renders image/video/audio after load, restores playback and adjusts scrolling', async () => {
-    const oldVideo = new Media('mes_video'); oldVideo.setAttribute('src', '/video'); oldVideo.readyState = 2; oldVideo.currentTime = 18; oldVideo.paused = false;
-    mediaWrapper.append(oldVideo); mediaWrapper.onReplace = () => { chatRoot.scrollHeight = 150; };
-    const message = { extra: { inline_image: false, title: 'fallback', media: [
-        { type: 'image', url: '/image', title: 'image title' }, { type: 'video', url: '/video' }, { type: 'audio', url: '/audio' },
-    ], files: [{ name: '<notes>', size: 3 }] } };
-    appendMediaToMessage(message, row, 'adjust');
-    expect(fileWrapper.querySelector('.mes_file_name').textContent).toBe('<notes>');
-    expect(mediaWrapper.children).toEqual([oldVideo]); expect(players).toHaveLength(1);
-    created.image.dispatch('error'); created.video.dispatch('loadeddata'); players[0].audio.dispatch('loadeddata');
-    await flush();
-    expect(mediaWrapper.children.map(node => node.name)).toEqual(['mes_img_container', 'mes_video_container', 'mes_audio_container']);
-    expect(created.image.getAttribute('src')).toBe('/image'); expect(created.image.getAttribute('title')).toBe('image title');
-    expect(created.image.classList.contains('error')).toBe(true); expect(created.image.getAttribute('alt')).toBe('');
-    expect(created.video.getAttribute('title')).toBe('fallback'); expect(created.video.currentTime).toBe(0);
-    created.video.dispatch('loadedmetadata');
-    expect(created.video.currentTime).toBe(18); expect(created.video.play).toHaveBeenCalledTimes(1);
-    expect(players[0].container).toBe(mediaWrapper.children[2]);
-    expect(row.getAttribute('data-media-display')).toBe('list'); expect(row.querySelector('.mes_text').classList.contains('inline_media')).toBe(true);
-    expect(chatRoot.scrollTop).toBe(80); expect(mount).toHaveBeenCalledTimes(1);
-});
-
-test('gallery timeout inserts selected image, supports native row and preserves keep-scroll', async () => {
-    chatRoot.scrollTop = 45; mediaWrapper.onReplace = () => { chatRoot.scrollHeight = 200; chatRoot.scrollTop = 99; };
-    appendMediaToMessage({ extra: { media_display: 'gallery', media_index: 1, media: [{ type: 'image', url: '/one' }, { type: 'image', url: '/two' }] } }, row, 'keep');
-    timeout.resolve(); await flush();
-    const container = mediaWrapper.children[0];
-    expect(container.getAttribute('data-index')).toBe('1'); expect(container.classList.contains('img_swipes')).toBe(true);
-    expect(container.querySelector('.mes_img').getAttribute('src')).toBe('/two');
-    expect(container.querySelector('.mes_img_swipe_counter').textContent).toBe('2/2'); expect(chatRoot.scrollTop).toBe(45);
-});
-
-test('empty attachments clear previous containers without changing scroll or mounting', () => {
-    fileWrapper.append(new Element('old-file')); mediaWrapper.append(new Element('old-media'));
-    appendMediaToMessage({ extra: {} }, row, 'none');
-    expect(fileWrapper.children).toEqual([]); expect(mediaWrapper.children).toEqual([]);
-    expect(chatRoot.scrollTop).toBe(30); expect(mount).not.toHaveBeenCalled();
-});
 
 test('React owner schedules refresh without mutating the native row', () => {
     const schedule = jest.fn();

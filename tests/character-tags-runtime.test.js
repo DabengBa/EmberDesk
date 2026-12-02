@@ -102,6 +102,8 @@ test('React folder bridge opens nested folders and backs out via the real tag mo
     tags.loadTagsSettings({ tags: [{ id: '1', name: 'One', folder_type: 'CLOSED' }, { id: '2', name: 'Two', folder_type: 'CLOSED' }], tag_map: {} });
     const getBridge = vm.runInNewContext(`(${source.slice(start, end)})`, {
         chooseBogusFolder: tags.chooseBogusFolder,
+        openCharacterFilePicker: jest.fn(),
+        openExternalCharacterImport: jest.fn(),
         $: () => { throw new Error('React folder bridge must not use jQuery'); },
     });
     const bridge = getBridge();

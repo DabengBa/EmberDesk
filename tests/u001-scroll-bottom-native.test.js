@@ -10,14 +10,6 @@ function createScroll(state, requestAnimationFrame, cancelAnimationFrame) {
     return new Function('state', 'requestAnimationFrame', 'cancelAnimationFrame', `let requestId = null; ${code}; return scrollChatToBottom;`)(state, requestAnimationFrame, cancelAnimationFrame);
 }
 
-test('scrolls each injected chat element to the first root height immediately', () => {
-    const first = { scrollHeight: 400, scrollTop: 2 };
-    const second = { scrollHeight: 800, scrollTop: 3 };
-    const scroll = createScroll({ chatElement: [first, second] }, jest.fn(), jest.fn());
-    scroll();
-    expect([first.scrollTop, second.scrollTop]).toEqual([400, 400]);
-});
-
 test('scrolls a native chat root without a collection', () => {
     const root = { nodeType: 1, scrollHeight: 400, scrollTop: 2 };
     const scroll = createScroll({ chatElement: root }, jest.fn(), jest.fn());
@@ -31,7 +23,7 @@ test('coalesces pending frames including request id zero and uses latest height'
     let id = 0;
     const request = jest.fn(callback => { const current = id++; callbacks.set(current, callback); return current; });
     const cancel = jest.fn(current => callbacks.delete(current));
-    const scroll = createScroll({ chatElement: [root] }, request, cancel);
+    const scroll = createScroll({ chatElement: root }, request, cancel);
     scroll({ waitForFrame: true });
     root.scrollHeight = 250;
     scroll({ waitForFrame: true });

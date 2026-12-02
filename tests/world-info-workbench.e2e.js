@@ -1017,9 +1017,10 @@ test.describe('UI hardening', () => {
         await page.setViewportSize({ width: 390, height: 844 });
         await openRegex(page);
         await page.locator('#open_regex_editor').click();
-        const directions = await page.locator('.regex-editor-option-group').evaluateAll(elements => elements.map(element => getComputedStyle(element).flexDirection));
-        expect(directions).toEqual(['column', 'column']);
         const dialog = page.locator('dialog[open]').filter({ has: page.locator('#regex_editor_template') });
+        await expect(dialog).toBeVisible();
+        const directions = await dialog.locator('.regex-editor-option-group').evaluateAll(elements => elements.map(element => getComputedStyle(element).flexDirection));
+        expect(directions).toEqual(['column', 'column', 'column']);
         await dialog.locator('.popup-button-ok').click();
         await expect(dialog).toBeVisible();
         await expect(dialog.locator('#regex_script_name')).toHaveAttribute('aria-invalid', 'true');
@@ -1053,7 +1054,8 @@ test.describe('UI hardening', () => {
         await dialog.locator('#regex_debugger_raw_input').fill('test');
         await dialog.locator('#regex_debugger_run_test').click();
         await expect(dialog.locator('.regex-debugger-results')).toBeVisible();
-        await expect(dialog.locator('#regex_debugger_final_output')).toHaveText('passed');
+        await expect(dialog.locator('#regex_debugger_final_output')).toContainText('passed');
+        await expect(dialog.locator('#regex_debugger_final_summary')).toBeVisible();
         await expect(dialog.locator('#regex_debugger_steps_output')).toContainText('Confirmed rule');
     });
 

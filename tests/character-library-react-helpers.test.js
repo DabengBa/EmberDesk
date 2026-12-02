@@ -29,11 +29,7 @@ describe('character library React panel scaffold', () => {
         const helperSource = read('app/lib/character-library-helpers.ts');
 
         expect(packageSource).toContain('"@tanstack/react-virtual"');
-        expect(viteSource).toContain('const isCharacterLibraryPanelBuild = mode === \'character-library-panel\';');
-        expect(viteSource).toContain('return reactPanelConfig(\'character-library-panel\')');
-        expect(viteSource).toContain('entry: path.resolve(process.cwd(), `app/${name}.tsx`)');
-        expect(viteSource).toContain('fileName: () => `assets/${name}.js`');
-        expect(viteSource).toContain('emptyOutDir: false');
+        expect(viteSource).toContain("outDir: 'app/dist'");
         expect(panelEntrySource).toContain('export function mountCharacterLibraryToolbar(');
         expect(panelEntrySource).toContain('export function updateCharacterLibraryToolbar(');
         expect(panelEntrySource).toContain('export function mountCharacterLibraryPanel(');
@@ -79,6 +75,7 @@ describe('character library React panel scaffold', () => {
 
     test('bridges the legacy workspace shell into the SPA character-library panel', () => {
         const scriptSource = read('public/script.js');
+        const listStateSource = read('public/scripts/character-list-state.js');
         const entrySource = read('app/compat/workspace-panels-entry.ts');
 
         expect(scriptSource).toContain('globalThis.__emberDeskCharacterLibraryPanelBridge');
@@ -90,8 +87,9 @@ describe('character library React panel scaffold', () => {
         expect(scriptSource).toContain('updateCharacterLibraryToolbarOwnerState({ sortValue: getSelectedCharacterLibrarySortValue() });');
         expect(scriptSource).toContain('void syncReactCharacterLibraryToolbarState();');
         expect(scriptSource).toContain('parseCharacterLibraryFetchResponse(response)');
-        expect(scriptSource).toContain('getCharacterLibraryFetchErrorData(error)');
-        expect(scriptSource).toContain('hasCharacterLibraryPayloadChanged(characters, normalizedCharacters)');
+        expect(scriptSource).toContain('createCharacterListLifecycle(');
+        expect(listStateSource).toContain('getCharacterLibraryFetchErrorData(error)');
+        expect(listStateSource).toContain('hasCharacterLibraryPayloadChanged(characters, normalizedCharacters)');
         expect(scriptSource).toContain('mountCharacterLibraryToolbar');
         expect(scriptSource).toContain('updateCharacterLibraryToolbar');
         expect(scriptSource).toContain('applySearchQuery(searchQuery)');

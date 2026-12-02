@@ -21,6 +21,7 @@ function shellFixture() {
         sendOpenAIRequest: jest.fn(async () => ({ text: 'reply' })),
         generationRuntimeControls: createGenerationRuntimeControls({ load: jest.fn(), readIdentity: jest.fn(), installAttempt: jest.fn() }),
         streamingProcessor: null, abortController: null,
+        workspaceGeneration: { canStop: () => false, cancel: jest.fn() },
         mountReactMainChatMessageListPanel: jest.fn(),
     };
     const start = source.indexOf('const generationCaller = createGenerationCallerService({');

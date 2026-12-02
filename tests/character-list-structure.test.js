@@ -279,14 +279,9 @@ describe('character list structure', () => {
         const invokeSource = extractFunctionSource(runnerSource, 'invokeCharacterLibraryScenario');
 
         expect(invokeSource).toContain('await perfHooks.openCharacterLibraryForPerf();');
-        expect(invokeSource).toContain('normalizeCharacterLibraryDrawerGeometry(rightPanel);');
-        expect(invokeSource).toContain('document.body.querySelector(\':scope > #top-settings-holder\')');
-        expect(invokeSource).toContain('canonicalSettingsHolder.append(holder);');
-        expect(invokeSource).toContain('document.body.querySelector(\':scope > #top-settings-holder > #rightNavHolder > #right-nav-panel\')');
+        expect(invokeSource).toContain('document.querySelector(\'#top-settings-holder > #rightNavHolder > #right-nav-panel\')');
         expect(invokeSource).toContain('const characterLibraryDrawer = await showCharacterLibrary();');
         expect(invokeSource).toContain('listElement = characterLibraryDrawer.querySelector(\'#rm_print_characters_block\');');
-        expect(invokeSource.indexOf('normalizeCharacterLibraryDrawerGeometry(rightPanel);'))
-            .toBeLessThan(invokeSource.indexOf('await perfHooks.openCharacterLibraryForPerf();'));
         expect(invokeSource).toContain('rightPanel.classList.contains(\'openDrawer\')');
         expect(invokeSource).toContain('await perfHooks.resetCharacterLibraryPanelForPerf();');
         expect(invokeSource).toContain('const restorePromise = printCharactersBounded(true);');

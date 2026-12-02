@@ -14,8 +14,9 @@ test('React bulk toggle follows the live list class without jQuery', () => {
     let list = { classList: { contains: name => name === 'bulk_select' && active } };
     const overlay = { browseState: jest.fn(), selectState: jest.fn() };
     const context = { globalThis: {}, document: { getElementById: () => list }, characterGroupOverlay: overlay,
+        openCharacterFilePicker: jest.fn(), openExternalCharacterImport: jest.fn(),
         $: () => { throw new Error('bulk toggle must not use jQuery'); } };
-    const bridge = extract('function getReactCharacterLibraryPanelBridge()', 'async function loadReactCharacterLibraryPanelModule()', context)();
+    const bridge = extract('function getReactCharacterLibraryPanelBridge()', 'function getCharacterLibraryEntityTags(', context)();
     bridge.toggleBulkEdit(); expect(overlay.selectState).toHaveBeenCalledTimes(1);
     active = true; bridge.toggleBulkEdit(); expect(overlay.browseState).toHaveBeenCalledTimes(1);
     list = null; bridge.toggleBulkEdit(); expect(overlay.selectState).toHaveBeenCalledTimes(2);
@@ -80,6 +81,7 @@ test('toolbar compatibility focuses search once after repeated mounts using nati
         addEventListener: (type, fn) => { if (type === 'click') listeners.add(fn); },
         removeEventListener: (type, fn) => { if (type === 'click') listeners.delete(fn); } };
     const context = { document, characterLibrarySearchCompatHandler: null,
+        openCharacterFilePicker: jest.fn(), openExternalCharacterImport: jest.fn(),
         $: () => { throw new Error('toolbar mount must not use jQuery pagination'); }, globalThis: {},
         requestCharacterListPage: jest.fn(), per_page_default: 10, CHARACTER_LIST_PAGE_SIZE_OPTIONS: [10, 25], accountStorage: { setItem: jest.fn() } };
     const ensure = extract('function ensureCharacterLibraryToolbarCompatBridges()', 'function getReactCharacterLibraryPanelBridge()', context);
@@ -88,7 +90,7 @@ test('toolbar compatibility focuses search once after repeated mounts using nati
     expect(focus).toHaveBeenCalledTimes(1);
     for (const listener of listeners) listener({ target: { closest: () => null } });
     expect(focus).toHaveBeenCalledTimes(1);
-    const bridge = extract('function getReactCharacterLibraryPanelBridge()', 'async function loadReactCharacterLibraryPanelModule()', context)();
+    const bridge = extract('function getReactCharacterLibraryPanelBridge()', 'function getCharacterLibraryEntityTags(', context)();
     bridge.setCharacterListPage(3); bridge.setCharacterListPageSize(25); bridge.setCharacterListPageSize(999);
     expect(context.requestCharacterListPage.mock.calls).toEqual([[3], [1]]);
     expect(context.accountStorage.setItem).toHaveBeenCalledWith('Characters_PerPage', '25');
@@ -101,12 +103,13 @@ test('React search bridge feeds the actual input handler and debounce without jQ
     let pending;
     const filter = { setFilterData: jest.fn() }, owner = jest.fn(), sync = jest.fn();
     const context = { globalThis: {}, HTMLInputElement: Input, Event, document: { getElementById: id => id === 'character_search_bar' ? input : id === 'character_search_status' ? status : null },
+        openCharacterFilePicker: jest.fn(), openExternalCharacterImport: jest.fn(),
         $: selector => { if (selector === '#character_search_bar' || selector === '#character_search_status') throw new Error('React search input must not use jQuery'); return noop; },
         debounce: fn => value => { pending = () => fn(value); }, entitiesFilter: filter, FILTER_TYPES: { SEARCH: 'search' },
         updateCharacterLibraryToolbarOwnerState: owner, syncReactCharacterLibraryToolbarState: sync,
         eventSource: { on: jest.fn() }, event_types: { APP_READY: 'ready' } };
     extract('function initCharacterSearch()', 'async function measureCharacterSearchForPerf(', context)();
-    const bridge = extract('function getReactCharacterLibraryPanelBridge()', 'async function loadReactCharacterLibraryPanelModule()', context)();
+    const bridge = extract('function getReactCharacterLibraryPanelBridge()', 'function getCharacterLibraryEntityTags(', context)();
     bridge.applySearchQuery('alice'); expect(owner).toHaveBeenCalledWith({ searchQuery: 'alice' });
     expect(input.attributes['aria-busy']).toBe('true'); expect(status.hidden).toBe(false); expect(sync).toHaveBeenCalledTimes(1);
     expect(filter.setFilterData).not.toHaveBeenCalled(); pending(); expect(filter.setFilterData).toHaveBeenCalledWith('search', 'alice');

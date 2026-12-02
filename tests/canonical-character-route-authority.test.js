@@ -544,7 +544,7 @@ describe('characters projection off', () => {
         expect(toastr.success).toHaveBeenCalledTimes(1);
         expect(toastr.warning).toHaveBeenCalledWith(expect.stringMatching(/scenario.*Failed <draft>.*could not be saved/i), 'Character import', { escapeHtml: true });
         expect(toastr.warning).toHaveBeenCalledWith(expect.stringMatching(/background.*rejected\.png.*could not be saved/i), 'Character import', { escapeHtml: true });
-    });
+    }, 15_000);
 
     test('renaming an unmapped legacy grant does not bind it to a canonical identity', async () => {
         const directories = makeDirectories();

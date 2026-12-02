@@ -58,7 +58,7 @@ describe('Wave B React surfaces', () => {
 
         // Legacy adapter calls the mounts instead of fetching templates.
         expect(indexJs).toContain('workspacePanels.mountRegexEditor(editorHost, {');
-        expect(indexJs).toContain('workspacePanels.mountRegexSettings(regexSettingsHost.get(0), {');
+        expect(indexJs).toContain('workspacePanels.mountRegexSettings(regexSettingsHost, {');
         expect(indexJs).toContain('workspacePanels.mountRegexDebugger(debuggerHost, {');
         expect(indexJs).toContain('workspacePanels.mountRegexImportTarget(template, {');
         expect(indexJs).toContain('characterName: characters[this_chid]?.name');
@@ -151,7 +151,7 @@ describe('Wave B React surfaces', () => {
             expect(component).toContain(token);
         }
 
-        expect(tags).toContain('workspacePanels.mountTagManagement(tagManagementHost.get(0)');
+        expect(tags).toContain('workspacePanels.mountTagManagement(tagManagementHost,');
         expect(tags).not.toContain("renderTemplateAsync('tagManagement'");
         expect(fs.existsSync(path.join(repoRoot, 'public/scripts/templates/tagManagement.html'))).toBe(false);
     });

@@ -4,6 +4,7 @@ jest.unstable_mockModule('../public/scripts/RossAscends-mods.js', () => ({ shoul
 jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ t: strings => strings.join(''), translate: text => text }));
 jest.unstable_mockModule('../public/scripts/power-user.js', () => ({ toastPositionClasses: [] }));
 jest.unstable_mockModule('../public/scripts/utils.js', () => ({
+    loadFileToDocument: jest.fn(async () => {}),
     removeFromArray: (array, item) => { const index = array.indexOf(item); if (index >= 0) array.splice(index, 1); },
     runAfterAnimation: (_element, callback) => { void callback(); },
     uuidv4: () => 'popup-id',

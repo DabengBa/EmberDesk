@@ -62,12 +62,12 @@ describe('locale remediation wiring', () => {
         expect(source).toContain('aria-label={translate(\'Wire Log records\')}');
     });
     test('authoring field labels translate their expand and dirty affordances', () => {
-        const source = readRepoFile('app/workspace-panels.tsx');
+        const source = readRepoFile('app/components/authoring/AuthoringWorkspacePanel.tsx');
         expect(source).toContain('aria-label={translate(\'Maximize editing ${0}\').replace(\'${0}\', translate(text))}');
         expect(source).toContain('aria-label={translate(\'Unsaved change\')}');
-        expect(source).toContain('aria-label={translate(\'${0} actions\').replace(\'${0}\', title)}');
+        expect(source).toContain('aria-label={translate(\'Character actions\')}');
         const zh = JSON.parse(readRepoFile('public/locales/zh-cn.json'));
-        for (const key of ['${0} actions', 'Maximize editing ${0}', 'Maximize editing', 'All', 'Wire Log records']) {
+        for (const key of ['Character actions', 'Maximize editing ${0}', 'Maximize editing', 'All', 'Wire Log records']) {
             expect(zh[key]).toMatch(/[\u4e00-\u9fff]/);
         }
     });

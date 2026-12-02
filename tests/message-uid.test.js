@@ -56,7 +56,7 @@ describe('message uid', () => {
 
     test('is used as the React row key with the index id as fallback', () => {
         const source = fs.readFileSync(
-            path.join(repoRoot, 'app', 'workspace-panels.tsx'),
+            path.join(repoRoot, 'app', 'components', 'main-chat', 'MainChatMessageListWorkspacePanel.tsx'),
             'utf8',
         );
 

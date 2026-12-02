@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { describe, expect, test } from '@jest/globals';
 import { buildSettingsSavePayload } from '../app/lib/settings-helpers.js';
+import { isLegacyOpenAICompletionSource } from '../public/scripts/openai-provider-capabilities.js';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
 const read = path => fs.readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -26,8 +27,8 @@ describe('retired example-dialogue preset data', () => {
     test('imported and cached presets are normalized before persistence and survive export cleanly', () => {
         const openai = read('public/scripts/openai.js');
         const migration = openai.match(/function migrateChatCompletionSettings\(settings\) \{[\s\S]*?\n\}/)[0];
-        const normalize = new Function('removeRetiredExamplePrompts', 'character_names_behavior', 'chat_completion_sources', 'normalizeReasoningEffort', `${migration}; return migrateChatCompletionSettings;`)(
-            removeRetiredExamplePrompts, { COMPLETION: 1 }, { OPENAI: 'openai' }, value => value,
+        const normalize = new Function('removeRetiredExamplePrompts', 'character_names_behavior', 'chat_completion_sources', 'normalizeReasoningEffort', 'isLegacyOpenAICompletionSource', `${migration}; return migrateChatCompletionSettings;`)(
+            removeRetiredExamplePrompts, { COMPLETION: 1 }, { OPENAI: 'openai' }, value => value, isLegacyOpenAICompletionSource,
         );
         const custom = { identifier: 'custom', name: 'Chat Examples', content: 'keep' };
         const preset = {

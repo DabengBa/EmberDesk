@@ -25,15 +25,3 @@ test('real search-sort update flashes its actual select node and stops the anima
     expect(classes.size).toBe(0); expect(properties['--animation-duration']).toBe(''); expect(clearInterval).toHaveBeenCalledWith(1);
     expect(requestSync).toHaveBeenCalledTimes(1);
 });
-
-test('shared highlight still supports the existing jquery collection callers', () => {
-    const source = readFileSync(new URL('../public/scripts/utils.js', import.meta.url), 'utf8');
-    const start = source.indexOf('export function flashHighlight('), end = source.indexOf('\n/**', start);
-    let repeat, finish; const clearInterval = jest.fn();
-    const flash = runInNewContext(`(${source.slice(start, end).replace('export ', '')})`, { setInterval: fn => { repeat = fn; return 7; }, setTimeout: fn => { finish = fn; }, clearInterval });
-    const collection = { 0: { offsetWidth: 5 }, addClass: jest.fn(), removeClass: jest.fn(), css: jest.fn() };
-    flash(collection, 5000); repeat(); finish();
-    expect(collection.addClass).toHaveBeenCalledTimes(2); expect(collection.removeClass).toHaveBeenCalledTimes(2);
-    expect(collection.css.mock.calls).toEqual([['--animation-duration', '2000ms'], ['--animation-duration', '']]);
-    expect(clearInterval).toHaveBeenCalledWith(7);
-});

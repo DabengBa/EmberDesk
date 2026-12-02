@@ -42,7 +42,25 @@ test('Node loads all production chat route slices and serves the compatibility r
             const { router } = await import(process.argv[4]);
             assert.equal(typeof registerChatGetRoute, 'function');
             const paths = router.stack.filter(layer => layer.route).map(layer => layer.route.path);
-            assert.deepEqual(paths, ['/save', '/get', '/rename', '/delete', '/export', '/import', '/search', '/recent']);
+            assert.deepEqual(paths, [
+                '/save',
+                '/generation/preview',
+                '/generation/create',
+                '/generation/find',
+                '/generation/cancel',
+                '/generation/:id',
+                '/generation/:id/step',
+                '/generation/:id/cancel',
+                '/generation/:id/events',
+                '/memory/summarize',
+                '/get',
+                '/rename',
+                '/delete',
+                '/export',
+                '/import',
+                '/search',
+                '/recent',
+            ]);
             const app = express();
             app.use(express.json());
             app.use('/chats', router);

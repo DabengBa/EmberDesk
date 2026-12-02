@@ -100,7 +100,7 @@ test('generation preset synchronizes both paired controls, leaving absent values
     const start = source.indexOf('export function setGenerationParamsFromPreset(');
     const end = source.indexOf('function applyMessageEditText(', start);
     const inputs = Object.fromEntries(['amount_gen', 'amount_gen_counter', 'max_context', 'max_context_counter'].map(id => [id, { value: '' }]));
-    const run = new Function('document', `let amount_gen, max_context; ${source.slice(start, end).replace('export ', '')}; return setGenerationParamsFromPreset;`)({ getElementById: id => inputs[id] });
+    const run = new Function('document', `let amount_gen, max_context; const setAmountGen = v => { amount_gen = v; }, setMaxContext = v => { max_context = v; }; ${source.slice(start, end).replace('export ', '')}; return setGenerationParamsFromPreset;`)({ getElementById: id => inputs[id] });
     run({ genamt: 42 });
     expect(inputs.amount_gen.value).toBe(42);
     expect(inputs.amount_gen_counter.value).toBe(42);
@@ -113,14 +113,14 @@ test('generation preset synchronizes both paired controls, leaving absent values
 test('stop button emits generation end once when transitioning from visible', () => {
     const start = source.indexOf('function showStopButton()');
     const end = source.indexOf('/**', start);
-    const button = { style: { display: 'none' } };
+    const button = { style: { display: 'none', removeProperty(prop) { if (prop === 'display') this.display = ''; } } };
     const emit = jest.fn();
     const [show, hide] = new Function('document', 'getComputedStyle', 'eventSource', 'event_types', 'chat', `${source.slice(start, end)}; return [showStopButton, hideStopButton];`)({ getElementById: () => button }, el => ({ display: el.style.display }), { emit }, { GENERATION_ENDED: 'end' }, [1, 2]);
     show();
     expect(button.style.display).toBe('flex');
     hide();
     hide();
-    expect(button.style.display).toBe('none');
+    expect(button.style.display).toBe('');
     expect(emit).toHaveBeenCalledTimes(1);
     expect(emit).toHaveBeenCalledWith('end', 2);
 });
@@ -131,7 +131,7 @@ test('API selection displays openai controls and invokes existing setup in order
     const nodes = Object.fromEntries(['openai_settings', 'openai_api-presets', 'range_block_openai'].map(id => [id, { style: {} }]));
     const calls = [];
     const callback = name => () => calls.push(name);
-    const run = new Function('document', 'setOnlineStatus', 'validateDisabledSamplers', 'setupChatCompletionPromptManager', 'forceCharacterEditorTokenize', 'oai_settings', `let main_api; ${source.slice(start, end).replace('export ', '')}; return changeMainAPI;`)({ getElementById: id => nodes[id] }, callback('status'), callback('samplers'), callback('prompts'), callback('tokenize'), {});
+    const run = new Function('document', 'setOnlineStatus', 'validateDisabledSamplers', 'setupChatCompletionPromptManager', 'forceCharacterEditorTokenize', 'oai_settings', `let main_api; const setMainApi = v => { main_api = v; }; ${source.slice(start, end).replace('export ', '')}; return changeMainAPI;`)({ getElementById: id => nodes[id] }, callback('status'), callback('samplers'), callback('prompts'), callback('tokenize'), {});
     run('openai');
     expect(nodes.openai_settings.style.display).toBe('block');
     expect(nodes.range_block_openai.style.display).toBe('block');
@@ -188,12 +188,12 @@ test('background application updates native background image', () => {
     expect(background.style.backgroundImage).toBe('url("safe.png")');
 });
 
-test('debounced save activates the native character save control', () => {
+test('debounced save invokes createOrEditCharacter', () => {
     const line = source.split('\n').find(value => value.startsWith('export const saveCharacterDebounced ='));
-    const click = jest.fn();
-    const run = new Function('document', 'debounce', 'DEFAULT_SAVE_EDIT_TIMEOUT', `${line.replace('export ', '')}; return saveCharacterDebounced;`)({ getElementById: () => ({ click }) }, fn => fn, 0);
+    const createOrEditCharacter = jest.fn();
+    const run = new Function('createOrEditCharacter', 'debounce', 'DEFAULT_SAVE_EDIT_TIMEOUT', `${line.replace('export ', '')}; return saveCharacterDebounced;`)(createOrEditCharacter, fn => fn, 0);
     run();
-    expect(click).toHaveBeenCalledTimes(1);
+    expect(createOrEditCharacter).toHaveBeenCalledTimes(1);
 });
 
 test('performance search uses visible native input and clears busy state', async () => {

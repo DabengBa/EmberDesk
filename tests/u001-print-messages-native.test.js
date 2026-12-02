@@ -7,7 +7,13 @@ const code = source.slice(source.indexOf('export async function printMessages()'
 test.each([true, false])('print projects chat and respects queued scroll restoration (%s)', async restore => {
     const state = { mainChatMessageUiState: new Map([[1, {}]]), reactMainChatProjectionCleared: true };
     const mount = jest.fn(), scroll = jest.fn();
-    const env = { state, hasMainChatMessageListScrollRestore: () => restore, mountReactMainChatMessageListPanel: mount, scrollChatToBottom: scroll };
+    const env = {
+        state,
+        document: { getElementById: () => ({ hasAttribute: () => false }) },
+        hasMainChatMessageListScrollRestore: () => restore,
+        mountReactMainChatMessageListPanel: mount,
+        scrollChatToBottom: scroll,
+    };
     const print = new Function(...Object.keys(env), code + '; return printMessages;')(...Object.values(env));
     await print();
     expect(state.mainChatMessageUiState.size).toBe(0);

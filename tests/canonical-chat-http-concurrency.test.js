@@ -124,11 +124,11 @@ test('import preserves the existing upload cleanup policy for invalid and succes
     const body = { avatar_url, character_name: 'Alice', user_name: 'User' };
     let before = uploads();
     let result = await post('/import', { ...body, file_type: 'json', operationId: 'cleanup-invalid-json', testUpload: '{' });
-    expect(await result.json()).toEqual({ error: true });
+    expect(await result.json()).toEqual({ error: true, report: { reason: 'parse-failed' } });
     expect(uploads()).toEqual(before);
 
     result = await post('/import', { ...body, file_type: 'jsonl', operationId: 'cleanup-invalid-jsonl', testUpload: '{' });
-    expect(await result.json()).toEqual({ error: true });
+    expect(await result.json()).toEqual({ error: true, report: { reason: 'parse-failed' } });
     const retained = uploads().filter(name => !before.includes(name));
     expect(retained).toHaveLength(1);
     fs.unlinkSync(path.join(root, retained[0]));

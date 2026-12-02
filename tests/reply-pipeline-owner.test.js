@@ -216,16 +216,23 @@ test.each(['before', 'during', 'delete', 'final', 'multiple', 'multiple-final', 
     context.state.oai_settings = { send_if_empty: '', stream_openai: true, chat_completion_source: 'openai', openai_model: 'model' };
     let moving = false;
     let moveCount = 0;
-    context.isReactMainChatOwner = () => {
-        if (moving && (timing !== 'multiple-real' || moveCount < 2)) {
-            if (timing === 'multiple-real') {
-                context.state.chat.splice(context.state.chat.indexOf(recovery), 1);
-                context.state.chat.splice(moveCount, 0, recovery);
-            } else context.state.chat.unshift({ mes: 'moving', assistant: true });
-            moveCount++;
-        }
-        return true;
-    };
+    const originalProgressStreamMessage = actualLifecycle.progressStreamMessage.bind(actualLifecycle);
+    const progressSpy = jest.spyOn(actualLifecycle, 'progressStreamMessage').mockImplementation((session, ports, ...rest) => {
+        const originalCheckDom = ports.checkDom;
+        return originalProgressStreamMessage(session, {
+            ...ports,
+            checkDom: async messageId => {
+                if (moving && (timing !== 'multiple-real' || moveCount < 2)) {
+                    if (timing === 'multiple-real') {
+                        context.state.chat.splice(context.state.chat.indexOf(recovery), 1);
+                        context.state.chat.splice(moveCount, 0, recovery);
+                    } else context.state.chat.unshift({ mes: 'moving', assistant: true });
+                    moveCount++;
+                }
+                return originalCheckDom(messageId);
+            },
+        }, ...rest);
+    });
     context.isAssistantRecoveryMessageId = id => Boolean(context.state.chat[id]?.assistant);
     context.saveReply = jest.fn(async ({ onMessageCreated }) => { context.state.chat.push(recovery); onMessageCreated(recovery); });
     context.clearGenerationAttemptMessage = jest.fn(id => { context.state.chat[id].mes = ''; });
@@ -297,6 +304,7 @@ test.each(['before', 'during', 'delete', 'final', 'multiple', 'multiple-final', 
         }
     } finally {
         moving = false;
+        progressSpy.mockRestore();
         consume?.mockRestore();
         finalMove.mockRestore();
         eventSource.removeListener(event_types.MESSAGE_RECEIVED, received);

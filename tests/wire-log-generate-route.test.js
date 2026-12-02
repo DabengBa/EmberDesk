@@ -719,6 +719,7 @@ describe('POST /api/backends/chat-completions/generate wire logging', () => {
         const upstream = await createUpstreamStub();
         const app = createApp(directories);
         const { server, url } = await listen(app);
+        const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
 
         try {
             await setWireLogEnabled(url, true);
@@ -739,7 +740,9 @@ describe('POST /api/backends/chat-completions/generate wire logging', () => {
             });
             expect(response.status).toBe(200);
             expect(await response.json()).toEqual(expect.objectContaining({ id: 'cmpl-1' }));
+            await waitFor(() => warn.mock.calls.some(args => String(args[0]).includes('wire log write failed')));
         } finally {
+            warn.mockRestore();
             await closeServer(server);
             await closeServer(upstream.server);
         }

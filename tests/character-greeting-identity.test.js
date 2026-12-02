@@ -1,14 +1,18 @@
 import { beforeEach, expect, jest, test } from '@jest/globals';
 
-const state = { settingsReady: true, create_save: {}, characters: [{ avatar: 'a' }], this_chid: 0, favsToHotswap: jest.fn(), chat: [], chat_metadata: {} };
+const state = { settingsReady: true, create_save: {}, characters: [{ avatar: 'a', canonical_card_version: 'v1' }], this_chid: 0, favsToHotswap: jest.fn(), chat: [], chat_metadata: {} };
 const shell = {
     state,
+    t: strings => strings.join(''),
     getCurrentCharacterAuthoringMode: () => 'edit',
     getCurrentCharacterAuthoringSource: () => state.characters[0],
     getDraftTagIds: jest.fn(() => []),
     applyCharacterAuthoringSaveModel: jest.fn(), getOneCharacter: jest.fn(),
     getFirstMessage: jest.fn((_text, options) => ({ mes: 'transformed new', extra: options?.recordGreetingIdentity ? { greeting_identity: { index: 0, text: 'new', rendered: 'transformed new' } } : {} })),
     clearChat: jest.fn(), printMessages: jest.fn(), saveChatConditional: jest.fn(),
+    setTemporaryChatStatus: jest.fn(), select_rm_create: jest.fn(), formatCreatorNotes: () => '',
+    timestampToMoment: () => ({ toISOString: () => '' }), updateFavButtonState: jest.fn(), getThumbnailUrl: () => '',
+    setWorldInfoButtonClass: jest.fn(), checkEmbeddedWorld: jest.fn(), getCharacterSource: () => null, saveSettingsDebounced: jest.fn(),
 };
 jest.unstable_mockModule('../public/scripts/events.js', () => ({ eventSource: { emit: jest.fn() }, event_types: {} }));
 jest.unstable_mockModule('../public/scripts/character-authoring.js', () => ({ buildCharacterAuthoringFormData: () => ({ get: () => 'a' }), getCharacterAuthoringWriteUrl: () => '/edit' }));
@@ -17,22 +21,27 @@ jest.unstable_mockModule('../public/scripts/request-context.js', () => ({ getReq
 jest.unstable_mockModule('../public/scripts/utils.js', () => ({ escapeHtml: value => value, waitUntilCondition: jest.fn() }));
 jest.unstable_mockModule('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: jest.fn(), showDeleteConfirmWithCascade: jest.fn() }));
 jest.unstable_mockModule('../public/scripts/character-lifecycle-shell-context.js', () => ({ requireCharacterLifecycleShellContext: () => shell }));
-const { createOrEditCharacter, saveCharacterAuthoringFromPayload } = await import('../public/scripts/character-lifecycle-service.js');
+const { createOrEditCharacter, saveCharacterAuthoringFromPayload, select_selected_character } = await import('../public/scripts/character-lifecycle-service.js');
 
 beforeEach(() => {
     state.chat_metadata = {};
     state.chat = [];
     shell.getFirstMessage.mockClear();
     shell.saveChatConditional.mockClear();
-    globalThis.document = { getElementById: () => null };
-    globalThis.fetch = jest.fn(async () => ({ ok: true }));
+    globalThis.document = {
+        getElementById: id => id === 'form_create' ? { getAttribute: () => 'editcharacter', setAttribute: jest.fn() } : null,
+        querySelector: () => null,
+        querySelectorAll: () => [],
+    };
+    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ canonical_card_version: 'v2' }) }));
     globalThis.CustomEvent = class CustomEvent {};
     globalThis.FormData = class FormData { get(key) { return key === 'avatar_url' ? 'a' : null; } set() {} delete() {} append() {} };
     globalThis.$ = () => ({ html() { return this; }, get() { return {}; }, attr() { return 'editcharacter'; }, val() { return this; }, clone() { return this; }, replaceWith() { return this; }, data() { return 0; } });
+    select_selected_character(0, { switchMenu: false });
 });
 
 const paths = [
-    ['authoring', () => saveCharacterAuthoringFromPayload({ fields: { name: 'Character' }, changedFields: ['firstMessage'] })],
+    ['authoring', () => saveCharacterAuthoringFromPayload({ fields: { name: 'Character' }, changedFields: ['firstMessage'], expectedCardJson: 'v1' })],
     ['legacy', () => createOrEditCharacter()],
 ];
 test.each(paths)('%s preserves known greeting identity when regenerating', async (_name, save) => {

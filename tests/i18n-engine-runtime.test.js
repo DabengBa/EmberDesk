@@ -50,6 +50,7 @@ function installBrowserStubs({ savedLanguage = null, localeDataAvailable = true 
     globalThis.Document = class Document {};
     globalThis.document = Object.assign(new globalThis.Document(), {
         documentElement: { lang: '' },
+        querySelectorAll: () => [],
         dispatchEvent: event => dispatched.push(event.type),
     });
     // Every document has no data-i18n elements in these tests, so the DOM walk

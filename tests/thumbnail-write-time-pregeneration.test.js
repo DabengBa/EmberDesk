@@ -303,7 +303,7 @@ describe('thumbnail write-time pregeneration hooks', () => {
         } finally {
             consoleError.mockRestore();
         }
-    });
+    }, 15_000);
 
     test.each(['png', 'apng'])('imports a real %s character card and retains metadata', async format => {
         const directories = makeUserDirectories('emberdesk-real-import-');

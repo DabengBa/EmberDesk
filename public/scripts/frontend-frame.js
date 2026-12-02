@@ -205,6 +205,16 @@ const sizingScript = `<script>(function () {
         let viewportWidth = window.innerWidth;
         let viewportHeight = window.innerHeight;
         let heightOnlyResize = false;
+        let heightOnlyResetToken = 0;
+
+        function scheduleHeightOnlyReset() {
+            const token = ++heightOnlyResetToken;
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    if (token === heightOnlyResetToken) heightOnlyResize = false;
+                });
+            });
+        }
 
         function scheduleMeasurement() {
             if (pending) return;
@@ -225,9 +235,8 @@ const sizingScript = `<script>(function () {
             heightOnlyResize = window.innerHeight !== viewportHeight && window.innerWidth === viewportWidth;
             viewportWidth = window.innerWidth;
             viewportHeight = window.innerHeight;
-            // Clear after this rendering update, even if no box changed and
-            // ResizeObserver had nothing to report.
-            if (heightOnlyResize) setTimeout(() => { heightOnlyResize = false; }, 0);
+            // Wait two frames so layout and ResizeObserver finish before re-enabling measurements.
+            if (heightOnlyResize) scheduleHeightOnlyReset();
         });
         new ResizeObserver(() => {
             if (!heightOnlyResize) scheduleMeasurement();

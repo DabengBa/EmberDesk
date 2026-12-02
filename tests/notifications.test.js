@@ -241,7 +241,7 @@ describe('native notifications compatibility', () => {
         const control = { worldInfoChid: 0, style: {} };
         globalThis.document.querySelector = selector => selector === '#import_character_info' ? control : globalThis.document.body;
         delete globalThis.jQuery;
-        const ui = createWorldInfoReferenceUi({ characters: [{ data: {} }], t });
+        const ui = createWorldInfoReferenceUi({ characters: [{ avatar: 'alice.png', data: {} }], t });
         await ui.importEmbeddedWorldInfo();
         const first = globalThis.document.getElementById('toast-container').firstElementChild;
         expect(first.querySelector('.toast-message').textContent).toContain('does not contain embedded');

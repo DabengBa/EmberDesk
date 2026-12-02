@@ -18,14 +18,15 @@ describe('character authoring presentation', () => {
         expect(panel).toContain("translate('${0} characters').replace('${0}', String(descriptionValue.length))");
     });
 
-    test('makes long-text expansion discoverable and gives footer actions a shared hierarchy', () => {
+    test('makes long-text expansion discoverable and gives toolbar actions a shared hierarchy', () => {
         expect(source).toContain("title={translate('Maximize editing')}");
         // Icon-only expand affordance — no visible 'Expand' label text.
         expect(source).not.toContain("{translate('Expand')}");
         expect(source).toContain('fa-solid fa-expand');
         expect(styles).toContain("resize: 'vertical'");
         expect(styles).toContain('secondaryText:');
-        expect(source).toContain('authoringStyles.footerPrimaryActions');
-        expect(styles).toContain('footerPrimaryActions:');
+        expect(source).toContain('authoringStyles.toolbar');
+        expect(source).toContain('authoringStyles.toolbarButton');
+        expect(styles).toContain('toolbar:');
     });
 });
