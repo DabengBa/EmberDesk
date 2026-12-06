@@ -14,6 +14,23 @@ const { registerCharacterLifecycleShellContext } = await import('../public/scrip
 const lifecycle = await import('../public/scripts/character-lifecycle-service.js');
 let state, shell, identity;
 
+function installReadPorts({ onRead } = {}) {
+    const readCharacter = jest.fn(async avatar => {
+        onRead?.(avatar);
+        return { avatar, chat: 'fresh', shallow: false };
+    });
+    lifecycle.installCharacterReadPorts({
+        readCharacter,
+        refreshCharacters: jest.fn(async () => {}),
+        preserveLoadedCharacterChat: jest.fn(),
+        replaceCharacterAt: jest.fn(),
+        getCharacters: () => state.characters,
+        getCharacterId: () => state.this_chid,
+        warnCharacterMissingFromList: jest.fn(),
+    });
+    return readCharacter;
+}
+
 
 beforeEach(() => {
     emit.mockClear();
@@ -28,6 +45,7 @@ beforeEach(() => {
         t: strings => strings.join(''),
     };
     registerCharacterLifecycleShellContext(shell);
+    installReadPorts();
     const field = { html() { return this; }, get: () => ({}), attr: (_name, value) => value === undefined ? 'editcharacter' : field, data: () => '0', val(value) { return value === undefined ? '' : this; }, clone() { return this; }, replaceWith() {} };
     globalThis.$ = () => field;
     globalThis.document = { getElementById: id => id === 'form_create' ? { getAttribute: () => 'editcharacter', setAttribute: jest.fn() } : null, querySelector: () => ({ dataset: { chid: '0' } }), querySelectorAll: () => [] };
@@ -83,10 +101,10 @@ test.each(['old-chat', 'draft-chat'])('recent-chat merge rebases the legacy edit
     globalThis.fetch = jest.fn()
         .mockResolvedValueOnce({ ok: true, json: async () => ({ canonical_card_version: next }) })
         .mockResolvedValueOnce({ ok: false, status: 409 });
-    const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/chat/chat-ops-service.js', import.meta.url), 'utf8');
     const start = source.indexOf('export async function updateRemoteChatName(');
     const updateRemoteChatName = runInNewContext(`(${source.slice(start + 'export '.length, source.indexOf('\n}', start) + 2)})`, {
-        characters: state.characters, fetch, getRequestHeaders: () => ({}),
+        state: { characters: state.characters }, fetch, getRequestHeaders: () => ({}),
         getCharacterPatchVersion: async character => character.canonical_card_version,
         acknowledgeLegacyCharacterWrite: lifecycle.acknowledgeLegacyCharacterWrite,
     });
@@ -121,8 +139,10 @@ test('new-chat reselection uses the committed card after an authoring projection
         getCurrentCharacterAuthoringSource: () => state.characters[0],
         applyCharacterAuthoringSaveModel: jest.fn(),
     });
-    shell.getOneCharacter.mockImplementation(async () => {
-        Object.assign(state.characters[0], { canonical_card_version: savedVersion, json_data: savedVersion });
+    installReadPorts({
+        onRead: () => {
+            Object.assign(state.characters[0], { canonical_card_version: savedVersion, json_data: savedVersion });
+        },
     });
     buildCharacterAuthoringFormData.mockReturnValue(new Map([['avatar_url', 'alice.png'], ['expected_card_json', 'form-version']]));
     globalThis.fetch = jest.fn()
@@ -178,6 +198,7 @@ test.each([
 
 test('a completed edit refreshes its card but does not touch another selected chat', async () => {
     let respond;
+    const readCharacter = installReadPorts();
     globalThis.fetch = jest.fn(() => new Promise(resolve => { respond = resolve; }));
     const saving = lifecycle.createOrEditCharacter();
     state.this_chid = '1';
@@ -186,7 +207,7 @@ test('a completed edit refreshes its card but does not touch another selected ch
     state.chat = bobChat;
     respond({ ok: true, json: async () => ({ canonical_card_version: 'new-version' }) });
     await saving;
-    expect(shell.getOneCharacter).toHaveBeenCalledWith('alice.png');
+    expect(readCharacter).toHaveBeenCalledWith('alice.png');
     expect(shell.getFirstMessage).not.toHaveBeenCalled();
     expect(shell.clearChat).not.toHaveBeenCalled();
     expect(state.chat).toBe(bobChat);
@@ -196,7 +217,7 @@ test('a completed edit refreshes its card but does not touch another selected ch
 test('leaving and reopening the same character invalidates an earlier edit completion', async () => {
     let refreshed;
     globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ canonical_card_version: 'new-version' }) }));
-    shell.getOneCharacter.mockImplementation(() => new Promise(resolve => { refreshed = resolve; }));
+    installReadPorts({ onRead: () => new Promise(resolve => { refreshed = resolve; }) });
     const saving = lifecycle.createOrEditCharacter();
     for (let i = 0; i < 8 && !refreshed; i++) await Promise.resolve();
     identity = {};
@@ -374,6 +395,7 @@ test('authoring returns the version from the committed write', async () => {
 
 test('authoring forwards its snapshot and surfaces a conflict without refreshing the draft source', async () => {
     const { buildCharacterAuthoringFormData, getCharacterAuthoringWriteUrl } = await import('../public/scripts/character-authoring.js');
+    const readCharacter = installReadPorts();
     state.create_save = {};
     Object.assign(shell, {
         getCurrentCharacterAuthoringMode: () => 'edit',
@@ -391,7 +413,7 @@ test('authoring forwards its snapshot and surfaces a conflict without refreshing
         expect(buildCharacterAuthoringFormData).toHaveBeenCalledWith(model, expect.anything());
         expect(fetch.mock.calls[0][1].body).toBe(form);
         expect(toastr.error).toHaveBeenCalledWith(expect.stringContaining('draft has been kept'));
-        expect(shell.getOneCharacter).not.toHaveBeenCalled();
+        expect(readCharacter).not.toHaveBeenCalled();
         expect(model.fields.description).toBe('unsaved draft');
     } finally {
         buildCharacterAuthoringFormData.mockReset();

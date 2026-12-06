@@ -1,5 +1,7 @@
 import { beforeEach, expect, jest, test } from '@jest/globals';
 
+jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: { info: jest.fn(), success: jest.fn(), warning: jest.fn(), error: jest.fn(), clear: jest.fn() } }));
+
 const state = { settingsReady: true, create_save: {}, characters: [{ avatar: 'a', canonical_card_version: 'v1' }], this_chid: 0, favsToHotswap: jest.fn(), chat: [], chat_metadata: {} };
 const shell = {
     state,
@@ -21,7 +23,18 @@ jest.unstable_mockModule('../public/scripts/request-context.js', () => ({ getReq
 jest.unstable_mockModule('../public/scripts/utils.js', () => ({ escapeHtml: value => value, waitUntilCondition: jest.fn() }));
 jest.unstable_mockModule('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: jest.fn(), showDeleteConfirmWithCascade: jest.fn() }));
 jest.unstable_mockModule('../public/scripts/character-lifecycle-shell-context.js', () => ({ requireCharacterLifecycleShellContext: () => shell }));
-const { createOrEditCharacter, saveCharacterAuthoringFromPayload, select_selected_character } = await import('../public/scripts/character-lifecycle-service.js');
+const lifecycle = await import('../public/scripts/character-lifecycle-service.js');
+const { createOrEditCharacter, saveCharacterAuthoringFromPayload, select_selected_character } = lifecycle;
+
+lifecycle.installCharacterReadPorts({
+    readCharacter: jest.fn(async avatar => shell.getOneCharacter(avatar) ?? { avatar }),
+    refreshCharacters: jest.fn(),
+    preserveLoadedCharacterChat: jest.fn(),
+    replaceCharacterAt: jest.fn(),
+    getCharacters: () => state.characters,
+    getCharacterId: () => state.this_chid,
+    warnCharacterMissingFromList: jest.fn(),
+});
 
 beforeEach(() => {
     state.chat_metadata = {};

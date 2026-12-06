@@ -1,5 +1,5 @@
 import { expect, jest, test } from '@jest/globals';
-import fs from 'node:fs';
+import { createCharacterCompatibilityBindings } from '../app/lib/characters/compatibility-bindings.js';
 jest.unstable_mockModule('../public/scripts/world-info-state.js', () => ({ world_names: [] }));
 const { createWorldInfoPanelUi } = await import('../public/scripts/world-info-panel-ui.js');
 
@@ -42,7 +42,7 @@ test('panel menu and file picker retain keyboard, busy, reset and outside-click 
     } finally { Object.assign(globalThis, previous); }
 });
 
-test('chat lorebook delegation accepts dynamic nested clicks and management action native clicks once', () => {
+test('chat lorebook delegation accepts dynamic nested clicks and management action native clicks once', async () => {
     const listeners = {};
     const doc = {
         getElementById: () => null,
@@ -72,10 +72,11 @@ test('chat lorebook delegation accepts dynamic nested clicks and management acti
         expect(assign).toHaveBeenCalledTimes(1);
         longPress.mock.calls.find(([selector]) => selector === '.chat_lorebook_button')[1]();
         expect(assign).toHaveBeenLastCalledWith({ shiftKey: true, altKey: false });
-        const source = fs.readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
-        const action = source.match(/case 'character_action_chat_lorebook':([\s\S]*?)\s*break;/)?.[1];
-        expect(action).toBeDefined();
-        new Function('document', action)(doc);
+        let change;
+        const dropdown = { selectedOptions: [{ id: 'character_action_chat_lorebook' }], addEventListener: (_type, handler) => { change = handler; } };
+        doc.getElementById = id => id === 'char-management-dropdown' ? dropdown : null;
+        createCharacterCompatibilityBindings({ document: doc }).bindCharacterControls();
+        await change({ target: dropdown });
         expect(assign).toHaveBeenCalledTimes(3);
         expect(assign.mock.calls[2][0].shiftKey).toBe(false);
     } finally { Object.assign(globalThis, previous); }
@@ -133,15 +134,13 @@ test('world button uses native click and bubbling management change', async () =
 });
 
 test('native management listener handles world action before resetting selection', async () => {
-    const source = fs.readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
-    const start = source.indexOf("    document.getElementById('char-management-dropdown')?.addEventListener('change'");
-    const end = source.indexOf('\n    });', start);
-    expect(start).toBeGreaterThan(-1);
-    expect(end).toBeGreaterThan(start);
     let listener;
     const target = { selectedOptions: [{ id: 'set_character_world' }], selectedIndex: 2, addEventListener: (_type, fn) => { listener = fn; } };
     const popup = jest.fn(async () => { expect(target.selectedIndex).toBe(2); });
-    new Function('document', 'openCharacterWorldPopup', source.slice(start, end + '\n    });'.length))({ getElementById: () => target }, popup);
+    createCharacterCompatibilityBindings({
+        document: { getElementById: id => id === 'char-management-dropdown' ? target : null },
+        openCharacterWorldPopup: popup,
+    }).bindCharacterControls();
     await listener({ target });
     expect(popup).toHaveBeenCalledTimes(1);
     expect(target.selectedIndex).toBe(0);

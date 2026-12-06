@@ -78,6 +78,10 @@ beforeEach(async () => {
         return fragment;
     });
     jest.unstable_mockModule('../public/lib.js', () => ({ DOMPurify: { sanitize } }));
+    jest.unstable_mockModule('@stylexjs/stylex', () => ({ props: () => ({ className: '' }) }));
+    jest.unstable_mockModule('@/styles/notifications.styles', () => ({
+        notificationStyles: new Proxy({}, { get: () => ({}) }),
+    }));
     notifications = (await import('../public/scripts/notifications.js')).default;
     notifications.options = { showDuration: 0, hideDuration: 0 };
 });
@@ -207,7 +211,8 @@ describe('native notifications compatibility', () => {
             createRuntimeSettingsPersistence, createBackgroundSettingsController,
             settingsOwner: createWorkspaceSettingsOwner(),
             runtimeSettingsConflict: createRuntimeSettingsConflictGuard(),
-            settingsReady: true, generationCaller: { TempResponseLength: { isCustomized: () => false } }, currentVersion: '1', settings: {},
+            settingsReady: true, generationCaller: { TempResponseLength: { isCustomized: () => false } }, currentVersion: '1',
+            deferredStartup: { version: () => '1', ensureVersion: async () => {} }, settings: {},
             resolvePersistedCurrentVersion: () => '1', accountStorage: { getState: () => ({}) }, active_character: null,
             amount_gen: 1, max_context: 1, main_api: 'x', getWorldInfoSettings: () => ({}), power_user: {},
             feature_settings: {}, tags: [], tag_map: {}, oai_settings: {}, background_settings: {}, settingsDocumentRevision: 1,
@@ -260,7 +265,10 @@ describe('native notifications compatibility', () => {
         let controller;
         const panel = new Element('section');
         const regexContext = {
-            document: { getElementById: () => panel, createElement: tag => new Element(tag), addEventListener: jest.fn() },
+            document: { getElementById: () => panel, createElement: tag => new Element(tag), addEventListener: jest.fn(), dispatchEvent: jest.fn() },
+            CustomEvent: class CustomEvent extends Event {
+                constructor(type, options = {}) { super(type, options); this.detail = options.detail ?? null; }
+            },
             feature_settings: {}, migrateSettings: () => {},
             loadWorkspacePanelsModule: async () => ({ mountRegexSettings: jest.fn() }),
             regexListBridge: { refresh: jest.fn() },

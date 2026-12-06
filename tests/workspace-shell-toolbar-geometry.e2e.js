@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openWorkspacePanelFixture } from './helpers/workspace-panel-fixture.js';
+
 
 for (const viewport of [
     { width: 1440, height: 900, label: 'wide desktop' },
@@ -7,27 +7,22 @@ for (const viewport of [
 ]) {
     test(`workspace toolbar stays outside chat and drawer bounds at ${viewport.label}`, async ({ page }) => {
         await page.setViewportSize(viewport);
-        await openWorkspacePanelFixture(page, `
-                <div id="top-settings-holder">
-                    <div id="rightNavHolder" class="drawer"><nav id="right-nav-panel" class="drawer-content openDrawer fillRight"></nav></div>
-                </div>
-                <div id="emberdesk-react-workspace-shell-chrome-host"></div>
-                <div id="sheld"><div id="chat"></div><div id="send_form"></div></div>
-        `);
-        await page.evaluate(async () => {
-            const module = await (await import('/scripts/workspace-panels-react-bridge.js')).loadWorkspacePanelsModule();
-            const runtime = {
-                getSnapshot: () => ({ chat: { id: null, characterId: null, title: '' }, generation: { phase: 'idle' }, provider: { status: 'idle' } }),
-                subscribe: () => () => {},
-                commands: {},
-            };
-            module.mountWorkspaceShellChrome(document.getElementById('emberdesk-react-workspace-shell-chrome-host'), {
-                runtime,
-                state: { activeContext: 'assistant', contextTitle: 'Toolbar geometry', status: 'success' },
-                commands: {},
-            });
+        const csrf = await page.request.get('/csrf-token');
+        expect(csrf.ok()).toBe(true);
+        const { token } = await csrf.json();
+        const signedIn = await page.request.post('/api/users/login', {
+            data: {
+                handle: process.env.PLAYWRIGHT_USER ?? 'playwright-e2e',
+                password: process.env.PLAYWRIGHT_PASSWORD ?? 'playwright',
+            },
+            headers: { 'x-csrf-token': token },
         });
-        await expect(page.locator('[data-react-workspace-shell-chrome] nav')).toBeVisible();
+        expect(signedIn.ok()).toBe(true);
+        await page.goto('/');
+        const toolbar = page.locator('[data-react-workspace-shell-chrome] nav');
+        await expect(toolbar).toBeVisible({ timeout: 15_000 });
+        await toolbar.getByRole('button', { name: /Character Library|角色库/ }).click();
+        await expect(page.locator('#right-nav-panel')).toHaveClass(/openDrawer/);
         await expect.poll(() => page.locator('#right-nav-panel').evaluate(element => getComputedStyle(element).transform))
             .toBe('matrix(1, 0, 0, 1, 0, 0)');
 

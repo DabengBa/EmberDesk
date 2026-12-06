@@ -6,7 +6,15 @@ import path from 'node:path';
 import { getDevServerConfig } from './vite-dev-server-config.mjs';
 
 const workspaceEntries = {
+    'workspace/action-loader': '/app/compat/workspace-action-loader.js',
+    'workspace/notifications': '/app/compat/workspace-notifications.js',
+    'workspace/macro-autocomplete-styles': '/app/compat/workspace-macro-autocomplete.js',
+    'workspace/world-info-presentation': '/app/compat/world-info-native-presentation.ts',
+    'workspace/chat-media-presentation': '/app/compat/workspace-chat-media-presentation.ts',
+    'workspace/font-icon-picker-presentation': '/app/compat/font-icon-picker-presentation.ts',
+
     'workspace/runtime': '/app/compat/workspace-runtime.ts',
+    'workspace/generation-compat': '/app/compat/workspace-generation-compat.js',
     'workspace/settings': '/app/compat/workspace-settings.ts',
     'workspace/characters': '/app/compat/workspace-characters.ts',
     'workspace/character-lifecycle': '/app/lib/characters/character-lifecycle-service.js',
@@ -23,6 +31,10 @@ const workspaceEntries = {
 
 function nativeWorkspaceEntries(): Plugin {
     const nativeServicePaths = new Set([
+        'app/compat/workspace-action-loader.js',
+        'app/compat/workspace-notifications.js',
+        'app/compat/workspace-macro-autocomplete.js',
+
         'app/lib/chat/chat-render-model.js',
         'app/lib/chat/chat-ops-service.js',
         'app/lib/generation/service.ts',
@@ -52,8 +64,9 @@ function nativeWorkspaceEntries(): Plugin {
             if (source === '/lib.js') return { id: source, external: 'absolute' };
             const prefix = '../../../public/scripts/';
             // The service must use the original browser modules, not bundled copies of their state.
-            if (importer && nativeServicePaths.has(normalizePath(importer)) && source.startsWith(prefix)) {
-                return { id: `/scripts/${source.slice(prefix.length)}`, external: 'absolute' };
+            if (importer && nativeServicePaths.has(normalizePath(importer))) {
+                if (source.startsWith('/scripts/')) return { id: source, external: 'absolute' };
+                if (source.startsWith(prefix)) return { id: `/scripts/${source.slice(prefix.length)}`, external: 'absolute' };
             }
         },
     };

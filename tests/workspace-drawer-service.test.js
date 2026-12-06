@@ -144,6 +144,14 @@ test('numeric wheel step is rounded, clamped and ignores invalid input', async (
     assert.equal(numericWheelValue(0, 1, 0, 1, 0), null);
 });
 
+test('inline drawer feature detection tolerates browsers without CSS.supports', async () => {
+    const { supportsFieldSizing } = await loadTsModule('app/lib/workspace-drawer-service.ts');
+    assert.equal(supportsFieldSizing(undefined), false);
+    assert.equal(supportsFieldSizing({}), false);
+    assert.equal(supportsFieldSizing({ supports: () => true }), true);
+    assert.equal(supportsFieldSizing({ supports: () => false }), false);
+});
+
 test('inline drawers in the three owned panels are React-controlled', () => {
     for (const file of ['ai-config/AiConfigPanel.tsx', 'right-nav/RightNavPanel.tsx', 'character-popup/CharacterPopup.tsx']) {
         const source = readFileSync(new URL(`../app/components/${file}`, import.meta.url), 'utf8');
@@ -178,4 +186,130 @@ test('drawer commands have one synchronous owner before workspace bootstrap', ()
     assert.match(shell, /installWorkspaceDrawerService\(createWorkspaceDrawerService\)/);
     assert.doesNotMatch(shell, /function openWorkspaceChildSlotHostImmediate\(/);
     assert.doesNotMatch(shell, /if \(workspaceDrawerService\) return workspaceDrawerService\.(?:open|close)/);
+});
+
+test('shell drawer installation is owned by the typed domain module', () => {
+    const domain = readFileSync(new URL('../app/lib/workspace-drawer-domain.ts', import.meta.url), 'utf8');
+    assert.match(domain, /export function createWorkspaceDrawerAdapter/);
+    assert.match(domain, /export function installWorkspaceDrawerService/);
+    assert.match(domain, /export function notifyWorkspaceDrawerStateChange/);
+    assert.match(domain, /emberdesk:workspace-drawer-change/);
+
+    const shell = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+    assert.match(shell, /import \{[^}]*\binstallWorkspaceDrawerPorts\b[^}]*\} from '\/react\/login\/workspace\/runtime\.js'/);
+    assert.doesNotMatch(shell, /const WORKSPACE_DRAWER_CLOSE_GUARDS/);
+    assert.doesNotMatch(shell, /let workspaceDrawerService/);
+    assert.doesNotMatch(shell, /function notifyWorkspaceDrawerStateChange/);
+});
+
+test('created drawer adapter maps React-owned state, visibility and storage ports', async () => {
+    const { createWorkspaceDrawerAdapter } = await loadTsModule('app/lib/workspace-drawer-domain.ts');
+    const makeElement = (id, classes = [], visible = false) => {
+        const classList = new Set(classes);
+        const element = {
+            id,
+            style: {},
+            offsetWidth: visible ? 1 : 0,
+            offsetHeight: 0,
+            getClientRects: () => [],
+        };
+        Object.defineProperty(element, 'classList', {
+            enumerable: true,
+            value: {
+                contains: name => classList.has(name),
+                add: name => classList.add(name),
+                remove: name => classList.delete(name),
+            },
+        });
+        return { element, classList };
+    };
+    const primary = makeElement('left-nav-panel');
+    const visible = makeElement('right-nav-panel', ['drawer-content'], true);
+    const elements = new Map([[primary.element.id, primary.element], [visible.element.id, visible.element]]);
+    const originalDocument = globalThis.document;
+    const originalHTMLElement = globalThis.HTMLElement;
+    globalThis.HTMLElement = class {};
+    Object.setPrototypeOf(primary.element, globalThis.HTMLElement.prototype);
+    Object.setPrototypeOf(visible.element, globalThis.HTMLElement.prototype);
+
+    globalThis.document = {
+        getElementById: id => elements.get(id) ?? null,
+        querySelectorAll: selector => selector === '.openDrawer'
+            ? [primary.element]
+            : selector === '.drawer-content' ? [visible.element] : [],
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => true,
+    };
+    let adapter;
+    let initialWrapped;
+    let listed;
+    let listedVisible;
+    let getWorkspaceDrawerState;
+    try {
+        ({ getWorkspaceDrawerState } = await loadTsModule('app/lib/workspace-drawer-state.ts'));
+        adapter = createWorkspaceDrawerAdapter({
+            read: () => null,
+            write: () => {},
+            notify: () => {},
+        });
+        // Exercise owner-backed methods while the faux document is installed.
+        initialWrapped = adapter.get('left-nav-panel');
+        initialWrapped.open = true;
+        adapter.get('right-nav-panel');
+        listed = adapter.list().map(item => item.id);
+        listedVisible = adapter.listVisible().map(item => item.id);
+        initialWrapped.open = false;
+    } finally {
+        globalThis.document = originalDocument;
+        globalThis.HTMLElement = originalHTMLElement;
+    }
+
+    const wrapped = initialWrapped;
+    wrapped.open = true;
+    wrapped.pinned = true;
+    assert.deepEqual(getWorkspaceDrawerState().get('left-nav-panel'), { id: 'left-nav-panel', open: true, pinned: true });
+    assert.equal(wrapped.open, true);
+    assert.equal(wrapped.pinned, true);
+    wrapped.open = false;
+    assert.deepEqual(getWorkspaceDrawerState().get('left-nav-panel'), { id: 'left-nav-panel', open: false, pinned: true });
+    assert.deepEqual(listed, ['left-nav-panel']);
+    assert.deepEqual(listedVisible, ['right-nav-panel']);
+});
+
+test('installed drawer service replays guards and dispatches a single change event', async () => {
+    const {
+        installWorkspaceDrawerService,
+        notifyWorkspaceDrawerStateChange,
+        getInstalledWorkspaceDrawerService,
+    } = await loadTsModule('app/lib/workspace-drawer-domain.ts');
+    const drawer = { id: 'SettingsPanel', open: true, pinned: false };
+    const ports = {
+        get: id => (id === drawer.id ? drawer : null),
+        list: () => [drawer],
+        read: () => null,
+        write: () => {},
+        notify: notifyWorkspaceDrawerStateChange,
+    };
+    const events = [];
+    const originalWindow = globalThis.window;
+    globalThis.window = { dispatchEvent: event => { events.push(event.type); return true; } };
+    try {
+        let receivedPorts;
+        const service = { open: async () => {}, close: () => false, setCloseGuard: () => {} };
+        const factory = actualPorts => {
+            receivedPorts = actualPorts;
+            return service;
+        };
+        installWorkspaceDrawerService({ factory, ports, setGuard: () => {} });
+        assert.equal(receivedPorts, ports);
+        assert.equal(getInstalledWorkspaceDrawerService(), service);
+        assert.equal(typeof service.open, 'function');
+        assert.equal(typeof service.close, 'function');
+
+        notifyWorkspaceDrawerStateChange();
+        assert.deepEqual(events, ['emberdesk:workspace-drawer-change']);
+    } finally {
+        globalThis.window = originalWindow;
+    }
 });

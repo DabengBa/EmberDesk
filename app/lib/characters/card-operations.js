@@ -1,7 +1,7 @@
-// Character card target / replacement / export / external-import operations,
+// Character card target / replacement / export operations,
 // extracted from the classic composition root (`public/script.js`). Pure
-// orchestration over injected ports; the pending replacement-file target and
-// the external-import singleton live in this closure, not in script.js.
+// orchestration over injected ports; the pending replacement-file target
+// lives in this closure, not in script.js.
 
 /**
  * Creates the character card operations over injected ports.
@@ -29,8 +29,6 @@ export function createCharacterCardOperations(ports) {
         getCharactersList,
         getSelectedAvatar,
         processDroppedFiles,
-        openCharacterFilePicker,
-        loadWorkspacePanelsModule,
     } = ports;
 
     let replacementFileTarget;
@@ -113,39 +111,11 @@ export function createCharacterCardOperations(ports) {
         });
     }
 
-    let externalImportOpen = false;
-    async function openExternalCharacterImport() {
-        if (externalImportOpen) return;
-        externalImportOpen = true;
-        const previousFocus = doc.activeElement;
-        const host = doc.createElement('div');
-        let unmount;
-        const close = () => {
-            externalImportOpen = false;
-            try { unmount?.(); } finally { host.remove(); }
-            if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
-        };
-        const fail = error => {
-            close();
-            consoleRef.error('Could not open external import:', error);
-            toastr.error(t`Import failed`);
-        };
-        try {
-            const { mountExternalImportDialog } = await loadWorkspacePanelsModule();
-            doc.body.append(host);
-            unmount = mountExternalImportDialog(host, url => importFromExternalUrl(url, { showDownloadErrors: false }), close,
-                openCharacterFilePicker, fail);
-        } catch (error) {
-            fail(error);
-        }
-    }
-
     return {
         cancelCharacterReplacementFile,
         chooseCharacterReplacement,
         replaceCharacterFromFile,
         runCharacterExportCommand,
-        openExternalCharacterImport,
         isReplacementFileTargetPending: () => replacementFileTarget !== undefined,
     };
 }

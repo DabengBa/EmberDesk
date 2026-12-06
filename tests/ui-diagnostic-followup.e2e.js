@@ -34,37 +34,43 @@ test('bulk message checkbox selects a deletion range with Space', async ({ page 
 test('tool editor controller uses latest draft and is cleared on unmount', async ({ page }) => {
     await openWorkspacePanelFixture(page);
     await page.evaluate(async () => {
-        const workspace = await (await import('/scripts/workspace-panels-react-bridge.js')).loadWorkspacePanelsModule();
-        window.editorWorkspace = workspace;
         window.editorController = { submit: () => null };
-        const host = document.createElement('div');
-        host.id = 'host';
-        workspace.mountToolBindingEditor(host, { existing: null, bindings: [], controller: window.editorController });
-        if (!host.querySelector('#tb_name')) throw new Error('Detached mount must be synchronous');
-        document.body.append(host);
+        const { openWorkspacePopupPanel } = await import('/react/login/workspace/runtime.js');
+        window.editorHost = document.createElement('div');
+        document.body.append(window.editorHost);
+        window.releaseToolBindingPanel = openWorkspacePopupPanel('toolBindingEditor', {
+            existing: null, bindings: [], controller: window.editorController,
+        }, window.editorHost);
     });
+    await expect(page.locator('[data-react-workspace-popup-panel="toolBindingEditor"] #tb_name')).toBeVisible();
     await page.locator('#tb_name').fill('first_name');
     await expect.poll(() => page.evaluate(() => window.editorController.submit()?.name)).toBe('first_name');
     await page.locator('#tb_name').fill('latest_name');
     await expect.poll(() => page.evaluate(() => window.editorController.submit()?.name)).toBe('latest_name');
-    await page.evaluate(() => window.editorWorkspace.unmountSmallPanel(document.getElementById('host')));
+    await page.evaluate(async () => {
+        window.releaseToolBindingPanel();
+    });
     expect(await page.evaluate(() => window.editorController.submit())).toBeNull();
 });
 
 test('tool editor releases its controller when the connected host is removed', async ({ page }) => {
-    await openWorkspacePanelFixture(page, '<div id="host"><span id="native-child"></span></div>');
+    await openWorkspacePanelFixture(page);
     await page.evaluate(async () => {
-        const workspace = await (await import('/scripts/workspace-panels-react-bridge.js')).loadWorkspacePanelsModule();
         window.editorController = { submit: () => null };
-        window.editorHost = document.getElementById('host');
-        workspace.mountToolBindingEditor(window.editorHost, { existing: null, bindings: [], controller: window.editorController });
+        const { openWorkspacePopupPanel } = await import('/react/login/workspace/runtime.js');
+        window.editorHost = document.createElement('div');
+        document.body.append(window.editorHost);
+        window.releaseToolBindingPanel = openWorkspacePopupPanel('toolBindingEditor', {
+            existing: null, bindings: [], controller: window.editorController,
+        }, window.editorHost);
     });
+    const host = page.locator('[data-react-workspace-popup-panel="toolBindingEditor"]');
+    await expect(host.locator('#tb_name')).toBeVisible();
     await page.locator('#tb_name').fill('owned_draft');
     await expect.poll(() => page.evaluate(() => window.editorController.submit()?.name)).toBe('owned_draft');
-    await page.locator('#host').evaluate(host => host.remove());
+    await page.evaluate(() => window.editorHost.remove());
     await expect.poll(() => page.evaluate(() => ({
         draft: window.editorController.submit(),
-        reactChild: Boolean(window.editorHost.querySelector('#tb_name')),
-        nativeChild: Boolean(window.editorHost.querySelector('#native-child')),
-    }))).toEqual({ draft: null, reactChild: false, nativeChild: true });
+        reactChild: Boolean(document.querySelector('[data-react-workspace-popup-panel="toolBindingEditor"] #tb_name')),
+    }))).toEqual({ draft: null, reactChild: false });
 });

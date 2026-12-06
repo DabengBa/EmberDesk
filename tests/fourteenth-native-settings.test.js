@@ -20,7 +20,7 @@ test('token counting caches, invalidates and updates totals without jQuery', asy
     const nodes = { input, result_info_total_tokens: {}, result_info_permanent_tokens: {}, result_info_text: { classList: classes }, chartokenwarning: { style: {} } };
     let calls = 0;
     const document = { querySelectorAll: () => [counter], getElementById: id => nodes[id] ?? null };
-    const ctx = { document, Date, counterNonce: 0, getStringHash: value => value.length, menu_type: 'create', getTokenCountAsync: async () => { calls++; return 3; }, main_api: 'other', max_context: 2048, oai_settings: {} };
+    const ctx = { document, Date, counterNonce: 0, getStringHash: value => value.length, getWorkspaceMenuType: () => 'create', getTokenCountAsync: async () => { calls++; return 3; }, mainApiBinding: 'other', maxContextBinding: 2048, oai_settings: {} };
     const count = runInNewContext(`(${extract(ross, 'export async function RA_CountCharTokens()')})`, ctx);
     await count(); await count();
     assert.equal(calls, 1); assert.equal(counter.textContent, '3');
@@ -71,7 +71,7 @@ test('reduced motion updates native classes and duration', () => {
     let duration;
     const apply = runInNewContext(`(${extract(power, 'function switchReducedMotion()')})`, {
         window: { matchMedia: () => ({ matches: true }) }, document: { body: { classList: classes } },
-        setAnimationDuration: value => { duration = value; }, ANIMATION_DURATION_DEFAULT: 200,
+        requestWorkspaceSetAnimationDuration: value => { duration = value; }, getWorkspaceAnimationDurationDefault: () => 200,
     });
     apply(); assert.equal(duration, 0); assert.equal(classes['reduced-motion'], true);
 });

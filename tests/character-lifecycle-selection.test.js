@@ -12,10 +12,20 @@ jest.unstable_mockModule('../public/scripts/workspace-panels-react-bridge.js', (
 jest.unstable_mockModule('../public/scripts/utils.js', () => ({ escapeHtml: value => value, waitUntilCondition: jest.fn() }));
 jest.unstable_mockModule('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: jest.fn(), showDeleteConfirmWithCascade: jest.fn() }));
 const { registerCharacterLifecycleShellContext } = await import('../public/scripts/character-lifecycle-shell-context.js');
-const { selectCharacterById, duplicateCharacter, select_selected_character, runCharacterNavigation } = await import('../public/scripts/character-lifecycle-service.js');
+const lifecycle = await import('../public/scripts/character-lifecycle-service.js');
+const { selectCharacterById, duplicateCharacter, select_selected_character, runCharacterNavigation } = lifecycle;
 let state, shell, order;
 beforeEach(() => {
     order = [];
+    lifecycle.installCharacterReadPorts({
+        readCharacter: jest.fn(),
+        refreshCharacters: jest.fn(async () => order.push('refresh')),
+        preserveLoadedCharacterChat: jest.fn(),
+        replaceCharacterAt: jest.fn(),
+        getCharacters: () => state.characters,
+        getCharacterId: () => state.this_chid,
+        warnCharacterMissingFromList: jest.fn(),
+    });
     state = { characters: [{ avatar: 'alice.png' }, { avatar: 'bob.png' }], this_chid: '0', chat_metadata: { old: true }, this_edit_mes_id: 4, is_send_press: false, isChatSaving: false };
     shell = {
         state, t: strings => strings.join(''), POPUP_TYPE: { CONFIRM: 1 },

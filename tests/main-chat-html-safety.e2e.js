@@ -1,24 +1,37 @@
 import { test, expect } from '@playwright/test';
 import { testSetup } from './frontend/frontent-test-utils.js';
-import { openWorkspacePanelFixture } from './helpers/workspace-panel-fixture.js';
+
+async function openWorkspaceForSnapshotTest(page) {
+    // Let startup initialize the real formatter. Once the fixture takes over,
+    // ignore native refreshes so they cannot replace the synthetic snapshot.
+    await page.route(url => url.pathname === '/script.js', async route => {
+        const response = await route.fetch();
+        const source = await response.text();
+        const entry = 'async function mountReactMainChatMessageListPanel() {';
+        expect(source).toContain(entry);
+        await route.fulfill({ response, body: source.replace(entry, `${entry}
+    if (globalThis.__fixtureOwnsChatSnapshot) return;`) });
+    });
+    await testSetup.awaitST({ page });
+    await page.evaluate(() => { window.__fixtureOwnsChatSnapshot = true; });
+}
 
 test('rich message fragments reject executable HTML while preserving unchanged mounted children', async ({ page }) => {
-    await openWorkspacePanelFixture(page, '<div id="sheld"><div id="chat"></div></div>');
+    await openWorkspaceForSnapshotTest(page);
     await page.evaluate(async () => {
-        const panels = await (await import('/scripts/workspace-panels-react-bridge.js')).loadWorkspacePanelsModule();
-        window.renderSafetyRow = (name, messageHtml) => panels.mountWorkspacePanel('mainChatMessageList', document.getElementById('chat'), {
-            state: { mainChatSnapshot: { orderedMessageIds: ['0'], messagesById: { '0': {
-                id: '0', name, content: 'test', render: {
+        const { publishWorkspaceMainChat } = await import('/react/login/workspace/runtime.js');
+        window.renderSafetyRow = (name, messageHtml) => publishWorkspaceMainChat({ mainChatSnapshot: { orderedMessageIds: ['998'], messagesById: { '998': {
+                id: '998', name, content: 'test', render: {
                     messageHtml,
                     mediaHtml: '<img class="mes_img" src="x" onerror="window.__unsafe=1"><a href="javascript:window.__unsafe=2">bad</a>',
                     fileHtml: '<div class="mes_file_name">notes.txt</div>',
                 },
-            } } } }, commands: {}, runtime: {},
-        });
+            } } } }, {});
 
         window.renderSafetyRow('first', '<div data-message-style-scope="x"><style>.safe {color:rgb(1, 2, 3)}</style><b class="safe">formatted</b><img src="x" onerror="window.__unsafe=3"><button class="menu_button">Action</button><a href="https://example.com" target="_blank" rel="noopener">link</a></div>');
     });
-    const body = page.locator('.mes[mesid="0"] .mes_text');
+    const row = page.locator('#chat .mes[mesid="998"]');
+    const body = row.locator('.mes_text');
     await expect(body.locator('b.safe')).toHaveText('formatted');
     await expect(body.locator('b.safe')).toHaveCSS('color', 'rgb(1, 2, 3)');
     await expect(body.locator('style')).toHaveCount(1);
@@ -31,6 +44,7 @@ test('rich message fragments reject executable HTML while preserving unchanged m
     expect(await page.evaluate(() => window.__unsafe)).toBeUndefined();
     await body.evaluate(node => { window.__kept = document.createElement('span'); window.__kept.textContent = 'mounted'; node.append(window.__kept); });
     await page.evaluate(() => window.renderSafetyRow('changed name', '<div data-message-style-scope="x"><style>.safe {color:rgb(1, 2, 3)}</style><b class="safe">formatted</b><img src="x" onerror="window.__unsafe=3"><button class="menu_button">Action</button><a href="https://example.com" target="_blank" rel="noopener">link</a></div>'));
+    await expect(row.locator('.name_text')).toHaveText('changed name');
     await expect.poll(() => body.evaluate(node => node.contains(window.__kept))).toBe(true);
     await page.evaluate(() => window.renderSafetyRow('changed name', '<p>updated</p>'));
     await expect(body).toHaveText('updated');
@@ -38,7 +52,7 @@ test('rich message fragments reject executable HTML while preserving unchanged m
 });
 
 test('real formatter and attachment output survives every mounted rich-body branch', async ({ page }) => {
-    await testSetup.awaitST({ page });
+    await openWorkspaceForSnapshotTest(page);
     const requests = [];
     await page.route('https://row-policy.invalid/**', route => {
         requests.push(route.request().url());
@@ -47,7 +61,7 @@ test('real formatter and attachment output survives every mounted rich-body bran
     const expected = await page.evaluate(async () => {
         const { messageFormatting } = await import('/scripts/message-service.js');
         const { buildChatMessageRichBodyRender } = await import('/scripts/chat-message-render-service.js');
-        const panels = await (await import('/scripts/workspace-panels-react-bridge.js')).loadWorkspacePanelsModule();
+        const { publishWorkspaceMainChat } = await import('/react/login/workspace/runtime.js');
         const message = {
             name: 'System', is_system: true, is_user: false,
             mes: '<style>.probe{color:rgb(1,2,3);background-image:url(https://row-policy.invalid/blocked)}</style><div class="probe">formatted</div><button class="menu_button">system action</button><a href="https://example.com">link</a><details open><summary>details</summary><em>content</em></details><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="2"></circle></svg><div data-example="custom" style="color:rgb(7,8,9)">inline</div>',
@@ -63,12 +77,9 @@ test('real formatter and attachment output survives every mounted rich-body bran
             },
         };
         const render = buildChatMessageRichBodyRender(message, { messageId: 999, formatMessage: messageFormatting });
-        const host = document.createElement('div'); host.id = 'rich-body-compat'; document.body.append(host);
-        panels.mountWorkspacePanel('mainChatMessageList', host, {
-            state: { mainChatSnapshot: { orderedMessageIds: ['999'], messagesById: { '999': {
+        publishWorkspaceMainChat({ mainChatSnapshot: { orderedMessageIds: ['999'], messagesById: { '999': {
                 id: '999', name: message.name, content: message.mes, render,
-            } } } }, commands: {}, runtime: {},
-        });
+            } } } }, {});
         // The former innerHTML assignment parsed these already-formatted strings directly.
         // Template parsing remains inert, so comparison does not issue extra requests.
         return Object.fromEntries(['messageHtml', 'reasoningHtml', 'mediaHtml', 'fileHtml', 'biasHtml'].map(key => {
@@ -76,25 +87,30 @@ test('real formatter and attachment output survives every mounted rich-body bran
             return [key, template.innerHTML];
         }));
     });
-    const row = page.locator('#rich-body-compat .mes[mesid="999"]');
+    const row = page.locator('#chat .mes[mesid="999"]');
     const branches = { messageHtml: '.mes_text', reasoningHtml: '.mes_reasoning', mediaHtml: '.mes_media_wrapper', fileHtml: '.mes_file_wrapper', biasHtml: '.mes_bias' };
-    for (const [key, selector] of Object.entries(branches)) {
-        await expect.poll(() => row.locator(selector).evaluate((node, original) => {
-            const clone = node.cloneNode(true);
+    const actual = await row.evaluate((messageRow, { branches, expected }) => {
+        return Object.fromEntries(Object.entries(branches).map(([key, selector]) => {
+            const original = expected[key];
+            const clone = messageRow.querySelector(selector).cloneNode(true);
             const template = document.createElement('template'); template.innerHTML = original;
             const before = template.content.querySelectorAll('*');
             const after = clone.querySelectorAll('*');
             // Workspace accessibility enhancement adds these after insertion in both implementations.
             after.forEach((element, index) => {
                 const prior = before[index];
-                if (!prior?.classList.contains('interactable')) element.classList.remove('interactable');
+                if (element.classList.contains('interactable') && !prior?.classList.contains('interactable')) {
+                    element.classList.remove('interactable');
+                    if (!element.className && !prior?.hasAttribute('class')) element.removeAttribute('class');
+                }
                 for (const attr of ['tabindex', 'role']) {
                     if (!prior?.hasAttribute(attr)) element.removeAttribute(attr);
                 }
             });
-            return clone.innerHTML;
-        }, expected[key])).toBe(expected[key]);
-    }
+            return [key, clone.innerHTML];
+        }));
+    }, { branches, expected });
+    expect(actual).toEqual(expected);
     await expect(row.locator('.mes_text .custom-probe')).toHaveCSS('color', 'rgb(1, 2, 3)');
     await expect(row.locator('.mes_text button.menu_button')).toHaveText('system action');
     await expect(row.locator('.mes_text details[open] summary')).toHaveText('details');
@@ -111,7 +127,7 @@ test('real formatter and attachment output survives every mounted rich-body bran
 });
 
 test('mounted rows preserve character CSS authorization and gallery controls', async ({ page }) => {
-    await testSetup.awaitST({ page });
+    await openWorkspaceForSnapshotTest(page);
     const requests = [];
     await page.route('https://row-resources.invalid/**', route => {
         requests.push(new URL(route.request().url()).pathname);
@@ -121,7 +137,7 @@ test('mounted rows preserve character CSS authorization and gallery controls', a
         const { messageFormatting } = await import('/scripts/message-service.js');
         const { buildChatMessageRichBodyRender } = await import('/scripts/chat-message-render-service.js');
         const { getMessageShellContext, registerMessageShellContext } = await import('/scripts/message-shell-context.js');
-        const panels = await (await import('/scripts/workspace-panels-react-bridge.js')).loadWorkspacePanelsModule();
+        const { publishWorkspaceMainChat } = await import('/react/login/workspace/runtime.js');
         const original = getMessageShellContext();
         const messagesById = {};
         try {
@@ -134,11 +150,10 @@ test('mounted rows preserve character CSS authorization and gallery controls', a
                 messagesById[id] = { id, name: message.name, content: message.mes, render: buildChatMessageRichBodyRender(message, { messageId: Number(id), formatMessage: messageFormatting }) };
             }
         } finally { registerMessageShellContext(original); }
-        const host = document.createElement('div'); host.id = 'resource-compat'; document.body.append(host);
-        panels.mountWorkspacePanel('mainChatMessageList', host, { state: { mainChatSnapshot: { orderedMessageIds: ['996', '997'], messagesById } }, commands: {}, runtime: {} });
+        publishWorkspaceMainChat({ mainChatSnapshot: { orderedMessageIds: ['996', '997'], messagesById } }, {});
     });
-    const blocked = page.locator('#resource-compat .mes[mesid="996"]');
-    const allowed = page.locator('#resource-compat .mes[mesid="997"]');
+    const blocked = page.locator('#chat .mes[mesid="996"]');
+    const allowed = page.locator('#chat .mes[mesid="997"]');
     await expect(blocked.locator('.custom-probe')).toHaveCSS('color', 'rgb(4, 5, 6)');
     await expect(allowed.locator('.custom-probe')).toHaveCSS('color', 'rgb(4, 5, 6)');
     await expect(allowed.locator('.mes_img_swipe_counter')).toHaveText('2/2');

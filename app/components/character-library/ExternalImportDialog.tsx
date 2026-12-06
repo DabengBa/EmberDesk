@@ -1,10 +1,7 @@
-import { Theme } from '@astryxdesign/core';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { translate } from '../../compat/i18n.js';
-import { createWorkspacePortalMount } from '../../compat/workspace-portals';
-import { emberDeskTheme } from '../../lib/theme-tokens';
 import { ContractButton } from '../contract/ContractButton';
 import { externalImportDialogStyles as styles } from './external-import-dialog.styles';
 
@@ -24,11 +21,12 @@ const resultLabels = {
 } as const;
 
 type ImportResult = keyof typeof resultLabels;
-type ImportLink = (input: string) => Promise<ImportResult>;
 type ResultRow = { input: string; result: ImportResult };
 
-function ExternalImportDialog({ importLink, close, openFilePicker }: {
-    importLink: ImportLink; close: () => void; openFilePicker: () => void;
+export function ExternalImportDialog({ importLink, close, openFilePicker }: {
+    importLink: (input: string) => Promise<ImportResult>;
+    close: () => void;
+    openFilePicker: () => void;
 }) {
     const dialog = useRef<HTMLDialogElement>(null);
     const textarea = useRef<HTMLTextAreaElement>(null);
@@ -118,17 +116,4 @@ function ExternalImportDialog({ importLink, close, openFilePicker }: {
             </footer>}
         </form>
     </dialog>;
-}
-
-export function mountExternalImportDialog(host: HTMLElement, importLink: ImportLink, close: () => void, openFilePicker: () => void, fail: (error: unknown) => void) {
-    const portal = createWorkspacePortalMount(host, fail);
-    try {
-        portal.render(<Theme theme={emberDeskTheme} mode="dark">
-            <ExternalImportDialog importLink={importLink} close={close} openFilePicker={openFilePicker} />
-        </Theme>, true);
-    } catch (error) {
-        portal.unmount();
-        throw error;
-    }
-    return () => portal.unmount();
 }

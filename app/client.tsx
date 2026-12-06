@@ -1,3 +1,5 @@
+/// <reference types="vite/client" />
+
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -8,6 +10,7 @@ import { emberDeskTheme } from './lib/theme-tokens';
 import { readStoredUiLocale } from '../public/scripts/ui-locale.js';
 import { initializeUiLocale } from './compat/i18n.js';
 import { WorkspacePortalOutlet } from './compat/workspace-portals';
+import './styles/workspace-effects.css';
 
 const router = createRouter();
 const queryClient = new QueryClient();

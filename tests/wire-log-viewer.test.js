@@ -24,6 +24,8 @@ async function loadClientSources() {
     const paths = [
         'app/components/settings/SettingsSurface.tsx',
         'app/components/options-menu/OptionsMenu.tsx',
+        'app/components/workspace/WorkspaceAuxiliaryPanels.tsx',
+        'app/components/workspace/WorkspaceHost.tsx',
         'app/workspace-panels.tsx',
         'public/scripts/chat-history-commands.js',
         'public/script.js',
@@ -119,14 +121,17 @@ describe('wire log viewer contract', () => {
         expect(panel).toContain('<WireLogBrowser chatId={scoped ? chatId : null} onConfigChange={bridge.onConfigChange} />');
     });
 
-    test('is mounted as its own panel, not inside the settings page', () => {
+    test('is mounted as its own panel, not inside the settings page', async () => {
         const settingsSurface = sources['app/components/settings/SettingsSurface.tsx'];
         const workspacePanels = sources['app/workspace-panels.tsx'];
+        const auxiliaryPanels = sources['app/components/workspace/WorkspaceAuxiliaryPanels.tsx'];
 
         expect(settingsSurface).not.toContain('WireLogBrowser');
-        expect(workspacePanels).toContain('const WireLogPanel = lazy(() => import(\'./components/wire-log/WireLogPanel\')');
-        expect(workspacePanels).toContain('export function mountWireLogPanel(');
-        expect(workspacePanels).toContain('export function unmountWireLogPanel(');
+        expect(workspacePanels).not.toContain('export function mountWireLogPanel(');
+        expect(workspacePanels).not.toContain('export function unmountWireLogPanel(');
+        expect(auxiliaryPanels).toContain('const WireLogPanel = lazy(');
+        expect(auxiliaryPanels).toContain('<WireLogPanel bridge={panels.wireLog.bridge}');
+        expect(sources['app/components/workspace/WorkspaceHost.tsx']).toContain('<WorkspaceAuxiliaryPanels />');
     });
 
     test('opens from the chat workspace bottom-left menu', async () => {
@@ -144,8 +149,9 @@ describe('wire log viewer contract', () => {
         await runHistoryMenuAction('option_wire_log', false, { wireLog: async () => calls.push('wire'), closeMenu: () => calls.push('close') });
         expect(calls).toEqual(['wire', 'close']);
         expect(script).toContain('async function openWireLogPanel()');
-        expect(script).toContain('module.mountWireLogPanel(host, getWireLogPanelBridge())');
-        expect(script).toContain('wireLogPanelController = workspace.createAuxiliaryPanelController({');
+        expect(script).toContain('await openWireLog(getWireLogPanelBridge())');
+        expect(script).toContain('closeWireLog()');
+        expect(script).not.toContain('createAuxiliaryPanelController');
     });
 
     test('offers a real JSON download next to the clipboard copy', () => {

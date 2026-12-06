@@ -9,6 +9,7 @@ import {
 
 import { getContext } from './feature-settings.js';
 import { getWorkspaceCharacterIndex, getWorkspaceCharacters, requestProcessDroppedFiles } from '/react/login/workspace/runtime.js';
+import { applyFontIconPickerPresentation } from '/react/login/workspace/font-icon-picker-presentation.js';
 import { getRequestHeaders } from './request-context.js';
 import { isMobile } from './RossAscends-mods.js';
 import { collapseNewlines } from './power-user.js';
@@ -2462,6 +2463,7 @@ export async function showFontAwesomePicker(customList = null) {
     }
     let value = '';
     const picker = new Popup(dom, POPUP_TYPE.TEXT, null, { allowVerticalScrolling: true, okButton: 'No Icon', cancelButton: 'Cancel' });
+    applyFontIconPickerPresentation(dom, picker.dlg, picker.content);
     await picker.show();
     if (picker.result == POPUP_RESULT.AFFIRMATIVE) {
         return value;

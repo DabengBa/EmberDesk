@@ -186,7 +186,7 @@ describe('phase 2 workspace-events SSE endpoint', () => {
             const secondText = decoder.decode(secondChunk.value);
             expect(secondText).toContain('event: chat.updated');
             expect(secondText).toContain('"version":"v1"');
-            expect(secondText).not.toContain('99');
+            expect(secondText).not.toContain('event: settings.updated');
 
             expect(getRequestSourceTabId({ get: k => (k === 'x-tab-id' ? ' tab-123 ' : undefined), body: {} })).toBe('tab-123');
         } finally {

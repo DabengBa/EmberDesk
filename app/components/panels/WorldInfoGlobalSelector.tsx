@@ -1,6 +1,18 @@
+import * as stylex from '@stylexjs/stylex';
+import type { CSSProperties } from 'react';
+import type { StyleXStyles } from '@stylexjs/stylex';
 import { useState, useSyncExternalStore } from 'react';
 import { translate } from '@/compat/i18n.js';
+import { globalSelectorStyles } from '@/styles/world-info-workbench.styles';
 import type { WorldInfoSelectorRuntime } from './world-info-selector-types';
+
+function mergeSx(legacyClass: string, ...styles: ReadonlyArray<StyleXStyles | false | null | undefined>) {
+    const sx = stylex.props(...styles);
+    return {
+        className: sx.className ? `${legacyClass} ${sx.className}` : legacyClass,
+        style: sx.style as CSSProperties | undefined,
+    };
+}
 
 export function WorldInfoGlobalSelector({ runtime }: {
     runtime: WorldInfoSelectorRuntime;
@@ -29,31 +41,31 @@ export function WorldInfoGlobalSelector({ runtime }: {
         }
     }
 
-    return <div id="world_info" className="wi-global-selector">
-        <span id="wiGlobalCount" className="wi-global-count" aria-live="polite">{snapshot.globalActiveNames.length === 1 ? translate('1 active') : translate('${0} active').replace('${0}', String(snapshot.globalActiveNames.length))}</span>
-        {snapshot.globalActiveNames.length > 0 && <fieldset className="wi-global-selected" aria-label={translate('Globally enabled world books')}>
-            {snapshot.globalActiveNames.map(name => <span className="wi-global-chip" key={name}>
-                <button type="button" className="wi-global-chip-open" title={translate('Open ${0} in editor').replace('${0}', name)} aria-label={translate('Open ${0} in editor').replace('${0}', name)} onClick={() => { void openWorld(name); }}>{name}</button>
-                <button type="button" className="wi-global-chip-remove" aria-label={translate('Remove ${0} from global World Info').replace('${0}', name)} onClick={() => changeActivation(active => active.filter(item => item !== name))}>×</button>
+    return <div id="world_info" {...mergeSx('wi-global-selector', globalSelectorStyles.root)}>
+        <span id="wiGlobalCount" {...mergeSx('wi-global-count', globalSelectorStyles.count)} aria-live="polite">{snapshot.globalActiveNames.length === 1 ? translate('1 active') : translate('${0} active').replace('${0}', String(snapshot.globalActiveNames.length))}</span>
+        {snapshot.globalActiveNames.length > 0 && <fieldset {...mergeSx('wi-global-selected', globalSelectorStyles.fieldset, globalSelectorStyles.selected)} aria-label={translate('Globally enabled world books')}>
+            {snapshot.globalActiveNames.map(name => <span key={name} {...mergeSx('wi-global-chip', globalSelectorStyles.chip)}>
+                <button type="button" {...mergeSx('wi-global-chip-open', globalSelectorStyles.chipButton, globalSelectorStyles.chipOpen)} title={translate('Open ${0} in editor').replace('${0}', name)} aria-label={translate('Open ${0} in editor').replace('${0}', name)} onClick={() => { void openWorld(name); }}>{name}</button>
+                <button type="button" {...mergeSx('wi-global-chip-remove', globalSelectorStyles.chipButton, globalSelectorStyles.chipRemove)} aria-label={translate('Remove ${0} from global World Info').replace('${0}', name)} onClick={() => changeActivation(active => active.filter(item => item !== name))}>×</button>
             </span>)}
-            <button type="button" className="wi-global-clear" onClick={() => changeActivation(() => [])}>{translate('Clear all')}</button>
+            <button type="button" {...mergeSx('wi-global-clear', globalSelectorStyles.chipButton, globalSelectorStyles.clear)} onClick={() => changeActivation(() => [])}>{translate('Clear all')}</button>
         </fieldset>}
-        <details className="wi-global-picker">
-            <summary>{translate('Select global World Info')}</summary>
-            <div className="wi-global-picker-content">
+        <details {...mergeSx('wi-global-picker', globalSelectorStyles.picker)}>
+            <summary {...mergeSx('wi-global-picker-summary', globalSelectorStyles.pickerSummary)}>{translate('Select global World Info')}</summary>
+            <div {...mergeSx('wi-global-picker-content', globalSelectorStyles.pickerContent)}>
                 <input type="search" className="text_pole wide100p" aria-label={translate('Search global World Info')} placeholder={translate('Search World Info')} value={search} onChange={event => setSearch(event.target.value)} />
-                <fieldset className="wi-global-options" aria-label={translate('Global World Info')}>
-                    {matching.map(name => <label className="wi-global-option" key={name}>
+                <fieldset {...mergeSx('wi-global-options', globalSelectorStyles.fieldset, globalSelectorStyles.options)} aria-label={translate('Global World Info')}>
+                    {matching.map(name => <label key={name} {...mergeSx('wi-global-option', globalSelectorStyles.option)}>
                         <input type="checkbox" checked={snapshot.globalActiveNames.includes(name)} onChange={event => {
                             const checked = event.target.checked;
                             changeActivation(active => checked ? [...active.filter(item => item !== name), name] : active.filter(item => item !== name));
                         }} />
                         <span>{name}</span>
                     </label>)}
-                    {matching.length === 0 && <div className="wi-global-empty">{snapshot.worldNames.length === 0 ? translate('No World Info found.') : translate('No matching World Info.')}</div>}
+                    {matching.length === 0 && <div {...mergeSx('wi-global-empty', globalSelectorStyles.status, globalSelectorStyles.empty)}>{snapshot.worldNames.length === 0 ? translate('No World Info found.') : translate('No matching World Info.')}</div>}
                 </fieldset>
             </div>
         </details>
-        {error && <div className="wi-global-error" role="alert">{error}</div>}
+        {error && <div {...mergeSx('wi-global-error', globalSelectorStyles.status, globalSelectorStyles.error)} role="alert">{error}</div>}
     </div>;
 }

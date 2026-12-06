@@ -17,10 +17,7 @@ interface ChatBackupInfo {
 }
 
 interface ChatBackupsBrowserProps {
-    buttonContainer: HTMLElement;
-    listContainer: HTMLElement;
     commands: ChatBackupsCommands;
-    refreshToken?: number;
 }
 
 type ToastrLike = {
@@ -80,7 +77,7 @@ function BackupDialog({ title, onClose, children, returnFocus, destructive = fal
     );
 }
 
-export function ChatBackupsBrowser({ buttonContainer, listContainer, commands, refreshToken = 0 }: ChatBackupsBrowserProps) {
+export function ChatBackupsBrowser({ commands }: ChatBackupsBrowserProps) {
 
     const [isOpen, setIsOpen] = useState(false);
     const [backups, setBackups] = useState<ChatBackupInfo[] | null>(null);
@@ -95,6 +92,12 @@ export function ChatBackupsBrowser({ buttonContainer, listContainer, commands, r
     const [status, setStatus] = useState('');
     const [reload, setReload] = useState(0);
     const listId = useId();
+
+    useEffect(() => {
+        const refresh = () => setReload(value => value + 1);
+        window.addEventListener('emberdesk:chat-backups-refresh', refresh);
+        return () => window.removeEventListener('emberdesk:chat-backups-refresh', refresh);
+    }, []);
 
     useEffect(() => {
         if (!isOpen) {
@@ -119,7 +122,7 @@ export function ChatBackupsBrowser({ buttonContainer, listContainer, commands, r
             }
         })();
         return () => controller.abort();
-    }, [isOpen, refreshToken, reload]);
+    }, [isOpen, reload]);
 
     const runAction = useCallback(async (kind: 'view' | 'restore' | 'delete', action: () => Promise<void>) => {
         if (busyRef.current) return;
@@ -172,23 +175,20 @@ export function ChatBackupsBrowser({ buttonContainer, listContainer, commands, r
 
     return (
         <>
-            {createPortal(
-                <button
-                    type="button"
-                    className="menu_button menu_button_icon"
-                    data-chat-backups-toggle="true"
-                    aria-expanded={isOpen}
-                    aria-controls={listId}
-                    disabled={busy !== null}
-                    onClick={toggleOpen}
-                >
-                    <i className="fa-solid fa-box-open" aria-hidden="true" />
-                    <span title={t('Browse chat backups')}>{t('Backups')}</span>
-                    <i className={`fa-solid fa-sm ${isOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" />
-                </button>,
-                buttonContainer,
-            )}
-            {isOpen && createPortal(
+            <button
+                type="button"
+                className="menu_button menu_button_icon"
+                data-chat-backups-toggle="true"
+                aria-expanded={isOpen}
+                aria-controls={listId}
+                disabled={busy !== null}
+                onClick={toggleOpen}
+            >
+                <i className="fa-solid fa-box-open" aria-hidden="true" />
+                <span title={t('Browse chat backups')}>{t('Backups')}</span>
+                <i className={`fa-solid fa-sm ${isOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" />
+            </button>
+            {isOpen && (
                 <section id={listId} {...stylex.props(styles.list)} data-chat-backups-list="true" aria-label={t('Chat backups')} aria-busy={busy !== null || (!loadError && backups === null)}>
                     {loadError ? <div role="alert" {...stylex.props(styles.feedback)}><span>{t('Could not load chat backups. Try again.')}</span><button type="button" className="menu_button" onClick={() => setReload(value => value + 1)}>{t('Retry')}</button></div>
                         : backups === null ? <p role="status" {...stylex.props(styles.feedback)}>{t('Loading chat backups…')}</p>
@@ -229,8 +229,7 @@ export function ChatBackupsBrowser({ buttonContainer, listContainer, commands, r
                             </div>
                         </div>
                     ))}
-                </section>,
-                listContainer,
+                </section>
             )}
             {viewing !== null && (
                 <BackupDialog title={viewing.name} returnFocus={dialogTriggerRef.current} onClose={() => setViewing(null)}>
@@ -254,7 +253,7 @@ export function ChatBackupsBrowser({ buttonContainer, listContainer, commands, r
                     {busy === 'delete' ? <p role="status">{t('Deleting backup…')}</p> : null}
                     <div {...stylex.props(styles.dialogActions)}>
                         <button type="button" className="menu_button" autoFocus disabled={busy !== null} onClick={() => setConfirmingDelete(null)}>{t('Cancel')}</button>
-                        <button type="button" className="menu_button chat-action-danger" disabled={busy !== null} onClick={() => void deleteBackup(confirmingDelete)}>{t('Delete backup')}</button>
+                        <button type="button" className="menu_button chat-action-danger" {...stylex.props(styles.destructiveAction)} disabled={busy !== null} onClick={() => void deleteBackup(confirmingDelete)}>{t('Delete backup')}</button>
                     </div>
                 </BackupDialog>
             )}

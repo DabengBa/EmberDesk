@@ -49,20 +49,15 @@ test.describe('World Info global selector', () => {
             return names.filter(name => wi.world_names.includes(name));
         }, fixtureBooks);
         if (remaining.length === 0) return;
-        const saved = savedSettings(page);
         await page.evaluate(async names => {
             const wi = await import('/scripts/world-info.js');
             for (const name of names) await wi.deleteWorldInfo(name);
-            wi.setWorldInfoGlobalActiveNames([]);
         }, remaining);
-        await saved;
     });
 
     test('keyboard selection, search, quick-open, remove and clear stay independent of editor selection and persist', async ({ page }) => {
         await openWorldInfo(page);
-        const saved = savedSettings(page);
         await page.evaluate(async () => (await import('/scripts/world-info.js')).setWorldInfoGlobalActiveNames([]));
-        await saved;
         await editor(page).selectOption('Dev World 12');
         const selector = page.locator('#world_info');
         const summary = selector.locator('summary');
@@ -130,6 +125,13 @@ test.describe('World Info global selector', () => {
         });
         await expect(editor(page)).toHaveValue('Dev World 02');
         await expect(page.locator('#world_info .wi-global-chip-open')).toHaveText('Dev World 01');
+        const mirror = page.locator('#world_editor_select');
+        const initialMirror = await mirror.elementHandle();
+        await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '世界书' }).click();
+        await expect(page.locator('#WorldInfo')).toHaveClass(/closedDrawer/);
+        await openWorldInfo(page);
+        await expect(mirror).toHaveValue('Dev World 02');
+        expect(await mirror.evaluate((node, initial) => node === initial, initialMirror)).toBe(true);
         await page.route('**/api/settings/get', route => route.fulfill({ status: 503, body: 'unavailable' }));
         expect(await page.evaluate(async () => {
             const wi = await import('/scripts/world-info.js');
@@ -151,9 +153,7 @@ test.describe('World Info global selector', () => {
     for (const failure of ['http', 'network']) {
     test(`create, rename, delete and import stay synchronized despite a ${failure} list refresh failure`, async ({ page }) => {
         await openWorldInfo(page);
-        const reset = savedSettings(page);
         await page.evaluate(async () => (await import('/scripts/world-info.js')).setWorldInfoGlobalActiveNames([]));
-        await reset;
         await page.locator('[data-world-info-react-action="new-world"]').click();
         await page.locator('dialog[data-local-dialog] [data-local-focus="name"]').fill('Selector Created');
         // Native keyboard submission keeps this test within the World Info

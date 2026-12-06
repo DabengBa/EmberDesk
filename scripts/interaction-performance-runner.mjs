@@ -862,12 +862,6 @@ async function invokeCharacterLibraryFilterScenario(page) {
         await withTimeout(perfHooks.printCharacters(true), 10000, null);
         await nextFrame();
 
-        const searchForm = document.querySelector('#form_character_search_form');
-        if (searchForm && globalThis.getComputedStyle(searchForm).display === 'none') {
-            document.querySelector('#rm_button_search')?.click();
-            await nextFrame();
-        }
-
         return await perfHooks.measureCharacterSearchForPerf(targetQuery);
     }, { targetQuery: query });
 }

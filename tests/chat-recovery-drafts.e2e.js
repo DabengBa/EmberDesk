@@ -30,7 +30,13 @@ test('a stale ordinary save preserves local edits for recovery after reload', as
             state.chat.push({ name: 'You', is_user: true, is_system: false, mes: message, send_date: Date.now() });
             return await (await import('/scripts/chat-ops-service.js')).saveChat();
         }, text);
-        expect(await save(page, 'remote conflict winner 4836')).toBe(true);
+        // Capture the stale write before the winner publishes its realtime update.
+        // Delay only delivery of that write; SQLite still decides the conflict.
+        await second.route('**/api/chats/save', async route => {
+            expect(await save(page, 'remote conflict winner 4836')).toBe(true);
+            await route.continue();
+        }, { times: 1 });
+
         expect(await save(second, 'local conflict recovery 4836')).toBe(false);
         await expect(second.locator('#toast-container')).toContainText(/recovery drafts/i);
         await second.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.push({ name: 'You', is_user: true, mes: 'later local edit 4836' }));
@@ -90,23 +96,22 @@ test('a delayed ordinary save conflict checkpoints edits before allowing a chat 
         }, characterName);
         const target = await select(page, 'Dev Character 043');
         expect(await select(second, 'Dev Character 043')).toEqual(target);
-        await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
-            getContext().chat.push({ name: 'You', is_user: true, mes: 'remote winner 8264' });
-            await (await import('/scripts/chat-ops-service.js')).saveChat();
-        });
-
         let release, responseReady;
         const releaseResponse = new Promise(resolve => { release = resolve; });
         const ready = new Promise(resolve => { responseReady = resolve; });
         await second.route('**/api/chats/save', async route => {
+            await page.evaluate(async () => {
+                const { getContext } = await import('/scripts/st-context.js');
+                getContext().chat.push({ name: 'You', is_user: true, mes: 'remote winner 8264' });
+                return (await import('/scripts/chat-ops-service.js')).saveChat();
+            }).then(saved => expect(saved).toBe(true));
             const response = await route.fetch();
             if (response.status() === 409) {
                 responseReady();
                 await releaseResponse;
             }
             await route.fulfill({ response });
-        });
+        }, { times: 1 });
 
         await second.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
@@ -172,19 +177,19 @@ test('character library publication cannot discard edits while a save conflict i
         });
         const identity = await select(page);
         await select(other);
-        await other.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
-            getContext().chat.push({ name: 'You', is_user: true, mes: 'library remote winner 1493' });
-            await (await import('/scripts/chat-ops-service.js')).saveChat();
-        });
         let release, ready;
         const gate = new Promise(resolve => { release = resolve; });
         const responseReady = new Promise(resolve => { ready = resolve; });
         await page.route('**/api/chats/save', async route => {
+            await other.evaluate(async () => {
+                const { getContext } = await import('/scripts/st-context.js');
+                getContext().chat.push({ name: 'You', is_user: true, mes: 'library remote winner 1493' });
+                return (await import('/scripts/chat-ops-service.js')).saveChat();
+            }).then(saved => expect(saved).toBe(true));
             const response = await route.fetch();
             if (response.status() === 409) { ready(); await gate; }
             await route.fulfill({ response });
-        });
+        }, { times: 1 });
         await page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
             const state = getContext();
@@ -759,11 +764,14 @@ test('a save conflict reports failed recovery storage and can retry after storag
         });
         await select(page);
         await select(second);
-        await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
-            getContext().chat.push({ name: 'You', is_user: true, mes: 'remote winner 7741' });
-            await (await import('/scripts/chat-ops-service.js')).saveChat();
-        });
+        await second.route('**/api/chats/save', async route => {
+            await page.evaluate(async () => {
+                const { getContext } = await import('/scripts/st-context.js');
+                getContext().chat.push({ name: 'You', is_user: true, mes: 'remote winner 7741' });
+                return (await import('/scripts/chat-ops-service.js')).saveChat();
+            }).then(saved => expect(saved).toBe(true));
+            await route.continue();
+        }, { times: 1 });
         await second.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
             getContext().chat.push({ name: 'You', is_user: true, mes: 'quota recovery 7741' });
@@ -936,16 +944,17 @@ test('two tabs protect a newer saved version from an older current-chat delete a
         const first = await select(page);
         const other = await select(second);
         expect(other).toEqual(first);
-        const saved = page.waitForResponse(response => response.url().endsWith('/api/chats/save'));
-        await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
-            getContext().chat.push({ name: 'You', is_user: true, is_system: false, mes: 'newer-tab-saved-value', send_date: Date.now() });
-            await (await import('/scripts/chat-ops-service.js')).saveChat();
-        });
-        expect((await saved).status()).toBe(200);
         const requests = [], statuses = [];
         await second.route('**/api/chats/delete', async route => {
             requests.push(route.request().postDataJSON());
+            if (requests.length === 1) {
+                const saved = await page.evaluate(async () => {
+                    const { getContext } = await import('/scripts/st-context.js');
+                    getContext().chat.push({ name: 'You', is_user: true, is_system: false, mes: 'newer-tab-saved-value', send_date: Date.now() });
+                    return (await import('/scripts/chat-ops-service.js')).saveChat();
+                });
+                expect(saved).toBe(true);
+            }
             const response = await route.fetch();
             statuses.push(response.status());
             await route.fulfill({ response });

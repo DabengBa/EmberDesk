@@ -58,7 +58,7 @@ export function CharacterLibraryBackBlock({ onBack }: { onBack?: () => void }) {
                 }
             }}
         >
-            <div className="avatar flex alignitemscenter textAlignCenter">
+            <div className={`avatar flex alignitemscenter textAlignCenter ${stylex.props(characterListStyles.inlineAvatar, characterListStyles.bogusFolderAvatar).className ?? ''}`}>
                 <i className="bogus_folder_icon fa-solid fa-xl fa-right-from-bracket fa-flip-horizontal" />
             </div>
             <div className={`bogus_folder_back_placeholder flex alignitemscenter textAlignCenter ${stylex.props(characterListStyles.backPlaceholder).className ?? ''}`}>

@@ -263,15 +263,17 @@ test.each(['same chat', 'replacement chat'])('preview request prompts are isolat
 });
 
 test('real chat injection uses its request map without exposing it to the global caller', async () => {
-    const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
-    const start = source.indexOf('async function doChatInject(');
-    const end = source.indexOf('\n/**', start);
+    const source = readFileSync(new URL('../app/lib/generation/prompt-injections.js', import.meta.url), 'utf8');
+    const start = source.indexOf('export async function doChatInject(');
+    const end = source.indexOf('\nexport function flushWIInjections', start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
     const globalPrompts = { DEPTH_PROMPT: { value: 'global', position: 1, depth: 0, role: 0 } };
     const localPrompts = { DEPTH_PROMPT: { value: 'preview', position: 1, depth: 0, role: 0 } };
     const getPrompt = async (_position, _depth, _separator, role, _wrap, map) => role === 0 ? map.DEPTH_PROMPT.value : '';
     const inject = new Function('extension_prompts', 'getExtensionPromptMaxDepth', 'getExtensionPrompt',
         'extension_prompt_roles', 'extension_prompt_types', 'name1', 'name2', 'system_message_types',
-        `${source.slice(start, end)}\nreturn doChatInject;`)(
+        `${source.slice(start, end).replace('export ', '')}\nreturn doChatInject;`)(
         globalPrompts, () => 0, getPrompt, { SYSTEM: 0, USER: 1, ASSISTANT: 2 }, { IN_CHAT: 1 }, 'user', 'char', { NARRATOR: 'narrator' },
     );
     const preview = [{ mes: 'hello' }];
@@ -555,7 +557,7 @@ function attachmentHarness() {
         document: { getElementById: id => id === 'file_form' ? { reset } : input }, HTMLInputElement: Input,
         getStringHash: () => 'test', getBase64Async: () => read, getFileExtension: () => 'png',
         MEDIA_TYPE: { getFromMime: () => 'image' }, MEDIA_SOURCE: { UPLOAD: 'upload' },
-        saveBase64AsFile: save, name2: 'Original character', $: () => { throw new Error('attachment reset must not depend on jQuery'); },
+        saveBase64AsFile: save, getWorkspaceCharacterName: () => 'Original character', $: () => { throw new Error('attachment reset must not depend on jQuery'); },
         toastr: { error: jest.fn() }, t: strings => strings[0], console,
     };
     const run = new Function(...Object.keys(env), `${attachmentSource.replace('export ', '')}; return populateFileAttachment;`)(...Object.values(env));

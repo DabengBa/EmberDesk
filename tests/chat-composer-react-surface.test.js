@@ -24,7 +24,7 @@ describe('chat composer React surface', () => {
     test('send_form shell is preserved while owned inner markup is replaced by React host', () => {
         const block = extractSendFormBlock(indexHtml);
         expect(block).toContain('id="send_form"');
-        expect(block).toContain('className="no-connection"');
+        expect(block).toContain("mergeSx('no-connection', composerStyles.mobileForm, composerStyles.shell)");
         // Owned inner markup must be gone from the shell.
         expect(block).not.toContain('id="send_textarea"');
         expect(block).not.toContain('id="nonQRFormItems"');
@@ -61,15 +61,12 @@ describe('chat composer React surface', () => {
     });
 
     test('mount runs before native workspace startup and options popper is lazy', () => {
-        expect(script).toContain('async function mountChatComposer()');
-        expect(script).toContain('module.mountChatComposer(host, {');
+        expect(indexHtml).toContain('<ChatComposer {...panels.composer} />');
+        expect(script).toContain('submit: sendTextareaMessage');
+        expect(script).toContain('stop: stopGeneration');
         const entry = readRepoFile('app/components/workspace/workspace-entry.ts');
         const domHandlersSource = readRepoFile('public/script.js');
-        const mountIdx = entry.indexOf('await mounts.mountChatComposer();');
-        const bindIdx = entry.indexOf('await startWorkspaceRuntime(');
-        expect(mountIdx).toBeGreaterThan(-1);
-        expect(bindIdx).toBeGreaterThan(-1);
-        expect(mountIdx).toBeLessThan(bindIdx);
+        expect(entry).toContain('await startWorkspaceRuntime(commitPanels, revealWorkspace)');
         expect(domHandlersSource).not.toContain('userInputGenerateMutex');
         expect(script).not.toContain('bindMainChatReactComposerCommandPort');
         // The Options portal creates its Popper on first open, not at module evaluation.

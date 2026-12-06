@@ -234,32 +234,22 @@ test('fields, required constraints, scope disposal and abort settle correctly', 
 test('real panel unmounts cancel only their scoped requests', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '提示词' }).click();
-    if (!await page.locator('[data-world-info-react-workflow="workbench"]').isVisible()) {
-        await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '世界书' }).click();
-    }
-    await expect(page.locator('[data-world-info-react-workflow="workbench"]')).toBeVisible();
     await page.evaluate(async () => {
         const { showLocalDialog } = await import('/scripts/local-dialogs.js');
-        window.world = showLocalDialog({ title: 'World', scope: 'world-info', closeAction: 'closed', actions: [] });
-        window.preset = showLocalDialog({ title: 'Preset', scope: 'presets', closeAction: 'closed', actions: [] });
+        window.presetResolved = false;
+        window.preset = showLocalDialog({ title: 'Preset', scope: 'presets', closeAction: 'closed', actions: [] })
+            .then(result => { window.presetResolved = true; return result; });
     });
-    await expect(page.locator('dialog[open][data-local-dialog]')).toHaveCount(2);
-    await page.evaluate(async () => {
-        const { loadWorkspacePanelsModule } = await import('/scripts/workspace-panels-react-bridge.js');
-        const { showLocalDialog } = await import('/scripts/local-dialogs.js');
-        (await loadWorkspacePanelsModule()).unmountWorkspacePanel('worldInfo');
-        window.nextWorld = showLocalDialog({ title: 'New world panel', scope: 'world-info', actions: [{ id: 'done', label: 'Done' }] });
+    await expect(page.getByRole('dialog', { name: 'Preset', exact: true })).toBeVisible();
+    expect(await page.evaluate(() => window.presetResolved)).toBe(false);
+    // Leave the workspace in the SPA so React unmounts the prompt panel without pagehide.
+    await page.evaluate(() => {
+        history.pushState(history.state, '', '/settings');
+        window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
     });
-    expect(await page.evaluate(() => window.world)).toBeNull();
-    await expect(page.locator('dialog[open][data-local-dialog]')).toHaveCount(2);
-    await page.locator('dialog[open][data-local-dialog]').last().locator('[data-local-focus="done"]').click();
-    expect((await page.evaluate(() => window.nextWorld)).action).toBe('done');
-    await page.evaluate(async () => {
-        const { loadWorkspacePanelsModule } = await import('/scripts/workspace-panels-react-bridge.js');
-        (await loadWorkspacePanelsModule()).unmountChatMemoryPanel(document.querySelector('#emberdesk-react-prompt-panel-host'));
-    });
-    expect(await page.evaluate(() => window.preset)).toBeNull();
+    await expect(page.locator('#emberdesk-react-prompt-panel-host')).toHaveCount(0);
     await expect(page.locator('[data-local-dialog-host]')).toHaveCount(0);
+    expect(await page.evaluate(() => window.presetResolved)).toBe(true);
 });
 
 test('mounted abort and pagehide cancel once without closeAction', async ({ page }) => {

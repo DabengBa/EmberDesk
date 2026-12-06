@@ -10,11 +10,11 @@ export function equalSettingsValues(a, b) {
     return keys.length === Object.keys(b).length && keys.every(key => Object.hasOwn(b, key) && equalSettingsValues(a[key], b[key]));
 }
 
-export function settingsValue(document, [section, field]) {
+export function settingsValue(document, [section, field] = []) {
     return field === undefined ? own(document, section) : own(own(document, section), field);
 }
 
-export function setSettingsValue(document, [section, field], value) {
+export function setSettingsValue(document, [section, field] = [], value) {
     const define = (target, key, next) => Object.defineProperty(target, key, { value: next, writable: true, configurable: true, enumerable: true });
     if (field !== undefined && !own(document, section)) {
         if (value === undefined) return;

@@ -1,9 +1,9 @@
 import toastr from './notifications.js';
 /** User tool bindings: shell ports and popup/chip compatibility adapters. */
-import { requestWorkspaceSettingsSave } from '/react/login/workspace/runtime.js';
+import { openWorkspacePopupPanel, requestWorkspaceSettingsSave } from '/react/login/workspace/runtime.js';
 import { eventSource, event_types } from './events.js';
 import { feature_settings } from './feature-settings.js';
-import { loadWorkspacePanelsModule } from './workspace-panels-react-bridge.js';
+
 import { setComposerValue } from './main-chat-composer-service.js';
 import { callGenericPopup, Popup, POPUP_RESULT, POPUP_TYPE } from './popup.js';
 import { t } from './i18n.js';
@@ -41,20 +41,20 @@ export function syncPipelineToolBindings(pipelineNames, { activate = false } = {
 }
 
 async function openEditor(id) {
-    const workspace = await loadWorkspacePanelsModule();
     const host = document.createElement('div');
     const bindings = service.getBindings();
     const controller = { submit: () => null };
     let result = null;
-    workspace.mountToolBindingEditor(host, { existing: bindings.find(binding => binding.id === id) ?? null, bindings, controller });
+    const popup = new Popup(host, POPUP_TYPE.CONFIRM, '', {
+        okButton: t`Save`, cancelButton: t`Cancel`, allowVerticalScrolling: true,
+        onClosing: popup => popup.result !== POPUP_RESULT.AFFIRMATIVE || Boolean(result = controller.submit()),
+    });
+    const releasePanel = openWorkspacePopupPanel('toolBindingEditor', { existing: bindings.find(binding => binding.id === id) ?? null, bindings, controller }, host, () => { void popup.completeCancelled(); });
     try {
-        const confirmed = await new Popup(host, POPUP_TYPE.CONFIRM, '', {
-            okButton: t`Save`, cancelButton: t`Cancel`, allowVerticalScrolling: true,
-            onClosing: popup => popup.result !== POPUP_RESULT.AFFIRMATIVE || Boolean(result = controller.submit()),
-        }).show();
+        const confirmed = await popup.show();
         if (confirmed && result) service.save(result);
     } finally {
-        workspace.unmountSmallPanel(host);
+        releasePanel();
     }
 }
 async function deleteBinding(id) {

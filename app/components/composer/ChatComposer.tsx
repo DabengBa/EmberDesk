@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import * as stylex from '@stylexjs/stylex';
+import type { StyleXStyles } from '@stylexjs/stylex';
 import { composerStyles } from '../../styles/composer.styles';
 import { fileFormStyles } from '@/styles/character-contract.styles';
 import { ContractIconButton } from '../contract/ContractIconButton';
@@ -113,8 +114,8 @@ export function ChatComposer({ composer, submit, stop }: ChatComposerProps) {
                         />
                     </div>
                 </form>
-                <div id="nonQRFormItems">
-                    <div id="leftSendForm" className="alignContentCenter">
+                <div id="nonQRFormItems" {...stylex.props(composerStyles.formItems)}>
+                    <div id="leftSendForm" className={`alignContentCenter ${stylex.props(composerStyles.leftControls, composerStyles.mobileControls).className ?? ''}`}>
                         <ContractIconButton
                             id="options_button"
                             aria-expanded="false"
@@ -123,12 +124,14 @@ export function ChatComposer({ composer, submit, stop }: ChatComposerProps) {
                             label="Chat options"
                             title="Chat options"
                             icon={<i className="fa-solid fa-bars" aria-hidden="true" />}
+                            xstyle={[composerStyles.optionsButton]}
                             nativeTitle
                             tabIndex={0}
                         />
                     </div>
-                    <div className="send_textarea_wrap">
+                    <div className={`send_textarea_wrap ${stylex.props(composerStyles.textareaWrap).className ?? ''}`}>
                         <textarea id="send_textarea" name="text" data-i18n="[aria-label]Chat message;[no_connection_text]Not connected to API!;[connected_text]Type a message" aria-label="Chat message" aria-describedby="send_textarea_hint" placeholder="Not connected to API!" no_connection_text="Not connected to API!" connected_text="Type a message" autoComplete="off" enterKeyHint="enter"
+                            {...stylex.props(composerStyles.textarea, composerStyles.textareaFocus)}
                             ref={textareaRef}
                             value={snapshot.value}
                             onChange={event => composer.setComposerValue(event.currentTarget.value, selection(event.currentTarget))}
@@ -170,7 +173,7 @@ export function ChatComposer({ composer, submit, stop }: ChatComposerProps) {
                             )}
                         >{translate('Open connection settings →')}</a>
                     </div>
-                    <div id="rightSendForm" className="alignContentCenter">
+                    <div id="rightSendForm" className={`alignContentCenter ${stylex.props(composerStyles.rightControls, composerStyles.mobileControls).className ?? ''}`}>
 
                         <ContractIconButton
                             id="mes_stop"
@@ -179,7 +182,7 @@ export function ChatComposer({ composer, submit, stop }: ChatComposerProps) {
                             label="Abort request"
                             title="Abort request"
                             icon={<i className="fa-solid fa-circle-stop" aria-hidden="true" />}
-                            xstyle={composerStyles.idleHidden}
+                            xstyle={[composerStyles.idleHidden, composerStyles.stopButton] as StyleXStyles[]}
                             nativeTitle
                             tabIndex={0}
                         />
@@ -190,6 +193,7 @@ export function ChatComposer({ composer, submit, stop }: ChatComposerProps) {
                             label="Send message"
                             title="Send a message"
                             icon={<i className="fa-solid fa-paper-plane" aria-hidden="true" />}
+                            xstyle={[composerStyles.sendButton]}
                             nativeTitle
                             tabIndex={0}
                         />

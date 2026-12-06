@@ -3,9 +3,14 @@ import * as chevrotain from 'chevrotain';
 
 jest.unstable_mockModule('../public/lib.js', () => ({ DOMPurify: {}, chevrotain }));
 jest.unstable_mockModule('../public/scripts/utils.js', () => ({ debounce: fn => fn, escapeRegex: value => value }));
+jest.unstable_mockModule('../public/scripts/autocomplete/MacroAutoCompleteStyles.js', () => ({
+    styleMacroAutocompleteDetails: element => element,
+    styleMacroAutocompleteItem: element => element,
+}));
 jest.unstable_mockModule('../public/scripts/macros/engine/MacroBrowser.js', () => ({
     formatMacroSignature: jest.fn(), createSourceIndicator: jest.fn(), createAliasIndicator: jest.fn(), renderMacroDetails: jest.fn(),
 }));
+
 
 async function importFreshAutocompleteModule() {
     return import(`../public/scripts/autocomplete/autocomplete-ranking.js?cacheBust=${Date.now()}-${Math.random()}`);

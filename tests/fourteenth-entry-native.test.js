@@ -4,6 +4,9 @@ import { readFileSync, readFileSync as fsRead } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createCharacterSaveScheduler } from '../app/lib/characters/authoring-ops.js';
+import { createGenerationControls } from '../app/lib/generation/shared-state.ts';
+import { createMessageEditDeleteCommands } from '../app/lib/chat/message-edit-delete.js';
+import { createCharacterExportPopupAdapter } from '../app/lib/characters/export-popup-adapter.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 function probe(expression) {
@@ -55,12 +58,14 @@ test('script.js chat facade wires message-id and editor commands through the app
     expect(start).toBeGreaterThanOrEqual(0);
     expect(end).toBeGreaterThan(start);
     expect(source).toContain('return chatOperations.getCurrentChatId(characters, this_chid);');
-    expect(source).toContain('chat_metadata = chatLifecycle.updateChatMetadata(chat_metadata, newValues, reset, getChatMetadataSession, chatMetadataSessions);');
-    expect(source).toContain('return await chatLifecycle.saveMetadata(saveChatConditional);');
+    expect(source).toContain('setChatMetadata(chatLifecycle.updateChatMetadata(chat_metadata, newValues, reset, getChatMetadataSession, chatMetadataSessions));');
+    expect(source).not.toContain('function saveMetadata(');
+    const chatOpsSource = readFileSync(new URL('../app/lib/chat/chat-ops-service.js', import.meta.url), 'utf8');
+    expect(chatOpsSource).toMatch(/export async function saveMetadata\(\)\s*\{\s*return await saveChatConditional\(\);/);
     expect(source).toContain('return getChatViewCommands().updateViewMessageIds(startIndex);');
     expect(source).toContain('return getChatViewCommands().getFirstDisplayedMessageId();');
     expect(source).toContain('return getChatViewCommands().closeMessageEditor(what);');
-    expect(source).toContain('return await chatOperations.renameChat(renameCharacterChat, this_chid, oldFileName, newName);');
+    expect(source).toContain('return await renameChatService(oldFileName, newName);');
     expect(source).toContain('addOneMessage: (...args) => messageOperations.addOneMessage(...args),');
     expect(start).toBeLessThan(end);
 });
@@ -108,22 +113,13 @@ test('chat view commands own message IDs, editor close and metadata delegation i
 });
 
 
-test('dialogue popup configures native controls and preserves React input ownership', async () => {
-    const start = source.indexOf('export function callPopup(');
-    const end = source.indexOf('export async function saveMetadata(', start);
-    const nodes = Object.fromEntries(['dialogue_popup', 'dialogue_popup_cancel', 'dialogue_popup_ok', 'dialogue_popup_input', 'dialogue_popup_text', 'shadow_popup'].map(id => [id, {
-        style: {}, dataset: {}, classList: { toggle: jest.fn() }, setAttribute: jest.fn(), focus: jest.fn(), querySelector: () => null,
-    }]));
-    nodes.dialogue_popup_input.dataset.reactDialogueInput = 'true';
-    const controller = { callPopup: jest.fn(() => Promise.resolve('done')) };
-    const presentation = { open: jest.fn() };
-    const document = { getElementById: id => nodes[id] };
-    const run = new Function('document', 'dialoguePresentation', 'dialogueController', 'transitionOpacity', 'animation_duration', 'animation_easing', 't', `let popup_type, dialogueCloseStop; ${source.slice(start, end).replace('export ', '')}; return callPopup;`)(document, presentation, controller, jest.fn(), 0, 'linear', strings => strings[0]);
+test('dialogue popup delegates to the typed runtime owner', async () => {
+    const start = source.indexOf('let legacyDialogueRuntime = createLegacyDialogueRuntime(');
+    const end = source.indexOf('\n}\n', source.indexOf('export function callPopup(', start)) + 2;
+    const runtime = { callPopup: jest.fn(() => Promise.resolve('done')) };
+    const run = new Function('createLegacyDialogueRuntime', 'document', 'transitionOpacity', 'animation_duration', 'animation_easing', 't', 'Node', `${source.slice(start, end).replace('export ', '')}; return callPopup;`)(() => runtime, {}, jest.fn(), 0, 'linear', strings => strings[0], class {});
     await expect(run('hello', 'input', 'value', { wide: true, rows: 3 })).resolves.toBe('done');
-    expect(nodes.dialogue_popup.classList.toggle).toHaveBeenCalledWith('wide_dialogue_popup', true);
-    expect(nodes.dialogue_popup_input.setAttribute).not.toHaveBeenCalled();
-    expect(presentation.open).toHaveBeenCalledWith('hello');
-    expect(controller.callPopup).toHaveBeenCalledWith('input', 'value', 3);
+    expect(runtime.callPopup).toHaveBeenCalledWith('hello', 'input', 'value', { wide: true, rows: 3 });
 });
 
 test('temporary chat status updates hidden and aria state without jQuery', () => {
@@ -141,14 +137,34 @@ test('temporary chat status updates hidden and aria state without jQuery', () =>
 
 test('bulk delete opens the shared controller only when generation is idle', () => {
     const start = source.indexOf('function openMessageDelete()');
-    const end = source.indexOf('let chatMessageCommands;', start);
+    const end = source.indexOf('\n}', start) + 2;
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(source.slice(start, end)).toContain('messageEditDeleteCommands.openMessageDelete()');
     const open = jest.fn();
     const close = jest.fn();
-    const makeRun = new Function('bulkDeleteController', 'closeMessageEditor', 't', 'is_send_press', `${source.slice(start, end)}; return openMessageDelete;`);
-    makeRun({ open }, close, strings => strings[0], false)();
-    makeRun({ open }, close, strings => strings[0], true)();
+    const makeRun = generating => createMessageEditDeleteCommands({
+        getChat: () => [],
+        regexPlacement: {},
+        regexEdit: value => value,
+        substitute: value => value,
+        removeMacros: value => value,
+        closeMessageEditor: close,
+        isGenerating: () => generating,
+        getBulkDeleteController: () => ({ open }),
+        translate: strings => strings[0],
+    });
+    makeRun(false).openMessageDelete();
+    makeRun(true).openMessageDelete();
     expect(close).toHaveBeenCalledTimes(2);
     expect(open).toHaveBeenCalledTimes(1);
+    expect(open).toHaveBeenCalledWith('Select a message to delete it and every message after it.');
+});
+
+test('edit-text application delegates to the chat-owned command owner', () => {
+    const start = source.indexOf('function applyMessageEditText(');
+    const end = source.indexOf('\n}', start) + 2;
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(source.slice(start, end)).toContain('return messageEditDeleteCommands.applyMessageEditText(messageId, inputText);');
 });
 
 test('generation preset synchronizes both paired controls, leaving absent values unchanged', () => {
@@ -172,18 +188,22 @@ test('generation preset synchronizes both paired controls, leaving absent values
 });
 
 test('stop button emits generation end once when transitioning from visible', () => {
-    const start = source.indexOf('function showStopButton()');
-    const end = source.indexOf('/**', start);
     const button = { style: { display: 'none', removeProperty(prop) { if (prop === 'display') this.display = ''; } } };
     const emit = jest.fn();
-    const [show, hide] = new Function('document', 'getComputedStyle', 'eventSource', 'event_types', 'chat', `${source.slice(start, end)}; return [showStopButton, hideStopButton];`)({ getElementById: () => button }, el => ({ display: el.style.display }), { emit }, { GENERATION_ENDED: 'end' }, [1, 2]);
+    const publishChatEvent = (event, value) => emit(event === 'CHAT_CHANGED' ? 'change' : event, value);
+    const { showStopButton: show, hideStopButton: hide } = createGenerationControls({
+        document: { body: { dataset: {} }, getElementById: id => id === 'mes_stop' ? button : null },
+        resetTerminal() {},
+        emitEnded: emit,
+        mountMessageList() {},
+    });
     show();
     expect(button.style.display).toBe('flex');
     hide();
     hide();
     expect(button.style.display).toBe('');
     expect(emit).toHaveBeenCalledTimes(1);
-    expect(emit).toHaveBeenCalledWith('end', 2);
+
 });
 
 test('API selection displays openai controls and invokes existing setup in order', () => {
@@ -286,11 +306,12 @@ test('performance search uses visible native input and clears busy state', async
     const start = source.indexOf('async function measureCharacterSearchForPerf(');
     const end = source.indexOf('\n}', start) + 2;
     const hidden = { getClientRects: () => [] };
-    const visible = { getClientRects: () => [1], setAttribute: jest.fn() };
+    const visible = { getClientRects: jest.fn(() => [1]), setAttribute: jest.fn() };
     const status = { hidden: true };
     const list = { querySelectorAll: () => [1, 2] };
     let listener;
-    const run = new Function('document', 'eventSource', 'event_types', 'entitiesFilter', 'FILTER_TYPES', 'printCharacters', 'performance', `${source.slice(start, end)}; return measureCharacterSearchForPerf;`)({ querySelector: () => list, querySelectorAll: () => [hidden, visible], getElementById: () => status }, { on: (_, fn) => { listener = fn; }, removeListener: jest.fn() }, { CHARACTER_PAGE_LOADED: 'loaded' }, { setFilterData: jest.fn() }, { SEARCH: 'search' }, async () => listener(), { now: () => 1 });
+    const run = new Function('document', 'eventSource', 'event_types', 'entitiesFilter', 'FILTER_TYPES', 'printCharacters', 'performance', `${source.slice(start, end)}; return measureCharacterSearchForPerf;`)({ querySelector: () => list, getElementById: () => visible }, { on: (_, fn) => { listener = fn; }, removeListener: jest.fn() }, { CHARACTER_PAGE_LOADED: 'loaded' }, { setFilterData: jest.fn() }, { SEARCH: 'search' }, async () => listener(), { now: () => 1 });
+    expect(visible.getClientRects).not.toHaveBeenCalled();
     const result = await run('alice');
     expect(visible.value).toBe('alice');
     expect(visible.setAttribute).toHaveBeenLastCalledWith('aria-busy', 'false');
@@ -299,12 +320,15 @@ test('performance search uses visible native input and clears busy state', async
 });
 
 test('export popup controller shows and hides native popup without altering focus ownership', () => {
-    const start = source.indexOf('let exportPopupController = null;');
-    const end = source.indexOf('function updateCharacterExportPopupPosition()', start);
     const popup = { style: {} };
     const optionsMenuModuleRef = { createExportPopupController: ports => ports };
-    const run = new Function('document', 'optionsMenuModuleRef', 'updateCharacterExportPopupPosition', `${source.slice(start, end)}; return getExportPopupController;`)({ getElementById: () => popup }, optionsMenuModuleRef, jest.fn());
-    const controller = run();
+    const adapter = createCharacterExportPopupAdapter({
+        document: { getElementById: () => popup, querySelector: jest.fn(), contains: () => true },
+        HTMLElement: Object,
+        Popper: { createPopper: jest.fn(() => ({ destroy: jest.fn(), update: jest.fn() })) },
+        createExportPopupController: optionsMenuModuleRef.createExportPopupController,
+    });
+    const controller = adapter.getExportPopupController();
     controller.hide();
     expect(popup.style.display).toBe('none');
     controller.show();
@@ -316,24 +340,36 @@ test.each([
     [false, true, true, false],
     [true, false, true, false],
     [true, true, false, false],
-])('history search focus follows a successful open and render (%s, %s, %s)', async (mounted, open, rendered, shouldFocus) => {
-    const start = source.indexOf('export async function displayPastChats(');
-    const end = source.indexOf('export function selectRightMenuWithAnimation(', start);
-    expect(start).toBeGreaterThanOrEqual(0);
-    expect(end).toBeGreaterThan(start);
+])('history search focus follows a successful open and data load (%s, %s, %s)', async (mounted, open, rendered, shouldFocus) => {
+    const moduleSource = readFileSync(new URL('../app/lib/chat/history-ops.js', import.meta.url), 'utf8');
+    const ownerStart = moduleSource.indexOf('export function createPastChatsPresenter(');
+    const ownerEnd = moduleSource.length;
+    expect(ownerStart).toBeGreaterThanOrEqual(0);
+    expect(ownerEnd).toBeGreaterThan(ownerStart);
     const calls = [];
     const snapshot = { searchQuery: '', items: [], open };
     const controller = {
         setSearchQuery: jest.fn(), getSnapshot: () => snapshot,
-        displayChats: jest.fn(async () => true), getRenderedSelection: () => 'selection',
+        displayChats: jest.fn(async () => rendered), getRenderedSelection: () => 'selection',
     };
-    const module = { focusSelectChatSearch: () => calls.push('focus') };
-    const render = jest.fn().mockImplementationOnce(async () => mounted).mockImplementationOnce(async () => { calls.push('render'); return rendered; });
-    const run = new Function('getCurrentChatDetails', 'loadWorkspacePanelsModule', 'getReactSelectChatListBridge', 'renderSelectChatListReact', 'debounce', 'addChatBackupsBrowser', `let selectChatSearchCommand; ${source.slice(start, end).replace('export ', '')}; return displayPastChats;`)(
-        () => ({ sessionName: '', avatarImgURL: '' }), async () => module, () => ({ controller }), render, fn => fn, jest.fn(),
-    );
-    expect(await run()).toBe(shouldFocus ? 'selection' : null);
-    expect(calls).toEqual(shouldFocus ? ['render', 'focus'] : mounted && open ? ['render'] : []);
+    const presentation = { focusSearch: jest.fn(() => calls.push('focus')) };
+    const module = { getSelectChatPresentation: jest.fn(() => mounted ? presentation : null) };
+    const setListState = jest.fn();
+    const createOwner = new Function(`return ${moduleSource.slice(ownerStart, ownerEnd).replace(/^export /, '')}`)();
+    const presenter = createOwner({
+        getCurrentChatDetails: () => ({ sessionName: 'Current chat', avatarImgURL: '/thumbnail' }),
+        loadWorkspacePanelsModule: async () => module,
+        getSelectChatListBridge: () => ({ controller, setListState }),
+        getSelectChatPresentation: current => current.getSelectChatPresentation(),
+        debounce: fn => fn,
+        refreshChatBackupsBrowser: jest.fn(),
+    });
+    expect(await presenter.displayPastChats()).toBe(shouldFocus ? 'selection' : null);
+    expect(calls).toEqual(shouldFocus ? ['focus'] : []);
+    expect(presentation.focusSearch).toHaveBeenCalledTimes(shouldFocus ? 1 : 0);
+    expect(controller.displayChats).toHaveBeenCalledWith('', []);
+    expect(setListState).toHaveBeenCalledWith({ currentChat: 'Current chat', avatarImg: '/thumbnail' });
+    expect(module.getSelectChatPresentation).toHaveBeenCalledTimes(open && rendered ? 1 : 0);
 });
 
 test('authoring bridge reads title and token summaries from native shell nodes', () => {
@@ -349,8 +385,15 @@ test('authoring bridge reads title and token summaries from native shell nodes',
 
 
 test.each([false, true])('replace current chat honors session changes during the list request (%s)', async stale => {
-    const start = source.indexOf('async function replaceCurrentChat(isCurrent)');
-    const end = source.indexOf('\n}\n', start) + 2;
+    let start = source.indexOf('async function replaceCurrentChat(isCurrent)');
+    expect(start).toBeGreaterThanOrEqual(0);
+    let braceDepth = 0;
+    let end = -1;
+    for (let i = source.indexOf('{', start); i < source.length; i++) {
+        if (source[i] === '{') braceDepth++;
+        else if (source[i] === '}' && --braceDepth === 0) { end = i + 1; break; }
+    }
+    expect(end).toBeGreaterThan(start);
     const field = { value: '' }, getChat = jest.fn(), save = jest.fn();
     const character = { avatar: 'a.png', chat: '' };
     let session = 0;
@@ -359,23 +402,47 @@ test.each([false, true])('replace current chat honors session changes during the
         if (stale) session++;
         return [{ file_name: 'saved.jsonl' }];
     } });
-    const run = new Function('document', 'clearChat', 'fetch', 'getRequestHeaders', 'sortMoments', 'timestampToMoment', 'saveCharacterDebounced', 'getChat', 'getChatSessionVersion', 'getCurrentUserHandle', `let chat_metadata, characters = [${JSON.stringify(character)}], this_chid = 0; ${source.slice(start, end)}; return replaceCurrentChat;`)({ getElementById: () => field }, clearChat, fetch, () => ({}), jest.fn(), jest.fn(), save, getChat, () => session, () => 'user');
+    const setMetadata = jest.fn();
+    const run = new Function('document', 'clearChat', 'fetch', 'getRequestHeaders', 'sortMoments', 'timestampToMoment', 'saveCharacterDebounced', 'getChat', 'getChatSessionVersion', 'getCurrentUserHandle', 'setChatMetadata', `let chat_metadata, characters = [${JSON.stringify(character)}], this_chid = 0; ${source.slice(start, end)}; return replaceCurrentChat;`)({ getElementById: () => field }, clearChat, fetch, () => ({}), jest.fn(), jest.fn(), save, getChat, () => session, () => 'user', setMetadata);
     await run(() => session === 0);
     expect(field.value).toBe(stale ? '' : 'saved');
     expect(clearChat).toHaveBeenCalledTimes(stale ? 0 : 1);
     expect(save).toHaveBeenCalledTimes(stale ? 0 : 1);
     expect(getChat).toHaveBeenCalledTimes(stale ? 0 : 1);
+    expect(setMetadata).toHaveBeenCalledTimes(stale ? 0 : 1);
+    if (!stale) expect(setMetadata).toHaveBeenCalledWith({});
 });
 
 test('closing a chat clears the direct character heading and emits chat change', async () => {
-    const start = source.indexOf('export async function closeCurrentChat()');
-    const end = source.indexOf('\n}\n', start) + 2;
-    const heading = { textContent: 'old' };
+    const serviceSource = readFileSync(new URL('../app/lib/chat/chat-ops-service.js', import.meta.url), 'utf8');
+    let start = serviceSource.indexOf('export async function closeCurrentChat()');
+    expect(start).toBeGreaterThanOrEqual(0);
+    let braceDepth = 0;
+    let end = -1;
+    for (let i = serviceSource.indexOf('{', start); i < serviceSource.length; i++) {
+        if (serviceSource[i] === '{') braceDepth++;
+        else if (serviceSource[i] === '}' && --braceDepth === 0) { end = i + 1; break; }
+    }
+    expect(end).toBeGreaterThan(start);
+    const heading = { tagName: 'H2', textContent: 'old' };
     const emit = jest.fn();
-    const run = new Function('document', 'waitUntilCondition', 'debounce_timeout', 'clearChat', 'setCharacterId', 'setCharacterName', 'setActiveCharacter', 'syncWorkspaceSessionFromRuntime', 'select_rm_characters', 'eventSource', 'event_types', 'getCurrentChatId', `let is_send_press = false, isChatSaving = false, this_edit_mes_id, chat_metadata, selected_button; ${source.slice(start, end).replace('export ', '')}; return closeCurrentChat;`)({ querySelectorAll: () => [heading] }, async () => {}, { extended: 1 }, async () => {}, jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn(), { emit }, { CHAT_CHANGED: 'change' }, () => null);
+    let currentMetadata = { old: true };
+    const setMetadata = jest.fn(value => { currentMetadata = value; });
+    const state = {
+        is_send_press: false, isChatSaving: false, this_edit_mes_id: 'edit', selected_button: 'chat',
+        get chat_metadata() { return currentMetadata; },
+        set chat_metadata(value) { setMetadata(value); },
+    };
+    const publishChatEvent = (event, value) => emit(event === 'CHAT_CHANGED' ? 'change' : event, value);
+    const run = new Function('state', 'document', 'waitUntilCondition', 'debounce_timeout', 'clearChat', 'setCharacterId', 'setCharacterName', 'setActiveCharacter', 'shell', 'select_rm_characters', 'publishChatEvent', 'getCurrentChatId', 'toastr', 't', 'globalThis', `${serviceSource.slice(start, end).replace('export ', '')}; return closeCurrentChat;`)(
+        state, { getElementById: () => ({ children: [heading] }) }, async () => {}, { extended: 1 }, async () => {}, jest.fn(), jest.fn(), jest.fn(),
+        () => ({ syncWorkspaceSessionFromRuntime: jest.fn() }), jest.fn(), publishChatEvent, () => null, { info: jest.fn() }, strings => strings.join(''), { document: { getElementById: () => ({ children: [heading] }) } },
+    );
     expect(await run()).toBe(true);
     expect(heading.textContent).toBe('');
     expect(emit).toHaveBeenCalledWith('change', null);
+    expect(currentMetadata).toEqual({});
+    expect(setMetadata).toHaveBeenCalledWith({});
 });
 
 test('character import normalizes the native file type and sends matching multipart field', async () => {
@@ -414,18 +481,14 @@ test('removing the last message uses the native row and resolves after motion', 
     expect(row.remove).toHaveBeenCalledTimes(1);
 });
 
-test('dialogue fallback opens native input and renders supplied markup', async () => {
-    const helperStart = source.indexOf('function replaceDialogueContent(');
-    const end = source.indexOf('export async function saveMetadata(', helperStart);
+test('native dialogue content helper still renders supplied markup', () => {
+    const start = source.indexOf('function replaceDialogueContent(');
+    const end = source.indexOf('\n}\n', start) + 2;
     const nodes = Object.fromEntries(['dialogue_popup', 'dialogue_popup_cancel', 'dialogue_popup_ok', 'dialogue_popup_input', 'dialogue_popup_text', 'shadow_popup'].map(id => [id, {
-        style: {}, dataset: {}, classList: { toggle: jest.fn() }, setAttribute: jest.fn(), focus: jest.fn(), querySelector: () => null, replaceChildren: jest.fn(), insertAdjacentHTML: jest.fn(),
+        style: {}, dataset: {}, classList: { toggle: jest.fn() }, setAttribute: jest.fn(), focus: jest.fn(), querySelector: () => null, replaceChildren: jest.fn(), insertAdjacentHTML: jest.fn(), append: jest.fn(),
     }]));
-    const controller = { callPopup: jest.fn(async () => true) };
-    const run = new Function('document', 'dialoguePresentation', 'dialogueController', 'transitionOpacity', 'animation_duration', 'animation_easing', 't', 'Node', `let popup_type, dialogueCloseStop; ${source.slice(helperStart, end).replace('export ', '')}; return callPopup;`)({ getElementById: id => nodes[id] }, null, controller, jest.fn(), 0, 'linear', strings => strings[0], class {});
-    await run('<b>hello</b>', 'input', 'alice', { rows: 2 });
-    expect(nodes.dialogue_popup_input.value).toBe('alice');
-    expect(nodes.dialogue_popup_input.focus).toHaveBeenCalledTimes(1);
-    expect(nodes.dialogue_popup_input.setAttribute).toHaveBeenCalledWith('rows', 2);
+    const run = new Function('document', 'Node', `${source.slice(start, end)}; return replaceDialogueContent;`)({ getElementById: id => nodes[id] }, class {});
+    run('<b>hello</b>');
+    expect(nodes.dialogue_popup_text.replaceChildren).toHaveBeenCalledTimes(1);
     expect(nodes.dialogue_popup_text.insertAdjacentHTML).toHaveBeenCalledWith('beforeend', '<b>hello</b>');
-    expect(nodes.shadow_popup.style.display).toBe('block');
 });

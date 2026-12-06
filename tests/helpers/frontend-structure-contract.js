@@ -20,7 +20,7 @@ export function readRepoFile(relativePath) {
 
 export function getTagByClass(html, className, { contractName = `class ${className}` } = {}) {
     const escaped = escapeRegExp(className);
-    const tagPattern = new RegExp(`<[^>]*\\bclass(?:Name)?="[^"]*\\b${escaped}\\b[^"]*"[^>]*>`);
+    const tagPattern = new RegExp(`<[^>]*(?:\\bclass(?:Name)?="[^"]*\\b${escaped}\\b[^"]*"|\\{\\.\\.\\.mergeSx\\('[^']*\\b${escaped}\\b[^']*')[^>]*>`);
     const match = html.match(tagPattern);
 
     if (!match) {

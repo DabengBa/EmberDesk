@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from '@jest/globals';
 
-const css = readFileSync(new URL('../public/style.css', import.meta.url), 'utf8');
+const chatStyles = readFileSync(new URL('../app/styles/m3-chat.styles.ts', import.meta.url), 'utf8');
+const messageRow = readFileSync(new URL('../app/components/main-chat/MainChatMessageRow.tsx', import.meta.url), 'utf8');
 const turnSummaryStyles = readFileSync(new URL('../app/components/main-chat/turn-summary-card.styles.ts', import.meta.url), 'utf8');
 
 describe('chat UI polish styles', () => {
@@ -12,8 +13,13 @@ describe('chat UI polish styles', () => {
         expect(block).toMatch(/fontSize:\s*'calc\(var\(--mainFontSize\) \* 0\.95\)'/);
     });
     test('pipeline auxiliary block is grouped with message body', () => {
-        const block = css.match(/\[data-pipeline-card\]\s*\{([^}]+)\}/)?.[1] ?? '';
-        expect(block).toMatch(/margin:\s*8px\s+0\s+0/);
-        expect(block).toMatch(/border-left:/);
+        const block = chatStyles.match(/pipelineCard:\s*\{([^}]+)\}/)?.[1] ?? '';
+        expect(block).toContain('[data-pipeline-card]');
+        expect(block).toMatch(/marginBlockStart:\s*'8px'/);
+        expect(block).toMatch(/marginBlockEnd:\s*0/);
+        expect(block).toMatch(/marginInline:\s*0/);
+        expect(block).toMatch(/borderLeftWidth:\s*'2px'/);
+        expect(block).toMatch(/borderLeftStyle:\s*'solid'/);
+        expect(messageRow).toContain('m3ChatStyles.pipelineCard');
     });
 });

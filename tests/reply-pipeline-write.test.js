@@ -1,6 +1,8 @@
 import { afterAll, beforeEach, expect, jest, test } from '@jest/globals';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
+jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: { info: jest.fn(), success: jest.fn(), warning: jest.fn(), error: jest.fn(), clear: jest.fn() } }));
+
 // The production card writer uses DOM construction; the isolated shell only
 // needs its string result, not browser layout.
 globalThis.document = { createElement: () => ({ classList: { add() {} }, setAttribute() {}, append() {}, outerHTML: '<card></card>' }) };

@@ -50,7 +50,7 @@ describe('message uid', () => {
             'utf8',
         );
 
-        expect(source).toContain("from './message-uid.js'");
+        expect(source).toContain("from '../../../public/scripts/message-uid.js'");
         expect(source).toContain('uid: getMessageUid(message)');
     });
 

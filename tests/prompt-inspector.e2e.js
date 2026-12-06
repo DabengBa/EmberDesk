@@ -520,6 +520,10 @@ test.describe('prompt inspector (request preview)', () => {
             settings.chat_memory_enabled = false;
             const { reloadUserToolBindings } = await import('/scripts/tool-bindings.js');
             reloadUserToolBindings();
+            // This preview fixture writes only in-memory settings; flush the
+            // earlier backend switch before editing them so the debounced save
+            // cannot race the preview's settings read with a stale revision.
+            getContext().saveSettingsDebounced?.();
         });
 
         // Seed three card shapes at the tail of the chat:
@@ -624,6 +628,8 @@ test.describe('prompt inspector (request preview)', () => {
         const overlay = page.locator('.prompt-inspector-overlay');
         const rows = overlay.locator('.prompt-inspector-item');
         await open.click();
+        await expect(overlay).toBeVisible();
+        await expect.poll(async () => rows.count(), { timeout: 10_000 }).toBeGreaterThan(0);
         await expect(rows.first()).toBeVisible();
         await page.keyboard.press('Escape');
         await expect(overlay).toHaveCount(0);

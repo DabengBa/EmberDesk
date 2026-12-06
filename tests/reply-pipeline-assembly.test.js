@@ -1,6 +1,8 @@
 import { beforeEach, expect, jest, test } from '@jest/globals';
 import { get_encoding } from 'tiktoken';
 
+jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: { info: jest.fn(), success: jest.fn(), warning: jest.fn(), error: jest.fn(), clear: jest.fn() } }));
+
 // Real request assembly + pipeline runtime; only browser/external boundaries are controlled.
 const substitute = jest.fn(value => value);
 globalThis.localStorage = { getItem: () => null };

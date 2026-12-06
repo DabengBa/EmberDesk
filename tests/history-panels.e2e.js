@@ -15,6 +15,25 @@ async function openCharacterHistory(page, characterName = 'Dev Character 001') {
     await expect(page.locator('#select_chat_div .select_chat_block').first()).toBeVisible();
 }
 
+test('workspace history refreshes the open backup browser when history reopens', async ({ page }) => {
+    let backupName = 'First backup.jsonl';
+    await page.route('**/api/backups/chat/get', route => route.fulfill({ json: [
+        { file_name: backupName, last_mes: '2026-01-01', file_size: '1 KB', chat_items: 1 },
+    ] }));
+    await openCharacterHistory(page);
+    const history = page.locator('#shadow_select_chat_popup');
+    await history.locator('[data-chat-backups-toggle]').click();
+    await expect(history.getByText(backupName, { exact: true })).toBeVisible();
+
+    await history.locator('#select_chat_cross').click();
+    await expect(history).toBeHidden();
+    backupName = 'Second backup.jsonl';
+    await page.locator('#options_button').click();
+    await page.locator('#option_select_chat').click();
+    await expect(history.getByText(backupName, { exact: true })).toBeVisible();
+    await expect(history.locator('[data-chat-backups-toggle]')).toHaveCount(1);
+});
+
 for (const action of ['search', 'close', 'close and reopen']) {
     test(`a delayed public history load cannot overwrite ${action}`, async ({ page }) => {
         await openCharacterHistory(page);
@@ -208,7 +227,9 @@ test('history renames a chat through the real endpoint and retains the new name 
 });
 
 test('history row delete deletes the selected chat through the real endpoint', async ({ page }) => {
-    await openCharacterHistory(page, 'Dev Character 002');
+    await testSetup.awaitST({ page });
+    await expect.poll(async () => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatId)).not.toBe('Dev Character 004 Session 04');
+    await openCharacterHistory(page, 'Dev Character 004');
 
     const name = await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatId);
     await expect(page.locator('.select_chat_block[highlight="true"]')).toHaveAttribute('file_name', name);

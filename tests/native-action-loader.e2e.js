@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 
 const publicRoot = fileURLToPath(new URL('../public/', import.meta.url));
+const distRoot = fileURLToPath(new URL('../app/dist/', import.meta.url));
 test.beforeEach(async ({ page }) => {
     await page.route('http://loader.test/**', async route => {
         const path = new URL(route.request().url()).pathname;
@@ -30,7 +31,8 @@ test.beforeEach(async ({ page }) => {
                 }
             `,
         };
-        const body = mocks[path] ?? await fs.readFile(`${publicRoot}${path.slice(1)}`, 'utf8');
+        const file = path.startsWith('/react/login/') ? `${distRoot}${path.slice('/react/login/'.length)}` : `${publicRoot}${path.slice(1)}`;
+        const body = mocks[path] ?? await fs.readFile(file, 'utf8');
         await route.fulfill({ status: 200, contentType: path === '/' ? 'text/html' : 'application/javascript', body });
     });
     await page.goto('http://loader.test/');

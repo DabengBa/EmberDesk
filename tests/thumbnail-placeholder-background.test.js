@@ -12,17 +12,11 @@ function read(relativePath) {
     return fs.readFileSync(path.join(repoRoot, relativePath), 'utf8');
 }
 
-function getAvatarImgRule(cssSource) {
-    const match = cssSource.match(/\.avatar img\s*\{([\s\S]*?)\n\}/);
-    expect(match).not.toBeNull();
-    return match[1];
-}
-
 describe('thumbnail placeholder background', () => {
-    test('shared .avatar img rule includes the theme placeholder background', () => {
-        const styleSource = read('public/style.css');
-        const avatarImgRule = getAvatarImgRule(styleSource);
-
-        expect(avatarImgRule).toContain('background-color: var(--SmartThemeBlurTintColor);');
+    test('avatar image owners include the theme placeholder background', () => {
+        const styles = read('app/styles/character-contract.styles.ts');
+        const rightNav = read('app/components/right-nav/RightNavPanel.tsx');
+        expect(styles).toMatch(/inlineAvatarImage:\s*\{[^}]*backgroundColor: 'var\(--SmartThemeBlurTintColor\)'/);
+        expect(rightNav).toMatch(/avatarImage:\s*\{[^}]*backgroundColor: 'var\(--SmartThemeBlurTintColor\)'/);
     });
 });

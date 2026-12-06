@@ -5,11 +5,10 @@ test('saved character sort is restored when the workspace reloads', async ({ pag
     await testSetup.awaitST({ page });
     await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' }).first().click();
     const sort = page.locator('#emberdesk-react-character-sort');
-    const compat = page.locator('#character_sort_order');
     await expect(sort).toBeVisible();
     const original = await sort.inputValue();
-    const index = await compat.locator('option[data-field="name"][data-order="desc"]').evaluate(option => Array.from(option.parentElement.options).indexOf(option));
-    const selected = await sort.locator('option').nth(index).getAttribute('value');
+    const descending = sort.locator('option[data-field="name"][data-order="desc"]');
+    const selected = await descending.getAttribute('value');
     try {
         await sort.selectOption(selected);
         await page.evaluate(async () => (await import('/script.js')).saveSettings());
@@ -17,7 +16,7 @@ test('saved character sort is restored when the workspace reloads', async ({ pag
         await testSetup.awaitST({ page });
         await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' }).first().click();
         await expect(sort).toHaveValue(selected);
-        await expect(compat.locator('option[data-field="name"][data-order="desc"]')).toHaveJSProperty('selected', true);
+        await expect(descending).toHaveJSProperty('selected', true);
     } finally {
         if (!page.isClosed()) {
             await sort.selectOption(original);
@@ -31,17 +30,18 @@ test('search sort is temporary and restores the user-selected order when cleared
     await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' }).first().click();
     const search = page.locator('#emberdesk-react-character-search');
     const sort = page.locator('#emberdesk-react-character-sort');
-    const compat = page.locator('#character_sort_order');
+
     await expect(search).toBeVisible();
     await expect(sort).toBeVisible();
-    const nameDesc = await compat.locator('option[data-field="name"][data-order="desc"]').evaluate(option => Array.from(option.parentElement.options).indexOf(option));
-    const selectedValue = await sort.locator('option').nth(nameDesc).getAttribute('value');
+    const selectedValue = await sort.locator('option[data-field="name"][data-order="desc"]').getAttribute('value');
     await sort.selectOption(selectedValue);
     await search.fill('Dev Character 00');
-    await expect(compat.locator('option[data-field="search"]')).toHaveJSProperty('selected', true);
+    await expect(sort.locator('option[data-field="search"]')).toHaveJSProperty('selected', true);
     await expect(sort).toHaveValue(/^0:search:/);
-    await search.fill('');
-    await expect(compat.locator('option[data-field="search"]')).toHaveJSProperty('hidden', true);
+    await search.fill('no-character-matches-this-query');
+    await page.locator('.clear_character_filters').click();
+    await expect(search).toHaveValue('');
+    await expect(sort.locator('option[data-field="search"]')).toHaveJSProperty('hidden', true);
     await expect(sort).toHaveValue(selectedValue);
 });
 
@@ -60,7 +60,7 @@ test('real browser character filters and sorting preserve current observable exa
             sort_order: power_user.sort_order,
             sort_rule: power_user.sort_rule,
         };
-        const select = document.querySelector('#character_sort_order');
+        const select = document.querySelector('#emberdesk-react-character-sort');
         const selectedOptions = select ? Array.from(select.options, option => option.selected) : [];
 
         try {

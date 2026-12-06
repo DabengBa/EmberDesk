@@ -19,6 +19,7 @@ import {
 import { SettingField } from '@/components/settings/SettingField';
 import { SettingsSection } from '@/components/settings/SettingsSection';
 import { settingsStyles } from '@/styles/settings-surface.styles';
+import { settingsDrawerStyles } from '@/styles/workspace-panels.styles';
 import { SettingsTabs } from '@/components/settings/SettingsTabs';
 import { translate, useTranslated } from '@/compat/i18n.js';
 import { readStoredUiLocale, setUiLocale, uiLocaleOptions } from '../../../public/scripts/ui-locale.js';
@@ -712,7 +713,7 @@ export function SettingsSurface({
 
     return (
         <main
-            className={`settings-page ${stylex.props(settingsStyles.page, isCompact && settingsStyles.pageOverlay).className ?? ''}`}
+            className={`settings-page ${stylex.props(settingsStyles.page, isCompact && settingsStyles.pageOverlay, isCompact && settingsDrawerStyles.settingsPage).className ?? ''}`}
             data-settings-surface={variant}
             data-doc-id="page.settings"
         >

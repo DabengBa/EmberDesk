@@ -26,20 +26,20 @@ describe('thumbnail lazy image loading templates', () => {
     test('workspace templates include lazy-loading and async-decoding on list avatar images', () => {
         const indexHtml = read('app/components/workspace/WorkspaceHost.tsx');
 
-        expectTemplateFragment(indexHtml, 'character_template', '<img src="img/No-Image-Placeholder.svg" loading="lazy" decoding="async" />');
-        expectTemplateFragment(indexHtml, 'inline_avatar_template', '<img src="img/No-Image-Placeholder.svg" loading="lazy" decoding="async" />');
+        expectTemplateFragment(indexHtml, 'character_template', '<img src="/img/No-Image-Placeholder.svg" loading="lazy" decoding="async" />');
+        expectTemplateFragment(indexHtml, 'inline_avatar_template', '<img {...mergeSx(\'\', characterListStyles.inlineAvatarImage)} src="/img/No-Image-Placeholder.svg" loading="lazy" decoding="async" />');
 
         expect(indexHtml).not.toContain('id="group_member_template"');
         expect(indexHtml).not.toContain('id="group_avatars_template"');
     });
 
     test('character past chats keep their avatar template', () => {
-        const shellSource = read('public/script.js');
+        const shellSource = read('app/lib/chat/history-ops.js');
         const selectChatSource = read('app/components/select-chat/SelectChatList.tsx');
 
-        expect(shellSource).toContain("avatarImg: String(avatarImg ?? '')");
-        expect(shellSource).toContain('avatarImgURL: getThumbnailUrl(\'avatar\', characters[this_chid].avatar)');
+        expect(shellSource).toContain("avatarImg: String(chatDetails?.avatarImgURL ?? '')");
+        expect(shellSource).toContain('avatarImgURL: getThumbnailUrl(\'avatar\', characters[thisChid].avatar)');
         expect(shellSource).not.toContain('replaceWith(groupAvatar.clone())');
-        expect(selectChatSource).toContain('<div className="avatar"><img src={avatarImg} alt="" loading="lazy" decoding="async" /></div>');
+        expect(selectChatSource).toContain('<div {...mergeSx(\'avatar\', styles.avatar)}><img src={avatarImg} alt="" loading="lazy" decoding="async" /></div>');
     });
 });

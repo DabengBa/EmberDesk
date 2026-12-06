@@ -16,10 +16,10 @@ describe('legacy dialogue popup structure', () => {
     test('the bootstrapped typed controller is the only dialogue result owner', () => {
         const script = read('public/script.js');
         const handlers = read('public/script.js');
-        expect(script).toContain('dialogueController = workspace.createDialogueController()');
+        expect(script).toContain('const controller = workspace.createDialogueController()');
         expect(script).not.toContain('dialogueResolve');
         expect(handlers).not.toContain('state.dialogueResolve');
-        expect(handlers).toContain('const controller = dialogueController');
+        expect(handlers).toContain('controller,');
     });
     test('bulk deletion uses the typed selection rather than a second shell index', () => {
         const controls = read('app/components/dialogue-popups/DialoguePopups.tsx');
@@ -33,7 +33,7 @@ describe('legacy dialogue popup structure', () => {
         expect(source).toContain('commands?.confirmDialoguePopup');
         expect(source).toContain('commands?.cancelDialoguePopup');
         expect(read('public/script.js')).toContain('runDialoguePopupCommand');
-        expect(read('app/workspace-panels.tsx')).toContain('<DialoguePopupControls commands={commands}');
+        expect(read('app/components/workspace/WorkspaceHost.tsx')).toContain('<DialoguePopupControls commands={panels.dialogue.commands}');
     });
     test('confirmation popup buttons are React-owned contract buttons bound by ID', () => {
         const source = read('app/components/dialogue-popups/DialoguePopups.tsx');
@@ -44,14 +44,18 @@ describe('legacy dialogue popup structure', () => {
         expect(source).toMatch(/<ContractButton[^>]*id="dialogue_del_mes_cancel"[^>]*className="menu_button"[^>]*label="Cancel"[^>]*disabled=\{state.busy\}[^>]*\/>/);
     });
 
-    test('popup shells stay legacy markup while control containers are React mount targets', () => {
+    test('popup shells retain their stable IDs while React owns bulk-delete visibility', () => {
         const index = read('app/components/workspace/WorkspaceHost.tsx');
+        const controls = read('app/components/dialogue-popups/DialoguePopups.tsx');
 
         expect(index).toContain('id="dialogue_popup_holder"');
         expect(index).toContain('id="dialogue_popup_text"');
-        expect(index).toContain('id="dialogue_popup_input"');
+        expect(read('app/components/dialogue-popups/DialoguePopups.tsx')).toContain('id="dialogue_popup_input"');
         expect(index).toContain('id="dialogue_popup_controls"');
-        expect(index).toContain('id="dialogue_del_mes"');
+        expect(controls).toContain('id="dialogue_del_mes"');
+        expect(controls).toContain('hidden={!state.active}');
+        expect(controls).toContain('aria-busy={state.busy || undefined}');
+        expect(controls).not.toContain('composerNode.style.display');
         expect(index).not.toContain('id="dialogue_popup_ok" className="menu_button"');
         expect(index).not.toContain('id="dialogue_del_mes_ok"');
     });
@@ -63,10 +67,12 @@ describe('legacy dialogue popup structure', () => {
         expect(domHandlersSource).not.toContain('bindLegacyShellHandlers');
         expect(domHandlersSource).not.toContain("$(document).on('click', '#dialogue_popup_ok'");
         expect(domHandlersSource).not.toContain("$(document).on('click', '#dialogue_popup_cancel'");
-        const controllerIdx = scriptSource.indexOf('dialogueController = workspace.createDialogueController()');
-        const mountIdx = scriptSource.indexOf("measureStartupStage('mountDialoguePopupControls'");
-        expect(controllerIdx).toBeGreaterThanOrEqual(0);
-        expect(mountIdx).toBeGreaterThan(controllerIdx);
-        expect(scriptSource).toContain("measureStartupStage('mountDialogueDelMesControls'");
+        expect(scriptSource).toContain('dialogue: createWorkspaceDialogueProps(workspace)');
+        expect(scriptSource).toContain('const controller = workspace.createDialogueController()');
+        expect(scriptSource).toContain('input: { controller }');
+        const host = read('app/components/workspace/WorkspaceHost.tsx');
+        expect(host).toContain('<DialoguePopupInput {...panels.dialogue.input} />');
+        expect(host).toContain('<DialoguePopupControls commands={panels.dialogue.commands} />');
+        expect(host).toContain('<DialogueDelMesControls {...panels.bulkDelete}>');
     });
 });

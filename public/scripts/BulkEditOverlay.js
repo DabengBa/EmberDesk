@@ -316,13 +316,12 @@ class BulkTagPopupHandler {
         try {
             const panels = await loadWorkspacePanelsModule();
             if (generation !== this.#generation || this.#popup !== popup) return;
-            this.#cleanup = panels.mountBulkTagEditor(body, {
+            this.#cleanup = panels.publishBulkTagEditorProps(body, {
                 runtime: this.#trackRuntime(createBulkTagEditorRuntime(avatarKeys)),
                 avatars,
                 onClose: () => this.hide(),
                 onOpenTagManager: () => void openCharacterTagManager(),
-            });
-            body.querySelector('#bulkTagInput')?.focus();
+            }, () => this.hide());
         } catch (error) {
             console.error('Failed to open bulk tag editor', error);
             toastr.error(t`Could not open tag editor.`);
@@ -378,8 +377,8 @@ class BulkEditOverlay {
     static selectModeClass = 'group_overlay_mode_select';
     static selectedClass = 'character_selected';
     static legacySelectedClass = 'bulk_select_checkbox';
-    static bulkSelectedCountId = 'bulkSelectedCount';
-    static bulkDeleteButtonId = 'bulkDeleteButton';
+    static bulkSelectedCountSelector = '[data-character-library-command="bulk-selected-count"]';
+    static bulkDeleteButtonSelector = '[data-character-library-command="bulk-delete"]';
 
     static longPressDelay = 2500;
 
@@ -640,9 +639,11 @@ class BulkEditOverlay {
 
     #disableClickEventsForCharacters = () => this.#getEnabledElements().forEach(element => element.addEventListener('click', this.toggleCharacterSelected));
 
-    #enableBulkEditButtonHighlight = () => document.getElementById('bulkEditButton').classList.add('bulk_edit_overlay_active');
+    #bulkEditButton = () => document.querySelector('[data-character-library-command="bulk-toggle"]');
 
-    #disableBulkEditButtonHighlight = () => document.getElementById('bulkEditButton').classList.remove('bulk_edit_overlay_active');
+    #enableBulkEditButtonHighlight = () => this.#bulkEditButton()?.classList.add('bulk_edit_overlay_active');
+
+    #disableBulkEditButtonHighlight = () => this.#bulkEditButton()?.classList.remove('bulk_edit_overlay_active');
 
     #getEnabledElements = () => [...this.container.getElementsByClassName(BulkEditOverlay.characterClass)];
 

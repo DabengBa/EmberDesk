@@ -38,9 +38,12 @@ describe('character detail sidebar structure', () => {
 
     test('more menu delegates compact actions to existing character controls', () => {
         const source = read('public/script.js');
-        const domHandlersSource = read('public/script.js');
+        const domHandlersSource = read('app/lib/characters/compatibility-bindings.js');
 
-        expect(source).toContain("function toggleCharacterExportPopup(referenceElement = document.getElementById('export_button'), target");
+        expect(source).toContain('createCharacterExportPopupAdapter({');
+        expect(source).toContain('getVisibleCharacterExportTrigger,');
+        expect(read('app/compat/workspace-characters.ts')).toContain("export { createCharacterExportPopupAdapter } from '../lib/characters/export-popup-adapter.js';");
+        expect(read('app/lib/characters/export-popup-adapter.js')).toContain("function toggleCharacterExportPopup(referenceElement = getDefaultTrigger(), nextTarget = { avatar: ports.getCharacters?.()[ports.getThisChid?.()]?.avatar, presaved: false })");
         expect(domHandlersSource).toContain('case \'character_action_export\':');
         expect(domHandlersSource).toContain('case \'character_action_duplicate\':');
         expect(domHandlersSource).toContain('case \'delete_from_dropdown\':');
@@ -50,8 +53,9 @@ describe('character detail sidebar structure', () => {
         const exportFormatPopup = read('app/components/export-format/ExportFormatPopup.tsx');
         const accessibilitySource = read('public/scripts/a11y.js');
 
-        expect(exportFormatPopup).toMatch(/<ContractButton[^>]*className="export_format list-group-item"[^>]*data-format="png"[^>]*label="PNG"[^>]*onClick=/);
-        expect(exportFormatPopup).toMatch(/<ContractButton[^>]*className="export_format list-group-item"[^>]*data-format="json"[^>]*label="JSON"[^>]*onClick=/);
+        expect(exportFormatPopup).toMatch(/const itemClassName = `export_format list-group-item /);
+        expect(exportFormatPopup).toMatch(/<ContractButton[^>]*className=\{itemClassName\}[^>]*data-format="png"[^>]*label="PNG"[^>]*onClick=/);
+        expect(exportFormatPopup).toMatch(/<ContractButton[^>]*className=\{itemClassName\}[^>]*data-format="json"[^>]*label="JSON"[^>]*onClick=/);
         const contractButton = read('app/components/contract/ContractButton.tsx');
         expect(contractButton).toContain("type = 'button'");
         expect(contractButton).toContain('<Button');
@@ -61,11 +65,12 @@ describe('character detail sidebar structure', () => {
 
     test('export format popup keeps keyboard focus and reports export results', async () => {
         const source = read('public/script.js');
-        const domHandlersSource = read('public/script.js');
+        const adapterSource = read('app/lib/characters/export-popup-adapter.js');
 
-        expect(source).toContain('function closeCharacterExportPopup({ restoreFocus = true } = {})');
-        expect(source).toContain("document.querySelector('#export_format_popup .export_format')?.focus()");
-        expect(domHandlersSource).toContain('createExportPopupDismissal(');
+        expect(source).toContain('closeCharacterExportPopup,');
+        expect(adapterSource).toContain('function closeCharacterExportPopup({ restoreFocus = true } = {})');
+        expect(adapterSource).toContain("document.querySelector('#export_format_popup .export_format')?.focus()");
+        expect(source).toContain('createExportPopupDismissal(');
         const { createExportPopupController, createExportPopupDismissal, exportCharacter } = await loadTsModule('app/lib/history-panel-service.ts');
         const calls = [];
         const popup = createExportPopupController({ position: () => {}, show: () => {}, hide: () => calls.push('hide'), update: () => {}, focusFirst: () => calls.push('first'), restoreFocus: trigger => calls.push(`focus:${trigger}`) });
@@ -77,6 +82,6 @@ describe('character detail sidebar structure', () => {
         expect(calls.slice(-3)).toEqual(['close', 'save', 'download']);
         await exportCharacter('png', { close: () => {}, save: async () => {}, request: async () => ({ ok: false }), download: async () => calls.push('download'), failure: () => calls.push('failure') });
         expect(calls.at(-1)).toBe('failure');
-        expect(domHandlersSource).toMatch(/toastr\.error\([\s\S]+Could not download file/);
+        expect(read('app/lib/characters/card-operations.js')).toMatch(/toastr\.error\([\s\S]+Could not download file/);
     });
 });

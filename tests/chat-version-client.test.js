@@ -12,7 +12,7 @@ const shell = {
 jest.unstable_mockModule('../public/scripts/events.js', () => ({ eventSource: { emit: jest.fn() }, event_types: {} }));
 jest.unstable_mockModule('../public/scripts/constants.js', () => ({ CHAT_TRUNCATION: {}, debounce_timeout: {} }));
 jest.unstable_mockModule('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({}) }));
-jest.unstable_mockModule('../public/scripts/character-lifecycle-service.js', () => ({ createOrEditCharacter: jest.fn() }));
+jest.unstable_mockModule('../public/scripts/character-lifecycle-service.js', () => ({ createOrEditCharacter: jest.fn(), acknowledgeLegacyCharacterWrite: jest.fn() }));
 jest.unstable_mockModule('../public/scripts/message-service.js', () => ({ ensureMessageMediaIsArray: jest.fn(), scrollChatToBottom: jest.fn(), updateMessageElement: jest.fn() }));
 jest.unstable_mockModule('../public/scripts/delete-character-preflight.js', () => ({ runDeleteCharacterClosePreflight: jest.fn() }));
 jest.unstable_mockModule('../public/scripts/chat-ops-shell-context.js', () => ({ requireChatOpsShellContext: () => shell }));

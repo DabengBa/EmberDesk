@@ -12,7 +12,7 @@ test('hotswap selection reads native identity and ignores disabled or non-primar
     const selectCharacterById = jest.fn(), setActiveCharacter = jest.fn(), saveSettingsDebounced = jest.fn();
     const context = { document: { querySelectorAll: () => [container] },
         getEntitiesList: () => [{ type: 'character', item: { fav: true } }],
-        buildAvatarList: jest.fn(), selectCharacterById, setActiveCharacter, saveSettingsDebounced,
+        buildAvatarList: jest.fn(), selectCharacterById, setActiveCharacter, requestWorkspaceSettingsSave: saveSettingsDebounced,
         $: () => { throw new Error('hotswap selection must not use jQuery'); } };
     const refresh = runInNewContext(`(${source.slice(start, end).replace('export ', '')})`, context);
     await refresh();

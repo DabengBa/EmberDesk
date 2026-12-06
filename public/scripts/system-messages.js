@@ -3,7 +3,7 @@ import { getWorkspaceChat, requestAddOneMessage, requestSetSendButtonState, syst
 import { t } from './i18n.js';
 import { getMessageTimeStamp } from './RossAscends-mods.js';
 
-import { MacroBrowser, getMacrosHelp } from './macros/engine/MacroBrowser.js';
+
 import { renderTemplateAsync } from './templates.js';
 import { uuidv4 } from './utils.js';
 
@@ -109,11 +109,6 @@ export function getSystemMessageByType(type, text, extra = {}) {
         newMessage.mes = text;
     }
 
-
-    if (type === system_message_types.MACROS) {
-        newMessage.mes = getMacrosHelp();
-    }
-
     if (!newMessage.extra || typeof newMessage.extra !== 'object') {
         newMessage.extra = {};
     }
@@ -137,17 +132,6 @@ export function sendSystemMessage(type, text, extra = {}) {
     getWorkspaceChat().push(newMessage);
     requestAddOneMessage(newMessage);
     requestSetSendButtonState(false);
-
-    if (type === system_message_types.MACROS) {
-        const browser = new MacroBrowser();
-        const spinner = document.querySelector('#chat .last_mes .custom-macroHelp');
-        if (spinner) {
-            const parent = spinner.parentElement;
-            spinner.remove();
-            browser.renderInto(parent);
-            browser.searchInput?.focus();
-        }
-    }
 }
 
 document.addEventListener('click', function (e) {

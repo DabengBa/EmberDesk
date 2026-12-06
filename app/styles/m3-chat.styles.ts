@@ -8,9 +8,34 @@ import * as stylex from '@stylexjs/stylex';
  */
 
 const NARROW = '@media screen and (max-width: 768px)';
+const MOBILE = '@media screen and (max-width: 1000px)';
 const REDUCED_MOTION = '@media (prefers-reduced-motion: reduce)';
+const MOTION_OK = '@media (prefers-reduced-motion: no-preference)';
+
+const generationStatusEnter = stylex.keyframes({
+    from: { transform: 'translateY(3px)' },
+    to: { transform: 'translateY(0)' },
+});
+
+const generationStatusSpin = stylex.keyframes({
+    from: { transform: 'rotate(0deg)' },
+    to: { transform: 'rotate(360deg)' },
+});
 
 export const m3ChatStyles = stylex.create({
+    bulkCheckbox: {
+        flex: '0 0 auto',
+        width: '13px',
+        height: '13px',
+    },
+    virtualSpacer: {
+        width: '100%',
+        flex: '0 0 auto',
+        pointerEvents: 'none',
+        margin: 0,
+        padding: 0,
+        borderWidth: 0,
+    },
     chat: {
         borderColor: 'var(--chat-workspace-border)',
         borderStyle: 'solid',
@@ -40,6 +65,12 @@ export const m3ChatStyles = stylex.create({
             paddingInline: '5px',
             borderStartStartRadius: '8px',
             borderStartEndRadius: '8px',
+        },
+    },
+    mobileChatLayout: {
+        [MOBILE]: {
+            alignItems: 'start',
+            alignContent: 'start',
         },
     },
     chatFollowing: {
@@ -79,18 +110,20 @@ export const m3ChatStyles = stylex.create({
         ':hover': { filter: 'brightness(1.25)' },
     },
     pipelineCard: {
-        display: 'block',
-        marginBlockStart: '8px',
-        marginBlockEnd: 0,
-        marginInline: 0,
-        paddingBlock: '8px',
-        paddingInline: '10px',
-        borderLeftWidth: '2px',
-        borderLeftStyle: 'solid',
-        borderLeftColor: 'var(--SmartThemeBorderColor)',
-        borderRadius: '0 6px 6px 0',
-        backgroundColor: 'var(--chat-system-bubble-bg, rgba(255, 255, 255, 0.02))',
-        textAlign: 'left',
+        ':is(.mes_text) [data-pipeline-card]': {
+            display: 'block',
+            marginBlockStart: '8px',
+            marginBlockEnd: 0,
+            marginInline: 0,
+            paddingBlock: '8px',
+            paddingInline: '10px',
+            borderLeftWidth: '2px',
+            borderLeftStyle: 'solid',
+            borderLeftColor: 'var(--SmartThemeBorderColor)',
+            borderRadius: '0 6px 6px 0',
+            backgroundColor: 'var(--chat-system-bubble-bg, rgba(255, 255, 255, 0.02))',
+            textAlign: 'left',
+        },
     },
     pipelineHidden: {
         display: 'none',
@@ -108,8 +141,7 @@ export const m3ChatStyles = stylex.create({
         borderRadius: '8px',
         borderWidth: 0,
         transition: 'background-color var(--animation-duration-2x) ease-out, border-color var(--animation-duration-2x) ease-out',
-        ':hover': { backgroundColor: 'var(--chat-message-hover-bg)' },
-        ':focus-within': { backgroundColor: 'var(--chat-message-hover-bg)' },
+        ':is(:hover, :focus-within):not(.selected)': { backgroundColor: 'var(--chat-message-hover-bg)' },
         [NARROW]: {
             paddingBlock: '5px',
             paddingInline: 0,
@@ -121,6 +153,33 @@ export const m3ChatStyles = stylex.create({
     },
     rowCompact: {
         paddingBlockEnd: '5px',
+    },
+    bubbleRow: {
+        ':is(body.bubblechat #chat .mes)': {
+            paddingBlock: '10px',
+            paddingInline: '10px',
+            borderRadius: '10px',
+            backgroundColor: 'var(--SmartThemeBotMesBlurTintColor)',
+            marginBottom: '5px',
+            borderWidth: '1px',
+            borderStyle: 'solid',
+            borderColor: 'var(--SmartThemeBorderColor)',
+        },
+    },
+    bubbleUserRow: {
+        ':is(body.bubblechat #chat .mes[is_user="true"])': {
+            backgroundColor: 'var(--SmartThemeUserMesBlurTintColor)',
+        },
+    },
+    documentRow: {
+        ':is(body.documentstyle #chat .mes:not(.last_mes))': {
+            padding: '5px 10px 0px 10px',
+        },
+    },
+    documentLastRow: {
+        ':is(body.documentstyle #chat .last_mes)': {
+            paddingTop: 0,
+        },
     },
     rowSelected: {
         backgroundColor: 'color-mix(in oklch, var(--SmartThemeQuoteColor) 20%, transparent)',
@@ -136,16 +195,37 @@ export const m3ChatStyles = stylex.create({
         flexDirection: 'column',
         alignItems: 'center',
         gap: '2px',
-        [NARROW]: { flexBasis: 'calc(var(--avatar-base-width) * 0.82)' },
+        [NARROW]: {
+            flexBasis: 'calc(var(--avatar-base-width) * 0.82)',
+            minWidth: 'calc(var(--avatar-base-width) * 0.82)',
+            minHeight: 'calc(var(--avatar-base-height) * 0.82)',
+        },
+        ':is(.last_mes .mesAvatarWrapper)': {
+            [NARROW]: { paddingBottom: 'calc(var(--avatar-base-height) * 0.5)' },
+        },
+    },
+    documentHiddenAvatar: {
+        ':is(body.documentstyle #chat .mes .mesAvatarWrapper)': { display: 'none !important' },
     },
     avatarColumnLast: {
         paddingBottom: 'var(--avatar-base-height)',
-        [NARROW]: { paddingBottom: 'calc(var(--avatar-base-height) * 0.5)' },
     },
     avatar: {
+        width: 'var(--avatar-base-width)',
+        height: 'var(--avatar-base-height)',
         cursor: 'pointer',
         opacity: 0.92,
         transition: 'opacity var(--animation-duration-2x) ease-out, filter var(--animation-duration-2x) ease-out',
+        [NARROW]: {
+            width: 'calc(var(--avatar-base-width) * 0.82)',
+            height: 'calc(var(--avatar-base-height) * 0.82)',
+        },
+    },
+    avatarImage: {
+        width: '100%',
+        height: '100%',
+        objectFit: 'cover',
+        borderRadius: '50%',
     },
     timer: {
         cursor: 'default',
@@ -155,16 +235,19 @@ export const m3ChatStyles = stylex.create({
         textAlign: 'center',
     },
     block: {
-        paddingBlockStart: 0,
-        paddingBlockEnd: 0,
-        paddingInline: '10px',
+        paddingBlockStart: { default: 0, [NARROW]: '5px' },
+        paddingBlockEnd: { default: 0, [NARROW]: '5px' },
+        paddingInline: { default: '10px', [NARROW]: '5px' },
         borderWidth: 0,
         borderRadius: '8px',
         width: 'min(100%, 110ch)',
         overflow: 'hidden',
         minWidth: 0,
         flex: '0 1 auto',
-        [NARROW]: { padding: '5px', borderWidth: '2px' },
+        [NARROW]: { borderWidth: '2px' },
+    },
+    documentBlock: {
+        ':is(body.documentstyle #chat .mes .mes_block)': { marginRight: '30px' },
     },
     userBubble: { backgroundColor: 'var(--chat-user-bubble-bg)' },
     botBubble: { backgroundColor: 'var(--chat-bot-bubble-bg)' },
@@ -179,13 +262,24 @@ export const m3ChatStyles = stylex.create({
         gap: '8px',
         minWidth: 0,
         color: 'var(--chat-meta-color)',
-        fontWeight: 600,
+        fontWeight: 'bolder',
+        [NARROW]: { flexWrap: 'wrap' },
+    },
+    documentNameRow: {
+        ':is(body.documentstyle #chat .mes_block .ch_name)': { minHeight: 'unset' },
     },
     name: {
         color: 'var(--SmartThemeBodyColor)',
         overflow: 'hidden',
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
+    },
+    ghost: {
+        opacity: 0.4,
+        fontSize: '0.75em',
+    },
+    documentHiddenName: {
+        ':is(body.documentstyle #chat .mes .mes_block .ch_name .name_text)': { display: 'none !important' },
     },
     userName: {
         color: 'color-mix(in srgb, var(--SmartThemeBodyColor) 90%, var(--SmartThemeUnderlineColor) 10%)',
@@ -199,12 +293,22 @@ export const m3ChatStyles = stylex.create({
     timestamp: {
         flex: '0 1 auto',
         color: 'var(--chat-meta-color)',
-        fontWeight: 500,
+        fontWeight: 400,
+        fontSize: 'calc(var(--mainFontSize) * 0.7)',
+        opacity: 0.5,
         whiteSpace: 'nowrap',
+        [NARROW]: { whiteSpace: 'normal' },
+    },
+    documentHiddenTimestamp: {
+        ':is(body.documentstyle #chat .mes .mes_block .ch_name .timestamp)': { display: 'none !important' },
+    },
+    timestampToggle: {
+        ':is(body.no-timestamps .timestamp)': { display: 'none !important' },
     },
     text: {
         fontWeight: 400,
         lineHeight: 1.75,
+        textAlign: 'left',
         maxWidth: 'min(110ch, 100%)',
         overflowWrap: 'anywhere',
         textShadow: '0px 0px calc(var(--shadowWidth) * 1px) var(--SmartThemeShadowColor)',
@@ -215,6 +319,54 @@ export const m3ChatStyles = stylex.create({
         [NARROW]: {
             paddingInlineEnd: '10px',
             maxWidth: '100%',
+        },
+    },
+    documentText: {
+        ':is(body.documentstyle #chat .mes .mes_text)': {
+            padding: '0',
+            marginLeft: '20px',
+        },
+        ':is(body.documentstyle #chat .last_mes .mes_text)': {
+            marginLeft: '20px',
+            minHeight: '70px',
+        },
+        ':is(body.documentstyle #chat .last_mes:has(.del_checkbox[style*="display: block"]) .mes_text)': {
+            marginLeft: '0px',
+        },
+        ':is(body.documentstyle #chat .last_mes:has(.del_checkbox[style*="display: grid"]) .mes_text)': {
+            marginLeft: '0px',
+        },
+    },
+    // The class belongs to the React message body; sanitized descendants retain data hooks.
+    toolInvocationCards: {
+        ':is(.mes_text) [data-tool-invocations]': { textAlign: 'left' },
+        ':is(.mes_text) [data-tool-invocations] > summary': { cursor: 'pointer', opacity: 0.8, fontSize: '0.9em' },
+        ':is(.mes_text) [data-tool-invocation]': {
+            borderWidth: '1px', borderStyle: 'solid', borderColor: 'var(--SmartThemeBorderColor)', borderRadius: '8px',
+            padding: '6px 10px', margin: '4px 0', fontSize: '0.95em',
+        },
+        ':is(.mes_text) [data-tool-invocation-name]': { fontWeight: 600, opacity: 0.75, marginBottom: '2px' },
+        ':is(.mes_text) [data-tool-invocation-key]': { fontSize: '0.85em', opacity: 0.6, marginTop: '4px' },
+        ':is(.mes_text) [data-tool-invocation-text]': { whiteSpace: 'pre-wrap', maxHeight: '6em', overflowY: 'auto' },
+        ':is(.mes_text) [data-tool-invocation-error]': { borderColor: 'var(--SmartThemeBorderColor)' },
+        ':is(.mes_text) [data-tool-invocation-error] [data-tool-invocation-result]': {
+            color: 'var(--SmartThemeQuoteColor)', fontFamily: 'var(--monoFontFamily, monospace)',
+            fontSize: '0.85em', marginTop: '4px',
+        },
+        ':is(.mes_text) [data-tool-invocations-raw]': { marginTop: '4px', opacity: 0.8 },
+    },
+    assistantNote: {
+        ':is(div[data-type="assistant_note"]:has(.assistant_note_export))': {
+            display: 'flex',
+            flexDirection: 'row',
+            flexWrap: 'nowrap',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '5px',
+        },
+        ':is(div[data-type="assistant_note"]:has(.assistant_note_export) > div)': {
+            flex: 1,
+            textAlign: 'left',
         },
     },
     textInlineMedia: {
@@ -352,6 +504,76 @@ export const m3ChatStyles = stylex.create({
         insetBlockEnd: 0,
         background: 'linear-gradient(transparent, rgba(0, 0, 0, 0.8))',
     },
+    imageContainerVisible: { display: 'flex' },
+    videoSwipePassThrough: { pointerEvents: 'none' },
+    videoSwipeButton: { pointerEvents: 'auto' },
+    mediaControlButton: {
+        filter: 'brightness(90%)',
+        textShadow: '1px 1px var(--SmartThemeShadowColor) !important',
+        padding: '1px',
+        height: '1.25em',
+        width: '1.25em',
+        '::before': {
+            position: 'relative',
+            top: '0.6125em',
+        },
+        ':hover': { filter: 'brightness(150%)' },
+    },
+    imageControlsVisible: {
+        ':is(:hover, :focus-within, :has(.mes_img.error)) .mes_img_swipes': { opacity: 1 },
+        ':is(:hover, :focus-within, :has(.mes_img.error)) .mes_img_controls': { opacity: 1 },
+    },
+    videoControlsVisible: {
+        ':is(:hover, :focus-within) .mes_video_controls': { opacity: 1 },
+        ':is(:hover, :focus-within, :has(.mes_video.error)) .mes_img_swipes': { opacity: 1 },
+    },
+    errorControls: {
+        ':is(.mes_img_controls, .mes_img_swipes)': { background: 'none' },
+    },
+    captionHidden: {
+        ':is(body:not(.caption) &)': { display: 'none' },
+    },
+    swipeCounter: {
+        fontWeight: 600,
+        filter: 'drop-shadow(2px 4px 6px black)',
+        cursor: 'default',
+    },
+    enlargedHolder: {
+        minHeight: '120px',
+        ':has(.zoomed)': { overflow: 'auto' },
+    },
+    enlarged: {
+        objectFit: 'contain',
+        maxWidth: '100%',
+        height: '100%',
+        cursor: 'zoom-in',
+    },
+    enlargedZoomed: {
+        objectFit: 'cover',
+        width: 'auto',
+        height: 'auto',
+        cursor: 'zoom-out',
+    },
+    mediaPreviewToolbar: {
+        position: 'absolute',
+        insetBlockStart: '10px',
+        insetInlineStart: '10px',
+        zIndex: 2,
+    },
+    mediaPreviewToolbarButton: {
+        minWidth: '44px',
+        minHeight: '44px',
+        backgroundColor: 'var(--SmartThemeBlurTintColor)',
+        color: 'var(--SmartThemeBodyColor)',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'var(--SmartThemeBorderColor)',
+        borderRadius: '5px',
+        ':focus-visible': {
+            outline: '2px solid var(--interactable-outline-color)',
+            outlineOffset: '2px',
+        },
+    },
     actions: {
         position: 'relative',
         display: 'flex',
@@ -366,8 +588,73 @@ export const m3ChatStyles = stylex.create({
         opacity: 0.34,
         [NARROW]: { opacity: 0.78 },
     },
+    mobileActions: {
+        [MOBILE]: {
+            fontSize: 'calc(var(--mainFontSize) * 1.2)',
+        },
+    },
+    openMenuActions: {
+        ':is(:has(.extraMesButtons.visible))': { overflow: 'visible', opacity: 1 },
+    },
+    actionStripPresentation: {
+        ':is(.mes:hover .mes_buttons)': { opacity: 1 },
+        ':is(.mes:focus-within .mes_buttons)': { opacity: 1 },
+        ':is(.mes_buttons:has(.mes_button:hover))': { opacity: 1 },
+        ':is(.mes_buttons:has(.mes_button:focus-visible))': { opacity: 1 },
+    },
+    actionHint: { position: 'relative', zIndex: 1 },
+    openMenuBlock: {
+        ':is(:has(.extraMesButtons.visible))': { overflow: 'visible' },
+    },
+    openMenuRow: {
+        ':is(:has(.extraMesButtons.visible))': { zIndex: 2 },
+    },
+    menuGroup: {
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'stretch',
+        gap: 0,
+        minWidth: 0,
+    },
+    menuGroupDivider: {
+        ':is(+ .mes_menu_group)': {
+            borderTopWidth: '1px',
+            borderTopStyle: 'solid',
+            borderTopColor: 'var(--chat-message-border-subtle)',
+            marginTop: '4px',
+            paddingTop: '4px',
+        },
+    },
+    menuLabel: {
+        fontSize: 'calc(var(--mainFontSize) * 0.85)',
+        fontWeight: 600,
+        lineHeight: 1.3,
+        color: 'inherit',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+    },
     extraActions: {
         display: 'none',
+    },
+    documentHiddenActions: {
+        ':is(body.documentstyle .mes:not(.last_mes) .ch_name .mes_buttons)': { display: 'none !important' },
+    },
+    extensionMenuGroup: {
+        display: 'none',
+        ':is(body.sd .mes_menu_group_ext)': { display: 'flex' },
+        ':is(body.translate .mes_menu_group_ext)': { display: 'flex' },
+        ':is(body.tts .mes_menu_group_ext)': { display: 'flex' },
+    },
+    translateAction: {
+        ':is(body.translate .mes_translate)': { display: 'inline-block' },
+    },
+    generateImageAction: {
+        ':is(body.sd .sd_message_gen)': { display: 'inline-block' },
+    },
+    narrateAction: {
+        ':is(body.tts .mes_narrate)': { display: 'inline-block' },
+        ':is(body.tts .mes[is_system="true"] .mes_narrate)': { display: 'none' },
     },
     extraActionsVisible: {
         position: 'absolute',
@@ -393,6 +680,18 @@ export const m3ChatStyles = stylex.create({
         [NARROW]: {
             minHeight: '36px',
         },
+        ':is(.mes_button)': {
+            width: '100%',
+            justifyContent: 'flex-start',
+            gap: '8px',
+            minHeight: '30px',
+            paddingBlock: '4px',
+            paddingInline: '8px',
+            textAlign: 'left',
+            opacity: 0.85,
+        },
+        ':is(.mes_button:hover)': { opacity: 1 },
+        ':is(.mes_button:focus-visible)': { opacity: 1 },
     },
     actionButton: {
         cursor: 'pointer',
@@ -414,6 +713,8 @@ export const m3ChatStyles = stylex.create({
         },
         ':focus-visible': {
             opacity: 1,
+            backgroundColor: 'color-mix(in srgb, var(--SmartThemeBodyColor) 10%, transparent)',
+            color: 'var(--SmartThemeBodyColor)',
             outlineWidth: '1px',
             outlineStyle: 'solid',
             outlineColor: 'var(--interactable-outline-color-faint)',
@@ -428,6 +729,42 @@ export const m3ChatStyles = stylex.create({
             minHeight: 'calc(var(--mainFontSize) * 1.7)',
         },
     },
+    menuActionButton: {
+        [NARROW]: { minHeight: '36px' },
+    },
+    destructiveAction: {
+        color: 'var(--warning)',
+        ':hover': {
+            color: 'var(--warning)',
+            backgroundColor: 'color-mix(in srgb, var(--warning) 16%, transparent)',
+        },
+        ':focus-visible': {
+            color: 'var(--warning)',
+            backgroundColor: 'color-mix(in srgb, var(--warning) 16%, transparent)',
+        },
+    },
+    generationFailure: {
+        width: 'fit-content',
+        maxWidth: '100%',
+        marginBlockStart: '8px',
+        paddingBlock: '4px',
+        paddingInline: '8px',
+        borderRadius: '6px',
+        backgroundColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 14%, transparent)',
+        color: 'var(--SmartThemeBodyColor)',
+        fontSize: 'calc(var(--mainFontSize) * 0.92)',
+        lineHeight: 1.35,
+    },
+    retryButton: {
+        width: 'auto',
+        whiteSpace: 'nowrap',
+    },
+    retryRow: {
+        display: 'flex',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: '8px',
+    },
     generationStatus: {
         display: 'inline-flex',
         alignItems: 'center',
@@ -440,11 +777,21 @@ export const m3ChatStyles = stylex.create({
         backgroundColor: 'color-mix(in srgb, var(--SmartThemeEmColor) 14%, transparent)',
         color: 'var(--SmartThemeBodyColor)',
         fontSize: '0.9em',
-        animationName: 'chat-generation-status-enter',
-        animationDuration: 'var(--animation-duration-2x)',
-        animationTimingFunction: 'ease-out',
-        animationFillMode: 'both',
-        [REDUCED_MOTION]: { animation: 'none' },
+        [MOTION_OK]: {
+            animationName: generationStatusEnter,
+            animationDuration: 'var(--animation-duration-2x)',
+            animationTimingFunction: 'ease-out',
+            animationFillMode: 'both',
+        },
+    },
+    generationStatusSpinner: {
+        display: 'inline-block',
+        [MOTION_OK]: {
+            animationName: generationStatusSpin,
+            animationDuration: '1.1s',
+            animationTimingFunction: 'linear',
+            animationIterationCount: 'infinite',
+        },
     },
     editButtons: {
         display: 'none',
@@ -455,6 +802,35 @@ export const m3ChatStyles = stylex.create({
         paddingBottom: '5px',
         filter: 'none',
         transition: 'var(--animation-duration-2x) ease-in-out',
+    },
+    editButton: {
+        opacity: 0.5,
+        padding: 0,
+        fontSize: '1rem',
+        height: '2rem',
+        marginBlock: 0,
+        aspectRatio: '1 / 1',
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        ':hover': {
+            opacity: 1,
+        },
+    },
+    editDone: {
+        backgroundColor: 'var(--okGreen70a)',
+    },
+    editCancel: {
+        backgroundColor: 'var(--crimson70a)',
+    },
+    reasoningActions: {
+        margin: '0',
+        marginBlock: '0.5em',
+        gap: '5px',
+    },
+    reasoningAction: {
+        opacity: 1,
+        filter: 'brightness(0.7)',
     },
     editTextarea: {
         padding: '5px',
@@ -470,6 +846,9 @@ export const m3ChatStyles = stylex.create({
     },
     turnCardSurface: {
         backgroundColor: 'color-mix(in srgb, var(--chat-bot-bubble-bg) 58%, var(--SmartThemeBlurTintColor) 42%)',
+        ':not(.selected)': {
+            backgroundColor: 'color-mix(in srgb, var(--chat-bot-bubble-bg) 58%, var(--SmartThemeBlurTintColor) 42%)',
+        },
     },
     turnCardMiddle: { marginBlockStart: '-2px' },
     turnCardStart: { borderRadius: '8px 8px 0 0' },
@@ -488,8 +867,35 @@ export const m3ChatStyles = stylex.create({
 });
 
 export const m3FrameStyles = stylex.create({
-    frame: {
+    frameSlot: {
+        display: 'block',
         borderWidth: 0,
         maxWidth: '100%',
+        marginBlock: '0.5em',
+    },
+    frameIframe: {
+        display: 'block',
+        width: '100%',
+        height: 'clamp(12rem, 50vh, 32rem)',
+        borderWidth: 0,
+        background: 'transparent',
+        colorScheme: 'normal',
+    },
+    codeCollapseToggle: {
+        display: 'inline-block',
+        marginBlock: '0.25em',
+        padding: 0,
+        borderWidth: 0,
+        background: 'none',
+        color: 'var(--SmartThemeBodyColor, inherit)',
+        font: 'inherit',
+        fontSize: 'smaller',
+        cursor: 'pointer',
+        opacity: 0.6,
+        userSelect: 'none',
+        ':hover': {
+            opacity: 1,
+            textDecorationLine: 'underline',
+        },
     },
 });

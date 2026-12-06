@@ -129,7 +129,21 @@ export function computeDepthEligible({ messageId, renderedIds, isSystemById = {}
  * @property {string} [frameIdSeed] Stable identity across message index changes
  * @property {(eventName:string, frameId:string)=>void} [emit] Host-only lifecycle emitter
  * @property {(text:string)=>string} [translate] Optional label translator
+ * @property {{slot?:string, iframe?:string, codeToggle?:string}} [presentationClasses]
+ *   Compiled StyleX class names supplied by the presentation owner; appended
+ *   to the real DOM nodes without changing DOM markers or lifecycle.
  */
+
+/**
+ * @param {Element} element
+ * @param {string|undefined} className
+ */
+function appendPresentationClass(element, className) {
+    if (className) {
+        const current = typeof element.className === 'string' ? element.className : '';
+        element.className = `${current} ${className}`.trim();
+    }
+}
 
 /**
  * Removes one mounted frame slot: the inert source `<pre>` is restored to the
@@ -200,7 +214,9 @@ const CARD_HEIGHT_MESSAGE = 'ed:frontend-frame-height';
 const sizingScript = `<script>(function () {
     document.addEventListener('DOMContentLoaded', () => {
         const root = document.documentElement;
-        let pending = false;
+        let pendingForced = false;
+        let pendingResize = false;
+        let resizeEpoch = 0;
         let lastHeight;
         let viewportWidth = window.innerWidth;
         let viewportHeight = window.innerHeight;
@@ -216,16 +232,35 @@ const sizingScript = `<script>(function () {
             });
         }
 
-        function scheduleMeasurement() {
-            if (pending) return;
-            pending = true;
+        function postMeasurement() {
+            // scrollHeight cannot shrink below the existing iframe viewport.
+            const height = Math.ceil(root.getBoundingClientRect().height);
+            if (height === lastHeight) return;
+            lastHeight = height;
+            window.parent.postMessage({ type: '${CARD_HEIGHT_MESSAGE}', height }, '*');
+        }
+
+        function scheduleMeasurement(source) {
+            if (source === 'observer') {
+                // A host-driven height change is not new card content. Ignore
+                // observer requests while it is in effect, and invalidate
+                // requests queued before it started.
+                if (heightOnlyResize || pendingResize) return;
+                pendingResize = true;
+                const epoch = resizeEpoch;
+                requestAnimationFrame(() => {
+                    pendingResize = false;
+                    if (epoch !== resizeEpoch) return;
+                    postMeasurement();
+                });
+                return;
+            }
+            // Mutation/load/initial requests are genuine content changes even
+            // when they coincide with a host-driven height-only resize.
+            pendingForced = true;
             requestAnimationFrame(() => {
-                pending = false;
-                // scrollHeight cannot shrink below the existing iframe viewport.
-                const height = Math.ceil(root.getBoundingClientRect().height);
-                if (height === lastHeight) return;
-                lastHeight = height;
-                window.parent.postMessage({ type: '${CARD_HEIGHT_MESSAGE}', height }, '*');
+                pendingForced = false;
+                postMeasurement();
             });
         }
 
@@ -236,10 +271,13 @@ const sizingScript = `<script>(function () {
             viewportWidth = window.innerWidth;
             viewportHeight = window.innerHeight;
             // Wait two frames so layout and ResizeObserver finish before re-enabling measurements.
-            if (heightOnlyResize) scheduleHeightOnlyReset();
+            if (heightOnlyResize) {
+                resizeEpoch += 2;
+                scheduleHeightOnlyReset();
+            }
         });
         new ResizeObserver(() => {
-            if (!heightOnlyResize) scheduleMeasurement();
+            scheduleMeasurement('observer');
         }).observe(root, { box: 'border-box' });
         new MutationObserver(scheduleMeasurement).observe(document, {
             subtree: true, childList: true, attributes: true, characterData: true,
@@ -399,13 +437,14 @@ function expandedKey(kind, messageId, index) {
  * @param {string} expandKey
  * @param {(text:string)=>string} translate
  */
-function decoratePlainCodeBlock(pre, expandKey, translate) {
+function decoratePlainCodeBlock(pre, expandKey, translate, presentationClasses) {
     if (!(pre instanceof HTMLElement) || pre.hasAttribute(FRONTEND_CODE_COLLAPSED_ATTR)) {
         return;
     }
     const toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = FRONTEND_CODE_TOGGLE_CLASS;
+    appendPresentationClass(toggle, presentationClasses?.codeToggle);
     toggle.addEventListener('click', () => {
         const hidden = pre.style.display === 'none';
         pre.style.display = hidden ? '' : 'none';
@@ -431,13 +470,15 @@ function decoratePlainCodeBlock(pre, expandKey, translate) {
  * @param {string} frameId
  * @param {FrontendFrameContext['emit']} emit
  */
-function mountFrontendSlot(pre, frameId, emit) {
+function mountFrontendSlot(pre, frameId, emit, presentationClasses) {
     const slot = document.createElement('div');
     slot.className = FRONTEND_FRAME_SLOT_CLASS;
+    appendPresentationClass(slot, presentationClasses?.slot);
     slot.setAttribute(FRONTEND_FRAME_SLOT_ATTR, frameId);
 
     const iframe = document.createElement('iframe');
     iframe.className = FRONTEND_FRAME_IFRAME_CLASS;
+    appendPresentationClass(iframe, presentationClasses?.iframe);
     iframe.title = frameId;
     iframe.setAttribute('loading', 'lazy');
     // Do not mint an app-origin blob URL for untrusted executable documents.
@@ -486,6 +527,7 @@ export function mountFrontendFrames(mesTextEl, ctx = {}) {
     }
     const settings = normalizeFrontendFramesSettings(ctx.settings);
     const translate = typeof ctx.translate === 'function' ? ctx.translate : (text) => text;
+    const presentationClasses = ctx.presentationClasses ?? {};
 
     if (!settings.enabled || ctx.eligible === false) {
         unmountFrontendFrames(mesTextEl);
@@ -500,7 +542,7 @@ export function mountFrontendFrames(mesTextEl, ctx = {}) {
         mesTextEl.querySelectorAll('pre').forEach(pre => {
             if (!pre.closest(`.${FRONTEND_FRAME_SLOT_CLASS}`)) {
                 if (!isFrontendContent(pre.textContent)) {
-                    decoratePlainCodeBlock(pre, expandedKey('code', frameIdSeed, codeIndex), translate);
+                    decoratePlainCodeBlock(pre, expandedKey('code', frameIdSeed, codeIndex), translate, presentationClasses);
                 }
                 codeIndex += 1;
             }
@@ -510,7 +552,7 @@ export function mountFrontendFrames(mesTextEl, ctx = {}) {
     const blocks = findFrontendBlocks(mesTextEl);
     blocks.forEach((pre, index) => {
         const frameId = `ed-frame--${frameIdSeed}--${index}`;
-        mountFrontendSlot(pre, frameId, ctx.emit);
+        mountFrontendSlot(pre, frameId, ctx.emit, presentationClasses);
     });
     return blocks.length;
 }

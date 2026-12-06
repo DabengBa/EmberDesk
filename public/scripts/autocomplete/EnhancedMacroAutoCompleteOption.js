@@ -14,6 +14,7 @@ import {
 
 import { ValidFlagSymbols } from '../macros/engine/MacroFlags.js';
 import { MACRO_VARIABLE_SHORTHAND_PATTERN } from '../macros/engine/MacroLexer.js';
+import { styleMacroAutocompleteDetails, styleMacroAutocompleteItem } from './MacroAutoCompleteStyles.js';
 
 /** @param {string} tag @param {string} text */
 function textElement(tag, text) {
@@ -203,7 +204,7 @@ export class EnhancedMacroAutoCompleteOption extends AutoCompleteOption {
         sourceIcon.classList.add('macro-ac-indicator');
         li.append(sourceIcon);
 
-        return li;
+        return styleMacroAutocompleteItem(li, { aliasIndicator: aliasIcon, sourceIndicator: sourceIcon });
     }
 
     /**
@@ -249,7 +250,7 @@ export class EnhancedMacroAutoCompleteOption extends AutoCompleteOption {
         details.classList.add('macro-ac-details');
         frag.append(details);
 
-        return frag;
+        return styleMacroAutocompleteDetails(frag);
     }
 
     /**
@@ -1282,7 +1283,7 @@ export class MacroClosingTagAutoCompleteOption extends AutoCompleteOption {
         help.append(content);
         li.append(help);
 
-        return li;
+        return styleMacroAutocompleteItem(li, { closingTag: true });
     }
 
     /**
@@ -1319,7 +1320,7 @@ export class MacroClosingTagAutoCompleteOption extends AutoCompleteOption {
         details.append(desc);
 
         frag.append(details);
-        return frag;
+        return styleMacroAutocompleteDetails(frag);
     }
 }
 

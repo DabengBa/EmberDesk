@@ -18,7 +18,7 @@ describe('Advanced Definitions popup React surface', () => {
     test('popup shell stays in WorkspaceHost while inner markup is React-owned', () => {
         expect(indexHtml).toContain('id="character_popup"');
         const block = indexHtml.match(/<div id="character_popup"[^>]*>([\s\S]*?)<\/div>/)?.[0] ?? '';
-        expect(block).toContain('className="flex-container flexFlowColumn flexNoGap"');
+        expect(block).toContain("className={mergeSx('flex-container flexFlowColumn flexNoGap', characterShellStyles.popupShell).className}");
         expect(block).not.toContain('id="character_popup_ok"');
         expect(block).not.toContain('id="system_prompt_textarea"');
     });
@@ -44,13 +44,9 @@ describe('Advanced Definitions popup React surface', () => {
         expect(popup).toContain('data-macros');
     });
 
-    test('mount runs during bootstrap before initSecrets', () => {
-        expect(script).toContain('async function mountCharacterPopup()');
-        expect(script).toContain('module.mountCharacterPopup(host,');
-        const mountIdx = script.indexOf("measureStartupStage('mountCharacterPopup'");
-        const secretsIdx = script.indexOf("measureStartupStage('initSecrets'");
-        expect(mountIdx).toBeGreaterThan(script.indexOf('async function bootstrapWorkspace()'));
-        expect(mountIdx).toBeLessThan(secretsIdx);
+    test('character popup is included in the initial workspace panel commit', () => {
+        expect(indexHtml).toContain('<CharacterPopup {...panels.character} />');
+        expect(script).toContain('onFieldInput: handleAuthoringMirrorInput');
     });
 
     test('React wires close and save instead of native shell click listeners', () => {

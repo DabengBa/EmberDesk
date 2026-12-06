@@ -8,22 +8,29 @@ const read = path => fs.readFileSync(new URL(`../${path}`, import.meta.url), 'ut
 
 function functionSource(source, marker) {
     const start = source.indexOf(marker);
-    const end = source.indexOf('\n}\n', start);
+    const indentedEnd = source.indexOf('\n    }\n', start);
+    const topLevelEnd = source.indexOf('\n}\n', start);
+    const end = source.slice(start).startsWith('    ') && indentedEnd > start && (topLevelEnd < 0 || indentedEnd < topLevelEnd)
+        ? indentedEnd + 6
+        : topLevelEnd + 2;
     assert(start >= 0 && end > start, marker);
-    return source.slice(start, end + 2).replace(/^export /, '');
+    return source.slice(start, end).replace(/^export /, '');
 }
 const script = read('public/script.js');
 const ross = read('public/scripts/RossAscends-mods.js');
+const authoringOps = read('app/lib/characters/authoring-ops.js');
 
 const bulk = read('public/scripts/bulk-edit.js');
 const utils = read('public/scripts/utils.js');
 const workspaceHost = read('app/components/workspace/WorkspaceHost.tsx');
 const avatarTemplate = workspaceHost.match(/<div id="inline_avatar_template"[\s\S]*?<\/div>\s*<\/div>/)?.[0]
     .replaceAll('className=', 'class=')
+    .replace(/\{\.\.\.mergeSx\('([^']*)'[^}]*\)\}/g, 'class="$1"')
+    .replaceAll('style={}', '')
     .replace(/(<img [^>]*?)\s*\/>/g, '$1>');
 assert(avatarTemplate);
 
-const build = functionSource(script, 'export function buildAvatarList(');
+const build = functionSource(authoringOps, '    function buildAvatarList(').replace(/^\s{4}/gm, '').trim();
 const render = functionSource(ross, 'export async function favsToHotswap(');
 const guard = functionSource(bulk, 'function guardBulkCheckboxClick(');
 const debounce = functionSource(utils, 'export function debounce(');
@@ -35,11 +42,13 @@ try {
     await page.setContent(`<div id="right-nav-panel"><div class="hotswap"></div><div id="rm_print_characters_block"><button class="bogus_folder_select">folder</button></div></div>${avatarTemplate}`);
     await page.addScriptTag({ content: `
         window.events = [];
+        const doc = document;
         const INTERACTABLE_CONTROL_CLASS = 'interactable';
         const default_avatar = 'none.png';
         const getThumbnailUrl = (_type, file) => file;
         const getEntitiesList = () => [{ type:'character', id:7, item:{ name:'A', avatar:'a.png', fav:true } }];
         ${build}
+        const authoringCharacterOperations = { buildAvatarList };
         ${render}
         const debounceMap = new WeakMap(); const debounce_timeout = { standard: 300 };
         ${debounce}
@@ -48,7 +57,7 @@ try {
         async function selectCharacterById(id) { events.push('select:' + id); await pending; events.push('resolved'); }
         function setActiveCharacter(id) { active = id; events.push('active:' + id); }
         const saveLater = debounce(async () => { events.push('save:' + active); }, 1000);
-        function saveSettingsDebounced() { events.push('schedule'); saveLater(); }
+        function requestWorkspaceSettingsSave() { events.push('schedule'); saveLater(); }
 
         ${guard}
         window.enableGuard = () => document.addEventListener('click', guardBulkCheckboxClick);

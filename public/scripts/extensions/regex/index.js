@@ -6,10 +6,12 @@ import {
     getWorkspaceCurrentChatId,
     requestReloadCurrentChat,
     requestWorkspaceSettingsSave,
+    openWorkspacePopupPanel,
+    closeWorkspacePopupPanel,
 } from '/react/login/workspace/runtime.js';
 import { eventSource, event_types } from '../../events.js';
 import { feature_settings, renderFeatureTemplateAsync } from '../../feature-settings.js';
-import { loadWorkspacePanelsModule } from '../../workspace-panels-react-bridge.js';
+
 import { getToolBindingsBridge } from '../../tool-bindings.js';
 import { callGenericPopup, Popup, POPUP_TYPE, POPUP_RESULT } from '../../popup.js';
 import { download, escapeHtml, getFileText, regexFromString, uuidv4 } from '../../utils.js';
@@ -203,9 +205,9 @@ async function saveDebugOrder(groupKey, ids, snapshot) {
  * @returns {Promise<void>}
  */
 async function onRegexDebuggerOpenClick() {
-    const workspacePanels = await loadWorkspacePanelsModule();
     const debuggerHost = document.createElement('div');
-    workspacePanels.mountRegexDebugger(debuggerHost, {
+    const popup = new Popup(debuggerHost, POPUP_TYPE.TEXT, '', { wide: true, allowVerticalScrolling: true });
+    const releasePanel = openWorkspacePopupPanel('regexDebugger', {
         getGroups: getDebugGroups,
         reorder: saveDebugOrder,
         runForDebug,
@@ -221,9 +223,13 @@ async function onRegexDebuggerOpenClick() {
             },
         },
         ref: debuggerRef,
-    });
+    }, debuggerHost, () => { void popup.completeCancelled(); });
 
-    await new Popup(debuggerHost, POPUP_TYPE.TEXT, '', { wide: true, allowVerticalScrolling: true }).show();
+    try {
+        await popup.show();
+    } finally {
+        releasePanel();
+    }
 }
 
 const regexImportController = createRegexImportController({
@@ -245,24 +251,31 @@ const IMPORT_TARGET_TYPES = { global: SCRIPT_TYPES.GLOBAL, preset: SCRIPT_TYPES.
 async function importRegexFiles(files) {
     if (!Array.isArray(files) || files.length === 0) return;
 
-    const workspacePanels = await loadWorkspacePanelsModule();
     const template = document.createElement('div');
     const targetRef = { current: null };
-    workspacePanels.mountRegexImportTarget(template, {
-        characterName: getWorkspaceCharacters()[getWorkspaceCharacterIndex()]?.name,
-        presetName: getCurrentPresetName() || undefined,
-        ref: targetRef,
-    });
-
-    const result = await callGenericPopup(template, POPUP_TYPE.CONFIRM, '', {
+    const popup = new Popup(template, POPUP_TYPE.CONFIRM, '', {
         okButton: t`Import`,
         cancelButton: t`Cancel`,
         defaultResult: POPUP_RESULT.NEGATIVE,
         onOpen: (popup) => { popup.closeButton.style.display = 'block'; },
     });
+    const releasePanel = openWorkspacePopupPanel('regexImportTarget', {
+        characterName: getWorkspaceCharacters()[getWorkspaceCharacterIndex()]?.name,
+        presetName: getCurrentPresetName() || undefined,
+        ref: targetRef,
+    }, template, () => { void popup.completeCancelled(); });
+
+    let result;
+    let targetValue;
+    try {
+        result = await popup.show();
+        if (result === POPUP_RESULT.AFFIRMATIVE) targetValue = targetRef.current?.getTarget?.();
+    } finally {
+        releasePanel();
+    }
     if (result !== POPUP_RESULT.AFFIRMATIVE) return;
 
-    const scriptType = IMPORT_TARGET_TYPES[targetRef.current?.getTarget?.() ?? 'global'] ?? SCRIPT_TYPES.GLOBAL;
+    const scriptType = IMPORT_TARGET_TYPES[targetValue ?? 'global'] ?? SCRIPT_TYPES.GLOBAL;
     // Bind the picker-confirmed destination before any asynchronous file reads.
     const target = captureRegexTarget(scriptType);
     for (const file of files) {
@@ -336,23 +349,29 @@ async function onRegexEditorOpenClick(existingId, scriptType, target = captureRe
     }
 
     const editorRef = { current: null };
-    const workspacePanels = await loadWorkspacePanelsModule();
-    workspacePanels.mountRegexEditor(editorHost, {
-        initial,
-        ref: editorRef,
-        onRun: (script, input) => runRegexScript({ ...script, disabled: false }, input),
-        infoFor: editorInfoFor,
-    });
-
-    const popupResult = await new Popup(host, POPUP_TYPE.CONFIRM, '', {
+    const popup = new Popup(host, POPUP_TYPE.CONFIRM, '', {
         okButton: t`Save`,
         cancelButton: t`Cancel`,
         allowVerticalScrolling: true,
         onClosing: (popup) => popup.result !== POPUP_RESULT.AFFIRMATIVE || (editorRef.current?.validate() ?? false),
-    }).show();
+    });
+    const releasePanel = openWorkspacePopupPanel('regexEditor', {
+        initial,
+        ref: editorRef,
+        onRun: (script, input) => runRegexScript({ ...script, disabled: false }, input),
+        infoFor: editorInfoFor,
+    }, editorHost, () => { void popup.completeCancelled(); });
+
+    let popupResult;
+    let draft;
+    try {
+        popupResult = await popup.show();
+        if (popupResult) draft = editorRef.current?.getDraft();
+    } finally {
+        releasePanel();
+    }
     if (!popupResult) return 'cancelled';
 
-    const draft = editorRef.current?.getDraft();
     if (!draft) return 'cancelled';
     const newRegexScript = { ...draft, id: existingId ? String(existingId) : uuidv4() };
 
@@ -752,9 +771,6 @@ export async function init() {
         return;
     }
 
-    const regexSettingsHost = document.createElement('div');
-    regexPanel.append(regexSettingsHost);
-    const workspacePanels = await loadWorkspacePanelsModule();
     regexListBridge.refresh();
     // Published library snapshots replace character objects. Refresh only the
     // list's future targets; operations already awaiting confirmation retain
@@ -775,7 +791,11 @@ export async function init() {
         uuid: uuidv4,
         SCRIPT_TYPES,
     });
-    workspacePanels.mountRegexSettings(regexSettingsHost, { list: regexListBridge, toolbar: regexToolbar, presets: presetController, toolBindings: getToolBindingsBridge() });
+    // Publish to the declaratively mounted React owner instead of creating a
+    // second native host; the panel's DOM hooks remain mounted at all times.
+    const props = { list: regexListBridge, toolbar: regexToolbar, presets: presetController, toolBindings: getToolBindingsBridge() };
+    globalThis.__emberDeskRegexPanelProps = props;
+    document.dispatchEvent(new CustomEvent('emberdesk:regex-panel-props', { detail: props }));
 
     await loadRegexScripts();
 

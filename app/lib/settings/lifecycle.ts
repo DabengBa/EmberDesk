@@ -1,4 +1,5 @@
 import type { WorkspaceSettingsOwner } from '../../stores/workspace-settings-store';
+import { setSettingsValue } from '../../../public/scripts/settings-document-changes.js';
 import { changeMainApi } from './connection';
 
 export interface SettingsWriteOwnerPort {
@@ -8,6 +9,36 @@ export interface SettingsWriteOwnerPort {
     runWrite<T>(write: () => Promise<T>): Promise<T>;
 }
 
+export interface SettingsResolvedChange {
+    path: [string] | [string, string];
+    value: unknown;
+}
+
+export interface SettingsResolutionPorts {
+    getOaiSettings(): unknown;
+    getPowerUser(): unknown;
+    getFeatureSettings(): unknown;
+    getAccountStorageState(): unknown;
+    getWorldInfoSettings(): unknown;
+    getBackgroundSettings(): unknown;
+    getTags(): unknown;
+    getTagMap(): unknown;
+    getAmountGen(): unknown;
+    getMaxContext(): unknown;
+    replaceAccountStorage(state: unknown): unknown;
+    loadTagsSettings(document: unknown): unknown;
+    loadBackgroundSettings(document: unknown): unknown;
+    setSelectedWorldInfo(value: unknown): unknown;
+    setWorldInfoSettings(settings: unknown, data: unknown): unknown;
+    applyPowerUserSettings(): unknown;
+    refreshOpenAIPresetService(): unknown;
+    forceCharacterEditorTokenize(): unknown;
+    emit(event: string, value?: unknown): unknown;
+    setGenerationParamsFromPreset(preset: { genamt?: unknown; max_length?: unknown }): void;
+    chatCompletionModelChangedEvent: string;
+    worldNames: unknown;
+}
+
 export interface SettingsPersistencePort {
     initialize(document: unknown, revision: number | null | undefined): void;
     buildRuntimeSettingsPayload(): unknown;
@@ -15,7 +46,35 @@ export interface SettingsPersistencePort {
     syncRemoteCanonical(document: unknown, revision: number): boolean;
 }
 
+export interface SettingsStartupPorts {
+    initAccountStorage(value: unknown): void;
+    setUserControls(value: unknown): Promise<unknown>;
+    dispatchRecoveryDraftsChanged(): void;
+    setRequestCompressionConfig(value: unknown): void;
+    emitBefore(settings: unknown): Promise<unknown>;
+    setAmountGen(value: unknown): void;
+    setMaxContext(value: number): void;
+    loadOpenAISettings(data: unknown, settings: unknown): void;
+    loadPowerUserSettings(settings: unknown): Promise<unknown>;
+    applyPowerUserSettings(): void;
+    loadTagsSettings(settings: unknown): void;
+    loadBackgroundSettings(settings: unknown): void;
+    emitAfter(settings: unknown): Promise<unknown>;
+    getAmountGen(): unknown;
+    getMaxContext(): unknown;
+    setGenerationParamsFromPreset(preset: { max_length: unknown; genamt: unknown }): void;
+    setMainApi(value: unknown): void;
+    changeMainAPI(value: string): void;
+    readTabActiveCharacter(): unknown;
+    setActiveCharacter(value: unknown): void;
+    setWorldInfoSettings(settings: unknown, data: unknown): void;
+    setSelectedButton(value: unknown): void;
+    initMacros(): void;
+    assignFeatureSettings(value: unknown): void;
+}
+
 export interface SettingsLifecyclePorts {
+    resolution: SettingsResolutionPorts;
     owner: WorkspaceSettingsOwner;
     conflict: SettingsWriteOwnerPort;
     getPersistence(): SettingsPersistencePort;
@@ -25,7 +84,7 @@ export interface SettingsLifecyclePorts {
     debounce<TArgs extends unknown[]>(fn: (...args: TArgs) => void, timeout: number): (...args: TArgs) => void;
     measureStartupStage?<T>(name: string, action: () => Promise<T>): Promise<T>;
     saveEditTimeout: number;
-    applyStartupSettings(settings: unknown, data: unknown): Promise<void>;
+    startup: SettingsStartupPorts;
     afterStartupSettings(): Promise<void>;
     emitSettingsLoaded(settings: unknown): Promise<unknown> | unknown;
 
@@ -64,13 +123,44 @@ export function createWorkspaceSettingsLifecycle(ports: SettingsLifecyclePorts) 
             owner.setSettings(plan.settings);
             const record = data && typeof data === 'object' ? data as Record<string, unknown> : {};
             conflict.observeRevision(record.settings_revision);
-            await ports.applyStartupSettings(plan.settings, data);
+            await applyStartupSettingsSideEffects(plan.settings, data);
         }
         await ports.afterStartupSettings();
         ports.getPersistence().initialize(canonical, conflict.getRevision());
         owner.setSettingsReady(true);
         await ports.emitSettingsLoaded(plan.settings);
         return plan;
+    }
+
+    async function applyStartupSettingsSideEffects(settingsValue: unknown, data: unknown): Promise<void> {
+        const settings = settingsValue as Record<string, unknown>;
+        const response = data as Record<string, unknown>;
+        const startup = ports.startup;
+        startup.initAccountStorage(settings?.accountStorage);
+        await startup.setUserControls(response.enable_accounts);
+        startup.dispatchRecoveryDraftsChanged();
+        startup.setRequestCompressionConfig(response.request_compression);
+        await startup.emitBefore(settings);
+        startup.setAmountGen(settings.amount_gen);
+        if (settings.max_context !== undefined) startup.setMaxContext(parseInt(settings.max_context as string));
+        startup.loadOpenAISettings(data, settings.oai_settings ?? settings);
+        await startup.loadPowerUserSettings(settings);
+        startup.applyPowerUserSettings();
+        startup.loadTagsSettings(settings);
+        startup.loadBackgroundSettings(settings);
+        await startup.emitAfter(settings);
+        startup.setGenerationParamsFromPreset({ max_length: startup.getMaxContext(), genamt: startup.getAmountGen() });
+        if (settings.main_api == undefined || ['poe', 'kobold', 'koboldhorde', 'novel', 'textgenerationwebui'].includes(settings.main_api as string)) {
+            settings.main_api = 'openai';
+        }
+        startup.setMainApi(settings.main_api);
+        startup.changeMainAPI('openai');
+        const tabActiveCharacter = startup.readTabActiveCharacter();
+        startup.setActiveCharacter(tabActiveCharacter !== undefined ? (tabActiveCharacter || null) : settings.active_character);
+        startup.setWorldInfoSettings(settings.world_info_settings ?? settings, data);
+        startup.setSelectedButton(settings.selected_button);
+        startup.initMacros();
+        startup.assignFeatureSettings(settings.feature_settings ?? settings.extension_settings ?? {});
     }
 
     async function getSettings(): Promise<unknown> {
@@ -81,6 +171,47 @@ export function createWorkspaceSettingsLifecycle(ports: SettingsLifecyclePorts) 
 
     function buildRuntimeSettingsPayload(): unknown {
         return ports.getPersistence().buildRuntimeSettingsPayload();
+    }
+
+    function applyResolvedRuntimeSettings(changes: SettingsResolvedChange[]): void {
+        const resolution = ports.resolution;
+        const document = {
+            oai_settings: resolution.getOaiSettings(),
+            power_user: resolution.getPowerUser(),
+            feature_settings: resolution.getFeatureSettings(),
+            accountStorage: resolution.getAccountStorageState(),
+            world_info_settings: resolution.getWorldInfoSettings(),
+            background: structuredClone(resolution.getBackgroundSettings()),
+            tags: resolution.getTags(),
+            tag_map: structuredClone(resolution.getTagMap()),
+            amount_gen: resolution.getAmountGen(),
+            max_context: resolution.getMaxContext(),
+        };
+        const oaiSettings = document.oai_settings as Record<string, unknown> | undefined;
+        const powerUser = document.power_user as Record<string, unknown> | undefined;
+        const previousModel = oaiSettings?.openai_model;
+        const previousTokenizer = powerUser?.tokenizer;
+        const sections = new Set<string>();
+        for (const { path, value } of changes) {
+            sections.add(path[0]);
+            setSettingsValue(document, path, value);
+        }
+        if (sections.has('accountStorage')) resolution.replaceAccountStorage(document.accountStorage);
+        if (sections.has('tags') || sections.has('tag_map')) resolution.loadTagsSettings(document);
+        if (sections.has('background')) resolution.loadBackgroundSettings(document);
+        if (sections.has('world_info_settings')) {
+            resolution.setSelectedWorldInfo([]);
+            resolution.setWorldInfoSettings(document.world_info_settings, { world_names: resolution.worldNames });
+        }
+        if (sections.has('amount_gen') || sections.has('max_context')) {
+            resolution.setGenerationParamsFromPreset({ genamt: document.amount_gen, max_length: document.max_context });
+        }
+        if (sections.has('power_user')) resolution.applyPowerUserSettings();
+        if (oaiSettings?.openai_model !== previousModel) {
+            void resolution.emit(resolution.chatCompletionModelChangedEvent, oaiSettings?.openai_model);
+        }
+        if (powerUser?.tokenizer !== previousTokenizer) resolution.forceCharacterEditorTokenize();
+        if (sections.has('oai_settings')) resolution.refreshOpenAIPresetService();
     }
 
     function saveSettings(loopCounter = 0, options?: unknown): Promise<unknown> {
@@ -133,7 +264,9 @@ export function createWorkspaceSettingsLifecycle(ports: SettingsLifecyclePorts) 
         getSettings,
         fetchStartupSettings,
         applyStartupSettingsCore,
+        applyStartupSettingsSideEffects,
         buildRuntimeSettingsPayload,
+        applyResolvedRuntimeSettings,
         saveSettings,
         saveSettingsDebounced,
         syncRemoteSettingsRevision,

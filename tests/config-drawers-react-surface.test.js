@@ -77,10 +77,10 @@ describe('retired formatting preset managers', () => {
         expect(port).not.toContain('formattingPreset');
     });
 
-    test('config drawer mounts still run before getSettings', () => {
-        const script = readRepoFile('public/script.js');
-        const stageIndex = script.indexOf("measureStartupStage('mountConfigDrawers'");
-        const settingsIndex = script.indexOf('await getSettings()');
+    test('workspace panels commit before runtime settings hydration', () => {
+        const startup = readRepoFile('app/lib/workspace-startup.ts');
+        const stageIndex = startup.indexOf("await ports.measure('workspacePanels', () => ports.commitPanels(workspace));");
+        const settingsIndex = startup.indexOf('await tasks.loadSettings();');
         expect(stageIndex).toBeGreaterThan(-1);
         expect(settingsIndex).toBeGreaterThan(-1);
         expect(stageIndex).toBeLessThan(settingsIndex);

@@ -100,56 +100,61 @@ describe('chat turn card projection', () => {
     test('marks original message rows for one shared card without a wrapper or moved body', () => {
         const panel = readRepoFile('app/components/main-chat/MainChatMessageListWorkspacePanel.tsx');
         const row = readRepoFile('app/components/main-chat/MainChatMessageRow.tsx');
-        const styles = readRepoFile('public/style.css');
+        const styles = readRepoFile('app/styles/m3-chat.styles.ts');
+        const css = readRepoFile('app/styles/workspace-effects.css');
 
         expect(panel).toContain('projectChatTurnCards(cardEntries)');
         expect(row).toContain('data-turn-card={turnCard?.turnId}');
         expect(row).toContain('data-turn-card-position={turnCard?.position}');
-        expect(styles).toContain('#chat > .mes[data-turn-card]');
-        expect(styles).toContain('#chat > .mes[data-turn-card] .mes_block');
-        expect(styles).toContain('#chat > .mes[data-turn-card-position="middle"],\n#chat > .mes[data-turn-card-position="end"] {\n    margin-top: -2px;');
+        expect(styles).toContain('turnCard: {');
+        expect(styles).toContain('turnCardMiddle: { marginBlockStart: \'-2px\' }');
+        expect(row).toContain('m3ChatStyles.turnCardMiddle');
+        expect(row).toContain('turnCard && m3ChatStyles.turnCardBlock');
+        expect(css).not.toContain('#chat > .mes[data-turn-card]');
+        expect(css).not.toContain('#chat > .turn-summary-row[data-turn-card]');
         expect(row).not.toContain('toolAuxiliaryHtml');
         expect(panel).not.toContain('toolAuxiliaryHtml');
     });
 
     test('keeps the delete-mode selection highlight visible inside a turn card', () => {
-        const styles = readRepoFile('public/style.css');
+        const css = readRepoFile('app/styles/workspace-effects.css');
         const rowStyles = readRepoFile('app/styles/m3-chat.styles.ts');
         const selectedStyle = rowStyles.match(/\n    rowSelected: \{[\s\S]*?\n    \},/)?.[0] ?? '';
         const row = readRepoFile('app/components/main-chat/MainChatMessageRow.tsx');
-        const cardSurface = styles.slice(styles.indexOf('#chat > .mes[data-turn-card]'), styles.indexOf('#chat > .turn-summary-row[data-turn-card]'));
+        const cardSurfaceStyle = rowStyles.match(/\n    turnCardSurface: \{[\s\S]*?\n    \},/)?.[0] ?? '';
 
         // The selected row keeps its highlight because the card surface never targets it.
         expect(selectedStyle).toContain('--SmartThemeQuoteColor');
         expect(row).toContain('m3ChatStyles.rowSelected');
-        for (const selector of ['#chat > .mes[data-turn-card]:not(.selected) {',
-            '#chat > .mes[data-turn-card]:not(.selected):hover,',
-            '#chat > .mes[data-turn-card]:not(.selected):focus-within {']) {
-            expect(styles).toContain(selector);
-        }
-        expect(styles).not.toContain('#chat > .mes[data-turn-card] {\n    background-color');
+        expect(cardSurfaceStyle).toContain("':not(.selected)'");
+        expect(rowStyles).toContain("':is(:hover, :focus-within):not(.selected)'");
+        expect(css).not.toContain('#chat > .mes[data-turn-card]:not(.selected)');
 
         // Corner geometry must stay out of the :not(.selected) rule: painting
         // it there gave the `:not(.selected)` background selector a higher
         // specificity than the position selectors, so every row rendered four
         // square corners in the browser.
-        const unselectedRule = cardSurface.slice(cardSurface.indexOf('#chat > .mes[data-turn-card]:not(.selected) {'));
-        expect(unselectedRule.slice(0, unselectedRule.indexOf('}'))).not.toContain('border-radius');
+        const unselectedRule = cardSurfaceStyle.slice(cardSurfaceStyle.indexOf("':not(.selected)'"));
+        expect(unselectedRule.slice(0, unselectedRule.indexOf('},'))).not.toContain('borderRadius');
 
         // Every corner slot therefore has to carry [data-turn-card] to out-rank
         // that background rule, or the rounding silently disappears again.
-        for (const position of ['single', 'start', 'end']) {
-            const selector = `#chat > .mes[data-turn-card][data-turn-card-position="${position}"]`;
-            expect(styles).toContain(selector);
+        for (const styleName of ['turnCardSingle', 'turnCardStart', 'turnCardEnd']) {
+            expect(row).toContain(`m3ChatStyles.${styleName}`);
         }
-        expect(styles).toContain('#chat > .turn-summary-row[data-turn-card][data-turn-card-position="end"]');
+        const summaryStyles = readRepoFile('app/components/main-chat/turn-summary-card.styles.ts');
+        expect(summaryStyles).toContain("':is([data-turn-card-position=\"single\"], [data-turn-card-position=\"start\"])'");
+        expect(summaryStyles).toContain("':is([data-turn-card-position=\"end\"])'");
     });
 
     test('styles the turn summary header as part of the shared card surface', () => {
-        const styles = readRepoFile('public/style.css');
+        const styles = readRepoFile('app/components/main-chat/turn-summary-card.styles.ts');
+        const css = readRepoFile('app/styles/workspace-effects.css');
 
-        expect(styles).toContain('#chat > .turn-summary-row[data-turn-card]');
-        expect(styles).toContain('#chat > .turn-summary-row[data-turn-card][data-turn-card-position="single"],\n#chat > .turn-summary-row[data-turn-card][data-turn-card-position="start"]');
+        expect(styles).toContain('backgroundColor: \'color-mix(in srgb, var(--chat-bot-bubble-bg) 58%, var(--SmartThemeBlurTintColor) 42%)\'');
+        expect(styles).toContain("':is([data-turn-card-position=\"middle\"], [data-turn-card-position=\"end\"])'");
+        expect(styles).toContain("':is([data-turn-card-position=\"single\"], [data-turn-card-position=\"start\"])'");
+        expect(css).not.toContain('#chat > .turn-summary-row[data-turn-card]');
     });
 
     test('feeds the projection the exact render order so summaries join their rows instead of a second card', () => {
@@ -167,13 +172,12 @@ describe('chat turn card projection', () => {
         expect(card).toContain('data-turn-card={turnCard?.turnId}');
         expect(card).toContain('data-turn-card-position={turnCard?.position}');
     });
-    test('mounts the message list without a wrapper element so rows stay direct #chat children', () => {
-        const panel = readRepoFile('app/workspace-panels.tsx');
-        const renderCall = panel.slice(panel.indexOf('function renderIntoPanel('), panel.indexOf('function renderSettingsPanel('));
+    test('renders the message list directly inside #chat', () => {
+        const host = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
+        const mainChat = readRepoFile('app/components/workspace/WorkspaceMainChat.tsx');
 
-        // The Astryx Theme provider renders a div; wrapping the main chat list
-        // in it demotes every .mes row to a grandchild of #chat.
-        expect(renderCall).toContain("mount.kind === 'mainChatMessageList'");
-        expect(renderCall).toContain(': <Theme theme={emberDeskTheme} mode="dark">{panel}</Theme>');
+        expect(host).toMatch(/<div id="chat"[^\n]*>\s*<WorkspaceMainChat\s*\/>\s*<\/div>/);
+        expect(mainChat).toMatch(/<ChatBoundary revision=\{revision\}>\s*<MainChatMessageListWorkspacePanel/);
+        expect(mainChat).toContain('this.state.failed ? null : this.props.children');
     });
 });

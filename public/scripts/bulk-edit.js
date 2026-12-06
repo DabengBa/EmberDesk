@@ -20,12 +20,6 @@ function guardBulkCheckboxClick(event) {
 const enableBulkEdit = () => {
     enableBulkSelect();
     overlay().selectState();
-    // show the bulk edit option buttons
-    document.querySelectorAll('.bulkEditOptionElement').forEach(element => {
-        if (element.id !== 'bulkSelectedCount') element.style.display = '';
-    });
-    const selectedCount = document.getElementById('bulkSelectedCount');
-    if (selectedCount) selectedCount.style.display = 'inline-flex';
     is_bulk_edit = true;
     overlay().updateSelectedCount(0);
     void syncReactCharacterLibraryToolbarState();
@@ -34,61 +28,18 @@ const enableBulkEdit = () => {
 const disableBulkEdit = () => {
     disableBulkSelect();
     overlay().browseState();
-    // hide the bulk edit option buttons
-    document.querySelectorAll('.bulkEditOptionElement').forEach(element => { element.style.display = 'none'; });
     is_bulk_edit = false;
     overlay().updateSelectedCount(0);
     void syncReactCharacterLibraryToolbarState();
 };
-
-const toggleBulkEditMode = (isBulkEdit) => {
-    if (isBulkEdit) {
-        disableBulkEdit();
-    } else {
-        enableBulkEdit();
-    }
-};
-
-/**
- * Toggles bulk edit mode on/off when the edit button is clicked.
- */
-function onEditButtonClick() {
-    console.log('Edit button clicked');
-    toggleBulkEditMode(is_bulk_edit);
-}
-
-/**
- * Toggles the select state of all characters in bulk edit mode to selected. If all are selected, they'll be deselected.
- */
-function onSelectAllButtonClick() {
-    console.log('Bulk select all button clicked');
-    const characters = Array.from(document.querySelectorAll('#' + BulkEditOverlay.containerId + ' .' + BulkEditOverlay.characterClass));
-    let atLeastOneSelected = false;
-    for (const character of characters) {
-        const checked = Boolean(character.querySelector('.bulk_select_checkbox:checked'));
-        if (!checked && character instanceof HTMLElement) {
-            overlay().toggleSingleCharacter(character);
-            atLeastOneSelected = true;
-        }
-    }
-
-    if (!atLeastOneSelected) {
-        // If none was selected, trigger click on all to deselect all of them
-        for (const character of characters) {
-            const checked = Boolean(character.querySelector('.bulk_select_checkbox:checked'));
-            if (checked && character instanceof HTMLElement) {
-                overlay().toggleSingleCharacter(character);
-            }
-        }
-    }
-}
 
 /**
  * Deletes all characters that have been selected via the bulk checkboxes.
  */
 async function onDeleteButtonClick() {
     console.log('Delete button clicked');
-    if (document.getElementById('bulkDeleteButton')?.classList.contains('disabled')) {
+    const deleteButton = document.querySelector('[data-character-library-command="bulk-delete"]');
+    if (deleteButton?.classList.contains('disabled') || deleteButton?.hasAttribute('disabled')) {
         return;
     }
 
@@ -114,11 +65,11 @@ function enableBulkSelect() {
             checkbox.className = 'bulk_select_checkbox';
             checkbox.setAttribute('aria-label', 'Select character for bulk edit');
             checkbox.setAttribute('aria-checked', 'false');
-            checkbox.setAttribute('aria-describedby', 'bulkSelectionHint');
+            checkbox.setAttribute('aria-describedby', 'character-library-bulk-selection-hint');
             el.setAttribute('role', 'checkbox');
             el.setAttribute('aria-selected', 'false');
             el.setAttribute('aria-checked', 'false');
-            el.setAttribute('aria-describedby', 'bulkSelectionHint');
+            el.setAttribute('aria-describedby', 'character-library-bulk-selection-hint');
             el.prepend(checkbox);
         });
         document.querySelectorAll('#rm_print_characters_block.group_overlay_mode_select .bogus_folder_select')
@@ -156,10 +107,6 @@ export function initBulkEdit() {
         if (state === BulkEditOverlayState.browse) disableBulkEdit();
     });
 
-    document.getElementById('bulkEditButton')?.addEventListener('click', onEditButtonClick);
-    document.getElementById('bulkSelectAllButton')?.addEventListener('click', onSelectAllButtonClick);
-    document.getElementById('bulkDeleteButton')?.addEventListener('click', onDeleteButtonClick);
-
     const characterContextMenu = new CharacterContextMenu(overlay());
     eventSource.on(event_types.CHARACTER_PAGE_LOADED, () => {
         if (is_bulk_edit) {
@@ -170,3 +117,5 @@ export function initBulkEdit() {
     });
     console.debug('Character context menu initialized', characterContextMenu);
 }
+
+export const __test = { onDeleteButtonClick };

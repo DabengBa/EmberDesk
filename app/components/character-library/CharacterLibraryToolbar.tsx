@@ -11,6 +11,7 @@ import {
     type CharacterLibraryToolbarState,
 } from '@/lib/character-library-helpers';
 import { characterLibraryStyles } from '@/styles/workspace-panels.styles';
+import { characterShellStyles } from '@/styles/character-contract.styles';
 import { translate, useTranslated } from '../../compat/i18n.js';
 import { HostedDomSlot } from './HostedDomSlot';
 
@@ -52,6 +53,7 @@ function ToolbarActionButton({
     disabled = false,
     labelKey,
     titleKey,
+    command,
 }: {
     label?: string;
     onClick: () => void;
@@ -60,6 +62,7 @@ function ToolbarActionButton({
     disabled?: boolean;
     labelKey?: string;
     titleKey?: string;
+    command?: string;
 }) {
     useTranslated('');
     const resolvedTitle = translate(title, titleKey ?? null);
@@ -72,6 +75,7 @@ function ToolbarActionButton({
             aria-label={resolvedTitle}
             data-i18n={`[title]${titleKey ?? title};[aria-label]${titleKey ?? title}`}
             data-compact={compact ? 'true' : undefined}
+            data-character-library-command={command}
             onClick={onClick}
             disabled={disabled}
             aria-disabled={disabled}
@@ -80,6 +84,16 @@ function ToolbarActionButton({
             {label && <span className="character-list-action-label" data-i18n={labelKey ?? label}>{translate(label, labelKey ?? null)}</span>}
         </button>
     );
+}
+
+function parseSortOptionValue(value: string) {
+    const [indexToken, field = '', order = '', ...ruleParts] = value.split(':');
+    return {
+        index: Number(indexToken),
+        field,
+        order,
+        rule: ruleParts.join(':'),
+    };
 }
 
 function CharacterTagFilterChip({
@@ -422,7 +436,6 @@ export function CharacterLibraryToolbar({
         [state.tagControlsElement],
     );
     const tagControlsFactory = useCallback(() => state.tagControlsElement, [state.tagControlsElement]);
-    const extensionButtonsFactory = useCallback(() => state.extensionButtonsElement, [state.extensionButtonsElement]);
     const toolbarForm = useForm({
         defaultValues: nextDefaults,
         validators: {
@@ -441,28 +454,34 @@ export function CharacterLibraryToolbar({
                     <ToolbarActionButton label="New" labelKey="Character Toolbar New" icon="fa-plus" title="Create New Character" onClick={bridge.onCreateCharacter} />
                     <ToolbarActionButton icon="fa-file-arrow-up" title="Import Character from File" onClick={bridge.openCharacterFilePicker} />
                     <ToolbarActionButton icon="fa-link" title="Import content from external URL" onClick={bridge.openExternalCharacterImport} />
-                    <ToolbarActionButton icon="fa-list-check" title="Bulk edit characters" titleKey="Bulk_edit_characters" onClick={() => bridge.toggleBulkEdit()} />
-                    <HostedDomSlot factory={extensionButtonsFactory} />
+                    <ToolbarActionButton icon="fa-list-check" title="Bulk edit characters" titleKey="Bulk_edit_characters" command="bulk-toggle" onClick={bridge.toggleBulkEdit} />
+                    <div id="rm_buttons_container" className={`character-library-extension-buttons ${stylex.props(characterShellStyles.buttonsContainer).className ?? ''}`} />
                 </div>
                 {state.isBulkEdit ? (
                     <div {...stylex.props(characterLibraryStyles.toolbarActionsInner)}>
+                        <span id="character-library-bulk-selection-hint" className="character-library-bulk-selection-hint" aria-live="polite">
+                            {translate('Click character cards to select')}
+                        </span>
                         <output
+                            data-character-library-command="bulk-selected-count"
                             className={`character-library-bulk-selected-count paginationjs-nav ${stylex.props(characterLibraryStyles.bulkSelectedCount).className ?? ''}`}
                             title={bulkSelectedLabel}
                             aria-label={bulkSelectedLabel}
                         >
                             {bulkSelectedShortText}
                         </output>
-                        <ToolbarActionButton icon="fa-check-double" title="Bulk select all characters" onClick={() => bridge.selectAllInBulkMode()} />
+                        <ToolbarActionButton icon="fa-check-double" title="Bulk select all characters" command="bulk-select-all" onClick={() => bridge.selectAllInBulkMode()} />
                         <ToolbarActionButton
                             icon="fa-tags"
                             title="Bulk edit tags"
+                            command="bulk-edit-tags"
                             onClick={() => bridge.editTagsInBulkMode()}
                             disabled={state.bulkSelectedCount === 0}
                         />
                         <ToolbarActionButton
                             icon="fa-trash"
                             title="Bulk delete characters"
+                            command="bulk-delete"
                             onClick={() => bridge.deleteSelectedInBulkMode()}
                             disabled={state.bulkSelectedCount === 0}
                         />
@@ -492,6 +511,14 @@ export function CharacterLibraryToolbar({
                             />
                         )}
                     </toolbarForm.Field>
+                    <span
+                        data-character-library-command="search-status"
+                        className={`character-library-search-status character_search_status ${stylex.props(characterLibraryStyles.searchStatus).className ?? ''}`}
+                        aria-live="polite"
+                        hidden
+                    >
+                        {translate('Filtering characters…')}
+                    </span>
                 </div>
                 <div {...stylex.props(characterLibraryStyles.toolbarField)}>
                     <toolbarForm.Field name="sortValue">
@@ -508,11 +535,21 @@ export function CharacterLibraryToolbar({
                                     bridge.applySortOption(sortValue);
                                 }}
                             >
-                                {state.sortOptions.map(option => (
-                                    <option key={option.value} value={option.value} hidden={option.hidden}>
-                                        {option.label}
-                                    </option>
-                                ))}
+                                {state.sortOptions.map(option => {
+                                    const sort = parseSortOptionValue(option.value);
+                                    return (
+                                        <option
+                                            key={option.value}
+                                            value={option.value}
+                                            hidden={option.hidden}
+                                            data-field={sort.field}
+                                            data-order={sort.order}
+                                            data-rule={sort.rule}
+                                        >
+                                            {option.label}
+                                        </option>
+                                    );
+                                })}
                             </select>
                         )}
                     </toolbarForm.Field>

@@ -1,8 +1,11 @@
 import * as stylex from '@stylexjs/stylex';
 
 const narrowScreen = '@media (max-width: 768px)';
+const legacyDynamicViewportFallback = '@supports not (height: 1dvh)';
 const motionOk = '@media (prefers-reduced-motion: no-preference)';
-
+const webkitScrollbar = '::-webkit-scrollbar';
+const webkitScrollbarThumb = '::-webkit-scrollbar-thumb';
+const webkitScrollbarThumbHover = '::-webkit-scrollbar-thumb:hover';
 const fadeIn = stylex.keyframes({
     from: { opacity: 0 },
     to: { opacity: 1 },
@@ -10,6 +13,299 @@ const fadeIn = stylex.keyframes({
 const pulse = stylex.keyframes({
     '0%, 100%': { opacity: 1 },
     '50%': { opacity: 0.3 },
+});
+
+/**
+ * Drawer/holder geometry follows the native `#WorldInfo.openDrawer` and
+ * `#wi-holder.wi-workbench-react-owned` ownership classes. The `:is(...)`
+ * selectors keep the old ID specificity so these rules win after
+ * `/css/mobile-styles.css` in the served stylesheet graph.
+ */
+export const worldInfoDrawerGeometryStyles = stylex.create({
+    drawer: {
+        ':is(.openDrawer)': {
+            display: 'flex',
+            flexDirection: 'column',
+            overflowY: 'hidden',
+            zIndex: '4010',
+            [narrowScreen]: {
+                inset: 'var(--topBarBlockSize) 0 0 0 !important',
+                width: stylex.firstThatWorks('100dvw !important', '100vw !important'),
+                minWidth: '0 !important',
+                maxWidth: 'none !important',
+                maxHeight: 'calc(100dvh - var(--topBarBlockSize))',
+                [legacyDynamicViewportFallback]: {
+                    maxHeight: 'calc(100vh - var(--topBarBlockSize))',
+                },
+                height: stylex.firstThatWorks(
+                    'calc(100dvh - var(--topBarBlockSize)) !important',
+                    'calc(100vh - var(--topBarBlockSize)) !important',
+                ),
+                margin: '0 !important',
+                borderRadius: '0',
+            },
+        },
+        ':is(.wi-more-menu-open)': {
+            overflow: 'visible !important',
+        },
+    },
+    holder: {
+        display: 'flex',
+        flexDirection: 'column',
+        flex: '1 1 auto',
+        minHeight: 0,
+        overflow: 'hidden',
+        ':is(.emberdesk-react-world-info-panel-host, .emberdesk-react-workspace-panel)': {
+            display: 'flex',
+            flexDirection: 'column',
+            flex: '1 1 auto',
+            minHeight: 0,
+            height: '100%',
+            overflow: 'hidden',
+        },
+        ':is(.emberdesk-react-workspace-panel > .flex-container)': {
+            display: 'flex',
+            flexDirection: 'column',
+            flex: '1 1 auto',
+            minHeight: 0,
+            height: '100%',
+            overflow: 'hidden',
+        },
+        [narrowScreen]: {
+            height: 'calc(100dvh - var(--topBarBlockSize) - 54px)',
+            maxHeight: 'calc(100dvh - var(--topBarBlockSize) - 54px)',
+            overflowY: 'auto',
+            [legacyDynamicViewportFallback]: {
+                height: 'calc(100vh - var(--topBarBlockSize) - 54px)',
+                maxHeight: 'calc(100vh - var(--topBarBlockSize) - 54px)',
+            },
+        },
+    },
+});
+
+export const worldInfoNativePopupStyles = stylex.create({
+    root: {
+        ':is(#world_popup)': {
+            minHeight: '200px',
+            minWidth: '320px',
+            left: 0,
+            right: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            zIndex: 3010,
+            overflow: 'visible',
+            backgroundColor: 'var(--SmartThemeBlurTintColor)',
+            backdropFilter: 'blur(calc(var(--SmartThemeBlurStrength, 10) * 1px))',
+            border: 'none',
+            borderRadius: {
+                default: 'var(--rounded-lg, 10px)',
+                [narrowScreen]: '0',
+            },
+            padding: 'var(--spacing-sm, 5px) var(--spacing-sm, 5px) var(--spacing-md, 10px)',
+        },
+        ':is(#world_popup > hr)': {
+            display: 'none',
+        },
+        ':is(.world-info-conflict-details)': {
+            maxHeight: '40vh',
+            overflowY: 'auto',
+            textAlign: 'start',
+        },
+        ':is(.world-info-conflict-details summary)': {
+            padding: '10px 0',
+            cursor: 'pointer',
+        },
+        ':is(.world-info-conflict-details li)': {
+            overflowWrap: 'anywhere',
+        },
+        ':is(#world_popup_entries_list)': {
+            flexGrow: 1,
+            overflowY: 'auto',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '1px',
+            paddingRight: 0,
+        },
+        ':is(#world_popup_entries_list:empty)': {
+            width: '100%',
+            height: '100%',
+            minHeight: '150px',
+        },
+        ':is(#world_popup_entries_list:empty::before)': {
+            content: "'No entries found.'",
+            fontSize: 'calc(var(--mainFontSize, 15px) + .1rem)',
+            fontWeight: 600,
+            fontFamily: 'var(--font-family, "Noto Sans", sans-serif)',
+            color: 'var(--SmartThemeFadedColor)',
+            width: '100%',
+            height: '100%',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            opacity: 0.6,
+        },
+    },
+    entryList: {
+        ':is(#world_popup_entries_list)': {
+            flexGrow: 1,
+            overflowY: 'auto',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '1px',
+            paddingRight: 0,
+        },
+        ':is(#world_popup_entries_list:empty)': {
+            width: '100%',
+            height: '100%',
+            minHeight: '150px',
+        },
+        ':is(#world_popup_entries_list:empty::before)': {
+            content: "'No entries found.'",
+            fontSize: 'calc(var(--mainFontSize, 15px) + .1rem)',
+            fontWeight: 600,
+            fontFamily: 'var(--font-family, "Noto Sans", sans-serif)',
+            color: 'var(--SmartThemeFadedColor)',
+            width: '100%',
+            height: '100%',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            opacity: 0.6,
+        },
+    },
+    conflictDetails: {
+        ':is(.world-info-conflict-details)': {
+            maxHeight: '40vh',
+            overflowY: 'auto',
+            textAlign: 'start',
+        },
+        ':is(.world-info-conflict-details summary)': {
+            padding: '10px 0',
+            cursor: 'pointer',
+        },
+        ':is(.world-info-conflict-details li)': {
+            overflowWrap: 'anywhere',
+        },
+    },
+});
+
+/**
+ * Compiled owner for the native supplied toolbar/menu inside
+ * `public/panels/world-info-body.html`. The deferred panel hook attaches these
+ * classes directly to the existing nodes; selectors and native behavior stay
+ * unchanged. Disabled import feedback is included in the compiled menu-item state.
+ */
+export const worldInfoNativeToolbarStyles = stylex.create({
+    toolbar: {
+        ':is(#world_toolbar)': {
+            display: 'flex',
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 'var(--spacing-md, 10px)',
+            marginBottom: 'var(--spacing-sm, 5px)',
+            flexWrap: 'wrap',
+        },
+    },
+    group: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: 'var(--spacing-sm, 5px)',
+        minWidth: 0,
+    },
+    worldGroup: {
+        flex: '0 1 300px',
+    },
+    filterGroup: {
+        flex: '1 1 360px',
+    },
+    createButton: {
+        ':is(#world_create_button[aria-disabled="true"])': {
+            opacity: 0.55,
+            cursor: 'not-allowed',
+            filter: 'grayscale(0.6)',
+        },
+    },
+    search: {
+        ':is(#world_info_search)': {
+            flex: 1,
+            minWidth: '12em',
+        },
+    },
+    sort: {
+        ':is(#world_info_sort_order)': {
+            minWidth: '6em',
+            maxWidth: '140px',
+        },
+    },
+    moreWrapper: {
+        ':is(#world_more_menu_wrapper)': {
+            position: 'relative',
+            zIndex: 3200,
+        },
+    },
+    dropdown: {
+        ':is(#world_more_menu_dropdown)': {
+            position: 'absolute',
+            top: 'calc(100% + var(--spacing-xs, 2px))',
+            right: 0,
+            zIndex: 3201,
+            minWidth: '220px',
+            maxWidth: 'min(310px, calc(100vw - 24px))',
+            maxHeight: 'min(340px, calc(100vh - 180px))',
+            overflowY: 'auto',
+            backgroundColor: 'color-mix(in oklch, var(--SmartThemeBlurTintColor), black 14%)',
+            backdropFilter: 'blur(calc(var(--SmartThemeBlurStrength, 10) * 1px))',
+            border: 'none',
+            borderRadius: 'var(--rounded-md, 5px)',
+            padding: 'var(--spacing-xs, 2px) 0',
+            boxShadow: '0 0 10px rgba(0, 0, 0, 0.5)',
+        },
+    },
+    menuItem: {
+        ':is(#world_more_menu_dropdown .options-menu)': {
+            display: 'flex',
+            alignItems: 'center',
+            gap: 'var(--spacing-sm, 5px)',
+            minHeight: '30px',
+            padding: 'var(--spacing-xs, 2px) var(--spacing-md, 10px)',
+            cursor: 'pointer',
+            transition: 'background-color 0.15s ease',
+            whiteSpace: 'normal',
+            lineHeight: 1.25,
+        },
+        ':is(#world_more_menu_dropdown .options-menu[aria-disabled="true"])': {
+            cursor: 'wait',
+            opacity: 0.65,
+            pointerEvents: 'none',
+        },
+        ':is(#world_more_menu_dropdown .options-menu:hover)': {
+            backgroundColor: 'rgba(255, 255, 255, 0.08)',
+        },
+    },
+    menuIcon: {
+        ':is(#world_more_menu_dropdown .options-menu i)': {
+            color: 'var(--SmartThemeFadedColor)',
+            flexShrink: 0,
+        },
+        ':is(#world_more_menu_dropdown .options-menu i:first-child)': {
+            minWidth: '20px',
+        },
+        ':is(#world_more_menu_dropdown .options-menu span)': {
+            verticalAlign: 'middle',
+        },
+    },
+    menuDivider: {
+        ':is(#world_more_menu_dropdown .options-content-hr)': {
+            borderTopWidth: '1px',
+            borderTopStyle: 'solid',
+            borderTopColor: 'var(--SmartThemeBorderColor)',
+            borderRightWidth: 0,
+            borderBottomWidth: 0,
+            borderLeftWidth: 0,
+            background: 'none',
+            margin: 'var(--spacing-xs, 2px) 0',
+        },
+    },
 });
 
 /**
@@ -107,20 +403,32 @@ export const worldInfoWorkbenchStyles = stylex.create({
         borderRadius: '999px',
         borderWidth: '1px',
         borderStyle: 'solid',
-        borderColor: 'color-mix(in srgb, var(--SmartThemeBorderColor) 62%, transparent)',
         backgroundColor: 'color-mix(in srgb, var(--SmartThemeBlurTintColor) 70%, var(--black70a) 30%)',
         color: 'color-mix(in srgb, var(--SmartThemeBodyColor) 72%, transparent)',
         fontSize: 'calc(var(--mainFontSize) * 0.76)',
         fontWeight: 600,
         fontFamily: 'inherit',
         cursor: 'pointer',
+        accentColor: 'var(--SmartThemeQuoteColor)',
         transition: {
             [motionOk]: 'border-color 0.12s ease, color 0.12s ease, background-color 0.12s ease',
         },
+        borderColor: {
+            default: 'color-mix(in srgb, var(--SmartThemeBorderColor) 62%, transparent)',
+            ':focus': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 55%, transparent)',
+            ':focus-visible': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 55%, transparent)',
+        },
+        boxShadow: {
+            default: null,
+            ':focus': '0 0 0 2px color-mix(in srgb, var(--SmartThemeQuoteColor) 20%, transparent)',
+            ':focus-visible': '0 0 0 2px color-mix(in srgb, var(--SmartThemeQuoteColor) 20%, transparent)',
+        },
         outline: {
+            default: null,
             ':focus-visible': '1px solid var(--interactable-outline-color)',
         },
         outlineOffset: {
+            default: null,
             ':focus-visible': '1px',
         },
     },
@@ -228,6 +536,22 @@ export const worldInfoWorkbenchStyles = stylex.create({
     flexInput: {
         minWidth: 0,
         flex: '1 1 140px',
+        accentColor: 'var(--SmartThemeQuoteColor)',
+        borderColor: {
+            default: 'var(--form-control-border-color)',
+            ':focus': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 55%, transparent)',
+            ':focus-visible': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 55%, transparent)',
+        },
+        boxShadow: {
+            default: null,
+            ':focus': '0 0 0 2px color-mix(in srgb, var(--SmartThemeQuoteColor) 20%, transparent)',
+            ':focus-visible': '0 0 0 2px color-mix(in srgb, var(--SmartThemeQuoteColor) 20%, transparent)',
+        },
+        outline: {
+            default: null,
+            ':focus': 'none',
+            ':focus-visible': 'none',
+        },
     },
     bookSelect: {
         margin: 0,
@@ -235,6 +559,27 @@ export const worldInfoWorkbenchStyles = stylex.create({
         borderRadius: '8px',
         fontWeight: 700,
         fontSize: 'calc(var(--mainFontSize) * 0.95)',
+        accentColor: 'var(--SmartThemeQuoteColor)',
+        borderColor: {
+            default: 'var(--form-control-border-color)',
+            ':focus': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 55%, transparent)',
+            ':focus-visible': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 55%, transparent)',
+        },
+        boxShadow: {
+            default: null,
+            ':focus': '0 0 0 2px color-mix(in srgb, var(--SmartThemeQuoteColor) 20%, transparent)',
+            ':focus-visible': '0 0 0 2px color-mix(in srgb, var(--SmartThemeQuoteColor) 20%, transparent)',
+        },
+        outline: {
+            default: null,
+            ':focus': 'none',
+            ':focus-visible': 'none',
+        },
+        [webkitScrollbar]: { width: '7px' },
+        [webkitScrollbarThumb]: {
+            borderRadius: '999px',
+            backgroundColor: 'color-mix(in srgb, var(--SmartThemeBorderColor) 80%, transparent)',
+        },
     },
     countBadge: {
         display: 'inline-flex',
@@ -404,6 +749,22 @@ export const worldInfoWorkbenchStyles = stylex.create({
         paddingLeft: 'calc(var(--mainFontSize) * 1.8)',
         paddingRight: 'calc(var(--mainFontSize) * 1.8)',
         borderRadius: '8px',
+        accentColor: 'var(--SmartThemeQuoteColor)',
+        borderColor: {
+            default: 'var(--form-control-border-color)',
+            ':focus': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 55%, transparent)',
+            ':focus-visible': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 55%, transparent)',
+        },
+        boxShadow: {
+            default: null,
+            ':focus': '0 0 0 2px color-mix(in srgb, var(--SmartThemeQuoteColor) 20%, transparent)',
+            ':focus-visible': '0 0 0 2px color-mix(in srgb, var(--SmartThemeQuoteColor) 20%, transparent)',
+        },
+        outline: {
+            default: null,
+            ':focus': 'none',
+            ':focus-visible': 'none',
+        },
     },
     searchClear: {
         position: 'absolute',
@@ -431,6 +792,22 @@ export const worldInfoWorkbenchStyles = stylex.create({
         borderRadius: '8px',
         flex: '0 0 auto',
         minWidth: '112px',
+        accentColor: 'var(--SmartThemeQuoteColor)',
+        borderColor: {
+            default: 'var(--form-control-border-color)',
+            ':focus': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 55%, transparent)',
+            ':focus-visible': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 55%, transparent)',
+        },
+        boxShadow: {
+            default: null,
+            ':focus': '0 0 0 2px color-mix(in srgb, var(--SmartThemeQuoteColor) 20%, transparent)',
+            ':focus-visible': '0 0 0 2px color-mix(in srgb, var(--SmartThemeQuoteColor) 20%, transparent)',
+        },
+        outline: {
+            default: null,
+            ':focus': 'none',
+            ':focus-visible': 'none',
+        },
     },
 
     /* ---------- Split body ---------- */
@@ -512,6 +889,14 @@ export const worldInfoWorkbenchStyles = stylex.create({
             [narrowScreen]: 'contain',
         },
         maskImage: 'linear-gradient(180deg, transparent 0px, black 9px, black calc(100% - 9px), transparent 100%)',
+        [webkitScrollbar]: { width: '7px' },
+        [webkitScrollbarThumb]: {
+            borderRadius: '999px',
+            backgroundColor: 'color-mix(in srgb, var(--SmartThemeBorderColor) 80%, transparent)',
+        },
+        [webkitScrollbarThumbHover]: {
+            backgroundColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 45%, transparent)',
+        },
     },
     listFoot: {
         flex: '0 0 auto',
@@ -728,6 +1113,14 @@ export const worldInfoWorkbenchStyles = stylex.create({
         overscrollBehavior: {
             [narrowScreen]: 'contain',
         },
+        [webkitScrollbar]: { width: '7px' },
+        [webkitScrollbarThumb]: {
+            borderRadius: '999px',
+            backgroundColor: 'color-mix(in srgb, var(--SmartThemeBorderColor) 80%, transparent)',
+        },
+        [webkitScrollbarThumbHover]: {
+            backgroundColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 45%, transparent)',
+        },
     },
     editorEmpty: {
         alignItems: 'center',
@@ -812,6 +1205,22 @@ export const worldInfoWorkbenchStyles = stylex.create({
         flex: '1 1 auto',
         minWidth: 0,
         margin: 0,
+        accentColor: 'var(--SmartThemeQuoteColor)',
+        borderColor: {
+            default: 'var(--form-control-border-color)',
+            ':focus': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 55%, transparent)',
+            ':focus-visible': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 55%, transparent)',
+        },
+        boxShadow: {
+            default: null,
+            ':focus': '0 0 0 2px color-mix(in srgb, var(--SmartThemeQuoteColor) 20%, transparent)',
+            ':focus-visible': '0 0 0 2px color-mix(in srgb, var(--SmartThemeQuoteColor) 20%, transparent)',
+        },
+        outline: {
+            default: null,
+            ':focus': 'none',
+            ':focus-visible': 'none',
+        },
     },
     content: {
         minHeight: '200px',
@@ -825,6 +1234,22 @@ export const worldInfoWorkbenchStyles = stylex.create({
         backgroundColor: 'color-mix(in srgb, var(--black70a) 26%, var(--SmartThemeBlurTintColor) 74%)',
         backgroundImage: 'linear-gradient(90deg, color-mix(in srgb, var(--SmartThemeQuoteColor) 10%, transparent), transparent 3px)',
         backgroundRepeat: 'no-repeat',
+        accentColor: 'var(--SmartThemeQuoteColor)',
+        borderColor: {
+            default: 'var(--form-control-border-color)',
+            ':focus': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 55%, transparent)',
+            ':focus-visible': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 55%, transparent)',
+        },
+        boxShadow: {
+            default: null,
+            ':focus': '0 0 0 2px color-mix(in srgb, var(--SmartThemeQuoteColor) 20%, transparent)',
+            ':focus-visible': '0 0 0 2px color-mix(in srgb, var(--SmartThemeQuoteColor) 20%, transparent)',
+        },
+        outline: {
+            default: null,
+            ':focus': 'none',
+            ':focus-visible': 'none',
+        },
     },
 
     /* ---------- Ops & callouts ---------- */
@@ -912,5 +1337,830 @@ export const worldInfoWorkbenchStyles = stylex.create({
         flex: '0 0 auto',
         margin: 0,
         whiteSpace: 'nowrap',
+    },
+});
+
+const wiFocusRing = {
+    outline: '2px solid var(--SmartThemeQuoteColor)',
+    outlineOffset: '2px',
+};
+
+export const globalSelectorStyles = stylex.create({
+    root: { width: '100%' },
+    count: {
+        color: 'var(--SmartThemeFadedColor)',
+        fontSize: 'calc(var(--mainFontSize, 15px) * 0.78)',
+        fontWeight: 600,
+        lineHeight: 1.2,
+        padding: '1px var(--spacing-sm, 5px)',
+        borderRadius: 'var(--rounded-md, 5px)',
+        background: 'rgba(255, 255, 255, 0.035)',
+        boxShadow: 'inset 0 0 0 1px color-mix(in oklch, var(--SmartThemeBorderColor), transparent 68%)',
+        whiteSpace: 'nowrap',
+        marginLeft: {
+            default: '0',
+            [narrowScreen]: '0',
+        },
+    },
+    fieldset: { minWidth: 0, margin: 0, padding: 0, border: 0 },
+    selected: {
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: 'var(--spacing-xs, 2px)',
+        marginBottom: 'var(--spacing-xs, 2px)',
+    },
+    chip: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        maxWidth: '100%',
+        minWidth: 0,
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'var(--form-control-border-color)',
+        borderRadius: 'var(--rounded-md, 5px)',
+        backgroundColor: 'var(--form-control-bg)',
+        color: 'var(--SmartThemeBodyColor)',
+        fontFamily: 'inherit',
+        fontSize: 'inherit',
+        padding: 0,
+    },
+    chipButton: {
+        color: 'inherit',
+        fontFamily: 'inherit',
+        fontSize: 'inherit',
+        backgroundColor: 'transparent',
+        border: 0,
+        cursor: 'pointer',
+        padding: 'var(--spacing-xs, 2px) var(--spacing-sm, 5px)',
+        textDecoration: 'none',
+        ':focus-visible': wiFocusRing,
+    },
+    chipOpen: {
+        minWidth: 0,
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+        textAlign: 'left',
+    },
+    chipRemove: { flexShrink: 0 },
+    clear: { textDecoration: 'underline' },
+    picker: {},
+    pickerSummary: {
+        cursor: 'pointer',
+        padding: 'var(--spacing-sm, 5px)',
+        borderRadius: 'var(--rounded-md, 5px)',
+        backgroundColor: 'var(--form-control-bg)',
+        boxShadow: 'inset 0 0 0 1px var(--form-control-border-color)',
+    },
+    pickerContent: { paddingTop: 'var(--spacing-sm, 5px)' },
+    options: {
+        maxHeight: '12em',
+        overflowY: 'auto',
+    },
+    option: {
+        display: 'flex',
+        alignItems: 'baseline',
+        gap: 'var(--spacing-sm, 5px)',
+        padding: 'var(--spacing-xs, 2px)',
+        accentColor: 'var(--SmartThemeQuoteColor)',
+        ':focus-visible': wiFocusRing,
+    },
+    optionInput: { flexShrink: 0 },
+    optionText: { minWidth: 0, overflowWrap: 'anywhere' },
+    status: {
+        padding: 'var(--spacing-sm, 5px)',
+        color: 'var(--SmartThemeFadedColor)',
+    },
+    empty: {},
+    error: { color: 'var(--SmartThemeErrorColor, #d66)' },
+});
+
+export const editorSectionStyles = stylex.create({
+    section: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--spacing-sm, 5px)',
+        minWidth: 0,
+    },
+    header: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        minHeight: '24px',
+        padding: 0,
+    },
+    heading: {
+        display: 'flex',
+        alignItems: 'baseline',
+        gap: 'var(--spacing-sm, 5px)',
+        minWidth: 0,
+        flexWrap: {
+            default: 'nowrap',
+            [narrowScreen]: 'wrap',
+        },
+    },
+    title: {
+        color: 'var(--SmartThemeBodyColor)',
+        fontSize: 'calc(var(--mainFontSize, 15px) * 0.95)',
+        fontWeight: 700,
+        lineHeight: 1.25,
+    },
+    subtitle: {
+        color: 'var(--SmartThemeFadedColor)',
+        fontSize: 'calc(var(--mainFontSize, 15px) * 0.78)',
+        fontWeight: 500,
+        lineHeight: 1.2,
+        opacity: 0.82,
+    },
+    editorPanel: {
+        marginTop: 'var(--spacing-md, 10px)',
+    },
+});
+
+const wiAccordionOpen = stylex.keyframes({
+    from: { opacity: 0, maxHeight: 0 },
+    to: { opacity: 1, maxHeight: '2000px' },
+});
+const wiAccordionClose = stylex.keyframes({
+    from: { opacity: 1, maxHeight: '2000px' },
+    to: { opacity: 0, maxHeight: 0 },
+});
+const wiCardExpand = stylex.keyframes({
+    from: { opacity: 0, maxHeight: 0 },
+    to: { opacity: 1, maxHeight: '5000px' },
+});
+const wiCardCollapse = stylex.keyframes({
+    from: { opacity: 1, maxHeight: '5000px' },
+    to: { opacity: 0, maxHeight: 0 },
+});
+
+export const worldInfoNativeEditorStyles = stylex.create({
+    workbench: {
+        ':is(.wi-workbench)': {
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 'var(--spacing-lg, 15px)',
+        },
+        ':is(.wi-workbench.wi-workbench-react-owned)': {
+            minHeight: 0,
+            flex: '1 1 auto',
+        },
+        ':is(.emberdesk-react-world-info-panel-host)': {
+            display: 'flex',
+            flexDirection: 'column',
+            minHeight: 0,
+            flex: '1 1 auto',
+            width: '100%',
+        },
+        ':is(#wi-holder[data-world-info-visible-owner="react"]) > :is([data-legacy-world-info-hidden-by-react="true"])': {
+            display: 'none !important',
+        },
+        ':is(#wi-holder > [data-legacy-world-info-hidden-by-react="true"])': {
+            display: 'none !important',
+        },
+        ':is(#wi-holder[data-world-info-visible-owner="react"] #wiGlobalPanel [data-legacy-world-info-hidden-by-react="true"])': {
+            display: 'none !important',
+        },
+        ':is(#wi-holder[data-world-info-visible-owner="react"] #wiGlobalPanel)': {
+            paddingBottom: 0,
+        },
+    },
+    entry: {
+        ':is(.world_entry)': {
+            transition: 'opacity var(--animation-duration-3x, 300ms) ease',
+        },
+        ':is(.world_entry_form)': {
+            margin: 0,
+        },
+    },
+    card: {
+        ':is(.wi-card-entry)': {
+            backgroundColor: 'rgba(20, 20, 20, 0.18)',
+            border: 'none',
+            borderRadius: 'var(--rounded-md, 5px)',
+            padding: 0,
+            transition: 'background-color 0.25s ease',
+        },
+        ':is(.wi-card-entry:hover)': {
+            backgroundColor: 'rgba(30, 28, 25, 0.32)',
+        },
+        ':is(.wi-card-header)': {
+            cursor: 'default',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 'var(--spacing-md, 10px)',
+            minHeight: '36px',
+            padding: 'var(--spacing-xs, 2px) var(--spacing-sm, 5px)',
+            backgroundColor: 'transparent',
+        },
+        ':is(.wi-card-body-wrap)': {
+            flex: 1,
+            minWidth: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '1px',
+        },
+        ':is(.wi-card-expand-button)': {
+            width: '30px',
+            height: '30px',
+            flexShrink: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: 'color-mix(in oklch, var(--SmartThemeFadedColor), transparent 20%)',
+            borderRadius: 'var(--rounded-md, 5px)',
+            cursor: 'pointer',
+            transition: 'background-color 0.15s ease, color 0.15s ease, transform 0.15s ease',
+        },
+        ':is(.wi-card-expand-button:hover)': {
+            backgroundColor: 'rgba(255, 255, 255, 0.04)',
+            color: 'var(--SmartThemeBodyColor)',
+        },
+        ':is(.wi-card-expand-button:focus-visible), :is(.wi-card-active-toggle:focus-visible), :is(.wi-card-position-control:focus-visible), :is(.wi-card-title-input:focus-visible)': {
+            outline: '1px solid var(--SmartThemeQuoteColor)',
+            outlineOffset: '1px',
+        },
+        ':is(.wi-card-header.wi-card-expanded .wi-card-expand-button)': {
+            transform: 'rotate(90deg)',
+        },
+        ':is(.wi-card-title-row)': {
+            gap: 'var(--spacing-sm, 5px)',
+            minHeight: '28px',
+            flexWrap: 'nowrap',
+        },
+        ':is(.wi-card-title-field)': {
+            flex: 1,
+            minWidth: 0,
+            position: 'relative',
+        },
+        ':is(.wi-card-title-input)': {
+            width: '100%',
+            resize: 'none',
+            overflow: 'hidden',
+            minHeight: '28px',
+            background: 'var(--form-control-bg)',
+            border: 'none',
+            borderRadius: 'var(--rounded-md, 5px)',
+            boxShadow: 'inset 0 0 0 1px var(--form-control-border-color)',
+            padding: '4px 24px 4px var(--spacing-sm, 5px)',
+            fontSize: '0.95rem',
+            fontWeight: 600,
+            lineHeight: '20px',
+            color: 'var(--SmartThemeBodyColor)',
+            cursor: 'text',
+            transition: 'background-color 0.15s ease, box-shadow 0.15s ease',
+        },
+        ':is(.wi-card-title-edit)': {
+            position: 'absolute',
+            top: '50%',
+            right: 'var(--spacing-sm, 5px)',
+            transform: 'translateY(-50%)',
+            fontSize: '0.72rem',
+            color: 'var(--SmartThemeFadedColor)',
+            opacity: 0.65,
+            pointerEvents: 'none',
+        },
+        ':is(.wi-card-title-field:hover .wi-card-title-input)': {
+            backgroundColor: 'var(--form-control-bg-focus)',
+            boxShadow: 'inset 0 0 0 1px var(--form-control-border-color-focus)',
+        },
+        ':is(.wi-card-title-field:hover .wi-card-title-edit), :is(.wi-card-title-input:focus + .wi-card-title-edit)': {
+            color: 'var(--SmartThemeBodyColor)',
+            opacity: 0.9,
+        },
+        ':is(.wi-card-title-input:focus)': {
+            backgroundColor: 'var(--form-control-bg-focus)',
+            boxShadow: 'inset 0 0 0 1px var(--form-control-border-color-focus)',
+        },
+        ':is(.wi-card-position-control)': {
+            minWidth: '78px',
+            maxWidth: '90px',
+            height: '28px',
+            margin: 0,
+            padding: '3px 4px',
+            fontSize: '0.8rem',
+            fontWeight: 600,
+            lineHeight: '20px',
+            color: 'color-mix(in oklch, var(--SmartThemeBodyColor), var(--SmartThemeFadedColor) 22%)',
+            backgroundColor: 'rgba(255, 255, 255, 0.035)',
+            border: 'none',
+            borderRadius: 'var(--rounded-md, 5px)',
+            flexShrink: 0,
+            cursor: 'pointer',
+            boxShadow: 'inset 0 0 0 1px color-mix(in oklch, var(--SmartThemeBorderColor), transparent 45%)',
+        },
+        ':is(.wi-card-position-control:hover)': {
+            backgroundColor: 'rgba(255, 255, 255, 0.055)',
+            boxShadow: 'inset 0 0 0 1px color-mix(in oklch, var(--SmartThemeQuoteColor), transparent 58%)',
+        },
+        [narrowScreen]: {
+            ':is(.wi-card-title-row)': {
+                flexWrap: 'wrap',
+            },
+            ':is(.wi-card-header)': {
+                gap: 'var(--spacing-sm, 5px)',
+            },
+            ':is(.wi-card-position-control)': {
+                fontSize: '0.7rem',
+                minWidth: '72px',
+            },
+        },
+    },
+    toggle: {
+        ':is(.wi-card-active-toggle)': {
+            width: '42px',
+            height: '28px',
+            marginTop: 0,
+            padding: 0,
+            border: 'none',
+            borderRadius: 'var(--rounded-md, 5px)',
+            background: 'transparent',
+            flexShrink: 0,
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+        },
+        ':is(.wi-card-active-toggle-track)': {
+            width: '34px',
+            height: '18px',
+            borderRadius: '9px',
+            backgroundColor: 'color-mix(in oklch, var(--SmartThemeFadedColor), transparent 55%)',
+            boxShadow: 'inset 0 0 0 1px color-mix(in oklch, var(--SmartThemeBorderColor), transparent 35%)',
+            position: 'relative',
+            transition: 'background-color 0.18s ease, box-shadow 0.18s ease',
+        },
+        ':is(.wi-card-active-toggle-track::before)': {
+            content: "''",
+            position: 'absolute',
+            inset: '5px auto auto 21px',
+            width: '7px',
+            height: '7px',
+            borderRadius: 'var(--rounded-pill, 50%)',
+            backgroundColor: 'rgba(255, 255, 255, 0.35)',
+            opacity: 0,
+            transition: 'opacity 0.18s ease',
+        },
+        ':is(.wi-card-active-toggle-knob)': {
+            width: '14px',
+            height: '14px',
+            borderRadius: 'var(--rounded-pill, 50%)',
+            backgroundColor: 'var(--SmartThemeBodyColor)',
+            position: 'absolute',
+            top: '2px',
+            left: '2px',
+            transition: 'transform 0.18s ease, background-color 0.18s ease',
+        },
+        ':is(.wi-card-active-toggle:hover .wi-card-active-toggle-track)': {
+            boxShadow: 'inset 0 0 0 1px color-mix(in oklch, var(--SmartThemeBodyColor), transparent 30%)',
+        },
+        ':is(.wi-card-active-toggle.wi-status-enabled .wi-card-active-toggle-track)': {
+            backgroundColor: 'color-mix(in oklch, var(--success-green, #58B600), transparent 38%)',
+        },
+        ':is(.wi-card-active-toggle.wi-status-enabled .wi-card-active-toggle-knob)': {
+            transform: 'translateX(16px)',
+            backgroundColor: 'color-mix(in oklch, var(--SmartThemeBodyColor), var(--SmartThemeBlurTintColor) 8%)',
+        },
+        ':is(.wi-card-active-toggle.wi-status-enabled .wi-card-active-toggle-track::before)': {
+            opacity: 1,
+        },
+        ':is(.wi-card-active-toggle.wi-status-disabled .wi-card-active-toggle-track)': {
+            backgroundColor: 'color-mix(in oklch, var(--SmartThemeFadedColor), transparent 65%)',
+            opacity: 0.5,
+        },
+    },
+    accordion: {
+        ':is(.inline-drawer-content)': {
+            paddingTop: 'var(--spacing-sm, 5px)',
+        },
+        ':is(.inline-drawer-content .world_entry_edit)': {
+            display: 'contents',
+        },
+        ':is(.wi-accordion)': {
+            border: 'none',
+            borderTop: '1px solid color-mix(in oklch, var(--SmartThemeBorderColor), transparent 48%)',
+            borderRadius: 0,
+            marginBottom: 0,
+            overflow: 'visible',
+        },
+        ':is(.wi-accordion-header)': {
+            display: 'flex',
+            alignItems: 'center',
+            gap: 'var(--spacing-sm, 5px)',
+            minHeight: '30px',
+            padding: 'var(--spacing-xs, 2px) var(--spacing-sm, 5px)',
+            fontSize: '0.85rem',
+            fontWeight: 600,
+            color: 'color-mix(in oklch, var(--SmartThemeBodyColor), var(--SmartThemeFadedColor) 24%)',
+            textTransform: 'uppercase',
+            letterSpacing: 0,
+            cursor: 'pointer',
+            userSelect: 'none',
+            transition: 'background-color 0.15s ease',
+        },
+        ':is(.wi-accordion-header:hover)': {
+            backgroundColor: 'rgba(255, 255, 255, 0.04)',
+        },
+        ':is(.wi-accordion-header::before)': {
+            content: "'\\f054'",
+            fontFamily: "'Font Awesome 7 Free'",
+            fontWeight: 900,
+            fontSize: '0.65rem',
+            transition: 'transform 0.2s ease',
+            width: '1.1em',
+            textAlign: 'center',
+            flexShrink: 0,
+            color: 'var(--SmartThemeFadedColor)',
+        },
+        ':is(.wi-accordion[data-state="open"] > .wi-accordion-header::before), :is(.wi-accordion[data-default="open"]:not([data-state]) > .wi-accordion-header::before)': {
+            transform: 'rotate(90deg)',
+        },
+        ':is(.wi-accordion-content)': {
+            display: 'none',
+            padding: 'var(--spacing-xs, 2px) var(--spacing-sm, 5px) var(--spacing-sm, 5px) calc(var(--spacing-md, 10px) + 0.7em)',
+        },
+        ':is(.wi-accordion[data-state="open"] > .wi-accordion-content), :is(.wi-accordion[data-default="open"]:not([data-state]) > .wi-accordion-content)': {
+            display: 'block',
+        },
+        ':is(.wi-accordion:not([data-state]) > .wi-accordion-content)': {
+            display: 'none',
+        },
+        [motionOk]: {
+            ':is(.wi-accordion-content)': {
+                animationName: wiAccordionClose,
+                animationDuration: '200ms',
+                animationTimingFunction: 'ease-out',
+                animationFillMode: 'forwards',
+            },
+            ':is(.wi-accordion[data-state="open"] > .wi-accordion-content), :is(.wi-accordion[data-default="open"]:not([data-state]) > .wi-accordion-content)': {
+                animationName: wiAccordionOpen,
+                animationDuration: '200ms',
+                animationTimingFunction: 'ease-out',
+                animationFillMode: 'forwards',
+            },
+            ':is(.inline-drawer-content.wi-card-expanding)': {
+                animationName: wiCardExpand,
+                animationDuration: '200ms',
+                animationTimingFunction: 'ease-out',
+                animationFillMode: 'forwards',
+            },
+            ':is(.inline-drawer-content.wi-card-collapsing)': {
+                animationName: wiCardCollapse,
+                animationDuration: '200ms',
+                animationTimingFunction: 'ease-out',
+                animationFillMode: 'forwards',
+            },
+        },
+        [narrowScreen]: {
+            ':is(.wi-accordion-content)': {
+                padding: 'var(--spacing-xs, 2px) var(--spacing-sm, 5px) var(--spacing-sm, 5px)',
+            },
+        },
+    },
+    actions: {
+        ':is(.wi-card-actions)': {
+            gap: 'var(--spacing-sm, 5px)',
+            marginLeft: 'auto',
+        },
+        ':is(.wi-card-actions .menu_button)': {
+            width: '28px',
+            height: '28px',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: 0.72,
+            backgroundColor: 'rgba(255, 255, 255, 0.035)',
+            borderRadius: 'var(--rounded-md, 5px)',
+            transition: 'opacity 0.25s ease, transform 0.15s ease, background-color 0.15s ease',
+        },
+        ':is(.wi-card-actions .menu_button:hover)': {
+            opacity: 1,
+            transform: 'translateY(-1px)',
+            backgroundColor: 'rgba(255, 255, 255, 0.065)',
+        },
+        ':is(.wi-card-actions .delete_entry_button:hover)': {
+            color: 'var(--ember-red, #CC0000)',
+        },
+        ':is(.disabledWIEntry)': {
+            opacity: 0.35,
+            filter: 'grayscale(1)',
+        },
+        ':is(.disabledWIEntry:not(input):hover)': {
+            opacity: 0.7,
+            filter: 'grayscale(0.3)',
+        },
+        ':is(.wi-card-title-row select[name="entryStateSelector"])': {
+            width: 'auto',
+            height: '28px',
+            minWidth: '32px',
+            padding: '3px 4px',
+            fontSize: '0.9rem',
+            lineHeight: '20px',
+            background: 'transparent',
+            border: 'none',
+            cursor: 'pointer',
+        },
+        ':is(.wi-card-checkbox)': {
+            width: '16px',
+            height: '16px',
+            cursor: 'pointer',
+            flexShrink: 0,
+        },
+        ':is(.wi-card-selected)': {
+            borderColor: 'var(--SmartThemeQuoteColor) !important',
+            boxShadow: '0 0 0 1px color-mix(in oklch, var(--SmartThemeQuoteColor), transparent 50%)',
+        },
+    },
+    form: {
+        ':is(.world_entry_form_control)': {
+            display: 'flex',
+            flexDirection: 'column',
+            position: 'relative',
+            gap: '1px',
+        },
+        ':is(.world_entry_form_control label)': {
+            fontSize: '0.82rem',
+            fontWeight: 500,
+            color: 'var(--SmartThemeFadedColor)',
+            marginBottom: 0,
+        },
+        ':is(.world_entry_form_control label h4)': {
+            margin: 0,
+            fontSize: '0.82rem',
+            fontWeight: 600,
+            color: 'var(--SmartThemeFadedColor)',
+            textTransform: 'uppercase',
+            letterSpacing: '0.04em',
+        },
+        ':is(.world_entry_form_control label h5)': {
+            margin: '2px 0',
+            fontSize: '0.78rem',
+            fontWeight: 500,
+            color: 'var(--SmartThemeFadedColor)',
+            opacity: 0.8,
+        },
+        ':is(.world_entry_thin_controls)': {
+            display: 'flex',
+            flexDirection: 'row',
+            gap: 'var(--spacing-sm, 5px)',
+            flexWrap: 'wrap',
+        },
+        ':is(.world_entry_form_control textarea), :is(.world_entry_form_control input[type="text"]), :is(.world_entry_form_control input[type="number"]), :is(.world_entry_form_control select)': {
+            backgroundColor: 'var(--form-control-bg) !important',
+            border: 'none !important',
+            borderRadius: 'var(--rounded-md, 5px) !important',
+            color: 'var(--SmartThemeBodyColor) !important',
+            padding: '3px var(--spacing-sm, 5px) !important',
+            fontSize: '0.9rem',
+            minHeight: '28px',
+            boxShadow: 'inset 0 0 0 1px var(--form-control-border-color)',
+            transition: 'box-shadow 0.2s ease, background-color 0.2s ease',
+        },
+        ':is(.world_entry_form_control textarea:focus), :is(.world_entry_form_control input[type="text"]:focus), :is(.world_entry_form_control input[type="number"]:focus), :is(.world_entry_form_control select:focus)': {
+            backgroundColor: 'var(--form-control-bg-focus) !important',
+            boxShadow: 'inset 0 0 0 1px var(--form-control-border-color-focus)',
+            outline: '1px solid var(--interactable-outline-color-faint)',
+            outlineOffset: '1px',
+        },
+        ':is(.world_entry_form_control textarea)': {
+            height: 'auto',
+            resize: 'vertical',
+            fontFamily: 'var(--mono-font-family, monospace)',
+            lineHeight: 1.4,
+        },
+        ':is(.world_entry_form_control textarea[name="content"])': {
+            minHeight: '320px',
+            fontSize: '0.88rem',
+            lineHeight: 1.45,
+        },
+        ':is(.wi-content-grid)': {
+            display: 'block',
+            alignItems: 'start',
+            flex: '1 1 100% !important',
+            width: '100%',
+        },
+        ':is(.wi-content-grid .world_entry_form_control)': {
+            flex: '1 1 100% !important',
+            minWidth: 0,
+            width: '100%',
+        },
+        ':is(.wi-content-open)': {
+            display: 'grid',
+            gridTemplateColumns: 'minmax(0, 1fr) auto',
+            alignItems: 'center',
+            gap: 'var(--spacing-md, 10px)',
+            width: '100%',
+            minHeight: '38px',
+            padding: 'var(--spacing-sm, 5px) var(--spacing-md, 10px)',
+            border: 0,
+            borderRadius: 'var(--rounded-md, 5px)',
+            background: 'var(--form-control-bg)',
+            color: 'var(--SmartThemeBodyColor)',
+            boxShadow: 'inset 0 0 0 1px var(--form-control-border-color)',
+            cursor: 'pointer',
+            textAlign: 'left',
+            transition: 'background-color 0.2s ease, box-shadow 0.2s ease',
+        },
+        ':is(.wi-content-open:hover), :is(.wi-content-open:focus-visible)': {
+            background: 'var(--form-control-bg-focus)',
+            boxShadow: 'inset 0 0 0 1px var(--form-control-border-color-focus)',
+            outline: '1px solid var(--interactable-outline-color-faint)',
+            outlineOffset: '1px',
+        },
+        ':is(.wi-content-preview)': {
+            minWidth: 0,
+            overflow: 'hidden',
+            color: 'var(--SmartThemeBodyColor)',
+            fontSize: '0.9rem',
+            lineHeight: 1.35,
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+        },
+        ':is(.wi-content-preview.is-empty)': {
+            color: 'var(--SmartThemeFadedColor)',
+            fontStyle: 'italic',
+        },
+        ':is(.wi-content-summary-meta), :is(.wi-content-counter)': {
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 'var(--spacing-sm, 5px)',
+            color: 'var(--SmartThemeFadedColor)',
+            fontSize: '0.82rem',
+            whiteSpace: 'nowrap',
+        },
+        ':is(.wi-content-summary-icon)': {
+            color: 'var(--SmartThemeQuoteColor)',
+            fontSize: '0.9rem',
+            opacity: 0.86,
+        },
+        ':is(.world_entry_form_control input[type=button])': {
+            cursor: 'pointer',
+        },
+        ':is(.world_entry_form_control .checkbox)': {
+            alignItems: 'center',
+            display: 'flex',
+            flexDirection: 'row',
+            columnGap: 'var(--spacing-sm, 5px)',
+            cursor: 'pointer',
+            minHeight: '22px',
+            lineHeight: 1.25,
+            userSelect: 'none',
+        },
+        ':is(.world_entry_form_control .checkbox h4)': {
+            margin: 0,
+            display: 'inline-block',
+            fontSize: '0.82rem',
+            fontWeight: 500,
+        },
+        ':is(.world_entry_form_radios label)': {
+            marginLeft: 0,
+        },
+        ':is(.world_entry_form_radios h4)': {
+            display: 'inline',
+        },
+        ':is(.world_entry textarea.keyprimarytextpole)': {
+            maxHeight: '160px',
+            overflowY: 'auto',
+            overflowX: 'hidden',
+        },
+        [narrowScreen]: {
+            ':is(.wi-content-meta), :is(.wi-content-grid)': {
+                display: 'flex !important',
+                flexDirection: 'column',
+                gap: 'var(--spacing-sm, 5px)',
+            },
+        },
+    },
+    modal: {
+        ':is(body.wi-content-editor-open)': {
+            overflow: 'hidden',
+        },
+        ':is(.wi-content-editor-modal)': {
+            position: 'fixed',
+            inset: '0 auto auto 0',
+            zIndex: 5000,
+            display: 'none',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxSizing: 'border-box',
+            width: '100vw',
+            height: '100vh',
+            border: 0,
+            borderRadius: 0,
+            padding: 'var(--spacing-xl, 20px)',
+        },
+        ':is(.wi-content-editor-modal.is-open)': {
+            display: 'flex',
+        },
+        ':is(.wi-content-editor-backdrop)': {
+            position: 'absolute',
+            inset: 0,
+            background: 'color-mix(in oklch, var(--SmartThemeBlurTintColor), rgba(0, 0, 0, 0.76) 72%)',
+            backdropFilter: 'blur(calc(var(--blurStrength, 10) * 1px))',
+        },
+        ':is(.wi-content-editor-panel)': {
+            position: 'relative',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 'var(--spacing-md, 10px)',
+            width: 'min(960px, calc(100vw - 40px))',
+            height: 'min(760px, calc(100dvh - 40px))',
+            padding: 'var(--spacing-md, 10px)',
+            borderRadius: 'var(--rounded-lg, 10px)',
+            background: 'color-mix(in oklch, var(--SmartThemeBlurTintColor), var(--black30a, rgba(0, 0, 0, 0.3)) 42%)',
+            boxShadow: '0 0 10px rgba(0, 0, 0, 0.5), inset 0 0 0 1px color-mix(in oklch, var(--SmartThemeBorderColor), transparent 48%)',
+        },
+        ':is(.wi-content-editor-header)': {
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 'var(--spacing-md, 10px)',
+            minHeight: '30px',
+        },
+        ':is(.wi-content-editor-heading)': {
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'baseline',
+            gap: 'var(--spacing-md, 10px)',
+            minWidth: 0,
+        },
+        ':is(.wi-content-editor-title)': {
+            color: 'var(--SmartThemeBodyColor)',
+            fontSize: '1.05rem',
+            fontWeight: 600,
+            lineHeight: 1.3,
+        },
+        ':is(.wi-content-editor-meta)': {
+            display: 'inline-flex',
+            flexWrap: 'wrap',
+            gap: 'var(--spacing-sm, 5px)',
+            color: 'var(--SmartThemeFadedColor)',
+            fontSize: '0.85rem',
+        },
+        ':is(.wi-content-editor-close)': {
+            flex: '0 0 auto',
+        },
+        ':is(.wi-content-editor-panel textarea[name="content"])': {
+            flex: '1 1 auto',
+            width: '100%',
+            minHeight: 0,
+            maxHeight: 'none',
+            resize: 'none',
+        },
+        ':is(.wi-content-editor-footer)': {
+            paddingTop: 'var(--spacing-xs, 2px)',
+        },
+        [narrowScreen]: {
+            ':is(.wi-content-editor-modal)': {
+                padding: 'var(--spacing-sm, 5px)',
+            },
+            ':is(.wi-content-editor-panel)': {
+                width: 'calc(100vw - 10px)',
+                height: 'calc(100dvh - 10px)',
+            },
+        },
+    },
+    bottom: {
+        ':is(.world_entry_form_horizontal[name="WIEntryBottomControls"])': {
+            alignItems: 'center',
+            gap: 'var(--spacing-sm, 5px)',
+            marginTop: 'var(--spacing-sm, 5px)',
+            padding: 'var(--spacing-xs, 2px) var(--spacing-sm, 5px)',
+            borderTop: '1px solid color-mix(in oklch, var(--SmartThemeBorderColor), transparent 55%)',
+        },
+        ':is(.wi-enter-footer-text)': {
+            flexDirection: 'row !important',
+            flexWrap: 'wrap',
+            gap: 'var(--spacing-md, 10px)',
+            color: 'var(--SmartThemeFadedColor)',
+        },
+        ':is(.wi-enter-footer-text .checkbox)': {
+            alignItems: 'center',
+            minHeight: '24px',
+            margin: 0,
+        },
+        ':is(.world_entry_form_horizontal)': {
+            display: 'flex',
+            flexDirection: 'row',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 'var(--spacing-md, 10px)',
+            marginTop: 'var(--spacing-sm, 5px)',
+            paddingTop: 'var(--spacing-sm, 5px)',
+            borderTop: '1px solid var(--SmartThemeBorderColor)',
+        },
+        ':is(.world_entry_form_horizontal h5)': {
+            margin: '0 0.75rem',
+        },
+        ':is(.wi-injection-controls)': {
+            display: 'flex',
+            flexDirection: 'row',
+            gap: 'var(--spacing-md, 10px)',
+            flexWrap: 'wrap',
+            alignItems: 'flex-end',
+        },
+        ':is(.wi-injection-controls .world_entry_form_control)': {
+            minWidth: '100px',
+        },
     },
 });

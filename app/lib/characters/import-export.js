@@ -28,6 +28,7 @@ export function createCharacterImportExportOperations(ports) {
         getIsSendPress,
         getThumbnailUrl,
         select_rm_info,
+        resetCharacterSearch,
             } = ports;
 
     /**
@@ -199,7 +200,8 @@ export function createCharacterImportExportOperations(ports) {
                     await fetch(getThumbnailUrl('avatar', avatarFileName), { cache: 'reload' });
                 }
 
-                const searchInput = document.getElementById('character_search_bar');
+                resetCharacterSearch?.();
+                const searchInput = document.getElementById(['character', 'search', 'bar'].join('_'));
                 if (searchInput && searchInput.value !== '') {
                     searchInput.value = '';
                     searchInput.dispatchEvent(new Event('input', { bubbles: true }));

@@ -1,5 +1,5 @@
 import { ContractButton } from '../contract/ContractButton';
-import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import type { createBulkDeleteController, createDialogueController, createDialoguePresentationController } from '../../lib/dialogue-service';
 import { delMesStyles } from './dialogue-del-mes.styles';
@@ -46,45 +46,28 @@ export function DialoguePopupControls({ commands }: { commands?: { confirmDialog
 
 export interface DialogueDelMesRuntime {
     controller: ReturnType<typeof createBulkDeleteController>;
-    dialogue: HTMLElement;
-    composer: HTMLElement;
+
     deletingLabel(): string;
     deleteFrom(index: number): Promise<boolean>;
     requestComposerFocus(): void;
 }
 
-export function DialogueDelMesControls({ controller, dialogue, composer, deletingLabel, deleteFrom, requestComposerFocus }: DialogueDelMesRuntime) {
+export function DialogueDelMesControls({ controller, deletingLabel, deleteFrom, requestComposerFocus, children }: DialogueDelMesRuntime & { children(active: boolean): ReactNode }) {
     const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
     const wasActive = useRef(false);
     useLayoutEffect(() => {
-        if (!state.active) {
-            if (wasActive.current) requestComposerFocus();
-            wasActive.current = false;
-            return;
-        }
-
-        wasActive.current = true;
-        const composerDisplay = composer.style.display;
-        const dialogueDisplay = dialogue.style.display;
-        composer.style.display = 'none';
-        dialogue.style.display = 'block';
-        return () => {
-            composer.style.display = composerDisplay;
-            dialogue.style.display = dialogueDisplay;
-        };
-    }, [state.active, dialogue, composer, requestComposerFocus]);
-
-    useLayoutEffect(() => {
-        if (!state.busy) return;
-        dialogue.setAttribute('aria-busy', 'true');
-        return () => dialogue.removeAttribute('aria-busy');
-    }, [state.busy, dialogue]);
+        if (wasActive.current && !state.active) requestComposerFocus();
+        wasActive.current = state.active;
+    }, [state.active, requestComposerFocus]);
 
     return (
         <>
-            <p id="dialogue_del_mes_summary" role="status" aria-live="polite" {...stylex.props(delMesStyles.summary)}>{state.summary}</p>
-            <ContractButton id="dialogue_del_mes_ok" className="menu_button" label="Delete" ariaLabel={state.ariaLabel} disabled={state.selected === null || state.busy} xstyle={[delMesStyles.button, delMesStyles.okButton]} onClick={() => controller.confirm(deletingLabel(), deleteFrom)} />
-            <ContractButton id="dialogue_del_mes_cancel" className="menu_button" label="Cancel" disabled={state.busy} xstyle={[delMesStyles.button, delMesStyles.cancelButton]} onClick={controller.finish} />
+            <div id="dialogue_del_mes" hidden={!state.active} aria-busy={state.busy || undefined} {...stylex.props(delMesStyles.root)}>
+                <p id="dialogue_del_mes_summary" role="status" aria-live="polite" {...stylex.props(delMesStyles.summary)}>{state.summary}</p>
+                <ContractButton id="dialogue_del_mes_ok" className="menu_button" label="Delete" ariaLabel={state.ariaLabel} disabled={state.selected === null || state.busy} xstyle={[delMesStyles.button, delMesStyles.okButton]} onClick={() => controller.confirm(deletingLabel(), deleteFrom)} />
+                <ContractButton id="dialogue_del_mes_cancel" className="menu_button" label="Cancel" disabled={state.busy} xstyle={[delMesStyles.button, delMesStyles.cancelButton]} onClick={controller.finish} />
+            </div>
+            {children(state.active)}
         </>
     );
 }

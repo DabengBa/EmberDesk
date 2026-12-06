@@ -29,10 +29,11 @@ export function CharacterLibraryCharacterRow({
         shouldPrintTag: tag => Boolean(tag.forceVisible),
     });
     const className = [
-        buildCharacterRowClassName({ isFav: model.isFav, isActive: model.isActive }),
+        buildCharacterRowClassName({ isFav: model.isFav, isActive: model.isActive }).replace('alignitemsflexstart', 'alignitemscenter'),
         selected ? 'character_selected' : '',
         stylex.props(
             characterListStyles.row,
+            characterListStyles.rowShell,
             model.isActive && characterListStyles.rowActive,
             model.isFav && characterListStyles.rowFavorite,
             selected && characterListStyles.rowSelected,
@@ -117,16 +118,16 @@ export function CharacterLibraryCharacterRow({
                     <img src={model.avatarUrl} alt={model.name} loading="lazy" decoding="async" />
                     <i className={`ch_fav_icon fa-solid fa-star ${stylex.props(characterListStyles.favoriteIcon, model.isFav && characterListStyles.favoriteIconVisible).className ?? ''}`} aria-hidden="true" />
                 </div>
-                <div className="flex-container wide100pLess70px character_select_container">
-                    <div className={`wide100p character_name_block ${stylex.props(characterListStyles.rowNameContainer).className ?? ''}`}>
+                <div className={`flex-container wide100pLess70px character_select_container ${stylex.props(characterListStyles.rowContent, characterListStyles.rowContentGrid).className ?? ''}`}>
+                    <div className={`wide100p character_name_block ${stylex.props(characterListStyles.nameBlock, characterListStyles.rowNameContainer).className ?? ''}`}>
                         <small className={`entity_type_badge character_type_badge ${stylex.props(characterListStyles.entityBadge, characterListStyles.characterTypeBadge).className ?? ''}`} >{translate('Character')}</small>
-                        <span className={`ch_name ${stylex.props(characterListStyles.rowName, selected && characterListStyles.rowSelectedName, model.isFav && characterListStyles.rowFavoriteName).className ?? ''}`} title={`[Character] ${model.name}`}>{model.name}</span>
-                        <small className="ch_additional_info ch_add_placeholder">+++</small>
+                        <span className={`ch_name ${stylex.props(characterListStyles.name, characterListStyles.rowName, selected && characterListStyles.rowSelectedName, model.isFav && characterListStyles.rowFavoriteName).className ?? ''}`} title={`[Character] ${model.name}`}>{model.name}</span>
+                        <small className={`ch_additional_info ch_add_placeholder ${stylex.props(characterListStyles.namePlaceholder, characterListStyles.nameLastChild).className ?? ''}`}>+++</small>
                         {model.auxFieldValue
-                            ? <small className="ch_additional_info character_version">{model.auxFieldValue}</small>
-                            : <small className="ch_additional_info character_version" style={{ display: 'none' }} />}
+                            ? <small className={`ch_additional_info character_version ${stylex.props(characterListStyles.additionalInfo, characterListStyles.versionVisible, characterListStyles.nameLastChild).className ?? ''}`}>{model.auxFieldValue}</small>
+                            : <small className={`ch_additional_info character_version ${stylex.props(characterListStyles.additionalInfo, characterListStyles.version, characterListStyles.nameLastChild).className ?? ''}`} />}
                         {model.showAvatarUrl
-                            ? <small className="ch_additional_info ch_avatar_url">{model.avatar}</small>
+                            ? <small className={`ch_additional_info ch_avatar_url ${stylex.props(characterListStyles.additionalInfo, characterListStyles.avatarUrl, characterListStyles.nameLastChild).className ?? ''}`}>{model.avatar}</small>
                             : null}
                     </div>
                     <input className="ch_fav" value={String(model.isFav)} hidden readOnly />

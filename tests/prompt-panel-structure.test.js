@@ -14,6 +14,13 @@ function read(relativePath) {
 }
 
 describe('prompt panel + side-nav defaults', () => {
+    test('prompt and pipeline list geometry is owned by the React panel', () => {
+        const panel = read('app/components/prompt-panel/PromptPanel.tsx');
+        expect(panel).toContain('stylex.props(listStyles.row, listStyles.pipelineRow)');
+        expect(panel).toContain('stylex.props(listStyles.row, listStyles.header)');
+        expect(read('app/styles/workspace-effects.css')).not.toMatch(/^[ \t]*\.prompt-panel-(?:root|list|list-head|item-row|pipeline-item-row)\s*[{,]/m);
+    });
+
     test('pipeline model field round-trips through the editor bridge', () => {
         const panel = read('app/components/prompt-panel/PromptPanel.tsx');
         const script = read('public/script.js');
@@ -27,22 +34,23 @@ describe('prompt panel + side-nav defaults', () => {
     });
     test('left nav drawer host lives in the top-settings holder with fillLeft', () => {
         const indexHtml = read('app/components/workspace/WorkspaceHost.tsx');
-        expect(indexHtml).toContain('id="left-nav-panel" className="drawer-content closedDrawer fillLeft"');
-        expect(indexHtml).toContain('id="leftNavHolder" className="drawer"');
+        expect(indexHtml).toContain('id="left-nav-panel" {...withLegacyClass(drawerLegacyClass(\'left-nav-panel\', \'drawer-content fillLeft\', drawerState), stylex.props(shellStyles.drawerContent, drawerAnimationStyles.open))}');
+        expect(indexHtml).toContain('id="leftNavHolder" className={`drawer ${stylex.props(shellStyles.drawer).className ?? \'\'}`}');
     });
 
     test('fillLeft styles mirror the right side panel', () => {
-        const style = read('public/style.css');
-        expect(style).toContain('.fillLeft {');
-        expect(style).toContain('.fillLeft.openDrawer {');
-        expect(style).toContain('left: 0;');
+        const style = read('app/styles/workspace-panels.styles.ts');
+        expect(style).toMatch(/':is\(\.fillLeft\)':\s*\{[\s\S]*?left:\s*0/);
+        expect(style).toMatch(/':is\(\.fillLeft\)':[\s\S]*?':is\(\.openDrawer\)':\s*\{/);
     });
 
     test('drawer persistence uses the LNav accountStorage keys', async () => {
         const scriptSource = read('public/script.js');
+        const drawerDomain = read('app/lib/workspace-drawer-domain.ts');
         const storage = read('public/scripts/util/AccountStorage.js');
-        expect(scriptSource).toContain('read: key => accountStorage.getItem(key)');
-        expect(scriptSource).toContain('write: (key, value) => accountStorage.setItem(key, value)');
+        expect(scriptSource).toContain('installWorkspaceDrawerPorts({ storage: accountStorage, factory })');
+        expect(drawerDomain).toContain('read: key => options.storage.getItem(key)');
+        expect(drawerDomain).toContain('write: (key, value) => options.storage.setItem(key, value)');
         expect(storage).toContain('/^LNavLockOn$/');
         expect(storage).toContain('/^LNavOpened$/');
 
@@ -72,7 +80,7 @@ describe('prompt panel + side-nav defaults', () => {
 
     test('workspace shell slot routing maps promptManager to the left panel', () => {
         const scriptSource = read('public/script.js');
-        expect(scriptSource).toContain('promptManager: \'left-nav-panel\'');
+        expect(read('app/lib/workspace-drawer-domain.ts')).toContain('promptManager: \'left-nav-panel\'');
         expect(scriptSource).toContain('case \'promptManager\':');
         expect(scriptSource).toContain('openWorkspaceShellPromptManager({ preserveOpenDrawers = false } = {})');
         expect(scriptSource).toContain('openPromptManager: openWorkspaceShellPromptManager');
@@ -109,8 +117,10 @@ describe('prompt panel + side-nav defaults', () => {
         expect(store).toContain('mountTarget: \'#left-nav-panel\'');
         expect(panels).toContain('command: \'openPromptManager\'');
         expect(panels).toContain('export function mountPromptPanel(');
-        expect(panels).toContain('AiConfigPanel');
-        expect(panels).toContain('PromptManagerList');
+        expect(panels).toContain('<WorkspacePromptPanel bridge={bridge} presetService={presetService} />');
+        const promptPanel = read('app/components/workspace/WorkspacePromptPanel.tsx');
+        expect(promptPanel).toContain('AiConfigPanel');
+        expect(promptPanel).toContain('PromptManagerList');
     });
 
     test('left panel restores the legacy AI config IDs for openai.js bindings', () => {
@@ -145,7 +155,7 @@ describe('prompt panel + side-nav defaults', () => {
         expect(menu).not.toContain('id="new_oai_preset"');
         expect(menu).toContain('PresetSaveButton');
         expect(menu).toContain('presetDirty');
-        const panels = read('app/workspace-panels.tsx');
+        const panels = read('app/components/workspace/WorkspacePromptPanel.tsx');
         expect(panels).toContain('PresetSaveButton');
         // A single menu instance must render these ids — a second instance
         // would duplicate the ids and the delegated handlers would bind to
@@ -160,7 +170,7 @@ describe('prompt panel + side-nav defaults', () => {
         expect(component).toContain('PromptManagerAddButton');
         expect(component).toContain('bridge.addPrompt()');
         expect(component).toContain('knownIdsRef');
-        const panels = read('app/workspace-panels.tsx');
+        const panels = read('app/components/workspace/WorkspacePromptPanel.tsx');
         expect(panels).toContain('PromptManagerAddButton');
     });
 

@@ -38,27 +38,45 @@ async function mountSurfaces(page) {
         window.toastr = { options: {}, info() {}, warning() {}, error() {}, success() {} };
         const module = await (await import('/scripts/workspace-panels-react-bridge.js')).loadWorkspacePanelsModule();
         const controller = module.createHistoryPanelController({ load: async () => [], restoreFocus() {} });
-        module.mountSelectChatPopup(document.getElementById('select_chat_popup'), controller, () => {}, () => module.closeSelectChatPopup(), () => {}, () => {}, undefined, () => {});
-        module.mountSelectChatList(document.getElementById('select_chat_div'), {}, {
-            currentChat: 'Current chat', avatarImg: '/img/ai4.png', searchQuery: '',
-            items: ['Current chat', 'VeryLongChatFilename'.repeat(10)].map(fileName => ({ fileName, fileSize: '80 KB', messageCount: 84, preview: 'Chat preview.', dateLabel: 'Oct 12, 2026, 1:00 AM' })),
-        });
-        const buttonContainer = document.createElement('span');
-        const listContainer = document.createElement('div');
-        document.getElementById('select_chat_search').before(buttonContainer);
-        document.getElementById('select_chat_div').before(listContainer);
-        module.mountChatBackupsBrowser({ buttonContainer, listContainer, commands: {
-            restoreChatBackup: async () => {
-                window.restoreCalls = (window.restoreCalls ?? 0) + 1;
-                return new Promise(resolve => { window.completeRestore = () => resolve(['Restored chat']); });
+        const items = ['Current chat', 'VeryLongChatFilename'.repeat(10)].map(fileName => ({ fileName, fileSize: '80 KB', messageCount: 84, preview: 'Chat preview.', dateLabel: 'Oct 12, 2026, 1:00 AM' }));
+        controller.project(items, '', []);
+        const fixtureProps = {
+            controller,
+            listState: { currentChat: 'Current chat', avatarImg: '/img/ai4.png' },
+            listBridge: {},
+            onSearch() {},
+            onClose() {},
+            onNewChat() {},
+            onImportFile() {},
+            registerPresentation(presentation) { window.fixtureSelectChatPresentation = presentation; },
+            onClosed() {},
+            backupCommands: {
+                restoreChatBackup: async () => {
+                    window.restoreCalls = (window.restoreCalls ?? 0) + 1;
+                    return new Promise(resolve => { window.completeRestore = () => resolve(['Restored chat']); });
+                },
             },
-        } });
+        };
+        const mount = document.createElement('div');
+        document.getElementById('shadow_select_chat_popup').append(mount);
+        const portal = module.mountFixtureSelectChatPopup(mount, fixtureProps);
+        await new Promise((resolve, reject) => {
+            const deadline = Date.now() + 5000;
+            const check = () => {
+                if (window.fixtureSelectChatPresentation) resolve();
+                else if (Date.now() > deadline) reject(new Error('SelectChatPopup presentation was not registered'));
+                else setTimeout(check, 10);
+            };
+            check();
+        });
+        window.fixtureSelectChatPopupPortal = portal;
+
         const optionsHost = document.createElement('div');
         document.getElementById('options').append(optionsHost);
         module.mountOptionsMenu(optionsHost, { canRegenerate: true, canContinue: true }, () => {});
         module.mountChatComposer(document.getElementById('send_form'));
         (await import('/scripts/keyboard.js')).initKeyboard();
-        module.openSelectChatPopup();
+        window.fixtureSelectChatPresentation?.open();
     });
 }
 

@@ -1,5 +1,7 @@
 import { expect, jest, test } from '@jest/globals';
 
+jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: { info: jest.fn(), success: jest.fn(), warning: jest.fn(), error: jest.fn(), clear: jest.fn() } }));
+
 const settings = { tool_bindings: [] };
 const tools = [];
 const save = jest.fn();

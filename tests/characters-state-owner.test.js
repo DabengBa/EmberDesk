@@ -149,7 +149,7 @@ test('classic composition root no longer owns character state bindings', () => {
     expect(source).not.toMatch(/^export let name2 = /m);
     expect(source).not.toMatch(/^export let characters = /m);
     expect(source).not.toMatch(/^export let this_chid;/m);
-    expect(source).toMatch(/export \{ characters, this_chid, name2 \} from '\/react\/login\/workspace\/characters\.js';/);
+    expect(source).toMatch(/export \{ characters, this_chid, name2, menu_type, create_save \} from '\/react\/login\/workspace\/characters\.js';/);
     expect(source).toMatch(/const charactersOwner = getCharactersOwner\(\);/);
     // Classic selection mutations route through the owner.
     expect(source).toMatch(/charactersOwner\.setCharacterId\(normalizeCharacterId\(value, characters\)\);/);
@@ -157,5 +157,5 @@ test('classic composition root no longer owns character state bindings', () => {
     expect(source).not.toMatch(/^\s+this_chid = String\(value\);$/m);
     // Single-character refresh routes through the owner.
     expect(source).not.toMatch(/^\s+characters\[indexOf\] = getData;$/m);
-    expect(source).toMatch(/charactersOwner\.replaceCharacterAt\(indexOf, getData\);/);
+    expect(source).toMatch(/replaceCharacterAt: \(index, character\) => charactersOwner\.replaceCharacterAt\(index, character\)/);
 });

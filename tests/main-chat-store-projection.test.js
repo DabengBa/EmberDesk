@@ -3,11 +3,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import {
+const {
     buildMainChatMessageRecord,
     buildMainChatSnapshotFromLegacyChat,
     invalidateMainChatRenderProjection,
-} from '../app/lib/chat/chat-render-model.js';
+} = await import('../app/lib/chat/chat-render-model.js');
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const projectionPath = path.join(repoRoot, 'app', 'lib', 'chat', 'chat-render-model.js');

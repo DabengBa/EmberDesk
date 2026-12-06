@@ -207,7 +207,7 @@ test('React swipe reaches the real media service without a global jQuery binding
     state.chat = [message];
     registerMessageShellContext({ state, isReactMainChatOwner: () => true, scheduleMainChatMessageListPanelRefresh: refresh });
     const event = jest.fn(async () => {});
-    const env = { chat: state.chat, getMediaIndex: () => 0, getMediaDisplay: () => 'gallery',
+    const env = { chat: state.chat, getWorkspaceChat: () => state.chat, getMediaIndex: () => 0, getMediaDisplay: () => 'gallery',
         MEDIA_DISPLAY: { GALLERY: 'gallery' }, SWIPE_DIRECTION: { LEFT: 'left', RIGHT: 'right' },
         eventSource: { emit: event }, event_types: { IMAGE_SWIPED: 'image_swiped' },
         saveChatConditional: save, appendMediaToMessage, console: { warn: jest.fn() } };

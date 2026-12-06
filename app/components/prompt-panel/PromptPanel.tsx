@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
+import * as stylex from '@stylexjs/stylex';
+import { listStyles } from './prompt-list.styles';
 import { ContractIconButton } from '../contract/ContractIconButton';
 import { translate, useTranslated } from '@/compat/i18n.js';
 
@@ -83,7 +85,7 @@ export function PromptManagerAddButton({ bridge }: { bridge: PromptPanelBridge }
     return (
         <button
             type="button"
-            className="menu_button prompt-panel-add-btn"
+            className={`menu_button prompt-panel-add-btn ${stylex.props(listStyles.headerButton).className ?? ''}`}
             title={translate('New prompt')}
             onClick={() => bridge.addPrompt()}
         >
@@ -101,7 +103,7 @@ export function PromptInspectorButton({ bridge }: { bridge: PromptPanelBridge })
     return (
         <button
             type="button"
-            className="menu_button prompt-panel-add-btn"
+            className={`menu_button prompt-panel-add-btn ${stylex.props(listStyles.headerButton).className ?? ''}`}
             title={translate('Preview the request that would be sent to the AI (nothing is sent)')}
             onClick={() => bridge.openPromptInspector?.()}
         >
@@ -276,6 +278,7 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
     const [contentPopup, setContentPopup] = useState<{ id: string; draft: string; presetName?: string } | null>(null);
     const knownIdsRef = useRef<Set<string> | null>(null);
     const knownStepIdsRef = useRef<Set<string> | null>(null);
+    const menuButtonStyle = stylex.props(listStyles.menuButton).className ?? '';
 
     useEffect(() => {
         setContentPopup(null);
@@ -359,11 +362,11 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
     }, [pipelineSteps]);
 
     return (
-        <div className="prompt-panel-root">
-            <div ref={promptReorder.containerRef} className="prompt-panel-list" role="list" aria-label={translate('Prompt order')}>
-                <div className="prompt-panel-list-head">
-                    <span className="prompt-panel-head-name">{translate('Name')}</span>
-                    <span className="prompt-panel-head-tokens">Tokens</span>
+        <div className={`prompt-panel-root ${stylex.props(listStyles.root).className ?? ''}`}>
+            <div ref={promptReorder.containerRef} className={`prompt-panel-list ${stylex.props(listStyles.list).className}`} role="list" aria-label={translate('Prompt order')}>
+                <div className={`prompt-panel-list-head ${stylex.props(listStyles.row, listStyles.header).className}`}>
+                    <span className={`prompt-panel-head-name ${stylex.props(listStyles.headerName).className}`}>{translate('Name')}</span>
+                    <span className={`prompt-panel-head-tokens ${stylex.props(listStyles.headerTokens).className}`}>Tokens</span>
                 </div>
                 {state.order.map((entry, index) => {
                     const prompt = state.promptsById[entry.identifier];
@@ -373,14 +376,14 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                         <div
                             key={`${state.presetName ?? ''}:${entry.identifier}`}
                             role="listitem"
-                            className={`prompt-panel-item${entry.enabled ? '' : ' prompt-panel-item-disabled'}${expanded ? ' prompt-panel-item-expanded' : ''}${promptReorder.drag?.id === entry.identifier ? ' prompt-panel-item-dragging' : ''}`}
+                            className={`prompt-panel-item${entry.enabled ? '' : ' prompt-panel-item-disabled'}${expanded ? ' prompt-panel-item-expanded' : ''}${promptReorder.drag?.id === entry.identifier ? ' prompt-panel-item-dragging' : ''} ${stylex.props(listStyles.item, expanded && listStyles.itemExpanded, promptReorder.drag?.id === entry.identifier && listStyles.itemDragging, promptReorder.drag?.targetId === entry.identifier && promptReorder.drag.targetIndex !== index && (promptReorder.drag.before ? listStyles.dropBefore : listStyles.dropAfter)).className ?? ''}`}
                             data-prompt-identifier={entry.identifier}
                             data-drop-position={promptReorder.drag?.targetId === entry.identifier && promptReorder.drag.targetIndex !== index ? (promptReorder.drag.before ? 'before' : 'after') : undefined}
                         >
-                            <div className="prompt-panel-item-row">
+                            <div className={`prompt-panel-item-row ${stylex.props(listStyles.row).className}`}>
                                 <button
                                     type="button"
-                                    className="prompt-panel-drag-handle drag-handle menu-handle"
+                                    className={`prompt-panel-drag-handle drag-handle menu-handle ${stylex.props(listStyles.dragHandle, !entry.enabled && listStyles.itemDisabledHandle).className ?? ''}`}
                                     aria-label={translate('Drag to reorder ${0}').replace('${0}', prompt?.name ?? entry.identifier)}
                                     title={translate('Drag to reorder, or use the up and down arrow keys')}
                                     {...promptReorder.getDragHandleProps(entry.identifier, index)}
@@ -389,48 +392,48 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                                 </button>
                                 <input
                                     type="checkbox"
-                                    className="prompt-panel-enabled"
+                                    className={`prompt-panel-enabled ${stylex.props(listStyles.enabledCheckbox).className ?? ''}`}
                                     checked={entry.enabled}
                                     aria-label={translate('Enable ${0}').replace('${0}', prompt?.name ?? entry.identifier)}
                                     onChange={event => bridge.setPromptEnabled(entry.identifier, event.target.checked)}
                                 />
                                 <button
                                     type="button"
-                                    className="prompt-panel-item-name"
+                                    className={`prompt-panel-item-name ${stylex.props(listStyles.itemName, !entry.enabled && listStyles.itemDisabledName).className ?? ''}`}
                                     onClick={() => setExpandedId(expanded ? null : entry.identifier)}
                                     title={prompt?.marker ? translate('Placeholder; content is injected at runtime') : translate('Expand to edit')}
                                 >
-                                    <span className="prompt-panel-item-name-text">{prompt?.name ?? entry.identifier}</span>
-                                    <span className="prompt-panel-item-meta">
-                                        {prompt?.role ? <span className="prompt-panel-badge">{roleLabels[prompt.role] ?? prompt.role}</span> : null}
-                                        {prompt?.marker ? <span className="prompt-panel-badge prompt-panel-badge-marker">{translate('Placeholder')}</span> : null}
-                                        {isAbsolute ? <span className="prompt-panel-badge">@{translate('Depth')}</span> : null}
+                                    <span className={`prompt-panel-item-name-text ${stylex.props(listStyles.itemNameText).className ?? ''}`}>{prompt?.name ?? entry.identifier}</span>
+                                    <span className={`prompt-panel-item-meta ${stylex.props(listStyles.itemMeta).className ?? ''}`}>
+                                        {prompt?.role ? <span className={`prompt-panel-badge ${stylex.props(listStyles.badge).className ?? ''}`}>{roleLabels[prompt.role] ?? prompt.role}</span> : null}
+                                        {prompt?.marker ? <span className={`prompt-panel-badge prompt-panel-badge-marker ${stylex.props(listStyles.badge, listStyles.badgeMarker).className ?? ''}`}>{translate('Placeholder')}</span> : null}
+                                        {isAbsolute ? <span className={`prompt-panel-badge ${stylex.props(listStyles.badge).className ?? ''}`}>@{translate('Depth')}</span> : null}
                                     </span>
                                 </button>
-                                <span className="prompt-panel-tokens" title={prompt?.marker ? translate('Tokens actually injected in the last request') : translate('Tokens in this prompt content')}>
+                                <span className={`prompt-panel-tokens ${stylex.props(listStyles.tokens, !entry.enabled && listStyles.itemDisabledTokens).className ?? ''}`} title={prompt?.marker ? translate('Tokens actually injected in the last request') : translate('Tokens in this prompt content')}>
                                     {typeof state.tokenCounts[entry.identifier] === 'number' ? state.tokenCounts[entry.identifier] : '—'}
                                 </span>
                             </div>
                             {expanded ? (
-                                <div className="prompt-panel-item-editor">
+                                <div className={`prompt-panel-item-editor ${stylex.props(listStyles.editor).className ?? ''}`}>
                                     {prompt?.marker ? (
-                                        <div className="prompt-panel-marker-note">{translate('Placeholder prompt; content is injected at runtime and cannot be edited.')}</div>
+                                        <div className={`prompt-panel-marker-note ${stylex.props(listStyles.note).className ?? ''}`}>{translate('Placeholder prompt; content is injected at runtime and cannot be edited.')}</div>
                                     ) : prompt ? (
                                         <>
-                                            <div className="prompt-panel-field">
-                                                <label className="prompt-panel-field-label">{translate('Name')}</label>
+                                            <div className={`prompt-panel-field ${stylex.props(listStyles.field).className ?? ''}`}>
+                                                <label className={`prompt-panel-field-label ${stylex.props(listStyles.fieldLabel).className ?? ''}`}>{translate('Name')}</label>
                                                 <input
                                                     type="text"
-                                                    className="text_pole"
+                                                    className={`text_pole ${stylex.props(listStyles.fieldControl).className ?? ''}`}
                                                     defaultValue={prompt.name}
                                                     key={`${entry.identifier}:name`}
                                                     onChange={event => bridge.updatePrompt(entry.identifier, { name: event.target.value })}
                                                 />
                                             </div>
-                                            <div className="prompt-panel-field">
-                                                <label className="prompt-panel-field-label">{translate('Role')}</label>
+                                            <div className={`prompt-panel-field ${stylex.props(listStyles.field).className ?? ''}`}>
+                                                <label className={`prompt-panel-field-label ${stylex.props(listStyles.fieldLabel).className ?? ''}`}>{translate('Role')}</label>
                                                 <select
-                                                    className="text_pole"
+                                                    className={`text_pole ${stylex.props(listStyles.fieldControl).className ?? ''}`}
                                                     value={prompt.role ?? 'system'}
                                                     onChange={event => bridge.updatePrompt(entry.identifier, { role: event.target.value })}
                                                 >
@@ -439,11 +442,11 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                                                     ))}
                                                 </select>
                                             </div>
-                                            <div className="prompt-panel-field">
-                                                <div className="prompt-panel-field-head">
-                                                    <label className="prompt-panel-field-label">{translate('Content')}</label>
+                                            <div className={`prompt-panel-field ${stylex.props(listStyles.field).className ?? ''}`}>
+                                                <div className={`prompt-panel-field-head ${stylex.props(listStyles.fieldHead).className ?? ''}`}>
+                                                    <label className={`prompt-panel-field-label ${stylex.props(listStyles.fieldLabel).className ?? ''}`}>{translate('Content')}</label>
                                                     <ContractIconButton
-                                                        className="prompt-panel-expand"
+                                                        className={`prompt-panel-expand ${stylex.props(listStyles.expand).className ?? ''}`}
                                                         label={translate('Maximize editing ${0} content').replace('${0}', prompt.name ?? entry.identifier)}
                                                         nativeTitle
                                                         title={translate('Maximize editing')}
@@ -453,17 +456,17 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                                                 </div>
                                                 <textarea
                                                     key={`${entry.identifier}:content`}
-                                                    className="text_pole prompt-panel-content"
+                                                    className={`text_pole prompt-panel-content ${stylex.props(listStyles.content, listStyles.fieldControl).className ?? ''}`}
                                                     defaultValue={prompt.content ?? ''}
                                                     rows={6}
                                                     aria-label={translate('${0} content').replace('${0}', prompt.name ?? entry.identifier)}
                                                     onChange={event => bridge.updatePrompt(entry.identifier, { content: event.target.value })}
                                                 />
                                             </div>
-                                            <div className="prompt-panel-field">
-                                                <label className="prompt-panel-field-label">{translate('Injection position')}</label>
+                                            <div className={`prompt-panel-field ${stylex.props(listStyles.field).className ?? ''}`}>
+                                                <label className={`prompt-panel-field-label ${stylex.props(listStyles.fieldLabel).className ?? ''}`}>{translate('Injection position')}</label>
                                                 <select
-                                                    className="text_pole"
+                                                    className={`text_pole ${stylex.props(listStyles.fieldControl).className ?? ''}`}
                                                     value={prompt.injection_position ?? INJECTION_POSITION_RELATIVE}
                                                     onChange={event => bridge.updatePrompt(entry.identifier, { injection_position: Number(event.target.value) })}
                                                 >
@@ -472,23 +475,23 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                                                 </select>
                                             </div>
                                             {isAbsolute ? (
-                                                <div className="prompt-panel-field-pair">
-                                                    <div className="prompt-panel-field">
-                                                        <label className="prompt-panel-field-label">{translate('Injection depth')}</label>
+                                                <div className={`prompt-panel-field-pair ${stylex.props(listStyles.fieldPair).className ?? ''}`}>
+                                                    <div className={`prompt-panel-field ${stylex.props(listStyles.field, listStyles.fieldPairField).className ?? ''}`}>
+                                                        <label className={`prompt-panel-field-label ${stylex.props(listStyles.fieldLabel).className ?? ''}`}>{translate('Injection depth')}</label>
                                                         <input
                                                             type="number"
-                                                            className="text_pole"
+                                                            className={`text_pole ${stylex.props(listStyles.fieldControl).className ?? ''}`}
                                                             min={0}
                                                             key={`${entry.identifier}:depth`}
                                                             defaultValue={prompt.injection_depth ?? 4}
                                                             onChange={event => bridge.updatePrompt(entry.identifier, { injection_depth: Number(event.target.value) })}
                                                         />
                                                     </div>
-                                                    <div className="prompt-panel-field">
-                                                        <label className="prompt-panel-field-label">{translate('Injection order')}</label>
+                                                    <div className={`prompt-panel-field ${stylex.props(listStyles.field, listStyles.fieldPairField).className ?? ''}`}>
+                                                        <label className={`prompt-panel-field-label ${stylex.props(listStyles.fieldLabel).className ?? ''}`}>{translate('Injection order')}</label>
                                                         <input
                                                             type="number"
-                                                            className="text_pole"
+                                                            className={`text_pole ${stylex.props(listStyles.fieldControl).className ?? ''}`}
                                                             key={`${entry.identifier}:order`}
                                                             defaultValue={prompt.injection_order ?? 100}
                                                             onChange={event => bridge.updatePrompt(entry.identifier, { injection_order: Number(event.target.value) })}
@@ -496,7 +499,7 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                                                     </div>
                                                 </div>
                                             ) : null}
-                                            <div className="prompt-panel-field prompt-panel-field-checks">
+                                            <div className={`prompt-panel-field prompt-panel-field-checks ${stylex.props(listStyles.field, listStyles.fieldChecks).className ?? ''}`}>
                                                 <label className="checkbox_label">
                                                     <input
                                                         type="checkbox"
@@ -514,9 +517,9 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                                                     <span>{translate('Forbid character overrides')}</span>
                                                 </label>
                                             </div>
-                                            <div className="prompt-panel-field">
-                                                <label className="prompt-panel-field-label" title={translate('Choose which generation types inject this prompt')}>{translate('Trigger types')}</label>
-                                                <div className="prompt-panel-trigger-row">
+                                            <div className={`prompt-panel-field ${stylex.props(listStyles.field).className ?? ''}`}>
+                                                <label className={`prompt-panel-field-label ${stylex.props(listStyles.fieldLabel).className ?? ''}`} title={translate('Choose which generation types inject this prompt')}>{translate('Trigger types')}</label>
+                                                <div className={`prompt-panel-trigger-row ${stylex.props(listStyles.triggerRow).className ?? ''}`}>
                                                     {triggerOptions.map(option => (
                                                         <label key={option.value} className="checkbox_label">
                                                             <input
@@ -529,10 +532,10 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                                                     ))}
                                                 </div>
                                             </div>
-                                            <div className="prompt-panel-field">
+                                            <div className={`prompt-panel-field ${stylex.props(listStyles.field).className ?? ''}`}>
                                                 <button
                                                     type="button"
-                                                    className="menu_button red_button"
+                                                    className={`menu_button red_button ${menuButtonStyle}`}
                                                     onClick={() => {
                                                         bridge.deletePrompt(entry.identifier);
                                                         setExpandedId(null);
@@ -543,7 +546,7 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                                             </div>
                                         </>
                                     ) : (
-                                        <div className="prompt-panel-marker-note">{translate('The prompt referenced by this order entry no longer exists.')}</div>
+                                        <div className={`prompt-panel-marker-note ${stylex.props(listStyles.note).className ?? ''}`}>{translate('The prompt referenced by this order entry no longer exists.')}</div>
                                     )}
                                 </div>
                             ) : null}
@@ -551,15 +554,15 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                     );
                 })}
                 {state.order.length === 0 ? (
-                    <div className="prompt-panel-empty">{translate('No prompt order data yet')}</div>
+                    <div className={`prompt-panel-empty ${stylex.props(listStyles.note).className ?? ''}`}>{translate('No prompt order data yet')}</div>
                 ) : null}
             </div>
-            <div className="prompt-panel-pipeline">
+            <div className={`prompt-panel-pipeline ${stylex.props(listStyles.pipeline).className ?? ''}`}>
                 <datalist id="prompt-panel-pipeline-models">
                     {(state.pipelineModelNames ?? []).map(name => <option key={name} value={name} />)}
                 </datalist>
-                <div className="prompt-panel-pipeline-head">
-                    <span className="prompt-panel-field-label">{translate('Reply pipeline')}</span>
+                <div className={`prompt-panel-pipeline-head ${stylex.props(listStyles.pipelineHead).className ?? ''}`}>
+                    <span className={`prompt-panel-field-label ${stylex.props(listStyles.fieldLabel, listStyles.pipelineHeadLabel).className ?? ''}`}>{translate('Reply pipeline')}</span>
                     <label className="checkbox_label" title={translate('When enabled, one user message runs multiple tool rounds in the order below')}>
                         <input
                             type="checkbox"
@@ -568,50 +571,50 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                         />
                         <span>{translate('Enabled')}</span>
                     </label>
-                    <button type="button" className="menu_button" onClick={() => bridge.addPipelineStep()} title={translate('Add a tool round')}>
+                    <button type="button" className={`menu_button ${menuButtonStyle}`} onClick={() => bridge.addPipelineStep()} title={translate('Add a tool round')}>
                         <i className="fa-solid fa-plus" aria-hidden="true" /> {translate('Step')}
                     </button>
                 </div>
-                <div ref={stepReorder.containerRef} className="prompt-panel-list" role="list" aria-label={translate('Pipeline step order')}>
+                <div ref={stepReorder.containerRef} className={`prompt-panel-list ${stylex.props(listStyles.list).className}`} role="list" aria-label={translate('Pipeline step order')}>
                     {pipelineSteps.map((step, index, steps) => {
                         const expanded = expandedStepId === step.id;
                         return (
                             <div
                                 key={step.id}
-                                className={`prompt-panel-item${expanded ? ' prompt-panel-item-expanded' : ''}${stepReorder.drag?.id === step.id ? ' prompt-panel-item-dragging' : ''}`}
+                                className={`prompt-panel-item${expanded ? ' prompt-panel-item-expanded' : ''}${stepReorder.drag?.id === step.id ? ' prompt-panel-item-dragging' : ''} ${stylex.props(listStyles.item, expanded && listStyles.itemExpanded, stepReorder.drag?.id === step.id && listStyles.itemDragging, stepReorder.drag?.targetId === step.id && stepReorder.drag.targetIndex !== index && (stepReorder.drag.before ? listStyles.dropBefore : listStyles.dropAfter)).className ?? ''}`}
                                 data-step-id={step.id}
                                 data-drop-position={stepReorder.drag?.targetId === step.id && stepReorder.drag.targetIndex !== index ? (stepReorder.drag.before ? 'before' : 'after') : undefined}
                             >
-                                <div className="prompt-panel-item-row prompt-panel-pipeline-item-row">
+                                <div className={`prompt-panel-item-row prompt-panel-pipeline-item-row ${stylex.props(listStyles.row, listStyles.pipelineRow).className}`}>
                                     <button
                                         type="button"
-                                        className="prompt-panel-drag-handle drag-handle menu-handle"
+                                        className={`prompt-panel-drag-handle drag-handle menu-handle ${stylex.props(listStyles.dragHandle).className ?? ''}`}
                                         aria-label={translate('Drag to reorder ${0}').replace('${0}', step.tool || translate('Step ${0}').replace('${0}', String(index + 1)))}
                                         title={translate('Drag to reorder, or use the up and down arrow keys')}
                                         {...stepReorder.getDragHandleProps(step.id, index)}
                                     >
                                         <span aria-hidden="true">&#9776;</span>
                                     </button>
-                                    <span className="prompt-panel-pipeline-index">{index + 1}</span>
+                                    <span className={`prompt-panel-pipeline-index ${stylex.props(listStyles.pipelineIndex).className ?? ''}`}>{index + 1}</span>
                                     <button
                                         type="button"
-                                        className="prompt-panel-item-name"
+                                        className={`prompt-panel-item-name ${stylex.props(listStyles.itemName).className ?? ''}`}
                                         onClick={() => setExpandedStepId(expanded ? null : step.id)}
                                         title={translate('Expand to edit')}
                                     >
-                                        <span className="prompt-panel-item-name-text">{step.tool || translate('Unnamed tool')}</span>
-                                        <span className="prompt-panel-item-meta">
-                                            {index === steps.length - 1 ? <span className="prompt-panel-badge" title={translate('The last step produces the final reply')}>{translate('Final')}</span> : null}
+                                        <span className={`prompt-panel-item-name-text ${stylex.props(listStyles.itemNameText).className ?? ''}`}>{step.tool || translate('Unnamed tool')}</span>
+                                        <span className={`prompt-panel-item-meta ${stylex.props(listStyles.itemMeta).className ?? ''}`}>
+                                            {index === steps.length - 1 ? <span className={`prompt-panel-badge ${stylex.props(listStyles.badge).className ?? ''}`} title={translate('The last step produces the final reply')}>{translate('Final')}</span> : null}
                                         </span>
                                     </button>
                                 </div>
                                 {expanded ? (
-                                    <div className="prompt-panel-item-editor">
-                                        <div className="prompt-panel-field">
-                                            <label className="prompt-panel-field-label">{translate('Tool name')}</label>
+                                    <div className={`prompt-panel-item-editor ${stylex.props(listStyles.editor).className ?? ''}`}>
+                                        <div className={`prompt-panel-field ${stylex.props(listStyles.field).className ?? ''}`}>
+                                            <label className={`prompt-panel-field-label ${stylex.props(listStyles.fieldLabel).className ?? ''}`}>{translate('Tool name')}</label>
                                             <input
                                                 type="text"
-                                                className="text_pole prompt-panel-pipeline-tool"
+                                                className={`text_pole prompt-panel-pipeline-tool ${stylex.props(listStyles.fieldControl, listStyles.pipelineTool).className ?? ''}`}
                                                 aria-label={translate('Tool name')}
                                                 list="prompt-panel-pipeline-tools"
                                                 placeholder={translate('Name of the tool binding this round must call')}
@@ -628,11 +631,11 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                                                 }}
                                             />
                                         </div>
-                                        <div className="prompt-panel-field">
-                                            <label className="prompt-panel-field-label">{translate('Step model')}</label>
+                                        <div className={`prompt-panel-field ${stylex.props(listStyles.field).className ?? ''}`}>
+                                            <label className={`prompt-panel-field-label ${stylex.props(listStyles.fieldLabel).className ?? ''}`}>{translate('Step model')}</label>
                                             <input
                                                 type="text"
-                                                className="text_pole"
+                                                className={`text_pole ${stylex.props(listStyles.fieldControl).className ?? ''}`}
                                                 aria-label={translate('Step model')}
                                                 list="prompt-panel-pipeline-models"
                                                 placeholder={translate('Use preset model')}
@@ -640,10 +643,10 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                                                 onChange={event => bridge.updatePipelineStep(index, { model: event.target.value })}
                                             />
                                         </div>
-                                        <div className="prompt-panel-field">
-                                            <label className="prompt-panel-field-label">{translate('Step instruction')}</label>
+                                        <div className={`prompt-panel-field ${stylex.props(listStyles.field).className ?? ''}`}>
+                                            <label className={`prompt-panel-field-label ${stylex.props(listStyles.fieldLabel).className ?? ''}`}>{translate('Step instruction')}</label>
                                             <textarea
-                                                className="text_pole prompt-panel-content prompt-panel-pipeline-instruction"
+                                                className={`text_pole prompt-panel-content prompt-panel-pipeline-instruction ${stylex.props(listStyles.content, listStyles.fieldControl).className ?? ''}`}
                                                 aria-label={translate('Step instruction')}
                                                 rows={4}
                                                 placeholder={translate('Instruction appended to the request for this round')}
@@ -652,10 +655,10 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                                                 onChange={event => bridge.updatePipelineStep(index, { prompt: event.target.value })}
                                             />
                                         </div>
-                                        <div className="prompt-panel-field">
+                                        <div className={`prompt-panel-field ${stylex.props(listStyles.field).className ?? ''}`}>
                                             <button
                                                 type="button"
-                                                className="menu_button red_button"
+                                                className={`menu_button red_button ${menuButtonStyle}`}
                                                 onClick={() => {
                                                     bridge.deletePipelineStep(index);
                                                     setExpandedStepId(null);
@@ -670,7 +673,7 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                         );
                     })}
                     {pipelineSteps.length === 0 ? (
-                        <div className="prompt-panel-empty">{translate('No pipeline steps configured. Add a row for another tool round; rows run in order.')}</div>
+                        <div className={`prompt-panel-empty ${stylex.props(listStyles.note).className ?? ''}`}>{translate('No pipeline steps configured. Add a row for another tool round; rows run in order.')}</div>
                     ) : null}
                 </div>
                 <datalist id="prompt-panel-pipeline-tools">
@@ -678,16 +681,16 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                 </datalist>
             </div>
             {contentPopup && contentPopup.presetName === state.presetName ? createPortal(
-                <div className="prompt-content-overlay" onClick={() => setContentPopup(null)}>
+                <div className={`prompt-content-overlay ${stylex.props(listStyles.overlay).className ?? ''}`} onClick={() => setContentPopup(null)}>
                     <div
-                        className="prompt-content-modal"
+                        className={`prompt-content-modal ${stylex.props(listStyles.modal).className ?? ''}`}
                         role="dialog"
                         aria-modal="true"
                         aria-label={translate('Edit ${0} content').replace('${0}', state.promptsById[contentPopup.id]?.name ?? contentPopup.id)}
                         onClick={event => event.stopPropagation()}
                     >
-                        <div className="prompt-content-modal-head">
-                            <span className="prompt-content-modal-title">{state.promptsById[contentPopup.id]?.name ?? contentPopup.id} — {translate('Content')}</span>
+                        <div className={`prompt-content-modal-head ${stylex.props(listStyles.modalHead).className ?? ''}`}>
+                            <span className={`prompt-content-modal-title ${stylex.props(listStyles.modalTitle).className ?? ''}`}>{state.promptsById[contentPopup.id]?.name ?? contentPopup.id} — {translate('Content')}</span>
                             <ContractIconButton
                                 className="right_menu_button"
                                 label={translate('Close')}
@@ -698,16 +701,16 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                             />
                         </div>
                         <textarea
-                            className="text_pole prompt-content-modal-textarea"
+                            className={`text_pole prompt-content-modal-textarea ${stylex.props(listStyles.modalTextarea).className ?? ''}`}
                             value={contentPopup.draft}
                             aria-label={translate('Edit ${0} content').replace('${0}', state.promptsById[contentPopup.id]?.name ?? contentPopup.id)}
                             autoFocus
                             onChange={event => setContentPopup({ ...contentPopup, draft: event.target.value })}
                         />
-                        <div className="prompt-content-modal-foot">
+                        <div className={`prompt-content-modal-foot ${stylex.props(listStyles.modalFoot).className ?? ''}`}>
                             <button
                                 type="button"
-                                className="menu_button"
+                                className={`menu_button ${menuButtonStyle}`}
                                 onClick={() => {
                                     bridge.updatePrompt(contentPopup.id, { content: contentPopup.draft }, { presetName: contentPopup.presetName });
                                     setContentPopup(null);
@@ -715,7 +718,7 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                             >
                                 {translate('Save')}
                             </button>
-                            <button type="button" className="menu_button" onClick={() => setContentPopup(null)}>
+                            <button type="button" className={`menu_button ${menuButtonStyle}`} onClick={() => setContentPopup(null)}>
                                 {translate('Cancel')}
                             </button>
                         </div>

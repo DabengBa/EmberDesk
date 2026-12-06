@@ -18,7 +18,7 @@ test('regex debugger uses a text-safe native pre for final output', async () => 
     const popup = jest.fn();
     const context = {
         document: { createElement: element }, t,
-        loadWorkspacePanelsModule: async () => ({ mountRegexDebugger: (host, value) => { props = value; } }),
+        openWorkspacePopupPanel: (kind, value, host) => { props = value; props.host = host; return jest.fn(); },
         getDebugGroups: () => [], saveDebugOrder: () => {}, runForDebug: () => {}, debuggerRef: {},
         callGenericPopup: popup, POPUP_TYPE: { TEXT: 1 },
         Popup: class { async show() {} },
@@ -30,11 +30,17 @@ test('regex debugger uses a text-safe native pre for final output', async () => 
     expect(popup.mock.calls[1][0]).toBe('<b>safe-rendered</b>');
 });
 
-test('regex editor mounts inside the native host passed to Popup', async () => {
+test('regex editor publishes props into the native host passed to Popup', async () => {
     let host, popupContent;
+    const opened = [];
     const context = {
         document: { createElement: element }, t, getScriptsForTarget: () => [],
-        loadWorkspacePanelsModule: async () => ({ mountRegexEditor: node => { host = node; } }),
+        openWorkspacePopupPanel: (kind, props, node) => {
+            opened.push(kind);
+            host = node;
+            props.host = node;
+            return () => opened.push(`close:${kind}`);
+        },
         Popup: class { constructor(content) { popupContent = content; } async show() { return 0; } },
         POPUP_TYPE: { CONFIRM: 2 }, POPUP_RESULT: { AFFIRMATIVE: 1 },
         runRegexScript: () => {}, editorInfoFor: () => {},
@@ -42,27 +48,48 @@ test('regex editor mounts inside the native host passed to Popup', async () => {
     const result = await extract('async function onRegexEditorOpenClick(', '\n/**\n * Pure info-block', context)(false, 0, {});
     expect(result).toBe('cancelled');
     expect(popupContent.children).toEqual([host]);
+    expect(opened).toEqual(['regexEditor', 'close:regexEditor']);
 });
 
-test('regex init mounts the settings owner into the existing panel with a native host', async () => {
+test('regex init publishes drawer props for the declarative React owner', async () => {
     const panel = element('section');
     const mount = jest.fn();
+    const events = [];
     const context = {
-        document: { getElementById: () => panel, createElement: element, addEventListener: jest.fn() },
+        document: {
+            getElementById: () => panel,
+            createElement: element,
+            addEventListener: jest.fn(),
+            dispatchEvent: event => { events.push(event); },
+        },
+        CustomEvent: class {
+            constructor(type, init) { this.type = type; this.detail = init.detail; }
+        },
         feature_settings: {}, migrateSettings: () => {},
         loadWorkspacePanelsModule: async () => ({ mountRegexSettings: mount }),
-        regexListBridge: { refresh: jest.fn() }, createRegexPresetController: () => ({}),
+        regexListBridge: { refresh: jest.fn() }, createRegexPresetController: () => ({ id: 'presets' }),
         getScriptsByType: () => {}, getScriptsForTarget: () => {}, captureRegexTarget: () => {},
         saveScriptsByType: () => {}, saveSettingsStrict: () => {}, refreshRegexEffects: () => {},
-        toastr: {}, uuidv4: () => {}, SCRIPT_TYPES: {}, regexToolbar: {}, getToolBindingsBridge: () => ({}),
+        toastr: {}, uuidv4: () => {}, SCRIPT_TYPES: {}, regexToolbar: { id: 'toolbar' },
+        getToolBindingsBridge: () => ({ id: 'bindings' }),
         loadRegexScripts: async () => {}, eventSource: { on: jest.fn() },
         event_types: {}, onMainApiChanged: () => {}, checkCharEmbeddedRegexScripts: () => {},
         purgeEmbeddedRegexScripts: () => {}, onPresetRenamed: () => {},
         checkPresetEmbeddedRegexScripts: () => {}, purgePresetEmbeddedRegexScripts: () => {},
     };
+    context.globalThis = context;
     const from = source.indexOf('export async function init()');
     const init = runInNewContext(`(${source.slice(from).replace('export ', '')})`, context);
     await init();
-    expect(mount).toHaveBeenCalledTimes(1);
-    expect(mount.mock.calls[0][0]).toBe(panel.children[0]);
+    expect(panel.children).toEqual([]);
+    expect(mount).not.toHaveBeenCalled();
+    expect(context.__emberDeskRegexPanelProps).toMatchObject({
+        list: context.regexListBridge,
+        toolbar: context.regexToolbar,
+        presets: { id: 'presets' },
+        toolBindings: { id: 'bindings' },
+    });
+    expect(events).toHaveLength(1);
+    expect(events[0].type).toBe('emberdesk:regex-panel-props');
+    expect(events[0].detail).toBe(context.__emberDeskRegexPanelProps);
 });

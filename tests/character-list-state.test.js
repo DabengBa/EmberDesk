@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 // The i18n engine imports power-user's browser-wide dependency graph only to
 // register debug actions. Keep the real locale engine and data in this test.
 jest.unstable_mockModule('../public/scripts/power-user.js', () => ({ registerDebugFunction: jest.fn() }));
+jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: { info: jest.fn(), success: jest.fn() } }));
 const originalMutationObserver = globalThis.MutationObserver;
 globalThis.MutationObserver = class { observe() {} };
 const {

@@ -1,4 +1,6 @@
 import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
+import * as stylex from '@stylexjs/stylex';
+import { styles } from './tag-management.styles';
 import { ContractButton } from '../contract/ContractButton';
 import { translate, useTranslated } from '@/compat/i18n.js';
 import type { TagColorField, TagManagementRuntime, TagSortMode } from './types';
@@ -121,9 +123,9 @@ export function TagManagement({ runtime, bogusFolders = true }: TagManagementPro
 
     return (
         <>
-            <div className="title_restorable alignItemsBaseline">
+            <div className={`title_restorable alignItemsBaseline ${stylex.props(styles.header).className}`}>
                 <h3>{translate('Tag Management')}</h3>
-                <div className="flex-container alignItemsBaseline">
+                <div className={`flex-container alignItemsBaseline ${stylex.props(styles.actions).className}`}>
                     <ContractButton
                         className="menu_button menu_button_icon tag_view_prune"
                         label="Prune"
@@ -189,11 +191,11 @@ export function TagManagement({ runtime, bogusFolders = true }: TagManagementPro
                 </div>
             </div>
             <div className="justifyLeft m-b-1">
-                <div className="flex-container alignItemsBaseline">
+                <div className={`flex-container alignItemsBaseline ${stylex.props(styles.sortRow).className}`}>
                     <span>{translate('Sort mode:')}</span>
                     <select
                         id="tag_sort_mode_select"
-                        className="flex1 text_pole"
+                        className={`flex1 text_pole ${stylex.props(styles.sortSelect).className}`}
                         data-i18n="[aria-label]Sort mode"
                         aria-label={translate('Sort mode')}
                         value={snapshot.sortMode}

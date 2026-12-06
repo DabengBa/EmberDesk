@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../public/scripts/message-service.js', import.meta.url), 'utf8');
 const start = source.indexOf('export function scrollChatToBottom(');
-const end = source.indexOf('/**\n * Formats a message according to user settings', start);
+const end = source.indexOf('const mainChatMessageRenderGeneration = 0;', start);
 const code = source.slice(start, end).replace('export ', '');
 
 function createScroll(state, requestAnimationFrame, cancelAnimationFrame) {

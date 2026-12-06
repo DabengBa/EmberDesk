@@ -25,7 +25,7 @@ describe('World Info drawer React surface', () => {
     test('drawer shell is preserved while owned inner markup is replaced by React host', () => {
         expect(indexHtml).toContain('id="WorldInfo"');
         const block = extractWorldInfoBlock(indexHtml);
-        expect(block).toContain('className="drawer-content closedDrawer"');
+        expect(block).toContain("withLegacyClass(drawerLegacyClass('WorldInfo', 'drawer-content', drawerState), stylex.props(shellStyles.drawerContent, drawerAnimationStyles.open, worldInfoDrawerGeometryStyles.drawer))");
         // Legacy-owned inner markup must be gone from the shell.
         expect(block).not.toContain('id="WorldInfoheader"');
         expect(block).not.toContain('id="wi-holder"');
@@ -65,24 +65,18 @@ describe('World Info drawer React surface', () => {
         expect(panel).not.toContain('data-i18n="Activation Rules"');
     });
 
-    test('workspace bundle exports the mount entry and world-info.js adapts it', () => {
-        expect(workspace).toMatch(/export function mountWorldInfoPanel\(container: HTMLElement\)/);
-        expect(worldInfoJs).toContain('loadWorkspacePanelsModule');
-        expect(worldInfoJs).toContain('module.mountWorldInfoPanel(host)');
-        expect(worldInfoJs).toContain('export async function mountWorldInfoPanel()');
-        expect(workspace).toContain('export function mountWorldInfoEditorMirror(');
-        expect(worldInfoJs).toContain('module.mountWorldInfoEditorMirror(host, worldInfoSelectorRuntime)');
+    test('workspace owns the editor mirror after settings startup', () => {
+        expect(indexHtml).toContain('<WorldInfoPanel selectorRuntime={ready ? panels?.worldInfoSelector : undefined} />');
+        expect(panel).toContain('<WorldInfoEditorMirror runtime={selectorRuntime} />');
+        expect(script).toContain('worldInfoSelector: worldInfoSelectorRuntime');
+        expect(worldInfoJs).not.toContain('loadWorkspacePanelsModule');
+        expect(workspace).not.toContain('mountWorldInfoEditorMirror');
     });
 
-    test('mount runs before initWorldInfo bindings in startup order', () => {
-        expect(script).toContain('mountWorldInfoPanel');
-        // The mount call is wrapped in a measureStartupStage arrow function.
-        const mountIdx = script.indexOf('=> mountWorldInfoPanel()');
-        // Startup path: the initWorldInfo() call inside hydrateFeatureModules
-        // (the earlier occurrence is a deferred panel hook, not startup order).
-        const initIdx = script.lastIndexOf('initWorldInfo();');
-        expect(mountIdx).toBeGreaterThan(-1);
-        expect(initIdx).toBeGreaterThan(-1);
-        expect(mountIdx).toBeLessThan(initIdx);
+    test('world info is committed with the shell before workspace startup', () => {
+        expect(indexHtml).toContain('<WorldInfoPanel selectorRuntime=');
+        expect(indexHtml).toContain('void startWorkspace(value => flushSync(() => setPanels(value))');
+        expect(indexHtml).toContain('if (!draggableTemplate) return;');
+        expect(worldInfoJs).toContain('export const initWorldInfo = createWorldInfoPanelUi(');
     });
 });

@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import * as stylex from '@stylexjs/stylex';
-import type { StyleXStyles } from '@stylexjs/stylex';
+import { composerStyles } from '../../styles/composer.styles';
+import { characterShellStyles } from '../../styles/character-contract.styles';
+import type { CompiledStyles, StyleXStyles } from '@stylexjs/stylex';
 import { translate } from '../../compat/i18n';
 import {
     applyWorkspaceRouteTarget,
@@ -10,27 +12,89 @@ import {
     installWorkspaceRouteNavigator,
     parseWorkspaceRoutePath,
 } from '../../stores/workspace-session-store';
-import { startWorkspace, useWorkspacePresentation } from './workspace-entry';
+import {
+    teardownWorkspacePopupPanels as teardownDeclarativePopupPanels,
+    activateDeclarativePopupPanels,
+} from '../../compat/declarative-popup-panels';
+import {
+    teardownWorkspacePopupPanels as teardownWorkspacePopupPanelsStore,
+    activateWorkspacePopupPanels,
+} from '../../compat/workspace-popup-panels';
+import { startWorkspace, useWorkspacePresentation, type WorkspacePanelProps } from './workspace-entry';
+import { useWorkspaceDrawerState } from '../../lib/workspace-drawer-state';
+import { ChatComposer } from '../composer/ChatComposer';
+import { CharacterPopup } from '../character-popup/CharacterPopup';
+import { RightNavPanel } from '../right-nav/RightNavPanel';
+import { CharacterContextMenu } from '../context-menu/CharacterContextMenu';
+import { ExportFormatPopup } from '../export-format/ExportFormatPopup';
+import { WorkspacePromptPanel } from './WorkspacePromptPanel';
+import { SelectChatPopup } from '../select-chat/SelectChatPopup';
+import { ReactWorkspaceShellChrome, WorkspaceOptionsMenu } from '../../workspace-panels';
+import { WorldInfoPanel } from '../panels/WorldInfoPanel';
+import { WorkspaceRegexPanel } from './WorkspaceRegexPanel';
+import { WorkspaceSettingsPanel } from './WorkspaceSettingsPanel';
+import { WorkspaceMainChat } from './WorkspaceMainChat';
+import { WorkspaceAuxiliaryPanels } from './WorkspaceAuxiliaryPanels';
+import { WorkspaceDeclarativePopupPanels } from './WorkspaceDeclarativePopupPanels';
+import { WorkspaceWorkspacePopupPanels } from './WorkspaceWorkspacePopupPanels';
+import { DialogueDelMesControls, DialoguePopupContent, DialoguePopupControls, DialoguePopupInput } from '../dialogue-popups/DialoguePopups';
 import { workspaceStartupStyles as startupStyles } from './workspace-startup.styles';
+import { workspaceBackgroundStyles } from './workspace-background.styles';
 import { characterListStyles, characterOverlayStyles, fileFormStyles, tagStyles } from '@/styles/character-contract.styles';
 import { m3ChatStyles } from '../../styles/m3-chat.styles';
+import { chatMediaPresentationClasses } from '../../compat/workspace-chat-media-presentation';
 import { m3PopupStyles, m3SelectChatStyles } from '../../styles/m3-dialogues.styles';
+import { popupSafariStyles } from '../local-dialogs/popup-safari.styles';
+import { drawerAnimationStyles, dragDropStyles, mobileShellStyles, settingsDrawerStyles, workspaceShellStyles as shellStyles } from '@/styles/workspace-panels.styles';
+import { worldInfoDrawerGeometryStyles } from '@/styles/world-info-workbench.styles';
+import { optionsMenuStyles } from '../options-menu/options-menu.styles';
+
+type MergeStyleArg = StyleXStyles | CompiledStyles | string | false | null | undefined;
+
+function splitStyleArgs(styleList: ReadonlyArray<MergeStyleArg>): [string[], Exclude<MergeStyleArg, string>[]] {
+    const classes: string[] = [];
+    const styles: Exclude<MergeStyleArg, string>[] = [];
+    for (const item of styleList) {
+        if (typeof item === 'string') classes.push(item);
+        else styles.push(item);
+    }
+    return [classes, styles];
+}
 
 function mergeSx(
     legacyClass: string,
-    ...styleList: ReadonlyArray<StyleXStyles | false | null | undefined>
+    ...styleList: MergeStyleArg[]
 ): { className: string; style?: CSSProperties } {
-    const sx = stylex.props(...styleList);
+    const [classes, styles] = splitStyleArgs(styleList);
+    const sx = stylex.props(...styles);
+    return withLegacyClass([legacyClass, ...classes].filter(Boolean).join(' '), sx);
+}
+
+function withLegacyClass(legacyClass: string, sx: ReturnType<typeof stylex.props>) {
     return {
         className: sx.className ? `${legacyClass} ${sx.className}` : legacyClass,
         style: sx.style as CSSProperties | undefined,
     };
 }
 
+function drawerLegacyClass(id: string, baseClass: string, drawerState: ReadonlyMap<string, { open: boolean; pinned: boolean }>): string {
+    const drawer = drawerState.get(id);
+    const classes = [baseClass];
+    if (drawer?.open) {
+        classes.push('openDrawer');
+    } else {
+        classes.push('closedDrawer');
+    }
+    if (drawer?.pinned) classes.push('pinnedOpen');
+    return classes.join(' ');
+}
+
 export function WorkspaceHost() {
+    const [panels, setPanels] = useState<WorkspacePanelProps>();
     const [draggableTemplate, setDraggableTemplate] = useState<HTMLTemplateElement | null>(null);
     const [startup, setStartup] = useState<'loading' | 'ready' | 'failed'>('loading');
     const ready = startup === 'ready';
+    const drawerState = useWorkspaceDrawerState();
     const navigate = useNavigate();
     const navigateRef = useRef(navigate);
     navigateRef.current = navigate;
@@ -42,6 +106,15 @@ export function WorkspaceHost() {
     }), []);
 
     useEffect(() => {
+        activateDeclarativePopupPanels();
+        activateWorkspacePopupPanels();
+        return () => {
+            teardownDeclarativePopupPanels();
+            teardownWorkspacePopupPanelsStore();
+        };
+    }, []);
+
+    useEffect(() => {
         if (!ready) return;
         const state = getWorkspaceSessionStore().getState();
         if (!state.routeHydrated) return;
@@ -51,11 +124,15 @@ export function WorkspaceHost() {
         }
     }, [ready, routePathname]);
 
+    const chrome = panels?.chrome;
+    const chromeStatus = chrome?.state?.status ?? (chrome?.state?.activeContext === 'none' || !chrome?.state?.activeContext ? 'empty' : 'success');
+
     useEffect(() => {
-        // The native template fragment and all legacy hosts are committed now.
+        // The native template fragment and all React panel props are committed
+        // before startup is revealed; no imperative chrome root is needed.
         if (!draggableTemplate) return;
         let active = true;
-        void startWorkspace(() => {
+        void startWorkspace(value => flushSync(() => setPanels(value)), () => {
             // Commit the interactive hosts before notifying native APP_READY listeners.
             flushSync(() => setStartup('ready'));
         }).catch(error => {
@@ -70,30 +147,42 @@ export function WorkspaceHost() {
         <>
             <meta name="theme-color" content="#333" />
 
-            <div id="bg1"></div>
-            <div id="character_context_menu" className={`hidden ${stylex.props(characterOverlayStyles.contextMenu).className ?? ''}`}>
+            <div id="bg1" {...stylex.props(workspaceBackgroundStyles.background)}></div>
+            <div
+                id="emberdesk-react-workspace-shell-chrome-host"
+                data-react-workspace-shell-chrome-status={chromeStatus}
+                data-doc-id="feature.next_workspace_shell page.chat_workspace"
+                {...stylex.props(shellStyles.shellChromeHost, !ready && shellStyles.startupHidden)}
+            >
+                {panels && <ReactWorkspaceShellChrome {...chrome} />}
             </div>
-            <div id="top-settings-holder" inert={!ready}>
-                <div id="WI-SP-button" className="drawer">
-                    <div id="WorldInfo" className="drawer-content closedDrawer">
+            <div id="character_context_menu" className={`hidden ${stylex.props(characterOverlayStyles.contextMenu).className ?? ''}`}>
+                {panels && <CharacterContextMenu />}
+            </div>
+            <div id="top-settings-holder" inert={!ready} {...stylex.props(shellStyles.topSettingsHolder, !ready && shellStyles.topSettingsHolderInert)}>
+                <div id="WI-SP-button" {...mergeSx('drawer', shellStyles.drawer)}>
+                    <div id="WorldInfo" {...withLegacyClass(drawerLegacyClass('WorldInfo', 'drawer-content', drawerState), stylex.props(shellStyles.drawerContent, drawerAnimationStyles.open, worldInfoDrawerGeometryStyles.drawer))}>
+                        <WorldInfoPanel selectorRuntime={ready ? panels?.worldInfoSelector : undefined} />
                     </div>
                 </div>
-                <div id="settings-panel-button" className="drawer">
-                    <div id="SettingsPanel" className="drawer-content closedDrawer">
-                        {/* React-owned surface: mounted on first open via mountSettingsPanel(). */}
+                <div id="settings-panel-button" className={`drawer ${stylex.props(shellStyles.drawer).className ?? ''}`}>
+                    <div id="SettingsPanel" {...withLegacyClass(drawerLegacyClass('SettingsPanel', 'drawer-content', drawerState), stylex.props(shellStyles.drawerContent, drawerAnimationStyles.open, settingsDrawerStyles.drawer, settingsDrawerStyles.legacyMaxHeight, settingsDrawerStyles.drawerLayout, settingsDrawerStyles.narrow))}>
+                        <WorkspaceSettingsPanel />
                     </div>
                 </div>
-                <div id="regex-panel-button" className="drawer">
-                    <div id="RegexPanel" className="drawer-content closedDrawer">
-                        {/* React-owned surface: mounted by the regex feature init via mountRegexSettings(). */}
+                <div id="regex-panel-button" className={`drawer ${stylex.props(shellStyles.drawer).className ?? ''}`}>
+                    <div id="RegexPanel" {...withLegacyClass(drawerLegacyClass('RegexPanel', 'drawer-content', drawerState), stylex.props(shellStyles.drawerContent, drawerAnimationStyles.open, settingsDrawerStyles.narrow))}>
+                        <WorkspaceRegexPanel />
                     </div>
                 </div>
-                <div id="leftNavHolder" className="drawer">
-                    <nav id="left-nav-panel" className="drawer-content closedDrawer fillLeft">
+                <div id="leftNavHolder" className={`drawer ${stylex.props(shellStyles.drawer).className ?? ''}`}>
+                    <nav id="left-nav-panel" {...withLegacyClass(drawerLegacyClass('left-nav-panel', 'drawer-content fillLeft', drawerState), stylex.props(shellStyles.drawerContent, drawerAnimationStyles.open))}>
+                        {panels && <div id="emberdesk-react-prompt-panel-host" {...stylex.props(mobileShellStyles.promptHost)}><WorkspacePromptPanel {...panels.prompt} /></div>}
                     </nav>
                 </div>
-                <div id="rightNavHolder" className="drawer">
-                    <nav id="right-nav-panel" className="drawer-content closedDrawer fillRight">
+                <div id="rightNavHolder" className={`drawer ${stylex.props(shellStyles.drawer).className ?? ''}`}>
+                    <nav id="right-nav-panel" {...withLegacyClass(drawerLegacyClass('right-nav-panel', 'drawer-content fillRight', drawerState), stylex.props(shellStyles.drawerContent, drawerAnimationStyles.open, shellStyles.rightNavPanel, characterShellStyles.authoringPanelDrawer))}>
+                        {panels && <div id="emberdesk-react-right-nav-host" className={stylex.props(characterShellStyles.authoringHost).className ?? ''}><RightNavPanel {...panels.library} /></div>}
                     </nav>
                 </div>
             </div>
@@ -101,12 +190,13 @@ export function WorkspaceHost() {
             <div {...{ name: 'templatesAndPopupsWrapper' }}> {/* this div is just for IDE sanity for quick collapsing */}
                 {/* Point to this element when you need a no-op selector */}
                 <template id="NULL_SELECTOR" className="displayNone"></template>
-                <div id="export_format_popup" className="list-group">
+                <div id="export_format_popup" {...mergeSx('list-group', shellStyles.exportFormatPopup)}>
+                    {panels && <ExportFormatPopup onExport={panels.exportCharacter} />}
                 </div>
                 <div id="zoomed_avatar_template" className="template_element">
-                    <div className="zoomed_avatar">
+                    <div {...mergeSx('zoomed_avatar', shellStyles.zoomedAvatar)}>
                         <div className="panelControlBar flex-container">
-                            <button type="button" className="fa-fw fa-solid fa-circle-xmark dragClose" id="closeZoom" aria-label="Close avatar preview" title="Close avatar preview" data-i18n="[aria-label][title]Close avatar preview"></button>
+                            <button type="button" {...mergeSx('fa-fw fa-solid fa-circle-xmark dragClose', shellStyles.zoomedAvatarClose)} id="closeZoom" aria-label="Close avatar preview" title="Close avatar preview" data-i18n="[aria-label][title]Close avatar preview"></button>
                         </div>
                         <div className="zoomed_avatar_container">
                             <img className="zoomed_avatar_img" src="/img/No-Image-Placeholder.svg" alt="" />
@@ -118,31 +208,38 @@ export function WorkspaceHost() {
                     <div className="draggable">
                         <div className="dragTitle"></div>
                         <div className="panelControlBar flex-container">
-                            <div className="fa-fw fa-solid fa-grip drag-grabber"></div>
+                            <div {...mergeSx('fa-fw fa-solid fa-grip drag-grabber', mobileShellStyles.dragHandle)}></div>
                             <div className="fa-fw fa-solid fa-circle-xmark dragClose"></div>
                         </div>
                     </div>,
                     draggableTemplate.content,
                 )}
 
-                <div id="shadow_popup">
+                <div id="shadow_popup" {...stylex.props(m3PopupStyles.overlay)}>
                     <div id="dialogue_popup" {...stylex.props(m3PopupStyles.shell)}>
                         <div id="dialogue_popup_holder" {...stylex.props(m3PopupStyles.holder)}>
                             <div id="dialogue_popup_text" {...stylex.props(m3PopupStyles.content)}>
                                 <h3 className="margin0">text</h3>
                             </div>
-                            <textarea id="dialogue_popup_input" className="text_pole" rows={1}></textarea>
+                            {panels && <DialoguePopupInput {...panels.dialogue.input} />}
                             <div id="dialogue_popup_controls" {...stylex.props(m3PopupStyles.controls)}>
+                                {panels && <>
+                                    <DialoguePopupControls commands={panels.dialogue.commands} />
+                                    <DialoguePopupContent {...panels.dialogue.content} />
+                                </>}
                             </div>
                         </div>
                     </div>
                 </div>
-                <div id="character_popup" className="flex-container flexFlowColumn flexNoGap">
+                <div id="character_popup" className={mergeSx('flex-container flexFlowColumn flexNoGap', characterShellStyles.popupShell).className}>
+                    {panels && <CharacterPopup {...panels.character} />}
                 </div>
 
                 <dialog id="shadow_select_chat_popup" {...stylex.props(m3SelectChatStyles.shadow)} aria-labelledby="selectChatPopupHeaderText">
-                    <div id="select_chat_popup" {...stylex.props(m3SelectChatStyles.shell)}>
-                        <div {...stylex.props(m3SelectChatStyles.host)} id="emberdesk-react-select-chat-host"></div>
+                    <div id="select_chat_popup" {...stylex.props(m3SelectChatStyles.shell, popupSafariStyles.selectChat, dragDropStyles.target)}>
+                        <div {...stylex.props(m3SelectChatStyles.host)} id="emberdesk-react-select-chat-host">
+                            {panels && <SelectChatPopup {...panels.history} />}
+                        </div>
                     </div>
                 </dialog>
                 {/* templates for JS to reuse when needed */}
@@ -372,7 +469,7 @@ export function WorkspaceHost() {
                 </div>
             <div id="character_template" className="template_element">
                 <div className="character_select entity_block flex-container wide100p alignitemsflexstart" {...{ chid: '' }} id="">
-                    <div className="avatar" title="">
+                    <div {...mergeSx('avatar', characterListStyles.inlineAvatar)} title="">
                         <img src="/img/No-Image-Placeholder.svg" loading="lazy" decoding="async" />
                         <i className="ch_fav_icon fa-solid fa-star" aria-hidden="true"></i>
                     </div>
@@ -394,29 +491,29 @@ export function WorkspaceHost() {
                 </span>
             </div>
             <div id="message_template" className="template_element">
-                <div className="mes" {...{ mesid: '', ch_name: '', is_user: '', is_system: '' }}>
+                <div {...mergeSx('mes', m3ChatStyles.openMenuRow)} {...{ mesid: '', ch_name: '', is_user: '', is_system: '' }}>
                     <div className="for_checkbox"></div><input type="checkbox" className="del_checkbox" />
                     <div className="mesAvatarWrapper">
-                        <div className="avatar">
+                        <div {...mergeSx('avatar', characterListStyles.inlineAvatar)}>
                             <img src="/img/No-Image-Placeholder.svg" />
                         </div>
                         <div className="mes_timer"></div>
                     </div>
-                    <div className="mes_block">
+                    <div {...mergeSx('mes_block', m3ChatStyles.openMenuBlock)}>
                         <div className="ch_name flex-container justifySpaceBetween">
                             <div className="flex-container flex1 alignitemscenter">
                                 <div className="flex-container alignItemsBaseline">
                                     <span className="name_text">{'${characterName}'}</span>
                                     <i className="mes_ghost fa-solid fa-ghost" title="This message is invisible for the AI" data-i18n="[title]This message is invisible for the AI"></i>
-                                    <small className="timestamp"></small>
+                                    <small {...mergeSx('timestamp', m3ChatStyles.timestampToggle)}></small>
                                 </div>
                             </div>
-                            <div className="mes_buttons">
+                            <div {...mergeSx('mes_buttons', m3ChatStyles.openMenuActions)}>
                                 <div title="Message Actions" className="mes_button extraMesButtonsHint fa-solid fa-ellipsis" data-i18n="[title]Message Actions;[aria-label]Message Actions" role="button" aria-label="Message Actions" tabIndex={0}></div>
                                 <div className="extraMesButtons">
-                                    <div title="Translate message" className="mes_button mes_translate fa-solid fa-language" data-i18n="[title]Translate message;[aria-label]Translate message" role="button" aria-label="Translate message" tabIndex={0}></div>
-                                    <div title="Generate Image" className="mes_button sd_message_gen fa-solid fa-paintbrush" data-i18n="[title]Generate Image;[aria-label]Generate Image" role="button" aria-label="Generate Image" tabIndex={0}></div>
-                                    <div title="Narrate" className="mes_button mes_narrate fa-solid fa-bullhorn" data-i18n="[title]Narrate;[aria-label]Narrate" role="button" aria-label="Narrate" tabIndex={0}></div>
+                                    <div title="Translate message" {...mergeSx('mes_button mes_translate fa-solid fa-language', m3ChatStyles.translateAction)} data-i18n="[title]Translate message;[aria-label]Translate message" role="button" aria-label="Translate message" tabIndex={0}></div>
+                                    <div title="Generate Image" {...mergeSx('mes_button sd_message_gen fa-solid fa-paintbrush', m3ChatStyles.generateImageAction)} data-i18n="[title]Generate Image;[aria-label]Generate Image" role="button" aria-label="Generate Image" tabIndex={0}></div>
+                                    <div title="Narrate" {...mergeSx('mes_button mes_narrate fa-solid fa-bullhorn', m3ChatStyles.narrateAction)} data-i18n="[title]Narrate;[aria-label]Narrate" role="button" aria-label="Narrate" tabIndex={0}></div>
                                     <div title="Exclude message from prompts" className="mes_button mes_hide fa-solid fa-eye" data-i18n="[title]Exclude message from prompts;[aria-label]Exclude message from prompts" role="button" aria-label="Exclude message from prompts" tabIndex={0}></div>
                                     <div title="Include message in prompts" className="mes_button mes_unhide fa-solid fa-eye-slash" data-i18n="[title]Include message in prompts;[aria-label]Include message in prompts" role="button" aria-label="Include message in prompts" tabIndex={0}></div>
                                     <div title="Toggle media display style" className="mes_button mes_media_gallery fa-solid fa-photo-film" data-i18n="[title]Toggle media display style;[aria-label]Toggle media display style" role="button" aria-label="Toggle media display style" tabIndex={0}></div>
@@ -474,7 +571,7 @@ export function WorkspaceHost() {
                             <small className="ch_additional_info bogus_folder_counter"></small>
                         </div>
                         <small className="character_name_block_sub_line bogus_folder_hidden_counter"></small>
-                        <div className="bogus_folder_avatars_block avatars_inline avatars_inline_small tags tags_inline"></div>
+                        <div {...mergeSx('bogus_folder_avatars_block avatars_inline avatars_inline_small tags tags_inline', characterListStyles.inlineAvatarStrip, characterListStyles.inlineAvatarSmall, characterListStyles.bogusFolderAvatarBlock)}></div>
                     </div>
                 </div>
             </div>
@@ -494,8 +591,8 @@ export function WorkspaceHost() {
                 </div>
             </div>
             <div id="inline_avatar_template" className="template_element">
-                <div className="avatar inline_avatar flex alignitemscenter textAlignCenter">
-                    <img src="/img/No-Image-Placeholder.svg" loading="lazy" decoding="async" />
+                <div {...mergeSx('avatar inline_avatar flex alignitemscenter textAlignCenter', characterListStyles.inlineAvatar)}>
+                    <img {...mergeSx('', characterListStyles.inlineAvatarImage)} src="/img/No-Image-Placeholder.svg" loading="lazy" decoding="async" />
                 </div>
             </div>
             <div id="alternate_greetings_template" className="template_element">
@@ -557,32 +654,32 @@ export function WorkspaceHost() {
             </div>
 
             <div id="message_image_template" className="template_element">
-                <div className="mes_media_container mes_img_container">
-                    <div className="mes_img_controls">
-                        <div title="Expand and zoom" className="right_menu_button fa-lg fa-solid fa-magnifying-glass mes_media_enlarge" data-i18n="[title]Expand and zoom"></div>
-                        <div title="Caption" className="right_menu_button fa-lg fa-solid fa-envelope-open-text mes_img_caption" data-i18n="[title]Caption"></div>
-                        <div title="Delete" className="right_menu_button fa-lg fa-solid fa-trash-can mes_media_delete" data-i18n="[title]Delete"></div>
+                <div {...mergeSx('mes_media_container mes_img_container', chatMediaPresentationClasses.imgContainer)}>
+                    <div {...mergeSx('mes_img_controls', chatMediaPresentationClasses.imgControls)}>
+                        <div title="Expand and zoom" {...mergeSx('right_menu_button fa-lg fa-solid fa-magnifying-glass mes_media_enlarge', chatMediaPresentationClasses.swipeButton)} data-i18n="[title]Expand and zoom"></div>
+                        <div title="Caption" {...mergeSx('right_menu_button fa-lg fa-solid fa-envelope-open-text mes_img_caption', chatMediaPresentationClasses.caption)} data-i18n="[title]Caption"></div>
+                        <div title="Delete" {...mergeSx('right_menu_button fa-lg fa-solid fa-trash-can mes_media_delete', chatMediaPresentationClasses.swipeButton)} data-i18n="[title]Delete"></div>
                     </div>
-                    <img className="mes_img" src="/img/No-Image-Placeholder.svg" />
+                    <img {...mergeSx('mes_img', chatMediaPresentationClasses.img())} src="/img/No-Image-Placeholder.svg" />
                 </div>
             </div>
 
             <div id="message_video_template" className="template_element">
-                <div className="mes_media_container mes_video_container">
-                    <div className="mes_video_controls">
-                        <div title="Expand and zoom" className="right_menu_button fa-lg fa-solid fa-magnifying-glass mes_media_enlarge" data-i18n="[title]Expand and zoom"></div>
-                        <div title="Caption" className="right_menu_button fa-lg fa-solid fa-envelope-open-text mes_img_caption" data-i18n="[title]Caption"></div>
-                        <div title="Delete" className="right_menu_button fa-lg fa-solid fa-trash-can mes_media_delete" data-i18n="[title]Delete"></div>
+                <div {...mergeSx('mes_media_container mes_video_container', chatMediaPresentationClasses.videoContainer)}>
+                    <div {...mergeSx('mes_video_controls', chatMediaPresentationClasses.videoControls)}>
+                        <div title="Expand and zoom" {...mergeSx('right_menu_button fa-lg fa-solid fa-magnifying-glass mes_media_enlarge', chatMediaPresentationClasses.swipeButton)} data-i18n="[title]Expand and zoom"></div>
+                        <div title="Caption" {...mergeSx('right_menu_button fa-lg fa-solid fa-envelope-open-text mes_img_caption', chatMediaPresentationClasses.caption)} data-i18n="[title]Caption"></div>
+                        <div title="Delete" {...mergeSx('right_menu_button fa-lg fa-solid fa-trash-can mes_media_delete', chatMediaPresentationClasses.swipeButton)} data-i18n="[title]Delete"></div>
                     </div>
-                    <video className="mes_video" controls preload="metadata"></video>
+                    <video {...mergeSx('mes_video', chatMediaPresentationClasses.video)} controls preload="metadata"></video>
                 </div>
             </div>
 
             <div id="message_gallery_controls" className="template_element">
-                <div className="mes_img_swipes">
-                    <div title="Swipe left" className="right_menu_button fa-lg fa-solid fa-chevron-left mes_img_swipe_left" data-i18n="[title]Swipe left;[aria-label]Swipe left" role="button" aria-label="Swipe left" tabIndex={0}></div>
-                    <div className="mes_img_swipe_counter">1/1</div>
-                    <div title="Swipe right" className="right_menu_button fa-lg fa-solid fa-chevron-right mes_img_swipe_right" data-i18n="[title]Swipe right;[aria-label]Swipe right" role="button" aria-label="Swipe right" tabIndex={0}></div>
+                <div {...mergeSx('mes_img_swipes', chatMediaPresentationClasses.swipes)}>
+                    <div title="Swipe left" {...mergeSx('right_menu_button fa-lg fa-solid fa-chevron-left mes_img_swipe_left', chatMediaPresentationClasses.swipeButton)} data-i18n="[title]Swipe left;[aria-label]Swipe left" role="button" aria-label="Swipe left" tabIndex={0}></div>
+                    <div {...mergeSx('mes_img_swipe_counter', chatMediaPresentationClasses.swipeCounter)}>1/1</div>
+                    <div title="Swipe right" {...mergeSx('right_menu_button fa-lg fa-solid fa-chevron-right mes_img_swipe_right', chatMediaPresentationClasses.swipeButton)} data-i18n="[title]Swipe right;[aria-label]Swipe right" role="button" aria-label="Swipe right" tabIndex={0}></div>
                 </div>
             </div>
 
@@ -609,15 +706,21 @@ export function WorkspaceHost() {
                     </div>
                 </div>
             </div>
-            <div id="sheld">
-                <div id="chat" {...stylex.props(m3ChatStyles.chat, ready && m3ChatStyles.chatFollowing)} inert={!ready}>
+            <div id="sheld" {...stylex.props(shellStyles.shell)}>
+                <div id="chat" {...stylex.props(m3ChatStyles.chat, m3ChatStyles.mobileChatLayout, ready && m3ChatStyles.chatFollowing, !ready && shellStyles.startupHidden)} inert={!ready}>
+                    <WorkspaceMainChat />
                 </div>
-                <div id="chat_reply_actions" {...stylex.props(m3ChatStyles.replyActions)} inert={!ready} />
-                <div id="form_sheld" inert={!ready}>
-                    <div id="dialogue_del_mes">
-                    </div>
-                    <div id="send_form" className="no-connection">
-                    </div>
+                <div id="chat_reply_actions" {...stylex.props(m3ChatStyles.replyActions, !ready && shellStyles.startupHidden)} inert={!ready} />
+                <div id="form_sheld" inert={!ready} {...stylex.props(shellStyles.formShell, !ready && shellStyles.startupHidden, dragDropStyles.target)}>
+                    {panels ? (
+                        <DialogueDelMesControls {...panels.bulkDelete}>
+                            {active => (
+                                <div id="send_form" {...mergeSx('no-connection', composerStyles.mobileForm, composerStyles.shell)} hidden={active}>
+                                    <div id="emberdesk-react-composer-host" className="wide100p"><ChatComposer {...panels.composer} /></div>
+                                </div>
+                            )}
+                        </DialogueDelMesControls>
+                    ) : <div id="send_form" {...mergeSx('no-connection', composerStyles.mobileForm, composerStyles.shell)} />}
                 </div>
                 {!ready && (
                     <div id="workspace-startup" {...stylex.props(startupStyles.root)}>
@@ -650,8 +753,12 @@ export function WorkspaceHost() {
                 )}
             </div>
             {/* popups live outside sheld to avoid blur conflicts */}
-            <div id="options" className="font-family-reset" style={{ display: "none" }}>
+            <div id="options" {...mergeSx('font-family-reset', optionsMenuStyles.shell)} style={{ display: "none" }}>
+                {panels && <WorkspaceOptionsMenu {...panels.options} />}
             </div>
+            <WorkspaceAuxiliaryPanels />
+            <WorkspaceDeclarativePopupPanels />
+            <WorkspaceWorkspacePopupPanels />
         </>
     );
 }

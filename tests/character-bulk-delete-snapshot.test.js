@@ -29,8 +29,12 @@ jest.unstable_mockModule('../public/scripts/popup.js', () => ({
 }));
 jest.unstable_mockModule('../public/scripts/world-cascade-dialog.js', () => ({
     buildCascadeSectionHtml: jest.fn(worldInfos => worldInfos.length ? '<div>worlds</div>' : null), captureCascadeChoices,
+    showDeleteConfirmWithCascade: jest.fn(),
 }));
-jest.unstable_mockModule('../public/scripts/utils.js', () => ({ waitUntilCondition }));
+jest.unstable_mockModule('../public/scripts/utils.js', () => ({
+    waitUntilCondition,
+    escapeHtml: value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]),
+}));
 jest.unstable_mockModule('../public/scripts/constants.js', () => ({ debounce_timeout: { extended: 1 } }));
 jest.unstable_mockModule('../public/scripts/tags.js', () => ({
     createBulkTagEditorRuntime: jest.fn(), openCharacterTagManager: jest.fn(),

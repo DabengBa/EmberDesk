@@ -134,4 +134,7 @@ export const chatBackupsStyles = stylex.create({
         overflowWrap: 'anywhere',
         fontSize: 'var(--mainFontSize)',
     },
+    destructiveAction: {
+        color: 'var(--clay-warning)',
+    },
 });

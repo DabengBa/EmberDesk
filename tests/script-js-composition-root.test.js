@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { initStandaloneMode } from '../app/lib/workspace-startup.ts';
 
 import {
     FIRST_PARTY_SCRIPT_JS_IMPORT_CONTRACT,
@@ -155,19 +156,10 @@ describe('request context runtime contract', () => {
 
 describe('standalone mode runtime contract', () => {
     test.each([true, false])('preserves body classes when standalone is %s', standalone => {
-        const source = read('public/script.js');
-        const start = source.indexOf('function initStandaloneMode() {');
-        const end = source.indexOf('\nexport function cancelStatusCheck', start);
-        expect(start).toBeGreaterThanOrEqual(0);
-        expect(end).toBeGreaterThan(start);
-
         const classes = new Set(['existing']);
         const body = { classList: { add: value => classes.add(value) } };
         const matchMedia = jest.fn(() => ({ matches: standalone }));
-        const jquery = jest.fn(() => ({ addClass: value => body.classList.add(value) }));
-        vm.runInNewContext(`${source.slice(start, end)}\ninitStandaloneMode();`, {
-            window: { matchMedia }, document: { body }, $: jquery,
-        });
+        initStandaloneMode({ matchMedia }, { body });
 
         expect(matchMedia).toHaveBeenCalledWith('(display-mode: standalone)');
         expect([...classes]).toEqual(standalone ? ['existing', 'PWA'] : ['existing']);
@@ -231,12 +223,14 @@ describe('native-ready entry DOM contracts', () => {
 
 
 describe('workspace bootstrap contract', () => {
-    test('uses bootstrapWorkspace as the startup entry and keeps the old name out', () => {
+    test('commits React panel props before startup bindings and reveals workspace', () => {
         const source = read('public/script.js');
 
-        expect(source).toContain('async function bootstrapWorkspace()');
-        expect(source).toContain('export async function startWorkspaceRuntime(revealWorkspace)');
-        expect(read('public/script.js')).toContain('await bootstrapWorkspace();');
+        expect(source).not.toContain('async function bootstrapWorkspace()');
+        expect(source).toContain('export async function startWorkspaceRuntime(commitPanels, revealWorkspace)');
+        expect(source).toContain('await prepareWorkspaceRuntime({');
+        expect(source).toContain('commitPanels: panels => commitPanels(getWorkspacePanelProps(panels))');
+        expect(source).toContain('await initializeWorkspace({');
         expect(source).toContain('export { getRequestHeaders } from \'./scripts/request-context.js\';');
         expect(source).not.toContain('installPublicBrowserApi');
         expect(source).not.toContain('firstLoadInit');

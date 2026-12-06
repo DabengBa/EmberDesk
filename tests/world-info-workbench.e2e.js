@@ -166,7 +166,7 @@ test.describe('world info workbench', () => {
         })));
         await page.locator('dialog[data-local-dialog] [data-local-focus="confirm"]').click();
         await expect(page.locator('dialog[data-local-dialog] [data-local-focus="overwrite"]')).toBeVisible();
-        await page.evaluate(async () => (await (await import('/scripts/workspace-panels-react-bridge.js')).loadWorkspacePanelsModule()).unmountWorkspacePanel('worldInfo'));
+        await page.evaluate(async () => (await import('/react/login/workspace/runtime.js')).clearWorldInfoPanelProps());
         await expect(page.locator('#world_import_file')).toBeEnabled({ timeout: 5000 });
         await expect(page.locator('dialog[data-local-dialog]')).toHaveCount(0);
         expect(writes).toEqual([]);
@@ -927,6 +927,14 @@ test.describe('UI hardening', () => {
 
     async function openRegex(page) {
         await testSetup.awaitST({ page });
+        // Startup restores a pinned prompt drawer from earlier tests in this
+        // shard. The normal drawer open path cannot close pinned siblings, so
+        // clear it explicitly before opening the center regex drawer.
+        await page.evaluate(async () => {
+            const { closeWorkspaceChildSlotHost } = await import('/script.js');
+            closeWorkspaceChildSlotHost('left-nav-panel', { force: true });
+        });
+        await expect(page.locator('#left-nav-panel')).toHaveClass(/closedDrawer/);
         // Startup asynchronously restores the World Info drawer when
         // accountStorage WINavOpened was persisted by an earlier test — with
         // preserveOpenDrawers, so it can land after our nav click and (z-index

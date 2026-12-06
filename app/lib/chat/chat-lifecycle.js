@@ -4,7 +4,3 @@ export function updateChatMetadata(chatMetadata, newValues, reset, getMetadataSe
     if (session) metadataSessions.set(nextMetadata, session);
     return nextMetadata;
 }
-
-export async function saveMetadata(saveChatConditional) {
-    return await saveChatConditional();
-}

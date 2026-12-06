@@ -373,7 +373,19 @@ async function installRecoveryStatusRecorder(page) {
             for (const element of document.querySelectorAll('.generation_auto_recovery_status')) {
                 const text = String(element.textContent ?? '').trim();
                 if (text && !window.__emberdeskStreamingRecoveryStatuses.some(status => status.text === text)) {
-                    window.__emberdeskStreamingRecoveryStatuses.push({ text, entrance: getComputedStyle(element).animationName });
+                    const style = getComputedStyle(element);
+                    const spinner = element.querySelector('.fa-circle-notch');
+                    const spinnerStyle = spinner ? getComputedStyle(spinner) : null;
+                    window.__emberdeskStreamingRecoveryStatuses.push({
+                        text,
+                        entranceAnimated: style.animationName !== 'none'
+                            && style.animationDuration !== '0s'
+                            && style.animationFillMode === 'both'
+                            && element.getAnimations().some(animation => Number(animation.effect?.getComputedTiming().duration) > 0),
+                        spinnerAnimated: Boolean(spinnerStyle
+                            && spinnerStyle.animationName !== 'none'
+                            && spinnerStyle.animationIterationCount === 'infinite'),
+                    });
                 }
             }
         };
@@ -1529,8 +1541,8 @@ test.describe('chat message streaming', () => {
         });
         const statusHistory = await page.evaluate(() => window.__emberdeskStreamingRecoveryStatuses);
         expect(statusHistory).toEqual(expect.arrayContaining([
-            { text: '正在重试', entrance: 'chat-generation-status-enter' },
-            { text: '正在使用备用服务商', entrance: 'chat-generation-status-enter' },
+            { text: '正在重试', entranceAnimated: true, spinnerAnimated: true },
+            { text: '正在使用备用服务商', entranceAnimated: true, spinnerAnimated: true },
         ]));
 
         const userRows = page.locator('#chat .mes[is_user="true"]').filter({ hasText: 'Start a deterministic fallback recovery proof.' });

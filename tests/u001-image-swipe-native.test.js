@@ -17,7 +17,8 @@ function setup({ count = 2, animating = false, gallery = true } = {}) {
     });
     const save = jest.fn(async () => { sequence.push(['save', message.extra.media_index]); });
     const append = jest.fn((mes, element) => { sequence.push(['append', mes.extra.media_index, element]); });
-    const env = { chat: [message], $: wrap, getMediaIndex: mes => mes.extra.media_index,
+    const chat = [message];
+    const env = { chat, getWorkspaceChat: () => chat, $: wrap, getMediaIndex: mes => mes.extra.media_index,
         getMediaDisplay: () => gallery ? 'gallery' : 'list', MEDIA_DISPLAY: { GALLERY: 'gallery' },
         SWIPE_DIRECTION: { LEFT: 'left', RIGHT: 'right' }, eventSource: { emit }, event_types: { IMAGE_SWIPED: 'image_swiped' },
         saveChatConditional: save, appendMediaToMessage: append, console: { warn: jest.fn() } };
@@ -80,7 +81,8 @@ test('without jQuery a swipe emits, saves and renders with the native row', asyn
         observations.push([payload.element, payload.message.extra.media_index, save.mock.calls.length]);
     });
     emitter.on('image_swiped', listener);
-    const env = { chat: [message], $: undefined, getMediaIndex: () => 0,
+    const chat = [message];
+    const env = { chat, getWorkspaceChat: () => chat, $: undefined, getMediaIndex: () => 0,
         getMediaDisplay: () => 'gallery', MEDIA_DISPLAY: { GALLERY: 'gallery' },
         SWIPE_DIRECTION: { LEFT: 'left', RIGHT: 'right' }, eventSource: emitter,
         event_types: { IMAGE_SWIPED: 'image_swiped' }, saveChatConditional: save,
@@ -111,7 +113,8 @@ test('real emitter traces the native payload even with no listeners', async () =
 
     const message = { extra: { media: [{}, {}], media_index: 0 } };
     const append = jest.fn();
-    const env = { chat: [message], $: () => { throw Error('must not wrap native row'); }, getMediaIndex: () => 0,
+    const chat = [message];
+    const env = { chat, getWorkspaceChat: () => chat, $: () => { throw Error('must not wrap native row'); }, getMediaIndex: () => 0,
         getMediaDisplay: () => 'gallery', MEDIA_DISPLAY: { GALLERY: 'gallery' },
         SWIPE_DIRECTION: { LEFT: 'left', RIGHT: 'right' }, eventSource: emitter,
         event_types: { IMAGE_SWIPED: 'image_swiped' }, saveChatConditional: jest.fn(async () => {}),
@@ -132,8 +135,8 @@ test('React swipe buttons delegate the native row using a native chat root', asy
     const handlers = [];
     const root = { nodeType: 1, contains: () => true, addEventListener: (type, fn) => { if (type === 'click') handlers.push(fn); } };
     const swipe = jest.fn(async () => {});
-    const env = { document: { addEventListener() {}, getElementById: id => id === 'send_textarea' ? { addEventListener() {} } : null },
-        chatElement: root, eventSource: { on() {} }, event_types: { CHAT_CHANGED: 'changed' },
+    const env = { document: { addEventListener() {}, getElementById: id => id === 'chat' ? root : id === 'send_textarea' ? { addEventListener() {} } : null },
+        eventSource: { on() {} }, event_types: { CHAT_CHANGED: 'changed' },
         openAttachmentPicker: null, DragAndDropHandler: class {}, checkForCreatorNotesStyles() {},
         onImageSwiped: swipe, SWIPE_DIRECTION: { LEFT: 'left', RIGHT: 'right' },
         $: () => { throw Error('swipe delegate must not wrap the row'); } };

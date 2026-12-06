@@ -183,7 +183,8 @@ test('production settings exports forward payload and strict saves to the real o
     const env = {
         createRuntimeSettingsPersistence,
         runtimeSettingsConflict: createSettingsWriteOwner(), settingsReady: false, saveSettingsDebounced: scheduled,
-        currentVersion: '1', settings: { currentVersion: 'old' }, settingsDocumentRevision: 2,
+        currentVersion: '1', deferredStartup: { version: () => '1', ensureVersion: async () => {} },
+        settings: { currentVersion: 'old' }, settingsDocumentRevision: 2,
         resolvePersistedCurrentVersion: ({ currentVersion }) => currentVersion,
         accountStorage: { getState: () => ({ test: true }) }, active_character: 'alice', amount_gen: 80,
         max_context: 2048, main_api: 'openai', getWorldInfoSettings: () => ({}), power_user: {}, feature_settings: {},

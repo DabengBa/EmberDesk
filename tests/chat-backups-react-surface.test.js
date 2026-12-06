@@ -7,14 +7,17 @@ import { readRepoFile } from './helpers/frontend-compatibility-contract.js';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 describe('chat backups React surface (Wave A)', () => {
-    test('legacy adapter delegates presentation to the workspace-panels bundle', () => {
+    test('workspace-owned history presentation receives backup restore commands directly', () => {
         const adapter = readRepoFile('public/scripts/chat-backups.js');
+        const history = readRepoFile('app/components/select-chat/SelectChatPopup.tsx');
+        const host = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
 
-        expect(adapter).toContain('loadWorkspacePanelsModule');
-        expect(adapter).toContain('mountChatBackupsBrowser');
         expect(adapter).toContain('restoreChatBackup');
-        expect(adapter).toContain('select_chat_search');
-        expect(adapter).toContain('select_chat_div');
+        expect(adapter).not.toContain('loadWorkspacePanelsModule');
+        expect(adapter).not.toContain('mountChatBackupsBrowser');
+        expect(history).toContain('<ChatBackupsBrowser');
+        expect(history).toContain('backupCommands');
+        expect(host).toContain('<SelectChatPopup {...panels.history} />');
 
         // Presentation must live in the React component now.
         expect(adapter).not.toContain('chatBackupsListItem');
@@ -52,16 +55,15 @@ describe('chat backups React surface (Wave A)', () => {
         expect(styles).toContain('--SmartThemeBlurTintColor');
     });
 
-    test('workspace-panels bundle exports the chat-backups mount', () => {
+    test('workspace panels no longer export an imperative chat-backups mount', () => {
         const workspacePanels = readRepoFile('app/workspace-panels.tsx');
 
-        expect(workspacePanels).toContain('export function mountChatBackupsBrowser(');
-        expect(workspacePanels).toContain('export function unmountChatBackupsBrowser(');
-        expect(workspacePanels).toContain('ChatBackupsBrowser');
+        expect(workspacePanels).not.toContain('mountChatBackupsBrowser');
+        expect(workspacePanels).not.toContain('unmountChatBackupsBrowser');
     });
 
     test('legacy chat-backups stylesheet is retired', () => {
-        const styleCss = readRepoFile('public/style.css');
+        const styleCss = readRepoFile('app/styles/workspace-effects.css');
         expect(styleCss).not.toContain('css/chat-backups.css');
         expect(styleCss).not.toContain('.chatBackupsList');
 

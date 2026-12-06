@@ -3,6 +3,14 @@ import * as stylex from '@stylexjs/stylex';
 const TOUCH_OR_NARROW = '@media (max-width: 600px), (pointer: coarse)';
 
 export const delMesStyles = stylex.create({
+    root: {
+        width: '100%',
+        marginInline: 'auto',
+        marginTop: '4px',
+        textAlign: 'center',
+        padding: 0,
+        height: 'min-content',
+    },
     summary: {
         marginBlock: '5px',
         marginInline: '10px',

@@ -103,6 +103,11 @@ try {
     const generationAttempt = await fetch(`${origin}/react/login/workspace/generation-attempt.js`);
     assert.match(generationAttempt.headers.get('content-type'), /javascript/);
     assert.match(await generationAttempt.text(), /createGenerationLifecycleService/);
+    const actionLoader = await fetch(`${origin}/react/login/workspace/action-loader.js`);
+    assert.match(actionLoader.headers.get('content-type'), /javascript/);
+    const actionLoaderSource = await actionLoader.text();
+    assert.match(actionLoaderSource, /from ["']\/scripts\/notifications\.js["']/);
+    assert.match(actionLoaderSource, /export function showActionLoader/);
 
     const csrf = await fetch(`${origin}/csrf-token`);
     assert.deepEqual(await csrf.json(), { token: 'fixture-token' });
@@ -173,10 +178,13 @@ try {
     const retiredEntry = await fetch(`${origin}/index.html?workspace=denied`, { redirect: 'manual' });
     assert.equal(retiredEntry.status, 404);
     assert.equal(retiredEntry.headers.get('location'), null);
-    for (const panel of ['workspace-panels', 'character-library-panel']) {
+    for (const [panel, expectedExport] of [
+        ['workspace-panels', /export function mount/],
+        ['components/workspace/WorkspaceCharacterExternalImportDialog', /export function WorkspaceCharacterExternalImportDialog/],
+    ]) {
         const module = await fetch(`${origin}/app/${panel}.tsx`);
         assert.equal(module.status, 200);
-        assert.match(await module.text(), /export function mount/);
+        assert.match(await module.text(), expectedExport);
     }
     const stylex = await fetch(`${origin}/virtual:stylex.css`);
     assert.equal(stylex.status, 200);

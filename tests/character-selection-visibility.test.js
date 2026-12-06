@@ -58,28 +58,38 @@ test('visibility handles detached controls, already hidden controls and a hidden
     expect(hiddenDefault.dispatchEvent).not.toHaveBeenCalled();
 });
 
-test('search APP_READY and clicks use the real paired display helper for the legacy form', () => {
-    const form = { nodeName: 'DIV', style: { display: 'flex' }, isConnected: true,
-        get offsetWidth() { return this.style.display === 'none' ? 0 : 100; }, offsetHeight: 0, getClientRects: () => [] };
-    const button = new EventTarget(), classes = new Set();
-    button.classList = { toggle: (name, on) => on ? classes.add(name) : classes.delete(name) };
-    const input = Object.assign(new EventTarget(), { focus: jest.fn() });
+test('late-mounted React search input stays the only owner and keeps debounce and busy state', () => {
+    const input = Object.assign(new EventTarget(), {
+        value: '', attributes: {}, focus: jest.fn(),
+        setAttribute(key, value) { this.attributes[key] = value; },
+    });
+    const status = { hidden: true };
+    let mountedInput = null;
     const body = { appendChild: el => el, removeChild: jest.fn() };
-    const doc = { body, createElement: nodeName => ({ nodeName, style: {} }), defaultView: { getComputedStyle: el => ({ display: el.style.display || 'flex' }) },
-        querySelectorAll: selector => selector === '#form_character_search_form' ? [form] : [],
-        getElementById: id => ({ form_character_search_form: form, rm_button_search: button, character_search_bar: input })[id] ?? null };
-    form.ownerDocument = doc; globalThis.document = doc;
+    const doc = { body, createElement: nodeName => ({ nodeName, style: {} }), defaultView: { getComputedStyle: () => ({ display: 'none' }) },
+        querySelector: selector => selector === '[data-character-library-command="search-status"]' ? status : null,
+        querySelectorAll: () => [], getElementById: id => id === 'emberdesk-react-character-search' ? mountedInput : null };
+    globalThis.document = doc;
     const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
     const start = source.indexOf('function initCharacterSearch()'), end = source.indexOf('async function measureCharacterSearchForPerf(', start);
-    let ready; const saved = new Map();
-    const context = { document: doc, debounce: fn => fn, entitiesFilter: {}, FILTER_TYPES: {},
-        setCharacterSelectionVisibility: lifecycle.setCharacterSelectionVisibility,
-        eventSource: { on: (_, callback) => { ready = callback; } }, event_types: { APP_READY: 'ready' },
-        accountStorage: { getItem: key => saved.get(key), setItem: (key, value) => saved.set(key, value) },
-        $: () => { throw new Error('legacy search must not use jQuery'); } };
+    let pending; const filter = { setFilterData: jest.fn() };
+    const context = { document: doc, globalThis: {}, debounce: fn => value => { pending = () => fn(value); }, entitiesFilter: filter, FILTER_TYPES: { SEARCH: 'search' },
+        setCharacterSelectionVisibility: jest.fn(),
+        updateCharacterLibraryToolbarStateOwner: jest.fn(), syncReactCharacterLibraryToolbarState: jest.fn(),
+        eventSource: { on: jest.fn() }, event_types: { APP_READY: 'ready' },
+        accountStorage: { getItem: jest.fn(), setItem: jest.fn() },
+        $: () => { throw new Error('character search must not use jQuery'); } };
     runInNewContext(`(${source.slice(start, end)})`, context)();
-    ready(); expect(form.style.display).toBe('none'); expect(classes.has('active')).toBe(false);
-    button.dispatchEvent(new Event('click'));
-    expect(form.style.display).toBe('flex'); expect(saved.get('characterSearchFormVisible')).toBe('true'); expect(input.focus).toHaveBeenCalledTimes(1);
-    button.dispatchEvent(new Event('click')); expect(form.style.display).toBe('none'); expect(saved.get('characterSearchFormVisible')).toBe('false');
+    expect(context.eventSource.on).not.toHaveBeenCalled();
+    mountedInput = input;
+    context.globalThis.__emberDeskCharacterLibrarySearchCommand('alice');
+    expect(input.attributes['aria-busy']).toBe('true'); expect(status.hidden).toBe(false);
+    expect(filter.setFilterData).not.toHaveBeenCalled();
+    pending(); expect(filter.setFilterData).toHaveBeenCalledWith('search', 'alice');
+    expect(input.attributes['aria-busy']).toBe('false'); expect(status.hidden).toBe(true);
+    context.globalThis.__emberDeskCharacterLibrarySearchCommand('alice'); expect(filter.setFilterData).toHaveBeenCalledTimes(1);
+    context.globalThis.__emberDeskCharacterLibrarySearchCommand('bob'); expect(input.attributes['aria-busy']).toBe('true');
+    pending(); expect(filter.setFilterData).toHaveBeenLastCalledWith('search', 'bob');
+    expect(context.setCharacterSelectionVisibility).not.toHaveBeenCalled();
+    expect(context.accountStorage.setItem).not.toHaveBeenCalled();
 });

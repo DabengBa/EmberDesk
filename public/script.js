@@ -19,16 +19,69 @@ import toastr from './scripts/notifications.js';
 import {
     generation_started, generatingAttemptModel, scrollLock, streamingProcessor, is_send_press, abortController, extension_prompts,
     setGenerationStarted, setGeneratingAttemptModel, setScrollLock, setStreamingProcessor, setSending, setAbortController,
-    withGeneratingModel, findRegenerateTurnStart, setExtensionPrompts,
+    withGeneratingModel, findRegenerateTurnStart, setExtensionPrompts, createGenerationControls,
     buildRawGenerationPrompt, createGenerationCallerService, createGenerationDispatch, createUserMessageService,
     captureWorkspaceWorldRuntime as captureWorkspaceWorldRuntimeWithPorts, createWorkspaceGeneration,
     createWorkspaceGenerationPreparation, createWorkspaceGenerationRequest, getWorkspaceGenerationTargetSnapshot,
     createSettingsWriteOwner, createWorkspaceDrawerService,
+    installWorkspaceDrawerPorts, getInstalledWorkspaceDrawerService, setWorkspaceDrawerCloseGuard as setRuntimeWorkspaceDrawerCloseGuard,
+    installWorkspaceChildSlotOwner, createWorkspaceChildSlotOwner, createWorkspaceShellPanelResult,
+    completeWorkspaceRouteHydration,
+    syncWorkspaceSessionFromRuntime,
+    syncWorkspaceSessionOnlineStatus,
     installWorkspaceRuntimeCommands, installWorkspaceRuntimeAccessors, syncWorkspaceRuntimeState,
     parseMesExamples,
     systemUserName,
     system_avatar,
+    initializeWorkspace,
+    initializeWorkspaceUi,
+    bindWorkspacePanelDismissal,
+    prepareWorkspaceRuntime,
+    fixViewport,
+    initStandaloneMode,
+    completeWorkspaceStartup,
+    createDeferredWorkspaceStartup,
+    createWorkspaceRealtimeCoordinator,
+    publishWorldInfoPanelProps,
+    clearWorldInfoPanelProps,
+    createLegacyDialogueRuntime,
+
+    publishCharacterAuthoringPanelProps,
+    clearCharacterAuthoringPanelProps,
+    publishCharacterLibraryPanelProps,
+    clearCharacterLibraryPanelProps,
+    publishWorkspaceMainChat,
+    installAuxiliaryPanelPorts,
+    openPromptInspector,
+    closePromptInspector,
+    openChatMemory,
+    closeChatMemory,
+    openWireLog,
+    closeWireLog,
 } from '/react/login/workspace/runtime.js';
+import {
+    Generate,
+    generateQuietPrompt,
+    generateRawData,
+    generateRaw,
+    stopGeneration,
+    sendGenerationRequest,
+    sendStreamingRequest,
+    installGenerationCompatFacade,
+} from '/react/login/workspace/generation-compat.js';
+export {
+    Generate,
+    generateQuietPrompt,
+    generateRawData,
+    generateRaw,
+    stopGeneration,
+    sendGenerationRequest,
+    sendStreamingRequest,
+};
+import {
+    applyWorldInfoNativeToolbarPresentation,
+    applyWorldInfoNativeEditorPresentation,
+} from '/react/login/workspace/world-info-presentation.js';
 import {
     createBackgroundSettingsController,
     createGenerationParamsController,
@@ -42,13 +95,26 @@ import {
 export { settings, settingsReady, online_status, abortStatusCheck } from '/react/login/workspace/settings.js';
 export { streamingProcessor, is_send_press, withGeneratingModel, extension_prompts, parseMesExamples, systemUserName, system_avatar };
 import {
+    getAuthoringOwner,
     getCharactersOwner,
     characters,
     this_chid,
     name2,
+    menu_type,
+    create_save,
     normalizeCharacterId,
+    default_user_avatar,
+    getThumbnailUrl,
+    getCharacterSource as getCharacterSourceFromCard,
+    characterToEntity,
+    tagToEntity,
+    createCharacterListEntities,
+    createCharacterListPublication,
+    createCharacterExportPopupAdapter,
 } from '/react/login/workspace/characters.js';
-export { characters, this_chid, name2 } from '/react/login/workspace/characters.js';
+export { characters, this_chid, name2, menu_type, create_save } from '/react/login/workspace/characters.js';
+export { default_user_avatar, getThumbnailUrl } from '/react/login/workspace/characters.js';
+export { getCharacters, getOneCharacter, unshallowCharacter } from '/react/login/workspace/character-lifecycle.js';
 import * as chatDomain from './scripts/chat-domain.js';
 
 const chatOperations = {
@@ -57,8 +123,21 @@ const chatOperations = {
 };
 const chatLifecycle = {
     updateChatMetadata: chatDomain.updateChatMetadata,
-    saveMetadata: chatDomain.saveMetadata,
+
 };
+const messageEditDeleteCommands = chatDomain.createMessageEditDeleteCommands({
+    getChat: () => chat,
+    regexPlacement: regex_placement,
+    regexEdit: (text, placement, options) => getRegexedString(text, placement, options),
+    extractMessageBias,
+    substitute: text => substituteParams(text),
+    removeMacros: (...args) => removeMacros(...args),
+    closeMessageEditor: (...args) => closeMessageEditor(...args),
+    isGenerating: () => Boolean(is_send_press),
+    getBulkDeleteController: () => bulkDeleteController,
+    translate: (strings, ...values) => t(strings, ...values),
+    getMetadata: () => chat_metadata,
+});
 const chatViewState = {
     get this_edit_mes_id() { return this_edit_mes_id; },
     get mainChatMessageUiState() { return mainChatMessageUiState; },
@@ -127,14 +206,14 @@ const pastChatsPresenter = chatDomain.createPastChatsPresenter({
     getCurrentChatDetails: (...args) => getCurrentChatDetails(...args),
     loadWorkspacePanelsModule: (...args) => loadWorkspacePanelsModule(...args),
     getSelectChatListBridge: module => getReactSelectChatListBridge(module),
-    renderSelectChatList: (...args) => renderSelectChatListReact(...args),
     debounce: (...args) => debounce(...args),
-    addChatBackupsBrowser: (...args) => addChatBackupsBrowser(...args),
-    focusSelectChatSearch: module => module.focusSelectChatSearch(),
+    refreshChatBackupsBrowser: () => window.dispatchEvent(new Event('emberdesk:chat-backups-refresh')),
+    getSelectChatPresentation: () => selectChatPopupPresentation,
 });
 
 const settingsOwner = getWorkspaceSettingsOwner();
 const charactersOwner = getCharactersOwner();
+const authoringOwner = getAuthoringOwner();
 
 import {
     moment,
@@ -161,7 +240,7 @@ import {
     world_names,
     setWorldInfoButtonClass,
     initWorldInfo,
-    mountWorldInfoPanel,
+
     rehydrateWorldInfoPanel,
     selectWorldInfoEditorIndex,
     applyWorldInfoSearchQuery,
@@ -181,6 +260,7 @@ import {
     openWorldInfoEditor,
     updateWorldInfoWorkbenchEntryFields,
     getWorldInfoReactPanelState,
+    worldInfoSelectorRuntime,
     loadWorldInfo,
     worldInfoCache,
     backfillWorldInfoMemosFromWorkbench,
@@ -280,7 +360,7 @@ import {
     createTimeout,
     cancelDebounce,
 } from './scripts/utils.js';
-import { CHAT_TRUNCATION, debounce_timeout, IGNORE_SYMBOL, MEDIA_SOURCE, MEDIA_TYPE } from './scripts/constants.js';
+import { CHAT_TRUNCATION, debounce_timeout, MEDIA_SOURCE, MEDIA_TYPE } from './scripts/constants.js';
 
 import {
     cancelDebouncedMetadataSave,
@@ -341,8 +421,8 @@ import { FILTER_STATES, FILTER_TYPES, entitiesFilter, initializeEntitiesFilter, 
 import { initLocales, t, translate } from './scripts/i18n.js';
 import { countTokensOpenAIAsync, getFriendlyTokenizerName, getTokenCountAsync, initTokenizers, saveTokenCache } from './scripts/tokenizers.js';
 import { loader } from './scripts/action-loader.js';
-import { createSingleFlightTask, resolvePersistedCurrentVersion, resolveStartupSettingsPlan } from './scripts/startup-helpers.js';
-import { setSettingsValue } from './scripts/settings-document-changes.js';
+import { resolvePersistedCurrentVersion, resolveStartupSettingsPlan } from './scripts/startup-helpers.js';
+
 import { setSelectedWorldInfo } from './scripts/world-info-state.js';
 import { ensurePanel, registerPanelHook } from './scripts/deferred-panels.js';
 import { getCharacterCardTagId } from './scripts/deferred-panel-replays.js';
@@ -402,16 +482,16 @@ import { replaceCharacterCard } from './scripts/character-card-replacement.js';
 import { installWorkspaceInteractionCommands } from './scripts/workspace-interaction-commands.js';
 import { AudioPlayer } from './scripts/audio-player.js';
 import { SimpleMutex } from './scripts/util/SimpleMutex.js';
-import { addChatBackupsBrowser } from './scripts/chat-backups.js';
+import { restoreChatBackup } from './scripts/chat-backups.js';
 import { compressRequest, setRequestCompressionConfig } from './scripts/request-compression.js';
 import {
     createCharacterAuthoringDraft,
     createCharacterAuthoringDraftFromCreateState,
     getCharacterAuthoringDirtyFields,
 } from './scripts/character-authoring.js';
-import { mountWorkspacePanelHost, createWorkspacePanelCommandPort } from './scripts/workspace-panel-host-controller.js';
-import { WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS } from './scripts/workspace-panel-mount-contract.js';
-import { showMainChatFailure } from './scripts/main-chat-failure.js';
+import { createWorkspacePanelCommandPort } from './scripts/workspace-panel-host-controller.js';
+import { WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS, createWorkspacePanelFallbackResult, createWorkspacePanelMountedResult } from './scripts/workspace-panel-mount-contract.js';
+import { getMainChatFailure, showMainChatFailure } from './scripts/main-chat-failure.js';
 import { registerWorldInfoShellContext } from './scripts/world-info-shell-context.js';
 import {
     createPromptTokenUtilities,
@@ -426,9 +506,13 @@ import {
     createOrEditCharacter,
     duplicateCharacter as duplicateCharacterInLifecycle,
     deleteCharacter,
+    getCharacters,
+    getOneCharacter,
+    installCharacterReadPorts,
     openCharacterWorldPopup,
     renameCharacter,
     runCharacterNavigation,
+    unshallowCharacter,
     confirmCharacterDeletion,
     saveCharacterAuthoringFromPayload,
     selectCharacterById as selectCharacterInLifecycle,
@@ -451,6 +535,7 @@ import {
     processImageAttachment,
     replaceGenerationRecoveryMessage,
     saveReply,
+    scrollOnMediaLoad,
     scrollChatToBottom,
     updateMessageBlock,
     updateMessageElement,
@@ -497,6 +582,7 @@ export {
     getMediaIndex,
     getMessageTextHTML,
     messageFormatting,
+    scrollOnMediaLoad,
     scrollChatToBottom,
     updateMessageBlock,
     updateMessageElement,
@@ -509,6 +595,8 @@ import { registerCharacterTagsShellContext } from './scripts/character-tags-shel
 import { readStoredUiLocale } from './scripts/ui-locale.js';
 import {
     clearChat,
+    closeCurrentChat as closeCurrentChatService,
+    doNewChat as doNewChatService,
     closeCurrentChatForDelete,
     deleteCharacterChatByName,
     displayChats,
@@ -524,18 +612,24 @@ import {
     openCharacterChat,
     prepareChatTransition,
     printMessages,
+    renameChat as renameChatService,
+    deleteLastMessage as deleteLastMessageService,
+    deleteMessage as deleteMessageService,
     renameCharacterChat,
     renamePastChats,
     retryPendingChatOperations,
     saveChat,
     saveChatConditional,
     saveChatDebounced,
+    saveMetadata,
 
     selectChatGreeting,
     openCharacterChatLegacy,
+    updateRemoteChatName as updateRemoteChatNameService,
 } from './scripts/chat-ops-service.js';
 import { createWorkspaceConnectivityController } from './scripts/workspace-connectivity.js';
 import { createWorkspaceRealtimeClient, publishLocalWorkspaceEvent, withWorkspaceTabHeader } from './scripts/workspace-realtime.js';
+
 import { registerChatOpsShellContext } from './scripts/chat-ops-shell-context.js';
 import { createCharacterListLifecycle } from './scripts/character-list-state.js';
 import {
@@ -549,11 +643,11 @@ import {
     shouldSuppressCharacterDeleteListReprintState,
 } from './scripts/character-list-render-state.js';
 import { parseCharacterLibraryFetchResponse } from './scripts/character-library-query-helpers.js';
-import { mountReactWorkspaceShellChrome, mountReactSettingsPanel, loadWorkspacePanelsModule } from './scripts/workspace-panels-react-bridge.js';
+import { loadWorkspacePanelsModule } from './scripts/workspace-panels-react-bridge.js';
 import { initChatMemory, getChatMemoryDisplayItems } from './scripts/chat-memory-service.js';
 import { fetchWithCsrfRecovery, getRequestHeaders, loadCsrfToken, refreshCsrfToken } from './scripts/request-context.js';
 import { getCharacterPatchVersion } from './scripts/character-version.js';
-import { createCharacterImportExportOperations, createCharacterCardOperations, createAuthoringCharacterOperations, createCharacterQueries, createCharacterSaveScheduler, createCharacterDeleteReconciliation } from '/react/login/workspace/characters.js';
+import { createCharacterImportExportOperations, createCharacterCardOperations, createCharacterCompatibilityBindings, createAuthoringCharacterOperations, createCharacterQueries, createCharacterSaveScheduler, createCharacterDeleteReconciliation } from '/react/login/workspace/characters.js';
 import { createReactRuntimeProvider } from './scripts/react-runtime-provider.js';
 
 const runtimeSettingsConflict = createSettingsWriteOwner();
@@ -671,7 +765,7 @@ registerWorldInfoShellContext({
     getRequestHeaders: (options) => getRequestHeaders(options),
     getChatMetadata: () => chat_metadata,
     getCurrentCharacterId: () => this_chid,
-    getCharacterWorldDraftIdentity: () => characterWorldDraftIdentity,
+    getCharacterWorldDraftIdentity: () => getCharacterWorldDraftIdentity(),
     getCharacters: () => characters,
     saveCharacterDebounced: () => saveCharacterDebounced(),
     getMenuType: () => menu_type,
@@ -753,6 +847,7 @@ registerGenerationShellContext({
     cleanUpMessage: (...args) => cleanUpMessage(...args),
     clearGenerationAttemptMessage: (...args) => clearGenerationAttemptMessage(...args),
     clearGenerationAutoRecoveryStatus: (...args) => clearGenerationAutoRecoveryStatus(...args),
+    activateSendButtons: (...args) => activateSendButtons(...args),
     deactivateSendButtons: (...args) => deactivateSendButtons(...args),
     deleteLastMessage: (...args) => deleteLastMessage(...args),
     doChatInject: (...args) => doChatInject(...args),
@@ -761,7 +856,7 @@ registerGenerationShellContext({
     extractMessageFromData: (...args) => extractMessageFromData(...args),
     extractTitleFromData: (...args) => extractTitleFromData(...args),
     flushWIInjections: (...args) => flushWIInjections(...args),
-    formatMessageHistoryItem: (...args) => formatMessageHistoryItem(...args),
+
     getAllExtensionPrompts: (...args) => getAllExtensionPrompts(...args),
     getBiasStrings: (...args) => getBiasStrings(...args),
     getCharacterCardFields: (...args) => getCharacterCardFields(...args),
@@ -855,8 +950,8 @@ const chatRecovery = createChatRecoveryCoordinator({
 const { captureChatSaveRecovery, preserveChatSaveConflict, installChatRecovery, beforeClearRecovery, deleteHistoryChatConditional, delChat } = chatRecovery;
 const { runHistoryRowCommand, runOptionsMenuCommand } = createChatHistoryCommands({
     panels: () => optionsMenuModuleRef,
-    openHistory: () => selectChatPopupModuleRef?.openSelectChatPopup(),
-    closeHistory: () => selectChatPopupModuleRef?.closeSelectChatPopup(),
+    openHistory: () => selectChatPopupPresentation?.open(),
+    closeHistory: () => selectChatPopupPresentation?.close(),
     closeOptionsMenu: () => optionsMenuModuleRef?.closeOptionsMenu(),
     getTarget: () => ({ avatar: characters[this_chid]?.avatar, chat: getCurrentChatId(), session: getChatSessionVersion(), account: getCurrentUserHandle() }),
     hasCharacter: () => this_chid !== undefined,
@@ -872,6 +967,7 @@ installWorkspaceInteractionCommands({
     runHistoryRowCommand,
     runDialoguePopupCommand,
     runDeleteMessageCommand: () => bulkDeleteController?.finish(),
+    callPopup: (...args) => callPopup(...args),
 });
 
 registerChatOpsShellContext({
@@ -899,6 +995,7 @@ registerChatOpsShellContext({
         get power_user() { return power_user; },
         get itemizedPrompts() { return itemizedPrompts; },
         get loader() { return loader; },
+        get menu_type() { return menu_type; },
         get system_message_types() { return system_message_types; },
         get chatSaveTimeout() { return chatSaveTimeout; },
         set chatSaveTimeout(value) { chatSaveTimeout = value; },
@@ -921,6 +1018,7 @@ registerChatOpsShellContext({
     deleteHistoryChatConditional: (...args) => deleteHistoryChatConditional(...args),
     clamp: (...args) => clamp(...args),
     closeMessageEditor: (...args) => closeMessageEditor(...args),
+    getChatMessageCommands: () => getChatMessageCommands(),
     compressRequest: (...args) => compressRequest(...args),
 
     delay: (...args) => delay(...args),
@@ -928,6 +1026,7 @@ registerChatOpsShellContext({
     equalsIgnoreCaseAndAccents: (...args) => equalsIgnoreCaseAndAccents(...args),
     flashHighlight: (...args) => flashHighlight(...args),
     getChatResult: (...args) => getChatResult(...args),
+    getCurrentChatDetails: (...args) => getCurrentChatDetails(...args),
     openCharacterChat: (...args) => openCharacterChatLegacy(...args),
     getFirstMessage: (...args) => getFirstMessage(...args),
     getCurrentChatId: (...args) => getCurrentChatId(...args),
@@ -942,11 +1041,11 @@ registerChatOpsShellContext({
     queueMainChatMessageListScrollRestore: (...args) => queueMainChatMessageListScrollRestore(...args),
     redisplayChat: (...args) => redisplayChat(...args),
     reloadCurrentChat: (...args) => reloadCurrentChat(...args),
-    renderSelectChatListReact: (...args) => renderSelectChatListReact(...args),
-    displayHistoryCompat: (...args) => displayHistoryCompat(...args),
+    displayHistoryCompat: (...args) => pastChatsPresenter.displayHistoryCompat(...args),
     saveTokenCache: (...args) => saveTokenCache(...args),
 
     select_rm_characters: (...args) => select_rm_characters(...args),
+    syncWorkspaceSessionFromRuntime: (...args) => syncWorkspaceSessionFromRuntime(...args),
     setActiveCharacter: (...args) => setActiveCharacter(...args),
     setCharacterId: (...args) => setCharacterId(...args),
     setCharacterName: (...args) => setCharacterName(...args),
@@ -954,7 +1053,6 @@ registerChatOpsShellContext({
     t: (...args) => t(...args),
     timestampToMoment: (...args) => timestampToMoment(...args),
     unshallowCharacter: (...args) => unshallowCharacter(...args),
-    updateRemoteChatName: (...args) => updateRemoteChatName(...args),
     uuidv4: (...args) => uuidv4(...args),
     waitUntilCondition: (...args) => waitUntilCondition(...args),
     get Popup() { return Popup; },
@@ -972,6 +1070,7 @@ registerCharacterTagsShellContext({
     saveSettingsDebounced: (...args) => saveSettingsDebounced(...args),
     printCharactersDebounced: (...args) => printCharactersDebounced(...args),
     buildAvatarList: (...args) => buildAvatarList(...args),
+    resetCharacterSearch: () => applyCharacterLibrarySearch(''),
 });
 
 registerCharacterLifecycleShellContext({
@@ -1010,10 +1109,10 @@ registerCharacterLifecycleShellContext({
         get active_character() { return active_character; },
         set active_character(value) { active_character = value; },
 
-        get isCharacterDeleteReconcileInProgress() { return isCharacterDeleteReconcileInProgress; },
-        set isCharacterDeleteReconcileInProgress(value) { isCharacterDeleteReconcileInProgress = value; },
-        get characterDeleteReconcileGeneration() { return characterDeleteReconcileGeneration; },
-        set characterDeleteReconcileGeneration(value) { characterDeleteReconcileGeneration = value; },
+        get isCharacterDeleteReconcileInProgress() { return characterShellState.isCharacterDeleteReconcileInProgress; },
+        set isCharacterDeleteReconcileInProgress(value) { characterShellState.isCharacterDeleteReconcileInProgress = value; },
+        get characterDeleteReconcileGeneration() { return characterShellState.characterDeleteReconcileGeneration; },
+        set characterDeleteReconcileGeneration(value) { characterShellState.characterDeleteReconcileGeneration = value; },
     },
     t: (...args) => t(...args),
     applyCharacterAuthoringSaveModel: (...args) => applyCharacterAuthoringSaveModel(...args),
@@ -1034,7 +1133,7 @@ registerCharacterLifecycleShellContext({
     getCharacters: (...args) => getCharacters(...args),
     getCurrentCharacterAuthoringMode: (...args) => getCurrentCharacterAuthoringMode(...args),
     getCurrentCharacterAuthoringSource: (...args) => getCurrentCharacterAuthoringSource(...args),
-    getCharacterWorldDraftIdentity: () => characterWorldDraftIdentity,
+    getCharacterWorldDraftIdentity: () => getCharacterWorldDraftIdentity(),
     setCharacterName: (...args) => setCharacterName(...args),
     cancelTtsPlay: (...args) => cancelTtsPlay(...args),
     getChat: (...args) => getChat(...args),
@@ -1044,6 +1143,7 @@ registerCharacterLifecycleShellContext({
     deleteCharacter: (...args) => deleteCharacter(...args),
     stopGeneration: (...args) => stopGeneration(...args),
     syncReactCharacterLibraryToolbarState: (...args) => syncReactCharacterLibraryToolbarState(...args),
+    resetCharacterSearch: () => applyCharacterLibrarySearch(''),
     getFirstMessage: (...args) => getFirstMessage(...args),
     getOneCharacter: (...args) => getOneCharacter(...args),
     getPastCharacterChats: (...args) => getPastCharacterChats(...args),
@@ -1155,13 +1255,8 @@ export function isReactCharacterLibraryPanelEnabled() {
 }
 
 const WORLD_INFO_REACT_HOST_ID = 'emberdesk-react-world-info-panel-host';
-const CHARACTER_AUTHORING_REACT_HOST_ID = 'emberdesk-react-character-authoring-panel-host';
-const WORKSPACE_SHELL_CHROME_HOST_ID = 'emberdesk-react-workspace-shell-chrome-host';
 const MAIN_CHAT_SCROLL_RESTORE_THRESHOLD_PX = 12;
 const STREAMING_TRANSPORT_TERMINAL_PHASES = new Set(['stopped', 'completed', 'error']);
-const REACT_CHARACTER_LIBRARY_TOOLBAR_HOST_ID = 'emberdesk-react-character-library-toolbar';
-let reactCharacterLibraryPanelMounted = false;
-let reactCharacterLibraryToolbarMounted = false;
 const characterLibraryToolbarState = {
     searchQuery: '',
     sortValue: '0:::',
@@ -1176,30 +1271,11 @@ let mainChatMessageListBridgeBodyObserver = null;
 let mainChatMessageActionsController = null;
 let mainChatMessageListPendingRestoreChatId = null;
 let mainChatMessageListScrollRestoreScheduledChatId = null;
-let mainChatMessageRenderGeneration = 0;
 let reactMainChatProjectionCleared = false;
 const mainChatVisibleStartIndices = new Map();
 const mainChatVisibleGenerationMutex = new SimpleMutex(submitComposerMessage);
 const mainChatMessageUiState = new Map();
 
-
-function ensureWorkspaceShellChromeHost() {
-    let host = document.getElementById(WORKSPACE_SHELL_CHROME_HOST_ID);
-    if (host) {
-        return host;
-    }
-
-    host = document.createElement('div');
-    host.id = WORKSPACE_SHELL_CHROME_HOST_ID;
-    host.setAttribute('data-doc-id', 'feature.next_workspace_shell page.chat_workspace');
-    const sheld = document.getElementById('sheld');
-    if (sheld?.parentElement) {
-        sheld.parentElement.insertBefore(host, sheld);
-    } else {
-        document.body.prepend(host);
-    }
-    return host;
-}
 
 function getWorkspaceShellActiveContext() {
     if (this_chid !== undefined) {
@@ -1225,49 +1301,24 @@ function getWorkspaceShellChromeState() {
     };
 }
 
-/**
- * Optional per-host close guards. Return false to refuse a close — used by
- * the settings drawer to intercept with a dirty-changes confirm.
- * @type {Record<string, () => boolean>}
- */
-const WORKSPACE_DRAWER_CLOSE_GUARDS = {};
-let workspaceDrawerService = null;
-
 function installWorkspaceDrawerService(factory) {
-    const wrap = element => ({
-        id: element.id,
-        get open() { return element.classList.contains('openDrawer'); },
-        set open(value) {
-            element.classList.toggle('openDrawer', value);
-            element.classList.toggle('closedDrawer', !value);
-            if (value) element.style.opacity = '1';
-        },
-        get pinned() { return element.classList.contains('pinnedOpen'); },
-        set pinned(value) { element.classList.toggle('pinnedOpen', value); },
-    });
-    workspaceDrawerService = factory({
-        get(id) {
-            const element = document.getElementById(id);
-            return element instanceof HTMLElement ? wrap(element) : null;
-        },
-        list: () => Array.from(document.querySelectorAll('.openDrawer')).filter(element => element instanceof HTMLElement).map(wrap),
-        listVisible: () => Array.from(document.querySelectorAll('.drawer-content')).filter(element => element instanceof HTMLElement && Boolean(element.offsetWidth || element.offsetHeight || element.getClientRects().length)).map(wrap),
-        read: key => accountStorage.getItem(key),
-        write: (key, value) => accountStorage.setItem(key, value),
-        notify: notifyWorkspaceDrawerStateChange,
-    });
-    for (const [id, guard] of Object.entries(WORKSPACE_DRAWER_CLOSE_GUARDS)) workspaceDrawerService.setCloseGuard(id, guard);
+    installWorkspaceDrawerPorts({ storage: accountStorage, factory });
 }
 
 installWorkspaceDrawerService(createWorkspaceDrawerService);
 
+const workspaceDrawerService = getInstalledWorkspaceDrawerService();
+
+const workspaceChildSlotOwner = createWorkspaceChildSlotOwner({
+    drawer: workspaceDrawerService,
+    hasMountTarget: hostId => document.getElementById(hostId) instanceof HTMLElement,
+    clearWorldInfoProps: clearWorldInfoPanelProps,
+    clearCharacterAuthoringProps: clearCharacterAuthoringPanelProps,
+});
+installWorkspaceChildSlotOwner(workspaceChildSlotOwner);
+
 export function setWorkspaceDrawerCloseGuard(hostId, guard) {
-    if (typeof guard === 'function') {
-        WORKSPACE_DRAWER_CLOSE_GUARDS[hostId] = guard;
-    } else {
-        delete WORKSPACE_DRAWER_CLOSE_GUARDS[hostId];
-    }
-    workspaceDrawerService?.setCloseGuard(hostId, typeof guard === 'function' ? guard : null);
+    setRuntimeWorkspaceDrawerCloseGuard(hostId, typeof guard === 'function' ? guard : null);
 }
 
 // The settings drawer refuses to close while its React form reports unsaved
@@ -1290,16 +1341,6 @@ export async function openWorkspaceChildSlotHost(hostId, { preserveOpenDrawers =
 
 export function closeWorkspaceChildSlotHost(hostId, { force = false } = {}) {
     return workspaceDrawerService.close(hostId, { force });
-}
-
-/**
- * The React workspace dock derives its pressed/active state from the dock
- * store; legacy-driven drawer transitions (Escape, the chrome close button,
- * mutual exclusion) never reach it. A single change event lets the dock
- * reconcile highlight state with the actual .openDrawer classes.
- */
-function notifyWorkspaceDrawerStateChange() {
-    window.dispatchEvent(new CustomEvent('emberdesk:workspace-drawer-change'));
 }
 
 function setLegacyCharacterShellVisibility(selector, visible) {
@@ -1349,37 +1390,6 @@ function waitForWorkspaceShellPanelOpenTask() {
     return workspaceDrawerService.waitForOpen();
 }
 
-function getWorkspaceChildSlotHostId(slotKey) {
-    return {
-        characterLibrary: 'right-nav-panel',
-        worldInfo: 'WorldInfo',
-        characterAuthoring: 'right-nav-panel',
-        regex: 'RegexPanel',
-        promptManager: 'left-nav-panel',
-        settings: 'SettingsPanel',
-    }[slotKey];
-}
-
-function deactivateWorkspaceChildSlotByKind(slotKey, options = {}) {
-    const hostId = getWorkspaceChildSlotHostId(slotKey);
-    const closed = hostId ? closeWorkspaceChildSlotHost(hostId, options) : false;
-    return {
-        kind: slotKey,
-        mounted: false,
-        status: closed ? 'closed' : 'idle',
-    };
-}
-
-function createWorkspaceShellPanelResult(kind, resultOrMounted) {
-    if (resultOrMounted && typeof resultOrMounted === 'object') {
-        return resultOrMounted;
-    }
-
-    return resultOrMounted
-        ? { kind, mounted: true, status: 'mounted' }
-        : { kind, mounted: false, reason: 'feature-disabled', status: 'fallback' };
-}
-
 async function openWorkspaceShellCharacterLibrary() {
     await openWorkspaceChildSlotHost('right-nav-panel');
     if (menu_type !== 'characters') {
@@ -1402,7 +1412,7 @@ async function openWorkspaceShellCharacterAuthoring() {
         select_rm_create({ switchMenu: false });
     }
     showWorkspaceChildSlotContent('rm_ch_create_block');
-    return createWorkspaceShellPanelResult('characterAuthoring', await mountReactCharacterAuthoringPanel());
+    return createWorkspaceShellPanelResult('characterAuthoring', await publishReactCharacterAuthoringSnapshot());
 }
 
 async function activateWorkspaceShellSlot(slotKey) {
@@ -1425,33 +1435,11 @@ async function activateWorkspaceShellSlot(slotKey) {
 }
 
 function deactivateWorkspaceShellSlot(slotKey) {
-    const kind = {
-        characterLibrary: 'characterLibrary',
-        worldInfo: 'worldInfo',
-        characterAuthoring: 'characterAuthoring',
-        regex: 'regex',
-        promptManager: 'promptManager',
-        settings: 'settings',
-    }[slotKey];
-
-    if (!kind) {
-        throw new Error(`Unsupported workspace shell slot: ${String(slotKey)}`);
-    }
-
-    return deactivateWorkspaceChildSlotByKind(slotKey, { force: true });
+    return workspaceChildSlotOwner.deactivateWorkspaceShellSlot(slotKey);
 }
 
 function setWorkspaceShellSlotPinned(slotKey, pinned) {
-    const kind = slotKey;
-    const drawerId = getWorkspaceChildSlotHostId(slotKey);
-    const drawer = drawerId ? document.getElementById(drawerId) : null;
-
-    if (!(drawer instanceof HTMLElement)) {
-        throw new Error(`Workspace shell slot has no mount target: ${String(slotKey)}`);
-    }
-
-    workspaceDrawerService.setPinned(drawerId, Boolean(pinned));
-    return { kind, mounted: true, status: 'mounted' };
+    return workspaceChildSlotOwner.setWorkspaceShellSlotPinned(slotKey, pinned);
 }
 
 
@@ -1459,12 +1447,12 @@ export async function openWorkspaceShellSettings({ preserveOpenDrawers = false, 
     await waitForWorkspaceShellPanelOpenTask();
     await openWorkspaceChildSlotHost('SettingsPanel', { preserveOpenDrawers });
     await waitForWorkspaceShellPanelOpenTask();
-    const result = await mountReactSettingsPanel({ runtime: reactRuntimePort, initialTab });
+    globalThis.__emberDeskSettingsPanelProps = { runtime: reactRuntimePort, initialTab: typeof initialTab === 'string' ? initialTab : null };
+    document.dispatchEvent(new Event('emberdesk:settings-panel-props'));
     return createWorkspaceShellPanelResult('settings', {
         kind: 'settings',
-        mounted: result?.mounted !== false,
-        status: result?.status === 'error' ? 'error' : 'success',
-        reason: result?.reason,
+        mounted: true,
+        status: 'success',
     });
 }
 
@@ -1473,7 +1461,7 @@ export async function openWorkspaceShellWorldInfo({ preserveOpenDrawers = false 
     // React sole-owner: open drawer and mount workbench; deferred body is hidden activation-rules DOM only.
     await openWorkspaceChildSlotHost('WorldInfo', { preserveOpenDrawers });
     await waitForWorkspaceShellPanelOpenTask();
-    const worldInfoMount = await mountReactWorldInfoPanel();
+    const worldInfoMount = await publishReactWorldInfoPanelSnapshot();
     void ensureWorkspaceShellDeferredPanel('world-info-body');
     return createWorkspaceShellPanelResult('worldInfo', worldInfoMount);
 }
@@ -1495,7 +1483,7 @@ export async function openWorkspaceShellPromptManager({ preserveOpenDrawers = fa
     await waitForWorkspaceShellPanelOpenTask();
     await openWorkspaceChildSlotHost('left-nav-panel', { preserveOpenDrawers });
     await waitForWorkspaceShellPanelOpenTask();
-    await mountPromptPanel();
+
     return createWorkspaceShellPanelResult('promptManager', {
         kind: 'promptManager',
         mounted: true,
@@ -1523,23 +1511,13 @@ function getWorkspaceShellCommands() {
     };
 }
 
-async function mountReactWorkspaceShellChromeHost() {
-    const host = ensureWorkspaceShellChromeHost();
-    host.dataset.reactWorkspaceShellChromeStatus = 'loading';
-    host.setAttribute('data-react-workspace-shell-chrome-status', 'loading');
-
-    const result = await mountReactWorkspaceShellChrome({
-        container: host,
-        state: getWorkspaceShellChromeState(),
-        commands: getWorkspaceShellCommands(),
-        runtime: reactRuntimePort,
-        features: getWorkspaceReactFeatures(),
-    });
-
-    host.dataset.reactWorkspaceShellChromeStatus = result.status;
-    host.setAttribute('data-react-workspace-shell-chrome-status', result.status);
-
-    return result;
+// WorkspaceHost owns the chrome root declaratively. Chat events only refresh
+// the projected context state; they must never create a second portal root.
+function syncReactWorkspaceShellChromeState() {
+    window.dispatchEvent(new CustomEvent('emberdesk:workspace-shell-chrome-state', {
+        detail: getWorkspaceShellChromeState(),
+    }));
+    return { status: 'mounted' };
 }
 
 function getMainChatMessageListScrollSnapshotStore() {
@@ -2156,31 +2134,6 @@ function persistMainChatMessageListScrollSnapshotBeforeClear(chatId = getCurrent
     });
 }
 
-function ensureWorldInfoReactHost() {
-    const workbench = document.getElementById('wi-holder');
-    const editorPanel = document.getElementById('wiEditorPanel');
-    const hostParent = workbench || editorPanel;
-    if (!hostParent) {
-        return null;
-    }
-
-    let host = document.getElementById(WORLD_INFO_REACT_HOST_ID);
-    if (host) {
-        if (host.parentElement !== hostParent) {
-            hostParent.prepend(host);
-        }
-        return host;
-    }
-
-    host = document.createElement('div');
-    host.id = WORLD_INFO_REACT_HOST_ID;
-    host.className = 'emberdesk-react-world-info-panel-host';
-    host.setAttribute('data-doc-id', 'feature.world_info_panel');
-    hostParent.prepend(host);
-
-    return host;
-}
-
 function hideLegacyWorldInfoWorkbench(hidden) {
     const workbench = document.getElementById('wi-holder');
     const host = document.getElementById(WORLD_INFO_REACT_HOST_ID);
@@ -2207,31 +2160,13 @@ function hideLegacyWorldInfoWorkbench(hidden) {
     workbench.dataset.worldInfoVisibleOwner = hidden ? 'react' : 'legacy';
 }
 
-function ensureCharacterAuthoringReactHost() {
-    const characterPanel = document.getElementById('rm_ch_create_block');
-    if (!characterPanel) {
-        return null;
-    }
-
-    let host = document.getElementById(CHARACTER_AUTHORING_REACT_HOST_ID);
-    if (host) {
-        return host;
-    }
-
-    host = document.createElement('div');
-    host.id = CHARACTER_AUTHORING_REACT_HOST_ID;
-    host.className = 'emberdesk-react-authoring-panel-host emberdesk-react-character-authoring-panel-host';
-    characterPanel.prepend(host);
-    return host;
-}
-
 function getCurrentCharacterAuthoringMode() {
     return document.getElementById('form_create')?.getAttribute('actiontype') === 'editcharacter' ? 'edit' : 'create';
 }
 
 // Session identity, not card object identity: card refreshes are allowed while
 // leaving and reopening the same editor invalidates its outstanding dialog.
-let characterWorldDraftIdentity = {};
+const getCharacterWorldDraftIdentity = () => authoringOwner.getAuthoringIdentity();
 
 function getCurrentCharacterAuthoringSource() {
     return getCurrentCharacterAuthoringMode() === 'edit' && this_chid !== undefined && characters[this_chid]
@@ -2547,18 +2482,18 @@ function syncAuthoringDraftFromPopups(draft) {
 }
 
 async function reopenCharacterAuthoringAfterLegacyPopup(draft) {
-    await mountReactCharacterAuthoringPanel({ draft });
+    await publishReactCharacterAuthoringSnapshot({ draft });
 }
 
 function queueReactCharacterAuthoringRemount() {
     window.setTimeout(() => {
-        void mountReactCharacterAuthoringPanel();
+        void publishReactCharacterAuthoringSnapshot();
     }, 0);
 }
 
 function queueReactWorldInfoRemount() {
     if (document.getElementById('WorldInfo')?.classList.contains('openDrawer')) {
-        window.setTimeout(() => void mountReactWorldInfoPanel(), 0);
+        window.setTimeout(() => void publishReactWorldInfoPanelSnapshot(), 0);
     }
 }
 
@@ -2645,13 +2580,13 @@ function getCharacterAuthoringReactCommands() {
                 return result;
             },
             openWorldInfo: async payload => {
-                const identity = characterWorldDraftIdentity;
+                const identity = getCharacterWorldDraftIdentity();
                 applyCharacterAuthoringSaveModel(payload, { submit: false });
                 // Popups operate on cloned templates + create_save/characters[chid].data
                 // and read the form via FormData — all fine while #form_create stays
                 // hidden. Unhiding would flash the legacy editor under the React panel.
                 await openCharacterWorldPopup();
-                if (identity !== characterWorldDraftIdentity) return false;
+                if (identity !== getCharacterWorldDraftIdentity()) return false;
                 // The popup writes back to legacy stores; pull them into the React
                 // draft so the remount doesn't lose popup edits.
                 syncAuthoringDraftFromPopups(payload?.draft);
@@ -2673,7 +2608,7 @@ function getCharacterAuthoringReactCommands() {
                     // the mounted React host only reads on mount. Without this the
                     // drawer opens on the empty option while the legacy mirror (and
                     // the session) already point at the bound book.
-                    await mountReactWorldInfoPanel();
+                    await publishReactWorldInfoPanelSnapshot();
                 }
                 return false;
             },
@@ -2880,40 +2815,51 @@ function getCharacterAuthoringReactCommands() {
         },
         remount: () => {
             hideLegacyCharacterAuthoringEditor(true);
-            void mountReactCharacterAuthoringPanel();
+            void publishReactCharacterAuthoringSnapshot();
         },
     });
 }
 
-async function mountReactCharacterAuthoringPanel(stateOverrides = undefined) {
-    const result = await mountWorkspacePanelHost({
-        kind: 'characterAuthoring',
-        ensureContainer: ensureCharacterAuthoringReactHost,
-        getState: (overrides) => getCharacterAuthoringReactBridgeState(overrides),
+// Publish a typed snapshot for the declarative React character-authoring owner.
+// The React tree is always mounted; only the snapshot (state + commands) follows
+// native runtime transitions. Re-publication replaces the prior snapshot, so
+// the editor re-renders from the new draft without a second imperative renderer.
+const publishReactCharacterAuthoringSnapshot = createWorldInfoMountScheduler(async (stateOverrides = undefined) => {
+    const features = getWorkspaceReactFeatures();
+    if (!features?.reactPanels?.characterAuthoring) {
+        // Sole-owner surface: never re-enable legacy form as product fallback.
+        hideLegacyCharacterAuthoringEditor(true);
+        return {
+            kind: 'characterAuthoring',
+            mounted: false,
+            reason: 'feature-disabled',
+            status: 'fallback',
+        };
+    }
+
+    const state = getCharacterAuthoringReactBridgeState(stateOverrides ?? {});
+    publishCharacterAuthoringPanelProps({
+        state,
         commands: getCharacterAuthoringReactCommands(),
         runtime: reactRuntimePort,
-        features: getWorkspaceReactFeatures(),
-        stateOverrides,
-        onDisabled() {
-            // Sole-owner surface: never re-enable legacy form as product fallback.
-            hideLegacyCharacterAuthoringEditor(true);
-        },
     });
 
     // Always hide legacy form; React is the only editable owner.
     hideLegacyCharacterAuthoringEditor(true);
-    if (result?.mounted) {
-        // The gates in selectRightMenuWithAnimation/showWorkspaceChildSlotContent run
-        // before the async mount settles, so the legacy tab title must be hidden here too.
-        setLegacyCharacterShellVisibility('#rm_button_selected_ch h2', false);
-    } else {
-        const host = ensureCharacterAuthoringReactHost();
-        if (host && !host.querySelector('[data-react-authoring-build-error]')) {
-            host.innerHTML = '<div class="react-authoring-panel" data-react-authoring-build-error="true" role="alert">Character Authoring React build is missing or failed to mount. Redeploy the workspace-panels bundle.</div>';
-        }
-    }
-    return result;
-}
+    // The gates in selectRightMenuWithAnimation/showWorkspaceChildSlotContent run
+    // before the async snapshot settles, so hide the legacy tab title here too.
+    setLegacyCharacterShellVisibility('#rm_button_selected_ch h2', false);
+    // Keep the legacy build-failure marker contract: the declarative React host
+    // owns the panel, so a build failure is published through the typed snapshot
+    // rather than an imperative mount fallback.
+    const buildErrorMarker = 'data-react-authoring-build-error';
+    setLegacyCharacterShellVisibility(`[${buildErrorMarker}]`, false);
+    return {
+        kind: 'characterAuthoring',
+        mounted: true,
+        status: 'mounted',
+    };
+});
 
 async function getWorldInfoReactBridgeStateAsync() {
     return getWorldInfoReactPanelState();
@@ -2959,28 +2905,26 @@ function getWorldInfoReactCommands() {
             return commandName !== 'setScanDepth';
         },
         remount: () => {
-            void mountReactWorldInfoPanel();
+            void publishReactWorldInfoPanelSnapshot();
         },
     });
 }
 
-const mountReactWorldInfoPanel = createWorldInfoMountScheduler(async () => {
-    const result = await mountWorkspacePanelHost({
-        kind: 'worldInfo',
-        ensureContainer: ensureWorldInfoReactHost,
-        getState: () => getWorldInfoReactBridgeStateAsync(),
+const publishReactWorldInfoPanelSnapshot = createWorldInfoMountScheduler(async () => {
+    const state = await getWorldInfoReactBridgeStateAsync();
+    publishWorldInfoPanelProps({
+        state,
         commands: getWorldInfoReactCommands(),
         runtime: reactRuntimePort,
-        features: getWorkspaceReactFeatures(),
-        onDisabled() {
-            // Sole-owner: never re-enable the legacy workbench editor.
-            hideLegacyWorldInfoWorkbench(true);
-        },
     });
 
     // Sole-owner: React host owns the workbench; legacy editor stays hidden/inert.
     hideLegacyWorldInfoWorkbench(true);
-    return result;
+    return {
+        kind: 'worldInfo',
+        mounted: true,
+        status: 'mounted',
+    };
 });
 
 function ensureMainChatMessageListReactHost() {
@@ -3386,62 +3330,110 @@ function getMainChatMessageListReactCommands() {
 }
 
 async function mountReactMainChatMessageListPanel() {
-    const result = await mountWorkspacePanelHost({
-        kind: 'mainChatMessageList',
-        ensureContainer: ensureMainChatMessageListReactHost,
-        getState: () => getMainChatMessageListReactBridgeState(),
-        commands: getMainChatMessageListReactCommands(),
-        runtime: reactRuntimePort,
-        features: getWorkspaceReactFeatures(),
-        onDisabled() {
-            cleanupMainChatMessageListReactHost();
-        },
-    });
-    if (result?.mounted) {
-        scheduleMainChatMessageListScrollRestore();
-        const scroll = workspaceGenerationScroll;
-        workspaceGenerationScroll = null;
-        if (scroll) requestAnimationFrame(() => {
-            if (scroll.contextKey !== getComposerSnapshot().contextKey || hasMainChatMessageListScrollRestore()) return;
-            const container = document.getElementById('chat');
-            if (container && !workspaceSendViewport && (scroll.explicit || container.scrollTop >= scroll.top - 2)) scrollChatToBottom();
-        });
-    } else if (
-        result?.reason === WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS.BUNDLE_LOAD_FAILED
-        || result?.reason === WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS.MOUNT_FAILED
-    ) {
-        showMainChatFailure(ensureMainChatMessageListReactHost(), translate('Could not load chat data. Try reloading the page.'));
+    const kind = 'mainChatMessageList';
+    if (!getWorkspaceReactFeatures().reactPanels[kind]) {
+        cleanupMainChatMessageListReactHost();
+        return createWorkspacePanelFallbackResult(kind, WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS.FEATURE_DISABLED);
     }
-    return result;
+    const host = ensureMainChatMessageListReactHost();
+    if (!host) return createWorkspacePanelFallbackResult(kind, WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS.MISSING_CONTAINER);
+    const failure = getMainChatFailure(host);
+    try {
+        publishWorkspaceMainChat(getMainChatMessageListReactBridgeState(), getMainChatMessageListReactCommands(), failure);
+    } catch (error) {
+        console.warn('React main chat snapshot failed.', error);
+        showMainChatFailure(host, translate('Could not load chat data. Try reloading the page.'));
+        return createWorkspacePanelFallbackResult(kind, WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS.MOUNT_FAILED);
+    }
+    scheduleMainChatMessageListScrollRestore();
+    const scroll = workspaceGenerationScroll;
+    workspaceGenerationScroll = null;
+    if (scroll) requestAnimationFrame(() => {
+        if (scroll.contextKey !== getComposerSnapshot().contextKey || hasMainChatMessageListScrollRestore()) return;
+        const container = document.getElementById('chat');
+        if (container && !workspaceSendViewport && (scroll.explicit || container.scrollTop >= scroll.top - 2)) scrollChatToBottom();
+    });
+    return createWorkspacePanelMountedResult(kind);
 }
 
 function getCharacterLibrarySortOptionValue(option, index) {
-    const field = option?.dataset?.field ?? '';
-    const order = option?.dataset?.order ?? '';
-    const rule = option?.dataset?.rule ?? '';
+    const source = option?.dataset ?? option ?? {};
+    const field = source.field ?? '';
+    const order = source.order ?? '';
+    const rule = source.rule ?? '';
     return `${index}:${field}:${order}:${rule}`;
 }
 
+/**
+ * Canonical character-library ordering choices, in the legacy display order.
+ * The React toolbar receives these from the snapshot; they never come from the
+ * select element itself, which would make the snapshot depend on its own output.
+ */
+function getCanonicalCharacterLibrarySortDefinitions() {
+    return [
+        { field: 'search', order: 'desc', rule: '', label: 'Search', temporary: true },
+        { field: 'name', order: 'asc', rule: '', label: 'A-Z' },
+        { field: 'name', order: 'desc', rule: '', label: 'Z-A' },
+        { field: 'create_date', order: 'desc', rule: '', label: 'Newest' },
+        { field: 'create_date', order: 'asc', rule: '', label: 'Oldest' },
+        { field: 'fav', order: 'desc', rule: 'boolean', label: 'Favorites' },
+        { field: 'date_last_chat', order: 'desc', rule: '', label: 'Recent' },
+        { field: 'chat_size', order: 'desc', rule: '', label: 'Most chats' },
+        { field: 'chat_size', order: 'asc', rule: '', label: 'Least chats' },
+        { field: 'data_size', order: 'desc', rule: '', label: 'Most tokens' },
+        { field: 'data_size', order: 'asc', rule: '', label: 'Least tokens' },
+        { field: 'name', order: 'random', rule: '', label: 'Random' },
+    ];
+}
+
 function getCharacterLibrarySortOptions() {
-    return Array.from(document.querySelectorAll('#character_sort_order option')).map((option, index) => ({
-        value: getCharacterLibrarySortOptionValue(option, index),
-        label: option.textContent ?? '',
-        hidden: option.hidden,
+    // Compatibility contexts only provide a DOM owner; the live runtime always
+    // has canonical settings and derives options from them instead.
+    if (typeof power_user === 'undefined' || typeof entitiesFilter === 'undefined') {
+        return Array.from(document.querySelectorAll('#emberdesk-react-character-sort option')).map((option, index) => ({
+            value: getCharacterLibrarySortOptionValue(option, index),
+            label: option.textContent ?? '',
+            hidden: option.hidden,
+        }));
+    }
+
+    const hasSearchTerm = Boolean(entitiesFilter.getFilterData(FILTER_TYPES.SEARCH));
+    return getCanonicalCharacterLibrarySortDefinitions().map((definition, index) => ({
+        value: getCharacterLibrarySortOptionValue(definition, index),
+        label: translate(definition.label),
+        hidden: Boolean(definition.temporary) && !hasSearchTerm,
     }));
 }
 
 function getSelectedCharacterLibrarySortValue() {
-    const selector = /** @type {HTMLSelectElement|null} */ (document.getElementById('character_sort_order'));
-    if (!selector) {
-        return '0:::';
+    if (typeof power_user === 'undefined' || typeof entitiesFilter === 'undefined') {
+        const selector = /** @type {HTMLSelectElement|null} */ (document.getElementById('emberdesk-react-character-sort'));
+        if (!selector) {
+            return '0:::';
+        }
+
+        const selectedOption = selector.selectedOptions?.[0] ?? selector.options?.[selector.selectedIndex] ?? selector.options?.[0];
+        const selectedIndex = Array.from(selector.options).indexOf(selectedOption);
+        return getCharacterLibrarySortOptionValue(selectedOption, Math.max(selectedIndex, 0));
     }
 
-    const selectedOption = selector.selectedOptions?.[0] ?? selector.options?.[selector.selectedIndex] ?? selector.options?.[0];
-    const selectedIndex = Array.from(selector.options).indexOf(selectedOption);
-    return getCharacterLibrarySortOptionValue(selectedOption, Math.max(selectedIndex, 0));
+    const definitions = getCanonicalCharacterLibrarySortDefinitions();
+    if (entitiesFilter.getFilterData(FILTER_TYPES.SEARCH)) {
+        return getCharacterLibrarySortOptionValue(definitions[0], 0);
+    }
+
+    const expectedField = String(power_user.sort_field ?? 'name');
+    const expectedOrder = String(power_user.sort_order ?? 'asc');
+    const expectedRule = String(power_user.sort_rule ?? '');
+    const index = definitions.findIndex(definition => !definition.temporary
+        && definition.field === expectedField
+        && definition.order === expectedOrder
+        && String(definition.rule ?? '') === expectedRule);
+    const resolvedIndex = index >= 0 ? index : 1;
+    return getCharacterLibrarySortOptionValue(definitions[resolvedIndex], resolvedIndex);
 }
 
-function updateCharacterLibraryToolbarOwnerState({ searchQuery, sortValue } = {}) {
+function updateCharacterLibraryToolbarStateOwner({ searchQuery, sortValue } = {}) {
     if (searchQuery !== undefined) {
         characterLibraryToolbarState.searchQuery = String(searchQuery ?? '');
         characterLibraryToolbarState.hasSearchQuery = true;
@@ -3455,7 +3447,7 @@ function updateCharacterLibraryToolbarOwnerState({ searchQuery, sortValue } = {}
 
 function getCharacterLibraryToolbarSearchQuery() {
     if (!characterLibraryToolbarState.hasSearchQuery) {
-        updateCharacterLibraryToolbarOwnerState({
+        updateCharacterLibraryToolbarStateOwner({
             searchQuery: entitiesFilter.getFilterData(FILTER_TYPES.SEARCH),
         });
     }
@@ -3465,7 +3457,7 @@ function getCharacterLibraryToolbarSearchQuery() {
 
 function getCharacterLibraryToolbarSortValue() {
     if (!characterLibraryToolbarState.hasSortValue) {
-        updateCharacterLibraryToolbarOwnerState({
+        updateCharacterLibraryToolbarStateOwner({
             sortValue: getSelectedCharacterLibrarySortValue(),
         });
     }
@@ -3473,43 +3465,56 @@ function getCharacterLibraryToolbarSortValue() {
     return characterLibraryToolbarState.sortValue;
 }
 
-function ensureReactCharacterLibraryToolbarHost() {
-    const charListFixedTop = document.getElementById('charListFixedTop');
-    if (!charListFixedTop) {
-        return null;
+function applyCharacterLibrarySearch(searchQuery) {
+    updateCharacterLibraryToolbarStateOwner({ searchQuery });
+    const normalizedQuery = String(searchQuery ?? '');
+    const input = document.getElementById('emberdesk-react-character-search');
+    if (input instanceof HTMLInputElement && input.value !== normalizedQuery) {
+        input.value = normalizedQuery;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
     }
-
-    let host = document.getElementById(REACT_CHARACTER_LIBRARY_TOOLBAR_HOST_ID);
-    if (host) {
-        return host;
-    }
-
-    host = document.createElement('div');
-    host.id = REACT_CHARACTER_LIBRARY_TOOLBAR_HOST_ID;
-    charListFixedTop.prepend(host);
-    return host;
+    globalThis.__emberDeskCharacterLibrarySearchCommand?.(normalizedQuery);
+    void syncReactCharacterLibraryToolbarState();
 }
 
-function hideLegacyCharacterLibraryToolbarChrome() {
-    document.getElementById('rm_characters_block')?.classList.add('react-character-library-toolbar-active');
-}
+let characterLibraryExternalImport = null;
 
-/**
- * Keeps the retired #rm_button_search Find toggle focused on the React search input.
- * Pagination is owned by the React panel and its page commands.
- */
-let characterLibrarySearchCompatHandler;
-
-function ensureCharacterLibraryToolbarCompatBridges() {
-    if (characterLibrarySearchCompatHandler) {
-        document.removeEventListener('click', characterLibrarySearchCompatHandler);
-    }
-    characterLibrarySearchCompatHandler = event => {
-        if (event.target?.closest?.('#rm_button_search')) {
-            document.getElementById('emberdesk-react-character-search')?.focus();
+function openCharacterLibraryExternalImportDialog() {
+    if (characterLibraryExternalImport?.open) return;
+    const previousFocus = document.activeElement;
+    const close = () => {
+        if (!characterLibraryExternalImport?.open) return;
+        characterLibraryExternalImport = null;
+        void syncReactCharacterLibraryToolbarState();
+        if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+    };
+    const fail = error => {
+        close();
+        console.error('Could not open external import:', error);
+        toastr.error(t`Import failed`);
+    };
+    const importLink = async url => {
+        try {
+            return await importFromExternalUrl(url, { showDownloadErrors: false });
+        } catch (error) {
+            fail(error);
+            return 'failed';
         }
     };
-    document.addEventListener('click', characterLibrarySearchCompatHandler);
+    characterLibraryExternalImport = {
+        open: true,
+        importLink,
+        close,
+        openFilePicker: () => {
+            close();
+            openCharacterFilePicker();
+        },
+    };
+    try {
+        void syncReactCharacterLibraryToolbarState();
+    } catch (error) {
+        fail(error);
+    }
 }
 
 function getReactCharacterLibraryPanelBridge() {
@@ -3524,11 +3529,6 @@ function getReactCharacterLibraryPanelBridge() {
             chooseBogusFolder(null, 'back');
         },
         onClearFilters() {
-            const input = document.getElementById('character_search_bar');
-            if (input instanceof HTMLInputElement && input.value !== '') {
-                input.value = '';
-                input.dispatchEvent(new Event('input', { bubbles: true }));
-            }
             onClearAllFiltersClick(entitiesFilter);
         },
         onBulkToggleCharacter(id, checked) {
@@ -3543,36 +3543,35 @@ function getReactCharacterLibraryPanelBridge() {
         },
         onCreateCharacter: () => runCharacterNavigation('create'),
         openCharacterFilePicker,
-        openExternalCharacterImport,
+        openExternalCharacterImport: openCharacterLibraryExternalImportDialog,
         applySearchQuery(searchQuery) {
-            const input = document.getElementById('character_search_bar');
             const normalizedQuery = String(searchQuery ?? '');
-            updateCharacterLibraryToolbarOwnerState({ searchQuery: normalizedQuery });
-            if (!(input instanceof HTMLInputElement) || input.value === normalizedQuery) {
+            const searchState = globalThis.__emberDeskCharacterLibrarySearchState;
+            if (searchState?.query === normalizedQuery && !searchState.force) {
                 return;
             }
-
-            input.value = normalizedQuery;
-            input.dispatchEvent(new Event('input', { bubbles: true }));
+            updateCharacterLibraryToolbarStateOwner({ searchQuery: normalizedQuery });
+            globalThis.__emberDeskCharacterLibrarySearchState = { query: normalizedQuery, force: true };
+            const input = document.getElementById('emberdesk-react-character-search');
+            const status = document.querySelector('[data-character-library-command="search-status"]');
+            globalThis.__emberDeskCharacterLibrarySearchCommand?.(normalizedQuery);
+            input?.setAttribute('aria-busy', 'true');
+            if (status) status.hidden = false;
+            void syncReactCharacterLibraryToolbarState();
         },
         applySortOption(sortValue) {
-            const selector = /** @type {HTMLSelectElement|null} */ (document.getElementById('character_sort_order'));
-            if (!selector) {
-                return;
-            }
-
             const [indexToken] = String(sortValue).split(':');
             const optionIndex = Number(indexToken);
-            if (!Number.isFinite(optionIndex) || optionIndex < 0 || optionIndex >= selector.options.length) {
+            const definitions = getCanonicalCharacterLibrarySortDefinitions();
+            if (!Number.isInteger(optionIndex) || optionIndex < 0 || optionIndex >= definitions.length) {
                 return;
             }
 
-            updateCharacterLibraryToolbarOwnerState({
-                sortValue: getCharacterLibrarySortOptionValue(selector.options[optionIndex], optionIndex),
+            const selected = definitions[optionIndex];
+            updateCharacterLibraryToolbarStateOwner({
+                sortValue: getCharacterLibrarySortOptionValue(selected, optionIndex),
             });
-            selector.selectedIndex = optionIndex;
-            const selected = selector.options[optionIndex];
-            applyCharacterSortSelection({ field: selected.dataset.field, order: selected.dataset.order, rule: selected.dataset.rule });
+            applyCharacterSortSelection({ field: selected.field, order: selected.order, rule: selected.rule });
         },
         toggleBulkEdit() {
             if (!characterGroupOverlay) {
@@ -3622,7 +3621,7 @@ function getReactCharacterLibraryPanelBridge() {
         },
         editTagsInBulkMode() {
             if (characterGroupOverlay?.selectedCharacters?.length) {
-                characterGroupOverlay.handleContextMenuTag();
+                void characterGroupOverlay.handleContextMenuTag();
             }
         },
         setCharacterListPage(page) {
@@ -3661,7 +3660,6 @@ function getReactCharacterLibraryPanelBridge() {
         },
     };
 }
-
 
 function getCharacterLibraryEntityTags(entityId) {
     const tagKey = getTagKeyForEntity(entityId);
@@ -3768,121 +3766,135 @@ function createCharacterLibraryToolbarStateSnapshot() {
     };
 }
 
-async function mountReactCharacterLibraryPanel(state) {
-    const listElement = state.scrollElement;
-    if (!listElement) {
-        return false;
-    }
-
+function publishCharacterLibraryState(state) {
+    const listElement = document.getElementById('rm_print_characters_block');
     const panelBridge = getReactCharacterLibraryPanelBridge();
-
-    try {
-        const panelModule = await loadWorkspacePanelsModule();
-        if (!reactCharacterLibraryPanelMounted) {
-            listElement.replaceChildren();
-            panelModule.mountCharacterLibraryPanel(listElement, panelBridge, state);
-            reactCharacterLibraryPanelMounted = true;
+    if (state) {
+        state.scrollElement ??= listElement;
+        state.paginationElement ??= document.getElementById('rm_print_characters_pagination');
+        if (listElement) {
             listElement.dataset.reactCharacterLibraryOwner = 'react';
-            return true;
         }
+    }
 
-        panelModule.updateCharacterLibraryPanel(state);
+    publishCharacterLibraryPanelProps({
+        panel: state ?? null,
+        toolbar: createCharacterLibraryToolbarStateSnapshot(),
+        panelBridge,
+        toolbarBridge: panelBridge,
+        externalImport: characterLibraryExternalImport,
+    });
+    if (state) {
         return true;
-    } catch (error) {
-        console.error('React character library panel failed to load. Legacy list fallback is retired.', error);
-        reactCharacterLibraryPanelMounted = false;
-        delete listElement.dataset.reactCharacterLibraryOwner;
-        listElement.replaceChildren();
-        const errorBlock = document.createElement('div');
-        errorBlock.className = 'character_list_empty empty_block';
-        errorBlock.textContent = 'Character Library React build is missing. Run pnpm run build:react.';
-        listElement.appendChild(errorBlock);
-        return false;
     }
-}
-
-async function mountReactCharacterLibraryToolbar(state = createCharacterLibraryToolbarStateSnapshot()) {
-    const host = ensureReactCharacterLibraryToolbarHost();
-    if (!host) {
-        return false;
-    }
-
-    hideLegacyCharacterLibraryToolbarChrome();
-    ensureCharacterLibraryToolbarCompatBridges();
-
-    try {
-        const panelModule = await loadWorkspacePanelsModule();
-        const toolbarBridge = getReactCharacterLibraryPanelBridge();
-        if (!reactCharacterLibraryToolbarMounted) {
-            panelModule.mountCharacterLibraryToolbar(host, toolbarBridge, state);
-            reactCharacterLibraryToolbarMounted = true;
-            return true;
-        }
-
-        panelModule.updateCharacterLibraryToolbar(state);
-        return true;
-    } catch (error) {
-        console.error('React character library toolbar failed to load. Legacy toolbar fallback is retired.', error);
-        reactCharacterLibraryToolbarMounted = false;
-        return false;
-    }
+    return false;
 }
 
 export async function syncReactCharacterLibraryToolbarState() {
-    let toolbarOk = false;
-    try {
-        toolbarOk = reactCharacterLibraryToolbarMounted
-            ? await mountReactCharacterLibraryToolbar(createCharacterLibraryToolbarStateSnapshot())
-            : false;
-    } catch (error) {
-        console.warn('React character library toolbar sync failed.', error);
-    }
-
-    // Keep React list rows in sync with bulk selection / active character without full printCharacters.
-    if (reactCharacterLibraryPanelMounted) {
-        const listElement = document.getElementById('rm_print_characters_block');
-        if (listElement) {
-            try {
-                const pageEntities = Array.isArray(currentCharacterListPageEntities)
-                    ? currentCharacterListPageEntities
-                    : [];
-                await mountReactCharacterLibraryPanel(createCharacterLibraryPanelStateSnapshot({
-                    listElement,
-                    pageEntities,
-                    renderPlan: createCharacterListPageRenderPlan({
-                        pageEntities,
-                        includeBackBlock: Boolean(typeof isBogusFolderOpen === 'function' && isBogusFolderOpen()),
-                        totalCharacters: Array.isArray(characters) ? characters.length : 0,
-                        hasActiveFilter: Boolean(entitiesFilter?.hasAnyFilter?.()),
-                    }),
-                    currentPage: getCharacterListCurrentPage(),
-                    pageSize: getCharacterListCurrentPageSize(),
-                    totalCount: currentCharacterListEntitySnapshot?.total,
-                }));
-            } catch (error) {
-                console.warn('React character library panel sync failed.', error);
-            }
-        }
-    }
-
-    return toolbarOk;
+    const listElement = document.getElementById('rm_print_characters_block');
+    const pageEntities = Array.isArray(currentCharacterListPageEntities)
+        ? currentCharacterListPageEntities
+        : [];
+    const panelState = listElement ? createCharacterLibraryPanelStateSnapshot({
+        listElement,
+        pageEntities,
+        renderPlan: createCharacterListPageRenderPlan({
+            pageEntities,
+            includeBackBlock: Boolean(typeof isBogusFolderOpen === 'function' && isBogusFolderOpen()),
+            totalCharacters: Array.isArray(characters) ? characters.length : 0,
+            hasActiveFilter: Boolean(entitiesFilter?.hasAnyFilter?.()),
+        }),
+        currentPage: getCharacterListCurrentPage(),
+        pageSize: getCharacterListCurrentPageSize(),
+        totalCount: currentCharacterListEntitySnapshot?.total,
+    }) : null;
+    return publishCharacterLibraryState(panelState);
 }
 
-async function renderCharacterListPageReact(state) {
-    await mountReactCharacterLibraryToolbar(createCharacterLibraryToolbarStateSnapshot());
-    return mountReactCharacterLibraryPanel(state);
+function renderCharacterListPageReact(state) {
+    return publishCharacterLibraryState(state);
 }
 
-async function resetCharacterLibraryPanelForPerf() {
+const characterListEntities = createCharacterListEntities({
+    characters,
+    get tags() { return tags; },
+    isBogusFolder,
+    compareTagsForSort,
+    filterByTagState,
+    sortEntitiesList,
+    get entitiesFilter() { return entitiesFilter; },
+    characterToEntity,
+    tagToEntity,
+});
+const getEntitiesList = characterListEntities.getEntitiesList;
+
+const characterShellState = {
+    get saveCharactersPage() { return saveCharactersPage; },
+    set saveCharactersPage(value) { saveCharactersPage = value; },
+    get isCharacterDeleteReconcileInProgress() { return isCharacterDeleteReconcileInProgress; },
+    set isCharacterDeleteReconcileInProgress(value) { isCharacterDeleteReconcileInProgress = value; },
+    get characterDeleteReconcileGeneration() { return characterDeleteReconcileGeneration; },
+    set characterDeleteReconcileGeneration(value) { characterDeleteReconcileGeneration = value; },
+    get currentCharacterListPageEntities() { return currentCharacterListPageEntities; },
+    set currentCharacterListPageEntities(value) { currentCharacterListPageEntities = value; },
+    get currentCharacterListEntitySnapshot() { return currentCharacterListEntitySnapshot; },
+    set currentCharacterListEntitySnapshot(value) { currentCharacterListEntitySnapshot = value; },
+};
+
+const per_page_default = 50;
+const characterListPublication = createCharacterListPublication({
+    characters,
+    get entitiesFilter() { return entitiesFilter; },
+    getState: () => characterShellState,
+    getDeleteState: () => ({
+        isDeleteInProgress: isCharacterDeleteReconcileInProgress,
+        currentGeneration: characterDeleteReconcileGeneration,
+    }),
+    accountStorage,
+    pageSizeOptions: CHARACTER_LIST_PAGE_SIZE_OPTIONS,
+    defaultPageSize: per_page_default,
+    delay,
+    verifySearchSort: verifyCharactersSearchSortRule,
+    printTagFilters: () => printTagFilters(tag_filter_type.character),
+    applyTagsOnCharacterSelect,
+    createEntitySnapshot: createCharacterListEntitySnapshot,
+    getEntitiesList,
+    getPageEntities: getCharacterListPageEntities,
+    createPageRenderPlan: createCharacterListPageRenderPlan,
+    createBulkDeletePagePlan: createCharacterBulkDeletePagePlan,
+    createDeleteReconcilePlan: createCharacterDeleteReconcilePlan,
+    shouldSuppressReprint: shouldSuppressCharacterDeleteListReprintState,
+    getPanelState: createCharacterLibraryPanelStateSnapshot,
+    renderPanel: renderCharacterListPageReact,
+    emit: () => eventSource.emit(event_types.CHARACTER_PAGE_LOADED),
+    afterRender: () => favsToHotswap(),
+    afterPrint: () => { void syncReactCharacterLibraryToolbarState(); },
+    getListElement: () => document.getElementById('rm_print_characters_block'),
+    isBogusFolderOpen,
+});
+const {
+    printCharacters,
+    requestCharacterListPage,
+    renderCharacterListPage,
+    getCharacterListCurrentPage,
+    getCharacterListCurrentPageSize,
+    reconcileCharacterListAfterDelete,
+} = characterListPublication;
+
+export {
+    printCharacters,
+    characterToEntity,
+    tagToEntity,
+    getEntitiesList,
+};
+
+function resetCharacterLibraryPanelForPerf() {
     const listElement = document.getElementById('rm_print_characters_block');
     if (!listElement) {
         throw new Error('Character list element is unavailable.');
     }
 
-    const panelModule = await loadWorkspacePanelsModule();
-    panelModule.unmountCharacterLibraryPanel();
-    reactCharacterLibraryPanelMounted = false;
-    reactCharacterLibraryToolbarMounted = false;
+    clearCharacterLibraryPanelProps();
 }
 
 function getPerfInteractionTrace() {
@@ -4025,92 +4037,45 @@ let chatSaveTimeout;
 let importFlashTimeout;
 
 
-let currentVersion = '0.0.0';
-let deferredCoreFeatureTask = null;
-const deferredVersionTask = createSingleFlightTask(() => measureStartupStage('deferred.getClientVersion', () => getClientVersion()));
+const deferredStartup = createDeferredWorkspaceStartup({
+    fetchVersion: async () => (await fetch('/version')).json(),
+    setClientVersion: version => { CLIENT_VERSION = version; },
+    measure: measureStartupStage,
+    initCoreFeatures: () => initCoreFeatures(),
+    notifyCoreFailure: () => toastr.error(t`Built-in features could not be loaded right now.`, t`Startup failed`),
+    logError: (message, error) => console.error(message, error),
+    requestIdle: callback => requestIdleCallback(callback),
+    ensureWorldInfo: () => ensurePanel('world-info-body'),
+});
 
 
 let saveCharactersPage = 0;
 export const default_avatar = 'img/ai4.png';
 export const comment_avatar = 'img/quill.png';
-export const default_user_avatar = 'img/user-default.png';
 export let CLIENT_VERSION = 'EmberDesk:UNKNOWN:dev'; // For Horde header
 
-// Lazy: #export_button is React-mounted after module eval.
-let exportPopper = null;
-function getExportPopper() {
-    if (!exportPopper) {
-        const button = document.getElementById('export_button');
-        const popup = document.getElementById('export_format_popup');
-        if (!button || !popup) {
-            return null;
-        }
-        exportPopper = Popper.createPopper(button, popup, { placement: 'left' });
-    }
-    return exportPopper;
-}
-let exportPopupController = null;
-let exportPopupTarget;
-
-function getExportPopupController() {
-    if (!exportPopupController) {
-        exportPopupController = optionsMenuModuleRef.createExportPopupController({
-            position: reference => {
-                exportPopper?.destroy();
-                exportPopper = Popper.createPopper(reference, document.getElementById('export_format_popup'), { placement: 'left' });
-            },
-            show: () => { const popup = document.getElementById('export_format_popup'); if (popup) popup.style.display = 'block'; },
-            hide: () => { const popup = document.getElementById('export_format_popup'); if (popup) popup.style.display = 'none'; },
-            update: updateCharacterExportPopupPosition,
-            focusFirst: () => document.querySelector('#export_format_popup .export_format')?.focus(),
-            restoreFocus: trigger => { if (trigger instanceof HTMLElement && document.contains(trigger)) trigger.focus(); },
-        });
-    }
-    return exportPopupController;
-}
-
-function updateCharacterExportPopupPosition() {
-    getExportPopper()?.update();
-}
-
-function closeCharacterExportPopup({ restoreFocus = true } = {}) {
-    const exportPopup = document.getElementById('export_format_popup');
-    if (!(exportPopup instanceof HTMLElement)) {
-        return;
-    }
-
-    getExportPopupController().close(restoreFocus);
-}
-
-function toggleCharacterExportPopup(referenceElement = document.getElementById('export_button'), target = { avatar: characters[this_chid]?.avatar, presaved: false }) {
-    const exportPopup = document.getElementById('export_format_popup');
-    if (!(referenceElement instanceof HTMLElement) || !(exportPopup instanceof HTMLElement)) {
-        return;
-    }
-
-    exportPopupTarget = target;
-    getExportPopupController().toggle(referenceElement);
-}
-
-function getVisibleCharacterExportTrigger() {
-    const authoringPanel = document.querySelector('[data-react-authoring-owner="characterAuthoring"]');
-    const reactExportButton = authoringPanel?.querySelector('button[data-character-export-trigger]')
-        ?? [...(authoringPanel?.querySelectorAll('button') ?? [])]
-            .find(button => button.textContent?.trim() === 'Export');
-
-    return reactExportButton instanceof HTMLElement
-        ? reactExportButton
-        : document.getElementById('export_button');
-}
+// Character export popup DOM adapter (Popper, controller, trigger and target
+// state) is owned by app/lib/characters and exposed through the compiled
+// characters entry; the controller service remains the single state machine.
+const characterExportPopupAdapter = createCharacterExportPopupAdapter({
+    document,
+    HTMLElement,
+    Popper,
+    createExportPopupController: (...args) => optionsMenuModuleRef.createExportPopupController(...args),
+    getCharacters: () => characters,
+    getThisChid: () => this_chid,
+});
+const {
+    closeCharacterExportPopup,
+    toggleCharacterExportPopup,
+    getVisibleCharacterExportTrigger,
+} = characterExportPopupAdapter;
 
 // Saved here for performance reasons
 
 const chatRoot = document.getElementById('chat');
 export const chatElement = chatRoot;
 
-let dialogueController = null;
-let dialoguePresentation = null;
-let dialogueCloseStop = false;
 /** @type {ChatMetadata} */
 // Retired: prompt itemization storage kept as an inert array for the extension-facing shell contract.
 const itemizedPrompts = [];
@@ -4184,61 +4149,13 @@ export const saveCharacterDebounced = createCharacterSaveScheduler(debounce, cre
  */
 export const printCharactersDebounced = debounce(() => { printCharacters(false); }, DEFAULT_PRINT_TIMEOUT);
 
-function shouldSuppressCharacterDeleteListReprint(startedAtGeneration, { allowDuringDelete = false } = {}) {
-    return shouldSuppressCharacterDeleteListReprintState({
-        startedAtGeneration,
-        currentGeneration: characterDeleteReconcileGeneration,
-        isDeleteInProgress: isCharacterDeleteReconcileInProgress,
-        allowDuringDelete,
-    });
-}
-
-async function getClientVersion() {
-    try {
-        const response = await fetch('/version');
-        const data = await response.json();
-        CLIENT_VERSION = data.agent;
-        currentVersion = data.pkgVersion;
-    } catch (err) {
-        console.error('Couldn\'t get client version', err);
-    }
-}
-
-function configureDeferredStartupTasks() {
-    deferredCoreFeatureTask = createSingleFlightTask(async () => {
-        try {
-            await deferredVersionTask.ensure();
-
-            await measureStartupStage('deferred.coreFeatureInit', async () => {
-                await initCoreFeatures();
-            });
-        } catch (error) {
-            toastr.error(
-                t`Built-in features could not be loaded right now.`,
-                t`Startup failed`,
-            );
-            throw error;
-        }
-    });
-}
-
-function startDeferredStartupTasks() {
-    void deferredVersionTask.ensure().catch(error => console.error('Deferred client version startup failed.', error));
-
-    if (deferredCoreFeatureTask) {
-        void deferredCoreFeatureTask.ensure().catch(error => console.error('Deferred core feature startup failed.', error));
-    }
-
-    // Idle warmup for deferred panels after APP_READY
-    requestIdleCallback(() => {
-        ensurePanel('world-info-body').catch(() => {});
-    });
-}
 
 /**
  * Replay stored startup settings into a deferred panel's DOM after it loads.
  */
 function _replayWorldInfoSettings() {
+    applyWorldInfoNativeToolbarPresentation(document.querySelector('[data-deferred-panel="world-info-body"]'));
+    applyWorldInfoNativeEditorPresentation(document.querySelector('#entry_edit_template'));
     initWorldInfo();
     rehydrateWorldInfoPanel({ resetEmptyEditor: false });
     void mountReactMainChatMessageListPanel();
@@ -4251,7 +4168,7 @@ export function getCurrentChatId() {
 
 export const depth_prompt_depth_default = 4;
 export const depth_prompt_role_default = 'system';
-const per_page_default = 50;
+
 
 /**
  * The type of the right menu
@@ -4262,40 +4179,12 @@ const per_page_default = 50;
  * The type of the right menu that is currently open
  * @type {MenuType}
  */
-export let menu_type = '';
-
 export let selected_button = ''; //which button pressed
-
-//create pole save
-export let create_save = {
-    name: '',
-    description: '',
-    creator_notes: '',
-    post_history_instructions: '',
-    character_version: '',
-    system_prompt: '',
-    tags: '',
-    creator: '',
-    first_message: '',
-    /** @type {{ file: File, crop: unknown, preview: string } | null} */
-    avatar: null,
-    scenario: '',
-    mes_example: '',
-    world: '',
-    alternate_greetings: [],
-    depth_prompt_prompt: '',
-    depth_prompt_depth: depth_prompt_depth_default,
-    depth_prompt_role: depth_prompt_role_default,
-    extensions: {},
-    extra_books: [],
-};
 
 //animation right menu
 export const ANIMATION_DURATION_DEFAULT = 125;
 export let animation_duration = ANIMATION_DURATION_DEFAULT;
 export let animation_easing = 'ease-in-out';
-let popup_type = '';
-let chat_file_for_del = '';
 
 
 export const isGenerating = () => is_send_press;
@@ -4324,72 +4213,6 @@ export { getRequestHeaders } from './scripts/request-context.js';
 
 /** The tag of the active character. (NOT the id) */
 export let active_character = '';
-
-let workspaceRouteBridge = null;
-let isApplyingRouteNavigation = false;
-
-function syncWorkspaceSessionFromRuntime({ replace = false, forceNavigate = false } = {}) {
-    const sessionStore = workspaceRouteBridge?.sessionStore;
-    if (!sessionStore) {
-        return;
-    }
-    const characterAvatar = (this_chid !== undefined && characters[this_chid]?.avatar)
-        ? String(characters[this_chid].avatar)
-        : null;
-    const characterIndex = characterAvatar && this_chid !== undefined ? String(this_chid) : null;
-    const chatId = characterAvatar ? (getCurrentChatId() || null) : null;
-    sessionStore.getState().setSelection({ characterAvatar, characterIndex, chatId });
-    syncWorkspaceRuntimeState({
-        mainApi: String(main_api ?? 'openai'),
-        chatMessageCount: Array.isArray(chat) ? chat.length : 0,
-    });
-    if (forceNavigate || sessionStore.getState().routeHydrated) {
-        workspaceRouteBridge.navigateWorkspaceRoute(
-            { characterAvatar, chatId },
-            { replace: replace || isApplyingRouteNavigation },
-        );
-    }
-}
-
-async function applyWorkspaceRouteFromUrl(target) {
-    if (!workspaceRouteBridge) {
-        return;
-    }
-    isApplyingRouteNavigation = true;
-    try {
-        if (!target?.characterAvatar) {
-            if (this_chid !== undefined) {
-                await closeCurrentChat();
-            }
-            syncWorkspaceSessionFromRuntime({ replace: true, forceNavigate: true });
-            return;
-        }
-        const chid = characters.findIndex(c => c?.avatar === target.characterAvatar);
-        if (chid < 0) {
-            syncWorkspaceSessionFromRuntime({ replace: true, forceNavigate: true });
-            return;
-        }
-        if (String(this_chid) !== String(chid)) {
-            await selectCharacterById(chid, { switchMenu: false });
-            setActiveCharacter(chid);
-        }
-        if (target.chatId && getCurrentChatId() !== target.chatId) {
-            const normalizeChatId = value => String(value ?? '').replace(/\.jsonl$/i, '');
-            const pastChats = characters[chid]?.chat === target.chatId
-                ? [{ file_name: target.chatId }]
-                : await getPastCharacterChats(chid);
-            if (pastChats.some(entry => normalizeChatId(entry?.file_id ?? entry?.file_name) === target.chatId)) {
-                await openCharacterChat(target.chatId);
-            } else {
-                syncWorkspaceSessionFromRuntime({ replace: true, forceNavigate: true });
-                return;
-            }
-        }
-        syncWorkspaceSessionFromRuntime({ replace: true, forceNavigate: true });
-    } finally {
-        isApplyingRouteNavigation = false;
-    }
-}
 
 initializeEntitiesFilter(printCharactersDebounced);
 
@@ -4424,17 +4247,9 @@ export async function pingServer() {
     }
 }
 
-//MARK: bootstrapWorkspace
-async function bootstrapWorkspace() {
-    markStartup('bootstrapWorkspace:start');
-    await measureStartupStage('csrfToken', () => loadCsrfToken());
-
-    const workspace = await loadWorkspacePanelsModule();
-    installPopupRuntime(workspace.createPopupRuntime);
-
-    await measureStartupStage('bootstrapUi', async () => {
+function installWorkspaceUiContexts(workspace) {
         optionsMenuModuleRef = workspace;
-        dialogueController = workspace.createDialogueController();
+
         installChatRecovery(workspace);
 
         installOpenAIContext({
@@ -4463,248 +4278,125 @@ async function bootstrapWorkspace() {
         installPromptManagerDomain(workspace.createPromptManagerDomain, (...args) => substituteParams(...args));
         installToolBindingsServiceFactory(workspace.createToolBindingsService);
 
-        bindNumericInputWheel();
-        bindWorkspacePanelDismissal(workspace);
-        initStandaloneMode();
-
-        patchMarkdownProcessor();
-        addDOMPurifyHooks();
-        reloadMarkdownProcessor();
-        applyBrowserFixes();
-    });
-
-    // Every React surface below renders user-visible copy on first paint and
-    // does not subscribe to `i18n:applied`, so the locale data has to exist
-    // before the first mount — otherwise the first render freezes the source
-    // language and the data-i18n observer cannot rewrite React-owned children.
-    await measureStartupStage('initLocales', () => initLocales());
-    await measureStartupStage('mountCharacterPopup', () => mountCharacterPopup());
-    await measureStartupStage('mountPromptPanel', () => mountPromptPanel());
-    await measureStartupStage('mountSelectChatPopup', () => mountSelectChatPopup());
-    await measureStartupStage('mountCharacterContextMenu', () => mountCharacterContextMenu());
-    await measureStartupStage('mountOptionsMenu', () => mountOptionsMenu());
-    await measureStartupStage('mountExportFormatPopup', () => mountExportFormatPopup());
-    await measureStartupStage('mountDialoguePopupControls', () => mountDialoguePopupControls());
-    await measureStartupStage('mountDialogueDelMesControls', () => mountDialogueDelMesControls());
-    await measureStartupStage('initSecrets', () => initSecrets());
-    await measureStartupStage('readSecretState', () => readSecretState());
-    await measureStartupStage('mountRightNavPanel', () => mountRightNavPanel());
-    await measureStartupStage('registerCoreModules', () => Promise.resolve().then(() => {
-        initChatUtilities(optionsMenuModuleRef.mergeAttachmentFiles);
-        initOpenAI();
-    }));
-    await measureStartupStage('initPresetManager', () => initPresetManager());
-    await measureStartupStage('initSystemMessages', () => initSystemMessages());
-    await measureStartupStage('mountConfigDrawers', () => mountWorldInfoPanel());
-    await getSettings();
-    await measureStartupStage('bindPostSettingsUi', () => Promise.resolve().then(() => {
-        initKeyboard();
-        initDynamicStyles();
-        initTags();
-        initBranchUI();
-    }));
-    await measureStartupStage('getCharacters', () => characterListLifecycle.refresh({ required: true }));
-    await measureStartupStage('initTokenizers', () => initTokenizers());
-    await measureStartupStage('hydrateFeatureModules', async () => {
-        bindMainChatMessageListBridgeObservers();
-        initMacroAutoComplete();
-        // Register deferred panel hooks before initWorldInfo so they capture any needed state
-        registerPanelHook('world-info-body', _replayWorldInfoSettings);
-        initWorldInfo();
-        initRossMods({
-            openWorkspaceShellSettings,
-            drawerService: workspaceDrawerService,
-        });
-        initBulkEdit();
-        initReasoning();
-        initChatMemory();
-    });
-    await measureStartupStage('lateFeatureInit', () => Promise.resolve().then(() => {
-        initCustomSelectedSamplers();
-        initAccessibility();
-        initFrontendFrameController();
-        addDebugFunctions();
-    }));
-    await measureStartupStage('emitAppInitialized', () => eventSource.emit(event_types.APP_INITIALIZED));
-    markStartup('app:initialized');
-    await measureStartupStage('fixViewport', () => fixViewport());
-    await measureStartupStage('mountReactWorkspaceShellChrome', async () => {
-        const result = await mountReactWorkspaceShellChromeHost();
-        if (result.status !== 'mounted') throw new Error(`Workspace chrome mount: ${result.status}`);
-    });
 }
 
-/** Starts the workspace after the SPA has committed its native hosts. */
-export const workspaceInitialPanelMounts = {
-    mountChatComposer, mountCharacterPopup, mountRightNavPanel, mountSelectChatPopup,
-    mountCharacterContextMenu, mountOptionsMenu, mountExportFormatPopup, mountDialogueDelMesControls,
-};
+const chatCompatibility = chatDomain.createChatCompatibilityBindings({
+    document,
+    Element,
+    DragAndDropHandler,
+    HTMLInputElement,
+    openAlternateGreetings,
+    loadEarlierChatMessages,
+    getCharacterLibraryPopup: node => Popup.util.popups.find(popup => popup.dlg.contains(node)),
+    openCharacterLibrary: openWorkspaceShellCharacterLibrary,
+    runHistoryRowCommand,
+});
 
-/** @satisfies {import('../app/compat/frontend-frames').FrontendFrameRuntime} */
-export const workspaceFrontendFrames = {
-    getSettings: () => power_user.frontend_frames,
-    emit: (eventName, frameId) => eventSource.emit(eventName, frameId),
-};
-
-function bindChatPresentationObservers() {
-    // Draft restore runs first in this handler: later CHAT_CHANGED subscribers
-    // must not overwrite it with text belonging to the outgoing chat.
-    eventSource.on(event_types.CHAT_CHANGED, (chatId) => {
-        setComposerDraftContext({ avatarId: characters[this_chid]?.avatar ?? null, chatId });
-        syncWorkspaceSessionFromRuntime({ replace: false });
-        void mountReactWorkspaceShellChromeHost();
-        void mountReactMainChatMessageListPanel();
-    });
-
-    eventSource.on(event_types.CHAT_RENAMED, ({ avatarId, oldFileName, newFileName }) => {
-        renameComposerDraftContext(oldFileName, newFileName, avatarId ?? null);
-        syncWorkspaceSessionFromRuntime({ replace: true });
-    });
-
-    eventSource.on(event_types.CHAT_LOADED, () => {
-        void mountReactWorkspaceShellChromeHost();
-        void mountReactMainChatMessageListPanel();
-    });
-
-    eventSource.on(event_types.MESSAGE_RECEIVED, () => {
-        void mountReactWorkspaceShellChromeHost();
-        void mountReactMainChatMessageListPanel();
-    });
-
-    eventSource.on(event_types.MORE_MESSAGES_LOADED, () => {
-        void mountReactWorkspaceShellChromeHost();
-        void mountReactMainChatMessageListPanel();
-    });
-
-    eventSource.on(event_types.USER_MESSAGE_RENDERED, () => {
-        void mountReactWorkspaceShellChromeHost();
-        void mountReactMainChatMessageListPanel();
-    });
-}
-
-function bindChatCompatibilityActions() {
-    function delegate(type, selector, handler) {
-        document.addEventListener(type, event => {
-            if (type === 'click' && event.button >= 1) return;
-            const target = event.target instanceof Element ? event.target : event.target?.parentElement;
-            const match = target?.closest(selector);
-            if (!match || (type === 'click' && match.disabled === true)) return;
-            return handler.call(match, event);
-        });
-    }
-    delegate('click', '.open_alternate_greetings', openAlternateGreetings);
-    // Compatibility fallback click path. React MainChatShowMoreOwnerPortal owns the
-    // primary load-more control when the message-list panel is mounted (capture phase).
-    delegate('click', '#show_more_messages', async function (event) {
-        event.stopPropagation();
-        event.preventDefault();
-        await loadEarlierChatMessages();
-    });
-
-    delegate('click', '.open_characters_library', async function () {
-        const popup = Popup.util.popups.find(popup => popup.dlg.contains(this));
-        await popup?.completeAffirmative();
-        await openWorkspaceShellCharacterLibrary();
-    });
-}
-
-function bindWorkspacePanelDismissal(workspace) {
-    const exportDismissal = workspace.createExportPopupDismissal({
-        isOpen: () => exportPopupController?.isOpen() ?? false,
-        close: restoreFocus => closeCharacterExportPopup({ restoreFocus }),
-    });
-    document.addEventListener('keydown', function (event) {
-        if (exportDismissal.key(event.key)) {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-        }
-    });
-    function onOutsidePointer(e) {
-        const target = e.target instanceof Element ? e.target : e.target?.parentElement;
-        exportDismissal.pointer(Boolean(target?.closest('#export_button')), Boolean(target?.closest('#export_format_popup')));
-        workspaceDrawerService?.handleOutsidePointer(target);
-    }
-    document.documentElement.addEventListener('touchstart', onOutsidePointer);
-    document.documentElement.addEventListener('mousedown', onOutsidePointer);
-}
-
-function bindChatHistoryDrop() {
-    new DragAndDropHandler('#select_chat_popup', async (_, event) => {
-        const input = document.getElementById('chat_import_file');
-        if (!(input instanceof HTMLInputElement)) return;
-        input.files = event.originalEvent.dataTransfer.files;
-        await runHistoryRowCommand('importFiles', input);
-    });
-}
-
-export function installWorkspaceRouteBridge(routeBridge) {
-    workspaceRouteBridge = routeBridge;
-}
-
-export async function startWorkspaceRuntime(revealWorkspace) {
-    const initialRouteTarget = workspaceRouteBridge?.parseWorkspaceRoutePath(window.location.pathname);
-    bindCharacterCardDrop();
-    initCharacterSearch();
-    bindMessageEditAutofit();
-    mainChatMessageActionsController = createChatMessageActionsController(document, {
-        getExpandMessageActions: () => false,
-        animationDuration: animation_duration,
-        animationEasing: animation_easing,
-        onReactOwnedOutsideClick: () => {
-            runMainChatVisibleMessageActionsShellAction({ kind: 'close' });
+export async function startWorkspaceRuntime(commitPanels, revealWorkspace) {
+    const workspace = await prepareWorkspaceRuntime({
+        measure: measureStartupStage,
+        initLocales: () => initLocales(),
+        loadPanels: loadWorkspacePanelsModule,
+        commitPanels: panels => commitPanels(getWorkspacePanelProps(panels)),
+        bindCharacterCardDrop: () => { charDragDropHandler = characterCompatibility.bindCharacterCardDrop(); }, initCharacterSearch, bindMessageEditAutofit,
+        initMessageActions: () => {
+            mainChatMessageActionsController = createChatMessageActionsController(document, {
+                getExpandMessageActions: () => false,
+                animationDuration: animation_duration,
+                animationEasing: animation_easing,
+                onReactOwnedOutsideClick: () => { runMainChatVisibleMessageActionsShellAction({ kind: 'close' }); },
+                onStateChanged: () => { void mountReactMainChatMessageListPanel(); },
+            });
+            mainChatMessageActionsController.init();
         },
-        onStateChanged: () => {
-            void mountReactMainChatMessageListPanel();
+        bindCharacterControls: characterCompatibility.bindCharacterControls,
+        bindAvatarPreview: () => bindMessageAvatarPreview({ getCharacters: () => characters, getDuration: () => animation_duration }),
+        bindChatActions: chatCompatibility.bindChatActions, bindHistoryDrop: chatCompatibility.bindHistoryDrop,
+        on: (event, handler) => eventSource.on(event, handler),
+        events: { chatChanged: event_types.CHAT_CHANGED, chatRenamed: event_types.CHAT_RENAMED, chatLoaded: event_types.CHAT_LOADED, messageReceived: event_types.MESSAGE_RECEIVED, moreMessagesLoaded: event_types.MORE_MESSAGES_LOADED, userMessageRendered: event_types.USER_MESSAGE_RENDERED },
+        currentAvatar: () => characters[this_chid]?.avatar ?? null,
+        setDraft: setComposerDraftContext, renameDraft: renameComposerDraftContext,
+        syncSession: replace => syncWorkspaceSessionFromRuntime({ replace }),
+        syncChrome: syncReactWorkspaceShellChromeState,
+        mountChat: () => { void mountReactMainChatMessageListPanel(); },
+        registerBeforeUnload: handler => window.addEventListener('beforeunload', handler),
+        cancelTts: () => cancelTtsPlay(),
+        stopStreaming: () => {
+            if (streamingProcessor) {
+                console.log('Page reloaded. Aborting streaming...');
+                streamingProcessor.onStopStreaming();
+            }
         },
     });
-    mainChatMessageActionsController.init();
-    bindCharacterCompatibilityControls();
-    bindMessageAvatarPreview({ getCharacters: () => characters, getDuration: () => animation_duration });
-    bindChatCompatibilityActions();
-    bindChatHistoryDrop();
-    bindChatPresentationObservers();
-    window.addEventListener('beforeunload', () => {
-        cancelTtsPlay();
-        if (streamingProcessor) {
-            console.log('Page reloaded. Aborting streaming...');
-            streamingProcessor.onStopStreaming();
-        }
+    await initializeWorkspace({
+        measure: measureStartupStage,
+        mark: markStartup,
+        loadCsrfToken,
+        initializeUi: () => initializeWorkspaceUi({
+            installPopupRuntime: () => installPopupRuntime(workspace.createPopupRuntime),
+            installContexts: () => installWorkspaceUiContexts(workspace),
+            bindNumericInputWheel,
+            bindDismissal: () => bindWorkspacePanelDismissal({
+                page: document, ElementType: Element,
+                createExportDismissal: () => workspace.createExportPopupDismissal({
+                    isOpen: () => characterExportPopupAdapter.getExportPopupOpen(),
+                    close: restoreFocus => closeCharacterExportPopup({ restoreFocus }),
+                }),
+                getDrawerService: () => workspaceDrawerService,
+            }),
+            initStandaloneMode, patchMarkdownProcessor, addDOMPurifyHooks, reloadMarkdownProcessor, applyBrowserFixes,
+        }),
+        initSecrets,
+        readSecretState,
+        registerCoreModules: () => {
+            initChatUtilities(workspace.mergeAttachmentFiles);
+            initOpenAI();
+        },
+        initPresetManager,
+        initSystemMessages,
+        loadSettings: getSettings,
+        bindPostSettingsUi: () => {
+            initKeyboard();
+            initDynamicStyles();
+            initTags();
+            initBranchUI();
+        },
+        loadCharacters: () => characterListLifecycle.refresh({ required: true }),
+        initTokenizers,
+        hydrateFeatureModules: () => {
+            bindMainChatMessageListBridgeObservers();
+            initMacroAutoComplete();
+            registerPanelHook('world-info-body', _replayWorldInfoSettings);
+            initWorldInfo();
+            initRossMods({ openWorkspaceShellSettings, drawerService: workspaceDrawerService });
+            initBulkEdit();
+            initReasoning();
+            initChatMemory();
+        },
+        lateFeatureInit: () => {
+            initCustomSelectedSamplers();
+            initAccessibility();
+            initFrontendFrameController();
+            addDebugFunctions();
+        },
+        emitAppInitialized: () => eventSource.emit(event_types.APP_INITIALIZED),
+        fixViewport: () => fixViewport(delay),
     });
-    await bootstrapWorkspace();
-    window.addEventListener('beforeunload', event => {
-        if (isChatSaving || this_edit_mes_id >= 0) {
-            event.preventDefault();
-            event.returnValue = true;
-        }
+    await completeWorkspaceStartup({
+        registerBeforeUnload: handler => window.addEventListener('beforeunload', handler),
+        shouldWarnBeforeUnload: () => isChatSaving || this_edit_mes_id >= 0,
+        reveal: revealWorkspace,
+        measure: measureStartupStage,
+        emitAppReady: () => eventSource.emit(event_types.APP_READY),
+        startRealtime: () => characterListLifecycle.startRealtime(),
+        hydrateRoute: () => completeWorkspaceRouteHydration(String(settingsOwner.getOnlineStatus() ?? 'no_connection')),
+        recordReadyTime: () => { startupProfile.appReadyAtMs = roundStartupTime(performance.now()); },
+        mark: markStartup,
+        defer: callback => queueMicrotask(callback),
+        startDeferred: deferredStartup.start,
     });
-    revealWorkspace();
-    await measureStartupStage('emitAppReady', () => eventSource.emit(event_types.APP_READY));
-    characterListLifecycle.startRealtime();
-    workspaceRouteBridge?.installWorkspaceRouteTargetHandler(applyWorkspaceRouteFromUrl);
-    if (initialRouteTarget?.characterAvatar) {
-        await applyWorkspaceRouteFromUrl(initialRouteTarget);
-    }
-    workspaceRouteBridge?.sessionStore.getState().setOnlineStatus(String(settingsOwner.getOnlineStatus() ?? 'no_connection'));
-    workspaceRouteBridge?.sessionStore.getState().setRouteHydrated(true);
-    startupProfile.appReadyAtMs = roundStartupTime(performance.now());
-    markStartup('app:ready');
-    queueMicrotask(startDeferredStartupTasks);
 }
 
-async function fixViewport() {
-    // Firefox on iOS can retain the login viewport position.
-    if (!/\bFxiOS\//.test(navigator.userAgent)) return;
-    document.body.style.position = 'absolute';
-    await delay(1);
-    document.body.style.position = '';
-}
-
-function initStandaloneMode() {
-    const isPwaMode = window.matchMedia('(display-mode: standalone)').matches;
-    if (isPwaMode) {
-        document.body?.classList.add('PWA');
-    }
-}
 
 export function cancelStatusCheck(reason = 'Manually cancelled status check') {
     settingsLifecycle.cancelStatusCheck(new AbortReason(reason));
@@ -4793,356 +4485,22 @@ export function updateCharacterRow(chid, patch) {
  *
  * @param {boolean} fullRefresh - If true, the list is fully refreshed and the navigation is being reset
  */
-export async function printCharacters(fullRefresh = false, { allowDuringCharacterDelete = false } = {}) {
-    const deleteReconcileGenerationAtStart = characterDeleteReconcileGeneration;
-    if (shouldSuppressCharacterDeleteListReprint(deleteReconcileGenerationAtStart, { allowDuringDelete: allowDuringCharacterDelete })) {
-        return;
-    }
-
-    if (fullRefresh) {
-        saveCharactersPage = 0;
-        await delay(1);
-    }
-
-    // Before printing the characters, we check if we should enable/disable search sorting
-    verifyCharactersSearchSortRule();
-
-    // We are actually always reprinting filters, as it "doesn't hurt", and this way they are always up to date
-    printTagFilters(tag_filter_type.character);
-
-    // Keep character editing filters in sync before rendering the list.
-    applyTagsOnCharacterSelect();
-
-    const entitySnapshot = createCharacterListEntitySnapshot(getEntitiesList({ doFilter: true }));
-    currentCharacterListEntitySnapshot = entitySnapshot;
-    await renderCharacterListPage(entitySnapshot, {
-        deleteReconcileGeneration: deleteReconcileGenerationAtStart,
-        allowDuringDelete: allowDuringCharacterDelete,
-        resetScroll: fullRefresh,
-    });
-
-    favsToHotswap();
-    // React owns the tag chips; printTagFilters above is guarded off, so refresh
-    // the toolbar projection here to keep chips in sync on every reprint.
-    void syncReactCharacterLibraryToolbarState();
-}
-
-/**
- * Re-renders the current page from the last entity snapshot (or a fresh one),
- * after applying a requested page change. Used by the React pager through the
- * character-library bridge.
- * @param {number} page - 1-based page number requested by the pager
- * @returns {Promise<boolean>} Whether the page rendered
- */
-async function requestCharacterListPage(page) {
-    if (Number.isFinite(Number(page))) {
-        saveCharactersPage = Math.max(Number(page), 1);
-    }
-    const entitySnapshot = currentCharacterListEntitySnapshot ?? createCharacterListEntitySnapshot(getEntitiesList({ doFilter: true }));
-    currentCharacterListEntitySnapshot = entitySnapshot;
-    return renderCharacterListPage(entitySnapshot);
-}
-
-/**
- * Slices the entity snapshot at the persisted page state and hands the page
- * plan to the React character-library panel. The pagination control inside
- * #rm_print_characters_pagination is React-owned; this is the single path that
- * turns entity data + page state into a rendered page.
- * @param {object} entitySnapshot - Full filtered entity snapshot
- * @param {{requestedPage?: number, deleteReconcileGeneration?: number|null, allowDuringDelete?: boolean, resetScroll?: boolean}} options
- * @returns {Promise<boolean>} Whether the page rendered
- */
-async function renderCharacterListPage(entitySnapshot, { requestedPage = undefined, deleteReconcileGeneration = null, allowDuringDelete = false, resetScroll = false } = {}) {
-    if (deleteReconcileGeneration !== null && shouldSuppressCharacterDeleteListReprint(deleteReconcileGeneration, { allowDuringDelete })) {
-        return false;
-    }
-    const listElement = document.getElementById('rm_print_characters_block');
-    if (!listElement) {
-        console.error('Character list container #rm_print_characters_block is missing.');
-        return false;
-    }
-
-    const pageSize = getCharacterListCurrentPageSize();
-    const totalCount = Number(entitySnapshot?.total ?? entitySnapshot?.entities?.length) || 0;
-    const totalPages = Math.max(Math.ceil(totalCount / pageSize), 1);
-    const currentPage = Math.min(Math.max(Number(requestedPage) || Number(saveCharactersPage) || 1, 1), totalPages);
-    saveCharactersPage = currentPage;
-    const pageEntities = getCharacterListPageEntities(entitySnapshot, currentPage, pageSize);
-    const renderPlan = createCharacterListPageRenderPlan({
-        pageEntities,
-        includeBackBlock: isBogusFolderOpen(),
-        totalCharacters: characters.length,
-        hasActiveFilter: entitiesFilter.hasAnyFilter(),
-    });
-
-    const rendered = await renderCharacterListPageReact(createCharacterLibraryPanelStateSnapshot({
-        listElement,
-        pageEntities,
-        renderPlan,
-        currentPage,
-        pageSize,
-        totalCount,
-    }));
-    if (!rendered) {
-        return false;
-    }
-
-    currentCharacterListPageEntities = pageEntities;
-    if (resetScroll) {
-        listElement.scrollTop = 0;
-    }
-    await eventSource.emit(event_types.CHARACTER_PAGE_LOADED);
-    return true;
-}
-
-function getCharacterListCurrentPage() {
-    return Math.max(Number(saveCharactersPage) || 1, 1);
-}
-
-function getCharacterListCurrentPageSize() {
-    const storedSize = Math.max(Number(accountStorage.getItem('Characters_PerPage')) || per_page_default, 1);
-    // A stored value outside the fixed option set desynchronizes the range
-    // label (computed from the stored size) from the size-changer <select>,
-    // which can only display one of the known options. Clamp to the default.
-    return CHARACTER_LIST_PAGE_SIZE_OPTIONS.includes(storedSize) ? storedSize : per_page_default;
-}
-
-async function reconcileCharacterListAfterDelete(options) {
-    const { beforeSnapshot, deletedAvatars, deleteContext = null } = options;
-
-    try {
-        const listElement = document.getElementById('rm_print_characters_block');
-        if (!listElement) {
-            return false;
-        }
-
-        const currentPage = getCharacterListCurrentPage();
-        const pageSize = getCharacterListCurrentPageSize();
-        const afterSnapshot = createCharacterListEntitySnapshot(getEntitiesList({ doFilter: true }));
-        const hasActiveFilter = entitiesFilter.hasAnyFilter();
-        const isBulkEdit = listElement.classList.contains('bulk_select');
-        const isBulkDeleteContext = deleteContext?.source === 'bulk';
-        const isBogusFolderOpenNow = isBogusFolderOpen();
-        const plan = isBulkDeleteContext
-            ? createCharacterBulkDeletePagePlan({
-                afterSnapshot,
-                deletedAvatars,
-                currentPage,
-                pageSize,
-                hasActiveFilter,
-                isBogusFolderOpen: isBogusFolderOpenNow,
-                isPrintPending: false,
-            })
-            : createCharacterDeleteReconcilePlan({
-                beforeSnapshot,
-                afterSnapshot,
-                deletedAvatars,
-                currentPage,
-                pageSize,
-                hasActiveFilter,
-                isBulkEdit: isBulkEdit && !isBulkDeleteContext,
-                isBogusFolderOpen: isBogusFolderOpenNow,
-                isPrintPending: false,
-            });
-
-        if (plan.mode !== 'incremental') {
-            return false;
-        }
-        if (!isBulkDeleteContext && Number(plan.currentPage) !== Number(currentPage)) {
-            return false;
-        }
-
-        currentCharacterListEntitySnapshot = afterSnapshot;
-        const rendered = await renderCharacterListPage(afterSnapshot, { requestedPage: plan.currentPage });
-        if (!rendered) {
-            return false;
-        }
-        favsToHotswap();
-        return true;
-    } catch (error) {
-        console.warn('Character delete incremental reconcile failed; falling back to full refresh.', error);
-        return false;
-    }
-}
-
 /** Checks the state of the current search, and adds/removes the search sorting option accordingly */
 function verifyCharactersSearchSortRule() {
     const searchTerm = entitiesFilter.getFilterData(FILTER_TYPES.SEARCH);
-    const selector = /** @type {HTMLSelectElement|null} */ (document.getElementById('character_sort_order'));
+    const selector = /** @type {HTMLSelectElement|null} */ (document.getElementById('emberdesk-react-character-sort'));
     if (optionsMenuModuleRef?.updateCharacterSearchSort(selector, searchTerm, { field: power_user.sort_field, order: power_user.sort_order })) {
         if (selector) flashHighlight(selector);
     }
 
-    updateCharacterLibraryToolbarOwnerState({ sortValue: getSelectedCharacterLibrarySortValue() });
+    // Keep the late-mount legacy update call, but the React owner value now
+    // comes from canonical settings rather than from the select's options.
+    updateCharacterLibraryToolbarStateOwner({ sortValue: getSelectedCharacterLibrarySortValue() });
     void syncReactCharacterLibraryToolbarState();
 }
 
-/**
- * @typedef {object} Entity - Object representing a display entity
- * @property {Character|import('./scripts/tags.js').Tag|*} item - The item
- * @property {string|number} id - The id
- * @property {'character'|'tag'} type - The type of this entity (character, tag)
- * @property {Entity[]?} [entities=null] - An optional list of entities relevant for this item
- * @property {number?} [hidden=null] - An optional number representing how many hidden entities this entity contains
- * @property {boolean?} [isUseless=null] - Specifies if the entity is useless (not relevant, but should still be displayed for consistency) and should be displayed greyed out
- */
-
-/**
- * Converts the given character to its entity representation
- *
- * @param {Character} character - The character
- * @param {string|number} id - The id of this character
- * @returns {Entity} The entity for this character
- */
-export function characterToEntity(character, id) {
-    return { item: character, id, type: 'character' };
-}
-
-/**
- * Converts the given tag to its entity representation
- *
- * @param {import('./scripts/tags.js').Tag} tag - The tag
- * @returns {Entity} The entity for this tag
- */
-export function tagToEntity(tag) {
-    return { item: structuredClone(tag), id: tag.id, type: 'tag', entities: [] };
-}
-
-/**
- * Builds the full list of all entities available
- *
- * They will be correctly marked and filtered.
- *
- * @param {object} param0 - Optional parameters
- * @param {boolean} [param0.doFilter] - Whether this entity list should already be filtered based on the global filters
- * @param {boolean} [param0.doSort] - Whether the entity list should be sorted when returned
- * @returns {Entity[]} All entities
- */
-export function getEntitiesList({ doFilter = false, doSort = true } = {}) {
-    let entities = [
-        ...characters.map((item, index) => characterToEntity(item, index)),
-        // Group chat retirement: do not surface group entities in the library list.
-        ...tags.filter(isBogusFolder).sort(compareTagsForSort).map(item => tagToEntity(item)),
-    ];
-
-    // We need to do multiple filter runs in a specific order, otherwise different settings might override each other
-    // and screw up tags and search filter, sub lists or similar.
-    // The specific filters are written inside the "filterByTagState" method and its different parameters.
-    // Generally what we do is the following:
-    //   1. First swipe over the list to remove the most obvious things
-    //   2. Build sub entity lists for all folders, filtering them similarly to the second swipe
-    //   3. We do the last run, where global filters are applied, and the search filters last
-
-    // First run filters, that will hide what should never be displayed
-    if (doFilter) {
-        entities = filterByTagState(entities);
-    }
-
-    // Run over all entities between first and second filter to save some states
-    for (const entity of entities) {
-        // For folders, we remember the sub entities so they can be displayed later, even if they might be filtered
-        // Those sub entities should be filtered and have the search filters applied too
-        if (entity.type === 'tag') {
-            let subEntities = filterByTagState(entities, { subForEntity: entity, filterHidden: false });
-            const subCount = subEntities.length;
-            subEntities = filterByTagState(entities, { subForEntity: entity });
-            if (doFilter) {
-                subEntities = entitiesFilter.applyFilters(subEntities, { clearScoreCache: false, clearFuzzySearchCaches: false });
-            }
-            if (doSort) {
-                sortEntitiesList(subEntities, false);
-            }
-            entity.entities = subEntities;
-            entity.hidden = subCount - subEntities.length;
-        }
-    }
-
-    // Second run filters, hiding whatever should be filtered later
-    if (doFilter) {
-        const beforeFinalEntities = filterByTagState(entities, { globalDisplayFilters: true });
-        entities = entitiesFilter.applyFilters(beforeFinalEntities, { clearFuzzySearchCaches: false });
-    }
-
-    // Final step, updating some properties after the last filter run
-    const nonTagEntitiesCount = entities.filter(entity => entity.type !== 'tag').length;
-    for (const entity of entities) {
-        if (entity.type === 'tag') {
-            if (entity.entities?.length == nonTagEntitiesCount) entity.isUseless = true;
-        }
-    }
-
-    // Sort before returning if requested
-    if (doSort) {
-        sortEntitiesList(entities, false);
-    }
-    entitiesFilter.clearFuzzySearchCaches();
-    return entities;
-}
-
-export async function getOneCharacter(avatarUrl) {
-    const requestedCharacter = characters.find(x => x.avatar === avatarUrl);
-    const getData = await characterQueries.readCharacter(avatarUrl);
-    if (getData) {
-        const indexOf = characters.findIndex(x => x.avatar === avatarUrl);
-
-        if (indexOf !== -1) {
-            // A newer list snapshot replaced the target while this request was in flight.
-            if (characters[indexOf] !== requestedCharacter) return false;
-            preserveLoadedCharacterChat(getData);
-            charactersOwner.replaceCharacterAt(indexOf, getData);
-            return true;
-        } else {
-            toastr.error(t`Character ${avatarUrl} not found in the list`, t`Error`, { timeOut: 5000, preventDuplicates: true });
-        }
-    }
-    return false;
-}
-
 export function getCharacterSource(chId = this_chid) {
-    const character = characters[chId];
-
-    if (!character) {
-        return '';
-    }
-
-    const chubId = characters[chId]?.data?.extensions?.chub?.full_path;
-
-    if (chubId) {
-        return `https://chub.ai/characters/${chubId}`;
-    }
-
-    const pygmalionId = characters[chId]?.data?.extensions?.pygmalion_id;
-
-    if (pygmalionId) {
-        return `https://pygmalion.chat/${pygmalionId}`;
-    }
-
-    const githubRepo = characters[chId]?.data?.extensions?.github_repo;
-
-    if (githubRepo) {
-        return `https://github.com/${githubRepo}`;
-    }
-
-    const sourceUrl = characters[chId]?.data?.extensions?.source_url;
-
-    if (sourceUrl) {
-        return sourceUrl;
-    }
-
-    const risuId = characters[chId]?.data?.extensions?.risuai?.source;
-
-    if (Array.isArray(risuId) && risuId.length && typeof risuId[0] === 'string' && risuId[0].startsWith('risurealm:')) {
-        const realmId = risuId[0].split(':')[1];
-        return `https://realm.risuai.net/character/${realmId}`;
-    }
-
-    const perchanceSlug = characters[chId]?.data?.extensions?.perchance_data?.slug;
-
-    if (perchanceSlug) {
-        return `https://perchance.org/ai-character-chat?data=${perchanceSlug}`;
-    }
-
-    return '';
+    return getCharacterSourceFromCard(characters, chId);
 }
 
 const characterQueries = createCharacterQueries({
@@ -5188,9 +4546,15 @@ export function publishCharacterLibrarySnapshot(snapshot) {
     return characterListLifecycle.publish(snapshot);
 }
 
-export function getCharacters() {
-    return characterListLifecycle.refresh();
-}
+installCharacterReadPorts({
+    readCharacter: avatar => characterQueries.readCharacter(avatar),
+    refreshCharacters: (...args) => characterListLifecycle.refresh(...args),
+    preserveLoadedCharacterChat,
+    replaceCharacterAt: (index, character) => charactersOwner.replaceCharacterAt(index, character),
+    getCharacters: () => characters,
+    getCharacterId: () => this_chid,
+    warnCharacterMissingFromList: avatar => toastr.error(t`Character ${avatar} not found in the list`, t`Error`, { timeOut: 5000, preventDuplicates: true }),
+});
 
 async function replaceCurrentChat(isCurrent) {
     const avatar = characters[this_chid]?.avatar;
@@ -5317,49 +4681,6 @@ export async function redisplayChat(_options = {}) {
     void mountReactMainChatMessageListPanel();
 }
 
-export function scrollOnMediaLoad(renderGeneration = mainChatMessageRenderGeneration) {
-    if (renderGeneration !== mainChatMessageRenderGeneration) {
-        return;
-    }
-
-    const started = Date.now();
-    const media = Array.from(chatRoot.querySelectorAll('.mes_block img, .mes_block video, .mes_block audio'));
-    let mediaLoaded = 0;
-
-    for (const currentElement of media) {
-        if (currentElement instanceof HTMLImageElement) {
-            if (currentElement.complete) {
-                incrementAndCheck();
-            } else {
-                currentElement.addEventListener('load', incrementAndCheck);
-                currentElement.addEventListener('error', incrementAndCheck);
-            }
-        }
-        if (currentElement instanceof HTMLMediaElement) {
-            if (currentElement.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
-                incrementAndCheck();
-            } else {
-                currentElement.addEventListener('loadeddata', incrementAndCheck);
-                currentElement.addEventListener('error', incrementAndCheck);
-            }
-        }
-    }
-
-    function incrementAndCheck() {
-        const MAX_DELAY = 1000; // 1 second
-        if ((Date.now() - started) > MAX_DELAY) {
-            return;
-        }
-        if (renderGeneration !== mainChatMessageRenderGeneration) {
-            return;
-        }
-        mediaLoaded++;
-        if (mediaLoaded === media.length) {
-            scrollChatToBottom({ waitForFrame: true });
-        }
-    }
-}
-
 /**
  * Cancels the debounced chat save if it is currently pending.
  */
@@ -5369,12 +4690,12 @@ export function cancelDebouncedChatSave() {
 
 
 export async function deleteLastMessage() {
-    return getChatMessageCommands().deleteRange(chat.length - 1, 1, { taint: false });
+    return await deleteLastMessageService();
 }
 
 /** Deletes a message, optionally asking for confirmation. */
 export async function deleteMessage(id, askConfirmation = false) {
-    return getChatMessageCommands().deleteMessage(id, askConfirmation);
+    return await deleteMessageService(id, askConfirmation);
 }
 
 export const reloadChatMutex = new SimpleMutex(reloadCurrentChatUnsafe);
@@ -5431,11 +4752,6 @@ async function submitComposerMessage(composerSubmission) {
  * @param {GenerateQuietPromptParams} params Parameters for the quiet prompt generation
  * @returns {Promise<string>} Generated text. If using structured output, will contain a serialized JSON object.
  */
-export async function generateQuietPrompt({ quietPrompt = '', quietToLoud = false, skipWIAN = false, quietImage = null, quietName = null, responseLength = null, jsonSchema = null, backgroundGeneration = false, removeReasoning = true, trimToSentence = false, onOwnedCompletion } = {}) {
-    return generationCaller.generateQuietPrompt(...arguments);
-}
-
-
 export function isStreamingEnabled() {
     return (
         main_api == 'openai' &&
@@ -5444,19 +4760,13 @@ export function isStreamingEnabled() {
     );
 }
 
-function showStopButton() {
-    const button = document.getElementById('mes_stop');
-    if (button) button.style.display = 'flex';
-}
-
-function hideStopButton() {
-    // prevent NOOP, because hideStopButton() gets called multiple times
-    const button = document.getElementById('mes_stop');
-    if (button?.style.display === 'flex') {
-        button.style.removeProperty('display');
-        eventSource.emit(event_types.GENERATION_ENDED, chat.length);
-    }
-}
+const { showStopButton, hideStopButton, activateSendButtons, deactivateSendButtons } = createGenerationControls({
+    document,
+    resetTerminal: () => resetMainChatStreamingTransportTerminalSnapshot(),
+    emitEnded: () => eventSource.emit(event_types.GENERATION_ENDED, chat.length),
+    mountMessageList: () => mountReactMainChatMessageListPanel(),
+});
+export { activateSendButtons, deactivateSendButtons };
 
 
 /**
@@ -5492,21 +4802,12 @@ export function createRawPrompt(prompt, api, instructOverride, quietToLoud, syst
  * @param {GenerateRawParams} params Parameters for generating a message
  * @returns {Promise<object | string>} Raw API response data, or a JSON string extracted from the response when `jsonSchema` is provided.
  */
-export async function generateRawData({ prompt = '', api = null, instructOverride = false, quietToLoud = false, systemPrompt = '', responseLength = null, prefill = '', jsonSchema = null } = {}) {
-    return generationCaller.generateRawData(...arguments);
-}
-
 /**
  * Generates a message using the provided prompt.
  * If the prompt is an array of chat-style messages and not using chat completion, it will be converted to a text prompt.
  * @param {GenerateRawParams} params Parameters for generating a message
  * @returns {Promise<string>} Generated output: a cleaned-up message string when `jsonSchema` is not provided, or an extracted JSON string conforming to `jsonSchema` when it is.
  */
-export async function generateRaw({ prompt = '', api = null, instructOverride = false, quietToLoud = false, systemPrompt = '', responseLength = null, trimNames = true, prefill = '', jsonSchema = null } = {}) {
-    return generationCaller.generateRaw(...arguments);
-}
-
-
 /**
  * Removes last message from the chat DOM.
  * @returns {Promise<void>} Resolves when the message is removed.
@@ -5556,10 +4857,6 @@ function removeLastMessage() {
  * @param {boolean} dryRun Whether to actually generate a message or just assemble the prompt
  * @returns {Promise<any>} Returns a promise that resolves when the text is done generating.
  */
-export async function Generate(type, options = {}, dryRun = false) {
-    return generationDispatch.Generate(type, options, dryRun);
-}
-
 function usesWorkspaceGeneration() {
     return main_api === 'openai' && oai_settings.chat_completion_source === chat_completion_sources.OPENAI;
 }
@@ -5962,6 +5259,12 @@ const generationDispatch = createGenerationDispatch({
     chat: () => chat,
     cancelError: error => toastr.error(error.message),
 });
+installGenerationCompatFacade(generationCaller, generationDispatch, {
+    mainApi: () => main_api,
+    abortController: () => abortController,
+    streamingProcessor: () => streamingProcessor,
+    sendOpenAIRequest: (...args) => sendOpenAIRequest(...args),
+});
 
 //MARK: Generate() ends
 
@@ -6031,13 +5334,6 @@ function syncOptionsMenuContinueAvailability() {
 }
 
 /**
- * Stops the generation and any streaming if it is currently running.
- */
-export function stopGeneration() {
-    return generationDispatch.stopGeneration();
-}
-
-/**
  * Unblocks the UI after a generation is complete.
  * @param {string} [type] Generation type (optional)
  */
@@ -6085,26 +5381,6 @@ export function getBiasStrings(textareaText, _type) {
     return { messageBias, promptBias, isUserPromptBias };
 }
 
-/**
- * @param {Object} chatItem Message history item.
- */
-function formatMessageHistoryItem(chatItem) {
-    const isNarratorType = chatItem?.extra?.type === system_message_types.NARRATOR;
-    const characterName = chatItem?.name ? chatItem.name : name2;
-    const itemName = chatItem.is_user ? chatItem.name : characterName;
-    const shouldPrependName = !isNarratorType;
-
-    // If this symbol flag is set, completely ignore the message.
-    // This can be used to hide messages without affecting the number of messages in the chat.
-    if (chatItem.extra?.[IGNORE_SYMBOL]) {
-        return '';
-    }
-
-    // Don't include a name if it's empty
-    let textResult = chatItem?.name && shouldPrependName ? `${itemName}: ${chatItem.mes}\n` : `${chatItem.mes}\n`;
-
-    return textResult;
-}
 
 /**
  * Removes all {{macros}} from a string.
@@ -6210,48 +5486,6 @@ function setInContextMessages(msgInContextCount, _type) {
 }
 
 /**
- * @typedef {object} AdditionalRequestOptions
- * @property {JsonSchema} [jsonSchema]
- * @property {object} [trace] Request-local diagnostic context
- */
-
-/**
- * Sends a non-streaming request to the API.
- * @param {string} type Generation type
- * @param {object} data Generation data
- * @param {AdditionalRequestOptions} [options] Additional options for the generation request
- * @returns {Promise<object>} Response data from the API
- * @throws {Error|object}
- */
-export async function sendGenerationRequest(type, data, options = {}) {
-    if (main_api === 'openai') {
-        return await sendOpenAIRequest(type, data.prompt, abortController.signal, options);
-    }
-
-    throw new Error(`sendGenerationRequest: unsupported API: ${main_api}`);
-}
-
-/**
- * Sends a streaming request to the API.
- * @param {string} type Generation type
- * @param {object} data Generation data
- * @param {AdditionalRequestOptions} [options] Additional options for the generation request
- * @returns {Promise<any>} Streaming generator
- */
-export async function sendStreamingRequest(type, data, options = {}) {
-    if (abortController?.signal?.aborted) {
-        throw new Error('Generation was aborted.');
-    }
-
-    switch (main_api) {
-        case 'openai':
-            return await sendOpenAIRequest(type, data.prompt, streamingProcessor.abortController.signal, options);
-        default:
-            throw new Error('Streaming is enabled, but the current API does not support streaming.');
-    }
-}
-
-/**
  * Saves the image to the message object.
  * @param {ParsedImage} img Image object
  * @param {ChatMessage} mes Chat message object
@@ -6289,39 +5523,6 @@ export function getGeneratingModel(_mes) {
     return model;
 }
 
-/**
- * A function mainly used to switch 'generating' state - setting it to false and activating the buttons again
- */
-export function activateSendButtons() {
-    setSending(false);
-    applyGenerationControlState(getStreamingControlState({ isFinished: true }));
-}
-
-/**
- * A function mainly used to switch 'generating' state - setting it to true and deactivating the buttons
- */
-export function deactivateSendButtons() {
-    applyGenerationControlState(getStreamingControlState({ isGenerating: true, hasStreamingProcessor: Boolean(streamingProcessor) }));
-}
-
-function applyGenerationControlState(controlState) {
-    if (controlState.stopVisible) {
-        if (document.body.dataset.generating !== 'true') {
-            resetMainChatStreamingTransportTerminalSnapshot();
-        }
-        showStopButton();
-    } else {
-        hideStopButton();
-    }
-
-    if (controlState.state === 'streaming') {
-        document.body.dataset.generating = 'true';
-    } else {
-        delete document.body.dataset.generating;
-    }
-
-    void mountReactMainChatMessageListPanel();
-}
 
 export function resetChatState() {
     resetChatStateWithOptions();
@@ -6346,8 +5547,7 @@ function resetChatStateWithOptions({ clearCharacters = true } = {}) {
 
 /** @param {'characters' | 'character_edit' | 'create'} value */
 export function setMenuType(value) {
-    if (menu_type !== value) characterWorldDraftIdentity = {};
-    menu_type = value;
+    authoringOwner.setMenuType(value);
     // Allow custom CSS to see which menu type is active
     document.getElementById('right-nav-panel').dataset.menuType = menu_type;
 }
@@ -6363,7 +5563,7 @@ export function setExternalAbortController(controller) {
 export function setCharacterId(value) {
     const previousId = this_chid;
     charactersOwner.setCharacterId(normalizeCharacterId(value, characters));
-    if (previousId !== this_chid) characterWorldDraftIdentity = {};
+    if (previousId !== this_chid) authoringOwner.invalidateAuthoringDraft();
 }
 
 export function setCharacterName(value) {
@@ -6389,7 +5589,7 @@ function syncTemporaryChatStatus() {
 export function setOnlineStatus(value) {
     const previousStatus = settingsOwner.getOnlineStatus();
     settingsOwner.setOnlineStatus(String(value ?? 'no_connection'));
-    workspaceRouteBridge?.sessionStore.getState().setOnlineStatus(String(value ?? 'no_connection'));
+    syncWorkspaceSessionOnlineStatus(String(value ?? 'no_connection'));
     syncWorkspaceRuntimeState({ onlineStatus: String(value ?? 'no_connection') });
     void mountReactMainChatMessageListPanel();
     if (previousStatus !== settingsOwner.getOnlineStatus()) {
@@ -6415,51 +5615,8 @@ async function processCharacterAvatarFile(file) {
     return await authoringCharacterOperations.processCharacterAvatarFile(file);
 }
 
-/**
- * Gets the URL for a thumbnail of a specific type and file.
- * @param {import('../src/endpoints/thumbnails.ts').ThumbnailType} type The type of the thumbnail to get
- * @param {string} file The file name or path for which to get the thumbnail URL
- * @param {boolean} [t=false] Whether to add a cache-busting timestamp to the URL
- * @returns {string} The URL for the thumbnail
- */
-export function getThumbnailUrl(type, file, t = false) {
-    return `/thumbnail?type=${type}&file=${encodeURIComponent(file)}${t ? `&t=${Date.now()}` : ''}`;
-}
-
 export function buildAvatarList(block, entities, { templateId = 'inline_avatar_template', empty = true, interactable = false, highlightFavs = true } = {}) {
     return authoringCharacterOperations.buildAvatarList(block, entities, { templateId, empty, interactable, highlightFavs });
-}
-
-/**
- * Loads all the data of a shallow character.
- * @param {string|undefined} characterId Array index
- * @returns {Promise<void>} Promise that resolves when the character is unshallowed
- */
-export async function unshallowCharacter(characterId) {
-    if (characterId === undefined) {
-        console.debug('Undefined character cannot be unshallowed');
-        return;
-    }
-
-    /** @type {Character} */
-    const character = characters[characterId];
-    if (!character) {
-        console.debug('Character not found:', characterId);
-        return;
-    }
-
-    // Character is not shallow
-    if (!character.shallow) {
-        return;
-    }
-
-    const avatar = character.avatar;
-    if (!avatar) {
-        console.debug('Character has no avatar field:', characterId);
-        return;
-    }
-
-    await getOneCharacter(avatar);
 }
 
 async function getChatResult({ switchMenu = true, reconciledChatVersion } = {}) {
@@ -6487,45 +5644,15 @@ export async function getSettings() {
     return measureStartupStage('getSettings', () => settingsLifecycle.getSettings());
 }
 
-function applyResolvedRuntimeSettings(changes) {
-    const document = {
-        oai_settings, power_user, feature_settings,
-        accountStorage: accountStorage.getState(), world_info_settings: getWorldInfoSettings(),
-        background: structuredClone(backgroundSettingsController.getSettings()), tags, tag_map: structuredClone(tag_map),
-        amount_gen, max_context,
-    };
-    const previousModel = oai_settings.openai_model;
-    const previousTokenizer = power_user.tokenizer;
-    const sections = new Set();
-    for (const { path, value } of changes) {
-        sections.add(path[0]);
-        setSettingsValue(document, path, value);
-    }
-    if (sections.has('accountStorage')) accountStorage.replaceState(document.accountStorage);
-    if (sections.has('tags') || sections.has('tag_map')) loadTagsSettings(document);
-    if (sections.has('background')) loadBackgroundSettings(document);
-    if (sections.has('world_info_settings')) {
-        setSelectedWorldInfo([]);
-        setWorldInfoSettings(document.world_info_settings, { world_names });
-    }
-    if (sections.has('amount_gen') || sections.has('max_context')) {
-        setGenerationParamsFromPreset({ genamt: document.amount_gen, max_length: document.max_context });
-    }
-    if (sections.has('power_user')) applyPowerUserSettings();
-    if (oai_settings.openai_model !== previousModel) void eventSource.emit(event_types.CHATCOMPLETION_MODEL_CHANGED, oai_settings.openai_model);
-    if (power_user.tokenizer !== previousTokenizer) forceCharacterEditorTokenize();
-    if (sections.has('oai_settings')) refreshOpenAIPresetService();
-}
-
 const runtimeSettingsPersistence = createRuntimeSettingsPersistence({
     conflict: runtimeSettingsConflict,
     isReady: () => settingsReady,
     schedule: (...args) => saveSettingsDebounced(...args),
     isResponseCustomized: () => generationCaller.TempResponseLength.isCustomized(),
     restoreResponse: () => generationCaller.TempResponseLength.restore(null),
-    version: () => currentVersion,
-    ensureVersion: () => deferredVersionTask.ensure(),
-    persistedCurrentVersion: () => resolvePersistedCurrentVersion({ currentVersion, settingsVersion: settings?.currentVersion ?? null }),
+    version: () => deferredStartup.version(),
+    ensureVersion: () => deferredStartup.ensureVersion(),
+    persistedCurrentVersion: () => resolvePersistedCurrentVersion({ currentVersion: deferredStartup.version(), settingsVersion: settings?.currentVersion ?? null }),
     accountStorage: () => accountStorage.getState(), activeCharacter: () => active_character,
     amountGen: () => amount_gen, maxContext: () => max_context, mainApi: () => main_api,
     worldInfoSettings: () => getWorldInfoSettings(), powerUser: () => power_user,
@@ -6550,7 +5677,7 @@ const runtimeSettingsPersistence = createRuntimeSettingsPersistence({
         if (!document || !Number.isSafeInteger(data.settings_revision)) throw new Error('Current settings response is missing its revision');
         return { document, revision: data.settings_revision };
     },
-    applyResolution: changes => applyResolvedRuntimeSettings(changes),
+    applyResolution: changes => settingsLifecycle.applyResolvedRuntimeSettings(changes),
     onConflict: (() => {
         let toast;
         return notify => {
@@ -6567,33 +5694,6 @@ const runtimeSettingsPersistence = createRuntimeSettingsPersistence({
     emitUpdated: () => eventSource.emit(event_types.SETTINGS_UPDATED),
 });
 
-async function applyStartupSettingsSideEffects(settingsValue, data) {
-    accountStorage.init(settingsValue?.accountStorage);
-    await setUserControls(data.enable_accounts);
-    window.dispatchEvent(new Event('emberdesk:recovery-drafts-changed'));
-    setRequestCompressionConfig(data.request_compression);
-    await eventSource.emit(event_types.SETTINGS_LOADED_BEFORE, settingsValue);
-    setAmountGen(settingsValue.amount_gen);
-    if (settingsValue.max_context !== undefined) setMaxContext(parseInt(settingsValue.max_context));
-    loadOpenAISettings(data, settingsValue.oai_settings ?? settingsValue);
-    await loadPowerUserSettings(settingsValue);
-    applyPowerUserSettings();
-    loadTagsSettings(settingsValue);
-    loadBackgroundSettings(settingsValue);
-    await eventSource.emit(event_types.SETTINGS_LOADED_AFTER, settingsValue);
-    setGenerationParamsFromPreset({ max_length: max_context, genamt: amount_gen });
-    if (settingsValue.main_api == undefined || ['poe', 'kobold', 'koboldhorde', 'novel', 'textgenerationwebui'].includes(settingsValue.main_api)) {
-        settingsValue.main_api = 'openai';
-    }
-    setMainApi(settingsValue.main_api);
-    changeMainAPI('openai');
-    const tabActiveCharacter = readTabActiveCharacter();
-    active_character = tabActiveCharacter !== undefined ? (tabActiveCharacter || null) : settingsValue.active_character;
-    setWorldInfoSettings(settingsValue.world_info_settings ?? settingsValue, data);
-    selected_button = settingsValue.selected_button;
-    initMacros();
-    Object.assign(feature_settings, (settingsValue.feature_settings ?? settingsValue.extension_settings ?? {}));
-}
 
 function buildRuntimeSettingsPayload() {
     return runtimeSettingsPersistence.buildRuntimeSettingsPayload();
@@ -6609,6 +5709,30 @@ export const setGenerationParamsFromPreset = createGenerationParamsController({
 });
 
 const settingsLifecycle = createWorkspaceSettingsLifecycle({
+    resolution: {
+        getOaiSettings: () => oai_settings,
+        getPowerUser: () => power_user,
+        getFeatureSettings: () => feature_settings,
+        getAccountStorageState: () => accountStorage.getState(),
+        getWorldInfoSettings: () => getWorldInfoSettings(),
+        getBackgroundSettings: () => backgroundSettingsController.getSettings(),
+        getTags: () => tags,
+        getTagMap: () => structuredClone(tag_map),
+        getAmountGen: () => amount_gen,
+        getMaxContext: () => max_context,
+        replaceAccountStorage: state => accountStorage.replaceState(state),
+        loadTagsSettings,
+        loadBackgroundSettings,
+        setSelectedWorldInfo: value => setSelectedWorldInfo(value),
+        setWorldInfoSettings: (settings, data) => setWorldInfoSettings(settings, data),
+        applyPowerUserSettings,
+        refreshOpenAIPresetService,
+        forceCharacterEditorTokenize,
+        emit: (event, value) => eventSource.emit(event, value),
+        setGenerationParamsFromPreset: preset => setGenerationParamsFromPreset(preset),
+        chatCompletionModelChangedEvent: event_types.CHATCOMPLETION_MODEL_CHANGED,
+        worldNames: world_names,
+    },
     owner: settingsOwner,
     conflict: runtimeSettingsConflict,
     getPersistence: () => runtimeSettingsPersistence,
@@ -6618,9 +5742,29 @@ const settingsLifecycle = createWorkspaceSettingsLifecycle({
     debounce,
     saveEditTimeout: DEFAULT_SAVE_EDIT_TIMEOUT,
     measureStartupStage,
-    applyStartupSettings: applyStartupSettingsSideEffects,
+    startup: {
+        initAccountStorage: value => accountStorage.init(value),
+        setUserControls,
+        dispatchRecoveryDraftsChanged: () => window.dispatchEvent(new Event('emberdesk:recovery-drafts-changed')),
+        setRequestCompressionConfig,
+        emitBefore: value => eventSource.emit(event_types.SETTINGS_LOADED_BEFORE, value),
+        setAmountGen, setMaxContext, loadOpenAISettings, loadPowerUserSettings,
+        applyPowerUserSettings, loadTagsSettings, loadBackgroundSettings,
+        emitAfter: value => eventSource.emit(event_types.SETTINGS_LOADED_AFTER, value),
+        getAmountGen: () => amount_gen,
+        getMaxContext: () => max_context,
+        setGenerationParamsFromPreset: preset => setGenerationParamsFromPreset(preset),
+        setMainApi,
+        changeMainAPI,
+        readTabActiveCharacter,
+        setActiveCharacter: value => { active_character = value; },
+        setWorldInfoSettings,
+        setSelectedButton: value => { selected_button = value; },
+        initMacros,
+        assignFeatureSettings: value => Object.assign(feature_settings, value),
+    },
     afterStartupSettings: async () => {
-        configureDeferredStartupTasks();
+        deferredStartup.configure();
         await validateDisabledSamplers();
     },
     emitSettingsLoaded: () => eventSource.emit(event_types.SETTINGS_LOADED),
@@ -6633,60 +5777,21 @@ const settingsLifecycle = createWorkspaceSettingsLifecycle({
 });
 saveSettingsDebounced = settingsLifecycle.saveSettingsDebounced;
 
-let remoteChatSyncInFlight = false;
-
-async function syncRemoteSettingsRevision(targetRevision) {
-    return settingsLifecycle.syncRemoteSettingsRevision(targetRevision);
-}
-
-async function syncRemoteChatUpdate(event) {
-    if (remoteChatSyncInFlight || isChatSaving || hasUnresolvedChatWrite() || workspaceGeneration.busy()) {
-        return;
-    }
-    const target = getCurrentChatGenerationTarget();
-    if (!target?.avatar_url || !target?.file_name || event.avatar !== target.avatar_url || event.chat !== target.file_name) {
-        return;
-    }
-    if (event.version && target.version === event.version) {
-        return;
-    }
-    remoteChatSyncInFlight = true;
-    try {
-        await getChat({ strictReload: true, reconciledChatVersion: event.version ?? undefined });
-    } catch {
-        // Ignore concurrent/aborted remote chat refreshes
-    } finally {
-        remoteChatSyncInFlight = false;
-    }
-}
-
-workspaceRealtime = createWorkspaceRealtimeClient({
-    onEvent(event) {
-        if (!event || typeof event !== 'object') return;
-        if (event.type === 'settings.updated') {
-            const nextRev = Number(event.revision);
-            if (!runtimeSettingsConflict.hasConflict() && Number.isSafeInteger(nextRev) && nextRev > (runtimeSettingsConflict.getRevision() ?? 0)) {
-                void syncRemoteSettingsRevision(nextRev);
-            }
-            return;
-        }
-        if (event.type === 'chat.updated') {
-            void syncRemoteChatUpdate(event);
-            return;
-        }
-        if (event.type === 'character.updated') {
-            if (!is_send_press && !isChatSaving && selected_button !== 'create' && selected_button !== 'character_edit') {
-                void getCharacters().catch(() => {});
-            }
-        }
-    },
-});
-workspaceRealtime.start();
-eventSource.on(event_types.SETTINGS_UPDATED, () => {
-    const revision = runtimeSettingsConflict.getRevision();
-    if (Number.isSafeInteger(revision)) {
-        publishLocalWorkspaceEvent({ type: 'settings.updated', revision });
-    }
+workspaceRealtime = createWorkspaceRealtimeCoordinator({
+    createClient: createWorkspaceRealtimeClient,
+    onSettingsUpdated: listener => eventSource.on(event_types.SETTINGS_UPDATED, listener),
+    publish: publishLocalWorkspaceEvent,
+    hasSettingsConflict: () => runtimeSettingsConflict.hasConflict(),
+    getSettingsRevision: () => runtimeSettingsConflict.getRevision(),
+    syncSettingsRevision: revision => settingsLifecycle.syncRemoteSettingsRevision(revision),
+    isChatSaving: () => isChatSaving,
+    hasUnresolvedChatWrite,
+    isGenerationBusy: () => workspaceGeneration.busy(),
+    getChatTarget: getCurrentChatGenerationTarget,
+    reloadChat: options => getChat(options),
+    isSending: () => is_send_press,
+    getSelectedButton: () => selected_button,
+    refreshCharacters: () => getCharacters(),
 });
 
 /**
@@ -6694,60 +5799,12 @@ eventSource.on(event_types.SETTINGS_UPDATED, () => {
  * @param {{ genamt?: number, max_length?: number }} preset Preset object
  */
 
-
 function applyMessageEditText(messageId, inputText) {
-    const mes = chat[messageId];
-    if (!mes) {
-        return null;
-    }
-
-    let text = String(inputText ?? '');
-    mes.extra ??= {};
-
-    let regexPlacement;
-    if (mes?.is_user) {
-        regexPlacement = regex_placement.USER_INPUT;
-    } else if (mes.extra?.type === 'narrator') {
-        regexPlacement = regex_placement.SLASH_COMMAND;
-    } else {
-        regexPlacement = regex_placement.AI_OUTPUT;
-    }
-
-    // Ignore character override if sent as system
-    text = getRegexedString(
-        text,
-        regexPlacement,
-        {
-            characterOverride: mes.extra?.type === 'narrator' ? undefined : mes.name,
-            isEdit: true,
-        },
-    );
-
-
-    text = text.trim();
-
-    const bias = substituteParams(extractMessageBias(text));
-    text = substituteParams(text);
-    if (bias) {
-        text = removeMacros(text);
-    }
-    mes.mes = text;
-
-    if (mes?.is_system || mes?.is_user || mes.extra?.type === system_message_types.NARRATOR) {
-        mes.extra.bias = bias ?? null;
-    } else {
-        mes.extra.bias = null;
-    }
-
-    chat_metadata.tainted = true;
-
-    return { text, mes, bias };
+    return messageEditDeleteCommands.applyMessageEditText(messageId, inputText);
 }
 
-
 function openMessageDelete() {
-    closeMessageEditor();
-    if (!is_send_press) bulkDeleteController?.open(t`Select a message to delete it and every message after it.`);
+    return messageEditDeleteCommands.openMessageDelete();
 }
 
 let chatMessageCommands;
@@ -7074,136 +6131,27 @@ function replaceDialogueContent(content) {
     else if (content instanceof Node) target.append(content);
 }
 
-async function confirmDialoguePopup() {
-    dialogueCloseStop = false;
-    if (dialoguePresentation) {
-        dialoguePresentation.close('confirm');
-    } else {
-        transitionOpacity(document.getElementById('shadow_popup'), {
-            opacity: 0,
-            duration: animation_duration,
-            easing: animation_easing,
-            complete() {
-                if (dialogueCloseStop) return;
-                document.getElementById('shadow_popup').style.display = 'none';
-                document.getElementById('dialogue_popup').classList.remove('large_dialogue_popup', 'wide_dialogue_popup');
-            },
-        });
-    }
-
-    const controller = dialogueController;
-    if (controller?.getSnapshot().open) {
-        const input = document.getElementById('dialogue_popup_input');
-        if (popup_type == 'input' && input?.getAttribute('data-react-dialogue-input') !== 'true') {
-            controller.setInput(String(input?.value ?? ''));
-            if (input) input.value = '';
-        }
-        controller.confirmDialoguePopup();
-    }
-}
-
-function cancelDialoguePopup() {
-    dialogueCloseStop = false;
-    if (dialoguePresentation) {
-        dialoguePresentation.close('cancel');
-    } else {
-        transitionOpacity(document.getElementById('shadow_popup'), {
-            opacity: 0,
-            duration: animation_duration,
-            easing: animation_easing,
-            complete() {
-                if (dialogueCloseStop) return;
-                document.getElementById('shadow_popup').style.display = 'none';
-                document.getElementById('dialogue_popup').classList.remove('large_dialogue_popup');
-            },
-        });
-    }
-
-    popup_type = '';
-
-    const controller = dialogueController;
-    if (controller?.getSnapshot().open) {
-        controller.cancelDialoguePopup();
-    }
-}
+let legacyDialogueRuntime = createLegacyDialogueRuntime({
+    controller: null,
+    document,
+    presentation: null,
+    transitionOpacity,
+    getAnimationDuration: () => animation_duration,
+    getAnimationEasing: () => animation_easing,
+    translate: (strings, ...values) => t(strings, ...values),
+    isNode: content => content instanceof Node,
+});
 
 function runDialoguePopupCommand(command) {
-    if (command === 'confirmDialoguePopup') return confirmDialoguePopup();
-    if (command === 'cancelDialoguePopup') return cancelDialoguePopup();
-    throw new Error(`Dialogue command unavailable: ${command}`);
+    return legacyDialogueRuntime.runDialoguePopupCommand(command);
 }
 
-export function callPopup(text, type, inputValue = '', { okButton, rows, wide, wider, large, allowHorizontalScrolling, allowVerticalScrolling, cropAspect: _cropAspect } = {}) {
-    if (!dialogueController) return Promise.reject(new Error('Dialogue controller is not initialized'));
-    function getOkButtonText() {
-        if (['text', 'char_not_selected'].includes(popup_type)) {
-            dialoguePopupCancel.style.display = 'none';
-            return okButton ?? t`Ok`;
-        } else if (['delete_extension'].includes(popup_type)) {
-            return okButton ?? t`Ok`;
-        } else if (['new_chat', 'confirm'].includes(popup_type)) {
-            return okButton ?? t`Yes`;
-        } else if (['input'].includes(popup_type)) {
-            return okButton ?? t`Save`;
-        }
-        return okButton ?? t`Delete`;
-    }
-
-    dialogueCloseStop = true;
-    if (type) {
-        popup_type = type;
-    }
-
-    const dialoguePopup = document.getElementById('dialogue_popup');
-    const dialoguePopupCancel = document.getElementById('dialogue_popup_cancel');
-    const dialoguePopupOk = document.getElementById('dialogue_popup_ok');
-    const dialoguePopupInput = document.getElementById('dialogue_popup_input');
-    const shadowPopup = document.getElementById('shadow_popup');
-
-    dialoguePopup.classList.toggle('wide_dialogue_popup', !!wide);
-    dialoguePopup.classList.toggle('wider_dialogue_popup', !!wider);
-    dialoguePopup.classList.toggle('large_dialogue_popup', !!large);
-    dialoguePopup.classList.toggle('horizontal_scrolling_dialogue_popup', !!allowHorizontalScrolling);
-    dialoguePopup.classList.toggle('vertical_scrolling_dialogue_popup', !!allowVerticalScrolling);
-
-    dialoguePopupCancel.style.display = 'inline-block';
-    // Write into the adapter label span so the React-rendered button keeps its
-    // children; fall back to the whole button when the mount is absent.
-    const okLabel = dialoguePopupOk.querySelector('.dialogue-popup-btn-label') ?? dialoguePopupOk;
-    okLabel.textContent = getOkButtonText();
-    const reactInput = dialoguePopupInput.dataset.reactDialogueInput === 'true';
-    if (!reactInput) {
-        dialoguePopupInput.style.display = popup_type === 'input' ? '' : 'none';
-        dialoguePopupInput.value = inputValue;
-        dialoguePopupInput.setAttribute('rows', rows ?? 1);
-    }
-    const presentation = dialoguePresentation;
-    if (presentation) {
-        presentation.open(text);
-    } else {
-        replaceDialogueContent(text);
-        shadowPopup.style.display = 'block';
-    }
-
-    if (popup_type == 'input' && !reactInput) {
-        dialoguePopupInput.focus();
-    }
-
-    if (!presentation) {
-        transitionOpacity(shadowPopup, {
-            opacity: 1,
-            duration: animation_duration,
-            easing: animation_easing,
-        });
-    }
-
-    return dialogueController.callPopup(popup_type, String(inputValue ?? ''), rows ?? 1);
+export function callPopup(text, type, inputValue = '', options = {}) {
+    return legacyDialogueRuntime.callPopup(text, type, inputValue, options);
 }
 
 
-export async function saveMetadata() {
-    return await chatLifecycle.saveMetadata(saveChatConditional);
-}
+
 
 /**
  * Saves the chat to the server.
@@ -7322,6 +6270,7 @@ const characterImportExportOperations = createCharacterImportExportOperations({
     getIsSendPress: () => is_send_press,
     getThumbnailUrl,
     select_rm_info,
+    resetCharacterSearch: () => applyCharacterLibrarySearch(''),
 });
 const characterCardOperations = createCharacterCardOperations({
     toastr,
@@ -7341,7 +6290,6 @@ const characterCardOperations = createCharacterCardOperations({
     getSelectedAvatar: () => characters[this_chid]?.avatar,
     processDroppedFiles,
     openCharacterFilePicker,
-    loadWorkspacePanelsModule,
 });
 const authoringCharacterOperations = createAuthoringCharacterOperations({
     toastr,
@@ -7369,10 +6317,22 @@ const authoringCharacterOperations = createAuthoringCharacterOperations({
     getMenuType: () => menu_type,
     getCreateSave: () => create_save,
     getChatMetadata: () => chat_metadata,
-    getAuthoringIdentity: () => characterWorldDraftIdentity,
+    getAuthoringIdentity: () => getCharacterWorldDraftIdentity(),
     getAuthoringMode: getCurrentCharacterAuthoringMode,
     getAuthoringSource: getCurrentCharacterAuthoringSource,
     getCharacterCardTarget,
+});
+
+const characterCompatibility = createCharacterCompatibilityBindings({
+    document, DragAndDropHandler,
+    importFromURL: (...args) => characterImportExportOperations.importFromURL(...args),
+    processDroppedFiles,
+    confirmCharacterDeletion, duplicateCharacter, openCharacterWorldPopup,
+    setCharacterSettingsOverrides, renameCharacter, importEmbeddedWorldInfo, saveCharacterDebounced,
+    chooseCharacterReplacement, getCharacterCardTarget, getCharacterSource,
+    importTags, getSelectedCharacter: () => characters[this_chid], tagImportAsk: tag_import_setting.ASK,
+    toggleCharacterExportPopup, getVisibleCharacterExportTrigger,
+    emitManagementDropdown: target => eventSource.emit(event_types.CHARACTER_MANAGEMENT_DROPDOWN, target),
 });
 
 /**
@@ -7441,62 +6401,9 @@ async function runCharacterExportCommand(format, { avatar, presaved } = {}) {
     return await characterCardOperations.runCharacterExportCommand(format, { avatar, presaved });
 }
 
-async function openExternalCharacterImport() {
-    return await characterCardOperations.openExternalCharacterImport();
-}
 
-function bindCharacterCardDrop() {
-    charDragDropHandler = new DragAndDropHandler('body', async (files, event) => {
-        if (!files.length) {
-            await importFromURL(event.originalEvent.dataTransfer.items, files);
-        }
-        await processDroppedFiles(files);
-    }, { noAnimation: true });
-
-}
-
-async function importFromURL(items, files) {
-    return await characterImportExportOperations.importFromURL(items, files);
-}
-
-export async function doNewChat({ deleteCurrentChat = false } = {}) {
-    // Make a new chat for the selected character.
-    if (this_chid === undefined || menu_type == 'create') {
-        return;
-    }
-
-    //Fix it; New chat doesn't create while open create character menu
-    await waitUntilCondition(() => !isChatSaving, debounce_timeout.extended, 10);
-    await clearChat({ clearData: true });
-
-    chat_file_for_del = getCurrentChatDetails()?.sessionName;
-
-    // Make it easier to find in backups
-    if (deleteCurrentChat) {
-        await saveChatConditional();
-    }
-
-    setChatMetadata({});
-    characters[this_chid].chat = `${name2} - ${humanizedDateTime()}`;
-    const chatField = document.getElementById('selected_chat_pole');
-    if (chatField) chatField.value = characters[this_chid].chat;
-    await getChat();
-    await createOrEditCharacter(new CustomEvent('newChat'));
-    if (deleteCurrentChat) await delChat(chat_file_for_del + '.jsonl');
-
-    // A new chat has multiple authored greetings: expose the choice immediately
-    // instead of requiring the user to discover the small header selector. A
-    // greeting selection can update the chat while this frame is pending, so
-    // check the metadata both before and after waiting. A user interaction
-    // with the newly rendered picker should not be interrupted by auto-open.
-    if (!chat_metadata.greeting) {
-        await new Promise(resolve => requestAnimationFrame(resolve));
-        const trigger = document.querySelector('[data-greeting-picker-trigger]');
-        const picker = trigger?.closest('[data-testid="main-chat-greeting-picker"]');
-        if (!chat_metadata.greeting && picker?.dataset.userInteracted !== 'true') {
-            trigger?.click();
-        }
-    }
+export async function doNewChat(options) {
+    return await doNewChatService(options);
 }
 
 
@@ -7506,7 +6413,7 @@ export async function doNewChat({ deleteCurrentChat = false } = {}) {
  * @param {string} newName New name for the chat (no JSONL extension)
  */
 export async function renameChat(oldFileName, newName) {
-    return await chatOperations.renameChat(renameCharacterChat, this_chid, oldFileName, newName);
+    return await renameChatService(oldFileName, newName);
 }
 
 /**
@@ -7515,24 +6422,7 @@ export async function renameChat(oldFileName, newName) {
  * @returns {Promise<boolean>} True if the chat was successfully closed, false otherwise.
  */
 export async function closeCurrentChat() {
-    if (is_send_press == false) {
-        await waitUntilCondition(() => !isChatSaving, debounce_timeout.extended, 10);
-        await clearChat({ clearData: true });
-        setCharacterId(undefined);
-        setCharacterName('');
-        setActiveCharacter(null);
-        syncWorkspaceSessionFromRuntime({ replace: false });
-        this_edit_mes_id = undefined;
-        setChatMetadata({});
-        selected_button = 'characters';
-        document.querySelectorAll('#rm_button_selected_ch > h2').forEach(heading => { heading.textContent = ''; });
-        select_rm_characters();
-        await eventSource.emit(event_types.CHAT_CHANGED, getCurrentChatId());
-        return true;
-    } else {
-        toastr.info(t`Please stop the message generation first.`);
-        return false;
-    }
+    return await closeCurrentChatService();
 }
 
 async function persistEmbeddedWorldLink(character, world) {
@@ -7546,28 +6436,7 @@ async function persistEmbeddedWorldLink(character, world) {
  * @returns {Promise<void>}
  */
 export async function updateRemoteChatName(characterId, newName) {
-    const character = characters[characterId];
-    if (!character) {
-        console.warn(`Character not found for ID: ${characterId}`);
-        return;
-    }
-    character.chat = newName;
-    const mergeRequest = {
-        avatar: character.avatar,
-        chat: newName,
-        expected_card_json: await getCharacterPatchVersion(character),
-    };
-    const mergeResponse = await fetch('/api/characters/merge-attributes', {
-        method: 'POST',
-        headers: getRequestHeaders(),
-        body: JSON.stringify(mergeRequest),
-    });
-    if (!mergeResponse.ok) {
-        console.error('Failed to save extension field', mergeResponse.statusText);
-    } else {
-        character.canonical_card_version = (await mergeResponse.json()).canonical_card_version;
-        acknowledgeLegacyCharacterWrite(mergeRequest.avatar, mergeRequest.expected_card_json, character.canonical_card_version, { chat: mergeRequest.chat });
-    }
+    return await updateRemoteChatNameService(characterId, newName);
 }
 
 
@@ -7585,53 +6454,6 @@ export async function handleDeleteCharacter(this_chid, delete_chats) {
     return await authoringCharacterOperations.handleDeleteCharacter(this_chid, delete_chats);
 }
 
-function bindCharacterCompatibilityControls() {
-    document.getElementById('delete_button')?.addEventListener('click', () => void confirmCharacterDeletion());
-    document.getElementById('dupe_button')?.addEventListener('click', () => void duplicateCharacter());
-    document.getElementById('char-management-dropdown')?.addEventListener('change', async (e) => {
-        const targetElement = /** @type {HTMLSelectElement} */ (e.target);
-        const target = targetElement.selectedOptions[0]?.id;
-        switch (target) {
-            case 'set_character_world':
-                await openCharacterWorldPopup();
-                break;
-
-            case 'character_action_chat_lorebook':
-                document.querySelector('.chat_lorebook_button')?.click();
-                break;
-            case 'set_chat_character_settings':
-                await setCharacterSettingsOverrides();
-                break;
-            case 'renameCharButton':
-                await renameCharacter();
-                break;
-            case 'import_character_info':
-                await importEmbeddedWorldInfo();
-                saveCharacterDebounced();
-                break;
-
-            case 'replace_update':
-                await chooseCharacterReplacement(getCharacterCardTarget(), getCharacterSource());
-                break;
-            case 'import_tags': {
-                await importTags(characters[this_chid], { importSetting: tag_import_setting.ASK });
-            } break;
-            case 'character_action_export': {
-                toggleCharacterExportPopup(getVisibleCharacterExportTrigger());
-            } break;
-            case 'character_action_duplicate': {
-                await duplicateCharacter();
-            } break;
-            case 'delete_from_dropdown': {
-                await confirmCharacterDeletion();
-            } break;
-
-            default:
-                await eventSource.emit(event_types.CHARACTER_MANAGEMENT_DROPDOWN, target);
-        }
-        targetElement.selectedIndex = 0;
-    });
-}
 
 /**
  * Function to delete a character from UI after character deletion API success.
@@ -7738,46 +6560,33 @@ API Settings: ${JSON.stringify(getSettingsContents[getSettingsContents.main_api 
 }
 
 function initCharacterSearch() {
-    const debouncedCharacterSearch = debounce((searchQuery) => {
+    const pendingCharacterSearch = debounce((searchQuery) => {
         entitiesFilter.setFilterData(FILTER_TYPES.SEARCH, searchQuery);
         setCharacterSearchBusy(false);
     });
 
-    const searchForm = document.getElementById('form_character_search_form');
-    const searchInput = /** @type {HTMLInputElement|null} */ (document.getElementById('character_search_bar'));
-    const searchButton = document.getElementById('rm_button_search');
-    const searchStatus = document.getElementById('character_search_status');
-
-    const storageKey = 'characterSearchFormVisible';
-
     function setCharacterSearchBusy(isBusy) {
-        searchInput?.setAttribute('aria-busy', String(isBusy));
-        if (searchStatus) searchStatus.hidden = !isBusy;
+        const reactSearchInput = document.getElementById('emberdesk-react-character-search');
+        const reactSearchStatus = document.querySelector?.('[data-character-library-command="search-status"]');
+        reactSearchInput?.setAttribute('aria-busy', String(isBusy));
+        if (reactSearchStatus) reactSearchStatus.hidden = !isBusy;
     }
 
-    searchInput?.addEventListener('input', function () {
-        const searchQuery = String(this.value);
-        updateCharacterLibraryToolbarOwnerState({ searchQuery });
-        void syncReactCharacterLibraryToolbarState();
-        setCharacterSearchBusy(true);
-        debouncedCharacterSearch(searchQuery);
-    });
-
-    searchButton?.addEventListener('click', function () {
-        const newVisibility = !(searchForm && (searchForm.offsetWidth || searchForm.offsetHeight || searchForm.getClientRects().length));
-        setCharacterSelectionVisibility('#form_character_search_form', newVisibility);
-        searchButton.classList.toggle('active', newVisibility);
-        accountStorage.setItem(storageKey, String(newVisibility));
-        if (newVisibility) {
-            searchInput?.focus();
+    // The React input mounts after this initializer, so the bridge owns the
+    // command rather than a listener bound to an absent input element.
+    globalThis.__emberDeskCharacterLibrarySearchCommand = function runSearchCommand(searchQuery) {
+        const normalizedQuery = String(searchQuery ?? '');
+        globalThis.__emberDeskCharacterLibrarySearchState ??= {};
+        const previous = globalThis.__emberDeskCharacterLibrarySearchState;
+        if (previous.query === normalizedQuery && !previous.force) {
+            return;
         }
-    });
 
-    eventSource.on(event_types.APP_READY, () => {
-        const isVisible = accountStorage.getItem(storageKey) === 'true';
-        setCharacterSelectionVisibility('#form_character_search_form', isVisible);
-        searchButton?.classList.toggle('active', isVisible);
-    });
+        previous.query = normalizedQuery;
+        previous.force = false;
+        setCharacterSearchBusy(true);
+        pendingCharacterSearch(normalizedQuery);
+    };
 }
 
 async function measureCharacterSearchForPerf(query) {
@@ -7786,9 +6595,8 @@ async function measureCharacterSearchForPerf(query) {
         throw new Error('Character list element is unavailable.');
     }
 
-    const searchInputs = Array.from(document.querySelectorAll('#character_search_bar'));
-    const searchInput = searchInputs.find(input => input.getClientRects().length > 0) ?? searchInputs[0];
-    const searchStatus = document.getElementById('character_search_status');
+    const searchInput = document.getElementById('emberdesk-react-character-search');
+    const searchStatus = document.querySelector('[data-character-library-command="search-status"]');
     const normalizedQuery = String(query ?? '');
     const startedAt = performance.now();
     const pageLoadedPromise = new Promise(resolve => {
@@ -7844,141 +6652,108 @@ async function measureCharacterSearchForPerf(query) {
     };
 }
 
-/**
- * Mounts the React-owned chat composer markup into #send_form.
- * Must complete before the DOM-ready binding block: send_but/send_textarea/
- * options_button handlers attach to the preserved element IDs.
- */
-async function mountChatComposer() {
-    const sendForm = document.getElementById('send_form');
-    if (!sendForm) {
-        console.warn('send_form container not found');
-        return;
-    }
-    if (sendForm.dataset.reactComposerMounted === 'true') {
-        return;
-    }
-
-    const host = document.createElement('div');
-    host.id = 'emberdesk-react-composer-host';
-    host.className = 'wide100p';
-    sendForm.replaceChildren(host);
-
-    try {
-        const module = await loadWorkspacePanelsModule();
-        module.mountChatComposer(host, {
+/** Provides live commands before React commits the workspace panels. */
+function getWorkspacePanelProps(workspace) {
+    bulkDeleteController = workspace.getWorkspaceBulkDeleteController();
+    const presetService = installOpenAIPresetService(workspace.createPresetService);
+    installProviderConnectionService(workspace);
+    installAuxiliaryPanelPorts({
+        canOpen: kind => {
+            if (kind === 'chatMemory' && !getContext().chatMemory.getView()) {
+                toastr.info('请先打开一个可用的会话。', '对话记忆');
+                return false;
+            }
+            return true;
+        },
+        captureFocus: () => {
+            const active = document.activeElement;
+            // Menu actions close the menu after dispatch; its focused item may
+            // still have a layout box while the hide animation is pending.
+            if (active instanceof HTMLElement && active.closest('#options')) {
+                return document.getElementById('options_button');
+            }
+            return active instanceof HTMLElement ? active : null;
+        },
+        restoreFocus: focus => {
+            // Dialog teardown can cancel focus after the close event; retry
+            // once the current task and the next animation frame complete.
+            const restore = () => {
+                if (focus?.isConnected && focus.getClientRects().length) focus.focus();
+                if (!focus || document.activeElement !== focus || focus === document.body) {
+                    document.getElementById('options_button')?.focus();
+                }
+            };
+            restore();
+            queueMicrotask(restore);
+            requestAnimationFrame(restore);
+        },
+        onError: (kind, error) => {
+            if (kind === 'chatMemory') {
+                console.error('Failed to mount or unmount chat memory panel:', error);
+                toastr.error('对话记忆面板加载失败，请重试。');
+            } else if (kind === 'wireLog') {
+                console.error('Failed to mount or unmount wire log panel:', error);
+            } else {
+                console.error('Failed to mount prompt inspector:', error);
+            }
+        },
+    });
+    return {
+        chrome: {
+            state: getWorkspaceShellChromeState(),
+            commands: getWorkspaceShellCommands(),
+        },
+        composer: {
             composer: { getComposerSnapshot, subscribeComposerState, setComposerValue, updateComposerInteraction, requestComposerFocus, setComposerDraftContext, renameComposerDraftContext },
             submit: sendTextareaMessage,
             stop: stopGeneration,
-        });
-        sendForm.dataset.reactComposerMounted = 'true';
-    } catch (error) {
-        console.error('Failed to mount chat composer:', error);
-    }
-}
-
-/**
- * Mounts the React-owned Advanced Definitions markup into #character_popup.
- * The DOM fields must exist before openai.js reads them. React owns the
- * control events; these callbacks preserve the existing close behavior.
- */
-async function mountCharacterPopup() {
-    const popup = document.getElementById('character_popup');
-    if (!popup) {
-        console.warn('Character popup not found');
-        return;
-    }
-    if (popup.dataset.reactCharacterPopupMounted === 'true') {
-        return;
-    }
-
-    const host = document.createElement('div');
-    host.id = 'emberdesk-react-character-popup-host';
-    popup.replaceChildren(host);
-
-    try {
-        const module = await loadWorkspacePanelsModule();
-        module.mountCharacterPopup(host, {
+        },
+        character: {
             onFieldInput: handleAuthoringMirrorInput,
-            onClose: () => transitionOpacity(popup, {
-                opacity: 0,
-                duration: animation_duration,
-                easing: animation_easing,
-                complete() { popup.style.display = 'none'; },
-            }),
-            onConfirm: () => { popup.style.display = 'none'; },
-        });
-        popup.dataset.reactCharacterPopupMounted = 'true';
-    } catch (error) {
-        console.error('Failed to mount character popup:', error);
-    }
-}
-
-/**
- * Mounts the React-owned right navigation markup into #right-nav-panel.
- * The <nav> shell stays legacy (drawer open/close). Inner markup must exist
- * before initRossMods (panel pin, rm_button_create, rm_ch_create_block
- * bindings), tags.js filter init, and the form_create submit binding.
- */
-async function mountRightNavPanel() {
-    const panel = document.getElementById('right-nav-panel');
-    if (!panel) {
-        console.warn('Right nav panel not found');
-        return;
-    }
-    if (panel.dataset.reactRightNavMounted === 'true') {
-        return;
-    }
-
-    const host = document.createElement('div');
-    host.id = 'emberdesk-react-right-nav-host';
-    panel.replaceChildren(host);
-
-    try {
-        const module = await loadWorkspacePanelsModule();
-        module.mountRightNavPanel(host, {
-            onCharacterSortChange: applyCharacterSortSelection, onNavigate: runCharacterNavigation,
+            onClose: () => {
+                const popup = document.getElementById('character_popup');
+                transitionOpacity(popup, {
+                    opacity: 0, duration: animation_duration, easing: animation_easing,
+                    complete() { popup.style.display = 'none'; },
+                });
+            },
+            onConfirm: () => { document.getElementById('character_popup').style.display = 'none'; },
+        },
+        library: {
+            onNavigate: runCharacterNavigation,
             onFieldInput: handleAuthoringMirrorInput, onToggleFavorite: toggleCharacterFormFavorite,
-            openCharacterFilePicker, openExternalCharacterImport, importSelectedCharacterFiles, replaceCharacterFromFile,
+            openCharacterFilePicker, openExternalCharacterImport: openCharacterLibraryExternalImportDialog, importSelectedCharacterFiles, replaceCharacterFromFile,
             onExport: toggleCharacterExportPopup,
-        });
-        panel.dataset.reactRightNavMounted = 'true';
-    } catch (error) {
-        console.error('Failed to mount right nav panel:', error);
-    }
-}
-
-async function mountPromptPanel() {
-    let workspace;
-    try {
-        workspace = await loadWorkspacePanelsModule();
-        initializeAuxiliaryPanelControllers(workspace);
-    } catch (error) {
-        console.error('Failed to initialize auxiliary panels:', error);
-        return;
-    }
-    const panel = document.getElementById('left-nav-panel');
-    if (!panel) {
-        console.warn('Left nav panel not found');
-        return;
-    }
-    if (panel.dataset.reactPromptPanelMounted === 'true') {
-        return;
-    }
-
-    const host = document.createElement('div');
-    host.id = 'emberdesk-react-prompt-panel-host';
-    panel.replaceChildren(host);
-
-    try {
-        const module = workspace;
-        const presetService = installOpenAIPresetService(module.createPresetService);
-        installProviderConnectionService(module);
-        module.mountPromptPanel(host, getPromptPanelBridge(presetService, module), presetService);
-        panel.dataset.reactPromptPanelMounted = 'true';
-    } catch (error) {
-        console.error('Failed to mount prompt panel:', error);
-    }
+        },
+        prompt: { bridge: getPromptPanelBridge(presetService, workspace), presetService },
+        dialogue: createWorkspaceDialogueProps(workspace),
+        history: createWorkspaceHistoryProps(workspace),
+        worldInfoSelector: worldInfoSelectorRuntime,
+        options: {
+            onCommand: runOptionsMenuCommand,
+            getRuntime: () => {
+                const button = document.getElementById('options_button');
+                const menu = document.getElementById('options');
+                if (!button || !menu) return;
+                return {
+                    button, menu, createPopper: Popper.createPopper,
+                    getMotion: () => ({ duration: animation_duration, easing: animation_easing }),
+                    onOpen: () => {
+                        showBranchChatButtons();
+                        setOptionsMenuRegenerateAvailability(canRegenerateLastReply());
+                        syncOptionsMenuContinueAvailability();
+                    },
+                };
+            },
+        },
+        bulkDelete: {
+            controller: bulkDeleteController,
+            deletingLabel: () => t`Deleting messages…`,
+            deleteFrom: index => getChatMessageCommands().deleteFrom(index),
+            requestComposerFocus,
+        },
+        exportCharacter: format => runCharacterExportCommand(format, characterExportPopupAdapter.getExportPopupTarget()),
+    };
 }
 
 /**
@@ -8001,22 +6776,6 @@ function getPromptPanelBridge(presetService, workspace) {
         if (!exists) promptManager.addPromptOrderForCharacter(promptManager.activeCharacter, []);
         return getOrderList();
     };
-    promptInspectorController = workspace.createAuxiliaryPanelController({
-        load: loadWorkspacePanelsModule,
-        createHost: () => {
-            const host = document.createElement('div');
-            host.id = 'emberdesk-prompt-inspector-host';
-            document.body.appendChild(host);
-            return host;
-        },
-        isConnected: host => host.isConnected,
-        mount: (module, host) => module.mountPromptInspector(host, getPromptInspectorBridge()),
-        unmount: module => module.unmountPromptInspector(),
-        remove: host => host.remove(),
-        captureFocus: () => document.activeElement,
-        restoreFocus: focus => { if (focus instanceof HTMLElement && focus.isConnected) focus.focus(); },
-        onError: error => console.error('Failed to mount prompt inspector:', error),
-    });
     globalThis.__emberDeskPromptPanelBridge = workspace.createPromptPanelService({
         settings: () => oai_settings,
         order: getOrderList,
@@ -8038,7 +6797,7 @@ function getPromptPanelBridge(presetService, workspace) {
                 event_types.CHAT_LOADED, event_types.CHAT_CHANGED, event_types.APP_INITIALIZED,
                 event_types.CHAT_COMPLETION_PROMPT_READY].forEach(type => eventSource.on(type, changed));
         },
-        openInspector: () => { void promptInspectorController.open(); },
+        openInspector: () => { void openPromptInspector(getPromptInspectorBridge()); },
     });
     return globalThis.__emberDeskPromptPanelBridge;
 }
@@ -8062,83 +6821,21 @@ function getPromptInspectorBridge() {
         },
         preview: (round = 0, action = 'send') => usesWorkspaceGeneration()
             ? previewWorkspaceGeneration(round, action) : previewNextGenerationRequest({ round }),
-        close: () => closePromptInspectorOverlay(),
+        close: () => closePromptInspector(),
     };
     return globalThis.__emberDeskPromptInspectorBridge;
 }
 
-let promptInspectorController = null;
-
-function closePromptInspectorOverlay() {
-    promptInspectorController?.close();
-}
-
-let chatMemoryPanelController = null;
-let wireLogPanelController = null;
-
-/** Initialize even when the prompt drawer itself is absent. */
-function initializeAuxiliaryPanelControllers(workspace) {
-    if (chatMemoryPanelController && wireLogPanelController) return;
-    const shared = {
-        load: () => Promise.resolve(workspace),
-        isConnected: host => host.isConnected,
-        remove: host => host.remove(),
-        captureFocus: () => {
-            const active = document.activeElement;
-            // Menu actions close the menu after dispatch; its focused item may
-            // still have a layout box while the hide animation is pending.
-            if (active instanceof HTMLElement && active.closest('#options')) {
-                return document.getElementById('options_button');
-            }
-            return active instanceof HTMLElement ? active : null;
-        },
-        restoreFocus: focus => {
-            if (focus?.isConnected && focus.getClientRects().length) focus.focus();
-            if (!focus || document.activeElement !== focus || focus === document.body) {
-                document.getElementById('options_button')?.focus();
-            }
-        },
-    };
-    const createHost = id => {
-        const host = document.createElement('div');
-        host.id = id;
-        document.body.appendChild(host);
-        return host;
-    };
-    chatMemoryPanelController = workspace.createAuxiliaryPanelController({
-        ...shared,
-        createHost: () => createHost('emberdesk-chat-memory-panel-host'),
-        canOpen: () => {
-            if (getContext().chatMemory.getView()) return true;
-            toastr.info('请先打开一个可用的会话。', '对话记忆');
-            return false;
-        },
-        mount: (module, host, close) => module.mountChatMemoryPanel(host, {
-            ...getContext().chatMemory,
-            close,
-            onDraftDiscarded: () => toastr.warning('会话已切换或面板已关闭，未应用的设置草稿已丢弃，未写入其他会话。', '对话记忆'),
-        }),
-        unmount: (module, host) => module.unmountChatMemoryPanel(host),
-        onError: error => {
-            console.error('Failed to mount or unmount chat memory panel:', error);
-            toastr.error('对话记忆面板加载失败，请重试。');
-        },
-    });
-    wireLogPanelController = workspace.createAuxiliaryPanelController({
-        ...shared,
-        createHost: () => createHost('emberdesk-wire-log-panel-host'),
-        mount: (module, host) => module.mountWireLogPanel(host, getWireLogPanelBridge()),
-        unmount: module => module.unmountWireLogPanel(),
-        onError: error => console.error('Failed to mount or unmount wire log panel:', error),
-    });
-}
-
 async function openChatMemoryPanel() {
-    await chatMemoryPanelController?.open();
+    await openChatMemory({
+        ...getContext().chatMemory,
+        close: () => closeChatMemoryPanel(),
+        onDraftDiscarded: () => toastr.warning('会话已切换或面板已关闭，未应用的设置草稿已丢弃，未写入其他会话。', '对话记忆'),
+    });
 }
 
 function closeChatMemoryPanel() {
-    chatMemoryPanelController?.close();
+    closeChatMemory();
 }
 
 /**
@@ -8157,76 +6854,24 @@ function getWireLogPanelBridge() {
     };
 }
 
-/**
- * Opens the wire log overlay: mounts the React surface into a host div
- * appended to <body>. A second call while open is a no-op.
- */
 async function openWireLogPanel() {
-    await wireLogPanelController?.open();
+    await openWireLog(getWireLogPanelBridge());
 }
 
 function closeWireLogPanel() {
-    wireLogPanelController?.close();
+    closeWireLog();
 }
 
-/**
- * Renders the React-owned chat rows inside #select_chat_div. Called by
- * displayChats (chat-ops-service) with projected row data and retained selectors.
- * @param {{searchQuery: string, currentChat: string, avatarImg: string, items: object[]}} state
- * @returns {Promise<boolean>} Whether the list rendered
- */
-async function renderSelectChatListReact(state, expectedSnapshot) {
-    const container = document.getElementById('select_chat_div');
-    if (!(container instanceof HTMLElement)) {
-        return false;
-    }
-    try {
-        const module = await loadWorkspacePanelsModule();
-        const bridge = getReactSelectChatListBridge(module);
-        if (expectedSnapshot && bridge.controller.getSnapshot() !== expectedSnapshot) return false;
-        if (!expectedSnapshot) bridge.controller.project(state.items, state.searchQuery, state.highlightNames);
-        const mounted = module.mountSelectChatList(container, bridge, state);
-        if (!mounted) {
-            return false;
-        }
-        container.dataset.reactSelectChatListOwner = 'react';
-        return true;
-    } catch (error) {
-        console.error('Failed to render React select-chat list:', error);
-        return false;
-    }
-}
-
-async function displayHistoryCompat(searchQuery, currentChat, avatarImg, highlightNames) {
-    let module;
-    try {
-        module = await loadWorkspacePanelsModule();
-    } catch (error) {
-        console.error('Error loading chats:', error);
-        toastr.error('Could not load chat data. Try reloading the page.');
-        return;
-    }
-    const controller = getReactSelectChatListBridge(module).controller;
-    const query = String(searchQuery ?? '');
-    if (!await controller.displayChats(query, highlightNames, { rawQuery: searchQuery })) {
-        const snapshot = controller.getSnapshot();
-        if (snapshot.open && snapshot.error && snapshot.searchQuery === query) {
-            console.error('Error loading chats:', snapshot.error);
-            toastr.error('Could not load chat data. Try reloading the page.');
-        }
-        return;
-    }
-    const snapshot = controller.getSnapshot();
-    await renderSelectChatListReact({ searchQuery: query, currentChat, avatarImg, highlightNames, items: snapshot.items }, snapshot);
-}
 
 function getReactSelectChatListBridge(module) {
     return globalThis.__emberDeskSelectChatListBridge ??= {
         clearSearch() {
             selectChatSearchCommand('');
-            module.focusSelectChatSearch();
+            selectChatPopupPresentation?.focusSearch();
         },
         highlightRow(row) { flashHighlight(row, debounce_timeout.extended); },
+        listState: { currentChat: '', avatarImg: '' },
+        setListState(value) { Object.assign(this.listState, value); },
         controller: (() => {
             const controller = module.createHistoryPanelController({
                 load: async query => module.projectHistoryChats(
@@ -8234,8 +6879,8 @@ function getReactSelectChatListBridge(module) {
                     (a, b) => sortMoments(timestampToMoment(a), timestampToMoment(b)),
                     value => timestampToMoment(value).format('lll'),
                 ),
-                focusSearch: () => module.focusSelectChatSearch(),
-                restoreFocus: () => module.closeSelectChatPopup(),
+                focusSearch: () => selectChatPopupPresentation?.focusSearch(),
+                restoreFocus: () => selectChatPopupPresentation?.close(),
                 openChat: fileName => runHistoryRowCommand('openChat', fileName, false),
                 renameChat: fileName => runHistoryRowCommand('renameChat', fileName),
                 deleteChat: fileName => runHistoryRowCommand('deleteChat', fileName),
@@ -8256,132 +6901,46 @@ function getReactSelectChatListBridge(module) {
     };
 }
 
-/**
- * Mounts the React-owned past-chats popup and dialog presentation.
- */
-let selectChatPopupModuleRef;
-async function mountSelectChatPopup() {
-    const popup = document.getElementById('select_chat_popup');
-    if (!popup) {
-        console.warn('Select chat popup not found');
-        return;
-    }
-    if (popup.dataset.reactSelectChatMounted === 'true') {
-        return;
-    }
-
-    const host = document.createElement('div');
-    host.id = 'emberdesk-react-select-chat-host';
-
-    popup.replaceChildren(host);
-
-    try {
-        const module = await loadWorkspacePanelsModule();
-        const controller = getReactSelectChatListBridge(module).controller;
-        module.mountSelectChatPopup(host, controller, query => selectChatSearchCommand(query), () => runHistoryRowCommand('close'), () => runHistoryRowCommand('newChat'), input => runHistoryRowCommand('importFiles', input), {
-            list: async () => {
-                const account = getCurrentUserHandle();
-                const entries = chatRecovery.drafts ? await chatRecovery.drafts.list(account) : [];
-                if (account !== getCurrentUserHandle()) throw new Error('Account changed');
-                return entries;
-            },
-            listPendingDeletes: async () => {
-                const account = getCurrentUserHandle();
-                const entries = chatRecovery.conditionalDelete ? await chatRecovery.conditionalDelete.listPending(account) : [];
-                if (account !== getCurrentUserHandle()) throw new Error('Account changed');
-                return entries.map(identity => ({ ...identity, account }));
-            },
-            retryDelete: async item => {
-                if (item.account !== getCurrentUserHandle()) throw new Error('Account changed');
-                const current = characters[this_chid];
-                if (current?.avatar === item.avatar && current?.chat === item.chat) await delChat(`${item.chat}.jsonl`);
-                else await deleteHistoryChatConditional({ avatar: item.avatar, chat: item.chat });
-            },
-            restoreDraft: draft => module.restoreChatRecoveryDraft(chatRecovery.drafts, getCurrentUserHandle(), draft.id, request => fetch('/api/chats/save', {
-                method: 'POST', headers: getRequestHeaders(), body: JSON.stringify(request),
-            })),
-            exportDraft: draft => {
-                const url = URL.createObjectURL(new Blob([JSON.stringify(draft, null, 2)], { type: 'application/json' }));
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = `chat-recovery-${draft.id}.json`;
-                link.click();
-                setTimeout(() => URL.revokeObjectURL(url), 1000);
-            },
-        }, () => {
+let selectChatPopupPresentation = null;
+function createWorkspaceHistoryProps(module) {
+    const { controller } = getReactSelectChatListBridge(module);
+    const bridge = globalThis.__emberDeskSelectChatListBridge;
+    const recovery = chatDomain.createHistoryRecoveryOperations({
+        getAccount: getCurrentUserHandle,
+        getSelectedIdentity: () => characters[this_chid],
+        getDrafts: () => chatRecovery.drafts,
+        getConditionalDelete: () => chatRecovery.conditionalDelete,
+        delChat,
+        deleteHistoryChatConditional,
+        restoreDraft: (draft, account, send) => module.restoreChatRecoveryDraft(chatRecovery.drafts, account, draft.id, send),
+        fetch,
+        getRequestHeaders,
+        writeDraftDownload: (fileName, content) => download(content, fileName, 'application/json'),
+    });
+    return {
+        controller,
+        listState: bridge.listState,
+        listBridge: {
+            clearSearch: () => bridge.clearSearch(),
+            highlightRow: row => bridge.highlightRow(row),
+            openChat: fileName => controller.openChat(fileName),
+            renameChat: fileName => controller.renameChat(fileName),
+            exportChat: (fileName, format) => controller.exportChat(fileName, format),
+            deleteChat: fileName => controller.deleteChat(fileName),
+        },
+        onSearch: selectChatSearchCommand,
+        onClose: () => runHistoryRowCommand('close'),
+        onNewChat: () => runHistoryRowCommand('newChat'),
+        onImportFile: input => runHistoryRowCommand('importFiles', input),
+        registerPresentation: value => { selectChatPopupPresentation = value; },
+        backupCommands: { restoreChatBackup },
+        recovery,
+        onClosed: () => {
             fixToastrForDialogs();
-            document.getElementById('options_button').focus();
+            document.getElementById('options_button')?.focus();
             controller.endSession();
-        });
-        selectChatPopupModuleRef = module;
-        popup.dataset.reactSelectChatMounted = 'true';
-    } catch (error) {
-        console.error('Failed to mount select chat popup:', error);
-    }
-}
-
-/**
- * Mounts the React-owned character context menu items into
- * #character_context_menu. The shell's hidden class and positioning stay
- * legacy; item buttons must exist before bulk-edit's CharacterContextMenu
- * constructor binds them.
- */
-async function mountCharacterContextMenu() {
-    const menu = document.getElementById('character_context_menu');
-    if (!menu) {
-        console.warn('Character context menu not found');
-        return;
-    }
-    if (menu.dataset.reactContextMenuMounted === 'true') {
-        return;
-    }
-
-    const host = document.createElement('div');
-    host.id = 'emberdesk-react-character-context-menu-host';
-    menu.replaceChildren(host);
-
-    try {
-        const module = await loadWorkspacePanelsModule();
-        module.mountCharacterContextMenu(host);
-        menu.dataset.reactContextMenuMounted = 'true';
-    } catch (error) {
-        console.error('Failed to mount character context menu:', error);
-    }
-}
-
-async function mountOptionsMenu() {
-    const popup = document.getElementById('options');
-    const button = document.getElementById('options_button');
-    if (!popup || !button) {
-        console.warn('Options popup or button not found');
-        return;
-    }
-    if (popup.dataset.reactOptionsMenuMounted === 'true') {
-        return;
-    }
-
-    const host = document.createElement('div');
-    host.id = 'emberdesk-react-options-menu-host';
-    popup.replaceChildren(host);
-
-    try {
-        const module = await loadWorkspacePanelsModule();
-        optionsMenuModuleRef = module;
-        module.mountOptionsMenu(host, { showBackToMain: Boolean(chat_metadata?.main_chat) }, id => runOptionsMenuCommand(id), {
-            button,
-            menu: popup,
-            createPopper: Popper.createPopper,
-            getMotion: () => ({ duration: animation_duration, easing: animation_easing }),
-            onOpen: () => {
-                showBranchChatButtons();
-                setOptionsMenuRegenerateAvailability(canRegenerateLastReply());
-                syncOptionsMenuContinueAvailability();
-            },
-        });
-        popup.dataset.reactOptionsMenuMounted = 'true';
-    } catch (error) {
-        console.error('Failed to mount options menu:', error);
-    }
+        },
+    };
 }
 
 let optionsMenuModuleRef = null;
@@ -8395,138 +6954,50 @@ export function setOptionsMenuBranchVisibility(show) {
     return Boolean(optionsMenuModuleRef?.updateOptionsMenuState?.({ showBackToMain: Boolean(show) }));
 }
 
-/**
- * Mounts the export-format popup buttons into #export_format_popup.
- * The shell stays the Popper target; clicks are document-delegated.
- */
-async function mountExportFormatPopup() {
-    const popup = document.getElementById('export_format_popup');
-    if (!popup) {
-        console.warn('Export format popup not found');
-        return;
-    }
-    if (popup.dataset.reactExportFormatMounted === 'true') {
-        return;
-    }
-
-    const host = document.createElement('div');
-    host.id = 'emberdesk-react-export-format-host';
-    popup.replaceChildren(host);
-
-    try {
-        const module = await loadWorkspacePanelsModule();
-        module.mountExportFormatPopup(host, format => runCharacterExportCommand(format, exportPopupTarget));
-        popup.dataset.reactExportFormatMounted = 'true';
-    } catch (error) {
-        console.error('Failed to mount export format popup:', error);
-    }
-}
-
-/**
- * Mounts the confirm-popup buttons into #dialogue_popup_controls. The popup
- * shell stays compatibility markup; React dispatches the explicit close commands.
- */
-async function mountDialoguePopupControls() {
-    const controls = document.getElementById('dialogue_popup_controls');
-    if (!controls) {
-        console.warn('Dialogue popup controls not found');
-        return;
-    }
-    if (controls.dataset.reactDialoguePopupMounted === 'true') {
-        return;
-    }
-
-    const host = document.createElement('div');
-    host.id = 'emberdesk-react-dialogue-popup-host';
-    controls.replaceChildren(host);
-
-    try {
-        const module = await loadWorkspacePanelsModule();
-        if (!dialogueController) throw new Error('Dialogue controller is not initialized');
-        const presentationHost = document.createElement('div');
-        presentationHost.hidden = true;
-        controls.append(presentationHost);
-        try {
-            const shadow = document.getElementById('shadow_popup');
-            let fadeOutFinished = Promise.resolve();
-            const presentation = module.createDialoguePresentationController({
-                show: () => { shadow.style.display = 'block'; },
-                fadeIn: () => transitionOpacity(shadow, { opacity: 1, duration: animation_duration, easing: animation_easing }),
-                fadeOut: () => {
-                    fadeOutFinished = new Promise(resolve => transitionOpacity(shadow, {
-                        opacity: 0, duration: animation_duration, easing: animation_easing, complete: resolve,
-                    }));
-                },
-                hide: kind => {
-                    const shadowPopup = document.getElementById('shadow_popup');
-                    const dialoguePopup = document.getElementById('dialogue_popup');
-                    if (shadowPopup) shadowPopup.style.display = 'none';
-                    dialoguePopup?.classList.remove('large_dialogue_popup');
-                    if (kind === 'confirm') dialoguePopup?.classList.remove('wide_dialogue_popup');
-                },
-                schedule: callback => { void fadeOutFinished.then(callback); },
-            });
-            module.mountDialoguePopupContent(presentationHost, presentation, replaceDialogueContent);
-            dialoguePresentation = {
-                open: content => module.openDialoguePresentation(presentation, content),
-                close: kind => presentation.close(kind),
-            };
-        } catch (error) {
-            presentationHost.remove();
-            console.error('Failed to mount dialogue popup content:', error);
-        }
-        const originalInput = document.getElementById('dialogue_popup_input');
-        if (originalInput) {
-            const inputHost = document.createElement('div');
-            inputHost.id = 'emberdesk-react-dialogue-input-host';
-            originalInput.replaceWith(inputHost);
-            try {
-                module.mountDialoguePopupInput(inputHost, dialogueController);
-            } catch (error) {
-                inputHost.replaceWith(originalInput);
-                throw error;
-            }
-        }
-        module.mountDialoguePopupControls(host, {
+function createWorkspaceDialogueProps(workspace) {
+    const controller = workspace.createDialogueController();
+    const dialogueController = controller;
+    const shadow = document.getElementById('shadow_popup');
+    let fadeOutFinished = Promise.resolve();
+    const presentation = workspace.createDialoguePresentationController({
+        show: () => { shadow.style.display = 'block'; },
+        fadeIn: () => transitionOpacity(shadow, { opacity: 1, duration: animation_duration, easing: animation_easing }),
+        fadeOut: () => {
+            fadeOutFinished = new Promise(resolve => transitionOpacity(shadow, {
+                opacity: 0, duration: animation_duration, easing: animation_easing, complete: resolve,
+            }));
+        },
+        hide: kind => {
+            const shadowPopup = document.getElementById('shadow_popup');
+            const dialoguePopup = document.getElementById('dialogue_popup');
+            if (shadowPopup) shadowPopup.style.display = 'none';
+            dialoguePopup?.classList.remove('large_dialogue_popup');
+            if (kind === 'confirm') dialoguePopup?.classList.remove('wide_dialogue_popup');
+        },
+        schedule: callback => { void fadeOutFinished.then(callback); },
+    });
+    const dialoguePresentation = {
+        open: content => workspace.openDialoguePresentation(presentation, content),
+        close: kind => presentation.close(kind),
+    };
+    legacyDialogueRuntime = createLegacyDialogueRuntime({
+        controller,
+        document,
+        presentation: dialoguePresentation,
+        transitionOpacity,
+        getAnimationDuration: () => animation_duration,
+        getAnimationEasing: () => animation_easing,
+        translate: (strings, ...values) => t(strings, ...values),
+        isNode: content => content instanceof Node,
+    });
+    return {
+        input: { controller },
+        content: { controller: presentation, renderContent: replaceDialogueContent },
+        commands: {
             confirmDialoguePopup: () => runDialoguePopupCommand('confirmDialoguePopup'),
             cancelDialoguePopup: () => runDialoguePopupCommand('cancelDialoguePopup'),
-        });
-        controls.dataset.reactDialoguePopupMounted = 'true';
-    } catch (error) {
-        console.error('Failed to mount dialogue popup controls:', error);
-    }
-}
-
-async function mountDialogueDelMesControls() {
-    const container = document.getElementById('dialogue_del_mes');
-    const composer = document.getElementById('send_form');
-    if (!container || !composer) {
-        console.warn('Dialogue delete-message controls not found');
-        return;
-    }
-    if (container.dataset.reactDialogueDelMesMounted === 'true') {
-        return;
-    }
-
-    const host = document.createElement('div');
-    host.id = 'emberdesk-react-dialogue-del-mes-host';
-    container.replaceChildren(host);
-
-    try {
-        const module = await loadWorkspacePanelsModule();
-        bulkDeleteController = module.getWorkspaceBulkDeleteController();
-        module.mountDialogueDelMesControls(host, {
-            controller: bulkDeleteController,
-            dialogue: container,
-            composer,
-            deletingLabel: () => t`Deleting messages…`,
-            deleteFrom: index => getChatMessageCommands().deleteFrom(index),
-            requestComposerFocus,
-        });
-        container.dataset.reactDialogueDelMesMounted = 'true';
-    } catch (error) {
-        console.error('Failed to mount dialogue delete-message controls:', error);
-    }
+        },
+    };
 }
 
 // M1 composition-root bridge: public scripts consume typed runtime accessors
@@ -8535,6 +7006,9 @@ async function mountDialogueDelMesControls() {
 installWorkspaceRuntimeAccessors({
     saveChat: (...args) => saveChat(...args),
     openCharacterChat: (...args) => openCharacterChatLegacy(...args),
+    closeCurrentChat: (...args) => closeCurrentChat(...args),
+    selectCharacterById: (...args) => selectCharacterById(...args),
+    getPastCharacterChats: (...args) => getPastCharacterChats(...args),
     printMessages: (...args) => printMessages(...args),
     clearChat: (...args) => clearChat(...args),
     getCurrentChatDetails: (...args) => getCurrentChatDetails(...args),

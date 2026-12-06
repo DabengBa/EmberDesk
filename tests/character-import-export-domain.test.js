@@ -63,10 +63,10 @@ test('card replacement ops guard target and clear the pending replacement file',
         processDroppedFiles: jest.fn(async () => ['a.png']),
         getCardTarget: () => ({ avatar: 'a.png', chat: 'c', session: {} }),
         openCharacterFilePicker: jest.fn(),
-        loadWorkspacePanelsModule: jest.fn(async () => ({ mountExternalImportDialog: jest.fn(() => () => {}) })),
         getThisChid: () => 0,
         getCharactersList: () => [{ avatar: 'a.png' }],
     });
+
 
     // No pending file target: replaceCharacterFromFile is a no-op.
     await ops.replaceCharacterFromFile({ name: 'x.png' });
@@ -78,6 +78,25 @@ test('card replacement ops guard target and clear the pending replacement file',
 
     const cancelled = ops.cancelCharacterReplacementFile();
     expect(cancelled).toBeUndefined();
+});
+
+test('replacement picker cancellation clears its captured target before any later file change', async () => {
+    const listeners = {};
+    const input = { addEventListener: (name, callback) => { listeners[name] = callback; }, click: jest.fn() };
+    const replaceCharacterCard = jest.fn();
+    const ops = loadModule('../app/lib/characters/card-operations.js', 'createCharacterCardOperations', {
+        document: { getElementById: () => input },
+        t: (parts, ...values) => String.raw({ raw: parts }, ...values), escapeHtml: value => value,
+        POPUP_RESULT: { CUSTOM1: 6, CUSTOM2: 7 }, Popup: { show: { confirm: async () => 7 } },
+        replaceCharacterCard, toastr: makeToastr(),
+    });
+    await ops.chooseCharacterReplacement({ avatar: 'original.png' }, '');
+    expect(input.click).toHaveBeenCalledTimes(1);
+    expect(ops.isReplacementFileTargetPending()).toBe(true);
+    listeners.cancel();
+    await ops.replaceCharacterFromFile({ name: 'later.png' });
+    expect(ops.isReplacementFileTargetPending()).toBe(false);
+    expect(replaceCharacterCard).not.toHaveBeenCalled();
 });
 
 test('script.js delegates M2 operations and no longer owns their implementations', () => {
@@ -100,10 +119,10 @@ test('script.js delegates M2 operations and no longer owns their implementations
         'return await characterCardOperations.chooseCharacterReplacement',
         'return await characterCardOperations.replaceCharacterFromFile',
         'return await characterCardOperations.runCharacterExportCommand',
-        'return await characterCardOperations.openExternalCharacterImport',
+        'openCharacterLibraryExternalImportDialog',
         'return characterCardOperations.cancelCharacterReplacementFile',
         'return await characterImportExportOperations.importCharacter',
-        'return await characterImportExportOperations.importFromURL',
+        'characterImportExportOperations.importFromURL',
     ]) {
         expect(scriptSource.includes(marker)).toBe(true);
     }

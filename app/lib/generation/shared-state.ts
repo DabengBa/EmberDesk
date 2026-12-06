@@ -15,6 +15,51 @@ export function setSending(value: boolean): void { is_send_press = value; }
 export function setAbortController(value: AbortController | null): void { abortController = value; }
 export function setExtensionPrompts(value: Record<string, unknown>): void { extension_prompts = value; }
 
+/** Synchronous presentation controls shared by the shell and generation lifecycle. */
+export function createGenerationControls(ports: {
+    document: {
+        body: { dataset: { generating?: string } };
+        getElementById(id: string): { style: { display: string; removeProperty(property: string): unknown } } | null;
+    };
+    resetTerminal(): void;
+    emitEnded(): void;
+    mountMessageList(): unknown;
+}) {
+    function showStopButton() {
+        const button = ports.document.getElementById('mes_stop');
+        if (button) button.style.display = 'flex';
+    }
+    function hideStopButton() {
+        const button = ports.document.getElementById('mes_stop');
+        if (button?.style.display === 'flex') {
+            button.style.removeProperty('display');
+            ports.emitEnded();
+        }
+    }
+    function applyGenerationControlState(controlState: { stopVisible: boolean; state: string }) {
+        if (controlState.stopVisible) {
+            if (ports.document.body.dataset.generating !== 'true') ports.resetTerminal();
+            showStopButton();
+        } else {
+            hideStopButton();
+        }
+        if (controlState.state === 'streaming') ports.document.body.dataset.generating = 'true';
+        else delete ports.document.body.dataset.generating;
+        void ports.mountMessageList();
+    }
+    return {
+        showStopButton,
+        hideStopButton,
+        activateSendButtons() {
+            setSending(false);
+            applyGenerationControlState({ stopVisible: false, state: 'completed' });
+        },
+        deactivateSendButtons() {
+            applyGenerationControlState({ stopVisible: true, state: 'streaming' });
+        },
+    };
+}
+
 type RawPromptMessage = { role: string; content?: string | null };
 
 /** Format raw requests without owning shell state or changing the transport. */

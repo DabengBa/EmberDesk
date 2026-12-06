@@ -254,10 +254,6 @@ export async function loadPowerUserSettings(settings) {
     }
 
 
-    const sortSelector = /** @type {HTMLSelectElement|null} */ (document.getElementById('character_sort_order'));
-    const savedSort = Array.from(sortSelector?.options ?? []).find(option =>
-        option.dataset.order === power_user.sort_order && option.dataset.field === power_user.sort_field);
-    if (savedSort) savedSort.selected = true;
     switchReducedMotion();
     reloadMarkdownProcessor();
     applyToastrPosition();
@@ -464,7 +460,8 @@ export function sortEntitiesList(entities, forceSearch, filterHelper = null) {
         return;
     }
 
-    const isSearch = forceSearch || !!document.querySelector('#character_sort_order option[data-field="search"]:checked');
+    const isSearch = forceSearch
+        || !!document.querySelector('#emberdesk-react-character-sort option[data-field="search"]:checked');
 
     if (!isSearch && power_user.sort_order === 'random') {
         shuffle(entities);

@@ -25,7 +25,7 @@ export function CharacterLibraryFolderRow({
     onOpen,
 }: CharacterLibraryFolderRowProps) {
     const counter = `${count} ${count !== 1 ? 'characters' : 'character'}`;
-    const className = `bogus_folder_select entity_block flex-container wide100p alignitemsflexstart${isUseless ? ' useless' : ''} ${stylex.props(characterListStyles.row, isUseless && characterListStyles.rowHidden).className ?? ''}`;
+    const className = `bogus_folder_select entity_block flex-container wide100p alignitemsflexstart${isUseless ? ' useless' : ''} ${stylex.props(characterListStyles.row, characterListStyles.rowShell, isUseless && characterListStyles.uselessRow, isUseless && characterListStyles.rowHidden).className ?? ''}`;
 
     return (
         <button
@@ -48,7 +48,7 @@ export function CharacterLibraryFolderRow({
             }}
         >
             <div
-                className={`avatar flex alignitemscenter textAlignCenter ${stylex.props(characterListStyles.rowAvatar, characterListStyles.avatarDiv).className ?? ''}`}
+                className={`avatar flex alignitemscenter textAlignCenter ${stylex.props(characterListStyles.rowAvatar, characterListStyles.avatarDiv, characterListStyles.inlineAvatar, characterListStyles.bogusFolderAvatar).className ?? ''}`}
                 title={`[Folder] ${name}`}
                 style={{
                     backgroundColor: color,
@@ -57,15 +57,15 @@ export function CharacterLibraryFolderRow({
             >
                 <i className={`bogus_folder_icon fa-solid fa-xl ${iconClass}`} />
             </div>
-            <div className="flex-container wide100pLess70px character_select_container">
-                <div className="wide100p character_name_block">
-                    <span className={`ch_name ${stylex.props(characterListStyles.rowName).className ?? ''}`} title={`[Folder] ${name}`}>{name}</span>
-                    <small className="ch_additional_info bogus_folder_counter">{counter}</small>
+            <div className={`flex-container wide100pLess70px character_select_container ${stylex.props(characterListStyles.rowContent).className ?? ''}`}>
+                <div className={`wide100p character_name_block ${stylex.props(characterListStyles.nameBlock).className ?? ''}`}>
+                    <span className={`ch_name ${stylex.props(characterListStyles.name, characterListStyles.rowName).className ?? ''}`} title={`[Folder] ${name}`}>{name}</span>
+                    <small className={`ch_additional_info bogus_folder_counter ${stylex.props(characterListStyles.additionalInfo, characterListStyles.nameLastChild).className ?? ''}`}>{counter}</small>
                 </div>
                 <small className={`character_name_block_sub_line bogus_folder_hidden_counter ${stylex.props(characterListStyles.subLine).className ?? ''}`}>
                     {hiddenCount > 0 ? `${hiddenCount} hidden` : ''}
                 </small>
-                <div className={`bogus_folder_avatars_block avatars_inline avatars_inline_small tags tags_inline ${stylex.props(characterListStyles.rowInlineTags, tagStyles.tagsInline).className ?? ''}`} />
+                <div className={`bogus_folder_avatars_block avatars_inline avatars_inline_small tags tags_inline ${stylex.props(characterListStyles.rowInlineTags, tagStyles.tagsInline, characterListStyles.inlineAvatarStrip, characterListStyles.inlineAvatarSmall, characterListStyles.bogusFolderAvatarBlock).className ?? ''}`} />
             </div>
         </button>
     );

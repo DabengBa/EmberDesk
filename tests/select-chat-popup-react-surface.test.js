@@ -78,9 +78,11 @@ describe('select chat popup React surface', () => {
 
     test('mounted history rows subscribe to the typed history snapshot', () => {
         const list = readRepoFile('app/components/select-chat/SelectChatList.tsx');
-        const mounts = readRepoFile('app/workspace-panels.tsx');
+        const component = readRepoFile('app/components/select-chat/SelectChatPopup.tsx');
         expect(list).toContain('useSyncExternalStore(controller.subscribe, controller.getSnapshot)');
-        expect(mounts).toContain('<LiveSelectChatList');
+        expect(component).toContain('<LiveSelectChatList');
+        expect(component).toMatch(/id="select_chat_div"[^>]*>[\s\S]*?<LiveSelectChatList[\s\S]*?<\/div>/);
+        expect(readRepoFile('app/workspace-panels.tsx')).not.toContain('mountSelectChatList');
     });
 
     test('explicit command adapters preserve arguments', () => {
@@ -101,13 +103,8 @@ describe('select chat popup React surface', () => {
     });
 
     test('mounts the history popup during startup and wires its close button to the history command', () => {
-        expect(script).toContain('async function mountSelectChatPopup()');
-        expect(script).toContain('module.mountSelectChatPopup(host, controller,');
-        const mountIdx = script.indexOf('measureStartupStage(\'mountSelectChatPopup\'');
-        const domHandlersSource = readRepoFile('public/script.js');
-        const startIdx = domHandlersSource.indexOf('export async function bindLegacyShellHandlers()');
-        expect(domHandlersSource.indexOf('await bootstrapWorkspace();', startIdx)).toBeGreaterThan(startIdx);
-        expect(mountIdx).toBeGreaterThan(script.indexOf('async function bootstrapWorkspace()'));
+        expect(indexHtml).toContain('<SelectChatPopup {...panels.history} />');
+        expect(script).toContain('history: createWorkspaceHistoryProps(workspace)');
         const popup = readRepoFile('app/components/select-chat/SelectChatPopup.tsx');
         expect(popup).toMatch(/id="select_chat_cross"[^>]*onClick=\{onClose\}/);
         expect(script).toContain("() => runHistoryRowCommand('close')");
@@ -140,8 +137,10 @@ describe('select chat popup React surface', () => {
         expect(displayChatsBody).not.toContain('$(\'#select_chat_div\').append');
         // Stale responses must not overwrite newer searches.
         expect(readRepoFile('app/lib/history-panel-service.ts')).toContain('current !== generation');
-        // The bridge is registered on the chat-ops shell context.
-        expect(script).toContain('renderSelectChatListReact: (...args) => renderSelectChatListReact(...args)');
+        // The shell owns only data commands; declarative React owns the rows.
+        expect(script).toContain('displayHistoryCompat: (...args) => pastChatsPresenter.displayHistoryCompat(...args)');
+        expect(script).not.toContain('renderSelectChatListReact:');
+        expect(script).not.toContain('mountSelectChatList');
     });
 
     test('React owns history presentation and native row fallback is removed', () => {
@@ -151,7 +150,9 @@ describe('select chat popup React surface', () => {
         expect(readRepoFile('public/scripts/chat-history-commands.js')).toMatch(/await displayPastChats\(\);[\s\S]*?openHistory\(\)/);
 
 
-        expect(script).toContain('openHistory: () => selectChatPopupModuleRef?.openSelectChatPopup()');
+        expect(script).toContain('openHistory: () => selectChatPopupPresentation?.open()');
+        expect(script).not.toContain('registerSelectChatPresentation');
+        expect(script).not.toContain('focusSelectChatSearch');
         expect(script).toContain('controller.endSession()');
         for (const selector of ['.PastChat_cross', '.select_chat_block', '.renameChatButton', '.exportChatButton, .exportRawChatButton']) {
             expect(handlers).not.toContain(`delegate('click', '${selector}'`);

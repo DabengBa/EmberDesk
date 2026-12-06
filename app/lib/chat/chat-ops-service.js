@@ -5,6 +5,8 @@ import { preserveMessageUid } from '../../../public/scripts/message-uid.js';
 
 const getRequestHeaders = (...args) => requestContext.getRequestHeaders(...args);
 import { createOrEditCharacter } from '../../../public/scripts/character-lifecycle-service.js';
+import { getCharacterPatchVersion } from '../../../public/scripts/character-version.js';
+import { acknowledgeLegacyCharacterWrite } from '../../../public/scripts/character-lifecycle-service.js';
 import { ensureMessageMediaIsArray, scrollChatToBottom } from '../../../public/scripts/message-service.js';
 import { runDeleteCharacterClosePreflight } from '../../../public/scripts/delete-character-preflight.js';
 import { requireChatOpsShellContext } from '../../../public/scripts/chat-ops-shell-context.js';
@@ -13,6 +15,7 @@ import { getComposerSnapshot, renameComposerDraftContext, requestComposerFocus, 
 import { runDeleteMessageCommand } from '../../../public/scripts/workspace-interaction-commands.js';
 import { publishLocalWorkspaceEvent, withWorkspaceTabHeader } from '../../../public/scripts/workspace-realtime.js';
 import { beginWorkspaceSessionScope, getCurrentWorkspaceSessionScope, isWorkspaceAbortError } from '../../../public/scripts/workspace-session-scope.js';
+import { renameChat as renameChatOperation } from './chat-operations.js';
 
 
 function shell() {
@@ -37,6 +40,7 @@ const cancelDebouncedChatSave = (...args) => shell().cancelDebouncedChatSave(...
 const cancelDebouncedMetadataSave = (...args) => shell().cancelDebouncedMetadataSave(...args);
 
 const closeMessageEditor = (...args) => shell().closeMessageEditor(...args);
+const getChatMessageCommands = (...args) => shell().getChatMessageCommands(...args);
 
 const delay = (...args) => shell().delay(...args);
 const deleteMainChatMessageListScrollSnapshot = (...args) => shell().deleteMainChatMessageListScrollSnapshot(...args);
@@ -167,7 +171,6 @@ const sortMoments = (...args) => shell().sortMoments(...args);
 const t = (...args) => shell().t(...args);
 const timestampToMoment = (...args) => shell().timestampToMoment(...args);
 const unshallowCharacter = (...args) => shell().unshallowCharacter(...args);
-const updateRemoteChatName = (...args) => shell().updateRemoteChatName(...args);
 const uuidv4 = (...args) => shell().uuidv4(...args);
 const waitUntilCondition = (...args) => shell().waitUntilCondition(...args);
 const Popup = new Proxy(function () {}, {
@@ -974,6 +977,10 @@ export async function displayChats(searchQuery, currentChat, displayName, avatar
 }
 
 
+export async function saveMetadata() {
+    return await saveChatConditional();
+}
+
 export async function saveChatConditional(shouldSave = () => true) {
     const key = currentChatSaveKey();
     if (chatVersions.get(key)?.deleting) return false;
@@ -1003,6 +1010,19 @@ export async function saveChatConditional(shouldSave = () => true) {
     } finally {
         state.isChatSaving = false;
     }
+}
+
+export async function renameChat(oldFileName, newName) {
+    return await renameChatOperation(renameCharacterChat, state.this_chid, oldFileName, newName);
+}
+
+export async function deleteLastMessage() {
+    const chat = state.chat;
+    return getChatMessageCommands().deleteRange(chat.length - 1, 1, { taint: false });
+}
+
+export async function deleteMessage(id, askConfirmation = false) {
+    return getChatMessageCommands().deleteMessage(id, askConfirmation);
 }
 
 
@@ -1144,6 +1164,106 @@ export async function closeCurrentChatForDelete() {
             await publishChatEvent('CHAT_CHANGED', getCurrentChatId());
         },
     });
+}
+
+export async function doNewChat({ deleteCurrentChat = false } = {}) {
+    // Make a new chat for the selected character.
+    if (state.this_chid === undefined || state.menu_type == 'create') {
+        return;
+    }
+
+    await waitUntilCondition(() => !state.isChatSaving, debounce_timeout.extended, 10);
+    await clearChat({ clearData: true });
+
+    const chatFileForDelete = shell().getCurrentChatDetails()?.sessionName;
+
+    // Make it easier to find in backups.
+    if (deleteCurrentChat) {
+        await saveChatConditional();
+    }
+
+    state.chat_metadata = {};
+    const character = state.characters[state.this_chid];
+    character.chat = `${state.name2} - ${humanizedDateTime()}`;
+    const chatField = globalThis.document?.getElementById('selected_chat_pole');
+    if (chatField) chatField.value = character.chat;
+    await getChat();
+    await createOrEditCharacter(new globalThis.CustomEvent('newChat'));
+    if (deleteCurrentChat) await shell().deleteCurrentChatWithRecovery(`${chatFileForDelete}.jsonl`);
+
+    // A new chat has multiple authored greetings: expose the choice immediately
+    // instead of requiring the user to discover the small header selector. A
+    // greeting selection can update the chat while this frame is pending, so
+    // check the metadata both before and after waiting. A user interaction
+    // with the newly rendered picker should not be interrupted by auto-open.
+    if (!state.chat_metadata.greeting) {
+        await new Promise(resolve => globalThis.requestAnimationFrame(resolve));
+        const trigger = globalThis.document?.querySelector('[data-greeting-picker-trigger]');
+        const picker = trigger?.closest('[data-testid="main-chat-greeting-picker"]');
+        if (!state.chat_metadata.greeting && picker?.dataset.userInteracted !== 'true') {
+            trigger?.click();
+        }
+    }
+}
+
+/**
+ * Closes the current chat, clearing all associated data and resetting the UI.
+ * If a message generation is in progress, it prompts the user to stop it first.
+ * @returns {Promise<boolean>} True if the chat was successfully closed, false otherwise.
+ */
+export async function closeCurrentChat() {
+    if (state.is_send_press == false) {
+        await waitUntilCondition(() => !state.isChatSaving, debounce_timeout.extended, 10);
+        await clearChat({ clearData: true });
+        setCharacterId(undefined);
+        setCharacterName('');
+        setActiveCharacter(null);
+        shell().syncWorkspaceSessionFromRuntime({ replace: false });
+        state.this_edit_mes_id = undefined;
+        state.chat_metadata = {};
+        state.selected_button = 'characters';
+        const selectedCharacterButton = globalThis.document?.getElementById('rm_button_selected_ch');
+        for (const heading of selectedCharacterButton?.children ?? []) {
+            if (heading.tagName !== 'H2') continue;
+            heading.textContent = '';
+        }
+        select_rm_characters();
+        await publishChatEvent('CHAT_CHANGED', getCurrentChatId());
+        return true;
+    }
+    toastr.info(t`Please stop the message generation first.`);
+    return false;
+}
+
+/**
+ * Forces the update of the chat name for a remote character.
+ * @param {string|number} characterId Character ID to update chat name for
+ * @param {string} newName New name for the chat
+ * @returns {Promise<void>}
+ */
+export async function updateRemoteChatName(characterId, newName) {
+    const character = state.characters[characterId];
+    if (!character) {
+        console.warn(`Character not found for ID: ${characterId}`);
+        return;
+    }
+    character.chat = newName;
+    const mergeRequest = {
+        avatar: character.avatar,
+        chat: newName,
+        expected_card_json: await getCharacterPatchVersion(character),
+    };
+    const mergeResponse = await fetch('/api/characters/merge-attributes', {
+        method: 'POST',
+        headers: getRequestHeaders(),
+        body: JSON.stringify(mergeRequest),
+    });
+    if (!mergeResponse.ok) {
+        console.error('Failed to save extension field', mergeResponse.statusText);
+    } else {
+        character.canonical_card_version = (await mergeResponse.json()).canonical_card_version;
+        acknowledgeLegacyCharacterWrite(mergeRequest.avatar, mergeRequest.expected_card_json, character.canonical_card_version, { chat: mergeRequest.chat });
+    }
 }
 
 function sameReloadedMessageIdentity(previous, next) {

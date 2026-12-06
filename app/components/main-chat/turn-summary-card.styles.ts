@@ -9,6 +9,24 @@ export const turnSummaryCardStyles = stylex.create({
         paddingRight: '5px',
         paddingLeft: 'calc(5px + var(--avatar-base-width, 50px) + 4px)',
         boxSizing: 'border-box',
+        borderRadius: 0,
+        backgroundColor: 'color-mix(in srgb, var(--chat-bot-bubble-bg) 58%, var(--SmartThemeBlurTintColor) 42%)',
+        ':is([data-turn-card-position="middle"], [data-turn-card-position="end"])': {
+            marginBlockStart: '-2px',
+        },
+        ':is([data-turn-card-position="single"], [data-turn-card-position="start"])': {
+            borderRadius: '8px 8px 0 0',
+        },
+        ':is([data-turn-card-position="single"])': {
+            borderRadius: '8px',
+        },
+        ':is([data-turn-card-position="end"])': {
+            borderRadius: '0 0 8px 8px',
+        },
+        // Selected rows are React-owned; keep the row highlight visible inside the turn card.
+        ':not(.selected)': {
+            backgroundColor: 'color-mix(in srgb, var(--chat-bot-bubble-bg) 58%, var(--SmartThemeBlurTintColor) 42%)',
+        },
     },
     pill: {
         appearance: 'none',

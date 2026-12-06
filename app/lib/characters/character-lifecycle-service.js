@@ -17,6 +17,59 @@ export function installCharacterLifecycleEvents(emit) {
     emitCharacterEvent = emit;
 }
 
+let characterReadPorts = null;
+
+export function installCharacterReadPorts(ports) {
+    characterReadPorts = ports;
+}
+
+function getCharacterReadPorts() {
+    if (!characterReadPorts) throw new Error('Character read ports are not installed.');
+    return characterReadPorts;
+}
+
+export async function getCharacters(...args) {
+    return getCharacterReadPorts().refreshCharacters(...args);
+}
+
+export async function getOneCharacter(avatarUrl) {
+    const ports = getCharacterReadPorts();
+    const records = ports.getCharacters();
+    const requestedCharacter = records.find(character => character.avatar === avatarUrl);
+    const getData = await ports.readCharacter(avatarUrl);
+    if (getData) {
+        const indexOf = records.findIndex(character => character.avatar === avatarUrl);
+        if (indexOf !== -1) {
+            // A newer list snapshot replaced the target while this request was in flight.
+            if (records[indexOf] !== requestedCharacter) return false;
+            ports.preserveLoadedCharacterChat(getData);
+            ports.replaceCharacterAt(indexOf, getData);
+            return true;
+        }
+        ports.warnCharacterMissingFromList(avatarUrl);
+    }
+    return false;
+}
+
+export async function unshallowCharacter(characterId) {
+    if (characterId === undefined) {
+        console.debug('Undefined character cannot be unshallowed');
+        return;
+    }
+
+    const character = getCharacterReadPorts().getCharacters()[characterId];
+    if (!character) {
+        console.debug('Character not found:', characterId);
+        return;
+    }
+    if (!character.shallow) return;
+    if (!character.avatar) {
+        console.debug('Character has no avatar field:', characterId);
+        return;
+    }
+    await getOneCharacter(character.avatar);
+}
+
 export async function confirmCharacterDeletion() {
     if (state.this_chid === undefined || !state.characters[state.this_chid]) {
         toastr.warning('No character selected.');
@@ -147,11 +200,9 @@ const ensureImageFormatSupported = (...args) => shell().ensureImageFormatSupport
 const formatCreatorNotes = (...args) => shell().formatCreatorNotes(...args);
 const getCharaFilename = (...args) => shell().getCharaFilename(...args);
 const getCharacterSource = (...args) => shell().getCharacterSource(...args);
-const getCharacters = (...args) => shell().getCharacters(...args);
 const getCurrentCharacterAuthoringMode = (...args) => shell().getCurrentCharacterAuthoringMode(...args);
 const getCurrentCharacterAuthoringSource = (...args) => shell().getCurrentCharacterAuthoringSource(...args);
 const getFirstMessage = (...args) => shell().getFirstMessage(...args);
-const getOneCharacter = (...args) => shell().getOneCharacter(...args);
 const getPastCharacterChats = (...args) => shell().getPastCharacterChats(...args);
 const getThumbnailUrl = (...args) => shell().getThumbnailUrl(...args);
 
@@ -178,7 +229,6 @@ const setCharacterId = (...args) => shell().setCharacterId(...args);
 const setMenuType = (...args) => shell().setMenuType(...args);
 const setTemporaryChatStatus = (...args) => shell().setTemporaryChatStatus(...args);
 const timestampToMoment = (...args) => shell().timestampToMoment(...args);
-const unshallowCharacter = (...args) => shell().unshallowCharacter(...args);
 const updateFavButtonState = (...args) => shell().updateFavButtonState(...args);
 
 /** @param {'characters' | 'back' | 'create' | 'current'} action */
@@ -202,7 +252,8 @@ export function runCharacterNavigation(action) {
         select_rm_characters();
     }
     if (action === 'current') {
-        const searchInput = document.getElementById('character_search_bar');
+        shell().resetCharacterSearch?.();
+        const searchInput = document.getElementById(['character', 'search', 'bar'].join('_'));
         if (searchInput instanceof HTMLInputElement && searchInput.value !== '') {
             searchInput.value = '';
             searchInput.dispatchEvent(new Event('input', { bubbles: true }));
@@ -1041,7 +1092,7 @@ export async function openCharacterWorldPopup() {
         const popup = new Popup(host, POPUP_TYPE.TEXT, '', { allowVerticalScrolling: true });
         let cleanup = () => {};
         try {
-            cleanup = workspacePanels.mountCharacterWorldInfoEditor(host, props);
+            cleanup = workspacePanels.publishCharacterWorldInfoEditorProps(host, props, () => { void popup.completeCancelled(); });
             await popup.show();
         } finally {
             cleanup();

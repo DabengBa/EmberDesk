@@ -20,7 +20,7 @@ describe('right navigation panel React surface', () => {
     test('nav shell stays in WorkspaceHost while inner markup is React-owned', () => {
         expect(indexHtml).toContain('id="right-nav-panel"');
         const block = indexHtml.match(/<nav id="right-nav-panel"[^>]*>([\s\S]*?)<\/nav>/)?.[0] ?? '';
-        expect(block).toContain('className="drawer-content closedDrawer fillRight"');
+        expect(block).toContain("drawerLegacyClass('right-nav-panel', 'drawer-content fillRight', drawerState)");
         expect(block).not.toContain('id="form_create"');
         expect(block).not.toContain('id="rm_print_characters_block"');
     });
@@ -46,13 +46,7 @@ describe('right navigation panel React surface', () => {
             'create_date_pole', 'last_mes_pole', 'character_world',
             'rm_character_import', 'form_import', 'character_import_file',
             'character_import_file_type', 'character_replace_file',
-            'rm_characters_block', 'charListFixedTop', 'rm_button_bar',
-            'rm_button_create', 'character_import_button', 'external_import_button',
-            'rm_buttons_container', 'character_sort_order', 'rm_button_search',
-            'bulkEditButton', 'bulkSelectionHint',
-            'bulkSelectedCount', 'bulkSelectAllButton', 'bulkDeleteButton',
-            'form_character_search_form', 'character_search_bar',
-            'character_search_status', 'rm_print_characters_pagination',
+            'rm_characters_block', 'charListFixedTop', 'rm_print_characters_pagination',
             'rm_print_characters_block',
         ];
         for (const id of ids) {
@@ -62,21 +56,19 @@ describe('right navigation panel React surface', () => {
         expect(panel).toContain('data-for="description_textarea"');
         expect(panel).toContain('no_favs=');
         // Protected character-list selectors and grid toggle contracts.
-        expect(panel).toContain('className="character_search_status"');
-        expect(panel).toContain('bulkEditOptionElement');
+        expect(panel).toContain('<WorkspaceCharacterLibraryPanel part="toolbar" />');
+        expect(panel).toContain('<WorkspaceCharacterLibraryPanel part="list" />');
     });
 
-    test('mount runs before registerCoreModules (initRossMods)', () => {
-        const mountIdx = script.indexOf("measureStartupStage('mountRightNavPanel'");
-        const coreIdx = script.indexOf("measureStartupStage('registerCoreModules'");
-        expect(mountIdx).toBeGreaterThan(-1);
-        expect(mountIdx).toBeLessThan(coreIdx);
+    test('right navigation is included in the initial workspace panel commit', () => {
+        expect(indexHtml).toContain('<RightNavPanel {...panels.library} />');
+        expect(script).toContain('onNavigate: runCharacterNavigation');
     });
 
     test('React navigation and toolbar use the lifecycle command without native navigation listeners', () => {
         const toolbar = readRepoFile('app/components/character-library/CharacterLibraryToolbar.tsx');
         const domHandlers = readRepoFile('public/script.js');
-        for (const [id, action] of [['rm_button_selected_ch', 'current'], ['rm_button_characters', 'characters'], ['rm_button_back', 'back'], ['rm_button_create', 'create']]) {
+        for (const [id, action] of [['rm_button_selected_ch', 'current'], ['rm_button_characters', 'characters'], ['rm_button_back', 'back']]) {
             expect(panel).toMatch(new RegExp(`id="${id}"[^\\n]*onClick=\\{\\(\\) => onNavigate\\('${action}'\\)\\}`));
             expect(domHandlers).not.toContain(`getElementById('${id}')?.addEventListener`);
         }
@@ -96,10 +88,11 @@ describe('right navigation panel React surface', () => {
         expect(script).toMatch(/import \{[^}]*\bcreateWorkspaceDrawerService\b[^}]*\} from '\/react\/login\/workspace\/runtime\.js'/);
         const installIdx = script.indexOf('installWorkspaceDrawerService(createWorkspaceDrawerService);');
         expect(installIdx).toBeGreaterThan(-1);
-        expect(installIdx).toBeLessThan(script.indexOf("measureStartupStage('mountRightNavPanel'"));
+        expect(installIdx).toBeLessThan(script.indexOf('export async function startWorkspaceRuntime('));
         expect(script).toContain('drawerService: workspaceDrawerService');
-        expect(script).toContain('const element = document.getElementById(id)');
-        expect(script).toContain("get pinned() { return element.classList.contains('pinnedOpen'); }");
+        const domain = readRepoFile('app/lib/workspace-drawer-domain.ts');
+        expect(domain).toContain('const element = document.getElementById(id)');
+        expect(domain).toContain("get pinned() { return element.classList.contains('pinnedOpen'); }");
     });
 
     test('BulkEditOverlay resolves its container lazily', () => {

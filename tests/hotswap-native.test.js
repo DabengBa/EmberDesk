@@ -1,6 +1,9 @@
 import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { createAuthoringCharacterOperations } from '../app/lib/characters/authoring-ops.js';
+import { createCharacterListEntities } from '../app/lib/characters/character-list-publication.js';
+import { characterToEntity, tagToEntity } from '../app/lib/characters/character-display.js';
 
 // Component-level proof with actual production functions. DOM and persistence
 // boundaries are isolated; selection uses the rendered element's native event.
@@ -31,7 +34,8 @@ function setup(entities) {
     const context = { document, default_avatar: 'img/ai4.png', INTERACTABLE_CONTROL_CLASS: 'interactable',
         getThumbnailUrl: (type, file) => `${type}:${file}`, getEntitiesList: () => entities,
         DOMPurify: { sanitize: value => `clean:${value}` }, selectCharacterById: jest.fn(), setActiveCharacter: jest.fn(), saveSettingsDebounced: jest.fn(), requestWorkspaceSettingsSave: jest.fn() };
-    context.buildAvatarList = jest.fn(extract('public/script.js', 'export function buildAvatarList(', '\n/**', context));
+    context.authoringCharacterOperations = createAuthoringCharacterOperations({ ...context });
+    context.buildAvatarList = jest.fn(extract('public/script.js', 'export function buildAvatarList(', '\nasync function getChatResult', context));
     const refresh = extract('public/scripts/RossAscends-mods.js', 'export async function favsToHotswap()', '\n//changes input bar', context);
     return { refresh, context, container, avatar };
 }
@@ -84,8 +88,7 @@ test('real entity builder and favourite caller preserve order and the 25-charact
     Object.assign(s.context, { characters: Array.from({ length: 28 }, (_, i) => ({ name: `Character ${i}`, fav: true })), tags: [],
         isBogusFolder: () => false, compareTagsForSort: () => 0, sortEntitiesList: items => items.reverse(),
         entitiesFilter: { clearFuzzySearchCaches: jest.fn() } });
-    s.context.characterToEntity = extract('public/script.js', 'export function characterToEntity(', '\n/**', s.context);
-    s.context.getEntitiesList = extract('public/script.js', 'export function getEntitiesList(', '\nexport async function getOneCharacter', s.context);
+    s.context.getEntitiesList = createCharacterListEntities({ ...s.context, characterToEntity, tagToEntity }).getEntitiesList;
     await s.refresh();
     expect(s.container.children).toHaveLength(25);
     expect(s.container.children.map(node => node.getAttribute('data-chid'))).toEqual(Array.from({ length: 25 }, (_, i) => String(27 - i)));

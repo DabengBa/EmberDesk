@@ -1,65 +1,61 @@
+import { getGenerationShellContext } from './generation-shell-context.js';
+import { getCharacterLifecycleShellContext } from './character-lifecycle-shell-context.js';
+import { callPopup } from './workspace-interaction-commands.js';
 import {
-    activateSendButtons,
-    addOneMessage,
-    appendMediaToMessage,
-    callPopup,
+    getCharacters,
+    getOneCharacter,
+    unshallowCharacter,
+} from '/react/login/workspace/character-lifecycle.js';
+import {
     characters,
+    this_chid,
+    name2,
+    default_user_avatar,
+    getThumbnailUrl,
+    getCharacterSource as getCharacterSourceFromCard,
+} from '/react/login/workspace/characters.js';
+import {
+    main_api,
+    online_status,
+} from '/react/login/workspace/settings.js';
+import {
     chat,
     chat_metadata,
-
-    create_save,
-    deactivateSendButtons,
-    extension_prompts,
+} from '/react/login/workspace/chat-state.js';
+import {
     extractMessageFromData,
-    Generate,
-    generateQuietPrompt,
-    getCharacterAvatar,
-    getCharacters,
-    getCurrentChatId,
-    getThumbnailUrl,
-    default_user_avatar,
-    main_api,
-    max_context,
-    menu_type,
-    messageFormatting,
+    getCharacterCardFields,
     name1,
-    name2,
-    online_status,
+    setExtensionPrompt,
+    substituteParams,
+    substituteParamsExtended,
+} from '/react/login/workspace/prompt-runtime.js';
+import {
+    addOneMessage,
+    appendMediaToMessage,
+    ensureMessageMediaIsArray,
+    getCharacterAvatar,
+    getMediaDisplay,
+    getMediaIndex,
+    messageFormatting,
+    saveReply,
+    scrollOnMediaLoad,
+    scrollChatToBottom,
+    updateMessageBlock,
+} from './message-service.js';
+import { sendSystemMessage } from './system-messages.js';
+import {
+    clearChat,
+    deleteLastMessage,
+    deleteMessage,
     openCharacterChat,
-    reloadCurrentChat,
+    printMessages,
     renameChat,
     saveChatConditional,
     saveMetadata,
-    saveReply,
-    saveSettingsDebounced,
-    selectCharacterById,
-    sendGenerationRequest,
-    sendStreamingRequest,
-    sendSystemMessage,
-    setExtensionPrompt,
-    stopGeneration,
-    streamingProcessor,
-    substituteParams,
-    substituteParamsExtended,
-    this_chid,
-    updateChatMetadata,
-    updateMessageBlock,
-    printMessages,
-    clearChat,
-    unshallowCharacter,
-    deleteLastMessage,
-    getCharacterCardFields,
-    generateRaw,
-    generateRawData,
-    deleteMessage,
-    ensureMessageMediaIsArray,
-    getMediaDisplay,
-    getMediaIndex,
-    scrollChatToBottom,
-    scrollOnMediaLoad,
-    getOneCharacter,
-    getCharacterSource,
-} from '../script.js';
+} from './chat-ops-service.js';
+import { selectCharacterById } from './character-lifecycle-service.js';
+import { max_context } from './openai.js';
 import { eventSource, event_types } from './events.js';
 import { getRequestHeaders } from './request-context.js';
 import {
@@ -71,6 +67,23 @@ import {
     writeExtensionField,
     writeExtensionFieldBulk,
 } from './feature-settings.js';
+import {
+    extension_prompts,
+    streamingProcessor,
+    getWorkspaceCurrentChatId as getCurrentChatId,
+    requestWorkspaceSettingsSave as saveSettingsDebounced,
+    requestReloadCurrentChat as reloadCurrentChat,
+    requestWorkspaceUpdateChatMetadata as updateChatMetadata,
+} from '/react/login/workspace/runtime.js';
+import {
+    Generate,
+    generateQuietPrompt,
+    generateRaw,
+    generateRawData,
+    stopGeneration,
+    sendGenerationRequest,
+    sendStreamingRequest,
+} from '/react/login/workspace/generation-compat.js';
 import { addLocaleData, getCurrentLocale, t, translate } from './i18n.js';
 import { hideLoader, showLoader } from './loader.js';
 import { loader } from './action-loader.js';
@@ -95,6 +108,7 @@ import { IGNORE_SYMBOL } from './constants.js';
 import { macros } from './macros/macro-system.js';
 
 export function getContext() {
+    const getCharacterSource = (chId = this_chid) => getCharacterSourceFromCard(characters, chId);
     return {
         accountStorage,
         chat,
@@ -135,8 +149,8 @@ export function getContext() {
         openCharacterChat,
         saveMetadata,
         sendSystemMessage,
-        activateSendButtons,
-        deactivateSendButtons,
+        activateSendButtons: (...args) => getGenerationShellContext().activateSendButtons(...args),
+        deactivateSendButtons: (...args) => getGenerationShellContext().deactivateSendButtons(...args),
         saveReply,
         substituteParams,
         substituteParamsExtended,
@@ -183,8 +197,8 @@ export function getContext() {
         addLocaleData,
         tags,
         tagMap: tag_map,
-        menuType: menu_type,
-        createCharacterData: create_save,
+        menuType: getCharacterLifecycleShellContext().state.menu_type,
+        createCharacterData: getCharacterLifecycleShellContext().state.create_save,
         /** @deprecated Legacy snake-case naming, compatibility with old extensions */
         event_types: event_types,
         Popup,

@@ -58,6 +58,7 @@ test('wire records retain their matching upstream bodies when foreground and mem
 
 test('memory numeric wheel creates an applicable React draft', async ({ page }) => {
     await testSetup.awaitST({ page });
+
     await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
         const context = getContext();
@@ -208,6 +209,7 @@ test('prompt handles reorder across rows without changing enablement or editor s
     const drag = async (source, target, bottom) => {
         const handle = await row(source).locator('.prompt-panel-drag-handle').boundingBox();
         const destination = await row(target).locator('.prompt-panel-item-row').boundingBox();
+
         await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
         await page.mouse.down();
         await page.mouse.move(destination.x + destination.width / 2, destination.y + (bottom ? destination.height - 2 : 2), { steps: 8 });
@@ -351,13 +353,26 @@ test('preset row actions show dirty state and guard preset switching', async ({ 
 });
 
 async function openMacroBrowser(page) {
-    await page.evaluate(async () => {
-        const { Popup, POPUP_TYPE } = await import('/scripts/popup.js');
-        const { MacroBrowser } = await import('/scripts/macros/engine/MacroBrowser.js');
-        const host = document.createElement('div');
-        await new MacroBrowser().renderInto(host);
-        new Popup(host, POPUP_TYPE.TEXT, '', { wider: true, large: true }).show();
+    await page.evaluate(() => {
+        for (const id of ['left-nav-panel', 'right-nav-panel']) document.getElementById(id)?.classList.remove('pinnedOpen');
     });
+    for (const label of ['提示词', '角色库']) {
+        const button = page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: label });
+        if (await button.getAttribute('aria-pressed') === 'true') await button.click();
+    }
+    await page.evaluate(() => {
+        for (const id of ['left-nav-panel', 'right-nav-panel']) {
+            const panel = document.getElementById(id);
+            panel?.classList.replace('openDrawer', 'closedDrawer');
+        }
+    });
+    const oldCount = await page.locator('#chat .mes[type="macros"]').count();
+    await page.evaluate(async () => {
+        const { sendSystemMessage, system_message_types } = await import('/scripts/system-messages.js');
+        sendSystemMessage(system_message_types.MACROS);
+    });
+    await expect(page.locator('#chat .mes[type="macros"]')).toHaveCount(oldCount + 1);
+    await expect(page.locator('#chat .mes[type="macros"][data-main-chat-message-row-owner="react"]').last().locator('.macroBrowser')).toBeVisible();
 }
 
 test.describe('auxiliary workspace surfaces', () => {
@@ -375,7 +390,7 @@ test.describe('auxiliary workspace surfaces', () => {
 
     test('macro search announces no results and can recover without losing its label', async ({ page }) => {
         await openMacroBrowser(page);
-        const search = page.getByRole('searchbox', { name: '搜索宏', exact: true });
+        const search = page.getByRole('searchbox', { name: '搜索宏', exact: true }).last();
         await search.fill('auxiliary-no-matching-macro-123456');
         await expect(page.locator('.macro-empty-state')).toContainText('没有匹配的宏。');
         await page.getByRole('button', { name: '清除搜索', exact: true }).click();
@@ -387,14 +402,15 @@ test.describe('auxiliary workspace surfaces', () => {
     test('macro selection remains readable, exposes state, and stacks on narrow containers', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await openMacroBrowser(page);
-        const item = page.locator('.macro-item:visible').first();
+        const item = page.locator('.macroBrowser').last().locator('.macro-item:visible').first();
         await item.click();
         await page.mouse.move(0, 0);
         await expect(item).toHaveAttribute('aria-pressed', 'true');
         const layout = await page.evaluate(() => {
-            const list = document.querySelector('.macro-list-panel').getBoundingClientRect();
-            const details = document.querySelector('.macro-details-panel').getBoundingClientRect();
-            const row = document.querySelector('.macro-item.selected');
+            const browser = [...document.querySelectorAll('.macroBrowser')].at(-1);
+            const list = browser.querySelector('.macro-list-panel').getBoundingClientRect();
+            const details = browser.querySelector('.macro-details-panel').getBoundingClientRect();
+            const row = browser.querySelector('.macro-item.selected');
             const foreground = getComputedStyle(row.querySelector('.macro-desc-preview'));
             const background = getComputedStyle(row);
             const canvas = document.createElement('canvas');
@@ -424,10 +440,10 @@ test.describe('auxiliary workspace surfaces', () => {
     test('Chinese macro labels and empty states remain translated after selection', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await openMacroBrowser(page);
-        const search = page.getByRole('searchbox', { name: '搜索宏', exact: true });
+        const search = page.getByRole('searchbox', { name: '搜索宏', exact: true }).last();
         await expect(search).toBeVisible();
-        await page.locator('.macro-item:visible').first().click();
-        await expect(page.getByRole('region', { name: '宏详情', exact: true })).toContainText('说明');
+        await page.locator('.macroBrowser').last().locator('.macro-item:visible').first().click();
+        await expect(page.getByRole('region', { name: '宏详情', exact: true }).last()).toContainText('说明');
         await search.fill('auxiliary-no-matching-macro-123456');
         await expect(page.locator('.macro-empty-state')).toContainText('没有匹配的宏。');
         await page.getByRole('button', { name: '清除搜索', exact: true }).click();
@@ -460,14 +476,24 @@ test.describe('auxiliary workspace surfaces', () => {
     test('avatar previews have a keyboard-reachable named close control', async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await page.evaluate(() => {
-            const original = window.$;
             window.avatarJqueryCalls = [];
-            window.$ = new Proxy(original, {
-                apply(target, receiver, args) {
-                    if (args[0] instanceof Element && args[0].matches('#chat .mes, #chat .mes .avatar')) window.avatarJqueryCalls.push(args[0].className);
-                    return Reflect.apply(target, receiver, args);
-                },
-            });
+            const record = args => {
+                if (args[0] instanceof Element && args[0].matches('#chat .mes, #chat .mes .avatar')) window.avatarJqueryCalls.push(args[0].className);
+            };
+            if (typeof window.$ === 'function') {
+                const original = window.$;
+                window.$ = new Proxy(original, {
+                    apply(target, receiver, args) {
+                        record(args);
+                        return Reflect.apply(target, receiver, args);
+                    },
+                });
+            } else {
+                window.$ = selectorOrElement => {
+                    record([selectorOrElement]);
+                    return typeof selectorOrElement === 'string' ? document.querySelector(selectorOrElement) : selectorOrElement;
+                };
+            }
             document.querySelector('#chat .mes .avatar').tabIndex = -1;
         });
         const avatar = page.locator('#chat .mes .avatar').first();
@@ -495,6 +521,102 @@ test.describe('auxiliary workspace surfaces', () => {
         await close.press('Escape');
         await expect(page.locator('.zoomed_avatar[forChar]')).toHaveCount(0);
         await expect(avatar).toBeFocused();
+    });
+
+    test('avatar preview mobile layout is owned by the React shell StyleX seam', async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.setViewportSize({ width: 390, height: 844 });
+        await expect(page.locator('#chat .mes .avatar img').first()).toBeVisible();
+        await page.locator('#chat .mes .avatar img').first().dispatchEvent('click');
+        const preview = page.locator('.zoomed_avatar[forChar]').last();
+        await expect(preview).toBeVisible();
+
+        const geometry = await preview.evaluate(element => {
+            const style = getComputedStyle(element);
+            const rect = element.getBoundingClientRect();
+            const closeStyle = getComputedStyle(element.querySelector('.dragClose'));
+            return {
+                classes: element.className,
+                position: style.position,
+                minWidth: style.minWidth,
+                minHeight: style.minHeight,
+                maxWidth: style.maxWidth,
+                maxHeight: style.maxHeight,
+                zIndex: style.zIndex,
+                transform: style.transform,
+                width: rect.width,
+                height: rect.height,
+                centerX: rect.left + rect.width / 2,
+                centerY: rect.top + rect.height / 2,
+                closeDisplay: closeStyle.display,
+            };
+        });
+        expect(geometry.classes).toMatch(/zoomed_avatar/);
+        expect(geometry.classes).not.toMatch(/template_element/);
+        expect(geometry.position).toBe('absolute');
+        expect(geometry.minWidth).toBe('100px');
+        expect(geometry.minHeight).toBe('100px');
+        expect(geometry.maxWidth).toBe('351px');
+        expect(parseFloat(geometry.maxHeight)).toBeCloseTo(446.4, 1);
+        expect(geometry.zIndex).toBe('30');
+        const matrix = geometry.transform.match(/^matrix\(([^)]+)\)$/)?.[1].split(', ').map(Number);
+        expect(matrix?.slice(0, 4)).toEqual([1, 0, 0, 1]);
+        expect(matrix?.[4]).toBeCloseTo(-geometry.width / 2, 1);
+        expect(matrix?.[5]).toBeCloseTo(-geometry.height / 2, 1);
+        expect(geometry.centerX).toBeCloseTo(195, 1);
+        expect(geometry.centerY).toBeCloseTo(422, 1);
+        expect(geometry.closeDisplay).not.toBe('none');
+
+        await page.keyboard.press('Escape');
+        await expect(page.locator('.zoomed_avatar[forChar]')).toHaveCount(0);
+    });
+
+    test('avatar preview desktop layout is owned by the React shell StyleX seam', async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await expect(page.locator('#chat .mes .avatar img').first()).toBeVisible();
+        await page.locator('#chat .mes .avatar img').first().dispatchEvent('click');
+        const preview = page.locator('.zoomed_avatar[forChar]').last();
+        await expect(preview).toBeVisible();
+
+        const geometry = await preview.evaluate(element => {
+            const style = getComputedStyle(element);
+            const rect = element.getBoundingClientRect();
+            const closeStyle = getComputedStyle(element.querySelector('.dragClose'));
+            return {
+                classes: element.className,
+                position: style.position,
+                minWidth: style.minWidth,
+                minHeight: style.minHeight,
+                maxWidth: style.maxWidth,
+                maxHeight: style.maxHeight,
+                zIndex: style.zIndex,
+                transform: style.transform,
+                width: rect.width,
+                height: rect.height,
+                centerX: rect.left + rect.width / 2,
+                centerY: rect.top + rect.height / 2,
+                closeDisplay: closeStyle.display,
+            };
+        });
+        expect(geometry.classes).toMatch(/zoomed_avatar/);
+        expect(geometry.classes).not.toMatch(/template_element/);
+        expect(geometry.position).toBe('absolute');
+        expect(geometry.minWidth).toBe('100px');
+        expect(geometry.minHeight).toBe('100px');
+        expect(geometry.maxWidth).toBe('1152px');
+        expect(parseFloat(geometry.maxHeight)).toBeCloseTo(420, 1);
+        expect(geometry.zIndex).toBe('30');
+        const matrix = geometry.transform.match(/^matrix\(([^)]+)\)$/)?.[1].split(', ').map(Number);
+        expect(matrix?.slice(0, 4)).toEqual([1, 0, 0, 1]);
+        expect(matrix?.[4]).toBeCloseTo(-geometry.width / 2, 1);
+        expect(matrix?.[5]).toBeCloseTo(-geometry.height / 2, 1);
+        expect(geometry.centerX).toBeCloseTo(640, 1);
+        expect(geometry.centerY).toBeCloseTo(400, 1);
+        expect(geometry.closeDisplay).not.toBe('none');
+
+        await page.keyboard.press('Escape');
+        await expect(page.locator('.zoomed_avatar[forChar]')).toHaveCount(0);
     });
 
     test('crop controls adjust the selection without pointer dragging', async ({ page }) => {

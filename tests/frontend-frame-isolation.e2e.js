@@ -14,15 +14,157 @@ document.querySelector('#frame-content').dataset.bridge = typeof window.EmberDes
 document.querySelector('#frame-content').dataset.jquery = typeof window.jQuery;
 </script></body></html>`;
 
+const raceSource = `<!doctype html><html><head><style></style></head><body>
+<div id="frame-content" style="height: 100px">Frame ready</div>
+<div id="viewport-content" style="min-height: 100vh"></div>
+</body></html>`;
+
+async function installFrameSchedulingProbe(page) {
+    await page.addInitScript(() => {
+        window.__hostFrameMessages = [];
+        window.addEventListener('message', event => { window.__hostFrameMessages.push(event.data); });
+
+        const headMarker = /<head[^>]*>/i;
+        const injected = [
+            '<script>',
+            'window.__hostFrameRafQueue = [];',
+            'window.__hostFrameHeldRafQueue = [];',
+            'window.__hostFrameResizeCallbacks = [];',
+            'window.__hostFrameResizeEvents = 0;',
+            'window.requestAnimationFrame = callback => { window.__hostFrameRafQueue.push(callback); return window.__hostFrameRafQueue.length; };',
+            'window.__flushFrameRaf = rounds => { for (let i = 0; i < (rounds || 8) && window.__hostFrameRafQueue.length; i += 1) { const batch = window.__hostFrameRafQueue.splice(0); batch.forEach(callback => callback(performance.now())); } };',
+            'window.__holdFrameRaf = () => { window.__hostFrameHeldRafQueue.push(...window.__hostFrameRafQueue.splice(0)); };',
+            'window.__runHeldFrameRaf = () => { const batch = window.__hostFrameHeldRafQueue.splice(0); batch.forEach(callback => callback(performance.now())); };',
+            "window.addEventListener('resize', () => { window.__hostFrameResizeEvents += 1; });",
+            'window.ResizeObserver = class { constructor(callback) { window.__hostFrameResizeCallbacks.push(callback); } observe() {} unobserve() {} disconnect() {} };',
+            '</scr' + 'ipt>',
+        ].join('\n');
+        const descriptor = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'srcdoc');
+        Object.defineProperty(HTMLIFrameElement.prototype, 'srcdoc', {
+            configurable: true,
+            get: descriptor.get,
+            set(value) {
+                return descriptor.set.call(this, String(value).replace(headMarker, match => match + injected));
+            },
+        });
+    });
+}
+
+async function mountRaceFrame(page) {
+    await installFrameSchedulingProbe(page);
+    const moduleSource = await readFile(new URL('../public/scripts/frontend-frame.js', import.meta.url), 'utf8');
+    const framePresentationCss = `
+        .ed-frontend-frame { display: block; max-width: 100%; margin: 0.5em 0; border: 0; }
+        .ed-frontend-frame__iframe { display: block; width: 100%; height: clamp(12rem, 50vh, 32rem); border: 0; background: transparent; }
+    `;
+    await page.route('**/__frame_host__', route => route.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html><html><head><style>${framePresentationCss}</style></head><body><div class="mes" mesid="7"><div class="mes_text"><pre></pre></div></div></body></html>`,
+    }));
+    await page.route('**/__frame_module__.js', route => route.fulfill({
+        contentType: 'text/javascript', body: moduleSource,
+    }));
+    await page.goto('/__frame_host__');
+    await page.evaluate(async frameSource => {
+        const frameModule = await import('/__frame_module__.js');
+        const root = document.querySelector('.mes_text');
+        root.querySelector('pre').textContent = frameSource;
+        frameModule.mountFrontendFrames(root, { messageId: '7', frameIdSeed: 'race-7' });
+    }, raceSource);
+    const iframe = page.locator('.ed-frontend-frame iframe');
+    const frame = await iframe.contentFrame();
+    await expect.poll(async () => {
+        const state = await frame.locator('html').evaluate(() => ({
+            ready: Boolean(window.__hostFrameRafQueue),
+            height: document.documentElement.getBoundingClientRect().height,
+        }));
+        return state.ready && state.height > 0;
+    }).toBe(true);
+    await expect(frame.locator('#frame-content')).toBeAttached();
+    return { iframe, frame };
+}
+
+async function settleRaceBaseline(iframe, frame) {
+    await expect.poll(() => frame.locator('html').evaluate(() => window.__hostFrameRafQueue.length)).toBeGreaterThan(0);
+    await frame.locator('html').evaluate(() => window.__flushFrameRaf(1));
+    await expect.poll(() => iframe.evaluate(element => Number.parseInt(element.style.height, 10))).toBeGreaterThan(0);
+    const baseline = await iframe.evaluate(element => Number.parseInt(element.style.height, 10));
+    return baseline;
+}
+
+async function resizeFrameTo(iframe, frame, height) {
+    const resizeCount = await frame.locator('html').evaluate(() => window.__hostFrameResizeEvents);
+    await iframe.evaluate((element, value) => { element.style.height = `${value}px`; }, height);
+    await expect.poll(() => frame.locator('html').evaluate(() => window.__hostFrameResizeEvents)).toBeGreaterThan(resizeCount);
+    await frame.locator('html').evaluate(() => new Promise(resolve => setTimeout(resolve, 0)));
+}
+
+test.describe('frontend frame height feedback', () => {
+    test('does not publish observer measurements queued before a host-driven resize', async ({ page }) => {
+        const { iframe, frame } = await mountRaceFrame(page);
+        const baseline = await settleRaceBaseline(iframe, frame);
+
+        await frame.locator('html').evaluate(() => { window.__runHeldFrameRaf(); });
+        await frame.locator('html').evaluate(() => { window.__hostFrameResizeCallbacks.forEach(callback => callback()); });
+        await expect.poll(() => frame.locator('html').evaluate(() => window.__hostFrameRafQueue.length)).toBeGreaterThan(0);
+        await frame.locator('html').evaluate(() => { window.__holdFrameRaf(); });
+
+        await resizeFrameTo(iframe, frame, baseline + 200);
+        await frame.locator('html').evaluate(() => { window.__runHeldFrameRaf(); });
+        await frame.locator('html').evaluate(() => { window.__flushFrameRaf(); });
+        await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 60)));
+
+        const heights = await page.evaluate(() => window.__hostFrameMessages
+            .filter(message => message?.type === 'ed:frontend-frame-height')
+            .map(message => message.height));
+        expect(heights).toEqual([baseline]);
+        expect(await iframe.evaluate(element => Number.parseInt(element.style.height, 10))).toBe(baseline + 200);
+    });
+
+    test('still publishes genuine mutation and load measurements after a host-driven resize', async ({ page }) => {
+        const { iframe, frame } = await mountRaceFrame(page);
+        const baseline = await settleRaceBaseline(iframe, frame);
+        const hostHeight = baseline + 200;
+        await resizeFrameTo(iframe, frame, hostHeight);
+
+        await frame.locator('#frame-content').evaluate(element => {
+            element.ownerDocument.getElementById('viewport-content').remove();
+            element.style.height = '900px';
+        });
+        await expect.poll(() => frame.locator('html').evaluate(() => window.__hostFrameRafQueue.length)).toBeGreaterThan(0);
+        await frame.locator('html').evaluate(() => { window.__hostFrameResizeCallbacks.forEach(callback => callback()); });
+        await frame.locator('html').evaluate(() => { window.__flushFrameRaf(); });
+        await expect.poll(() => page.evaluate(() => window.__hostFrameMessages
+            .filter(message => message?.type === 'ed:frontend-frame-height')
+            .at(-1)?.height)).toBeGreaterThan(hostHeight);
+        const mutatedHeight = await iframe.evaluate(element => Number.parseInt(element.style.height, 10));
+        expect(mutatedHeight).toBeGreaterThan(hostHeight);
+
+        const beforeLoad = await frame.locator('html').evaluate(() => window.__hostFrameRafQueue.length);
+        await frame.locator('#frame-content').evaluate(element => {
+            element.ownerDocument.dispatchEvent(new Event('load'));
+        });
+        await expect.poll(() => frame.locator('html').evaluate(() => window.__hostFrameRafQueue.length)).toBeGreaterThan(beforeLoad);
+        await frame.locator('html').evaluate(() => { window.__flushFrameRaf(); });
+        const heights = await page.evaluate(() => window.__hostFrameMessages
+            .filter(message => message?.type === 'ed:frontend-frame-height')
+            .map(message => message.height));
+        expect(heights.at(-1)).toBe(mutatedHeight);
+    });
+});
+
 for (const useBlobUrl of [false, true]) {
     test(`fits an isolated card to its changing content (legacy blob preference: ${useBlobUrl})`, async ({ page }) => {
-        const [moduleSource, css] = await Promise.all([
-            readFile(new URL('../public/scripts/frontend-frame.js', import.meta.url), 'utf8'),
-            readFile(new URL('../public/css/toggle-dependent.css', import.meta.url), 'utf8'),
-        ]);
+        const moduleSource = await readFile(new URL('../public/scripts/frontend-frame.js', import.meta.url), 'utf8');
+        // The framed-card DOM contract stays native here; the compiled StyleX
+        // presentation owner supplies these equivalents in the real app.
+        const framePresentationCss = `
+            .ed-frontend-frame { display: block; max-width: 100%; margin: 0.5em 0; border: 0; }
+            .ed-frontend-frame__iframe { display: block; width: 100%; height: clamp(12rem, 50vh, 32rem); border: 0; background: transparent; color-scheme: normal; }
+        `;
         await page.route('**/__frame_host__', route => route.fulfill({
             contentType: 'text/html',
-            body: `<!doctype html><html><head><style>${css}</style></head><body data-frame-write="untouched"><div class="mes" mesid="7"><div class="mes_text"><pre></pre></div></div></body></html>`,
+            body: `<!doctype html><html><head><style>${framePresentationCss}</style></head><body data-frame-write="untouched"><div class="mes" mesid="7"><div class="mes_text"><pre></pre></div></div></body></html>`,
         }));
         await page.route('**/__frame_module__.js', route => route.fulfill({
             contentType: 'text/javascript', body: moduleSource,

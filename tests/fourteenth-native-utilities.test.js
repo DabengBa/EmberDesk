@@ -4,7 +4,12 @@ import { expect, jest, test } from '@jest/globals';
 import { parseI18nAttributeSpecs } from '../public/scripts/i18n-data.js';
 
 function load(name, context, exports) {
-    const source = readFileSync(new URL(`../public/scripts/${name}.js`, import.meta.url), 'utf8')
+    const path = name === 'action-loader' ? '../app/compat/workspace-action-loader.js' : `../public/scripts/${name}.js`;
+    if (name === 'action-loader') {
+        context.stylex = { props: () => ({ className: '' }) };
+        context.actionLoaderStyles = {};
+    }
+    const source = readFileSync(new URL(path, import.meta.url), 'utf8')
         .replace(/^import[\s\S]*?;\s*$/gm, '')
         .replace(/\bexport\s+/g, '');
     return runInNewContext(`${source}\n;({ ${exports} })`, context);
@@ -52,7 +57,7 @@ test('drawer binding replaces same namespace per element without affecting other
 
 test('action loader uses native toast nodes and retains independent handles', async () => {
     const children = [];
-    const document = { createElement: () => ({ dataset: {}, appendChild(node) { children.push(node); }, setAttribute() {}, addEventListener() {} }) };
+    const document = { createElement: () => ({ dataset: {}, appendChild(node) { children.push(node); }, setAttribute() {}, addEventListener() {}, closest() { return null; } }) };
     const info = jest.fn(() => ({ nodeType: 1 })), clear = jest.fn();
     const context = { document, toastr: { info, clear }, t: strings => strings[0], console };
     const { showActionLoader } = load('action-loader', context, 'showActionLoader');
@@ -73,6 +78,7 @@ test.each(['transitionend', 'timeout'])('blocking loaders share overlay until th
         appendChild() {}
         setAttribute() {}
         removeAttribute() {}
+        closest() { return null; }
         addEventListener(name, fn) { listeners.set(name, fn); }
         removeEventListener(name, fn) { if (listeners.get(name) === fn) listeners.delete(name); }
         remove() { this.removed = true; }

@@ -151,9 +151,9 @@ for (const overlapping of [false, true]) {
         const draftModel = overlapping ? 'f4-overlapping-local-model-edit' : 'f4-local-model-edit';
         await page.route('**/api/backends/chat-completions/status', route => route.fulfill({ json: { data: [] } }));
         await testSetup.awaitST({ page });
-        // Let startup's provider normalization finish its debounced write before
-        // introducing the deliberate concurrent writer below.
-        await expect.poll(async () => JSON.parse((await post(page, '/api/settings/get')).data.settings).main_api).toBe('openai');
+        // Startup normalizes the active provider in memory. The deliberate
+        // concurrent writer below reads its own canonical SQLite revision.
+        expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().mainApi)).toBe('openai');
         await openSettings(page);
         const modelField = page.locator('#settings-providers-openaiModel');
         await expect(modelField).toBeVisible();
@@ -199,7 +199,9 @@ for (const overlapping of [false, true]) {
         const persisted = JSON.parse((await post(page, '/api/settings/get')).data.settings);
         expect(persisted.oai_settings).toMatchObject({ preset_settings_openai: 'F4 concurrent preset', temp_openai: 1.77, f4_remote_unknown: { retained: true }, openai_model: overlapping ? 'f4-remote-model-edit' : draftModel });
         if (!overlapping) {
-            expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.temp_openai)).toBe(1.77);
+            // Apply the locally edited field to the live workspace. The
+            // remote preset fields are preserved in the canonical save above.
+            expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.openai_model)).toBe(draftModel);
         }
     });
 }

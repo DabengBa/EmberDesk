@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { createServer } from '../node_modules/vite/dist/node/index.js';
+import stylex from '@stylexjs/unplugin/vite';
 import path from 'node:path';
 import os from 'node:os';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -9,12 +10,20 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 let server, cache, url;
 test.beforeAll(async () => {
     cache = await mkdtemp(path.join(os.tmpdir(), 'regex-component-vite-'));
-    server = await createServer({ configFile: false, root, publicDir: false, cacheDir: cache, resolve: { alias: { '@': path.join(root, 'app') } }, esbuild: { jsx: 'automatic' }, server: { host: '127.0.0.1', port: 0, strictPort: false } });
+    server = await createServer({ configFile: false, root, publicDir: false, cacheDir: cache, plugins: [stylex()], resolve: { alias: { '@': path.join(root, 'app') } }, esbuild: { jsx: 'automatic' }, server: { host: '127.0.0.1', port: 0, strictPort: false, watch: { ignored: ['**/artifacts/**', '**/data/**'] } } });
     await server.listen();
     url = `http://127.0.0.1:${server.httpServer.address().port}/tests/regex-rule-list-fixture.html`;
 });
 test.afterAll(async () => { await server?.close(); if (cache) await rm(cache, { recursive: true, force: true }); });
 test.beforeEach(async ({ page }) => { await page.goto(url); });
+
+test('StyleX styles rule rows and their action menu', async ({ page }) => {
+    const row = page.locator('.regex-react-row').first();
+    await expect(row).toHaveCSS('display', 'flex');
+    await expect(row.locator('.regex-react-actions')).toHaveCSS('display', 'flex');
+    await page.getByRole('button', { name: 'More options for Global one' }).click();
+    await expect(row.locator('.regex-react-menu-items')).toHaveCSS('position', 'absolute');
+});
 
 test('scoped selection, pending rejection and reorder use bridge commands', async ({ page }) => {
     await expect(page.getByText('Global one')).toBeVisible();

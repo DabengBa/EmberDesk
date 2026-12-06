@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { ContractButton } from '../contract/ContractButton';
+import * as stylex from '@stylexjs/stylex';
 
 import { WorkspacePanelChrome } from '../panels/WorkspacePanelChrome';
+import { drawerChromeStyles } from '@/styles/workspace-panels.styles';
 import { translate, useTranslated } from '@/compat/i18n.js';
 import { RegexBulkControls, RegexRuleGroup, useRegexList } from './RegexRuleList';
+import { regexSettingsStyles } from './regex-settings.styles';
 import type { RegexListBridge } from './regex-list-types';
 import type { RegexPresetController, RegexToolbar } from './regex-types';
 import { RegexPresetControls } from './RegexPresetControls';
@@ -31,13 +34,19 @@ export function RegexSettingsPanel({ list: listBridge, bridge, toolbar, presets,
         setter(value);
         (async () => action?.(value))().catch(error => { setter((kind === 'scoped' ? toolbar?.scopedAllowed : toolbar?.presetAllowed) ?? false); toolbar?.onError(error instanceof Error ? error.message : String(error)); });
     }
+    const sx = stylex.props(
+        regexSettingsStyles.buttons,
+        regexSettingsStyles.containers,
+        regexSettingsStyles.blocks,
+        regexSettingsStyles.toggles,
+    ).className ?? '';
     return (
-<div className="regex_settings">
+<div className={`regex_settings ${sx}`}>
     <WorkspacePanelChrome title={translate('Regex')} icon="fa-solid fa-code" grabberId="RegexPanelheader">
         <div>
-            <div className="wpc-tabs" role="tablist" aria-label={translate('Regex panel sections')}>
-                <button type="button" role="tab" aria-selected={tab === 'regex'} className={`wpc-tab${tab === 'regex' ? ' wpc-tab-active' : ''}`} onClick={() => setTab('regex')}>{translate('Regex')}</button>
-                <button type="button" role="tab" aria-selected={tab === 'tools'} className={`wpc-tab${tab === 'tools' ? ' wpc-tab-active' : ''}`} onClick={() => setTab('tools')}>{translate('Tool bindings')}</button>
+            <div className={`wpc-tabs ${stylex.props(drawerChromeStyles.tabs).className ?? ''}`} role="tablist" aria-label={translate('Regex panel sections')}>
+                <button type="button" role="tab" aria-selected={tab === 'regex'} className={`wpc-tab${tab === 'regex' ? ' wpc-tab-active' : ''} ${stylex.props(drawerChromeStyles.tab, tab === 'regex' && drawerChromeStyles.tabActive).className ?? ''}`} onClick={() => setTab('regex')}>{translate('Regex')}</button>
+                <button type="button" role="tab" aria-selected={tab === 'tools'} className={`wpc-tab${tab === 'tools' ? ' wpc-tab-active' : ''} ${stylex.props(drawerChromeStyles.tab, tab === 'tools' && drawerChromeStyles.tabActive).className ?? ''}`} onClick={() => setTab('tools')}>{translate('Tool bindings')}</button>
             </div>
             <div id="regex_tab_content" className={tab === 'regex' ? '' : 'displayNone'}>
             <div className="flex-container">

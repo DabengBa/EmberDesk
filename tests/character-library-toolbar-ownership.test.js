@@ -1,0 +1,101 @@
+import { expect, jest, test } from '@jest/globals';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+
+const root = new URL('../', import.meta.url);
+const read = (path) => readFileSync(new URL(path, root), 'utf8');
+const rightNav = read('app/components/right-nav/RightNavPanel.tsx');
+const toolbar = read('app/components/character-library/CharacterLibraryToolbar.tsx');
+const workspacePanel = read('app/components/workspace/WorkspaceCharacterLibraryPanel.tsx');
+const script = read('public/script.js');
+const bulkOverlay = read('public/scripts/BulkEditOverlay.js');
+const bulkEdit = read('public/scripts/bulk-edit.js');
+const powerUser = read('public/scripts/power-user.js');
+const tags = read('public/scripts/tags.js');
+const lifecycle = read('app/lib/characters/character-lifecycle-service.js');
+const importExport = read('app/lib/characters/import-export.js');
+const perfRunner = read('scripts/interaction-performance-runner.mjs');
+
+const legacyIds = [
+    'rm_button_bar',
+    'rm_buttons_container',
+    'character_sort_order',
+    'rm_button_search',
+    'bulkEditButton',
+    'bulkSelectionHint',
+    'bulkSelectedCount',
+    'bulkSelectAllButton',
+    'bulkDeleteButton',
+    'form_character_search_form',
+    'character_search_bar',
+    'character_search_status',
+];
+
+test('right nav no longer renders the duplicate character toolbar/search markup', () => {
+    for (const id of legacyIds) {
+        expect(rightNav).not.toContain(`id="${id}"`);
+    }
+    expect(workspacePanel).not.toContain("#rm_button_search");
+});
+
+test('the visible React toolbar owns search, sort and bulk command hooks', () => {
+    expect(toolbar).toContain('id="emberdesk-react-character-search"');
+    expect(toolbar).toContain('id="emberdesk-react-character-sort"');
+    expect(toolbar).toContain('data-character-library-command={command}');
+    expect(toolbar).toContain('data-character-library-command="search-status"');
+    expect(toolbar).toContain('command="bulk-toggle"');
+    expect(toolbar).toContain('command="bulk-select-all"');
+    expect(toolbar).toContain('command="bulk-delete"');
+    expect(toolbar).toContain('id="rm_buttons_container"');
+    expect(toolbar).toContain('data-field={sort.field}');
+});
+
+test('runtime consumers resolve toolbar controls through current owner hooks', () => {
+    const searchInit = script.slice(script.indexOf('function initCharacterSearch()'), script.indexOf('async function measureCharacterSearchForPerf('));
+    const perfSearch = script.slice(script.indexOf('async function measureCharacterSearchForPerf('), script.indexOf('/** Provides live commands', script.indexOf('async function measureCharacterSearchForPerf(')));
+    for (const id of ['form_character_search_form', 'rm_button_search', 'character_search_status', 'character_search_bar', "['character', 'search', 'bar']"]) {
+        expect(searchInit).not.toContain(id);
+        expect(perfSearch).not.toContain(id);
+    }
+    for (const id of ['character_search_bar', 'character_sort_order']) {
+        expect(script).not.toContain(`'${id}'`);
+        expect(powerUser).not.toContain(`'${id}'`);
+        expect(tags).not.toContain(`'${id}'`);
+        expect(lifecycle).not.toContain(`'${id}'`);
+        expect(importExport).not.toContain(`'${id}'`);
+    }
+    expect(script).toContain("'emberdesk-react-character-search'");
+    expect(script).toContain("'emberdesk-react-character-sort'");
+    expect(bulkOverlay).toContain('[data-character-library-command="bulk-toggle"]');
+    expect(bulkOverlay).not.toContain("getElementById('bulkEditButton')");
+    expect(bulkEdit).not.toContain("getElementById('bulkEditButton')");
+    expect(bulkEdit).not.toContain("getElementById('bulkSelectAllButton')");
+    expect(bulkEdit).not.toContain("getElementById('bulkDeleteButton')");
+    expect(perfRunner).not.toContain("'#form_character_search_form'");
+    expect(perfRunner).not.toContain("'#rm_button_search'");
+});
+
+test('sort helpers read sort metadata from the React owner select', () => {
+    const option = (field, order, rule, hidden = false) => ({ dataset: { field, order, rule }, hidden, textContent: field });
+    const options = [option('search', 'desc', '', true), option('name', 'desc', '')];
+    const selector = { options, selectedOptions: [options[1]], selectedIndex: 1 };
+    const from = script.indexOf('function getCharacterLibrarySortOptionValue(');
+    const to = script.indexOf('function updateCharacterLibraryToolbarStateOwner(', from);
+    expect(from).toBeGreaterThanOrEqual(0);
+    expect(to).toBeGreaterThan(from);
+    const context = {
+        document: {
+            getElementById: (id) => id === 'emberdesk-react-character-sort' ? selector : null,
+            querySelectorAll: (id) => id === '#emberdesk-react-character-sort option' ? options : [],
+        },
+    };
+    const helpers = runInNewContext(`(() => {
+${script.slice(from, to)}
+return { getCharacterLibrarySortOptions, getSelectedCharacterLibrarySortValue };
+})()`, context);
+    expect(helpers.getCharacterLibrarySortOptions()).toEqual([
+        { value: '0:search:desc:', label: 'search', hidden: true },
+        { value: '1:name:desc:', label: 'name', hidden: false },
+    ]);
+    expect(helpers.getSelectedCharacterLibrarySortValue()).toBe('1:name:desc:');
+});

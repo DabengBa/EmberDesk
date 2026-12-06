@@ -83,8 +83,8 @@ test('normalizes and resolves active backgrounds with legacy transparency remapp
     });
 });
 
-test('background controller applies fitting class and active image', () => {
+test('background controller publishes fitting state and active image', () => {
     const source = fs.readFileSync(backgroundPath, 'utf8');
-    expect(source).toContain('classList.toggle');
+    expect(source).toContain('element.dataset.backgroundFitting = fitting');
     expect(source).toContain('style.backgroundImage');
 });

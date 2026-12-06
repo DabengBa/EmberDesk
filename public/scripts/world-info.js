@@ -2,7 +2,7 @@ import { download, debounce, parseJsonFile, extractDataFromPng, getFileBuffer, g
 import { FILTER_TYPES, FilterHelper } from './filters.js';
 import { debounce_timeout } from './constants.js';
 import { callGenericPopup, Popup, POPUP_TYPE } from './popup.js';
-import { loadWorkspacePanelsModule } from './workspace-panels-react-bridge.js';
+
 import { renderTemplateAsync } from './templates.js';
 import { t, translate } from './i18n.js';
 import { accountStorage } from './util/AccountStorage.js';
@@ -182,7 +182,7 @@ const ensureWorldInfoRuntimeInitialized = createWorldInfoRuntimeInitializer({
 
 export function rehydrateWorldInfoPanel({ resetEmptyEditor = true } = {}) {
     syncWorldInfoSettingsUi();
-    void mountWorldInfoEditorMirror();
+
     const selectedName = getSelectedWorldInfoEditorName();
     if (selectedName && Array.isArray(world_names) && world_names.includes(selectedName)) {
         void showWorldEditor(selectedName);
@@ -537,7 +537,7 @@ export const initWorldInfo = createWorldInfoPanelUi({
 
 // Created without touching the shell during circular module evaluation.
 // Both React surfaces subscribe to the same lazily resolved session.
-const worldInfoSelectorRuntime = {
+export const worldInfoSelectorRuntime = {
     getSnapshot: () => getWorldInfoWorkbenchSession().getSelectorSnapshot(),
     subscribe: listener => getWorldInfoWorkbenchSession().subscribeSelectors(listener),
     setGlobalActiveNames: names => { setWorldInfoGlobalActiveNames(names); },
@@ -548,45 +548,3 @@ const worldInfoSelectorRuntime = {
         }
     },
 };
-
-async function mountWorldInfoEditorMirror() {
-    const host = document.getElementById('world_info_editor_mirror_host');
-    if (!host || host.dataset.reactWorldInfoMirrorMounted === 'true') return;
-    try {
-        const module = await loadWorkspacePanelsModule();
-        if (!host.isConnected || host.dataset.reactWorldInfoMirrorMounted === 'true') return;
-        module.mountWorldInfoEditorMirror(host, worldInfoSelectorRuntime);
-        host.dataset.reactWorldInfoMirrorMounted = 'true';
-    } catch (error) {
-        console.error('Failed to mount world info editor mirror:', error);
-    }
-}
-
-/**
- * Mounts the React-owned World Info drawer markup.
- * Must run before initWorldInfoPanel bindings: world-info.js attaches to the
- * preserved element IDs and fills dynamic containers at runtime.
- */
-export async function mountWorldInfoPanel() {
-    const drawerContent = document.getElementById('WorldInfo');
-    if (!drawerContent) {
-        console.warn('World Info drawer not found');
-        return;
-    }
-    if (drawerContent.dataset.reactWorldInfoMounted === 'true') {
-        return;
-    }
-
-    const host = document.createElement('div');
-    host.id = 'emberdesk-react-world-info-host';
-    drawerContent.replaceChildren(host);
-
-    try {
-        const module = await loadWorkspacePanelsModule();
-        module.mountWorldInfoPanel(host);
-        drawerContent.dataset.reactWorldInfoMounted = 'true';
-        await mountWorldInfoEditorMirror();
-    } catch (error) {
-        console.error('Failed to mount world info panel:', error);
-    }
-}

@@ -142,7 +142,8 @@ describe('world info import feedback', () => {
 
     test('world import input supports multi-file selection', () => {
         const panelHtml = read('public/panels/world-info-body.html');
-        const worldInfoCss = read('public/css/world-info.css');
+        const worldInfoStyles = read('app/styles/world-info-workbench.styles.ts');
+        const presentation = read('app/compat/world-info-native-presentation.ts');
 
         expect(panelHtml).toContain('id="world_import_file"');
         expect(panelHtml).toContain('accept=".json,.lorebook,.png"');
@@ -154,8 +155,9 @@ describe('world info import feedback', () => {
         expect(panelHtml).toContain('id="world_more_menu_dropdown" class="options-content" role="menu"');
         expect(panelHtml).toContain('id="world_import_menu_item"');
         expect(panelHtml).toContain('role="menuitem" tabindex="0" data-i18n="Import World Info" id="world_import_menu_item"');
-        expect(worldInfoCss).toContain('#world_more_menu_dropdown .options-menu[aria-disabled="true"]');
-        expect(worldInfoCss).toContain('pointer-events: none;');
+        expect(worldInfoStyles).toContain("':is(#world_more_menu_dropdown .options-menu[aria-disabled=\"true\"])'");
+        expect(worldInfoStyles).toContain("pointerEvents: 'none'");
+        expect(presentation).toContain("dropdown?.querySelectorAll('.options-menu')");
     });
 
     test('world import queue runs sequentially and summarizes partial outcomes', () => {

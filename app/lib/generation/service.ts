@@ -31,6 +31,7 @@ import { getFallbackOpenAIModel } from '../../../public/scripts/chat-generation-
 import { t } from '../../../public/scripts/i18n.js';
 import { assertPipelineResponseAllowed, getActivePipelineRunId, getPipelineRunState } from '../../../public/scripts/reply-pipeline-core.js';
 import { derivePreviewBudget, isUserStoppedGenerationError } from './shared-state';
+import { formatMessageHistoryItem as formatHistoryItem } from '../chat/history-ops.js';
 
 export { derivePreviewBudget } from './shared-state';
 export { createPromptTokenUtilities } from './prompt-budget.js';
@@ -70,7 +71,7 @@ const extractJsonFromData = (...args: any[]) => shell().extractJsonFromData(...a
 const extractMessageFromData = (...args: any[]) => shell().extractMessageFromData(...args);
 const extractTitleFromData = (...args: any[]) => shell().extractTitleFromData(...args);
 const flushWIInjections = (...args: any[]) => shell().flushWIInjections(...args);
-const formatMessageHistoryItem = (...args: any[]) => shell().formatMessageHistoryItem(...args);
+const formatMessageHistoryItem = (item: any) => formatHistoryItem(item, shell().state.system_message_types.NARRATOR);
 const getBiasStrings = (...args: any[]) => shell().getBiasStrings(...args);
 const getCharacterCardFields = (...args: any[]) => shell().getCharacterCardFields(...args);
 const getExtensionPrompt = (...args: any[]) => shell().getExtensionPrompt(...args);

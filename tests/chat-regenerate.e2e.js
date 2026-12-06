@@ -977,14 +977,32 @@ test.describe('chat regenerate', () => {
             await settingsStarted.promise;
             const status = page.locator('#chat').getByRole('status');
             await expect(status).toHaveText('重新生成中…', { timeout: 2_000 });
-            await expect(status).toHaveCSS('animation-name', 'chat-generation-status-enter');
-            const initialOpacity = await status.evaluate(element => {
-                const [entrance] = element.getAnimations();
-                entrance.pause();
-                entrance.currentTime = 0;
-                return getComputedStyle(element).opacity;
+            const entrance = await status.evaluate(element => {
+                const animation = element.getAnimations()[0];
+                if (!animation) return null;
+                const style = getComputedStyle(element);
+                const duration = Number(animation.effect?.getComputedTiming().duration ?? 0);
+                animation.pause();
+                animation.currentTime = 0;
+                const startTransform = getComputedStyle(element).transform;
+                const startOpacity = getComputedStyle(element).opacity;
+                animation.currentTime = duration;
+                const endTransform = getComputedStyle(element).transform;
+                return {
+                    name: style.animationName,
+                    duration,
+                    fillMode: style.animationFillMode,
+                    startTransform,
+                    endTransform,
+                    startOpacity,
+                };
             });
-            expect(initialOpacity).toBe('1');
+            expect(entrance).not.toBeNull();
+            expect(entrance.name).not.toBe('none');
+            expect(entrance.duration).toBeGreaterThan(0);
+            expect(entrance.fillMode).toBe('both');
+            expect(entrance.startTransform).not.toBe(entrance.endTransform);
+            expect(entrance.startOpacity).toBe('1');
             await expect(page.locator('#chat').getByText('EARLY_STOP_ORIGINAL', { exact: true })).toHaveCount(0);
             await page.locator('#mes_stop').click();
             await expect(page.locator('#chat').getByText('EARLY_STOP_ORIGINAL', { exact: true })).toBeVisible();

@@ -109,12 +109,11 @@ describe('character authoring opens the currently bound World Info book', () => 
         const scriptSource = readRepoFile('public/script.js');
         const command = sliceCommand(scriptSource, 'openBoundWorldInfo', 1600);
 
-        // Selection lives in workbench session state, which the mounted React
-        // host only reads on mount: without the remount the drawer opens on the
-        // empty option while the session points at the bound book.
+        // Selection lives in workbench session state, so the declarative owner
+        // must receive a fresh snapshot after the bound book is opened.
         expect(command).toContain('const openedBookName = await openBoundWorldInfoBook(');
-        expect(command).toMatch(/if \(openedBookName\) \{[\s\S]*await mountReactWorldInfoPanel\(\);/);
-        expect(command.indexOf('openBoundWorldInfoBook')).toBeLessThan(command.indexOf('mountReactWorldInfoPanel'));
+        expect(command).toMatch(/if \(openedBookName\) \{[\s\S]*await publishReactWorldInfoPanelSnapshot\(\);/);
+        expect(command.indexOf('openBoundWorldInfoBook')).toBeLessThan(command.indexOf('publishReactWorldInfoPanelSnapshot'));
     });
 
     test('the bound-world field owns the button and disables it without a valid binding', () => {

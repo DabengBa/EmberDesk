@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 import { testSetup } from './frontend/frontent-test-utils.js';
-import { openWorkspacePanelFixture } from './helpers/workspace-panel-fixture.js';
 
 test('failure notice fits the real mobile workspace without covering the composer', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -28,7 +27,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await page.setViewportSize(viewport);
     await page.route('**/chat-failure-scroll', route => route.fulfill({
         contentType: 'text/html',
-        body: '<!doctype html><html><head><link rel="stylesheet" href="/style.css"></head><body><div id="sheld" style="height:400px;display:flex;flex-direction:column"><div id="chat" style="min-height:0"><div style="min-height:1500px">Messages</div></div><div id="form_sheld"></div></div></body></html>',
+        body: '<!doctype html><html><head></head><body><div id="sheld" style="height:400px;display:flex;flex-direction:column"><div id="chat" style="flex:1;min-height:0;overflow-y:auto"><div style="min-height:1500px">Messages</div></div><div id="form_sheld"></div></div></body></html>',
     }));
     await page.goto('/chat-failure-scroll');
     await page.evaluate(async () => {
@@ -46,145 +45,43 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await expect(alert).toHaveCount(0);
 });
 
-test('main chat reports a React effect failure and clears it after a successful commit', async ({ page }) => {
-    await openWorkspacePanelFixture(page, '<div id="sheld"><div id="chat"></div><div id="form_sheld"></div></div>');
+test('a successful snapshot publication clears an earlier host failure', async ({ page }) => {
+    await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const panels = await (await import('/scripts/workspace-panels-react-bridge.js')).loadWorkspacePanelsModule();
-        const failure = await import('/scripts/main-chat-failure.js');
-        window.testPanels = panels;
+        const { publishWorkspaceMainChat } = await import('/react/login/workspace/runtime.js');
+        const { getMainChatFailure, showMainChatFailure } = await import('/scripts/main-chat-failure.js');
         const host = document.getElementById('chat');
-        failure.showMainChatFailure(host, 'Failure to clear');
-        failure.getMainChatFailure(host).remove = () => { throw new Error('injected effect failure'); };
-        panels.mountWorkspacePanel('mainChatMessageList', host, { state: {}, commands: {}, runtime: {} });
+        const state = { mainChatSnapshot: { orderedMessageIds: ['0'], messagesById: { '0': { id: '0', render: { messageHtml: 'Recovered C' } } } } };
+        showMainChatFailure(host, 'Snapshot B failed');
+        const previous = getMainChatFailure(host);
+        publishWorkspaceMainChat(state, {}, previous);
+        showMainChatFailure(host, 'Later snapshot failure');
+        window.publishRecovery = () => publishWorkspaceMainChat(state, {}, getMainChatFailure(host));
     });
-    const alert = page.locator('[data-react-main-chat-build-error]');
-    await expect(alert).toBeVisible();
-    await expect(alert).toHaveAttribute('role', 'alert');
-    await expect(alert).not.toHaveText('Failure to clear');
-    expect(await alert.evaluate(node => node.parentElement.id)).toBe('sheld');
-    await page.evaluate(() => {
-        window.testPanels.mountWorkspacePanel('mainChatMessageList', document.getElementById('chat'), {
-            state: { mainChatSnapshot: { orderedMessageIds: ['0'], messagesById: { '0': { id: '0', content: 'Recovered message', render: { messageHtml: 'Recovered message' } } } } }, commands: {}, runtime: {},
-        });
-    });
-    await expect(alert).toHaveCount(0);
-    await expect(page.locator('#chat > .mes[mesid="0"] .mes_text')).toContainText('Recovered message');
-});
-
-test('main chat keeps messages visible during a failure-clearing effect failure', async ({ page }) => {
-    await openWorkspacePanelFixture(page, '<div id="sheld"><div id="chat"></div><div id="form_sheld"></div></div>');
-    await page.evaluate(async () => {
-        const panels = await (await import('/scripts/workspace-panels-react-bridge.js')).loadWorkspacePanelsModule();
-        window.testFailure = await import('/scripts/main-chat-failure.js');
-        const host = document.getElementById('chat');
-        window.testPanels = panels;
-        window.testPanelState = snapshot => ({ state: { mainChatSnapshot: snapshot }, runtime: {} });
-        panels.mountWorkspacePanel('mainChatMessageList', host, {
-            ...window.testPanelState({
-                orderedMessageIds: ['0'],
-                messagesById: { '0': { id: '0', content: 'Existing message', render: { messageHtml: 'Existing message' } } },
-            }),
-            commands: {},
-        });
-    });
-    const existingMessage = page.locator('#chat > .mes[mesid="0"] .mes_text');
-    await expect(existingMessage).toContainText('Existing message');
-
-    await page.evaluate(() => {
-        const host = document.getElementById('chat');
-        window.testFailure.showMainChatFailure(host, 'Failure to clear');
-        window.testFailure.getMainChatFailure(host).remove = () => { throw new Error('injected effect failure'); };
-        window.testPanels.mountWorkspacePanel('mainChatMessageList', host, {
-            ...window.testPanelState({
-                orderedMessageIds: ['0'],
-                messagesById: { '0': { id: '0', content: 'Existing message', render: { messageHtml: 'Existing message' } } },
-            }),
-            commands: {},
-        });
-    });
-    await expect(page.locator('[data-react-main-chat-build-error]')).toBeVisible();
-    await expect(page.locator('[data-react-main-chat-build-error]')).not.toHaveText('Failure to clear');
-    await expect(existingMessage).toContainText('Existing message');
-
-    await page.evaluate(() => {
-        window.testPanels.mountWorkspacePanel('mainChatMessageList', document.getElementById('chat'), {
-            ...window.testPanelState({
-                orderedMessageIds: ['1'],
-                messagesById: { '1': { id: '1', content: 'Recovered message', render: { messageHtml: 'Recovered message' } } },
-            }),
-            commands: {},
-        });
-    });
-    await expect(page.locator('[data-react-main-chat-build-error]')).toHaveCount(0);
-    await expect(page.locator('#chat > .mes[mesid="1"] .mes_text')).toContainText('Recovered message');
-});
-
-test('an earlier React commit cannot clear a later snapshot failure', async ({ page }) => {
-    await openWorkspacePanelFixture(page, '<div id="sheld"><div id="chat"></div></div>');
-    await page.evaluate(async () => {
-        const panels = await (await import('/scripts/workspace-panels-react-bridge.js')).loadWorkspacePanelsModule();
-        const failure = await import('/scripts/main-chat-failure.js');
-        const host = document.getElementById('chat');
-        window.testPanels = panels;
-        panels.mountWorkspacePanel('mainChatMessageList', host, { state: {}, commands: {}, runtime: {} });
-
-        failure.showMainChatFailure(host, 'Later snapshot failure');
-    });
-    await page.waitForTimeout(250);
+    await expect(page.locator('#chat > .mes[mesid="0"] .mes_text')).toContainText('Recovered C');
     await expect(page.locator('[data-react-main-chat-build-error]')).toHaveText('Later snapshot failure');
-    await page.evaluate(() => window.testPanels.mountWorkspacePanel('mainChatMessageList', document.getElementById('chat'), {
-        state: { mainChatSnapshot: { orderedMessageIds: ['0'], messagesById: { '0': { id: '0', content: 'Race recovered', render: { messageHtml: 'Race recovered' } } } } },
-        commands: {}, runtime: {},
-    }));
+    await page.evaluate(() => window.publishRecovery());
     await expect(page.locator('[data-react-main-chat-build-error]')).toHaveCount(0);
-    await expect(page.locator('#chat > .mes[mesid="0"] .mes_text')).toContainText('Race recovered');
 });
 
-test('a pending host snapshot cannot clear a newer host failure', async ({ page }) => {
-    await openWorkspacePanelFixture(page, '<div id="sheld"><div id="chat"></div></div>');
+test('failure notice cleanup errors leave the declarative message list visible', async ({ page }) => {
+    await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { mountWorkspacePanelHost } = await import('/scripts/workspace-panel-host-controller.js');
-        const { showMainChatFailure } = await import('/scripts/main-chat-failure.js');
+        const { publishWorkspaceMainChat } = await import('/react/login/workspace/runtime.js');
+        const { getMainChatFailure, showMainChatFailure } = await import('/scripts/main-chat-failure.js');
         const host = document.getElementById('chat');
-        const features = { reactPanels: { mainChatMessageList: true } };
-        const mount = async getState => {
-            const result = await mountWorkspacePanelHost({ kind: 'mainChatMessageList', features, ensureContainer: () => host, getState, commands: {}, runtime: {} });
-            if (!result.mounted) showMainChatFailure(host, 'Snapshot B failed');
-            return result;
-        };
-        const state = { mainChatSnapshot: { orderedMessageIds: ['0'], messagesById: { '0': { id: '0', render: { messageHtml: 'Recovered C' } } } } };
-        window.mountC = () => mount(() => state);
-        window.pendingA = mount(() => new Promise(resolve => { window.releaseA = () => resolve(state); }));
-        await mount(() => { throw new Error('injected snapshot B'); });
-        window.releaseA();
-        await window.pendingA;
+        const state = { mainChatSnapshot: { orderedMessageIds: ['0'], messagesById: { '0': { id: '0', render: { messageHtml: 'Visible message' } } } } };
+        showMainChatFailure(host, 'Failure to clear');
+        getMainChatFailure(host).remove = () => { throw new Error('injected effect failure'); };
+        window.publishRecovery = () => publishWorkspaceMainChat(state, {}, getMainChatFailure(host));
+        window.publishRecovery();
     });
-    await page.waitForTimeout(250);
-    await expect(page.locator('[data-react-main-chat-build-error]')).toHaveText('Snapshot B failed');
-    await page.evaluate(() => window.mountC());
-    await expect(page.locator('[data-react-main-chat-build-error]')).toHaveCount(0);
-    await expect(page.locator('#chat > .mes[mesid="0"] .mes_text')).toContainText('Recovered C');
-});
-
-test('a pending bridge mount cannot clear a newer host failure', async ({ page }) => {
-    await openWorkspacePanelFixture(page, '<div id="sheld"><div id="chat"></div></div>');
-    await page.evaluate(async () => {
-        const { loadWorkspacePanelsModule, mountReactWorkspacePanel } = await import('/scripts/workspace-panels-react-bridge.js');
-        const { showMainChatFailure } = await import('/scripts/main-chat-failure.js');
-        const container = document.getElementById('chat');
-        const features = { reactPanels: { mainChatMessageList: true } };
-        const state = { mainChatSnapshot: { orderedMessageIds: ['0'], messagesById: { '0': { id: '0', render: { messageHtml: 'Recovered C' } } } } };
-        const mount = loadModule => mountReactWorkspacePanel({ kind: 'mainChatMessageList', features, container, state, commands: {}, runtime: {}, loadModule });
-        const panels = await loadWorkspacePanelsModule();
-        window.pendingA = mount(() => new Promise(resolve => { window.releaseA = () => resolve(panels); }));
-        showMainChatFailure(container, 'Snapshot B failed');
-        window.mountC = () => mount();
-    });
-    await expect(page.locator('[data-react-main-chat-build-error]')).toHaveText('Snapshot B failed');
-    await page.evaluate(() => { window.releaseA(); return window.pendingA; });
-    await expect(page.locator('#chat > .mes[mesid="0"] .mes_text')).toContainText('Recovered C');
-    await expect(page.locator('[data-react-main-chat-build-error]')).toHaveText('Snapshot B failed');
-    await page.evaluate(() => window.mountC());
-    await expect(page.locator('[data-react-main-chat-build-error]')).toHaveCount(0);
-    await expect(page.locator('#chat > .mes[mesid="0"] .mes_text')).toContainText('Recovered C');
+    const row = page.locator('#chat > .mes[mesid="0"] .mes_text');
+    const notice = page.locator('[data-react-main-chat-build-error]');
+    await expect(notice).toBeVisible();
+    await expect(notice).not.toHaveText('Failure to clear');
+    await expect(row).toContainText('Visible message');
+    await page.evaluate(() => window.publishRecovery());
+    await expect(notice).toHaveCount(0);
+    await expect(row).toContainText('Visible message');
 });

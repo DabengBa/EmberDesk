@@ -1,8 +1,11 @@
 import { describe, expect, test } from '@jest/globals';
 import { readRepoFile } from './helpers/frontend-compatibility-contract.js';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
     collectDisallowedCssImports,
     collectTailwindUsage,
+    repoRoot,
 } from './helpers/stylex-guardrails.js';
 
 describe('StyleX/Astryx foundation (Phase 0)', () => {
@@ -58,9 +61,7 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
         const client = readRepoFile('app/client.tsx');
         const workspacePanels = readRepoFile('app/workspace-panels.tsx');
 
-        const characterLibraryPanel = readRepoFile('app/character-library-panel.tsx');
-
-        for (const source of [client, workspacePanels, characterLibraryPanel]) {
+        for (const source of [client, workspacePanels]) {
             expect(source).toContain("import { Theme } from '@astryxdesign/core'");
             expect(source).toContain('emberDeskTheme');
             expect(source).toContain('<Theme theme={emberDeskTheme}');
@@ -77,6 +78,25 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
 
         const legacyCss = readPublicOrRepoStyle();
         expect(legacyCss).not.toContain('.workspace-panel-diagnostics');
+    });
+
+    test('workspace drawer base presentation is owned by StyleX', () => {
+        const legacyCss = readPublicOrRepoStyle();
+        const workspaceHost = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
+        const workspaceStyles = readRepoFile('app/styles/workspace-panels.styles.ts');
+
+        expect(legacyCss).not.toMatch(/\.drawer-content\s*\{/);
+        expect(workspaceHost.match(/shellStyles\.drawerContent/g)).toHaveLength(5);
+        for (const declaration of [
+            "backgroundColor: 'var(--SmartThemeBlurTintColor)'",
+            "color: 'var(--SmartThemeBodyColor)'",
+            "borderRadius: '10px'",
+            "backdropFilter: 'blur(calc(var(--SmartThemeBlurStrength)))'",
+            "WebkitBackdropFilter: 'blur(calc(var(--SmartThemeBlurStrength)))'",
+            "transitionBehavior: 'allow-discrete'",
+        ]) {
+            expect(workspaceStyles).toContain(declaration);
+        }
     });
 
     test('renders an Astryx component inside the bridged theme (SSR smoke)', async () => {
@@ -98,7 +118,7 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
         expect(html).toContain('>OK<');
     });
 
-    test('guardrails: no new ordinary CSS imports or Tailwind utilities inside app/', () => {
+    test('guardrails: no component CSS imports or Tailwind utilities inside app/', () => {
         expect(collectDisallowedCssImports()).toEqual([]);
         expect(collectTailwindUsage()).toEqual([]);
     });
@@ -131,5 +151,5 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
 });
 
 function readPublicOrRepoStyle() {
-    return readRepoFile('public/style.css');
+    return readRepoFile('app/styles/workspace-effects.css');
 }

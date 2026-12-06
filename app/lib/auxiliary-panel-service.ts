@@ -10,12 +10,15 @@ export interface AuxiliaryPanelPorts<Module, Host, Focus> {
     restoreFocus?(focus: Focus | undefined): void;
     canOpen?(): boolean;
     onError(error: unknown): void;
+    /** Skip automatic focus restoration when the caller owns its timing. */
+    deferFocusRestore?: boolean;
 }
 
 /** Owns one overlay lifecycle; closing invalidates loads and unmounts before reopening. */
 export function createAuxiliaryPanelController<Module, Host, Focus>(ports: AuxiliaryPanelPorts<Module, Host, Focus>) {
     let current: { module: Module; host: Host; focus: Focus | undefined } | null = null;
     let generation = 0;
+    let capturedFocus: Focus | undefined;
 
     function close(): void {
         generation++;
@@ -28,7 +31,7 @@ export function createAuxiliaryPanelController<Module, Host, Focus>(ports: Auxil
             ports.onError(error);
         } finally {
             ports.remove(previous.host);
-            ports.restoreFocus?.(previous.focus);
+            if (!ports.deferFocusRestore) ports.restoreFocus?.(previous.focus);
         }
     }
 
@@ -37,6 +40,7 @@ export function createAuxiliaryPanelController<Module, Host, Focus>(ports: Auxil
         if (ports.canOpen && !ports.canOpen()) return;
         const id = ++generation;
         const focus = ports.captureFocus?.();
+        capturedFocus = focus;
         let host: Host | undefined;
         try {
             const module = await ports.load();
@@ -52,5 +56,16 @@ export function createAuxiliaryPanelController<Module, Host, Focus>(ports: Auxil
         }
     }
 
-    return { open, close };
+    return {
+        open,
+        close,
+        get isOpen() { return Boolean(current); },
+        get closedGeneration() { return generation; },
+        consumeFocus() {
+            const focus = capturedFocus;
+            capturedFocus = undefined;
+            return focus;
+        },
+
+    };
 }

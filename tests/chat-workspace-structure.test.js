@@ -11,16 +11,28 @@ import {
 
 describe('chat workspace structure', () => {
     test('uses a single shared message-card surface and keeps frontend frames borderless', () => {
-        const styleSource = readRepoFile('public/style.css');
-        const frameStyleSource = readRepoFile('public/css/toggle-dependent.css');
+        const styleSource = readRepoFile('app/styles/workspace-effects.css');
+        const workspaceEffects = readRepoFile('app/styles/workspace-effects.css');
+        const frameStyles = readRepoFile('app/styles/m3-chat.styles.ts').match(/\nexport const m3FrameStyles = stylex\.create\(\{[\s\S]*?\n\}\);/)?.[0] ?? '';
+        const frameAdapterSource = readRepoFile('app/compat/frontend-frames.ts');
+        const frameDomSource = readRepoFile('public/scripts/frontend-frame.js');
         const cardStyles = readRepoFile('app/styles/m3-chat.styles.ts').match(/\n    block: \{[\s\S]*?\n    \},/)?.[0] ?? '';
 
         expect(cardStyles).toContain('borderWidth: 0');
         expect(cardStyles).toContain("borderRadius: '8px'");
         expect(styleSource).not.toMatch(/\.mes\[is_user="true"\] \.mes_block,[\s\S]*?\.mes\[is_system="true"\] \.mes_block \{/);
-        expect(frameStyleSource).toContain('.ed-frontend-frame {');
-        expect(frameStyleSource).toContain('border: 0;');
-        expect(frameStyleSource).toContain('max-width: 100%;');
+        expect(workspaceEffects).not.toMatch(/\.ed-frontend-frame|\.ed-frontend-frame__iframe|\.ed-code-collapse-toggle/);
+        expect(frameStyles).toContain('frameSlot: {');
+        expect(frameStyles).toContain('borderWidth: 0');
+        expect(frameStyles).toContain("maxWidth: '100%'");
+        expect(frameStyles).toContain('frameIframe: {');
+        expect(frameStyles).toContain("height: 'clamp(12rem, 50vh, 32rem)'");
+        expect(frameStyles).toContain('codeCollapseToggle: {');
+        expect(frameStyles).toContain("':hover': {");
+        expect(frameAdapterSource).toContain('presentationClasses: framePresentationClasses');
+        expect(frameDomSource).toContain('appendPresentationClass(slot, presentationClasses?.slot)');
+        expect(frameDomSource).toContain('appendPresentationClass(iframe, presentationClasses?.iframe)');
+        expect(frameDomSource).toContain('appendPresentationClass(toggle, presentationClasses?.codeToggle)');
     });
 
 
@@ -36,24 +48,28 @@ describe('chat workspace structure', () => {
         expect(scriptSource).not.toContain('/workspace-next');
     });
 
-    test('mounts React workspace chrome without legacy shell drawer adapters', () => {
+    test('owns React workspace chrome in WorkspaceHost without legacy drawer adapters', () => {
         const scriptSource = readRepoFile('public/script.js');
-        const styleSource = readRepoFile('public/style.css');
+        const styleSource = readRepoFile('app/styles/workspace-effects.css');
+        const hostSource = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
 
+        expectContainsMarkers(hostSource, [
+            'id="emberdesk-react-workspace-shell-chrome-host"',
+            'data-react-workspace-shell-chrome-status={chromeStatus}',
+            '<ReactWorkspaceShellChrome',
+        ], { contractName: 'declarative React workspace chrome host' });
         expectContainsMarkers(scriptSource, [
-            'WORKSPACE_SHELL_CHROME_HOST_ID',
-            'ensureWorkspaceShellChromeHost',
-            'data-react-workspace-shell-chrome-status',
             'function getWorkspaceShellCommands()',
             "openSettings: openWorkspaceShellSettings",
-        ], { contractName: 'same-entry React workspace chrome host' });
+        ], { contractName: 'workspace chrome commands' });
+        expect(scriptSource).not.toContain('mountReactWorkspaceShellChromeHost');
+        expect(scriptSource).not.toContain('ensureWorkspaceShellChromeHost');
         expect(scriptSource).not.toContain('openWorkspaceShellDrawer');
         expect(scriptSource).not.toContain('closeWorkspaceShellPanel');
         expect(scriptSource).not.toContain('getWorkspaceShellPanelDockState');
         expect(scriptSource).not.toContain('getWorkspaceShellPanelDrawerId');
         expect(scriptSource.match(/async function openWorkspaceChildSlotHost\([\s\S]*?\n\}/)?.[0] ?? '')
             .not.toContain('doNavbarIconClick.call(drawerToggle)');
-        expect(scriptSource).toContain('sheld.parentElement.insertBefore(host, sheld);');
         expect(scriptSource).not.toContain('#top-settings-holder > .drawer > .drawer-toggle');
         expect(scriptSource).not.toContain('#top-settings-holder[hidden]');
         expect(scriptSource).not.toContain('document.getElementById(\'top-settings-holder\').hidden = true');
@@ -179,11 +195,12 @@ describe('chat workspace structure', () => {
             "is_system: ''",
         ].forEach(attribute => expect(messageRootTag).toContain(attribute));
 
+        ['mes', 'mes_block', 'mes_buttons'].forEach(className => {
+            expect(getTagByClass(host, className)).toContain(className);
+        });
+
         [
             'id="message_template"',
-            'className="mes"',
-            'className="mes_block"',
-            'className="mes_buttons"',
             'className="mes_edit_buttons"',
             'className="mes_reasoning_details"',
             'className="mes_reasoning"',
@@ -361,7 +378,9 @@ describe('chat workspace structure', () => {
 
     test('keeps automatic recovery status scoped outside message text', () => {
         const scriptSource = readRepoFile('public/script.js');
-        const styleSource = readRepoFile('public/style.css');
+        const styleSource = readRepoFile('app/styles/workspace-effects.css');
+        const messageRowSource = readRepoFile('app/components/main-chat/MainChatMessageRow.tsx');
+        const chatStylesSource = readRepoFile('app/styles/m3-chat.styles.ts');
 
         expect(scriptSource).toContain("function showGenerationAutoRecoveryStatus(messageId, status, recoveryStage = 'primary')");
         expect(scriptSource).toContain('function clearGenerationAutoRecoveryStatus(messageId)');
@@ -369,8 +388,9 @@ describe('chat workspace structure', () => {
         // recovery functions in u001-script-recovery-native.test.js.
         expect(scriptSource).not.toContain('generation_failure_retry');
 
-        expect(styleSource).toContain('.generation_auto_recovery_status');
-        expect(styleSource).toContain('@media (prefers-reduced-motion: reduce)');
+        expect(styleSource).not.toContain('.generation_auto_recovery_status');
+        expect(messageRowSource).toContain("appendSx('generation_auto_recovery_status', m3ChatStyles.generationStatus)");
+        expect(chatStylesSource).toContain('generationStatus: {');
     });
 
     test('routes visible main chat generation through bounded auto recovery attempts', () => {

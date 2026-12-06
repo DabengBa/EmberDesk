@@ -220,7 +220,7 @@ export function MainChatMessageListWorkspacePanel({
             <MainChatGreetingPicker key={mainChatStoreSnapshot.greetings.chatId} greetings={mainChatStoreSnapshot.greetings} commands={commands} />
             {virtualWindow.topSpacerHeight > 0 ? (
                 <div
-                    className="ed-chat-virtual-spacer"
+                    {...stylex.props(m3ChatStyles.virtualSpacer)}
                     data-virtual-spacer="top"
                     aria-hidden="true"
                     style={{ height: `${virtualWindow.topSpacerHeight}px` }}
@@ -231,7 +231,7 @@ export function MainChatMessageListWorkspacePanel({
                 : null}
             {virtualWindow.middleSpacerHeight > 0 ? (
                 <div
-                    className="ed-chat-virtual-spacer"
+                    {...stylex.props(m3ChatStyles.virtualSpacer)}
                     data-virtual-spacer="middle"
                     aria-hidden="true"
                     style={{ height: `${virtualWindow.middleSpacerHeight}px` }}

@@ -124,7 +124,7 @@ describe('React runtime boundary', () => {
             'utf8',
         );
         const contextBlock = scriptSource.match(
-            /function setInContextMessages\([\s\S]*?\n\}\n\n\/\*\*\n \* @typedef \{object\} AdditionalRequestOptions/,
+            /function setInContextMessages\([\s\S]*?\n\}\n\n\/\*\*\n \* Saves the image to the message object\./,
         )?.[0] ?? '';
         expect(contextBlock).toContain("setMainChatMessageUiState(lastMessageId, { lastInContext: true });");
         expect(contextBlock).not.toContain("chatElement.find('.mes').removeClass('lastInContext')");
@@ -248,11 +248,12 @@ describe('React runtime boundary', () => {
             /function ensureMainChatMessageListReactHost\(\) \{[\s\S]*?\n\}/,
         )?.[0] ?? '';
         const bindingBlock = scriptSource.match(
-            /async function mountChatComposer\(\) \{[\s\S]*?\n\}/,
+            /function getWorkspacePanelProps\(workspace\) \{[\s\S]*?\n\}/,
         )?.[0] ?? '';
 
         expect(hostBlock).toContain("sendForm.dataset.mainChatComposerOwner = 'react';");
         expect(hostBlock).toContain("nonQrFormItems.dataset.mainChatComposerOwner = 'react';");
+        expect(bindingBlock).toContain('composer: {');
         expect(bindingBlock).toContain('submit: sendTextareaMessage');
         expect(bindingBlock).toContain('stop: stopGeneration');
         expect(bindingBlock).toContain('getComposerSnapshot, subscribeComposerState');
@@ -295,7 +296,7 @@ describe('React runtime boundary', () => {
         )?.[0] ?? '';
         const commandSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'chat-message-commands.js'), 'utf8');
         const deleteCommand = commandSource.match(/async function deleteRange\([\s\S]*?\n    \}/)?.[0] ?? '';
-        expect(deleteBlock).toContain('getChatMessageCommands().deleteMessage(id, askConfirmation)');
+        expect(deleteBlock).toContain('return await deleteMessageService(id, askConfirmation);');
         expect(deleteBlock).not.toMatch(/messageElement|chatElement|querySelector/);
         expect(deleteCommand).toContain('deps.getChat().splice(id, count)');
         expect(deleteCommand).toContain('remapUi(');

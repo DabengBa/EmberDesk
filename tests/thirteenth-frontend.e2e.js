@@ -4,12 +4,14 @@ import { testSetup } from './frontend/frontent-test-utils.js';
 test('startup background fitting and dialogue close preserve the entry DOM contract', async ({ page }) => {
     await testSetup.awaitST({ page });
     const background = page.locator('#bg1');
+
     await page.evaluate(async () => {
         const script = await import('/script.js');
         script.loadBackgroundSettings({ background: { name: 'fixture', url: 'url("img/__transparent.png")', fitting: 'contain' } });
     });
-    await expect(background).toHaveClass(/\bcontain\b/);
-    await expect(background).not.toHaveClass(/\bcover\b/);
+    await expect(background).toHaveAttribute('data-background-fitting', 'contain');
+    await expect.poll(() => background.evaluate(element => getComputedStyle(element).backgroundSize)).toBe('contain');
+
 
     const shadow = page.locator('#shadow_popup');
     const popup = page.locator('#dialogue_popup');

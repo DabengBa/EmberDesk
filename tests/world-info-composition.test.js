@@ -1,4 +1,5 @@
 import { expect, jest, test } from '@jest/globals';
+jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: { info: jest.fn(), success: jest.fn(), warning: jest.fn(), error: jest.fn(), clear: jest.fn() } }));
 jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ translate: text => text }));
 
 test('editor composition owns one session and synchronizes live world lists', async () => {

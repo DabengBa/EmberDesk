@@ -7,6 +7,12 @@ import url from 'node:url';
 const repoRoot = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..');
 
 describe('Wave B React surfaces', () => {
+    test('macro help details are declarative React rather than inserted DOM', () => {
+        const browser = readRepoFile('app/components/macros/MacroBrowser.tsx');
+        expect(browser).toContain('<MacroDetails');
+        expect(browser).not.toContain('replaceChildren');
+        expect(browser).not.toContain('helpers.renderMacroDetails');
+    });
     test('regex editor/settings/debugger/import-target markup is React-owned', () => {
         const editor = readRepoFile('app/components/regex/RegexEditor.tsx');
         const settings = readRepoFile('app/components/regex/RegexSettingsPanel.tsx');
@@ -56,11 +62,13 @@ describe('Wave B React surfaces', () => {
             expect(importTarget).toContain(value);
         }
 
-        // Legacy adapter calls the mounts instead of fetching templates.
-        expect(indexJs).toContain('workspacePanels.mountRegexEditor(editorHost, {');
-        expect(indexJs).toContain('workspacePanels.mountRegexSettings(regexSettingsHost, {');
-        expect(indexJs).toContain('workspacePanels.mountRegexDebugger(debuggerHost, {');
-        expect(indexJs).toContain('workspacePanels.mountRegexImportTarget(template, {');
+        // Legacy adapter publishes declarative popup props instead of fetching templates.
+        expect(indexJs).toContain("openWorkspacePopupPanel('regexEditor', {");
+        // The drawer itself is declarative; feature init publishes its bridges.
+        expect(indexJs).toContain("document.dispatchEvent(new CustomEvent('emberdesk:regex-panel-props'");
+        expect(readRepoFile('app/components/workspace/WorkspaceHost.tsx')).toContain('<WorkspaceRegexPanel />');
+        expect(indexJs).toContain("openWorkspacePopupPanel('regexDebugger', {");
+        expect(indexJs).toContain("openWorkspacePopupPanel('regexImportTarget', {");
         expect(indexJs).toContain('characterName: getWorkspaceCharacters()[getWorkspaceCharacterIndex()]?.name');
         expect(importTarget).toContain('disabled: !characterName');
         expect(importTarget).toContain('disabled: !presetName');
@@ -131,9 +139,8 @@ describe('Wave B React surfaces', () => {
             expect(editor).toContain(token);
         }
 
-        expect(bindingsJs).toContain('workspace.mountToolBindingEditor(host, { existing:');
-        expect(workspacePanels).toContain('export function mountToolBindingEditor(container: HTMLElement, options:');
-        expect(workspacePanels).toContain('<ToolBindingEditor {...options} />');
+        expect(bindingsJs).toContain("openWorkspacePopupPanel('toolBindingEditor', { existing:");
+        expect(workspacePanels).not.toContain('export function mountToolBindingEditor(container: HTMLElement, options:');
     });
 
     test('tag management popup content is React-owned', () => {
@@ -151,7 +158,7 @@ describe('Wave B React surfaces', () => {
             expect(component).toContain(token);
         }
 
-        expect(tags).toContain('workspacePanels.mountTagManagement(tagManagementHost,');
+        expect(tags).toContain('workspacePanels.publishTagManagementProps(tagManagementHost,');
         expect(tags).not.toContain("renderTemplateAsync('tagManagement'");
         expect(fs.existsSync(path.join(repoRoot, 'public/scripts/templates/tagManagement.html'))).toBe(false);
     });
@@ -186,15 +193,21 @@ describe('Wave B React surfaces', () => {
         expect(component).toContain("weight: 10");
         expect(component).toContain('threshold: 0.2');
 
-        // Adapter passes live registry data and the shared helpers.
-        expect(adapter).toContain('getAllMacros({ excludeHiddenAliases: true })');
-        expect(adapter).toContain('getAllMacros()');
-        expect(adapter).toContain('formatMacroSignature, renderMacroDetails');
-        expect(adapter).toContain('module.mountMacroBrowser(host');
-        expect(workspacePanels).toContain('export function mountMacroBrowser(');
+        const row = readRepoFile('app/components/main-chat/MainChatMessageRow.tsx');
+        const systemMessages = readRepoFile('public/scripts/system-messages.js');
+        expect(row).toContain("message.extraType === 'macros'");
+        expect(row).toContain('<MacroBrowserPanel');
+        expect(row).toContain('getAllMacros({ excludeHiddenAliases: true })');
+        expect(row).toContain('getAllMacros()');
+        expect(row).toContain('helpers: { formatMacroSignature }');
+        expect(adapter).not.toContain('loadWorkspacePanelsModule');
+        expect(adapter).not.toContain('class MacroBrowser');
+        expect(workspacePanels).not.toContain('mountMacroBrowser');
+        expect(systemMessages).not.toContain('renderInto(');
 
         // Shared detail renderers stay for the autocomplete consumer.
-        expect(adapter).toContain('export function renderMacroDetails(');
+        expect(adapter).toContain('renderMacroDetails } from');
+        expect(adapter).not.toContain('document.createElement');
         expect(adapter).toContain('export function formatMacroSignature(');
         const autocomplete = readRepoFile('public/scripts/autocomplete/EnhancedMacroAutoCompleteOption.js');
         expect(autocomplete).toContain('renderMacroDetails');

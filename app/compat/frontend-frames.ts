@@ -24,6 +24,7 @@
  */
 
 import { useEffect, useReducer, type RefObject } from 'react';
+import * as stylex from '@stylexjs/stylex';
 import {
     FRONTEND_FRAMES_CHANGED_EVENT,
     computeDepthEligible,
@@ -32,18 +33,35 @@ import {
     unmountFrontendFrames,
 } from '../../public/scripts/frontend-frame.js';
 import { translate } from './i18n.js';
+import { m3FrameStyles } from '@/styles/m3-chat.styles';
 import { getMainChatSnapshot } from '../stores/chat-store';
 import type { MainChatMessageRecord } from '../stores/chat-store';
 
-export interface FrontendFrameRuntime {
+const framePresentationClasses = {
+    slot: stylex.props(m3FrameStyles.frameSlot).className,
+    iframe: stylex.props(m3FrameStyles.frameIframe).className,
+    codeToggle: stylex.props(m3FrameStyles.codeCollapseToggle).className,
+};
+
+interface FrontendFrameRuntime {
     getSettings(): unknown;
     emit(eventName: string, frameId: string): void;
 }
 
 let runtime: FrontendFrameRuntime | undefined;
 
-export function installFrontendFrameRuntime(port: FrontendFrameRuntime): void {
-    runtime = port;
+export async function installFrontendFrameRuntime(): Promise<void> {
+    // Reuse the native state and event bus initialized by workspace startup.
+    const powerUserPath = new URL('/scripts/power-user.js', location.href).href;
+    const eventsPath = new URL('/scripts/events.js', location.href).href;
+    const [{ power_user }, { eventSource }] = await Promise.all([
+        import(/* @vite-ignore */ powerUserPath),
+        import(/* @vite-ignore */ eventsPath),
+    ]);
+    runtime = {
+        getSettings: () => power_user.frontend_frames,
+        emit: (eventName, frameId) => eventSource.emit(eventName, frameId),
+    };
 }
 
 function buildFrameContext(messageId: string, frameIdSeed?: string) {
@@ -74,6 +92,7 @@ function buildFrameContext(messageId: string, frameIdSeed?: string) {
         messageId,
         // UID-scoped identity survives the chat index shifts that splices cause.
         frameIdSeed: frameIdSeed || messageId,
+        presentationClasses: framePresentationClasses,
         emit: (eventName: string, frameId: string) => {
             try {
                 runtime?.emit(eventName, frameId);

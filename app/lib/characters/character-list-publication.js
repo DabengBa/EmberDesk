@@ -1,0 +1,269 @@
+const DEFAULT_PER_PAGE = 50;
+
+export function createCharacterListEntities(dependencies) {
+    const {
+    characters,
+    isBogusFolder,
+    compareTagsForSort,
+    filterByTagState,
+    sortEntitiesList,
+
+    characterToEntity,
+    tagToEntity,
+    } = dependencies;
+    function getEntitiesList({ doFilter = false, doSort = true } = {}) {
+        const { tags, entitiesFilter } = dependencies;
+        let entities = [
+            ...characters.map((item, index) => characterToEntity(item, index)),
+            ...tags.filter(isBogusFolder).sort(compareTagsForSort).map(item => tagToEntity(item)),
+        ];
+
+        if (doFilter) {
+            entities = filterByTagState(entities);
+        }
+
+        for (const entity of entities) {
+            if (entity.type !== 'tag') continue;
+            let subEntities = filterByTagState(entities, { subForEntity: entity, filterHidden: false });
+            const subCount = subEntities.length;
+            subEntities = filterByTagState(entities, { subForEntity: entity });
+            if (doFilter) {
+                subEntities = entitiesFilter.applyFilters(subEntities, { clearScoreCache: false, clearFuzzySearchCaches: false });
+            }
+            if (doSort) {
+                sortEntitiesList(subEntities, false);
+            }
+            entity.entities = subEntities;
+            entity.hidden = subCount - subEntities.length;
+        }
+
+        if (doFilter) {
+            const beforeFinalEntities = filterByTagState(entities, { globalDisplayFilters: true });
+            entities = entitiesFilter.applyFilters(beforeFinalEntities, { clearFuzzySearchCaches: false });
+        }
+
+        const nonTagEntitiesCount = entities.filter(entity => entity.type !== 'tag').length;
+        for (const entity of entities) {
+            if (entity.type === 'tag' && entity.entities?.length === nonTagEntitiesCount) {
+                entity.isUseless = true;
+            }
+        }
+
+        if (doSort) {
+            sortEntitiesList(entities, false);
+        }
+        entitiesFilter.clearFuzzySearchCaches();
+        return entities;
+    }
+
+    return { characterToEntity, tagToEntity, getEntitiesList };
+}
+
+export function createCharacterListPublication(dependencies) {
+    const {
+        characters,
+
+        getState,
+        getDeleteState,
+        accountStorage,
+        pageSizeOptions,
+        defaultPageSize = DEFAULT_PER_PAGE,
+        perPageStorageKey = 'Characters_PerPage',
+        delay = async () => {},
+        verifySearchSort,
+        printTagFilters,
+        applyTagsOnCharacterSelect,
+        createEntitySnapshot,
+        getEntitiesList,
+        getPageEntities,
+        createPageRenderPlan,
+        createBulkDeletePagePlan,
+        createDeleteReconcilePlan,
+        shouldSuppressReprint,
+        getPanelState,
+        renderPanel,
+        emit,
+        afterRender,
+        afterPrint,
+        getListElement,
+        isBogusFolderOpen,
+        logError = console.error,
+        logWarn = console.warn,
+    } = dependencies;
+
+    function shouldSuppressCharacterDeleteListReprint(startedAtGeneration, { allowDuringDelete = false } = {}) {
+        const { isDeleteInProgress, currentGeneration } = getDeleteState();
+        return shouldSuppressReprint({
+            startedAtGeneration,
+            currentGeneration,
+            isDeleteInProgress,
+            allowDuringDelete,
+        });
+    }
+
+    function getCharacterListCurrentPageSize() {
+        const storedSize = Math.max(Number(accountStorage.getItem(perPageStorageKey)) || defaultPageSize, 1);
+        return pageSizeOptions.includes(storedSize) ? storedSize : defaultPageSize;
+    }
+
+    async function printCharacters(fullRefresh = false, { allowDuringCharacterDelete = false } = {}) {
+        const state = getState();
+        const deleteReconcileGenerationAtStart = state.characterDeleteReconcileGeneration;
+        if (shouldSuppressCharacterDeleteListReprint(deleteReconcileGenerationAtStart, { allowDuringDelete: allowDuringCharacterDelete })) {
+            return;
+        }
+
+        if (fullRefresh) {
+            state.saveCharactersPage = 0;
+            await delay(1);
+        }
+
+        verifySearchSort();
+        printTagFilters();
+        applyTagsOnCharacterSelect();
+
+        const entitySnapshot = createEntitySnapshot(getEntitiesList({ doFilter: true }));
+        state.currentCharacterListEntitySnapshot = entitySnapshot;
+        await renderCharacterListPageInternal(entitySnapshot, {
+            deleteReconcileGeneration: deleteReconcileGenerationAtStart,
+            allowDuringDelete: allowDuringCharacterDelete,
+            resetScroll: fullRefresh,
+        });
+        afterRender();
+        afterPrint();
+    }
+
+    async function requestCharacterListPage(page) {
+        const state = getState();
+        if (Number.isFinite(Number(page))) {
+            state.saveCharactersPage = Math.max(Number(page), 1);
+        }
+        const entitySnapshot = state.currentCharacterListEntitySnapshot
+            ?? createEntitySnapshot(getEntitiesList({ doFilter: true }));
+        state.currentCharacterListEntitySnapshot = entitySnapshot;
+        return renderCharacterListPageInternal(entitySnapshot);
+    }
+
+    async function renderCharacterListPageInternal(entitySnapshot, {
+        requestedPage = undefined,
+        deleteReconcileGeneration = null,
+        allowDuringDelete = false,
+        resetScroll = false,
+    } = {}) {
+        if (deleteReconcileGeneration !== null && shouldSuppressCharacterDeleteListReprint(deleteReconcileGeneration, { allowDuringDelete })) {
+            return false;
+        }
+        const listElement = getListElement();
+        if (!listElement) {
+            logError('Character list container #rm_print_characters_block is missing.');
+            return false;
+        }
+
+        const state = getState();
+        const pageSize = getCharacterListCurrentPageSize();
+        const totalCount = Number(entitySnapshot?.total ?? entitySnapshot?.entities?.length) || 0;
+        const totalPages = Math.max(Math.ceil(totalCount / pageSize), 1);
+        const currentPage = Math.min(Math.max(Number(requestedPage) || Number(state.saveCharactersPage) || 1, 1), totalPages);
+        state.saveCharactersPage = currentPage;
+        const pageEntities = getPageEntities(entitySnapshot, currentPage, pageSize);
+        const renderPlan = createPageRenderPlan({
+            pageEntities,
+            includeBackBlock: isBogusFolderOpen(),
+            totalCharacters: Array.isArray(characters) ? characters.length : 0,
+            hasActiveFilter: Boolean(dependencies.entitiesFilter?.hasAnyFilter?.()),
+        });
+
+        const rendered = await renderPanel(getPanelState({
+            listElement,
+            pageEntities,
+            renderPlan,
+            currentPage,
+            pageSize,
+            totalCount,
+        }));
+        if (!rendered) {
+            return false;
+        }
+
+        state.currentCharacterListPageEntities = pageEntities;
+        if (resetScroll) {
+            listElement.scrollTop = 0;
+        }
+        await emit();
+        return true;
+    }
+
+    function getCharacterListCurrentPage() {
+        return Math.max(Number(getState().saveCharactersPage) || 1, 1);
+    }
+
+    async function reconcileCharacterListAfterDelete(options) {
+        const { beforeSnapshot, deletedAvatars, deleteContext = null } = options;
+
+        try {
+            const listElement = getListElement();
+            if (!listElement) {
+                return false;
+            }
+
+            const state = getState();
+            const currentPage = getCharacterListCurrentPage();
+            const pageSize = getCharacterListCurrentPageSize();
+            const afterSnapshot = createEntitySnapshot(getEntitiesList({ doFilter: true }));
+            const hasActiveFilter = Boolean(dependencies.entitiesFilter?.hasAnyFilter?.());
+            const isBulkEdit = listElement.classList.contains('bulk_select');
+            const isBulkDeleteContext = deleteContext?.source === 'bulk';
+            const isBogusFolderOpenNow = isBogusFolderOpen();
+            const plan = isBulkDeleteContext
+                ? createBulkDeletePagePlan({
+                    afterSnapshot,
+                    deletedAvatars,
+                    currentPage,
+                    pageSize,
+                    hasActiveFilter,
+                    isBogusFolderOpen: isBogusFolderOpenNow,
+                    isPrintPending: false,
+                })
+                : createDeleteReconcilePlan({
+                    beforeSnapshot,
+                    afterSnapshot,
+                    deletedAvatars,
+                    currentPage,
+                    pageSize,
+                    hasActiveFilter,
+                    isBulkEdit: isBulkEdit && !isBulkDeleteContext,
+                    isBogusFolderOpen: isBogusFolderOpenNow,
+                    isPrintPending: false,
+                });
+
+            if (plan.mode !== 'incremental') {
+                return false;
+            }
+            if (!isBulkDeleteContext && Number(plan.currentPage) !== Number(currentPage)) {
+                return false;
+            }
+
+            state.currentCharacterListEntitySnapshot = afterSnapshot;
+            const rendered = await renderCharacterListPageInternal(afterSnapshot, { requestedPage: plan.currentPage });
+            if (!rendered) {
+                return false;
+            }
+            afterRender();
+            return true;
+        } catch (error) {
+            logWarn('Character delete incremental reconcile failed; falling back to full refresh.', error);
+            return false;
+        }
+    }
+
+    return {
+        printCharacters,
+        requestCharacterListPage,
+        renderCharacterListPage: renderCharacterListPageInternal,
+        getCharacterListCurrentPage,
+        getCharacterListCurrentPageSize,
+        reconcileCharacterListAfterDelete,
+        shouldSuppressCharacterDeleteListReprint,
+        dependencies,
+    };
+}

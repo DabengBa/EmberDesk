@@ -101,7 +101,7 @@ describe('world info card rendering', () => {
         expect(templateEnd).toBeGreaterThan(templateStart);
         expect(cardIndex).toBeGreaterThanOrEqual(0);
         expect(editIndex).toBeGreaterThan(cardIndex);
-        expect(entryTemplate).toContain('className="wi-card-expand-button');
+        expect(entryTemplate).toContain('className="wi-card-expand-button fa-solid fa-chevron-right"');
         expect(entryTemplate).toContain('aria-expanded="false"');
         expect(entryTemplate).toContain('aria-label="Expand entry"');
         expect(entryTemplate).toContain('data-i18n="[title]Expand entry"');
@@ -114,7 +114,7 @@ describe('world info card rendering', () => {
 
         expect(indexHtml).toContain('className="wi-card-position-control"');
         expect(indexHtml).toContain('name="position"');
-        expect(indexHtml).toContain('className="wi-card-active-toggle');
+        expect(indexHtml).toContain('className="wi-card-active-toggle killSwitch"');
         expect(source).not.toContain('worldEntriesList.find(');
         expect(read('app/world-info-workbench.tsx')).toContain('data-world-info-react-entry-toggle');
     });
@@ -132,7 +132,7 @@ describe('world info card rendering', () => {
         expect(selector).toContain('runtime.selectEditorName(name)');
         expect(workbench).toContain('<WorldInfoGlobalSelector runtime={bridgeState.selectorRuntime} />');
         expect(mirror).toContain('id="world_editor_select" hidden');
-        expect(html).toContain('id="world_info_editor_mirror_host"');
+        expect(html).not.toContain('id="world_info_editor_mirror_host"');
     });
 
     test('global selector replay has no Select2 or DOM-authority path', () => {
@@ -170,7 +170,7 @@ describe('world info card rendering', () => {
         expect(rehydrateStart).toBeGreaterThanOrEqual(0);
         expect(rehydrateEnd).toBeGreaterThan(rehydrateStart);
         expect(rehydrateSource).toContain('syncWorldInfoSettingsUi();');
-        expect(rehydrateSource).toContain('void mountWorldInfoEditorMirror();');
+        expect(rehydrateSource).not.toContain('mountWorldInfoEditorMirror');
         expect(rehydrateSource).toContain('Array.isArray(world_names) && world_names.includes(selectedName)');
         expect(rehydrateSource).toContain('void showWorldEditor(selectedName);');
         expect(rehydrateSource).toContain('resetEmptyEditor = true');
@@ -210,15 +210,23 @@ describe('world info card rendering', () => {
     });
 
     test('world info drawer stays reachable on mobile and tablet widths', () => {
-        const css = read('public/css/world-info.css');
+        const styles = read('app/styles/world-info-workbench.styles.ts');
+        const host = read('app/components/workspace/WorkspaceHost.tsx');
+        const panel = read('app/components/panels/WorldInfoPanel.tsx');
 
-        expect(css).toContain('#WorldInfo.openDrawer');
-        expect(css).toContain('z-index: 4010;');
-        expect(css).toContain('width: 100vw !important;');
-        expect(css).toContain('width: 100dvw !important;');
-        expect(css).toContain('max-height: calc(100dvh - var(--topBarBlockSize));');
-        expect(css).toContain('#WorldInfo.openDrawer #wi-holder');
-        expect(css).toContain('overflow-y: auto;');
+        expect(styles).toMatch(/export const worldInfoDrawerGeometryStyles = stylex\.create\(\{/);
+        expect(styles).toContain("':is(.openDrawer)'");
+        expect(styles).toContain("':is(.wi-more-menu-open)'");
+        expect(styles).toContain("zIndex: '4010'");
+        expect(styles).toContain("width: stylex.firstThatWorks('100dvw !important', '100vw !important')");
+        expect(styles).toContain("maxHeight: 'calc(100dvh - var(--topBarBlockSize))'");
+        expect(styles).toContain("'calc(100vh - var(--topBarBlockSize)) !important'");
+        expect(styles).toContain("'calc(100dvh - var(--topBarBlockSize)) !important'");
+        expect(styles).toContain("const legacyDynamicViewportFallback = '@supports not (height: 1dvh)'");
+        expect(styles).toContain("height: 'calc(100dvh - var(--topBarBlockSize) - 54px)'");
+        expect(styles).toContain("overflowY: 'auto'");
+        expect(host).toContain('worldInfoDrawerGeometryStyles.drawer');
+        expect(panel).toMatch(/mergeSx\('margin5 wi-workbench', worldInfoDrawerGeometryStyles\.holder\)/);
     });
 
     test('world info drawer keeps the remaining top menu drawers in the top bar', () => {
@@ -231,7 +239,11 @@ describe('world info card rendering', () => {
         // user-settings drawer merged into Settings; all four are gone.
         // settings-panel-button is the legacy icon entry for the React
         // SettingsPanel drawer.
-        expect(getTopSettingsDrawerIds(indexHtml)).toEqual([
+        const drawerHosts = indexHtml
+            .split('\n')
+            .filter(line => /id="(WI-SP-button|settings-panel-button|regex-panel-button|leftNavHolder|rightNavHolder)"/.test(line))
+            .map(line => line.match(/id="([^"]+)"/)?.[1]);
+        expect(drawerHosts).toEqual([
             'WI-SP-button',
             'settings-panel-button',
             'regex-panel-button',
@@ -242,38 +254,38 @@ describe('world info card rendering', () => {
 
     test('entry active toggle color is independent from entry state', () => {
         const source = read('public/scripts/world-info.js');
-        const css = read('public/css/world-info.css');
+        const styles = read('app/styles/world-info-workbench.styles.ts');
 
         expect(read('app/world-info-workbench.tsx')).toContain('const enabled = enabledOverride ?? !entry.disabled;');
         expect(source).not.toContain('light.addClass(\'wi-status-enabled-constant\');');
         expect(source).not.toContain('light.addClass(\'wi-status-enabled-keyword\');');
-        expect(css).toContain('.wi-card-active-toggle.wi-status-enabled .wi-card-active-toggle-track');
-        expect(css).not.toContain('.wi-card-active-toggle.wi-status-enabled-constant .wi-card-active-toggle-track');
-        expect(css).not.toContain('.wi-card-active-toggle.wi-status-enabled-keyword .wi-card-active-toggle-track');
+        expect(styles).toContain("':is(.wi-card-active-toggle.wi-status-enabled .wi-card-active-toggle-track)'");
+        expect(styles).not.toContain('wi-status-enabled-constant');
+        expect(styles).not.toContain('wi-status-enabled-keyword');
     });
 
     test('expanded card uses explicit edit affordances and dense content layout', () => {
         const indexHtml = read('app/components/workspace/WorkspaceHost.tsx');
-        const css = read('public/css/world-info.css');
+        const styles = read('app/styles/world-info-workbench.styles.ts');
 
-        expect(indexHtml).toContain('className="wi-card-title-edit fa-solid fa-pencil"');
-        expect(indexHtml).toContain('className="world_entry_thin_controls wi-content-grid flex2"');
-        expect(indexHtml).toContain('className="wi-content-open"');
-        expect(indexHtml).toContain('className="wi-content-preview is-empty"');
-        expect(indexHtml).toContain('className="wi-content-editor-modal" role="dialog" aria-modal="true" aria-labelledby="wi-content-editor-title"');
-        expect(indexHtml).toContain('className="wi-content-editor-title" id="wi-content-editor-title"');
-        expect(indexHtml).toContain('className="wi-content-editor-meta"');
+        expect(indexHtml).toContain('wi-card-title-edit fa-solid fa-pencil');
+        expect(indexHtml).toContain('world_entry_thin_controls wi-content-grid flex2');
+        expect(indexHtml).toContain('wi-content-open');
+        expect(indexHtml).toContain('wi-content-preview is-empty');
+        expect(indexHtml).toContain('wi-content-editor-modal');
+        expect(indexHtml).toContain('wi-content-editor-title');
+        expect(indexHtml).toContain('wi-content-editor-meta');
         expect(indexHtml).not.toContain('data-i18n="Content" className="mdhotkey_location"');
-        expect(css).toContain('.wi-content-grid');
-        expect(css).toContain('.wi-content-open');
-        expect(css).toContain('.wi-content-editor-modal');
-        expect(css).toContain('body.wi-content-editor-open');
-        expect(css).toContain('flex: 1 1 100% !important;');
-        expect(css).toContain('.wi-content-editor-panel textarea[name="content"]');
-        expect(css).toContain('.world_entry_form_horizontal[name="WIEntryBottomControls"]');
-        expect(css).toContain('border-top: 1px solid color-mix(in oklch, var(--SmartThemeBorderColor), transparent 48%);');
-        expect(css).not.toContain('grid-template-columns: minmax(0, 1fr) minmax(150px, 0.38fr);');
-        expect(css).not.toContain('.wi-accordion {\n    border: 1px solid var(--SmartThemeBorderColor);');
+        expect(styles).toContain("':is(.wi-content-grid)'");
+        expect(styles).toContain("':is(.wi-content-open)'");
+        expect(styles).toContain("':is(.wi-content-editor-modal)'");
+        expect(styles).toContain("':is(body.wi-content-editor-open)'");
+        expect(styles).toContain("flex: '1 1 100% !important'");
+        expect(styles).toContain(`':is(.wi-content-editor-panel textarea[name="content"])'`);
+        expect(styles).toContain(`':is(.world_entry_form_horizontal[name="WIEntryBottomControls"])'`);
+        expect(styles).toContain("borderTop: '1px solid color-mix(in oklch, var(--SmartThemeBorderColor), transparent 48%)'");
+        expect(styles).not.toContain('grid-template-columns: minmax(0, 1fr) minmax(150px, 0.38fr);');
+        expect(styles).not.toContain("border: '1px solid var(--SmartThemeBorderColor)'");
     });
 
     test('content remains editable in the React workbench', () => {
@@ -307,7 +319,7 @@ describe('world info card rendering', () => {
 
     test('react world info host becomes sole visible owner and hides legacy workbench children', () => {
         const script = read('public/script.js');
-        const css = read('public/css/world-info.css');
+        const styles = read('app/styles/world-info-workbench.styles.ts');
         const bridge = read('public/scripts/workspace-panels-react-bridge.js');
 
         expect(bridge).not.toContain('groupAuthoring');
@@ -316,16 +328,14 @@ describe('world info card rendering', () => {
         expect(script).toContain("workbench.dataset.worldInfoVisibleOwner = hidden ? 'react' : 'legacy'");
         expect(script).toContain('legacyWorldInfoHiddenByReact');
         expect(script).toContain("setAttribute('inert'");
-                expect(script).toContain('// Sole-owner: never re-enable the legacy workbench editor.');
         expect(script).toContain('// Sole-owner: React host owns the workbench; legacy editor stays hidden/inert.');
         expect(script).not.toContain('revealGlobalPanel');
         expect(script).not.toContain('setWorldInfoActivationRulesVisible');
         expect(script).toContain("const workbench = document.getElementById('wi-holder')");
-        expect(script).toContain('hostParent.prepend(host)');
-        expect(script).toContain("host.setAttribute('data-doc-id', 'feature.world_info_panel')");
-        expect(css).toContain('.wi-workbench.wi-workbench-react-owned');
-        expect(css).toContain('[data-legacy-world-info-hidden-by-react="true"]');
-        expect(css).toContain('#WorldInfo.openDrawer #wi-holder.wi-workbench-react-owned');
+        expect(script).toContain('hideLegacyWorldInfoWorkbench(true)');
+        expect(styles).toContain("':is(.wi-workbench.wi-workbench-react-owned)'");
+        expect(styles).toContain('[data-legacy-world-info-hidden-by-react="true"]');
+        expect(styles).not.toContain('#WorldInfo.openDrawer #wi-holder.wi-workbench-react-owned');
     });
 
 });

@@ -15,13 +15,103 @@ import * as stylex from '@stylexjs/stylex';
  */
 
 const narrowScreen = '@media screen and (max-width: 600px)';
+const legacyDynamicViewportFallback = '@supports not (height: 1dvh)';
+const webkitScrollbar = '::-webkit-scrollbar';
 
 export const characterShellStyles = stylex.create({
+    /*
+     * #character_popup shell contract. Inline `style.display` remains the
+     * show/hide authority used by public/script.js, but the initial hidden
+     * state and geometry/appearance are React-owned here. Keep the legacy
+     * classes on the host for extension selectors.
+     */
+    popupShell: {
+        display: 'none',
+        backgroundColor: 'var(--SmartThemeBlurTintColor)',
+        backdropFilter: 'blur(calc(var(--SmartThemeBlurStrength) * 2))',
+        WebkitBackdropFilter: 'blur(calc(var(--SmartThemeBlurStrength) * 2))',
+
+        minWidth: '100px',
+        maxWidth: 'var(--sheldWidth)',
+        height: 'calc(100dvh - 84px)',
+        minHeight: 'calc(100dvh - 84px)',
+        maxHeight: 'calc(100dvh - 84px)',
+        [legacyDynamicViewportFallback]: {
+            height: 'calc(100vh - 84px)',
+            minHeight: 'calc(100vh - 84px)',
+            maxHeight: 'calc(100vh - 84px)',
+        },
+        position: 'absolute',
+        zIndex: 4001,
+        marginLeft: 'auto',
+        marginRight: 'auto',
+        left: 0,
+        right: 0,
+        top: 'var(--topBarBlockSize)',
+        boxShadow: '0 0 20px var(--black70a)',
+        padding: '10px',
+        border: '1px solid var(--SmartThemeBorderColor)',
+        borderRadius: '0 0 10px 10px',
+        overflowY: 'auto',
+    },
+    headerTabs: {
+        display: 'flex', alignItems: 'center', gap: '5px', overflow: 'hidden', width: '100%',
+    },
+    pinAndTabs: {
+        display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px', paddingRight: '5px',
+    },
+    selectedCharacter: {
+        flex: 1, overflow: 'hidden', opacity: { default: 0.5, ':hover': 1 }, padding: '1px',
+    },
+    selectedCharacterHeading: {
+        cursor: 'pointer', textOverflow: 'ellipsis', overflow: 'hidden', textAlign: 'left',
+        whiteSpace: 'nowrap', margin: 0, fontSize: 'calc(var(--mainFontSize) * 1.25)',
+        display: { ':empty': 'none' },
+    },
     charactersBlock: {
         display: 'flex',
         overflowY: 'hidden',
         flexDirection: 'column',
         height: '100%',
+    },
+    /* The toolbar is React-owned; the ancestor still carries legacy id/class hooks. */
+    toolbarBackground: {
+        ':is(#rm_characters_block:has(.emberdesk-react-character-library-toolbar))': {
+            background:
+                'linear-gradient(180deg, color-mix(in srgb, var(--SmartThemeBlurTintColor) 94%, var(--SmartThemeQuoteColor) 6%), color-mix(in srgb, var(--SmartThemeBlurTintColor) 98%, transparent))',
+        },
+    },
+    /* Authoring drawer geometry follows the native `.openDrawer` class. */
+    authoringHost: {
+        ':is(#emberdesk-react-right-nav-host:has([data-react-authoring-owner]))': {
+            display: 'flex',
+            flexDirection: 'column',
+            flex: 1,
+            minHeight: 0,
+        },
+    },
+    authoringPanelHost: {
+        flex: '1 1 100%',
+        minWidth: 0,
+        maxWidth: '100%',
+        alignSelf: 'stretch',
+        margin: '0 4px 10px',
+    },
+    buttonsContainer: {
+        display: 'contents',
+    },
+    authoringPanelDrawer: {
+        ':is(#right-nav-panel.openDrawer:has([data-react-authoring-owner]))': {
+            '@media screen and (max-width: 800px)': {
+                width: '100dvw',
+                maxHeight: '100dvh',
+                left: 0,
+                right: 0,
+                zIndex: 4002,
+                background:
+                    'linear-gradient(color-mix(in srgb, var(--SmartThemeBlurTintColor) 96%, transparent), color-mix(in srgb, var(--SmartThemeBlurTintColor) 96%, transparent)), color-mix(in srgb, black 94%, var(--SmartThemeBodyColor) 6%)',
+            },
+        },
     },
     charListFixedTop: {
         position: 'sticky',
@@ -184,6 +274,10 @@ export const characterShellStyles = stylex.create({
         height: '100%',
         padding: '6px 6px 14px',
         scrollbarGutter: 'stable',
+        scrollbarWidth: 'thin',
+        [webkitScrollbar]: {
+            width: '8px',
+        },
     },
     temporaryChatStatus: {
         display: 'inline-flex',
@@ -396,6 +490,123 @@ export const characterEditorStyles = stylex.create({
 });
 
 export const characterListStyles = stylex.create({
+    rowShell: {
+        display: 'flex',
+        flexDirection: 'row',
+        alignItems: 'center',
+        padding: '5px',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'transparent',
+        borderRadius: '10px',
+        cursor: 'pointer',
+        marginBottom: '1px',
+        position: 'relative',
+        gap: '8px',
+        backgroundColor: { default: 'transparent', ':hover': 'var(--white30a)' },
+    },
+    uselessRow: {
+        opacity: { default: 0.25, ':hover': 0.25 },
+    },
+    inlineAvatar: {
+        width: 'var(--avatar-base-width)',
+        height: 'var(--avatar-base-height)',
+        flex: '0 0 auto',
+        padding: 'unset',
+        borderRadius: 'var(--avatar-base-border-radius-round)',
+        fontSize: '20px',
+    },
+    inlineAvatarStrip: {
+        display: 'flex',
+        gap: '5px',
+        flexWrap: 'wrap',
+        overflow: 'hidden',
+        maxHeight: 'calc(var(--avatar-base-height) + 2 * var(--avatar-base-border-radius))',
+        ':is(.avatars_inline) .avatar': {
+            flex: 'unset',
+            margin: 'calc(var(--avatar-base-border-radius))',
+        },
+        ':is(.avatars_inline) .avatar:last-of-type': { marginRight: 'calc(var(--avatar-base-border-radius))' },
+    },
+    inlineAvatarImage: {
+        width: 'var(--avatar-base-width)',
+        height: 'var(--avatar-base-height)',
+        objectFit: 'cover',
+        objectPosition: 'center center',
+        backgroundColor: 'var(--SmartThemeBlurTintColor)',
+        borderRadius: 'var(--avatar-base-border-radius-round)',
+        border: '1px solid var(--SmartThemeBorderColor)',
+        boxShadow: '0 0 5px var(--black50a)',
+    },
+    inlineAvatarSmall: {
+        height: 'calc(var(--avatar-base-height) * var(--inline-avatar-small-factor) + 2 * var(--avatar-base-border-radius))',
+        ':is(.avatars_inline_small) .avatar': {
+            width: 'calc(var(--avatar-base-width) * var(--inline-avatar-small-factor))',
+            height: 'calc(var(--avatar-base-height) * var(--inline-avatar-small-factor))',
+        },
+        ':is(.avatars_inline_small) .avatar img': {
+            width: 'calc(var(--avatar-base-width) * var(--inline-avatar-small-factor))',
+            height: 'calc(var(--avatar-base-height) * var(--inline-avatar-small-factor))',
+        },
+    },
+    bogusFolderAvatar: {
+        justifyContent: 'center',
+        backgroundColor: 'var(--SmartThemeBlurTintColor)',
+        color: 'var(--SmartThemeBodyColor)',
+        outlineStyle: 'solid',
+        outlineWidth: '1px',
+        outlineColor: 'var(--SmartThemeBorderColor)',
+    },
+    bogusFolderAvatarBlock: {
+        ':is(.folder_closed)': { opacity: 0.25 },
+    },
+    nameBlock: {
+        display: 'flex',
+        alignItems: 'baseline',
+        flexDirection: 'row',
+        gap: '5px',
+        marginBottom: 0,
+    },
+    namePlaceholder: {
+        display: 'none',
+    },
+    avatarUrl: {
+        fontStyle: 'italic',
+    },
+    rowContent: {
+        position: 'relative',
+        display: 'flex',
+        flexDirection: 'column',
+        flexWrap: 'nowrap',
+        gap: '2px',
+        minWidth: 0,
+    },
+    rowContentGrid: {
+        display: 'grid',
+        gridTemplateRows: 'calc(var(--mainFontSize) * 1.33) calc(var(--mainFontSize) * 1.07) calc(var(--mainFontSize) * 1.33)',
+        gridTemplateColumns: 'minmax(0, 1fr)',
+        gap: 0,
+    },
+    name: {
+        flex: '1 1 auto',
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textWrap: 'nowrap',
+        textOverflow: 'ellipsis',
+        display: 'block',
+    },
+    additionalInfo: {
+        textOverflow: 'ellipsis',
+        overflow: 'hidden',
+        textWrap: 'nowrap',
+        maxWidth: '50%',
+    },
+    nameLastChild: {
+        flex: '0 100000 auto',
+        overflow: 'hidden',
+        textWrap: 'nowrap',
+        textOverflow: 'ellipsis',
+    },
     row: {
         display: 'flex',
         flexDirection: 'row',
@@ -520,17 +731,19 @@ export const characterListStyles = stylex.create({
         gap: 0,
     },
     rowInlineTags: {
-        display: 'block',
+        display: 'flex',
+        flexWrap: 'nowrap',
+        alignItems: 'center',
+        margin: 0,
+        gap: '0.2rem',
         maxHeight: 'none',
-        lineHeight: 'calc(var(--mainFontSize) * 1.33)',
         whiteSpace: 'nowrap',
-        textOverflow: 'ellipsis',
     },
     rowInlineTag: {
         display: 'inline-flex',
+        flexShrink: 0,
+        minWidth: 0,
         maxWidth: '100%',
-        marginInlineEnd: '0.2rem',
-        verticalAlign: 'top',
         lineHeight: 'calc(var(--mainFontSize) * 1.07)',
     },
     rowAvatar: {
@@ -569,6 +782,12 @@ export const characterListStyles = stylex.create({
     },
     rowHidden: {
         cursor: 'default',
+    },
+    listScrollbar: {
+        scrollbarWidth: 'thin',
+        [webkitScrollbar]: {
+            width: '8px',
+        },
     },
     rowHiddenText: {
         display: 'inline',
@@ -927,8 +1146,41 @@ export const characterOverlayStyles = stylex.create({
         backgroundColor: 'var(--black30a)',
     },
     bulkPopup: {
-        padding: '5px',
-        flexWrap: 'wrap',
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        overflowY: 'hidden',
+        padding: '0 10px',
+    },
+    bulkBody: {
+        width: '500px',
+        maxWidth: '90dvw',
+        position: 'absolute',
+        zIndex: 9999,
+        marginLeft: 'auto',
+        marginRight: 'auto',
+        left: 0,
+        right: 0,
+        top: '50%',
+        transform: 'translateY(-50%)',
+        textAlign: 'center',
+        boxShadow: '0px 0px 14px var(--black70a)',
+        border: '1px solid var(--SmartThemeBorderColor)',
+        padding: '4px',
+        backgroundColor: 'var(--SmartThemeBlurTintColor)',
+        borderRadius: '10px',
+        maxHeight: '90dvh',
+        display: 'flex',
+        flexDirection: 'column',
+        overflowY: 'hidden',
+        overflowX: 'hidden',
+    },
+    bulkAvatars: {
+        maxHeight: '70vh',
+    },
+    bulkDanger: {
+        backgroundColor: { default: 'var(--crimson70a)', ':hover': 'var(--crimson-hover)' },
+        cursor: 'pointer',
     },
     bulkPopupButton: {
         width: 'unset',

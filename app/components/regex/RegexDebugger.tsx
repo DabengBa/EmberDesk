@@ -1,9 +1,11 @@
 import { forwardRef, useImperativeHandle, useState } from 'react';
+import * as stylex from '@stylexjs/stylex';
 import { ContractButton } from '../contract/ContractButton';
 import { ContractIconButton } from '../contract/ContractIconButton';
 import { translate, useTranslated } from '@/compat/i18n.js';
 import type { RegexScriptType } from './regex-list-types';
 import type { RegexDebugGroup, RegexDebugResult, RegexDebuggerHandle } from './regex-types';
+import { regexDebuggerStyles } from './regex-debugger.styles';
 
 type Props = {
     getGroups?: () => RegexDebugGroup[];
@@ -45,7 +47,26 @@ export const RegexDebugger = forwardRef<RegexDebuggerHandle, Props>(function Reg
     }
     const hasRules = groups.some(group => group.rules.length > 0);
     const stepsHtml = result?.steps.map(step => `<div class="step-result"${step.id ? ` id="step-result-${escapeHtml(step.id)}"` : ''}><div class="step-header"><strong>${escapeHtml(step.label)}</strong></div><pre class="step-output">${step.html}</pre></div>`).join('') ?? '';
-    return <div id="regex_debugger_popup" className="regex-debugger-container">
+    const sx = stylex.props(
+        regexDebuggerStyles.shell,
+        regexDebuggerStyles.headings,
+        regexDebuggerStyles.noRules,
+        regexDebuggerStyles.resultHint,
+        regexDebuggerStyles.rules,
+        regexDebuggerStyles.listHeader,
+        regexDebuggerStyles.testHeader,
+        regexDebuggerStyles.overlayActions,
+        regexDebuggerStyles.input,
+        regexDebuggerStyles.steps,
+        regexDebuggerStyles.final,
+        regexDebuggerStyles.stepHeader,
+        regexDebuggerStyles.stepOutput,
+        regexDebuggerStyles.stepMetrics,
+        regexDebuggerStyles.summary,
+        regexDebuggerStyles.highlights,
+        regexDebuggerStyles.renderMode,
+    ).className ?? '';
+    return <div id="regex_debugger_popup" className={`regex-debugger-container ${sx}`}>
         <div className="regex-debugger-rules-list">
             <h3><i className="fa-solid fa-list-ol" /> {translate('Active Rules')}</h3>
             <ContractButton id="regex_debugger_save_order" className="menu_button menu_button_icon" label="Save Order" disabled={pending || !hasRules} onClick={() => void save()} />
@@ -57,7 +78,7 @@ export const RegexDebugger = forwardRef<RegexDebuggerHandle, Props>(function Reg
             <label htmlFor="regex_debugger_raw_input">{translate('Raw Input')}</label><textarea id="regex_debugger_raw_input" className="text_pole autoSetHeight" rows={4} value={input} onChange={event => setInput(event.target.value)} />
             <div id="regex_debugger_run_test_header" className="flex-container"><ContractButton id="regex_debugger_run_test" label="Run Test" disabled={!hasRules} onClick={run} /><div className="radio_group"><label><input type="radio" name="display_mode" value="replace" checked={displayMode === 'replace'} onChange={() => setDisplayMode('replace')} />{translate('Replace')}</label><label><input type="radio" name="display_mode" value="highlight" checked={displayMode === 'highlight'} onChange={() => setDisplayMode('highlight')} />{translate('Highlight')}</label></div><select id="regex_debugger_render_mode" aria-label={translate('Render mode')} value={renderMode} onChange={event => setRenderMode(event.target.value as 'text' | 'message')}><option value="text">{translate('Render as Text')}</option><option value="message">{translate('Render as Message')}</option></select></div>
             <output id="regex_debugger_result_hint" hidden={!!result}>{translate('Run a test to see each transformation and the final output.')}</output>
-            <div className="regex-debugger-results" hidden={!result}><div className="results-header"><h4>{translate('Step-by-step Transformation')}</h4><ContractIconButton id="regex_debugger_expand_steps" label="Expand transformation steps" icon={<i className="fa-solid fa-expand" />} onClick={() => commands?.openStepsPopup(stepsHtml)} /></div><div id="regex_debugger_steps_output" className="results-box" dangerouslySetInnerHTML={{ __html: stepsHtml }} /><div className="results-header"><h4>{translate('Final Output')}</h4><ContractIconButton id="regex_debugger_expand_final" label="Expand final output" icon={<i className="fa-solid fa-expand" />} onClick={() => commands?.openFinalPopup({ text: result?.final ?? '', html: result?.finalHtml })} /></div>{result?.finalHtml !== undefined ? <div id="regex_debugger_final_output" className="results-box final-output" dangerouslySetInnerHTML={{ __html: result.finalHtml }} /> : <div id="regex_debugger_final_output" className="results-box final-output">{result?.final}</div>}</div>
+            <div className="regex-debugger-results" hidden={!result}><div className="results-header"><h4>{translate('Step-by-step Transformation')}</h4><ContractIconButton id="regex_debugger_expand_steps" label="Expand transformation steps" icon={<i className="fa-solid fa-expand" />} onClick={() => commands?.openStepsPopup(`<div class="regex-debugger-container ${sx}">${stepsHtml}</div>`)} /></div><div id="regex_debugger_steps_output" className="results-box" dangerouslySetInnerHTML={{ __html: stepsHtml }} /><div className="results-header"><h4>{translate('Final Output')}</h4><ContractIconButton id="regex_debugger_expand_final" label="Expand final output" icon={<i className="fa-solid fa-expand" />} onClick={() => commands?.openFinalPopup({ text: result?.final ?? '', html: result?.finalHtml === undefined ? undefined : `<div class="regex-debugger-container ${sx}">${result.finalHtml}</div>` })} /></div>{result?.finalHtml !== undefined ? <div id="regex_debugger_final_output" className="results-box final-output" dangerouslySetInnerHTML={{ __html: result.finalHtml }} /> : <div id="regex_debugger_final_output" className="results-box final-output">{result?.final}</div>}</div>
         </div></div>
         <template id="regex_debugger_rule_template" /><template id="regex_debugger_step_template" />
     </div>;

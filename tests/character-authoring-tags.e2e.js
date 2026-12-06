@@ -34,7 +34,8 @@ test('character authoring manages many tags in a scoped panel', async ({ page })
         name: 'tag-manager.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(card)),
     });
     await page.getByRole('button', { name: /全部导入|Import all/ }).click();
-    await expect(page.locator('.toast-success')).toContainText(name);
+    const importedCharacter = page.locator('.character_select').filter({ hasText: name });
+    await expect(importedCharacter).toBeVisible();
     const avatar = await page.evaluate(async characterName => {
         const { getContext } = await import('/scripts/st-context.js');
         const character = getContext().characters.find(item => item.name === characterName);
@@ -42,7 +43,7 @@ test('character authoring manages many tags in a scoped panel', async ({ page })
         return character.avatar;
     }, name);
 
-    await page.locator('.character_select').filter({ hasText: name }).first().click();
+    await importedCharacter.click();
     const authoring = page.locator('[data-react-authoring-owner="characterAuthoring"]');
     await expect(authoring).toBeVisible();
     await authoring.getByRole('button', { name: /Manage tags|管理标签/ }).click();

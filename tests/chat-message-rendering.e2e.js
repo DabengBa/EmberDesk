@@ -983,6 +983,10 @@ test.describe('chat message rendering', () => {
         await selectCharacterByName(page, characterName);
         await openCharacterChat(page, name);
         await page.locator('#show_more_messages').evaluate(element => element.click());
+        // With React virtualization the expanded window still only mounts the
+        // rows near the current scroll position. Scrolling to the top mounts the
+        // newly loaded early rows so the draft/edit proof below is real.
+        await page.locator('#chat').evaluate(element => { element.scrollTop = 0; });
         await expect(page.locator('#chat .mes[mesid="3"]')).toBeVisible();
         await page.getByRole('button', { name: /Chat options|聊天选项/ }).click();
         await page.getByRole('button', { name: '删除消息' }).click();

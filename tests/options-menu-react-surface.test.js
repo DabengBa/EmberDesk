@@ -99,7 +99,6 @@ describe('options menu + character context menu React surfaces', () => {
 
     test('current-chat memory is a Wire Log peer with lazy panel lifecycle and chat-change cleanup', () => {
         const domHandlers = readRepoFile('public/script.js');
-        const panels = readRepoFile('app/workspace-panels.tsx');
         const historyService = readRepoFile('app/lib/history-panel-service.ts');
         expect(options).toContain('id="option_chat_memory"');
         expect(options.indexOf('id="option_chat_memory"')).toBeLessThan(options.indexOf('id="option_wire_log"'));
@@ -108,12 +107,13 @@ describe('options menu + character context menu React surfaces', () => {
         expect(readRepoFile('public/scripts/chat-history-commands.js')).toContain('memory: openChatMemoryPanel');
         expect(script).toContain('openChatMemoryPanel,');
         expect(script).toContain('eventSource.on(event_types.CHAT_CHANGED, closeChatMemoryPanel)');
-        expect(script).toContain('chatMemoryPanelController = workspace.createAuxiliaryPanelController({');
-        expect(script).toContain('module.mountChatMemoryPanel(host, {');
+        expect(script).toContain('await openChatMemory({');
         expect(script).toContain('onDraftDiscarded: () => toastr.warning(');
-        expect(script).toContain('module.unmountChatMemoryPanel(host)');
-        expect(panels).toContain('export function mountChatMemoryPanel');
-        expect(panels).toContain('export function unmountChatMemoryPanel');
+        expect(script).toContain('closeChatMemory()');
+        expect(readRepoFile('app/components/workspace/WorkspaceHost.tsx')).toContain('<WorkspaceAuxiliaryPanels />');
+        expect(readRepoFile('app/components/workspace/WorkspaceAuxiliaryPanels.tsx')).toContain('<ChatMemoryPanel bridge={panels.chatMemory.bridge}');
+        expect(readRepoFile('app/workspace-panels.tsx')).not.toContain('export function mountChatMemoryPanel');
+        expect(readRepoFile('app/workspace-panels.tsx')).not.toContain('export function unmountChatMemoryPanel');
     });
 
     test('regenerate availability is a React state projection with a shell sync point', () => {
@@ -159,13 +159,9 @@ describe('options menu + character context menu React surfaces', () => {
         expect(service).toContain("keyEvent.key === 'Escape' && !keyEvent.isComposing");
     });
 
-    test('both mounts run before registerCoreModules', () => {
-        const coreIdx = script.indexOf('measureStartupStage(\'registerCoreModules\'');
-        const optIdx = script.indexOf('measureStartupStage(\'mountOptionsMenu\'');
-        const ctxIdx = script.indexOf('measureStartupStage(\'mountCharacterContextMenu\'');
-        expect(optIdx).toBeGreaterThan(-1);
-        expect(ctxIdx).toBeGreaterThan(-1);
-        expect(optIdx).toBeLessThan(coreIdx);
-        expect(ctxIdx).toBeLessThan(coreIdx);
+    test('both menus are included in the initial workspace panel commit', () => {
+        expect(workspaceHost).toContain('{panels && <CharacterContextMenu />}');
+        expect(workspaceHost).toContain('{panels && <WorkspaceOptionsMenu {...panels.options} />}');
+        expect(script).toContain('onCommand: runOptionsMenuCommand');
     });
 });

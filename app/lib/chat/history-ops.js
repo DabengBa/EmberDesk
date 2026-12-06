@@ -1,3 +1,13 @@
+import { IGNORE_SYMBOL } from '../../../public/scripts/constants.js';
+
+
+export function formatMessageHistoryItem(chatItem, narratorType) {
+    if (chatItem.extra?.[IGNORE_SYMBOL]) return '';
+    return chatItem?.name && chatItem?.extra?.type !== narratorType
+        ? `${chatItem.name}: ${chatItem.mes}\n`
+        : `${chatItem.mes}\n`;
+}
+
 export function createHistoryOperations(ports) {
     const {
         getCharacterState,
@@ -59,30 +69,105 @@ export function createHistoryOperations(ports) {
     return { getChatsFromFiles, getCurrentChatDetails };
 }
 
+export function createHistoryRecoveryOperations(ports) {
+    const {
+        getAccount,
+        getSelectedIdentity,
+        getDrafts,
+        getConditionalDelete,
+        delChat,
+        deleteHistoryChatConditional,
+        restoreDraft: restoreDraftPort,
+        fetch: fetchJson,
+        getRequestHeaders,
+        writeDraftDownload,
+    } = ports;
+
+    async function list() {
+        const account = getAccount();
+        const drafts = getDrafts();
+        const entries = drafts ? await drafts.list(account) : [];
+        if (account !== getAccount()) throw new Error('Account changed');
+        return entries;
+    }
+
+    async function listPendingDeletes() {
+        const account = getAccount();
+        const conditionalDelete = getConditionalDelete();
+        const entries = conditionalDelete ? await conditionalDelete.listPending(account) : [];
+        if (account !== getAccount()) throw new Error('Account changed');
+        return entries.map(identity => ({ ...identity, account }));
+    }
+
+    async function retryDelete(item) {
+        const account = getAccount();
+        if (item.account !== account) throw new Error('Account changed');
+        const current = getSelectedIdentity();
+        if (current?.avatar === item.avatar && current?.chat === item.chat) await delChat(`${item.chat}.jsonl`);
+        else await deleteHistoryChatConditional({ avatar: item.avatar, chat: item.chat });
+        if (account !== getAccount()) throw new Error('Account changed');
+    }
+
+    function restoreDraftFile(draft) {
+        const account = getAccount();
+        return restoreDraftPort(draft, account, request => fetchJson('/api/chats/save', {
+            method: 'POST', headers: getRequestHeaders(), body: JSON.stringify(request),
+        }));
+    }
+
+    function exportDraft(draft) {
+        writeDraftDownload(`chat-recovery-${draft.id}.json`, JSON.stringify(draft, null, 2));
+    }
+
+    return { list, listPendingDeletes, retryDelete, restoreDraft: restoreDraftFile, exportDraft };
+}
+
 export function createPastChatsPresenter(ports) {
     const {
         getCurrentChatDetails,
         loadWorkspacePanelsModule,
         getSelectChatListBridge,
-        renderSelectChatList,
         debounce,
-        addChatBackupsBrowser,
-        focusSelectChatSearch,
+        refreshChatBackupsBrowser,
+        getSelectChatPresentation,
     } = ports;
 
     let selectChatSearchCommand = () => {};
 
+    async function displayHistoryCompat(searchQuery, currentChat, avatarImg, highlightNames) {
+        let module;
+        try {
+            module = await loadWorkspacePanelsModule();
+        } catch (error) {
+            console.error('Error loading chats:', error);
+            toastr.error('Could not load chat data. Try reloading the page.');
+            return;
+        }
+        const bridge = getSelectChatListBridge(module);
+        const controller = bridge.controller;
+        const query = String(searchQuery ?? '');
+        if (!await controller.displayChats(query, highlightNames, { rawQuery: searchQuery })) {
+            const snapshot = controller.getSnapshot();
+            if (snapshot.open && snapshot.error && snapshot.searchQuery === query) {
+                console.error('Error loading chats:', snapshot.error);
+                toastr.error('Could not load chat data. Try reloading the page.');
+            }
+            return;
+        }
+        const avatarSource = avatarImg instanceof HTMLImageElement ? avatarImg.src : String(avatarImg ?? '');
+        bridge.setListState({ currentChat: String(currentChat ?? ''), avatarImg: avatarSource });
+    }
+
     async function displayPastChats(hightlightNames = []) {
         const chatDetails = getCurrentChatDetails();
-        const currentChat = chatDetails.sessionName;
-
-        const avatarImg = chatDetails.avatarImgURL;
         const module = await loadWorkspacePanelsModule();
-        const controller = getSelectChatListBridge(module).controller;
+        const bridge = getSelectChatListBridge(module);
+        const controller = bridge.controller;
+        bridge.setListState({
+            currentChat: String(chatDetails?.sessionName ?? ''),
+            avatarImg: String(chatDetails?.avatarImgURL ?? ''),
+        });
         controller.setSearchQuery('');
-        const initial = controller.getSnapshot();
-        const listState = { searchQuery: initial.searchQuery, currentChat: String(currentChat ?? ''), avatarImg: String(avatarImg ?? ''), items: initial.items };
-        const mounted = await renderSelectChatList(listState, initial);
         const showHistory = async (searchQuery, highlightNames) => {
             if (!await controller.displayChats(String(searchQuery ?? ''), highlightNames)) {
                 const snapshot = controller.getSnapshot();
@@ -90,8 +175,9 @@ export function createPastChatsPresenter(ports) {
                     console.error('Error loading chats:', snapshot.error);
                     toastr.error('Could not load chat data. Try reloading the page.');
                 }
-                return;
+                return false;
             }
+            return true;
         };
         const debouncedDisplay = debounce((searchQuery) => {
             if (controller.getSnapshot().open) void showHistory(searchQuery, []);
@@ -100,15 +186,15 @@ export function createPastChatsPresenter(ports) {
             controller.setSearchQuery(String(searchQuery ?? ''));
             debouncedDisplay(String(searchQuery ?? ''));
         };
-        await showHistory('', hightlightNames);
-
-
-        addChatBackupsBrowser();
+        const rendered = await showHistory('', hightlightNames);
+        refreshChatBackupsBrowser();
         const snapshot = controller.getSnapshot();
-        if (!mounted || !snapshot.open || !await renderSelectChatList(listState, snapshot)) return null;
-        focusSelectChatSearch(module);
+        if (!rendered || !snapshot.open) return null;
+        const presentation = getSelectChatPresentation(module);
+        if (!presentation) return null;
+        presentation.focusSearch();
         return controller.getRenderedSelection();
     }
 
-    return { displayPastChats, getSelectChatSearchCommand: () => selectChatSearchCommand };
+    return { displayHistoryCompat, displayPastChats, getSelectChatSearchCommand: () => selectChatSearchCommand };
 }

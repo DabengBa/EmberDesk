@@ -15,8 +15,8 @@ describe('frontend structure contract helpers', () => {
     test('reads repository files and locates tags by id or class', () => {
         const rightNavPanel = readRepoFile('app/components/right-nav/RightNavPanel.tsx');
 
-        expect(getTagById(rightNavPanel, 'result_info')).toContain('className="flex-container"');
-        expect(getTagById(rightNavPanel, 'character_search_status')).toContain('character_search_status');
+        expect(getTagById(rightNavPanel, 'result_info')).toContain('flex-container');
+        expect(getTagById(rightNavPanel, 'charListFixedTop')).toContain('className={fixedTop.className}');
     });
 
     test('checks button affordance and readable marker failures', () => {

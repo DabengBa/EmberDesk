@@ -122,7 +122,7 @@ describe('settings React route flag', () => {
         const pageRouteSource = fs.readFileSync(path.join(repoRoot, 'app', 'routes', 'settings.tsx'), 'utf8');
         const settingFieldSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'settings', 'SettingField.tsx'), 'utf8');
         const settingsStyleSource = fs.readFileSync(path.join(repoRoot, 'app', 'styles', 'settings-surface.styles.ts'), 'utf8');
-        const publicStyleSource = fs.readFileSync(path.join(repoRoot, 'public', 'style.css'), 'utf8');
+        const publicStyleSource = fs.readFileSync(path.join(repoRoot, 'app', 'styles', 'workspace-effects.css'), 'utf8');
         const workspaceHostSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'workspace', 'WorkspaceHost.tsx'), 'utf8');
         const helperModule = await import(`../app/lib/settings-helpers.js?settingsHelpers=${Date.now()}-${Math.random()}`);
 

@@ -12,7 +12,8 @@ jest.unstable_mockModule('../public/scripts/BulkEditOverlay.js', () => ({
 }));
 
 const { registerCharacterLifecycleShellContext } = await import('../public/scripts/character-lifecycle-shell-context.js');
-const { initBulkEdit } = await import('../public/scripts/bulk-edit.js');
+const bulkEditModule = await import('../public/scripts/bulk-edit.js');
+const { initBulkEdit } = bulkEditModule;
 
 test('React bulk controls, page reload and selection work without jQuery', async () => {
     class Element extends EventTarget {
@@ -20,15 +21,21 @@ test('React bulk controls, page reload and selection work without jQuery', async
             add: name => this.classes.add(name), remove: name => this.classes.delete(name), contains: name => this.classes.has(name),
         }; }
         querySelector(selector) { return selector === '.bulk_select_checkbox:checked' && this.checked ? {} : null; }
+        hasAttribute(name) { return name === 'disabled' && this.disabled === true; }
         closest(selector) { return this.isCheckbox && selector === '.bulk_select_checkbox' ? this : null; }
     }
     const originalDocument = globalThis.document, originalHTMLElement = globalThis.HTMLElement, originalElement = globalThis.Element, originalDollar = globalThis.$;
     const container = new Element(); container.dataset.reactCharacterLibraryOwner = 'react';
     const row = new Element();
-    const elements = Object.fromEntries(['bulkEditButton', 'bulkSelectAllButton', 'bulkDeleteButton', 'bulkSelectedCount'].map(id => [id, new Element()]));
+    const deleteButton = new Element();
     const doc = new Element();
-    doc.getElementById = id => id === 'rm_print_characters_block' ? container : elements[id];
-    doc.querySelectorAll = selector => selector === '.bulkEditOptionElement' ? [elements.bulkSelectedCount] : selector.includes('.character_select') ? [row] : [];
+    doc.getElementById = id => id === 'rm_print_characters_block' ? container : null;
+    doc.querySelector = selector => {
+        if (selector === '[data-character-library-command="bulk-delete"]') return deleteButton;
+        if (selector === '[data-character-library-command="bulk-toggle"]') return new Element();
+        return null;
+    };
+    doc.querySelectorAll = selector => selector.includes('.character_select') ? [row] : [];
     globalThis.document = doc; globalThis.HTMLElement = Element; globalThis.Element = Element;
     globalThis.$ = () => { throw new Error('bulk React path must not use jQuery'); };
     const overlay = {
@@ -43,18 +50,13 @@ test('React bulk controls, page reload and selection work without jQuery', async
     registerCharacterLifecycleShellContext({ state: { characterGroupOverlay: overlay }, syncReactCharacterLibraryToolbarState: sync });
     try {
         initBulkEdit();
-        elements.bulkEditButton.dispatchEvent(new Event('click'));
+        overlay.selectState();
         expect(container.classList.contains('bulk_select')).toBe(true);
-        expect(elements.bulkSelectedCount.style.display).toBe('inline-flex');
-        elements.bulkSelectAllButton.dispatchEvent(new Event('click'));
-        expect(row.checked).toBe(true);
-        elements.bulkSelectAllButton.dispatchEvent(new Event('click'));
-        expect(row.checked).toBe(false);
-        elements.bulkDeleteButton.classList.add('disabled');
-        elements.bulkDeleteButton.dispatchEvent(new Event('click'));
+        deleteButton.classList.add('disabled');
+        await bulkEditModule.__test.onDeleteButtonClick();
         expect(overlay.handleContextMenuDelete).not.toHaveBeenCalled();
-        elements.bulkDeleteButton.classList.remove('disabled');
-        elements.bulkDeleteButton.dispatchEvent(new Event('click'));
+        deleteButton.classList.remove('disabled');
+        await bulkEditModule.__test.onDeleteButtonClick();
         expect(overlay.handleContextMenuDelete).toHaveBeenCalledTimes(1);
         callbacks.get('page')(); callbacks.get('page')();
         expect(overlay.onPageLoad).toHaveBeenCalledTimes(2);
@@ -63,9 +65,8 @@ test('React bulk controls, page reload and selection work without jQuery', async
         expect(laterListener).not.toHaveBeenCalled();
         doc.isCheckbox = false; doc.dispatchEvent(new Event('click'));
         expect(laterListener).toHaveBeenCalledTimes(1);
-        elements.bulkEditButton.dispatchEvent(new Event('click'));
+        overlay.browseState();
         expect(container.classList.contains('bulk_select')).toBe(false);
-        expect(elements.bulkSelectedCount.style.display).toBe('none');
         doc.isCheckbox = true; doc.dispatchEvent(new Event('click'));
         expect(laterListener).toHaveBeenCalledTimes(2);
         expect(sync).toHaveBeenCalled();
@@ -87,10 +88,9 @@ test('legacy rows gain one checkbox per page refresh and are cleaned on exit', (
     }
     const original = { document: globalThis.document, HTMLElement: globalThis.HTMLElement, Element: globalThis.Element, $: globalThis.$ };
     const row = new Element(), folder = new Element(), container = new Element();
-    const button = new Element();
     const doc = new Element();
     doc.createElement = () => new Element();
-    doc.getElementById = id => id === 'rm_print_characters_block' ? container : id === 'bulkEditButton' ? button : null;
+    doc.getElementById = id => id === 'rm_print_characters_block' ? container : null;
     doc.querySelectorAll = selector => {
         if (selector === '#rm_print_characters_block .character_select') return [row];
         if (selector === '#rm_print_characters_block.group_overlay_mode_select .bogus_folder_select') return [folder];
@@ -107,14 +107,14 @@ test('legacy rows gain one checkbox per page refresh and are cleaned on exit', (
     };
     registerCharacterLifecycleShellContext({ state: { characterGroupOverlay: overlay }, syncReactCharacterLibraryToolbarState: jest.fn() });
     try {
-        initBulkEdit(); button.dispatchEvent(new Event('click'));
+        initBulkEdit(); overlay.selectState();
         expect(row.children).toHaveLength(1);
-        expect(row.children[0].attributes).toEqual({ 'aria-label': 'Select character for bulk edit', 'aria-checked': 'false', 'aria-describedby': 'bulkSelectionHint' });
-        expect(row.attributes).toEqual({ role: 'checkbox', 'aria-selected': 'false', 'aria-checked': 'false', 'aria-describedby': 'bulkSelectionHint' });
+        expect(row.children[0].attributes).toEqual({ 'aria-label': 'Select character for bulk edit', 'aria-checked': 'false', 'aria-describedby': 'character-library-bulk-selection-hint' });
+        expect(row.attributes).toEqual({ role: 'checkbox', 'aria-selected': 'false', 'aria-checked': 'false', 'aria-describedby': 'character-library-bulk-selection-hint' });
         expect(folder.classList.contains('disabled')).toBe(true);
         callbacks.get('page')(); callbacks.get('page')();
         expect(row.children).toHaveLength(1);
-        button.dispatchEvent(new Event('click'));
+        overlay.browseState();
         expect(row.children).toHaveLength(0);
         expect(row.attributes).toEqual({});
         expect(folder.classList.contains('disabled')).toBe(false);

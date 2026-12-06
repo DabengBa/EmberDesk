@@ -582,6 +582,51 @@ export function scrollChatToBottom({ waitForFrame } = {}) {
     requestId = requestAnimationFrame(() => doScroll());
 }
 
+const mainChatMessageRenderGeneration = 0;
+
+export function scrollOnMediaLoad(renderGeneration = mainChatMessageRenderGeneration) {
+    if (renderGeneration !== mainChatMessageRenderGeneration) {
+        return;
+    }
+
+    const started = Date.now();
+    const media = Array.from(state.chatElement.querySelectorAll('.mes_block img, .mes_block video, .mes_block audio'));
+    let mediaLoaded = 0;
+
+    for (const currentElement of media) {
+        if (currentElement instanceof HTMLImageElement) {
+            if (currentElement.complete) {
+                incrementAndCheck();
+            } else {
+                currentElement.addEventListener('load', incrementAndCheck);
+                currentElement.addEventListener('error', incrementAndCheck);
+            }
+        }
+        if (currentElement instanceof HTMLMediaElement) {
+            if (currentElement.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+                incrementAndCheck();
+            } else {
+                currentElement.addEventListener('loadeddata', incrementAndCheck);
+                currentElement.addEventListener('error', incrementAndCheck);
+            }
+        }
+    }
+
+    function incrementAndCheck() {
+        const MAX_DELAY = 1000; // 1 second
+        if ((Date.now() - started) > MAX_DELAY) {
+            return;
+        }
+        if (renderGeneration !== mainChatMessageRenderGeneration) {
+            return;
+        }
+        mediaLoaded++;
+        if (mediaLoaded === media.length) {
+            scrollChatToBottom({ waitForFrame: true });
+        }
+    }
+}
+
 /**
  * Formats a message according to user settings
  * @param {object} [options] - Additional options.

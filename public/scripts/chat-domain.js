@@ -9,9 +9,12 @@ export const updateChatMetadata = (...args) => runtime.updateChatMetadata(...arg
 export const saveMetadata = (...args) => runtime.saveMetadata(...args);
 export const createChatViewCommands = (...args) => runtime.createChatViewCommands(...args);
 export const createMessageOperations = (...args) => runtime.createMessageOperations(...args);
+export const createMessageEditDeleteCommands = (...args) => runtime.createMessageEditDeleteCommands(...args);
 export const createReloadOperations = (...args) => runtime.createReloadOperations(...args);
 export const createChatSaveGuard = (...args) => runtime.createChatSaveGuard(...args);
 export const createChatResultOperations = (...args) => runtime.createChatResultOperations(...args);
 export const createFirstMessageFactory = (...args) => runtime.createFirstMessageFactory(...args);
 export const createHistoryOperations = (...args) => runtime.createHistoryOperations(...args);
 export const createPastChatsPresenter = (...args) => runtime.createPastChatsPresenter(...args);
+export const createHistoryRecoveryOperations = (...args) => runtime.createHistoryRecoveryOperations(...args);
+export const createChatCompatibilityBindings = (...args) => runtime.createChatCompatibilityBindings(...args);

@@ -1,5 +1,7 @@
 import { afterEach, expect, jest, test } from '@jest/globals';
 
+jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: { info: jest.fn(), success: jest.fn(), warning: jest.fn(), error: jest.fn(), clear: jest.fn() } }));
+
 jest.unstable_mockModule('../public/scripts/RossAscends-mods.js', () => ({ shouldSendOnEnter: () => true }));
 jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ t: strings => strings.join(''), translate: text => text }));
 jest.unstable_mockModule('../public/scripts/power-user.js', () => ({ toastPositionClasses: [] }));

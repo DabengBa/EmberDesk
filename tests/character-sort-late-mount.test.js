@@ -4,26 +4,6 @@ import { test } from '@jest/globals';
 import { runInNewContext } from 'node:vm';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
-test('loading saved sort selects the matching option without jQuery or requiring a mounted selector', async () => {
-    const source = readFileSync(new URL('../public/scripts/power-user.js', import.meta.url), 'utf8');
-    const start = source.indexOf('export async function loadPowerUserSettings(');
-    const end = source.indexOf('\n}', start) + 2;
-    const options = [
-        { dataset: { field: 'name', order: 'asc' }, selected: true },
-        { dataset: { field: 'date_last_chat', order: 'desc' }, selected: false },
-    ];
-    let selector = { options };
-    const load = runInNewContext(`(${source.slice(start, end).replace('export async function', 'async function')})`, {
-        power_user: { sort_field: 'name', sort_order: 'asc' },
-        document: { getElementById: id => id === 'character_sort_order' ? selector : null },
-        normalizeFrontendFramesSettings: value => value,
-        switchReducedMotion() {}, reloadMarkdownProcessor() {}, applyToastrPosition() {},
-    });
-    await load({ power_user: { sort_field: 'date_last_chat', sort_order: 'desc' } });
-    assert.equal(options[1].selected, true);
-    selector = null;
-    await load({ power_user: { sort_field: 'name', sort_order: 'asc' } });
-});
 
 test('temporary search sort selects once, respects manual choices, and restores persisted order on clear', async () => {
     const { updateCharacterSearchSort } = await loadTsModule('app/lib/workspace-drawer-service.ts');
@@ -54,7 +34,7 @@ test('sort command persists normal selections but not temporary search', () => {
     const power_user = { sort_field: 'name', sort_order: 'asc', sort_rule: 'string' };
     let prints = 0, saves = 0, changes = 0;
     const command = runInNewContext(`(${source.slice(start, end).replace('export function', 'function')})`, {
-        power_user, markCharacterSortChanged: () => changes++, printCharactersDebounced: () => prints++, saveSettingsDebounced: () => saves++,
+        power_user, markCharacterSortChanged: () => changes++, printCharactersDebounced: () => prints++, requestWorkspaceSettingsSave: () => saves++,
     });
     command({ field: 'name', order: 'desc', rule: 'string' });
     assert.deepEqual(power_user, { sort_field: 'name', sort_order: 'desc', sort_rule: 'string' });
@@ -69,7 +49,7 @@ test('sort reads the selected temporary search option without jQuery, including 
     const end = source.indexOf('\n}', start) + 2;
     let searchSelected = false;
     const document = { querySelector: selector => {
-        assert.equal(selector, '#character_sort_order option[data-field="search"]:checked');
+        assert.equal(selector, '#emberdesk-react-character-sort option[data-field="search"]:checked');
         return searchSelected ? {} : null;
     } };
     const sort = runInNewContext(`(${source.slice(start, end).replace('export function', 'function')})`, {
@@ -89,13 +69,12 @@ test('sort selection has no retired document-wide jQuery change owner', () => {
     assert.doesNotMatch(source, /\.on\('change', '#character_sort_order'/);
 });
 
-test('right panel and programmatic toolbar route sort through the same command', () => {
-    const panel = readFileSync(new URL('../app/components/right-nav/RightNavPanel.tsx', import.meta.url), 'utf8');
+test('visible React toolbar and programmatic bridge route sort through the same command', () => {
     const shell = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
-    assert.match(panel, /onCharacterSortChange/);
-    assert.match(panel, /selectedOptions\[0\]/);
-    assert.match(shell, /onCharacterSortChange:\s*applyCharacterSortSelection/);
-    assert.doesNotMatch(shell, /\$\('#character_sort_order'\)\.trigger\('change'\)/);
+    const toolbar = readFileSync(new URL('../app/components/character-library/CharacterLibraryToolbar.tsx', import.meta.url), 'utf8');
+    assert.match(toolbar, /applySortOption\(sortValue\)/);
+    assert.match(shell, /applySortOption\(sortValue\)/);
+    assert.doesNotMatch(shell, /document\.getElementById\('character_sort_order'\)/);
     const start = shell.indexOf('function verifyCharactersSearchSortRule()');
     const end = shell.indexOf('\n}', start) + 2;
     const searchOwner = shell.slice(start, end);

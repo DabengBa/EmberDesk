@@ -86,7 +86,7 @@ describe('prompt inspector wiring (structure)', () => {
         expect(service).toContain('getGenerationLifecycleService().runGenerationDispatch({');
         expect(read('app/lib/generation/attempt-executor.ts')).toContain('runTransportAttempt({');
         expect(script).toContain('generatingAttemptModel ?? getChatCompletionModel()');
-        expect(tools).toContain('model: pipelineMeta ? null : getGeneratingModel()');
+        expect(tools).toContain('model: pipelineMeta ? null : getWorkspaceGeneratingModel()');
     });
     test('non-chat-completion streaming keeps the existing consumer decision', () => {
         const service = read('app/lib/generation/service.ts');
@@ -104,7 +104,7 @@ describe('prompt inspector wiring (structure)', () => {
         const inspector = read('app/components/prompt-panel/PromptInspector.tsx');
         const panel = read('app/components/prompt-panel/PromptPanel.tsx');
         expect(inspector).toContain('aria-label={translate(\'Close\')}');
-        expect(panel).toMatch(/<textarea\s+className="text_pole prompt-content-modal-textarea"[\s\S]*?aria-label=\{translate\('Edit \$\{0\} content'\)\.replace\('\$\{0\}', state\.promptsById\[contentPopup\.id\]\?\.name \?\? contentPopup\.id\)\}/);
+        expect(panel).toMatch(/<textarea\s+className=\{`text_pole prompt-content-modal-textarea[^`]*`\}[\s\S]*?aria-label=\{translate\('Edit \$\{0\} content'\)\.replace\('\$\{0\}', state\.promptsById\[contentPopup\.id\]\?\.name \?\? contentPopup\.id\)\}/);
     });
 
     test('sendOpenAIRequest delegates request building and emits SETTINGS_READY itself', () => {
@@ -227,14 +227,15 @@ describe('prompt inspector wiring (structure)', () => {
 
     test('prompt drawer header exposes the inspector entry point', () => {
         const panels = read('app/workspace-panels.tsx');
-        expect(panels).toContain('mountPromptInspector');
-        expect(panels).toContain('unmountPromptInspector');
-        expect(panels).toContain('<PromptInspectorButton bridge={bridge} />');
-        expect(panels).toContain('<PromptInspector bridge={bridge} />');
+        expect(panels).not.toContain('mountPromptInspector');
+        expect(panels).not.toContain('unmountPromptInspector');
+        expect(read('app/components/workspace/WorkspacePromptPanel.tsx')).toContain('<PromptInspectorButton bridge={bridge} />');
+        expect(read('app/components/workspace/WorkspaceAuxiliaryPanels.tsx')).toContain('<PromptInspector bridge={panels.promptInspector.bridge}');
+        expect(read('app/components/workspace/WorkspaceHost.tsx')).toContain('<WorkspaceAuxiliaryPanels />');
 
         const script = read('public/script.js');
         expect(script).toContain('__emberDeskPromptInspectorBridge');
-        expect(script).toContain('promptInspectorController.open()');
+        expect(script).toContain('openInspector: () => { void openPromptInspector(getPromptInspectorBridge()); }');
         expect(script).toContain('previewNextGenerationRequest({ round })');
     });
 });

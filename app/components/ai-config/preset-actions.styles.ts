@@ -1,0 +1,93 @@
+import * as stylex from '@stylexjs/stylex';
+
+/**
+ * Presentation owner for the preset action row and its overflow menu.
+ * Runtime/query hooks (`preset-actions-row`, `preset-menu-trigger`,
+ * `preset-popup-menu`, `is-dirty`, ids) stay on the elements; every visual
+ * declaration formerly in public/style.css lives here.
+ */
+export const presetActionStyles = stylex.create({
+    row: {
+        display: 'flex',
+        alignItems: 'stretch',
+        gap: '6px',
+        marginTop: '6px',
+    },
+    rowButton: {
+        flex: '1',
+        margin: '0',
+        whiteSpace: 'nowrap',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: '6px',
+    },
+    menu: {
+        position: 'relative',
+        display: 'inline-flex',
+        height: '100%',
+        flexShrink: 0,
+    },
+    saveButton: {
+        ':is(.is-dirty)': {
+            color: 'var(--SmartThemeEmColor)',
+            borderColor: 'var(--SmartThemeEmColor)',
+            fontWeight: 600,
+        },
+    },
+    trigger: {
+        cursor: 'pointer',
+        height: '100%',
+        margin: '0',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        aspectRatio: '1',
+    },
+    popup: {
+        display: 'none',
+        position: 'absolute',
+        top: '100%',
+        right: '0',
+        marginTop: '4px',
+        zIndex: 100,
+        minWidth: '120px',
+        backgroundColor: 'var(--SmartThemeBlurTintColor)',
+        backdropFilter: 'blur(12px)',
+        border: '1px solid var(--SmartThemeBorderColor)',
+        borderRadius: '5px',
+        padding: '2px 0',
+        boxShadow: '0 2px 10px rgba(0, 0, 0, 0.5)',
+        ':is(.show)': {
+            display: 'block',
+        },
+        ':is(hr)': {
+            margin: '2px 0',
+            opacity: 0.3,
+        },
+    },
+    popupItem: {
+        display: 'flex',
+        width: '100%',
+        alignItems: 'center',
+        gap: '6px',
+        padding: '4px 10px',
+        cursor: 'pointer',
+        color: 'var(--SmartThemeBodyColor)',
+        fontFamily: 'inherit',
+        fontSize: 'calc(var(--mainFontSize) * 0.85)',
+        whiteSpace: 'nowrap',
+        backgroundColor: {
+            default: 'transparent',
+            ':hover': 'rgba(0, 0, 0, 0.15)',
+        },
+    },
+    popupDanger: {
+        color: 'var(--warning)',
+        backgroundColor: {
+            default: 'transparent',
+            ':hover': 'color-mix(in srgb, var(--warning) 14%, transparent)',
+            ':focus-visible': 'color-mix(in srgb, var(--warning) 14%, transparent)',
+        },
+    },
+});

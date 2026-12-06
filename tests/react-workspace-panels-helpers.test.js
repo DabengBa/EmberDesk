@@ -7,9 +7,9 @@ import {
 
     getDefaultWorkspaceReactFeatures,
     isReactWorkspacePanelEnabled,
-    mountReactWorkspacePanel,
 } from '../public/scripts/workspace-panels-react-bridge.js';
 import * as workspacePanelsBridge from '../public/scripts/workspace-panels-react-bridge.js';
+import * as workspacePanelHostController from '../public/scripts/workspace-panel-host-controller.js';
 import {
     WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS,
     WORKSPACE_PANEL_MOUNT_STATUSES,
@@ -19,8 +19,6 @@ import {
 import {
     createWorkspacePanelCommandPort,
     createWorkspacePanelStateChangeHandler,
-    decideWorkspacePanelHostLifecycle,
-    mountWorkspacePanelHost,
 } from '../public/scripts/workspace-panel-host-controller.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -32,17 +30,6 @@ function read(relativePath) {
 }
 
 describe('React workspace panels bridge helpers', () => {
-    test.each([
-        ['synchronous throw', () => { throw new Error('snapshot failed'); }],
-        ['asynchronous rejection', () => Promise.reject(new Error('snapshot failed'))],
-    ])('returns a main-chat mount failure on snapshot %s', async (_label, getState) => {
-        await expect(mountWorkspacePanelHost({
-            kind: 'mainChatMessageList',
-            features: { reactPanels: { mainChatMessageList: true } },
-            ensureContainer: () => ({}),
-            getState,
-        })).resolves.toEqual(createWorkspacePanelFallbackResult('mainChatMessageList', WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS.MOUNT_FAILED));
-    });
     test('uses a default sole-owner feature payload for retired workspace panel islands', () => {
         expect(getDefaultWorkspaceReactFeatures()).toEqual({
             reactPanels: {
@@ -115,7 +102,11 @@ describe('React workspace panels bridge helpers', () => {
         const scriptSource = read('public/script.js');
         const bridgeSource = read('public/scripts/workspace-panels-react-bridge.js');
 
-        expect(scriptSource).toContain('async function mountReactWorkspaceShellChromeHost');
+        expect(scriptSource).not.toContain('async function mountReactWorkspaceShellChromeHost');
+        expect(scriptSource).not.toContain('ensureWorkspaceShellChromeHost');
+        expect(scriptSource).not.toContain('sheld.parentElement.insertBefore(host, sheld);');
+        expect(scriptSource).not.toContain("measureStartupStage('mountReactWorkspaceShellChrome'");
+        expect(scriptSource).not.toContain('void mountReactWorkspaceShellChromeHost();');
         expect(scriptSource).not.toContain('hideLegacyWorkspaceChromeForReact');
         expect(scriptSource).not.toContain('workspace-shell-takeover-contract');
         expect(scriptSource).not.toContain('publishWorkspaceShellTakeoverDiagnostic');
@@ -124,16 +115,25 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).not.toContain('document.body.innerHTML =');
     });
 
-    test('wires a same-entry React workspace chrome host through the shared panel asset', () => {
+    test('WorkspaceHost owns the same-entry React workspace chrome declaratively', () => {
         const scriptSource = read('public/script.js');
         const bridgeSource = read('public/scripts/workspace-panels-react-bridge.js');
         const workspacePanelSource = read('app/workspace-panels.tsx');
         const settingsSurfaceSource = read('app/components/settings/SettingsSurface.tsx');
+        const entrySource = read('app/components/workspace/workspace-entry.ts');
+        const hostSource = read('app/components/workspace/WorkspaceHost.tsx');
 
-        expect(scriptSource).toContain('WORKSPACE_SHELL_CHROME_HOST_ID');
-        expect(scriptSource).toContain('ensureWorkspaceShellChromeHost');
-        expect(scriptSource).toContain('mountReactWorkspaceShellChrome');
-        expect(scriptSource).toContain('data-react-workspace-shell-chrome-status');
+        expect(hostSource).toContain("id=\"emberdesk-react-workspace-shell-chrome-host\"");
+        expect(hostSource).toContain('data-react-workspace-shell-chrome-status={chromeStatus}');
+        expect(hostSource).toContain('<ReactWorkspaceShellChrome');
+        expect(hostSource).toContain('{...chrome}');
+        expect(hostSource).toContain('{...chrome}');
+        expect(entrySource).toContain('chrome: ReactWorkspaceShellChromeProps');
+        expect(entrySource).toContain("import type { ReactWorkspaceShellChromeProps");
+        expect(scriptSource).toContain('function getWorkspacePanelProps(workspace)');
+        const panelPropsSource = scriptSource.match(/function getWorkspacePanelProps\(workspace\) \{[\s\S]*?\n\}/)?.[0] ?? '';
+        expect(panelPropsSource).toContain('state: getWorkspaceShellChromeState(),');
+        expect(panelPropsSource).toContain('commands: getWorkspaceShellCommands(),');
         expect(scriptSource).not.toContain('data-legacy-workspace-chrome-hidden-by-react');
         expect(scriptSource).toContain("? 'EmberDesk'");
         expect(scriptSource).not.toContain('workspace-next');
@@ -142,9 +142,8 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).not.toContain('chatTitle,');
         expect(scriptSource).not.toContain('temporaryChat:');
 
-        expect(bridgeSource).toContain('mountReactWorkspaceShellChrome');
-        expect(bridgeSource).toContain('panelModule.mountWorkspaceShellChrome');
-        expect(workspacePanelSource).toContain('export function mountWorkspaceShellChrome');
+        expect(bridgeSource).not.toContain('mountReactWorkspaceShellChrome');
+        expect(workspacePanelSource).not.toContain('export function mountWorkspaceShellChrome');
         expect(workspacePanelSource).toContain('ReactWorkspaceShellChrome');
         expect(workspacePanelSource).toContain("label: 'Character library'");
         expect(workspacePanelSource).not.toContain("{ action: 'openCharacterAuthoring'");
@@ -166,9 +165,11 @@ describe('React workspace panels bridge helpers', () => {
         // Settings mounts into the #SettingsPanel drawer host as a drawer
         // variant of the shared surface; the data attribute lives on the
         // surface markup itself.
-        expect(workspacePanelSource).toContain('variant="drawer"');
+        const settingsDrawerSource = read('app/components/workspace/WorkspaceSettingsPanel.tsx');
+        expect(settingsDrawerSource).toContain('variant="drawer"');
         expect(settingsSurfaceSource).toContain('data-settings-surface');
-        expect(workspacePanelSource).toContain('SettingsSurface');
+        expect(settingsDrawerSource).toContain('<SettingsSurface');
+        expect(bridgeSource).not.toContain('mountReactSettingsPanel');
     });
 
     test('coordinates React shell panel entries through slot lifecycle state', () => {
@@ -210,7 +211,7 @@ describe('React workspace panels bridge helpers', () => {
         // (.pinnedOpen on the drawer host), which the shell reads for its guard.
         expect(workspacePanelSource).not.toContain('data-workspace-shell-panel-pin');
         expect(workspacePanelSource).not.toContain('workspaceShellStyles.pinButton');
-        expect(workspacePanelSource).toContain("?.closest('.drawer-content')?.classList.contains('pinnedOpen')");
+        expect(workspacePanelSource).toContain('const isPinned = Boolean(drawer?.pinned)');
         expect(workspacePanelSource).toContain("? `${isPanelEntryActive && dockSnapshot.activePanelStatus !== 'error' && !isPinned ? 'Close' : 'Open'} ${entry.label}`");
         expect(workspacePanelSource).toContain('aria-label={panelActionLabel}');
         expect(workspacePanelSource).toContain('title={panelActionLabel}');
@@ -232,15 +233,17 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).toContain('function waitForWorkspaceShellPanelOpenTask()');
         expect(scriptSource).toContain('await waitForWorkspaceShellPanelOpenTask();');
         expect(scriptSource).toContain("void ensureWorkspaceShellDeferredPanel('world-info-body');");
-        expect(scriptSource.indexOf('await waitForWorkspaceShellPanelOpenTask();')).toBeLessThan(scriptSource.indexOf("const worldInfoMount = await mountReactWorldInfoPanel();"));
-        expect(scriptSource.indexOf("const worldInfoMount = await mountReactWorldInfoPanel();")).toBeLessThan(scriptSource.indexOf("void ensureWorkspaceShellDeferredPanel('world-info-body');"));
-        expect(scriptSource.indexOf("await openWorkspaceChildSlotHost('WorldInfo');")).toBeLessThan(scriptSource.indexOf("const worldInfoMount = await mountReactWorldInfoPanel();"));
-        expect(scriptSource.indexOf("const worldInfoMount = await mountReactWorldInfoPanel();")).toBeLessThan(scriptSource.indexOf("return createWorkspaceShellPanelResult('worldInfo', worldInfoMount);"));
+        expect(scriptSource.indexOf('await waitForWorkspaceShellPanelOpenTask();')).toBeLessThan(scriptSource.indexOf("const worldInfoMount = await publishReactWorldInfoPanelSnapshot();"));
+        expect(scriptSource.indexOf("const worldInfoMount = await publishReactWorldInfoPanelSnapshot();")).toBeLessThan(scriptSource.indexOf("void ensureWorkspaceShellDeferredPanel('world-info-body');"));
+        expect(scriptSource.indexOf("await openWorkspaceChildSlotHost('WorldInfo');")).toBeLessThan(scriptSource.indexOf("const worldInfoMount = await publishReactWorldInfoPanelSnapshot();"));
+        expect(scriptSource.indexOf("const worldInfoMount = await publishReactWorldInfoPanelSnapshot();")).toBeLessThan(scriptSource.indexOf("return createWorkspaceShellPanelResult('worldInfo', worldInfoMount);"));
         expect(scriptSource).not.toContain('function openWorkspaceChildSlotHostImmediate(');
-        expect(scriptSource).toContain("element.style.opacity = '1';");
+        const drawerDomainSource = read('app/lib/workspace-drawer-domain.ts');
+        const drawerStyles = read('app/styles/workspace-panels.styles.ts');
+        expect(drawerStyles).toMatch(/':is\(\.openDrawer\)':\s*\{\s*display:\s*'[^']+'[\s\S]*?opacity:\s*1/);
         expect(scriptSource).toContain('function closeWorkspaceChildSlotHost(hostId, { force = false } = {})');
-        expect(scriptSource).toContain('function deactivateWorkspaceChildSlotByKind(slotKey, options = {})');
-        expect(scriptSource).toContain('function getWorkspaceChildSlotHostId(slotKey)');
+        expect(drawerDomainSource).toContain('closeWorkspaceChildSlot(slotKey: WorkspaceChildSlotKey');
+        expect(drawerDomainSource).toContain('export function getWorkspaceChildSlotHostId(slotKey: WorkspaceChildSlotKey): string');
         expect(scriptSource).not.toContain('openWorkspaceShellGroupChats');
         expect(scriptSource).not.toContain('group-chat-feature-removed');
         expect(scriptSource).toContain('function showWorkspaceChildSlotContent(selectedMenuId)');
@@ -330,7 +333,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(bridgeSource).toContain('mainChatMessageList: true');
         expect(bridgeSource).toContain('characterAuthoring: true');
         expect(bridgeSource).not.toContain('groupAuthoring');
-        expect(workspacePanelSource).toContain("export type WorkspacePanelKind = 'worldInfo' | 'mainChatMessageList' | 'characterAuthoring';");
+        expect(workspacePanelSource).not.toContain('export type WorkspacePanelKind');
         expect(scriptSource).toContain('mainChatMessageList: true');
         expect(scriptSource).toContain('characterAuthoring: true');
         expect(scriptSource).not.toContain('groupAuthoring: true');
@@ -529,7 +532,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).toContain('createQuietContract: (...args) => createQuietGenerationLifecycleContract(...args)');
         expect(scriptSource).toContain('function getMainChatQuietTransportStore()');
         expect(scriptSource).toContain('function getMainChatQuietTransportBridgeState()');
-        expect(scriptSource).toContain('generationCaller.generateQuietPrompt(...arguments)');
+        expect(scriptSource).toContain("} from '/react/login/workspace/generation-compat.js';");
         expect(scriptSource).toContain('rememberQuiet: (...args) => rememberMainChatQuietTransportSnapshot(...args)');
         expect(callerSource).toContain('return runQuietGeneration(');
         expect(callerSource).toContain('remember: ports.rememberQuiet');
@@ -544,7 +547,7 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('loads only the workspace panel exports installed by the SPA', async () => {
-        const panels = { mountWorkspacePanel: jest.fn() };
+        const panels = { mountChatComposer: jest.fn() };
         expect(workspacePanelsBridge.installWorkspacePanelsModule).toEqual(expect.any(Function));
         await expect(workspacePanelsBridge.loadWorkspacePanelsModule()).rejects.toThrow('Workspace panels have not been prepared');
         workspacePanelsBridge.installWorkspacePanelsModule(panels);
@@ -552,60 +555,22 @@ describe('React workspace panels bridge helpers', () => {
         await expect(workspacePanelsBridge.loadWorkspacePanelsModule()).resolves.toBe(panels);
     });
 
-    test('mounts enabled panels and returns structured results for fallback and success', async () => {
-        const container = { nodeType: 1 };
-        const panelModule = { mountWorkspacePanel: jest.fn() };
-        const onError = jest.fn();
+    test('exposes only the productive workspace panel bridge helpers', () => {
+        expect(workspacePanelsBridge.installWorkspacePanelsModule).toEqual(expect.any(Function));
+        expect(workspacePanelsBridge.loadWorkspacePanelsModule).toEqual(expect.any(Function));
+        expect(workspacePanelsBridge.getDefaultWorkspaceReactFeatures).toEqual(expect.any(Function));
+        expect(workspacePanelsBridge.isReactWorkspacePanelEnabled).toEqual(expect.any(Function));
+        expect(workspacePanelsBridge).not.toHaveProperty('mountReactWorkspacePanel');
+        expect(workspacePanelsBridge).not.toHaveProperty('unmountReactWorkspacePanel');
+        expect(workspacePanelsBridge).not.toHaveProperty('mountWorkspacePanel');
+        expect(workspacePanelsBridge).not.toHaveProperty('unmountWorkspacePanel');
+        expect(workspacePanelsBridge).not.toHaveProperty('updateWorkspacePanel');
 
-        await expect(mountReactWorkspacePanel({
-            kind: 'worldInfo',
-            container,
-            features: { reactPanels: { worldInfo: false } },
-            loadModule: async () => panelModule,
-            onError,
-        })).resolves.toEqual(createWorkspacePanelFallbackResult('worldInfo', WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS.FEATURE_DISABLED));
-
-        await expect(mountReactWorkspacePanel({
-            kind: 'worldInfo',
-            container: null,
-            features: { reactPanels: { worldInfo: true } },
-            loadModule: async () => panelModule,
-            onError,
-        })).resolves.toEqual(createWorkspacePanelFallbackResult('worldInfo', WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS.MISSING_CONTAINER));
-
-        await expect(mountReactWorkspacePanel({
-            kind: 'worldInfo',
-            container,
-            features: { reactPanels: { worldInfo: true } },
-            loadModule: async () => {
-                throw new Error('chunk missing');
-            },
-            onError,
-        })).resolves.toEqual(createWorkspacePanelFallbackResult('worldInfo', WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS.BUNDLE_LOAD_FAILED));
-        expect(onError).toHaveBeenCalledWith(expect.any(Error), 'worldInfo', WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS.BUNDLE_LOAD_FAILED);
-
-        await expect(mountReactWorkspacePanel({
-            kind: 'characterAuthoring',
-            container,
-            features: { reactPanels: { characterAuthoring: true } },
-            loadModule: async () => ({
-                mountWorkspacePanel() {
-                    throw new Error('mount exploded');
-                },
-            }),
-            onError,
-        })).resolves.toEqual(createWorkspacePanelFallbackResult('characterAuthoring', WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS.MOUNT_FAILED));
-        expect(onError).toHaveBeenCalledWith(expect.any(Error), 'characterAuthoring', WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS.MOUNT_FAILED);
-
-        await expect(mountReactWorkspacePanel({
-            kind: 'worldInfo',
-            container,
-            state: { selectorsSeparated: true },
-            features: { reactPanels: { worldInfo: true } },
-            loadModule: async () => panelModule,
-            onError,
-        })).resolves.toEqual(createWorkspacePanelMountedResult('worldInfo'));
-        expect(panelModule.mountWorkspacePanel).toHaveBeenCalledWith('worldInfo', container, expect.objectContaining({ state: { selectorsSeparated: true } }));
+        const bridgeSource = read('public/scripts/workspace-panels-react-bridge.js');
+        expect(bridgeSource).not.toContain('mountReactWorkspacePanel');
+        expect(bridgeSource).not.toContain('unmountReactWorkspacePanel');
+        expect(bridgeSource).not.toContain('panelModule.mountWorkspacePanel');
+        expect(bridgeSource).not.toContain('panelModule.unmountWorkspacePanel');
     });
 
     test('reports a main-chat React mount failure in the existing chat host without restoring legacy ownership', () => {
@@ -616,79 +581,11 @@ describe('React workspace panels bridge helpers', () => {
         expect(mountSource).toContain('Could not load chat data. Try reloading the page.');
 
         expect(mountSource).not.toContain('host.innerHTML');
-        expect(mountSource).toContain('result?.reason === WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS.BUNDLE_LOAD_FAILED');
-        expect(mountSource).toContain('result?.reason === WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS.MOUNT_FAILED');
+        expect(mountSource).toMatch(/catch \(error\) \{[\s\S]*?showMainChatFailure\(host,[\s\S]*?WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS.MOUNT_FAILED/);
         expect(mountSource).not.toContain('result?.reason === WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS.FEATURE_DISABLED');
         expect(mountSource).not.toContain('result?.reason === WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS.MISSING_CONTAINER');
         expect(mountSource).not.toContain('showLegacyChat');
         expect(mountSource).not.toContain('renderChat');
-    });
-
-    test('mounts workspace panel hosts only when the guarded flag stays enabled and forwards disabled cleanup', async () => {
-        const ensureContainer = jest.fn(() => ({ nodeType: 1 }));
-        const getState = jest.fn(() => ({ ready: true }));
-        const commands = { refreshWorld: jest.fn() };
-        const onDisabled = jest.fn();
-
-        await expect(mountWorkspacePanelHost({
-            kind: 'worldInfo',
-            ensureContainer,
-            getState,
-            commands,
-            features: { reactPanels: { worldInfo: false } },
-            onDisabled,
-        })).resolves.toEqual(createWorkspacePanelFallbackResult('worldInfo', WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS.FEATURE_DISABLED));
-
-        expect(onDisabled).toHaveBeenCalledTimes(1);
-        expect(ensureContainer).not.toHaveBeenCalled();
-        expect(getState).not.toHaveBeenCalled();
-    });
-
-    test('keeps workspace panel host fallback conservative when the container is missing', async () => {
-        const ensureContainer = jest.fn(() => null);
-        const getState = jest.fn(() => ({ ready: true }));
-
-        await expect(mountWorkspacePanelHost({
-            kind: 'worldInfo',
-            ensureContainer,
-            getState,
-            features: { reactPanels: { worldInfo: true } },
-        })).resolves.toEqual(createWorkspacePanelFallbackResult('worldInfo', WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS.MISSING_CONTAINER));
-
-        expect(ensureContainer).toHaveBeenCalledTimes(1);
-        expect(getState).not.toHaveBeenCalled();
-    });
-
-    test('decides workspace panel host mounting from plain state without touching DOM', () => {
-        expect(decideWorkspacePanelHostLifecycle({
-            kind: 'worldInfo',
-            features: { reactPanels: { worldInfo: true } },
-            hasContainer: true,
-        })).toEqual(createWorkspacePanelMountedResult('worldInfo'));
-
-        expect(decideWorkspacePanelHostLifecycle({
-            kind: 'worldInfo',
-            features: { reactPanels: { worldInfo: false } },
-            hasContainer: true,
-        })).toEqual(createWorkspacePanelFallbackResult('worldInfo', WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS.FEATURE_DISABLED));
-
-        expect(decideWorkspacePanelHostLifecycle({
-            kind: 'worldInfo',
-            features: { reactPanels: { worldInfo: true } },
-            hasContainer: false,
-        })).toEqual(createWorkspacePanelFallbackResult('worldInfo', WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS.MISSING_CONTAINER));
-
-        expect(decideWorkspacePanelHostLifecycle({
-            kind: 'worldInfo',
-            features: { reactPanels: { worldInfo: true } },
-            hasContainer: true,
-        })).toEqual(createWorkspacePanelMountedResult('worldInfo'));
-
-        expect(decideWorkspacePanelHostLifecycle({
-            kind: 'unknownPanel',
-            features: { reactPanels: { worldInfo: true } },
-            hasContainer: true,
-        })).toEqual(createWorkspacePanelFallbackResult('unknownPanel', WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS.FEATURE_DISABLED));
     });
 
     test('remounts named workspace commands after command settle based on command result', async () => {
@@ -727,32 +624,41 @@ describe('React workspace panels bridge helpers', () => {
     test('routes workspace panel host lifecycle through a shared host controller seam', () => {
         const scriptSource = read('public/script.js');
         const hostControllerSource = read('public/scripts/workspace-panel-host-controller.js');
+        const hostController = workspacePanelHostController;
 
         expect(scriptSource).toContain("from './scripts/workspace-panel-host-controller.js'");
-        expect(scriptSource).toContain('mountWorkspacePanelHost({');
+        expect(scriptSource).not.toContain('mountWorkspacePanelHost({');
+        expect(scriptSource).toContain('publishWorkspaceMainChat(');
         expect(scriptSource).toContain('createWorkspacePanelCommandPort({');
         expect(scriptSource).toContain("kind: 'worldInfo'");
         expect(scriptSource).not.toContain("kind: 'extensionsHost'");
-        expect(scriptSource).toContain("kind: 'mainChatMessageList'");
+        expect(scriptSource).toContain("const kind = 'mainChatMessageList'");
         expect(scriptSource).toContain("kind: 'characterAuthoring'");
         expect(scriptSource).not.toContain('openWorkspaceShellGroupChats');
         expect(scriptSource).not.toContain('group-chat-feature-removed');
 
-        expect(hostControllerSource).toContain('export async function mountWorkspacePanelHost({');
+        expect(hostControllerSource).not.toContain('export async function mountWorkspacePanelHost({');
+        expect(hostControllerSource).not.toContain('mountReactWorkspacePanel');
         expect(hostControllerSource).toContain('export function createWorkspacePanelCommandPort({');
         expect(hostControllerSource).toContain('export function createWorkspacePanelStateChangeHandler(remount)');
         expect(hostControllerSource).toContain('export function initWorkspacePanelDrawerBridge({');
         expect(hostControllerSource).toContain('return Object.fromEntries(Object.entries(commands).map(([commandName, command]) => [');
         expect(hostControllerSource).toContain('if (shouldRemount(commandResult, commandName, args)) {');
+        expect(hostController).not.toHaveProperty('mountWorkspacePanelHost');
+        expect(hostController).not.toHaveProperty('decideWorkspacePanelHostLifecycle');
     });
 
     test('renders the command port projection in the shared workspace panel shell with safe legacy slot markers', () => {
         const workspacePanelSource = read('app/workspace-panels.tsx');
         const shellSource = read('app/components/panels/WorkspacePanelShell.tsx');
 
-        expect(workspacePanelSource).toContain('renderPanel(mount.kind, mount.state ?? null, mount.commands)');
+
+        expect(workspacePanelSource).not.toContain('panelModule.mountWorkspacePanel');
+        expect(workspacePanelSource).not.toContain('export function mountWorkspacePanel(');
+        expect(workspacePanelSource).not.toContain('export function updateWorkspacePanel(');
+        expect(workspacePanelSource).not.toContain('export function unmountWorkspacePanel(');
         expect(workspacePanelSource).not.toContain('new QueryClient');
-        expect(workspacePanelSource).toContain('import { WorkspacePanelShell }');
+
         expect(shellSource).toContain('function WorkspacePanelShell');
         expect(shellSource).toContain('data-react-workspace-panel-shell={kind}');
         expect(shellSource).toContain('data-workspace-panel-status={status}');
@@ -774,34 +680,33 @@ describe('React workspace panels bridge helpers', () => {
         const scriptSource = read('public/script.js');
         const workspacePanelSource = read('app/workspace-panels.tsx');
 
-        expect(scriptSource).toContain('mountWorkspacePanelHost');
+        expect(scriptSource).not.toContain('mountWorkspacePanelHost');
         expect(scriptSource).toContain('const WORLD_INFO_REACT_HOST_ID = \'emberdesk-react-world-info-panel-host\';');
-        expect(scriptSource).toContain('function ensureWorldInfoReactHost()');
+        expect(scriptSource).not.toContain('function ensureWorldInfoReactHost()');
         expect(scriptSource).toContain('function hideLegacyWorldInfoWorkbench(hidden');
         expect(scriptSource).toContain('// Sole-owner: React host owns the workbench; legacy editor stays hidden/inert.');
         expect(scriptSource).toContain('async function getWorldInfoReactBridgeStateAsync()');
         expect(scriptSource).toContain('return getWorldInfoReactPanelState();');
         expect(scriptSource).toContain('createWorldInfoMountScheduler(async () =>');
-        expect(scriptSource).toContain('const result = await mountWorkspacePanelHost({');
-        expect(scriptSource).toContain('kind: \'worldInfo\'');
-        expect(scriptSource).toContain('getState: () => getWorldInfoReactBridgeStateAsync()');
-        expect(scriptSource).toContain('void mountReactWorldInfoPanel();');
+        expect(scriptSource).toContain('const state = await getWorldInfoReactBridgeStateAsync();');
+        expect(scriptSource).toContain('publishWorldInfoPanelProps({');
+        expect(scriptSource).toContain('void publishReactWorldInfoPanelSnapshot();');
         const worldInfoReplayHook = scriptSource.match(/function _replayWorldInfoSettings\(\) \{[\s\S]*?\n\}/)?.[0] ?? '';
         expect(worldInfoReplayHook).toContain('initWorldInfo();');
         expect(worldInfoReplayHook).toContain('rehydrateWorldInfoPanel({ resetEmptyEditor: false });');
-        expect(worldInfoReplayHook).not.toContain('mountReactWorldInfoPanel();');
+        expect(worldInfoReplayHook).not.toContain('publishReactWorldInfoPanelSnapshot();');
         expect(scriptSource).not.toContain('mountReactWorkspacePanel({\n        kind: \'worldInfo\',\n        container: document.getElementById(\'world_popup\')');
 
-        expect(workspacePanelSource).toContain('function WorldInfoWorkspacePanel');
-        expect(workspacePanelSource).toContain('WorldInfoWorkbenchPanel');
-        expect(workspacePanelSource).toContain('kind="worldInfo"');
+        const declarativeOwner = read('app/components/workspace/WorkspaceWorldInfoPanel.tsx');
+        expect(declarativeOwner).toContain('WorldInfoWorkbenchPanel');
+        expect(declarativeOwner).toContain('kind="worldInfo"');
         expect(read('app/world-info-workbench.tsx')).toContain('export interface WorldInfoWorkspacePanelState');
-        expect(workspacePanelSource).toContain("{ id: 'global-selector', label: 'Global selector', ready: bridgeState.globalSelectorPresent }");
-        expect(workspacePanelSource).toContain("{ id: 'editor-selector', label: 'Editor selector', ready: Boolean(bridgeState.editorSelectorPresent && bridgeState.selectorsSeparated) }");
-        expect(workspacePanelSource).toContain("{ id: 'import-controls', label: 'Import controls', ready: bridgeState.importMenuPresent }");
-        expect(workspacePanelSource).toContain("{ id: 'legacy-editor', label: 'Legacy editor', ready: bridgeState.dropTargetPresent }");
-        expect(workspacePanelSource).not.toContain('data-world-info-bridge-state={stateId}');
-        expect(workspacePanelSource).toContain('legacyBoundary="activation-import-regex-prompt-delete"');
+        expect(declarativeOwner).toContain("{ id: 'global-selector', label: 'Global selector', ready: bridgeState.globalSelectorPresent }");
+        expect(declarativeOwner).toContain("{ id: 'editor-selector', label: 'Editor selector', ready: Boolean(bridgeState.editorSelectorPresent && bridgeState.selectorsSeparated) }");
+        expect(declarativeOwner).toContain("{ id: 'import-controls', label: 'Import controls', ready: bridgeState.importMenuPresent }");
+        expect(declarativeOwner).toContain("{ id: 'legacy-editor', label: 'Legacy editor', ready: bridgeState.dropTargetPresent }");
+        expect(declarativeOwner).not.toContain('data-world-info-bridge-state={stateId}');
+        expect(declarativeOwner).toContain('legacyBoundary="activation-import-regex-prompt-delete"');
     });
 
     test('renders a World Info editor/import/export workflow through React-owned controls and explicit world-info helpers', () => {
@@ -825,7 +730,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).toContain('applySearchQuery: searchQuery => applyWorldInfoSearchQuery(searchQuery)');
         expect(scriptSource).toContain('importWorld: () => requestWorldInfoImportSelection()');
         expect(scriptSource).toContain('exportWorld: () => exportCurrentWorldInfo()');
-        expect(scriptSource).toContain('void mountReactWorldInfoPanel();');
+        expect(scriptSource).toContain('void publishReactWorldInfoPanelSnapshot();');
         expect(scriptSource).toContain('commands: getWorldInfoReactCommands()');
         expect(scriptSource).toContain('eventSource.on(event_types.WORLDINFO_SETTINGS_UPDATED');
         expect(scriptSource).not.toContain('$(\'#world_info_search\').val(String(payload?.searchQuery ?? \'\')).trigger(\'input\');');
@@ -839,8 +744,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).not.toContain('document.getElementById(\'world_duplicate_menu_item\')?.click();');
         expect(scriptSource).not.toContain('document.getElementById(\'world_delete_menu_item\')?.click();');
 
-        expect(bridgeSource).toContain('commands,');
-        expect(bridgeSource).toContain('panelModule.mountWorkspacePanel(kind, container, { state, commands, runtime });');
+        expect(bridgeSource).not.toContain('panelModule.mountWorkspacePanel');
 
         expect(worldInfoSource).toContain('export async function selectWorldInfoEditorIndex(worldIndex)');
         expect(worldInfoSource).toContain('export function applyWorldInfoSearchQuery(searchQuery)');
@@ -976,14 +880,14 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).toContain('function ensureMainChatMessageListReactHost()');
         expect(scriptSource).toContain("const chatContainer = document.getElementById('chat');");
         expect(scriptSource).toContain('return chatContainer;');
-        expect(scriptSource).toContain('ensureContainer: ensureMainChatMessageListReactHost');
+        expect(scriptSource).toContain('const host = ensureMainChatMessageListReactHost();');
         const mainChatHostSource = scriptSource.match(
             /function ensureMainChatMessageListReactHost\(\) \{[\s\S]*?\n\}/,
         )?.[0] ?? '';
         expect(mainChatHostSource).not.toContain('host.hidden = true;');
         expect(mainChatHostSource).not.toContain("document.createElement('div')");
 
-        expect(workspacePanelSource).toContain('import { MainChatMessageListWorkspacePanel }');
+        expect(read('app/components/workspace/WorkspaceMainChat.tsx')).toContain('<MainChatMessageListWorkspacePanel commands={revision.commands} />');
         expect(mainChatSource).toContain('function MainChatMessageListWorkspacePanel');
         expect(mainChatSource).toContain("import { useMainChatHotkeys } from './useMainChatHotkeys';");
         expect(mainChatSource).toContain('useMainChatHotkeys({ snapshot, commands });');
@@ -998,22 +902,14 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('passes only a typed main-chat snapshot into the React store', () => {
-        const workspacePanelSource = read('app/workspace-panels.tsx');
+        const workspacePanelSource = read('app/compat/workspace-main-chat.ts');
         const scriptSource = read('public/script.js');
-        const stateBlock = workspacePanelSource.match(
-            /interface MainChatMessageListWorkspacePanelState \{[\s\S]*?\n\}/,
-        )?.[0] ?? '';
-        const syncBlock = workspacePanelSource.match(
-            /function syncMainChatStoreSnapshot\([\s\S]*?\n\}\n\nfunction renderIntoPanel/,
-        )?.[0] ?? '';
         const bridgeStateBlock = scriptSource.match(
             /function getMainChatMessageListReactBridgeState\(\) \{[\s\S]*?\n\}\n\nfunction getMainChatMessageListReactCommands/,
         )?.[0] ?? '';
 
-        expect(stateBlock).toContain('mainChatSnapshot?: MainChatSnapshot;');
-        expect(stateBlock).not.toMatch(/\bHTMLElement\b|\bmessageNodes\b|\brichBodySnapshots\b|\bmessageActionSnapshots\b/);
-        expect(syncBlock).toContain('mainChatStore.getState().replaceSnapshot(mainChatSnapshot);');
-        expect(syncBlock).toContain('mainChatStore.getState().reset();');
+        expect(workspacePanelSource).toContain('state: { mainChatSnapshot: MainChatSnapshot }');
+        expect(workspacePanelSource).toContain('replaceSnapshot(state.mainChatSnapshot)');
         expect(bridgeStateBlock).toContain('const mainChatSnapshot = buildMainChatSnapshotFromLegacyChat({');
         expect(bridgeStateBlock).toContain('mainChatSnapshot,');
         expect(bridgeStateBlock).not.toContain('messageNodes');
@@ -1060,10 +956,14 @@ describe('React workspace panels bridge helpers', () => {
         expect(compatSource).not.toContain('mountStreamingFrames');
         // Depth eligibility is computed before any iframe exists
         expect(compatSource).toContain('computeDepthEligible');
-        // Host lifecycle notifications still resolve through the shell event source.
+        // Host lifecycle notifications use the existing workspace event source.
         expect(compatSource).not.toContain('SillyTavern');
         expect(compatSource).toContain('runtime?.emit(eventName, frameId)');
-        expect(read('app/components/workspace/workspace-entry.ts')).toContain('installFrontendFrameRuntime(workspaceFrontendFrames)');
+        const workspaceEntry = read('app/components/workspace/workspace-entry.ts');
+        expect(workspaceEntry).toContain('await installFrontendFrameRuntime()');
+        expect(compatSource).toContain('getSettings: () => power_user.frontend_frames');
+        expect(compatSource).toContain('emit: (eventName, frameId) => eventSource.emit(eventName, frameId)');
+        expect(read('public/script.js')).not.toContain('workspaceFrontendFrames');
         // Finalized frame scripts run in an isolated document; the retired child bridge does not return.
         expect(frameModuleSource).toContain('FRONTEND_FRAME_MARKERS');
         expect(frameModuleSource).toContain('iframe.srcdoc');
@@ -1122,7 +1022,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).toContain('selectWorldInfoWorkbenchEntry');
         expect(scriptSource).toContain('updateWorldInfoWorkbenchEntryFields');
         expect(scriptSource).not.toContain("document.getElementById('world_import_menu_item')?.click();");
-        expect(hostControllerSource).toContain('resolvedState = await Promise.resolve(getState(stateOverrides));');
+        expect(hostControllerSource).not.toContain('resolvedState = await Promise.resolve(getState(stateOverrides));');
         expect(workbenchSource).toContain('data-world-info-react-workflow="workbench"');
         expect(workbenchSource).toContain('data-world-info-react-layout="split"');
         expect(workbenchSource).toContain('data-world-info-react-mobile-view');
@@ -1136,12 +1036,12 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('world info keeps internal panel diagnostics out of the user-visible drawer', () => {
-        const workspacePanelSource = read('app/workspace-panels.tsx');
+        const declarativeOwner = read('app/components/workspace/WorkspaceWorldInfoPanel.tsx');
         const shellSource = read('app/components/panels/WorkspacePanelShell.tsx');
 
         expect(shellSource).toContain('hideDiagnostics = false');
         expect(shellSource).toContain('{!hideDiagnostics && (slots.length > 0 || status !== \'idle\') ? (');
-        expect(workspacePanelSource).toContain('hideDiagnostics={true}');
+        expect(declarativeOwner).toContain('hideDiagnostics={true}');
     });
 
 });

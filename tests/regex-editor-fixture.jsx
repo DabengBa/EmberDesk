@@ -4,7 +4,7 @@ import { RegexEditor } from '../app/components/regex/RegexEditor';
 import { RegexDebugger } from '../app/components/regex/RegexDebugger';
 import { RegexSettingsPanel } from '../app/components/regex/RegexSettingsPanel';
 import { RegexImportTargetControl } from '../app/components/regex/RegexImportTargetControl';
-import '../public/scripts/extensions/regex/style.css';
+
 
 const calls = [];
 window.fixture = { calls, editor: createRef(), debugger: createRef(), target: createRef(), fail: false };

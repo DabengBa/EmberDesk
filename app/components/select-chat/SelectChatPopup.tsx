@@ -7,6 +7,9 @@ import { getRecoveryUnsentText, type RecoveryDraft } from '../../lib/chat-recove
 import { createSelectChatPresentation } from './select-chat-presentation';
 import * as stylex from '@stylexjs/stylex';
 import { m3SelectChatStyles } from '../../styles/m3-dialogues.styles';
+import { popupSafariStyles } from '../local-dialogs/popup-safari.styles';
+import { ChatBackupsBrowser, type ChatBackupsCommands } from '../chat-backups/ChatBackupsBrowser';
+import { LiveSelectChatList, type SelectChatListItem, type SelectChatListBridge, type SelectChatListState } from './SelectChatList';
 
 export interface RecoveryDraftBridge {
     list(): Promise<RecoveryDraft[]>;
@@ -99,7 +102,7 @@ function RecoveryDrafts({ bridge }: { bridge: RecoveryDraftBridge }) {
 /**
  * React owns the retained dialog shell and its inner popup markup.
  */
-export function SelectChatPopup({ controller, onSearch, onClose, onNewChat, onImportFile, recovery, registerPresentation, onClosed }: { controller: ReturnType<typeof createHistoryPanelController>; onSearch(query: string): void; onClose(): void; onNewChat(): void; onImportFile(input: HTMLInputElement): void; recovery?: RecoveryDraftBridge; registerPresentation(value: ReturnType<typeof createSelectChatPresentation> | null): void; onClosed(): void }) {
+export function SelectChatPopup({ controller, listState, listBridge, onSearch, onClose, onNewChat, onImportFile, recovery, backupCommands, registerPresentation, onClosed }: { controller: ReturnType<typeof createHistoryPanelController<SelectChatListItem>>; listState: Omit<SelectChatListState, 'items' | 'searchQuery' | 'highlightNames' | 'loading'>; listBridge: SelectChatListBridge; onSearch(query: string): void; onClose(): void; onNewChat(): void; onImportFile(input: HTMLInputElement): void; recovery?: RecoveryDraftBridge; backupCommands?: ChatBackupsCommands; registerPresentation(value: ReturnType<typeof createSelectChatPresentation> | null): void; onClosed(): void }) {
     useTranslated('');
     const importInput = useRef<HTMLInputElement>(null);
     const searchInput = useRef<HTMLInputElement>(null);
@@ -115,7 +118,7 @@ export function SelectChatPopup({ controller, onSearch, onClose, onNewChat, onIm
     return (
         <>
             <div name="selectChatPopupHeader" {...stylex.props(m3SelectChatStyles.header)} className="flex-container alignitemscenter justifySpaceBetween flexGap10">
-                <div id="select_chat_import" {...stylex.props(m3SelectChatStyles.import)}> {/* import chat popup header */}
+                <div id="select_chat_import" {...stylex.props(m3SelectChatStyles.headerChild, m3SelectChatStyles.import)}> {/* import chat popup header */}
                     <form id="form_import_chat" method="post" encType="multipart/form-data" style={{ display: 'none' }} onSubmit={(event) => event.preventDefault()}>
                         <input type="file" id="chat_import_file" accept=".json, .jsonl, .zip" multiple name="avatar" ref={importInput} onChange={event => onImportFile(event.currentTarget)} />
                         <input id="chat_import_file_type" name="file_type" className="text_pole" defaultValue="" autoComplete="off" style={{ display: 'none' }} />
@@ -127,13 +130,16 @@ export function SelectChatPopup({ controller, onSearch, onClose, onNewChat, onIm
                     <span id="ChatHistoryCharName"></span><span >{translate('Chat History')}</span>
                     <a href="usage/core-concepts/chatfilemanagement/" className="notes-link" target="_blank" rel="noreferrer" aria-label="Chat file management documentation"><span className="fa-solid fa-circle-question note-link-span" aria-hidden="true"></span></a>
                 </div>
-                <ContractButton id="newChatFromManageScreenButton" {...stylex.props(m3SelectChatStyles.touchControl)} className="menu_button menu_button_icon" variant="ghost" label="New Chat" onClick={onNewChat} icon={<i className="fa-solid fa-plus" aria-hidden="true" />} />
-                <ContractButton id="chat_import_button" {...stylex.props(m3SelectChatStyles.touchControl)} className="menu_button menu_button_icon" variant="ghost" label="Import Chat" onClick={() => importInput.current?.click()} icon={<i className="fa-solid fa-file-import" aria-hidden="true" />} />
+                <ContractButton id="newChatFromManageScreenButton" xstyle={[m3SelectChatStyles.headerChild, m3SelectChatStyles.touchControl]} className="menu_button menu_button_icon" variant="ghost" label="New Chat" onClick={onNewChat} icon={<i className="fa-solid fa-plus" aria-hidden="true" />} />
+                <ContractButton id="chat_import_button" xstyle={[m3SelectChatStyles.headerChild, m3SelectChatStyles.touchControl]} className="menu_button menu_button_icon" variant="ghost" label="Import Chat" onClick={() => importInput.current?.click()} icon={<i className="fa-solid fa-file-import" aria-hidden="true" />} />
                 <input type="search" id="select_chat_search" ref={searchInput} {...stylex.props(m3SelectChatStyles.search)} className="text_pole flex1" aria-label={searchLabel} data-i18n="[aria-label]Search chats;[placeholder]Search..." placeholder="Search..." autoComplete="off" value={searchQuery} onChange={event => onSearch(event.currentTarget.value)} />
-                <ContractIconButton id="select_chat_cross" {...stylex.props(m3SelectChatStyles.touchControl)} {...stylex.props(m3SelectChatStyles.touchClose)} className="chat-history-close fontsize120p" label="Close" labelKey="Close" onClick={onClose} icon={<i className="fa-solid fa-circle-xmark" aria-hidden="true" />} />
+                <ContractIconButton id="select_chat_cross" xstyle={[m3SelectChatStyles.headerChild, m3SelectChatStyles.touchControl, m3SelectChatStyles.touchClose]} className="chat-history-close fontsize120p" label="Close" labelKey="Close" onClick={onClose} icon={<i className="fa-solid fa-circle-xmark" aria-hidden="true" />} />
             </div>
             {recovery && <><PendingHistoryDeletes bridge={recovery} /><RecoveryDrafts bridge={recovery} /></>}
-            <div id="select_chat_div" {...stylex.props(m3SelectChatStyles.list)} style={{ height: 'auto', maxHeight: 'calc(100dvh - var(--topBarBlockSize) - 160px)' }}></div>
+            {backupCommands && <ChatBackupsBrowser commands={backupCommands} />}
+            <div id="select_chat_div" {...stylex.props(m3SelectChatStyles.list, popupSafariStyles.selectChatList)} style={{ height: 'auto', maxHeight: 'calc(100dvh - var(--topBarBlockSize) - 160px)' }}>
+                <LiveSelectChatList controller={controller} state={{ ...listState, items: [], searchQuery: '', highlightNames: [], loading: false }} bridge={{ ...listBridge, controller }} />
+            </div>
         </>
     );
 }

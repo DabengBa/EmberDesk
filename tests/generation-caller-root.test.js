@@ -4,6 +4,7 @@ import { runInNewContext } from 'node:vm';
 import { buildRawGenerationPrompt, createGenerationCallerService } from '../app/lib/generation/caller.ts';
 import { createGenerationRuntimeControls } from '../public/scripts/generation-shell-context.js';
 import { createGenerationDispatch } from '../app/lib/generation/dispatch.js';
+import { installGenerationCompatFacade, resetGenerationCompatFacadeForTests, Generate, generateQuietPrompt, generateRawData, generateRaw, stopGeneration } from '../app/compat/workspace-generation-compat.js';
 
 const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
 
@@ -33,12 +34,25 @@ function shellFixture() {
     state.generationCaller = service;
     state.generationDispatch = createGenerationDispatch({ caller: service, workspace: state.workspaceGeneration });
     const wrappers = {};
-    for (const name of ['generateRawData', 'createRawPrompt', 'stopGeneration']) {
+    for (const name of ['createRawPrompt']) {
         const match = source.match(new RegExp(`export (?:async )?function ${name}\\([^\\n]*\\) \\{\\n[\\s\\S]*?\\n}`));
         expect(match).not.toBeNull();
         wrappers[name] = runInNewContext(`(${match[0].replace('export ', '')})`, state);
     }
+    const facade = installGenerationCompatFacade(service, state.generationDispatch);
+    Object.assign(wrappers, {
+        Generate, generateQuietPrompt, generateRawData, generateRaw, stopGeneration,
+    });
+    expect(facade.Generate).not.toBe(Generate);
+    expect(facade.generateQuietPrompt).not.toBe(generateQuietPrompt);
+    expect(facade.generateRawData).not.toBe(generateRawData);
+    expect(facade.generateRaw).not.toBe(generateRaw);
+    expect(facade.stopGeneration).not.toBe(stopGeneration);
     return { state, service, wrappers, listeners };
+}
+
+function resetFacade() {
+    resetGenerationCompatFacadeForTests();
 }
 
 test('the production raw wrapper uses the single caller and live shell ports', async () => {
@@ -54,7 +68,22 @@ test('the production raw wrapper uses the single caller and live shell ports', a
     expect(listeners.size).toBe(0);
 });
 
+test('the installed generation facade preserves dispatch and caller result shapes', async () => {
+    const { wrappers } = shellFixture();
+    await expect(wrappers.generateRawData({ prompt: 'raw' })).resolves.toMatchObject({ text: 'reply' });
+});
+
+test('the facade stop keeps the raw dispatch result instead of normalizing it', async () => {
+    resetFacade();
+    const { state, wrappers } = shellFixture();
+    const workspacePromise = Promise.resolve('workspace');
+    state.generationDispatch.stopGeneration = jest.fn(() => workspacePromise);
+    expect(wrappers.stopGeneration()).toBe(workspacePromise);
+    expect(state.generationDispatch.stopGeneration).toHaveBeenCalledTimes(1);
+});
+
 test('the production stop wrapper stays synchronous before a React bundle is available', () => {
+    resetFacade();
     const { state, wrappers } = shellFixture();
     const controller = new AbortController();
     state.abortController = controller;

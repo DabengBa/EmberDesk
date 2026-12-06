@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import * as stylex from '@stylexjs/stylex';
 import { translate } from '@/compat/i18n.js';
 import { ContractButton } from '../contract/ContractButton';
 import { ContractIconButton } from '../contract/ContractIconButton';
 import type { RegexListAction, RegexListBridge, RegexListGroup, RegexRuleRef, RegexScriptType } from './regex-list-types';
+import { regexListStyles } from './regex-list.styles';
 
 const refKey = (ref: RegexRuleRef) => JSON.stringify([ref.groupKey, ref.id]);
 const scopeName = (type: RegexScriptType) => type === 0 ? 'Global' : type === 2 ? 'Preset' : 'Scoped';
@@ -12,6 +14,15 @@ const targets: { type: RegexScriptType; label: string; icon: string }[] = [
     { type: 1, label: 'Move to scoped scripts', icon: 'address-card' },
 ];
 const icon = (name: string) => <i className={`fa-solid fa-${name}`} aria-hidden="true" />;
+const listClass = stylex.props(
+    regexListStyles.label,
+    regexListStyles.row,
+    regexListStyles.actions,
+    regexListStyles.drag,
+    regexListStyles.menu,
+    regexListStyles.focus,
+    regexListStyles.status,
+).className ?? '';
 
 export function useRegexList(bridge: RegexListBridge) {
     const snapshot = useSyncExternalStore(bridge.subscribe, bridge.getSnapshot, bridge.getSnapshot);
@@ -106,7 +117,7 @@ export function RegexBulkControls({ list }: { list: List }) {
     const { selected, pending, snapshot } = list;
     const disabled = pending || selected.length === 0;
     return <>
-        {list.bulk && <><hr /><div className="regex-react-bulk flex-container">
+        {list.bulk && <><hr /><div className={`regex-react-bulk flex-container ${listClass}`}>
             <ContractIconButton id="bulk_select_all_toggle" className="menu_button menu_button_icon" label="Toggle Select All" nativeTitle title="Toggle Select All" disabled={pending || !list.all.length} icon={icon('check-double')} onClick={() => list.setSelected(selected.length === list.all.length ? [] : list.all)} />
             <ContractButton id="bulk_enable_regex" className="menu_button menu_button_icon" label="Enable" icon={icon('toggle-on')} disabled={disabled} onClick={() => void list.execute({ kind: 'enable', refs: selected, enabled: true })} />
             <ContractButton id="bulk_disable_regex" className="menu_button menu_button_icon" label="Disable" icon={icon('toggle-off')} disabled={disabled} onClick={() => void list.execute({ kind: 'enable', refs: selected, enabled: false })} />
@@ -118,7 +129,7 @@ export function RegexBulkControls({ list }: { list: List }) {
             <ContractButton id="bulk_export_regex" className="menu_button menu_button_icon" label="Export" icon={icon('file-export')} disabled={disabled} onClick={() => void list.execute({ kind: 'export', refs: selected })} />
             <ContractButton id="bulk_delete_regex" className="menu_button menu_button_icon" label="Delete" icon={icon('trash')} disabled={disabled} onClick={() => void list.execute({ kind: 'delete', refs: selected })} />
         </div></>}
-        <div className="regex-list-status" aria-live="polite">
+        <div className={`regex-list-status ${listClass}`} aria-live="polite">
             {pending && <div className="regex-list-status-pending">{translate('Saving…')}</div>}
             {Object.entries(list.failures).map(([key, failure]) => <div key={key} className="regex-list-status-failure">{failure.stage === 'authorize' ? translate('Authorization not saved') : translate('Not saved')}: {failure.label}</div>)}
             {!pending && list.saved && <div className="regex-list-status-saved">{list.saved}</div>}
@@ -150,7 +161,7 @@ function RegexRuleRow({ list, group, rule, index }: { list: List; group: RegexLi
         return () => { document.removeEventListener('click', outside); document.removeEventListener('keydown', escape); };
     }, [open]);
     const command = (action: RegexListAction) => { setOpen(false); void list.execute(action); };
-    return <div className={`regex-script-label regex-react-row${rule.disabled ? ' regex-react-disabled' : ''}`} onDragOver={event => { if (!list.pending) event.preventDefault(); }} onDrop={event => {
+    return <div className={`regex-script-label regex-react-row${rule.disabled ? ' regex-react-disabled' : ''} ${listClass}`} onDragOver={event => { if (!list.pending) event.preventDefault(); }} onDrop={event => {
         event.preventDefault();
         const payload = event.dataTransfer.getData('application/x-ember-regex');
         try {

@@ -17,7 +17,8 @@ jest.unstable_mockModule('../public/scripts/filters.js', () => {
 });
 jest.unstable_mockModule('../public/scripts/utils.js', () => ({ download: jest.fn(), parseJsonFile: jest.fn(), loadFileToDocument: jest.fn().mockResolvedValue(undefined), uuidv4: () => 'id', equalsIgnoreCaseAndAccents: (a, b) => a.toLowerCase() === b.toLowerCase(), includesIgnoreCaseAndAccents: jest.fn(), removeFromArray: (items, item) => { const index = items.indexOf(item); if (index === -1) return false; items.splice(index, 1); return true; }, getFreeName: jest.fn(), findChar: jest.fn(), escapeHtml: x => x }));
 jest.unstable_mockModule('../public/scripts/power-user.js', () => ({ power_user: { tag_sort_mode: 'manual' } }));
-jest.unstable_mockModule('../public/scripts/popup.js', () => ({ POPUP_RESULT: { AFFIRMATIVE: 1 }, POPUP_TYPE: { CONFIRM: 1 }, Popup: {}, callGenericPopup: jest.fn() }));
+jest.unstable_mockModule('/react/login/workspace/runtime.js', () => ({ getDeclarativePopupPanelsActivation: () => 1, isDeclarativePopupPanelsActivationCurrent: () => true }));
+jest.unstable_mockModule('../public/scripts/popup.js', () => ({ POPUP_RESULT: { AFFIRMATIVE: 1, CANCELLED: null }, POPUP_TYPE: { CONFIRM: 1, TEXT: 1 }, Popup: jest.fn(), callGenericPopup: jest.fn() }));
 jest.unstable_mockModule('../public/scripts/keyboard.js', () => ({ INTERACTABLE_CONTROL_CLASS: 'interactable' }));
 jest.unstable_mockModule('../public/scripts/templates.js', () => ({ renderTemplateAsync: jest.fn() }));
 jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ t: parts => parts.join(''), translate: x => x }));
@@ -102,9 +103,11 @@ test('React folder bridge opens nested folders and backs out via the real tag mo
     registerCharacterTagsShellContext({ state: { entitiesFilter: helper, characters: [] }, saveSettingsDebounced: jest.fn(), printCharactersDebounced: jest.fn() });
     tags.loadTagsSettings({ tags: [{ id: '1', name: 'One', folder_type: 'CLOSED' }, { id: '2', name: 'Two', folder_type: 'CLOSED' }], tag_map: {} });
     const getBridge = vm.runInNewContext(`(${source.slice(start, end)})`, {
+        applyCharacterLibrarySearch: jest.fn(),
         chooseBogusFolder: tags.chooseBogusFolder,
         openCharacterFilePicker: jest.fn(),
         openExternalCharacterImport: jest.fn(),
+        openCharacterLibraryExternalImportDialog: jest.fn(),
         $: () => { throw new Error('React folder bridge must not use jQuery'); },
     });
     const bridge = getBridge();
@@ -149,13 +152,12 @@ test('the actual React folder row renders and opens through its bridge without a
 test('React filter commands cycle tags and favorites, update the view and persist without jQuery', async () => {
     const { accountStorage } = await import('../public/scripts/util/AccountStorage.js');
     const original = { document: globalThis.document, $: globalThis.$ };
-    const input = new EventTarget(); input.value = 'query';
-    globalThis.document = { querySelector: selector => selector === '#character_search_bar' ? input : null, getElementById: () => null };
+    globalThis.document = { querySelector: () => null, getElementById: () => null };
     globalThis.$ = () => { throw new Error('React tag filters must not use jQuery'); };
     const data = { tag: { selected: [], excluded: [] }, fav: 'UNDEFINED' };
     const helper = { getFilterData: key => data[key], setFilterData: (key, value) => { data[key] = value; } };
-    const save = jest.fn(), refresh = jest.fn();
-    registerCharacterTagsShellContext({ state: { entitiesFilter: helper, characters: [{ avatar: 'a.png' }] }, saveSettingsDebounced: save, printCharactersDebounced: refresh });
+    const save = jest.fn(), refresh = jest.fn(), resetCharacterSearch = jest.fn();
+    registerCharacterTagsShellContext({ state: { entitiesFilter: helper, characters: [{ avatar: 'a.png' }] }, saveSettingsDebounced: save, printCharactersDebounced: refresh, resetCharacterSearch });
     tags.loadTagsSettings({ tags: [{ id: 't', name: 'Tag' }], tag_map: { 'a.png': ['t'] } });
     accountStorage.setItem.mockClear();
     try {
@@ -170,7 +172,7 @@ test('React filter commands cycle tags and favorites, update the view and persis
         expect(accountStorage.setItem).toHaveBeenCalledWith('CharacterList_tag_t', 'EXCLUDED');
         tags.onClearAllFiltersClick(helper);
         expect(data).toEqual({ tag: { selected: [], excluded: [] }, fav: 'UNDEFINED' });
-        expect(input.value).toBe('');
+        expect(resetCharacterSearch).toHaveBeenCalledTimes(1);
         expect(tags.tags[0].filter_state).toBe('UNDEFINED');
         expect(save).toHaveBeenCalled(); expect(refresh).toHaveBeenCalled();
     } finally { globalThis.document = original.document; globalThis.$ = original.$; }
@@ -342,38 +344,46 @@ test('bulk editor uses live character owner and persists only valid captured ava
     } finally { globalThis.document = originalDocument; }
 });
 
-test('character library manager mounts into popup without jQuery and cleans up on close', async () => {
-    const { callGenericPopup } = await import('../public/scripts/popup.js');
+test('character library manager publishes React owner props and cleans up on close', async () => {
+    const { Popup } = await import('../public/scripts/popup.js');
     const { loadWorkspacePanelsModule } = await import('../public/scripts/workspace-panels-react-bridge.js');
     const originalDocument = globalThis.document;
     const originalDollar = globalThis.$;
     const cleanup = jest.fn();
-    const mount = jest.fn(() => cleanup);
-    let close;
-    const closed = new Promise(resolve => { close = resolve; });
+    const publish = jest.fn(() => cleanup);
     const elements = [];
+    const popupInstances = [];
+    let resolveShow;
+    const shown = new Promise(resolve => { resolveShow = resolve; });
+    Popup.mockImplementation(function (content, type, inputValue, options) {
+        expect(content).toBe(elements[0]);
+        expect(type).toBe(1);
+        expect(inputValue).toBeNull();
+        expect(options).toEqual({ allowVerticalScrolling: true, wide: true, large: true });
+        const instance = { show: jest.fn(() => shown), completeCancelled: jest.fn(() => { resolveShow(); }) };
+        popupInstances.push(instance);
+        return instance;
+    });
+
     globalThis.document = { createElement: jest.fn(() => {
         const element = { children: [], append(child) { this.children.push(child); } };
         elements.push(element);
         return element;
     }) };
     globalThis.$ = () => { throw new Error('manager must not depend on jQuery'); };
-    callGenericPopup.mockImplementation(content => {
-        expect(content).toBe(elements[0]);
-        expect(content.id).toBe('tag_view_list');
-        expect(content.children).toEqual([elements[1]]);
-        return closed;
-    });    loadWorkspacePanelsModule.mockResolvedValue({ mountTagManagement: mount });
+    loadWorkspacePanelsModule.mockResolvedValue({ publishTagManagementProps: publish });
     try {
         const opening = tags.openCharacterTagManager();
         await Promise.resolve();
         await Promise.resolve();
         await Promise.resolve();
         await Promise.resolve();
-        expect(callGenericPopup).toHaveBeenCalledTimes(1);
-        expect(mount).toHaveBeenCalledWith(elements[1], expect.objectContaining({ runtime: expect.any(Object) }));
+        expect(Popup).toHaveBeenCalledTimes(1);
+        expect(popupInstances[0].show).toHaveBeenCalledTimes(1);
+        expect(publish).toHaveBeenCalledWith(elements[1], expect.objectContaining({ runtime: expect.any(Object) }), expect.any(Function));
+        publish.mock.calls[0][2]();
+        expect(popupInstances[0].completeCancelled).toHaveBeenCalledTimes(1);
         expect(cleanup).not.toHaveBeenCalled();
-        close();
         await opening;
         expect(cleanup).toHaveBeenCalledTimes(1);
     } finally {
@@ -382,19 +392,16 @@ test('character library manager mounts into popup without jQuery and cleans up o
     }
 });
 
-test('clearing character filters resets search and emits a bubbling input without jQuery', () => {
+test('clearing character filters invokes the search owner without a DOM input', () => {
     const oldDocument = globalThis.document, oldDollar = globalThis.$;
-    const input = new EventTarget(); input.value = 'search';
-    const listener = jest.fn(); input.addEventListener('input', listener);
-    globalThis.document = { querySelector: selector => selector === '#character_search_bar' ? input : null };
+    globalThis.document = undefined;
     globalThis.$ = () => { throw new Error('clear filters must not use jQuery'); };
     const helper = { getFilterData: key => key === 'tag' ? { selected: [], excluded: [] } : 'UNDEFINED' };
-    registerCharacterTagsShellContext({ state: { entitiesFilter: helper } });
+    const resetCharacterSearch = jest.fn();
+    registerCharacterTagsShellContext({ state: { entitiesFilter: helper }, resetCharacterSearch });
     try {
         tags.onClearAllFiltersClick(helper);
-        expect(input.value).toBe('');
-        expect(listener).toHaveBeenCalledTimes(1);
-        expect(listener.mock.calls[0][0].bubbles).toBe(true);
+        expect(resetCharacterSearch).toHaveBeenCalledTimes(1);
     } finally { globalThis.document = oldDocument; globalThis.$ = oldDollar; }
 });
 
@@ -427,7 +434,7 @@ test('tag deletion dialog creates its preview and merges associations without jQ
 
 test('tag initialization handles delegated manager click and registers events without jQuery', async () => {
     const { eventSource } = await import('../public/scripts/events.js');
-    const { callGenericPopup } = await import('../public/scripts/popup.js');
+    const { Popup } = await import('../public/scripts/popup.js');
     const { loadWorkspacePanelsModule } = await import('../public/scripts/workspace-panels-react-bridge.js');
     const original = { document: globalThis.document, Element: globalThis.Element, $: globalThis.$ };
     class Element extends EventTarget {
@@ -439,8 +446,8 @@ test('tag initialization handles delegated manager click and registers events wi
     globalThis.$ = () => { throw new Error('tag initialization must not use jQuery'); };
     registerCharacterTagsShellContext({ state: { entitiesFilter: { getFilterData: () => ({ selected: [], excluded: [] }), setFilterData: jest.fn() } } });
     const cleanup = jest.fn();
-    loadWorkspacePanelsModule.mockResolvedValue({ mountTagManagement: () => cleanup });
-    callGenericPopup.mockResolvedValue(undefined);
+    loadWorkspacePanelsModule.mockResolvedValue({ publishTagManagementProps: () => cleanup });
+    Popup.mockImplementation(() => ({ show: jest.fn(() => Promise.resolve(undefined)), completeCancelled: jest.fn() }));
     try {
         tags.initTags();
         expect(eventSource.on).toHaveBeenCalledWith('duplicated', expect.any(Function));
@@ -449,7 +456,7 @@ test('tag initialization handles delegated manager click and registers events wi
         doc.dispatchEvent(event);
         expect(event.defaultPrevented).toBe(true);
         await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
-        expect(callGenericPopup).toHaveBeenCalled();
+        expect(Popup).toHaveBeenCalled();
         expect(cleanup).toHaveBeenCalledTimes(1);
     } finally { globalThis.document = original.document; globalThis.Element = original.Element; globalThis.$ = original.$; }
 });

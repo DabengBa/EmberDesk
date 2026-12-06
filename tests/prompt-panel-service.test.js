@@ -1,9 +1,19 @@
+import { afterEach, jest } from '@jest/globals';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
-import { jest } from '@jest/globals';
-import { readFileSync } from 'node:fs';
 
 const { createAuxiliaryPanelController } = await loadTsModule('app/lib/auxiliary-panel-service.ts');
+const {
+    AUXILIARY_PANELS_EVENT,
+    closeAuxiliaryPanel,
+    clearAuxiliaryPanels,
+    getAuxiliaryPanels,
+    installAuxiliaryPanelPorts,
+    openAuxiliaryPanel,
+    reportAuxiliaryPanelError,
+} = await loadTsModule('app/compat/auxiliary-panels.ts');
 const { createPromptTokenRecount } = await loadTsModule('app/lib/prompt-panel-service.ts');
+
+afterEach(() => clearAuxiliaryPanels());
 
 test('typed prompt domain normalizes presets and creates compatible prompt collections', async () => {
     const { createPromptManagerDomain } = await loadTsModule('app/lib/prompt-manager.ts');
@@ -75,69 +85,85 @@ function deferred() {
     return { promise, resolve };
 }
 
-test.each(['memory', 'wire'])('runtime %s close cannot unmount a reopened overlay', async panel => {
-    const script = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
-    const start = script.indexOf('\nfunction closePromptInspectorOverlay()');
-    const end = script.indexOf('\n/**\n * Renders the React-owned chat rows', start);
-    expect(start).toBeGreaterThan(0);
-    expect(end).toBeGreaterThan(start);
-    const pendingClose = deferred();
-    let loads = 0;
-    let active;
-    class Element {
-        constructor() { this.isConnected = true; }
-        remove() { this.isConnected = false; }
-        focus() { document.activeElement = this; }
-        closest() { return null; }
-        getClientRects() { return [1]; }
-    }
-    const module = {
-        createAuxiliaryPanelController,
-        mountChatMemoryPanel: host => { active = host; },
-        unmountChatMemoryPanel: () => { active = null; },
-        mountWireLogPanel: host => { active = host; },
-        unmountWireLogPanel: () => { active = null; },
-    };
-    const document = { activeElement: new Element(), createElement: () => new Element(), body: { appendChild() {} }, getElementById: () => null };
-    const load = () => ++loads === 2 ? pendingClose.promise : Promise.resolve(module);
-    const runtime = new Function('document', 'HTMLElement', 'loadWorkspacePanelsModule', 'getContext', 'toastr', 'getCurrentChatId', 'feature_settings', 'workspace',
-        `${script.slice(start, end)}\nif (typeof initializeAuxiliaryPanelControllers === 'function') initializeAuxiliaryPanelControllers(workspace);\nreturn { openChatMemoryPanel, closeChatMemoryPanel, openWireLogPanel, closeWireLogPanel };`)(
-        document, Element, load, () => ({ chatMemory: { getView: () => ({}) } }), { info() {}, warning() {}, error() {} }, () => null, {}, module);
-    const open = panel === 'memory' ? runtime.openChatMemoryPanel : runtime.openWireLogPanel;
-    const close = panel === 'memory' ? runtime.closeChatMemoryPanel : runtime.closeWireLogPanel;
-    await open();
-    const first = active;
-    close();
-    await open();
-    const reopened = active;
+function installAuxiliaryFixture({ canOpen = () => true } = {}) {
+    const restored = [];
+    const errors = [];
+    const item = { closest: selector => selector === '#options' ? {} : null };
+    installAuxiliaryPanelPorts({
+        canOpen,
+        captureFocus: () => item,
+        restoreFocus: focus => { restored.push(focus); focus?.focus?.(); },
+        onError: (kind, error) => errors.push({ kind, error }),
+    });
+    return { restored, errors, item };
+}
+
+test.each(['chatMemory', 'wireLog'])('auxiliary %s close cannot unmount a reopened overlay', async kind => {
+    const firstBridge = { getChatId: () => null, onConfigChange() {}, close() {} };
+    const reopenBridge = { getChatId: () => null, onConfigChange() {}, close() {} };
+    installAuxiliaryFixture();
+    await openAuxiliaryPanel(kind, firstBridge);
+    const first = getAuxiliaryPanels()[kind].bridge;
+    expect(first).toBe(firstBridge);
+    closeAuxiliaryPanel(kind);
+    await openAuxiliaryPanel(kind, reopenBridge);
+    const reopened = getAuxiliaryPanels()[kind].bridge;
+    expect(reopened).toBe(reopenBridge);
     expect(reopened).not.toBe(first);
-    pendingClose.resolve(module);
+    expect(getAuxiliaryPanels()[kind].revision).toBeGreaterThan(2);
     await Promise.resolve();
-    await Promise.resolve();
-    expect(active).toBe(reopened);
+    expect(getAuxiliaryPanels()[kind].bridge).toBe(reopened);
 });
 
-test.each(['memory', 'wire'])('runtime %s returns focus to the menu trigger rather than a disappearing menu item', async panel => {
-    const script = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
-    const start = script.indexOf('\nfunction closePromptInspectorOverlay()');
-    const end = script.indexOf('\n/**\n * Renders the React-owned chat rows', start);
-    class Element {
-        constructor(inMenu = false) { this.inMenu = inMenu; this.isConnected = true; }
-        closest(selector) { return this.inMenu && selector === '#options' ? this : null; }
-        focus() { document.activeElement = this; }
-        getClientRects() { return [1]; }
-        remove() { this.isConnected = false; }
-    }
-    const trigger = new Element();
-    const item = new Element(true);
-    const document = { activeElement: item, createElement: () => new Element(), body: { appendChild() {} }, getElementById: id => id === 'options_button' ? trigger : null };
-    const workspace = { createAuxiliaryPanelController, mountChatMemoryPanel() {}, unmountChatMemoryPanel() {}, mountWireLogPanel() {}, unmountWireLogPanel() {} };
-    const runtime = new Function('document', 'HTMLElement', 'getContext', 'toastr', 'getCurrentChatId', 'feature_settings', 'workspace',
-        `${script.slice(start, end)}\ninitializeAuxiliaryPanelControllers(workspace);\nreturn { openChatMemoryPanel, closeChatMemoryPanel, openWireLogPanel, closeWireLogPanel };`)(
-        document, Element, () => ({ chatMemory: { getView: () => ({}) } }), { info() {}, warning() {}, error() {} }, () => null, {}, workspace);
-    await (panel === 'memory' ? runtime.openChatMemoryPanel() : runtime.openWireLogPanel());
-    (panel === 'memory' ? runtime.closeChatMemoryPanel : runtime.closeWireLogPanel)();
-    expect(document.activeElement).toBe(trigger);
+test('closing an overlay before its snapshot is published cancels the pending open', async () => {
+    installAuxiliaryFixture();
+    const opening = openAuxiliaryPanel('chatMemory', { close() {} });
+    closeAuxiliaryPanel('chatMemory');
+    await opening;
+    expect(getAuxiliaryPanels().chatMemory.bridge).toBeNull();
+});
+
+test('auxiliary open restores focus to the shell trigger and reports browser errors', async () => {
+    const restored = [];
+    const errors = [];
+    installAuxiliaryPanelPorts({
+        canOpen: kind => {
+            if (kind === 'chatMemory') return false;
+            return true;
+        },
+        captureFocus: () => ({ closest: () => ({}) }),
+        restoreFocus: focus => restored.push(focus),
+        onError: (kind, error) => errors.push({ kind, error }),
+    });
+    const bridge = { getChatId: () => null, onConfigChange() {}, close() {} };
+    await openAuxiliaryPanel('chatMemory', bridge);
+    expect(getAuxiliaryPanels().chatMemory.bridge).toBeNull();
+    await openAuxiliaryPanel('wireLog', bridge);
+    closeAuxiliaryPanel('wireLog');
+    expect(restored).toHaveLength(1);
+    const failure = new Error('browser failure');
+    reportAuxiliaryPanelError('promptInspector', failure);
+    expect(errors).toEqual([{ kind: 'promptInspector', error: failure }]);
+});
+
+test('auxiliary snapshots notify React subscribers once per committed transition', async () => {
+    installAuxiliaryFixture();
+    const listener = jest.fn();
+    const originalDocument = globalThis.document;
+    const originalEvent = globalThis.Event;
+    const eventTarget = new EventTarget();
+    globalThis.document = { dispatchEvent: event => eventTarget.dispatchEvent(event) };
+    globalThis.Event = class extends Event {};
+    eventTarget.addEventListener(AUXILIARY_PANELS_EVENT, listener);
+    const bridge = { getChatId: () => null, onConfigChange() {}, close() {} };
+    await openAuxiliaryPanel('wireLog', bridge);
+    expect(listener).toHaveBeenCalledTimes(1);
+    closeAuxiliaryPanel('wireLog');
+    expect(listener).toHaveBeenCalledTimes(2);
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
+    if (originalEvent === undefined) delete globalThis.Event;
+    else globalThis.Event = originalEvent;
 });
 
 function fixture(load) {

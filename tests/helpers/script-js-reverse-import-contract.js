@@ -15,10 +15,8 @@ function contractEntry(file, specifier, names, kind = 'import') {
     });
 }
 
-// M1 leaves only the intentional st-context compatibility facade.
-export const FIRST_PARTY_SCRIPT_JS_IMPORT_CONTRACT = Object.freeze([
-    contractEntry('st-context.js', '../script.js', ['activateSendButtons', 'addOneMessage', 'appendMediaToMessage', 'callPopup', 'characters', 'chat', 'chat_metadata', 'create_save', 'deactivateSendButtons', 'default_user_avatar', 'extension_prompts', 'extractMessageFromData', 'Generate', 'generateQuietPrompt', 'getCharacterAvatar', 'getCharacters', 'getCurrentChatId', 'getThumbnailUrl', 'main_api', 'max_context', 'menu_type', 'messageFormatting', 'name1', 'name2', 'online_status', 'openCharacterChat', 'reloadCurrentChat', 'renameChat', 'saveChatConditional', 'saveMetadata', 'saveReply', 'saveSettingsDebounced', 'selectCharacterById', 'sendGenerationRequest', 'sendStreamingRequest', 'sendSystemMessage', 'setExtensionPrompt', 'stopGeneration', 'streamingProcessor', 'substituteParams', 'substituteParamsExtended', 'this_chid', 'updateChatMetadata', 'updateMessageBlock', 'printMessages', 'clearChat', 'unshallowCharacter', 'deleteLastMessage', 'getCharacterCardFields', 'generateRaw', 'generateRawData', 'deleteMessage', 'ensureMessageMediaIsArray', 'getMediaDisplay', 'getMediaIndex', 'scrollChatToBottom', 'scrollOnMediaLoad', 'getOneCharacter', 'getCharacterSource']),
-]);
+// The st-context compatibility facade no longer depends on the script.js composition root.
+export const FIRST_PARTY_SCRIPT_JS_IMPORT_CONTRACT = Object.freeze([]);
 
 export const FIRST_PARTY_SCRIPT_JS_IMPORT_ALLOWLIST = Object.freeze(
     [...new Set(FIRST_PARTY_SCRIPT_JS_IMPORT_CONTRACT.map(entry => entry.file))].sort(),

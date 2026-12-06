@@ -51,6 +51,103 @@ export type CharactersOwner = ReturnType<typeof createCharactersOwner>;
 
 let sharedCharactersOwner: CharactersOwner | undefined;
 
+export interface AuthoringViewState {
+    menuType: string;
+    createSave: Record<string, any>;
+    /** Opaque session token for outstanding authoring dialogs. */
+    authoringIdentity: object;
+    setMenuType(value: string): void;
+    invalidateAuthoringDraft(): void;
+}
+
+export function createAuthoringViewStateStore(
+    createSave: Record<string, any> = createInitialCreateSave(),
+): StoreApi<AuthoringViewState> {
+    return createStore<AuthoringViewState>(set => ({
+        menuType: '',
+        createSave,
+        authoringIdentity: {},
+        setMenuType: value => set(state => state.menuType === value ? state : {
+            menuType: value,
+            authoringIdentity: {},
+        }),
+        invalidateAuthoringDraft: () => set({ authoringIdentity: {} }),
+    }));
+}
+
+export function createInitialCreateSave(): Record<string, any> {
+    return {
+        name: '',
+        description: '',
+        creator_notes: '',
+        post_history_instructions: '',
+        character_version: '',
+        system_prompt: '',
+        tags: '',
+        creator: '',
+        first_message: '',
+        avatar: null,
+        scenario: '',
+        mes_example: '',
+        world: '',
+        alternate_greetings: [],
+        depth_prompt_prompt: '',
+        depth_prompt_depth: 4,
+        depth_prompt_role: 'system',
+        extensions: {},
+        extra_books: [],
+    };
+}
+
+let sharedAuthoringViewStateStore: StoreApi<AuthoringViewState> | undefined;
+
+export function getAuthoringViewStateStore(): StoreApi<AuthoringViewState> {
+    return sharedAuthoringViewStateStore ??= createAuthoringViewStateStore();
+}
+
+export function resetAuthoringViewStateStore(): void {
+    sharedAuthoringViewStateStore = createAuthoringViewStateStore();
+}
+
+export type AuthoringOwner = ReturnType<typeof createAuthoringOwner>;
+
+let sharedAuthoringOwner: AuthoringOwner | undefined;
+
+/**
+ * Single app-side owner for classic authoring view state. The create draft is
+ * one stable mutable object because legacy modules write fields directly;
+ * only identity changes are represented as store state transitions.
+ */
+export function createAuthoringOwner(
+    store = getAuthoringViewStateStore(),
+    characters: CharactersOwner = getCharactersOwner(),
+) {
+    const read = <K extends keyof AuthoringViewState>(key: K) => store.getState()[key] as AuthoringViewState[K];
+    return {
+        store,
+        subscribe: store.subscribe,
+        getState: () => store.getState(),
+        getMenuType: () => read('menuType'),
+        setMenuType: (value: string) => store.getState().setMenuType(value),
+        getCreateSave: () => read('createSave'),
+        getAuthoringIdentity: () => read('authoringIdentity'),
+        invalidateAuthoringDraft: () => store.getState().invalidateAuthoringDraft(),
+        reset: () => {
+            sharedAuthoringOwner = undefined;
+        },
+        getCharactersOwner: () => characters,
+    };
+}
+
+export function getAuthoringOwner(): AuthoringOwner {
+    return sharedAuthoringOwner ??= createAuthoringOwner();
+}
+
+export function resetAuthoringOwner(): void {
+    resetAuthoringViewStateStore();
+    sharedAuthoringOwner = undefined;
+}
+
 /**
  * Single app-side owner for the classic character list / selection / display
  * name state. The list is stored as ONE stable array instance so legacy

@@ -28,6 +28,16 @@ test.describe('character library bulk mode', () => {
             await tagsButton.tap();
             const popup = page.locator('#bulk_tag_shadow_popup');
             await expect(popup).toBeVisible();
+            const body = popup.locator('#bulk_tag_popup');
+            await expect(body).toHaveCSS('position', 'absolute');
+            await expect(body).toHaveCSS('max-width', '337.5px');
+            await expect(body.locator('#bulk_tag_popup_holder')).toHaveCSS('padding-left', '10px');
+            await expect(body.locator('#bulk_tags_avatars_block')).toHaveCSS('height', '34px');
+            await expect(body.locator('#bulk_tags_avatars_block .avatar').first()).toHaveCSS('width', '30px');
+            await expect(body.locator('#bulk_tags_avatars_block .avatar').first()).toHaveCSS('height', '30px');
+            await expect(body.locator('#bulk_tags_avatars_block .avatar img').first()).toHaveCSS('width', '30px');
+            await expect(body.locator('#bulk_tags_avatars_block .avatar img').first()).toHaveCSS('height', '30px');
+            await expect(body.locator('#bulk_tag_popup_reset')).toHaveCSS('background-color', 'rgba(100, 0, 0, 0.7)');
             await expect(popup.locator('#bulk_tag_popup_cancel')).toBeInViewport();
             await popup.locator('#bulk_tag_popup_cancel').tap();
             await expect(popup).toHaveCount(0);

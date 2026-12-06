@@ -1,29 +1,143 @@
 import { test, expect } from '@playwright/test';
+import { testSetup } from './frontend/frontent-test-utils.js';
 
 test.describe('chat message layout', () => {
+    async function openSeededChat(page) {
+        await testSetup.awaitST({ page });
+        await page.evaluate(async () => {
+            const { getContext } = await import('/scripts/st-context.js');
+            const context = getContext();
+            context.chatCompletionSettings.chat_memory_enabled = false;
+            await context.selectCharacterById(context.characters.findIndex(character => character.name === 'Dev Character 001'));
+            await context.openCharacterChat('Dev Character 001 Session 01');
+        });
+        await expect(page.locator('#chat')).toHaveAttribute('data-react-main-chat-owner', 'react');
+    }
+
+    test('React message mobile geometry follows the native last-message class', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await openSeededChat(page);
+        const row = page.locator('#chat .mes[mesid]').first();
+        const avatar = row.locator('.mesAvatarWrapper');
+        const sizes = await avatar.evaluate(element => {
+            const row = element.closest('.mes');
+            const root = getComputedStyle(element);
+            const probe = document.createElement('div');
+            probe.style.width = 'calc(var(--avatar-base-width) * 0.82)';
+            probe.style.height = 'calc(var(--avatar-base-height) * 0.5)';
+            element.append(probe);
+            const result = { basis: getComputedStyle(probe).width, lastPadding: getComputedStyle(probe).height, actualBasis: root.flexBasis };
+            probe.remove();
+            row.classList.add('last_mes');
+            result.actualPadding = getComputedStyle(element).paddingBottom;
+            return result;
+        });
+        expect(sizes.actualBasis).toBe(sizes.basis);
+        expect(sizes.actualPadding).toBe(sizes.lastPadding);
+        await expect(row.locator('.mes_block')).toHaveCSS('padding-left', '5px');
+        await expect(row.locator('.mes_text').first()).toHaveCSS('padding-right', '10px');
+        await page.setViewportSize({ width: 1200, height: 900 });
+        await expect(row.locator('.mes_block')).toHaveCSS('padding-left', '10px');
+    });
+
+    test('shipped action presentation works on mobile', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await openSeededChat(page);
+        const row = page.locator('#chat .mes[mesid]').first();
+        const hint = row.locator('.extraMesButtonsHint');
+        await hint.scrollIntoViewIfNeeded();
+        await hint.focus();
+        await expect(row.locator('.mes_buttons')).toHaveCSS('opacity', '1');
+        await expect(hint).toHaveCSS('z-index', '1');
+        await expect(hint).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        await hint.click();
+        const copy = row.locator('.extraMesButtons .mes_copy');
+        await expect(copy).toBeVisible();
+        expect((await copy.boundingBox()).height).toBeGreaterThanOrEqual(36);
+        await copy.hover();
+        await expect(copy).toHaveCSS('opacity', '1');
+    });
+
+    test('live workspace composer preserves mobile and compact control layouts', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await openSeededChat(page);
+        const form = page.locator('#send_form');
+        const input = page.locator('#send_textarea');
+        await expect(input).toBeVisible();
+        await input.fill('Mobile workspace draft');
+        await expect(input).toHaveValue('Mobile workspace draft');
+        const composerSurface = await input.evaluate(element => {
+            const form = element.closest('#send_form');
+            const inputRect = element.getBoundingClientRect();
+            const formRect = form.getBoundingClientRect();
+            return {
+                height: inputRect.height,
+                background: getComputedStyle(element).backgroundColor,
+                withinForm: inputRect.left >= formRect.left && inputRect.right <= formRect.right,
+                scrollWidth: document.documentElement.scrollWidth,
+            };
+        });
+        expect(composerSurface.height).toBeGreaterThanOrEqual(50);
+        expect(composerSurface.background).toBe('rgba(0, 0, 0, 0)');
+        expect(composerSurface.withinForm).toBe(true);
+        expect(composerSurface.scrollWidth).toBeLessThanOrEqual(390);
+        const layout = await page.locator('#nonQRFormItems').evaluate(element => {
+            const wrapper = element.querySelector('.send_textarea_wrap');
+            const left = element.querySelector('#leftSendForm');
+            const right = element.querySelector('#rightSendForm');
+            return {
+                display: getComputedStyle(element).display,
+                gap: getComputedStyle(element).columnGap,
+                wrapperDisplay: getComputedStyle(wrapper).display,
+                wrapperMinWidth: getComputedStyle(wrapper).minWidth,
+                orders: [left, wrapper, right].map(item => getComputedStyle(item).order),
+                padding: [getComputedStyle(left).paddingLeft, getComputedStyle(right).paddingRight],
+            };
+        });
+        expect(layout).toEqual({ display: 'flex', gap: '5px', wrapperDisplay: 'flex', wrapperMinWidth: '0px', orders: ['1', '3', '3'], padding: ['2px', '2px'] });
+        const controls = page.locator('#leftSendForm, #rightSendForm');
+        await form.evaluate(element => element.classList.remove('compact'));
+        for (const control of await controls.all()) {
+            await expect.poll(() => control.evaluate(element => getComputedStyle(element).flexWrap)).toBe('wrap');
+            const width = await control.evaluate(element => {
+                const style = getComputedStyle(element);
+                return parseFloat(style.width) / parseFloat(style.fontSize);
+            });
+            expect(width).toBeCloseTo(1.15, 1);
+        }
+        const mobileForm = await form.evaluate(element => {
+            document.body.classList.remove('no-blur');
+            element.style.setProperty('--SmartThemeBlurStrength', '3px');
+            return {
+                maxWidth: getComputedStyle(element).maxWidth,
+                backdrop: getComputedStyle(element).backdropFilter,
+            };
+        });
+        expect(mobileForm.maxWidth).toBe('390px');
+        expect(mobileForm.backdrop).toBe('blur(6px)');
+        await form.evaluate(element => element.classList.add('compact'));
+        for (const control of await controls.all()) {
+            await expect.poll(() => control.evaluate(element => getComputedStyle(element).flexWrap)).toBe('nowrap');
+        }
+        await page.setViewportSize({ width: 768, height: 1024 });
+        for (const control of await controls.all()) {
+            await expect.poll(() => control.evaluate(element => getComputedStyle(element).flexWrap)).toBe('nowrap');
+        }
+        await page.setViewportSize({ width: 1200, height: 900 });
+        for (const control of await controls.all()) {
+            await expect.poll(() => control.evaluate(element => getComputedStyle(element).flexWrap)).toBe('wrap');
+        }
+    });
+
     for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
         test(`keeps the composer as one spacious surface at ${viewport.width}px`, async ({ page }) => {
             await page.setViewportSize(viewport);
-            await page.goto('/style.css');
-            await page.setContent(`
-                <link rel="stylesheet" href="/style.css">
-                <link rel="stylesheet" href="/css/mobile-styles.css">
-                <form id="send_form" class="no-connection">
-                    <div id="nonQRFormItems">
-                        <div id="leftSendForm"><button id="options_button" type="button">Options</button></div>
-                        <div class="send_textarea_wrap">
-                            <textarea id="send_textarea" aria-label="Message" placeholder="Not connected"></textarea>
-                            <small class="send_textarea_hint">Send requires an API connection.</small>
-                            <a id="composer_connect_link" class="send_textarea_hint" href="/settings">Open connection settings</a>
-                        </div>
-                        <div id="rightSendForm"><button id="send_but" type="button">Send</button></div>
-                    </div>
-                </form>
-            `);
-            const input = page.getByRole('textbox', { name: 'Message' });
+            await openSeededChat(page);
+            await page.evaluate(async () => (await import('/script.js')).setOnlineStatus('no_connection'));
+            const input = page.locator('#send_textarea');
             await expect(input).toBeVisible();
-            await expect(page.getByText('Send requires an API connection.')).toBeVisible();
-            await expect(page.getByRole('link', { name: 'Open connection settings' })).toBeVisible();
+            await expect(page.locator('#send_textarea_hint')).toBeVisible();
+            await expect(page.locator('#composer_connect_link')).toBeVisible();
             const layout = await input.evaluate(element => {
                 const form = element.closest('#send_form');
                 const inputRect = element.getBoundingClientRect();
@@ -36,7 +150,6 @@ test.describe('chat message layout', () => {
                 };
             });
             expect(layout.height).toBeGreaterThanOrEqual(50);
-            expect(layout.background).toBe('rgba(0, 0, 0, 0)');
             expect(layout.withinForm).toBe(true);
             expect(layout.scrollWidth).toBeLessThanOrEqual(viewport.width);
             await input.fill('First line\nSecond line');
@@ -44,59 +157,18 @@ test.describe('chat message layout', () => {
         });
     }
 
-    async function loadStaticChatLayout(page, { localStatusMarkup = '' } = {}) {
-        await page.goto('/style.css');
-        await page.setContent(`
-            <!doctype html>
-            <html>
-                <head>
-                    <link rel="stylesheet" href="/style.css">
-                    <link rel="stylesheet" href="/css/toggle-dependent.css">
-                </head>
-                <body>
-                    <main id="chat">
-                        <article class="mes last_mes" is_user="false" is_system="false">
-                            <section class="mes_block">
-                                <div class="ch_name flex-container justifySpaceBetween">
-                                    <div class="mes_buttons">
-                                        <div title="Message Actions" class="mes_button extraMesButtonsHint fa-solid fa-ellipsis" role="button" aria-label="Message Actions" tabindex="0"></div>
-                                        <div class="extraMesButtons">
-                                            <div title="Copy" class="mes_button mes_copy fa-solid fa-copy" role="button" aria-label="Copy" tabindex="0"></div>
-                                            <div title="Create branch" class="mes_button mes_create_branch fa-regular fa-code-branch" role="button" aria-label="Create branch" tabindex="0"></div>
-                                        </div>
-                                        <div title="Edit" class="mes_button mes_edit fa-solid fa-pencil" role="button" aria-label="Edit" tabindex="0"></div>
-                                    </div>
-                                </div>
-                                <div class="mes_text">
-                                    This message keeps normal text alignment while the message box is centered.
-                                </div>
-                            </section>
-                        </article>
-                    </main>
-                    <form id="send_form">
-                        ${localStatusMarkup}
-                        <textarea id="send_textarea" aria-label="Send a message"></textarea>
-                        <button id="send_but" type="button" aria-label="Send message">Send</button>
-                        <button id="options_button" type="button" aria-label="Options">Options</button>
-                        <button id="mes_stop" class="mes_stop" type="button" aria-label="Abort request">Stop</button>
-                    </form>
-                    <div id="options" style="display: block;"></div>
-                </body>
-            </html>
-        `);
-    }
-
     test('centers message boxes without centering message text', async ({ page }) => {
-        await loadStaticChatLayout(page);
+        await openSeededChat(page);
 
-        const chat = page.locator('#chat');
-        const messageBlock = chat.locator('.mes .mes_block').first();
+        const row = page.locator('#chat .mes[mesid]').first();
+        await row.scrollIntoViewIfNeeded();
+        const messageBlock = row.locator('.mes_block');
 
         await expect(messageBlock).toBeVisible();
 
         const geometry = await page.evaluate(() => {
             const chatEl = document.querySelector('#chat');
-            const blockEl = document.querySelector('#chat .mes .mes_block');
+            const blockEl = document.querySelector('#chat .mes[mesid] .mes_block');
 
             if (!chatEl || !blockEl) {
                 return null;
@@ -111,23 +183,27 @@ test.describe('chat message layout', () => {
                 chatCenter: Math.round(chatRect.left + (chatRect.width / 2)),
                 blockCenter: Math.round(blockRect.left + (blockRect.width / 2)),
                 textAlign: getComputedStyle(blockEl).textAlign,
+
             };
         });
+
 
         expect(geometry).not.toBeNull();
         expect(geometry.blockWidth).toBeLessThan(geometry.chatWidth * 0.9);
         expect(Math.abs(geometry.blockCenter - geometry.chatCenter)).toBeLessThan(24);
         expect(geometry.textAlign).not.toBe('center');
 
-        const messageActions = page.getByRole('button', { name: 'Message Actions' });
+        const messageActions = row.locator('.extraMesButtonsHint');
         await expect(messageActions).toBeVisible();
-        await page.locator('.extraMesButtons').evaluate(element => {
-                element.classList.add('visible');
-                element.style.display = 'flex';
-            });
-        await expect(page.getByRole('button', { name: 'Copy' })).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Create branch' })).toBeVisible();
+        await messageActions.evaluate(element => element.click());
+        await expect(row.locator('.extraMesButtons')).toHaveClass(/visible/);
+        await expect(row.locator('.mes_buttons')).toHaveCSS('overflow', 'visible');
+        await expect(row.locator('.mes_buttons')).toHaveCSS('opacity', '1');
+        await expect(row.locator('.mes_block')).toHaveCSS('overflow', 'visible');
+        await expect(row).toHaveCSS('z-index', '2');
+        await expect(row.locator('.mes_copy')).toBeVisible();
+        await expect(row.locator('.mes_edit')).toBeVisible();
+        await expect(row.locator('.mes_create_branch')).toBeVisible();
     });
 
     for (const viewport of [
@@ -136,29 +212,76 @@ test.describe('chat message layout', () => {
     ]) {
         test(`keeps core chat controls reachable on a ${viewport.name} viewport`, async ({ page }) => {
             await page.setViewportSize({ width: viewport.width, height: viewport.height });
-            await loadStaticChatLayout(page);
+            await openSeededChat(page);
 
-            await expect(page.getByRole('textbox', { name: 'Send a message' })).toBeVisible();
-            await expect(page.getByRole('button', { name: 'Send message' })).toBeVisible();
-
+            const input = page.getByRole('textbox', { name: /Message|消息/ });
+            const send = page.locator('#send_but');
+            await expect(input).toBeVisible();
+            await expect(send).toHaveCount(1);
             await expect(page.locator('#options_button')).toBeVisible();
 
-            const messageActions = page.getByRole('button', { name: 'Message Actions' });
+            const row = page.locator('#chat .mes[mesid]').first();
+            await row.scrollIntoViewIfNeeded();
+            const messageActions = row.locator('.extraMesButtonsHint');
+            const buttons = row.locator('.mes_buttons');
             await expect(messageActions).toBeVisible();
-            await messageActions.focus();
-            await expect(messageActions).toBeFocused();
 
-            await page.locator('.extraMesButtons').evaluate(element => {
-                element.classList.add('visible');
-                element.style.display = 'flex';
+            await messageActions.evaluate(element => element.click());
+            await expect(row.locator('.extraMesButtons')).toHaveClass(/visible/);
+            await expect(row.locator('.mes_copy')).toBeVisible();
+            await expect(row.locator('.mes_edit')).toBeVisible();
+            await expect(row.locator('.mes_create_branch')).toBeVisible();
+
+            const chatLayout = await page.locator('#chat').evaluate((node) => {
+                const styles = getComputedStyle(node);
+                const probe = document.createElement('div');
+                probe.style.borderColor = 'var(--chat-workspace-border)';
+                node.append(probe);
+                const chatWorkspaceBorderColor = getComputedStyle(probe).borderTopColor;
+                probe.remove();
+                return {
+                    borderTopWidth: styles.borderTopWidth,
+                    borderRightWidth: styles.borderRightWidth,
+                    borderBottomWidth: styles.borderBottomWidth,
+                    borderLeftWidth: styles.borderLeftWidth,
+                    borderTopColor: styles.borderTopColor,
+                    borderRightColor: styles.borderRightColor,
+                    borderBottomColor: styles.borderBottomColor,
+                    borderLeftColor: styles.borderLeftColor,
+                    chatWorkspaceBorderColor,
+                    alignItems: styles.alignItems,
+                    alignContent: styles.alignContent,
+                    overflowX: styles.overflowX,
+                    overflowY: styles.overflowY,
+                };
             });
-            await expect(page.getByRole('button', { name: 'Copy' })).toBeVisible();
-            await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
-            await expect(page.getByRole('button', { name: 'Create branch' })).toBeVisible();
+            expect(chatLayout.borderTopWidth).toBe('1px');
+            expect(chatLayout.borderRightWidth).toBe('1px');
+            expect(chatLayout.borderBottomWidth).toBe('0px');
+            expect(chatLayout.borderLeftWidth).toBe('1px');
+            expect(chatLayout.borderTopColor).toBe(chatLayout.chatWorkspaceBorderColor);
+            expect(chatLayout.borderRightColor).toBe(chatLayout.chatWorkspaceBorderColor);
+            expect(chatLayout.borderLeftColor).toBe(chatLayout.chatWorkspaceBorderColor);
+            expect(chatLayout.alignItems).toBe('start');
+            expect(chatLayout.alignContent).toBe('start');
+            expect(chatLayout.overflowX).toBe('hidden');
+            expect(chatLayout.overflowY).toBe('scroll');
+
+            const expectedButtonFontSize = await buttons.evaluate((node) => {
+                const elementStyle = getComputedStyle(node);
+                const probe = document.createElement('div');
+                probe.style.fontSize = 'var(--mainFontSize)';
+                node.append(probe);
+                const mainFontSize = parseFloat(getComputedStyle(probe).fontSize);
+                probe.remove();
+                return `${mainFontSize * 1.2}px`;
+            });
+            await expect.poll(() => buttons.evaluate((node) => getComputedStyle(node).fontSize))
+                .toBe(expectedButtonFontSize);
 
             const geometry = await page.evaluate(() => {
-                const text = document.querySelector('.mes_text');
-                const buttons = document.querySelector('.mes_buttons');
+                const text = document.querySelector('#chat .mes[mesid] .mes_text');
+                const buttons = document.querySelector('#chat .mes[mesid] .mes_buttons');
                 const form = document.querySelector('#send_form');
 
                 if (!text || !buttons || !form) {
@@ -176,6 +299,7 @@ test.describe('chat message layout', () => {
                 return {
                     bodyScrollWidth: document.documentElement.scrollWidth,
                     viewportWidth: window.innerWidth,
+                    frameCount: document.querySelectorAll('#chat iframe').length,
                     overlapsText,
                     textBottom: textRect.bottom,
                     formTop: formRect.top,
@@ -186,83 +310,102 @@ test.describe('chat message layout', () => {
             expect(geometry.bodyScrollWidth).toBeLessThanOrEqual(geometry.viewportWidth + 1);
             expect(geometry.overlapsText).toBe(false);
             expect(geometry.textBottom).toBeLessThan(geometry.formTop);
+            // HTML frame isolation is covered by chat-message-frontend-frames.e2e.js;
+            // this seeded conversation intentionally has no frame cards.
         });
     }
 
-    test('keeps wrapped local recovery actions above the composer on a narrow phone viewport', async ({ page }) => {
-        await page.setViewportSize({ width: 390, height: 844 });
-        await loadStaticChatLayout(page, {
-            localStatusMarkup: `
-                <div class="react-main-chat-local-status" data-main-chat-local-status="error">
-                    <span class="react-main-chat-local-status-dot" aria-hidden="true"></span>
-                    <span>Generation failed</span>
-                    <span class="react-main-chat-local-actions">
-                        <button type="button" class="menu_button menu_button_icon">Retry generation</button>
-                        <button type="button" class="menu_button menu_button_icon">Continue last message</button>
-                    </span>
-                </div>
-            `,
-        });
-
-        const geometry = await page.evaluate(() => {
-            const textarea = document.querySelector('#send_textarea');
-            const button = document.querySelector('.react-main-chat-local-actions .menu_button');
-
-            if (!(textarea instanceof HTMLElement) || !(button instanceof HTMLElement)) {
-                return null;
-            }
-
-            const textareaRect = textarea.getBoundingClientRect();
-            const buttonRect = button.getBoundingClientRect();
-            const probeX = textareaRect.left + 20;
-            const probeY = textareaRect.top + 2;
-            const hit = document.elementFromPoint(probeX, probeY);
-
+    test('keeps desktop chat layout outside the mobile rules', async ({ page }) => {
+        await page.setViewportSize({ width: 1200, height: 900 });
+        await openSeededChat(page);
+        const probe = await page.evaluate(() => {
+            const chat = document.querySelector('#chat');
+            const buttons = document.querySelector('#chat .mes[mesid] .mes_buttons');
+            const chatStyle = getComputedStyle(chat);
+            const buttonStyle = getComputedStyle(buttons);
+            const fontSizeProbe = document.createElement('div');
+            fontSizeProbe.style.fontSize = 'var(--mainFontSize)';
+            buttons.append(fontSizeProbe);
+            const mainFontSize = getComputedStyle(fontSizeProbe).fontSize;
+            fontSizeProbe.remove();
             return {
-                overlapsTextarea: buttonRect.bottom > textareaRect.top && buttonRect.top < textareaRect.bottom,
-                hitIsRecoveryButton: Boolean(hit?.closest?.('.react-main-chat-local-actions .menu_button')),
+                alignItems: chatStyle.alignItems,
+                alignContent: chatStyle.alignContent,
+                fontSize: buttonStyle.fontSize,
+                mainFontSize,
             };
         });
+        expect(probe.alignItems).toBe('normal');
+        expect(probe.alignContent).toBe('normal');
+        expect(probe.fontSize).toBe(probe.mainFontSize);
+    });
 
-        expect(geometry).not.toBeNull();
-        expect(geometry.overlapsTextarea).toBe(false);
-        expect(geometry.hitIsRecoveryButton).toBe(false);
+    test('keeps failure notice and recovery composer usable on a narrow phone', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await openSeededChat(page);
+        await page.evaluate(async () => {
+            const script = await import('/script.js');
+            await script.doNewChat({ deleteCurrentChat: false });
+            await script.eventSource.emit(script.event_types.CHAT_LOADED, { detail: { source: 'e2e-fresh-chat' } });
+        });
+        await page.evaluate(async () => {
+            const { getContext } = await import('/scripts/st-context.js');
+            const settings = getContext().chatCompletionSettings;
+            Object.assign(settings, { chat_completion_source: 'openai', openai_model: 'gpt-4o-mini', stream_openai: true, fallback_provider_model: '', n: 1, send_if_empty: '' });
+            const script = await import('/script.js');
+            script.changeMainAPI('openai');
+            script.setOnlineStatus('Valid');
+            script.activateSendButtons();
+            const originalFetch = window.fetch.bind(window);
+            window.fetch = (input, init) => String(typeof input === 'string' ? input : input.url).endsWith('/api/backends/chat-completions/generate')
+                ? Promise.resolve(new Response(new ReadableStream({ start(controller) {
+                    controller.enqueue(new TextEncoder().encode('data: {"choices":[{"index":0,"delta":{"content":"Partial"},"finish_reason":null}]}\n\n'));
+                    setTimeout(() => controller.error(new Error('Deterministic provider failure')), 35);
+                } }), { headers: { 'Content-Type': 'text/event-stream' } }))
+                : originalFetch(input, init);
+        });
+        const input = page.locator('#send_textarea');
+        await input.fill('Trigger a provider failure');
+        await page.evaluate(async () => {
+            const { getContext } = await import('/scripts/st-context.js');
+            void getContext().generate('normal', { automatic_trigger: false }).catch(() => {});
+        });
+        const notice = page.locator('#chat .generation_failure_notice').last();
+        await expect(notice).toBeVisible({ timeout: 30000 });
+        await expect(notice).toContainText(/Generation failed|生成失败/);
+        await expect(page.locator('#send_but')).toBeVisible();
+        await input.fill('Follow-up after failure');
+        await expect(input).toHaveValue('Follow-up after failure');
+        const geometry = await input.evaluate(element => {
+            const rect = element.getBoundingClientRect();
+            const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+            return { hitInput: hit === element, right: rect.right, viewport: innerWidth };
+        });
+        expect(geometry.hitInput).toBe(true);
+        expect(geometry.right).toBeLessThanOrEqual(geometry.viewport);
     });
 
     test('keeps the batch-selection highlight and the card corners visible on a selected turn row', async ({ page }) => {
-        await page.goto('/style.css');
-        await page.setContent(`
-            <!doctype html>
-            <html>
-                <head>
-                    <link rel="stylesheet" href="/style.css">
-                    <style>
-                        :root {
-                            --SmartThemeQuoteColor: rgb(255, 0, 0);
-                            --chat-bot-bubble-bg: rgb(0, 0, 255);
-                            --SmartThemeBlurTintColor: rgb(0, 0, 0);
-                            --chat-user-bubble-bg: rgb(0, 128, 0);
-                        }
-                    </style>
-                </head>
-                <body>
-                    <main id="chat">
-                        <div class="mes" mesid="0" is_user="true" data-turn-card="t0" data-turn-card-position="start">
-                            <section class="mes_block"><div class="mes_text">first</div></section>
-                        </div>
-                        <div class="mes selected" mesid="1" is_user="false" data-turn-card="t0" data-turn-card-position="middle">
-                            <section class="mes_block"><div class="mes_text">selected row</div></section>
-                        </div>
-                        <div class="mes" mesid="2" is_user="false" data-turn-card="t0" data-turn-card-position="end">
-                            <section class="mes_block"><div class="mes_text">last</div></section>
-                        </div>
-                        <div class="turn-summary-row" data-turn-card="t1" data-turn-card-position="single">
-                            <button type="button" class="turn-summary-pill">summary</button>
-                        </div>
-                    </main>
-                </body>
-            </html>
-        `);
+        await openSeededChat(page);
+        const startRow = page.locator('#chat .mes[mesid="0"]');
+        const selectedRow = page.locator('#chat .mes[mesid="1"]');
+        await expect(startRow).toBeVisible();
+        await expect(selectedRow).toBeVisible();
+        await expect(selectedRow).toHaveAttribute('data-main-chat-message-row-owner', 'react');
+        await expect(selectedRow).toHaveAttribute('data-turn-card-position', 'end');
+        await selectedRow.scrollIntoViewIfNeeded();
+
+        await page.evaluate(async () => {
+            const { loadWorkspacePanelsModule } = await import('/scripts/workspace-panels-react-bridge.js');
+            (await loadWorkspacePanelsModule()).getWorkspaceBulkDeleteController().open('Select messages');
+        });
+
+        await expect(selectedRow.locator('.del_checkbox')).toBeVisible();
+        await selectedRow.evaluate(element => element.click());
+        await expect(selectedRow).toHaveClass(/selected/);
+        await expect(selectedRow.locator('.del_checkbox')).toBeChecked();
+
+        await expect.poll(() => selectedRow.evaluate(element => getComputedStyle(element).backgroundColor)).toMatch(/\/ 0\.2\)$/);
 
         const styles = await page.evaluate(() => {
             const read = (selector) => {
@@ -275,35 +418,26 @@ test.describe('chat message layout', () => {
                 };
             };
             return {
-                start: read('#chat > .mes[mesid="0"]'),
-                selected: read('#chat > .mes[mesid="1"]'),
-                end: read('#chat > .mes[mesid="2"]'),
-                summary: read('#chat > .turn-summary-row'),
+                start: read('#chat .mes[mesid="0"]'),
+                selected: read('#chat .mes[mesid="1"]'),
             };
         });
 
-        // Chosen colours make the assertions readable: the card surface mixes
-        // blue into black, the legacy selection mixes red into transparency.
+        // The selected range must stay visibly distinct from the unselected
+        // turn-card surface instead of falling back to a transparent row.
         expect(styles.selected.background).not.toBe(styles.start.background);
-        expect(styles.selected.background).toContain('0.2');
-        expect(styles.end.background).toBe(styles.start.background);
+        expect(styles.selected.background).toMatch(/\/ 0\.2\)$/);
 
-        // A selected row must keep its card slot corner, not fall back to the
-        // plain `.mes` 8px rounding on all four corners.
+        // A selected row keeps its card-slot corners: the turn's start row is
+        // rounded only at the top, and the selected end row only at the bottom.
         expect(styles.start.topLeft).toBe('8px');
         expect(styles.start.bottomLeft).toBe('0px');
-        expect(styles.end.bottomLeft).toBe('8px');
-        expect(styles.end.topLeft).toBe('0px');
         expect(styles.selected.topLeft).toBe('0px');
-        expect(styles.selected.bottomLeft).toBe('0px');
-        expect(styles.summary.topLeft).toBe('8px');
-        expect(styles.summary.bottomLeft).toBe('8px');
+        expect(styles.selected.bottomLeft).toBe('8px');
 
-        // Hovering a selected row must not repaint the card surface over the
-        // selection highlight.
-        await page.locator('#chat > .mes[mesid="1"]').hover();
-        const hoverBackground = await page.locator('#chat > .mes[mesid="1"]')
-            .evaluate(element => getComputedStyle(element).backgroundColor);
-        expect(hoverBackground).toBe(styles.selected.background);
+        // Hover must not permanently replace the selection highlight.
+        await selectedRow.hover();
+        await expect.poll(() => selectedRow.evaluate(element => getComputedStyle(element).backgroundColor))
+            .toBe(styles.selected.background);
     });
 });

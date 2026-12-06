@@ -279,6 +279,9 @@ test.describe('tool bindings', () => {
         await expect(row).toContainText('Edited tool');
         const enabled = row.locator('.tool-binding-enabled');
         await expect(enabled).toBeChecked();
+        await expect(row.locator('.tool-binding-toggle-on')).toBeVisible();
+        await expect(row.locator('.tool-binding-toggle-off')).toBeHidden();
+        await expect(row.locator('.tool-binding-name')).toHaveCSS('opacity', '1');
         // The per-binding toggle must be keyboard-operable, not just clickable
         // through its decorative icon.
         await row.locator('.tool-binding-edit').focus();
@@ -288,6 +291,9 @@ test.describe('tool bindings', () => {
         await expect.poll(() => enabled.locator('..').evaluate(label => getComputedStyle(label).outlineStyle)).not.toBe('none');
         await enabled.press('Space');
         await expect(enabled).not.toBeChecked();
+        await expect(row.locator('.tool-binding-toggle-on')).toBeHidden();
+        await expect(row.locator('.tool-binding-toggle-off')).toBeVisible();
+        await expect(row.locator('.tool-binding-name')).toHaveCSS('opacity', '0.55');
         await enabled.press('Space');
         await expect(enabled).toBeChecked();
         await row.locator('.tool-binding-toggle-on').click();
@@ -434,6 +440,41 @@ test.describe('tool bindings', () => {
             bodyVisible: true,
             sameTurnAsNext: true,
         });
+
+        // Compare the original declarations with the compiled owner on the real,
+        // sanitized invocation, including the error and raw-detail variants.
+        const cardParity = await page.locator('#chat .mes[is_system="true"]').filter({ has: page.locator('[data-tool-invocations]') }).last().evaluate(row => {
+            const body = row.querySelector('.mes_text');
+            const card = body.querySelector('[data-tool-invocation]');
+            const extra = document.createElement('div');
+            extra.innerHTML = '<div data-tool-invocation-error><div data-tool-invocation-result>Error</div></div><details data-tool-invocations-raw><summary>Raw</summary></details><div data-tool-invocation-key>Key</div><div data-tool-invocation-text>Text</div>';
+            card.append(extra);
+            const hooks = ['[data-tool-invocations]', '[data-tool-invocations] > summary', '[data-tool-invocation]', '[data-tool-invocation-name]', '[data-tool-invocation-key]', '[data-tool-invocation-text]', '[data-tool-invocation-error]', '[data-tool-invocation-error] [data-tool-invocation-result]', '[data-tool-invocations-raw]'];
+            const properties = ['textAlign', 'cursor', 'opacity', 'fontSize', 'borderTopWidth', 'borderTopStyle', 'borderTopColor', 'borderRadius', 'padding', 'marginTop', 'marginBottom', 'fontWeight', 'whiteSpace', 'maxHeight', 'overflowY', 'color', 'fontFamily'];
+            const snapshot = () => hooks.map(selector => Array.from(body.querySelectorAll(selector), node => Object.fromEntries(properties.map(property => [property, getComputedStyle(node)[property]]))));
+            const originalClass = body.className;
+            const legacy = document.createElement('style');
+            legacy.textContent = `
+                [data-tool-invocations] { text-align: left; }
+                [data-tool-invocations] > summary { cursor: pointer; opacity: .8; font-size: .9em; }
+                [data-tool-invocation] { border: 1px solid var(--SmartThemeBorderColor); border-radius: 8px; padding: 6px 10px; margin: 4px 0; font-size: .95em; }
+                [data-tool-invocation-name] { font-weight: 600; opacity: .75; margin-bottom: 2px; }
+                [data-tool-invocation-key] { font-size: .85em; opacity: .6; margin-top: 4px; }
+                [data-tool-invocation-text] { white-space: pre-wrap; max-height: 6em; overflow-y: auto; }
+                [data-tool-invocation-error] { border-color: var(--SmartThemeBorderColor); }
+                [data-tool-invocation-error] [data-tool-invocation-result] { color: var(--SmartThemeQuoteColor); font-family: var(--monoFontFamily, monospace); font-size: .85em; margin-top: 4px; }
+                [data-tool-invocations-raw] { margin-top: 4px; opacity: .8; }
+            `;
+            document.head.append(legacy);
+            body.className = 'mes_text';
+            const before = snapshot();
+            body.className = originalClass;
+            legacy.remove();
+            const after = snapshot();
+            extra.remove();
+            return { before, after };
+        });
+        expect(cardParity.after).toEqual(cardParity.before);
 
         // Deleting the reply leaves the original user/tool rows in their turn
         // card, with the tool body still visible and no moved/duplicated HTML.

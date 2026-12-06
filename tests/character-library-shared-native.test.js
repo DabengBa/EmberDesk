@@ -1,6 +1,7 @@
 import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { createCharacterListPublication } from '../app/lib/characters/character-list-publication.js';
 
 const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
 function extract(start, end, context) {
@@ -15,12 +16,31 @@ test('React bulk toggle follows the live list class without jQuery', () => {
     const overlay = { browseState: jest.fn(), selectState: jest.fn() };
     const context = { globalThis: {}, document: { getElementById: () => list }, characterGroupOverlay: overlay,
         openCharacterFilePicker: jest.fn(), openExternalCharacterImport: jest.fn(),
+        openCharacterLibraryExternalImportDialog: jest.fn(),
         $: () => { throw new Error('bulk toggle must not use jQuery'); } };
     const bridge = extract('function getReactCharacterLibraryPanelBridge()', 'function getCharacterLibraryEntityTags(', context)();
     bridge.toggleBulkEdit(); expect(overlay.selectState).toHaveBeenCalledTimes(1);
     active = true; bridge.toggleBulkEdit(); expect(overlay.browseState).toHaveBeenCalledTimes(1);
     list = null; bridge.toggleBulkEdit(); expect(overlay.selectState).toHaveBeenCalledTimes(2);
     context.characterGroupOverlay = null; bridge.toggleBulkEdit(); expect(overlay.browseState).toHaveBeenCalledTimes(1);
+});
+
+test('React external-import command opens the declarative dialog state without loading a native mount', () => {
+    const nativeOpen = jest.fn();
+    const openDialog = jest.fn();
+    const context = {
+        globalThis: {},
+        document: { getElementById: () => null, querySelector: () => null },
+        openCharacterFilePicker: jest.fn(),
+        openExternalCharacterImport: nativeOpen,
+        openCharacterLibraryExternalImportDialog: openDialog,
+        $: () => { throw new Error('external import must not use jQuery'); },
+    };
+    const bridge = extract('function getReactCharacterLibraryPanelBridge()', 'function getCharacterLibraryEntityTags(', context)();
+
+    bridge.openExternalCharacterImport();
+    expect(openDialog).toHaveBeenCalledTimes(1);
+    expect(nativeOpen).not.toHaveBeenCalled();
 });
 
 test('real favorite mirror updates selected and draft states without jQuery or input events', () => {
@@ -75,38 +95,18 @@ test('create mode restores authoring mirrors and presentation without jQuery or 
     expect(change).not.toHaveBeenCalled();
 });
 
-test('toolbar compatibility focuses search once after repeated mounts using native delegation', () => {
-    const listeners = new Set(); const focus = jest.fn();
-    const document = { getElementById: id => id === 'emberdesk-react-character-search' ? { focus } : null,
-        addEventListener: (type, fn) => { if (type === 'click') listeners.add(fn); },
-        removeEventListener: (type, fn) => { if (type === 'click') listeners.delete(fn); } };
-    const context = { document, characterLibrarySearchCompatHandler: null,
-        openCharacterFilePicker: jest.fn(), openExternalCharacterImport: jest.fn(),
-        $: () => { throw new Error('toolbar mount must not use jQuery pagination'); }, globalThis: {},
-        requestCharacterListPage: jest.fn(), per_page_default: 10, CHARACTER_LIST_PAGE_SIZE_OPTIONS: [10, 25], accountStorage: { setItem: jest.fn() } };
-    const ensure = extract('function ensureCharacterLibraryToolbarCompatBridges()', 'function getReactCharacterLibraryPanelBridge()', context);
-    ensure(); ensure(); expect(listeners.size).toBe(1);
-    for (const listener of listeners) listener({ target: { closest: selector => selector === '#rm_button_search' ? {} : null } });
-    expect(focus).toHaveBeenCalledTimes(1);
-    for (const listener of listeners) listener({ target: { closest: () => null } });
-    expect(focus).toHaveBeenCalledTimes(1);
-    const bridge = extract('function getReactCharacterLibraryPanelBridge()', 'function getCharacterLibraryEntityTags(', context)();
-    bridge.setCharacterListPage(3); bridge.setCharacterListPageSize(25); bridge.setCharacterListPageSize(999);
-    expect(context.requestCharacterListPage.mock.calls).toEqual([[3], [1]]);
-    expect(context.accountStorage.setItem).toHaveBeenCalledWith('Characters_PerPage', '25');
-});
-
 test('React search bridge feeds the actual input handler and debounce without jQuery input access', () => {
     class Input extends EventTarget { constructor() { super(); this.value = ''; this.attributes = {}; } setAttribute(key, value) { this.attributes[key] = value; } }
     const input = new Input(), status = { hidden: true };
     const noop = { on: jest.fn(), toggle: jest.fn(), toggleClass: jest.fn() };
     let pending;
     const filter = { setFilterData: jest.fn() }, owner = jest.fn(), sync = jest.fn();
-    const context = { globalThis: {}, HTMLInputElement: Input, Event, document: { getElementById: id => id === 'character_search_bar' ? input : id === 'character_search_status' ? status : null },
+    const context = { globalThis: {}, HTMLInputElement: Input, Event, document: { getElementById: id => id === 'emberdesk-react-character-search' ? input : null, querySelector: selector => selector === '[data-character-library-command="search-status"]' ? status : null },
         openCharacterFilePicker: jest.fn(), openExternalCharacterImport: jest.fn(),
-        $: selector => { if (selector === '#character_search_bar' || selector === '#character_search_status') throw new Error('React search input must not use jQuery'); return noop; },
+        openCharacterLibraryExternalImportDialog: jest.fn(),
+        $: selector => { if (selector === '#emberdesk-react-character-search' || selector === '#character-library-search-status') throw new Error('React search input must not use jQuery'); return noop; },
         debounce: fn => value => { pending = () => fn(value); }, entitiesFilter: filter, FILTER_TYPES: { SEARCH: 'search' },
-        updateCharacterLibraryToolbarOwnerState: owner, syncReactCharacterLibraryToolbarState: sync,
+        updateCharacterLibraryToolbarStateOwner: owner, syncReactCharacterLibraryToolbarState: sync,
         eventSource: { on: jest.fn() }, event_types: { APP_READY: 'ready' } };
     extract('function initCharacterSearch()', 'async function measureCharacterSearchForPerf(', context)();
     const bridge = extract('function getReactCharacterLibraryPanelBridge()', 'function getCharacterLibraryEntityTags(', context)();
@@ -117,37 +117,7 @@ test('React search bridge feeds the actual input handler and debounce without jQ
     bridge.applySearchQuery('alice'); expect(sync).toHaveBeenCalledTimes(1);
 });
 
-test('legacy search button and APP_READY retain visibility, storage and focus ordering without jQuery', () => {
-    const calls = [], button = new EventTarget(), classes = new Set();
-    button.classList = { toggle: (name, enabled) => enabled ? classes.add(name) : classes.delete(name) };
-    const form = { offsetWidth: 0, offsetHeight: 0, getClientRects: () => [] };
-    const input = new EventTarget(); input.focus = () => calls.push('legacy-focus');
-    const reactInput = { focus: () => calls.push('react-focus') };
-    const listeners = {}, saved = new Map([['characterSearchFormVisible', 'true']]);
-    const doc = { getElementById: id => ({ form_character_search_form: form, rm_button_search: button, character_search_bar: input, 'emberdesk-react-character-search': reactInput })[id] ?? null,
-        addEventListener: (type, fn) => { listeners[type] = fn; }, removeEventListener: jest.fn() };
-    button.closest = selector => selector === '#rm_button_search' ? button : null;
-    const ready = {};
-    const context = { document: doc, characterLibrarySearchCompatHandler: null, debounce: fn => fn,
-        entitiesFilter: {}, FILTER_TYPES: {}, updateCharacterLibraryToolbarOwnerState: jest.fn(), syncReactCharacterLibraryToolbarState: jest.fn(),
-        eventSource: { on: (name, fn) => { ready[name] = fn; } }, event_types: { APP_READY: 'ready' },
-        accountStorage: { getItem: key => saved.get(key), setItem: (key, value) => { calls.push('persist:' + value); saved.set(key, value); } },
-        setCharacterSelectionVisibility: (selector, visible) => { calls.push('visibility:' + visible); form.offsetWidth = visible ? 10 : 0; },
-        $: () => { throw new Error('search controls must not use jQuery'); } };
-    extract('function initCharacterSearch()', 'async function measureCharacterSearchForPerf(', context)();
-    extract('function ensureCharacterLibraryToolbarCompatBridges()', 'function getReactCharacterLibraryPanelBridge()', context)();
-    ready.ready(); expect(classes.has('active')).toBe(true); expect(form.offsetWidth).toBe(10);
-    button.dispatchEvent(new Event('click')); listeners.click({ target: button });
-    expect(calls).toEqual(['visibility:true', 'visibility:false', 'persist:false', 'react-focus']);
-    expect(classes.has('active')).toBe(false); expect(saved.get('characterSearchFormVisible')).toBe('false');
-    button.dispatchEvent(new Event('click')); listeners.click({ target: button });
-    expect(calls.slice(-4)).toEqual(['visibility:true', 'persist:true', 'legacy-focus', 'react-focus']);
-    expect(classes.has('active')).toBe(true);
-    // Ancestor hidden: jQuery :visible remains false even when inline style says shown.
-    form.offsetWidth = 0; form.getClientRects = () => [];
-    button.dispatchEvent(new Event('click')); expect(saved.get('characterSearchFormVisible')).toBe('true');
-    saved.set('characterSearchFormVisible', 'false'); ready.ready(); expect(classes.has('active')).toBe(false);
-});
+
 test('React list and toolbar snapshots read the live bulk class without jQuery', () => {
     let active = false;
     const list = { classList: { contains: name => name === 'bulk_select' && active } };
@@ -161,7 +131,7 @@ test('React list and toolbar snapshots read the live bulk class without jQuery',
         getCharacterLibrarySortOptions: () => [], createCharacterTagFilterViewState: () => ({}),
     };
     const panel = extract('function createCharacterLibraryPanelStateSnapshot(', 'function createCharacterLibraryToolbarStateSnapshot()', context);
-    const toolbar = extract('function createCharacterLibraryToolbarStateSnapshot()', 'async function mountReactCharacterLibraryPanel(', context);
+    const toolbar = extract('function createCharacterLibraryToolbarStateSnapshot()', 'function publishCharacterLibraryState(', context);
     const args = { listElement: list, pageEntities: [], renderPlan: {}, currentPage: 1, pageSize: 10 };
     expect(panel(args).bulkMode).toBe(false); expect(toolbar().isBulkEdit).toBe(false);
     active = true;
@@ -199,11 +169,20 @@ test('create mode restores the world mirror without emitting events', () => {
 test('delete reconcile passes the live bulk class to its page plan without jQuery', async () => {
     const list = { classList: { contains: key => key === 'bulk_select' } };
     const plan = jest.fn(() => ({ mode: 'fallback' }));
-    const context = { document: { getElementById: () => list }, $: () => { throw new Error('delete bulk read must not use jQuery'); },
-        getCharacterListCurrentPage: () => 1, getCharacterListCurrentPageSize: () => 10, createCharacterListEntitySnapshot: () => ({}),
-        getEntitiesList: () => [], entitiesFilter: { hasAnyFilter: () => false }, isBogusFolderOpen: () => false,
-        createCharacterDeleteReconcilePlan: plan, console };
-    const reconcile = extract('async function reconcileCharacterListAfterDelete(', '/** Checks the state of the current search', context);
+    const reconcile = createCharacterListPublication({
+        characters: [],
+        entitiesFilter: { hasAnyFilter: () => false },
+        getState: () => ({ saveCharactersPage: 1 }),
+        getDeleteState: () => ({ currentGeneration: 0, isDeleteInProgress: false }),
+        accountStorage: { getItem: () => '10' },
+        pageSizeOptions: [10, 25, 50],
+        createEntitySnapshot: () => ({}),
+        getEntitiesList: () => [],
+        createDeleteReconcilePlan: plan,
+        getListElement: () => list,
+        isBogusFolderOpen: () => false,
+        logWarn: jest.fn(),
+    }).reconcileCharacterListAfterDelete;
     expect(await reconcile({ beforeSnapshot: {}, deletedAvatars: [] })).toBe(false);
     expect(plan).toHaveBeenCalledWith(expect.objectContaining({ isBulkEdit: true }));
 });

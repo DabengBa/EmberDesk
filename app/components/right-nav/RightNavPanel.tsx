@@ -4,7 +4,107 @@ import { ContractButton } from '../contract/ContractButton';
 import { ContractIconButton } from '../contract/ContractIconButton';
 import { translate, useTranslated } from '@/compat/i18n.js';
 import { useInlineDrawer } from '../../lib/workspace-drawer-service';
-import { characterEditorStyles, characterShellStyles } from '@/styles/character-contract.styles';
+import { characterEditorStyles, characterShellStyles, characterListStyles } from '@/styles/character-contract.styles';
+import { mobileShellStyles, panelHeaderStyles } from '@/styles/workspace-panels.styles';
+
+const authoringOwnerStyles = stylex.create({
+    characterButton: {
+        '@media screen and (max-width: 1000px)': { fontSize: 'var(--topBarIconSize)' },
+    },
+    hotSwapRow: {
+        '@media screen and (max-width: 1000px)': { alignItems: 'center' },
+    },
+    hotSwapWrapper: {
+        justifyContent: 'space-evenly',
+        ':not(:has(.avatar))': { display: 'none' },
+    },
+    hotSwap: {
+        margin: '5px',
+        justifyContent: 'space-evenly',
+    },
+    interactableAvatar: {
+        ':is(.avatars_inline) .avatar.interactable': {
+            opacity: 0.6,
+        },
+        ':is(.avatars_inline) .avatar.interactable:hover': {
+            opacity: 1,
+            backgroundColor: 'transparent',
+            cursor: 'pointer',
+        },
+    },
+    addAvatar: {
+        border: 'var(--avatar-base-border-radius) solid var(--SmartThemeBodyColor)',
+        margin: 'var(--avatar-base-border-radius)',
+        cursor: 'pointer',
+        transition: 'filter var(--animation-duration) ease-in-out',
+        ':hover': { filter: 'drop-shadow(0px 0px 5px var(--SmartThemeQuoteColor))' },
+    },
+    avatarBase: {
+        width: 'var(--avatar-base-width)',
+        height: 'var(--avatar-base-height)',
+        borderRadius: 'var(--avatar-base-border-radius-round)',
+        borderStyle: 'none',
+        flex: 1,
+        transition: 'var(--animation-duration-2x)',
+    },
+    avatarImage: {
+        width: 'var(--avatar-base-width)',
+        height: 'var(--avatar-base-height)',
+        objectFit: 'cover',
+        objectPosition: 'center center',
+        backgroundColor: 'var(--SmartThemeBlurTintColor)',
+        borderRadius: 'var(--avatar-base-border-radius-round)',
+        border: '1px solid var(--SmartThemeBorderColor)',
+        boxShadow: '0 0 5px var(--black50a)',
+    },
+    resultInfo: {
+        fontSize: 'calc(var(--mainFontSize) * 0.9)',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '6px',
+        padding: '1px 3px',
+        '@media screen and (max-width: 1000px)': { fontSize: 'calc(var(--mainFontSize) - .1rem)' },
+    },
+    resultInfoText: {
+        display: 'flex',
+        flexDirection: 'column',
+        lineHeight: 0.9,
+        textAlign: 'right',
+    },
+    resultInfoButtons: {
+        ':is(#result_info) :is(.right_menu_button)': {
+            padding: '4px',
+        },
+    },
+    tagInput: {
+        height: '26px',
+        marginBottom: 0,
+    },
+    /* The declarative authoring panel is the sole editor; let the drawer body scroll it. */
+    hiddenLegacyForm: {
+        display: 'none',
+    },
+    createBlockWithDeclarativeAuthoring: {
+        display: 'block',
+        height: 'auto',
+        overflowY: 'visible',
+        maxHeight: 'none',
+    },
+
+    authoringPanelDrawerScroll: {
+        ':is(#right-nav-panel.openDrawer:has([data-react-authoring-owner]))': {
+            '@media screen and (max-width: 800px)': {
+                background:
+                    'linear-gradient(color-mix(in srgb, var(--SmartThemeBlurTintColor) 92%, transparent), color-mix(in srgb, var(--SmartThemeBlurTintColor) 92%, transparent)), color-mix(in srgb, black 92%, var(--SmartThemeBodyColor) 8%)',
+            },
+        },
+    },
+
+});
+
+import { WorkspaceCharacterAuthoringPanel } from '../workspace/WorkspaceCharacterAuthoringPanel';
+import { WorkspaceCharacterLibraryPanel } from '../workspace/WorkspaceCharacterLibraryPanel';
+import { WorkspaceCharacterExternalImportDialog } from '../workspace/WorkspaceCharacterExternalImportDialog';
 /**
  * Right navigation panel markup (React-owned inside #right-nav-panel).
  * Contains the character create/edit form (#form_create), the import form,
@@ -13,15 +113,10 @@ import { characterEditorStyles, characterShellStyles } from '@/styles/character-
  * #tagInput/#tagList, bulk-edit owns the bulk controls, and the character
  * list itself is rendered dynamically into #rm_print_characters_block.
  */
-export type CharacterSortSelection = { field: string; order: string | undefined; rule: string | undefined };
-
-export function RightNavPanel({ onCharacterSortChange, onNavigate, onFieldInput, onToggleFavorite, openCharacterFilePicker, openExternalCharacterImport, importSelectedCharacterFiles, replaceCharacterFromFile, onExport }: {
+export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, importSelectedCharacterFiles, replaceCharacterFromFile, onExport }: {
     onFieldInput?: (id: string, value: string) => void;
     onToggleFavorite?: () => void;
-    onCharacterSortChange: (selection: CharacterSortSelection) => void;
     onNavigate: (action: 'characters' | 'back' | 'create' | 'current') => void;
-    openCharacterFilePicker?: () => void;
-    openExternalCharacterImport?: () => void;
     importSelectedCharacterFiles?: (files: File[]) => Promise<void>;
     replaceCharacterFromFile?: (file?: File) => Promise<void>;
     onExport?: (trigger: HTMLElement) => void;
@@ -29,27 +124,13 @@ export function RightNavPanel({ onCharacterSortChange, onNavigate, onFieldInput,
     const notes = useInlineDrawer();
     const shell = stylex.props(characterShellStyles.charactersBlock);
     const fixedTop = stylex.props(characterShellStyles.charListFixedTop);
-    const buttonBar = stylex.props(characterShellStyles.buttonBar);
-    const toolGroup = stylex.props(characterShellStyles.toolGroup);
-    const createGroup = stylex.props(characterShellStyles.createGroup);
-    const sortGroup = stylex.props(characterShellStyles.sortGroup);
-    const viewGroup = stylex.props(characterShellStyles.viewGroup);
-    const bulkGroup = stylex.props(characterShellStyles.bulkGroup);
-    const sortLabel = stylex.props(characterShellStyles.sortLabel);
-
-    const bulkHint = stylex.props(characterShellStyles.bulkSelectionHint);
-    const bulkCount = stylex.props(characterShellStyles.bulkSelectedCount);
-    const searchForm = stylex.props(characterShellStyles.searchForm);
-    const searchSort = stylex.props(characterShellStyles.searchSort);
-    const searchBar = stylex.props(characterShellStyles.searchBar);
-    const searchButton = stylex.props(characterShellStyles.searchButton);
-    const searchStatus = stylex.props(characterShellStyles.searchStatus);
     const tagControls = stylex.props(characterShellStyles.tagControls);
     const bogusDrilldown = stylex.props(characterShellStyles.bogusDrilldown);
     const listPagination = stylex.props(characterShellStyles.listPagination);
     const list = stylex.props(characterShellStyles.list);
     const temporaryStatus = stylex.props(characterShellStyles.temporaryChatStatus);
 
+    const hotswapAvatar = stylex.props(authoringOwnerStyles.interactableAvatar);
     const editorForm = stylex.props(characterEditorStyles.form);
     const editorIdentity = stylex.props(characterEditorStyles.identity);
     const editorName = stylex.props(characterEditorStyles.name);
@@ -65,8 +146,6 @@ export function RightNavPanel({ onCharacterSortChange, onNavigate, onFieldInput,
 
     const editorActionIcons = stylex.props(characterEditorStyles.actionIcons);
     const editorActionIcon = stylex.props(characterEditorStyles.actionIcon);
-    const toolbarAction = stylex.props(characterShellStyles.toolbarAction);
-    const sortSelect = stylex.props(characterShellStyles.sortSelect);
     const editorMore = stylex.props(characterEditorStyles.moreMenu);
     const editorMoreSelect = stylex.props(characterEditorStyles.moreSelect);
 
@@ -120,24 +199,24 @@ export function RightNavPanel({ onCharacterSortChange, onNavigate, onFieldInput,
     useTranslated('');
     return (
         <>
-                <div id="right-nav-panelheader" className="fa-solid fa-grip drag-grabber" aria-hidden="true"></div>
+                <div id="right-nav-panelheader" className={`fa-solid fa-grip drag-grabber ${stylex.props(mobileShellStyles.dragHandle).className ?? ''}`} aria-hidden="true"></div>
 
                 {/* Keep this wrapper stable for the right navigation panel. */}
-                <div id="rm_PinAndTabs">
-                    <div id="right-nav-panel-tabs" className="workspace-panel-header">
-                        <div className="workspace-panel-title">
+                <div id="rm_PinAndTabs" {...stylex.props(characterShellStyles.pinAndTabs)}>
+                    <div id="right-nav-panel-tabs" className={`workspace-panel-header ${stylex.props(characterShellStyles.headerTabs).className} ${stylex.props(panelHeaderStyles.header).className}`}>
+                        <div className={`workspace-panel-title ${stylex.props(panelHeaderStyles.title).className}`}>
                             <span className="workspace-panel-title-label" >{translate('Characters')}</span>
-                            <div id="rm_button_selected_ch" onClick={() => onNavigate('current')}>
+                            <div id="rm_button_selected_ch" {...stylex.props(characterShellStyles.selectedCharacter)} onClick={() => onNavigate('current')}>
                                 {/* Legacy fills this heading with the selected
                                     character name; stays empty until one is
                                     selected so the panel title shows "Characters". */}
-                                <h2 className="interactable"></h2>
+                                <h2 className={`interactable ${stylex.props(characterShellStyles.selectedCharacterHeading).className}`}></h2>
                                 <span id="temporary_chat_status" className={`temporary-chat-status ${temporaryStatus.className ?? ''}`}  aria-live="polite" aria-hidden="true" hidden>{translate('Temporary chat')}</span>
                             </div>
                         </div>
-                        <div className="workspace-panel-actions">
-                            <div id="result_info" className="flex-container" style={{ "display": "none" }}>
-                                <div id="result_info_text" title="Token counts may be inaccurate and provided just for reference." data-i18n="[title]Token counts may be inaccurate and provided just for reference.">
+                        <div className={`workspace-panel-actions ${stylex.props(panelHeaderStyles.actions).className}`}>
+                            <div id="result_info" className={`flex-container ${stylex.props(authoringOwnerStyles.resultInfo, authoringOwnerStyles.resultInfoButtons).className}`} style={{ "display": "none" }}>
+                                <div id="result_info_text" className={stylex.props(authoringOwnerStyles.resultInfoText).className} title="Token counts may be inaccurate and provided just for reference." data-i18n="[title]Token counts may be inaccurate and provided just for reference.">
                                     <div>
                                         <strong id="result_info_total_tokens" title="Total tokens" data-i18n="[title]Total tokens"><span >{translate('Calculating...')}</span></strong>{'\u00a0'}<span >{translate('Tokens')}</span>
                                     </div>
@@ -150,22 +229,23 @@ export function RightNavPanel({ onCharacterSortChange, onNavigate, onFieldInput,
                                 <a id="chartokenwarning" className="right_menu_button fa-solid fa-triangle-exclamation" href="usage/core-concepts/characterdesign/#character-tokens" target="_blank" rel="noreferrer" title="About Token 'Limits'" aria-label="About Token 'Limits'" data-i18n="[title]About Token 'Limits';[aria-label]About Token 'Limits'"></a>
                                 <ContractIconButton onClick={toggleAvatarPanel} id="hideCharPanelAvatarButton" className="right_menu_button" label="Toggle character info panel" nativeTitle title="Toggle character info panel" icon={<i className="fa-solid fa-eye" aria-hidden="true" />} />
                             </div>
-                            <ContractIconButton id="rm_button_characters" tabIndex={0} className="right_menu_button" label="Characters" nativeTitle title="Select/Create Characters" icon={<i className="fa-solid fa-list-ul" aria-hidden="true" />} onClick={() => onNavigate('characters')} />
+                            <ContractIconButton id="rm_button_characters" tabIndex={0} className={`right_menu_button ${stylex.props(authoringOwnerStyles.characterButton).className}`} label="Characters" nativeTitle title="Select/Create Characters" icon={<i className="fa-solid fa-list-ul" aria-hidden="true" />} onClick={() => onNavigate('characters')} />
                         </div>
                     </div>
                 </div>
                 {/* end right navigation panel wrapper */}
 
-                <div id="CharListButtonAndHotSwaps" className="flex-container flexnowrap">
-                    <div id="HotSwapWrapper" className="alignitemscenter flex-container margin0auto wide100p">
-                        <div className="hotswap avatars_inline scroll-reset-container expander" data-i18n="[no_favs]Favorite characters to add them to HotSwaps" no_favs="Favorite characters to add them to HotSwaps">
+                <div id="CharListButtonAndHotSwaps" className={`flex-container flexnowrap ${stylex.props(authoringOwnerStyles.hotSwapRow).className}`}>
+                    <div id="HotSwapWrapper" className={`alignitemscenter flex-container margin0auto wide100p ${stylex.props(authoringOwnerStyles.hotSwapWrapper).className ?? ''}`}>
+                        <div className={`hotswap avatars_inline scroll-reset-container expander ${stylex.props(characterListStyles.inlineAvatarStrip, authoringOwnerStyles.hotSwap).className ?? ''} ${hotswapAvatar.className ?? ''}`} data-i18n="[no_favs]Favorite characters to add them to HotSwaps" no_favs="Favorite characters to add them to HotSwaps">
                         </div>
                     </div>
                 </div>
 
-                <div className="scrollableInner">
-                    <div name="Solo Char Create/Edit Panel" id="rm_ch_create_block" className={`right_menu flex-container flexFlowColumn character-detail-panel ${createBlock.className ?? ''}`} style={{ "display": "none" }}>
-                        <form id="form_create" method="post" encType="multipart/form-data" className={editorForm.className} onSubmit={(event) => event.preventDefault()}>
+                <div className={`scrollableInner ${stylex.props(mobileShellStyles.scrollableInner, mobileShellStyles.sidePanel, authoringOwnerStyles.authoringPanelDrawerScroll).className ?? ''}`}>
+                    <div name="Solo Char Create/Edit Panel" id="rm_ch_create_block" className={`right_menu flex-container flexFlowColumn character-detail-panel ${createBlock.className ?? ''} ${stylex.props(authoringOwnerStyles.createBlockWithDeclarativeAuthoring).className ?? ''}`} style={{ "display": "none" }}>
+                        <WorkspaceCharacterAuthoringPanel />
+                        <form id="form_create" method="post" encType="multipart/form-data" className={`${editorForm.className ?? ''} ${stylex.props(authoringOwnerStyles.hiddenLegacyForm).className ?? ''}`} onSubmit={(event) => event.preventDefault()}>
                             <div ref={avatarPanel} id="avatar-and-name-block" className={`character-detail-identity ${editorIdentity.className ?? ''}`}>
                                 <div id="name_div" className={`character-detail-name ${editorName.className ?? ''}`}>
                                     <input id="character_name_pole" onInput={event => onFieldInput?.(event.currentTarget.id, event.currentTarget.value)} name="ch_name" className={`text_pole ${editorNameInput.className ?? ''}`} data-i18n="[placeholder]Name this character" placeholder="Name this character" defaultValue="" autoComplete="off" />
@@ -175,8 +255,8 @@ export function RightNavPanel({ onCharacterSortChange, onNavigate, onFieldInput,
                                 </div>
                                 <div className={`flex-container flexFlowColumn expander flexNoGap character-detail-main ${editorMain.className ?? ''}`}>
                                     <div id="avatar_div" className={`avatar_div buttons_block alignitemsflexstart justifySpaceBetween flexnowrap character-detail-hero ${editorHero.className ?? ''}`}>
-                                        <div id="avatar_div_div" className={`add_avatar avatar character-detail-avatar ${editorAvatar.className ?? ''}`}>
-                                            <img id="avatar_load_preview" className={editorAvatarImage.className} src="img/ai4.png" alt="avatar" />
+                                        <div id="avatar_div_div" className={`add_avatar avatar character-detail-avatar ${stylex.props(authoringOwnerStyles.addAvatar, authoringOwnerStyles.avatarBase).className ?? ''} ${editorAvatar.className ?? ''}`}>
+                                            <img id="avatar_load_preview" className={`${stylex.props(authoringOwnerStyles.avatarImage).className ?? ''} ${editorAvatarImage.className ?? ''}`} src="img/ai4.png" alt="avatar" />
                                         </div>
                                         <div className={`flex-container ${editorAvatarControls.className ?? ''}`} id="avatar_controls">
                                             <div className={`form_create_bottom_buttons_block buttons_block character-detail-primary-actions ${editorPrimaryActions.className ?? ''}`}>
@@ -221,7 +301,7 @@ export function RightNavPanel({ onCharacterSortChange, onNavigate, onFieldInput,
                                     </div>
                                     <div id="tags_div" className={editorTags.className}>
                                         <div className={`tag_controls ${tagControls.className ?? ''}`}>
-                                            <input id="tagInput" className="text_pole textarea_compact tag_input wide100p margin0" data-i18n="[placeholder]Search / Create Tags" placeholder="Search / Create tags" />
+                                            <input id="tagInput" className={`text_pole textarea_compact tag_input wide100p margin0 ${stylex.props(authoringOwnerStyles.tagInput).className ?? ''}`} data-i18n="[placeholder]Search / Create Tags" placeholder="Search / Create tags" />
                                             <ContractIconButton className="tags_view menu_button" label="View all tags" title="View all tags" nativeTitle icon={<i className="fa-solid fa-tags" aria-hidden="true" />} />
                                         </div>
                                         <div id="tagList" className="tags"></div>
@@ -306,52 +386,9 @@ export function RightNavPanel({ onCharacterSortChange, onNavigate, onFieldInput,
                             void replaceCharacterFromFile?.(file);
                         }} />
                     </div>
-                    <div name="Character List Panel" id="rm_characters_block" className={`right_menu ${shell.className ?? ''}`}>
+                    <div name="Character List Panel" id="rm_characters_block" className={`right_menu ${shell.className ?? ''} ${stylex.props(characterShellStyles.toolbarBackground).className ?? ''}`}>
                         <div id="charListFixedTop" className={fixedTop.className}>
-                            <div id="rm_button_bar" className={buttonBar.className}>
-                                <div className={`character-list-tool-group character-list-create-group ${toolGroup.className ?? ''} ${createGroup.className ?? ''}`}>
-                                    <ContractButton id="rm_button_create" className={`menu_button character-list-action ${toolbarAction.className ?? ''}`} label="New" labelKey="Character Toolbar New" labelClassName="character-list-action-label" ariaLabel="Create New Character" title="Create New Character" nativeTitle icon={<i className="fa-solid fa-user-plus" aria-hidden="true" />} onClick={() => onNavigate('create')} />
-                                    <ContractButton id="character_import_button" onClick={openCharacterFilePicker} className={`menu_button character-list-action ${toolbarAction.className ?? ''}`} label="File" labelKey="Character Toolbar File" labelClassName="character-list-action-label" ariaLabel="Import Character from File" title="Import Character from File" nativeTitle icon={<i className="fa-solid fa-file-import" aria-hidden="true" />} />
-                                    <ContractButton id="external_import_button" onClick={openExternalCharacterImport} className={`menu_button character-list-action ${toolbarAction.className ?? ''}`} label="URL" labelKey="Character Toolbar URL" labelClassName="character-list-action-label" ariaLabel="Import content from external URL" title="Import content from external URL" nativeTitle icon={<i className="fa-solid fa-cloud-arrow-down" aria-hidden="true" />} />
-                                    <div id="rm_buttons_container">
-                                        {/* Container for additional buttons added by extensions */}
-                                    </div>
-                                </div>
-                                <div className={`character-list-tool-group character-list-sort-group ${toolGroup.className ?? ''} ${sortGroup.className ?? ''}`}>
-                                    <label htmlFor="character_sort_order" className={`character-list-sort-label ${sortLabel.className ?? ''}`} >{translate('Sort')}</label>
-                                    <select id="character_sort_order" className={`flex1 text_pole textarea_compact ${searchSort.className ?? ''} ${sortSelect.className ?? ''}`} title="Characters sorting order" data-i18n="[title]Characters sorting order" onChange={event => {
-                                        const option = event.currentTarget.selectedOptions[0];
-                                        if (option) onCharacterSortChange({ field: String(option.dataset.field), order: option.dataset.order, rule: option.dataset.rule });
-                                    }}>
-                                        <option data-field="search" data-order="desc"  hidden>{translate('Search')}</option>
-                                        <option data-field="name" data-order="asc" >{translate('A-Z')}</option>
-                                        <option data-field="name" data-order="desc" >{translate('Z-A')}</option>
-                                        <option data-field="create_date" data-order="desc" >{translate('Newest')}</option>
-                                        <option data-field="create_date" data-order="asc" >{translate('Oldest')}</option>
-                                        <option data-field="fav" data-order="desc" data-rule="boolean" >{translate('Favorites')}</option>
-                                        <option data-field="date_last_chat" data-order="desc" >{translate('Recent')}</option>
-                                        <option data-field="chat_size" data-order="desc" >{translate('Most chats')}</option>
-                                        <option data-field="chat_size" data-order="asc" >{translate('Least chats')}</option>
-                                        <option data-field="data_size" data-order="desc" >{translate('Most tokens')}</option>
-                                        <option data-field="data_size" data-order="asc" >{translate('Least tokens')}</option>
-                                        <option data-field="name" data-order="random" >{translate('Random')}</option>
-                                    </select>
-                                </div>
-                                <div className={`character-list-tool-group character-list-view-group ${toolGroup.className ?? ''} ${viewGroup.className ?? ''}`}>
-                                    <ContractButton id="rm_button_search" className={`right_menu_button character-list-action ${searchButton.className ?? ''} ${toolbarAction.className ?? ''}`} label="Find" labelKey="Character Toolbar Find" labelClassName="character-list-action-label" ariaLabel="Toggle search bar" title="Toggle search bar" nativeTitle icon={<i className="fa-fw fa-solid fa-search" aria-hidden="true" />} />
-                                    <ContractButton id="bulkEditButton" className={`menu_button bulkEditButton character-list-action ${toolbarAction.className ?? ''}`} label="Bulk" labelKey="Character Toolbar Bulk" labelClassName="character-list-action-label" ariaLabel="Bulk edit characters" title={"Bulk edit characters\r\rClick to toggle characters\rShift + Click to select/deselect a range of characters\rRight-click for actions"} titleKey="Bulk_edit_characters" nativeTitle tabIndex={0} icon={<i className="fa-solid fa-edit" aria-hidden="true" />} />
-                                </div>
-                                <div className={`character-list-tool-group character-list-bulk-actions ${toolGroup.className ?? ''} ${bulkGroup.className ?? ''}`} aria-live="polite">
-                                    <span id="bulkSelectionHint" className={`bulkEditOptionElement character-list-bulk-hint ${bulkHint.className ?? ''}`} style={{ "display": "none" }}>{translate('Click character cards to select')}</span>
-                                    <output id="bulkSelectedCount" className={`bulkEditOptionElement paginationjs-nav ${bulkCount.className ?? ''}`} style={{ "display": "none" }}></output>
-                                    <ContractButton id="bulkSelectAllButton" className={`menu_button bulkEditOptionElement bulkSelectAllButton character-list-action ${toolbarAction.className ?? ''}`} label="All" labelKey="Character Toolbar All" labelClassName="character-list-action-label" ariaLabel="Bulk select all characters" title="Bulk select all characters" nativeTitle style={{ "display": "none" }} icon={<i className="fa-solid fa-check-double" aria-hidden="true" />} />
-                                    <ContractButton id="bulkDeleteButton" className={`menu_button bulkEditOptionElement bulkDeleteButton character-list-action ${toolbarAction.className ?? ''}`} label="Del" labelKey="Character Toolbar Delete" labelClassName="character-list-action-label" ariaLabel="Bulk delete characters" title="Bulk delete characters" nativeTitle style={{ "display": "none" }} icon={<i className="fa-solid fa-trash" aria-hidden="true" />} />
-                                </div>
-                            </div>
-                            <div id="form_character_search_form" className={searchForm.className}>
-                                <input id="character_search_bar" className={`text_pole textarea_compact width100p ${searchBar.className ?? ''}`} type="search" data-i18n="[placeholder]Search..." placeholder="Search..." />
-                                <div id="character_search_status" className={`character_search_status ${searchStatus.className ?? ''}`}  aria-live="polite" hidden>{translate('Filtering characters…')}</div>
-                            </div>
+                            <WorkspaceCharacterLibraryPanel part="toolbar" />
                             <div className={`rm_tag_controls ${tagControls.className ?? ''}`}>
                                 <div className="tags rm_tag_filter" data-react-tag-filters-owner="react"></div>
                                 <div className={`tags rm_tag_bogus_drilldown ${bogusDrilldown.className ?? ''}`}></div>
@@ -360,8 +397,9 @@ export function RightNavPanel({ onCharacterSortChange, onNavigate, onFieldInput,
 
                         <div id="rm_print_characters_pagination" className={listPagination.className}>
                         </div>
-                        <div id="rm_print_characters_block" className={`flexFlowColumn ${list.className ?? ''}`}></div>
+                        <div id="rm_print_characters_block" className={`flexFlowColumn ${list.className ?? ''} ${stylex.props(characterListStyles.listScrollbar).className ?? ''}`}><WorkspaceCharacterLibraryPanel part="list" /></div>
                     </div>
+                    <WorkspaceCharacterExternalImportDialog />
                 </div>
         </>
     );

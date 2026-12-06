@@ -1,7 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { RegexSettingsPanel } from '../app/components/regex/RegexSettingsPanel';
-import '../public/scripts/extensions/regex/style.css';
+
 
 let snapshot = { groups: [
     { type: 0, key: 'global', available: true, rules: [{ id: 'same', scriptName: 'Global one', disabled: false }, { id: 'two', scriptName: 'Global two', disabled: false }] },

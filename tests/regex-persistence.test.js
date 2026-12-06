@@ -110,7 +110,8 @@ function settingsSetup(featureSettings = {}) {
     const context = {
         createBackgroundSettingsController,
         settingsOwner: createWorkspaceSettingsOwner(),
-        settingsReady: true, generationCaller: { TempResponseLength: { isCustomized: () => false } }, currentVersion: '1', settings: {},
+        settingsReady: true, generationCaller: { TempResponseLength: { isCustomized: () => false } }, currentVersion: '1',
+        deferredStartup: { version: () => '1', ensureVersion: async () => {} }, settings: {},
         resolvePersistedCurrentVersion: () => '1', accountStorage: { getState: () => ({}) }, active_character: null,
         amount_gen: 1, max_context: 1, main_api: 'x', getWorldInfoSettings: () => ({}), power_user: {},
         feature_settings: featureSettings, tags: [], tag_map: {}, oai_settings: {}, background_settings: {}, settingsDocumentRevision: 1,

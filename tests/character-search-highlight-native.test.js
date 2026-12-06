@@ -16,8 +16,8 @@ test('real search-sort update flashes its actual select node and stops the anima
     const context = { document: { getElementById: () => select }, entitiesFilter: { getFilterData: () => 'alice' }, FILTER_TYPES: { SEARCH: 'search' },
         optionsMenuModuleRef: { updateCharacterSearchSort: update }, power_user: { sort_field: 'name', sort_order: 'asc' },
         $: () => { throw new Error('search sort highlight must not use jQuery'); }, flashHighlight,
-        updateCharacterLibraryToolbarOwnerState: jest.fn(), getSelectedCharacterLibrarySortValue: () => '1:name', syncReactCharacterLibraryToolbarState: requestSync };
-    const start = script.indexOf('function verifyCharactersSearchSortRule()'), end = script.indexOf('\n/**', start);
+        updateCharacterLibraryToolbarStateOwner: jest.fn(), getSelectedCharacterLibrarySortValue: () => '1:name', syncReactCharacterLibraryToolbarState: requestSync };
+    const start = script.indexOf('function verifyCharactersSearchSortRule()'), end = script.indexOf('\n}', start) + 2;
     const verify = runInNewContext(`(${script.slice(start, end)})`, context);
     verify(); expect(update).toHaveBeenCalledWith(select, 'alice', { field: 'name', order: 'asc' });
     expect(classes).toEqual(new Set(['flash', 'animated'])); expect(properties['--animation-duration']).toBe('2000ms');

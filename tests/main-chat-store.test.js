@@ -301,12 +301,11 @@ describe('main chat store', () => {
             path.join(repoRoot, 'app', 'components', 'main-chat', 'MainChatMessageListWorkspacePanel.tsx'),
             'utf8',
         );
-        const entrySource = fs.readFileSync(path.join(repoRoot, 'app', 'workspace-panels.tsx'), 'utf8');
+        const entrySource = fs.readFileSync(path.join(repoRoot, 'app', 'compat', 'workspace-main-chat.ts'), 'utf8');
 
         expect(workspaceSource).toContain('useSyncExternalStore');
         expect(workspaceSource).toContain("from '../../stores/chat-store'");
-        expect(entrySource).toContain('function syncMainChatStoreSnapshot(state: unknown)');
-        expect(entrySource).toContain('syncMainChatStoreSnapshot(mount.state);');
+        expect(entrySource).toContain('replaceSnapshot(state.mainChatSnapshot)');
         expect(workspaceSource).toContain('mainChatStoreSnapshot.window.visibleMessageIds');
         expect(workspaceSource).toContain('mainChatStoreSnapshot.messagesById');
         expect(workspaceSource).toContain('<MainChatMessageRow');

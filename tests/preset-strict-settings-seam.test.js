@@ -81,7 +81,7 @@ async function fixture() {
         fetchWithCsrfRecovery: fetch, withWorkspaceTabHeader: headers => headers,
         eventSource, event_types, oai_settings: settings, main_api: 'openai', characters: [], this_chid: 0,
         saveSettingsDebounced: jest.fn(), generationCaller: { TempResponseLength: { isCustomized: () => false, restore() {} } },
-        currentVersion: '1', deferredVersionTask: { ensure: async () => {} }, resolvePersistedCurrentVersion: () => '1',
+        currentVersion: '1', deferredStartup: { version: () => '1', ensureVersion: async () => {} }, resolvePersistedCurrentVersion: () => '1',
         accountStorage: { getState: () => ({}) }, active_character: '', amount_gen: 80, max_context: 2048,
         getWorldInfoSettings: () => ({}), power_user: {}, feature_settings: {}, tags: [], tag_map: {}, background_settings: {}, backgroundSettingsController: { getSettings: () => ({}) },
         settingsOwner: { setSettings: jest.fn() },

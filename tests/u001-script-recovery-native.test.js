@@ -2,8 +2,9 @@ import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+const messageServiceSource = readFileSync(new URL('../public/scripts/message-service.js', import.meta.url), 'utf8');
 const start = source.indexOf('function clearGenerationAutoRecoveryStatus(');
-const end = source.indexOf('export function scrollOnMediaLoad(', start);
+const end = source.indexOf('/**\n * Cancels the debounced chat save', start);
 const code = source.slice(start, end).replace('export async function redisplayChat', 'async function redisplayChat');
 
 function harness(react = false) {
@@ -107,14 +108,14 @@ test('message, chat ops, and generation shells all receive the native chat root'
 });
 
 test('media-load scrolling observes native media and ignores stale generations', () => {
-    const start = source.indexOf('export function scrollOnMediaLoad(');
-    const end = source.indexOf('/**\n * Cancels the debounced chat save', start);
-    const mediaCode = source.slice(start, end).replace('export ', '');
+    const start = messageServiceSource.indexOf('const mainChatMessageRenderGeneration = 0;');
+    const end = messageServiceSource.indexOf('/**\n * Formats a message according to user settings', start);
+    const mediaCode = messageServiceSource.slice(start, end).replace('export ', '');
     class Image { constructor() { this.complete = false; this.listeners = {}; } addEventListener(type, handler) { this.listeners[type] = handler; } }
     class Media {} Media.HAVE_CURRENT_DATA = 2;
     const image = new Image(); const root = { querySelectorAll: () => [image] }; const scroll = jest.fn();
-    const load = new Function('chatRoot', 'chatElement', 'HTMLImageElement', 'HTMLMediaElement', 'scrollChatToBottom', `let mainChatMessageRenderGeneration = 2; ${mediaCode}; return scrollOnMediaLoad;`)(root, { find: () => { throw Error('media scrolling must not use jQuery'); } }, Image, Media, scroll);
+    const load = new Function('state', 'HTMLImageElement', 'HTMLMediaElement', 'scrollChatToBottom', `${mediaCode}; return scrollOnMediaLoad;`)({ chatElement: root }, Image, Media, scroll);
     load(1); expect(Object.keys(image.listeners)).toHaveLength(0);
-    load(2); expect(scroll).not.toHaveBeenCalled(); image.listeners.load();
+    load(0); expect(scroll).not.toHaveBeenCalled(); image.listeners.load();
     expect(scroll).toHaveBeenCalledWith({ waitForFrame: true });
 });

@@ -26,9 +26,10 @@ describe('unified character import confirmation dialog', () => {
         expect(importAllButtonSource).toContain('importAllChoices = {');
     });
 
-    test('keeps import confirmation styling in the shared popup stylesheet', () => {
+    test('owns import confirmation styling at the compiled popup content seam', () => {
         const source = read('public/scripts/import-confirm-dialog.js');
-        const popupStyles = read('public/css/popup.css');
+        const runtime = read('app/components/local-dialogs/PopupRuntime.tsx');
+        const styles = read('app/components/local-dialogs/import-confirm.styles.ts');
 
         expect(source).not.toContain('<style>');
         expect(source).toContain('class="import-confirm-dialog"');
@@ -42,13 +43,19 @@ describe('unified character import confirmation dialog', () => {
         expect(source).toContain('class="import-opt-chip"');
         expect(source).toContain('class="import-opt-overwrite"');
 
-        expect(popupStyles).toContain('.import-confirm-dialog');
-        expect(popupStyles).toContain('.import-opt-char');
-        expect(popupStyles).toContain('var(--SmartThemeQuoteColor)');
-        expect(popupStyles).toContain('var(--SmartThemeEmColor)');
-        expect(popupStyles).toContain('var(--SmartThemeBorderColor)');
-        expect(popupStyles).toContain('@media (max-width: 480px)');
-        expect(popupStyles).toContain('.popup-controls');
-        expect(popupStyles).toContain('flex-wrap: wrap;');
+        expect(runtime).toContain('styleImportConfirmContent');
+        expect(runtime).toContain('.import-opt-item input[type="checkbox"]');
+        expect(styles).toContain('.import-opt-item + .import-opt-item');
+        expect(styles).toContain(':focus-within');
+        expect(styles).toContain('color-mix(in srgb, var(--SmartThemeBorderColor) 65%, transparent)');
+        expect(styles).toContain('var(--warning)');
+        expect(source).toContain("document.querySelectorAll('.import-opt-item input[type=checkbox]')");
+        expect(source).toContain('escapeHtml(r.name)');
+        expect(source).toContain('escapeHtml(tag)');
+        expect(source).toContain('escapeHtml(w.worldBookName)');
+        const popupStyles = read('app/components/local-dialogs/popup-layout.styles.ts');
+        expect(popupStyles).toContain("'@media (max-width: 480px)'");
+        expect(popupStyles).toContain("':is(.popup-controls)'");
+        expect(popupStyles).toContain("flexWrap: 'wrap'");
     });
 });

@@ -276,7 +276,7 @@ describe('phase 4 typed data helpers, query keys & CSS retirement', () => {
     });
 
     test('retires migrated PromptInspector, TurnSummaryCard, startup, SelectChat, DialogueDelMes, and dead rawPromptPopup CSS from public/style.css without dropping shared chat rules', () => {
-        const css = fs.readFileSync(new URL('../public/style.css', import.meta.url), 'utf8');
+        const css = fs.readFileSync(new URL('../app/styles/workspace-effects.css', import.meta.url), 'utf8');
         expect(css).not.toContain('.prompt-inspector-overlay');
         expect(css).not.toContain('.turn-summary-pill');
         expect(css).not.toContain('.workspace-startup-composer');
@@ -288,8 +288,9 @@ describe('phase 4 typed data helpers, query keys & CSS retirement', () => {
         expect(css).not.toContain('#character_popup_ok');
         expect(css).not.toContain('#options .options-content');
         expect(css).toContain('#character_popup');
-        expect(css).toContain('.options-content');
-        expect(css).toContain('#chat > .turn-summary-row[data-turn-card]');
-        expect(css).toContain('.mes_pin_active');
+        expect(css).not.toContain('.options-content');
+        expect(css).not.toContain('#chat > .turn-summary-row[data-turn-card]');
+        expect(fs.readFileSync(new URL('../app/styles/m3-chat.styles.ts', import.meta.url), 'utf8')).toContain('pinActive:');
+        expect(fs.readFileSync(new URL('../app/components/main-chat/MainChatMessageRow.tsx', import.meta.url), 'utf8')).toContain('m3ChatStyles.pinActive');
     });
 });

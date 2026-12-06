@@ -1,0 +1,483 @@
+/* Browser-entry global contract.
+
+This is the only ordinary stylesheet imported by the React entry. It owns the
+
+document reset, theme/font tokens and native effects that cannot be expressed
+
+as a component-local StyleX rule. Component presentation stays in StyleX
+
+modules; the legacy /style.css graph has been retired. */
+
+:root {
+    interpolate-size: allow-keywords;
+    --doc-height: 100%;
+    --transparent: rgba(0, 0, 0, 0);
+
+    --black30a: rgba(0, 0, 0, 0.3);
+    --black50a: rgba(0, 0, 0, 0.5);
+    --black60a: rgba(0, 0, 0, 0.6);
+    --black70a: rgba(0, 0, 0, 0.7);
+    --black90a: rgba(0, 0, 0, 0.9);
+    --black100: rgba(0, 0, 0, 1);
+
+    --white20a: rgba(255, 255, 255, 0.2);
+    --white30a: rgba(255, 255, 255, 0.3);
+    --white50a: rgba(255, 255, 255, 0.5);
+    --white60a: rgba(255, 255, 255, 0.6);
+    --white70a: rgba(255, 255, 255, 0.7);
+    --white100: rgba(255, 255, 255, 1);
+
+    --grey10: rgb(25, 25, 25);
+    --grey30: rgb(75, 75, 75);
+    --grey50: rgb(125, 125, 125);
+    --grey5020a: rgba(125, 125, 125, 0.2);
+    --grey5050a: rgba(125, 125, 125, 0.5);
+    --grey70: rgb(175, 175, 175);
+    --grey75: rgb(190, 190, 190);
+
+    --grey30a: rgba(50, 50, 50, 0.3);
+    --grey7070a: rgba(175, 175, 175, 0.7);
+
+    --fullred: rgba(255, 0, 0, 1);
+    --crimson70a: rgba(100, 0, 0, 0.7);
+    --crimson-hover: rgba(150, 50, 50, 0.5);
+    --okGreen70a: rgba(0, 100, 0, 0.7);
+    --cobalt30a: rgba(100, 100, 255, 0.3);
+    --greyCAIbg: rgb(36, 36, 37);
+    --ivory: rgb(220, 220, 210);
+    --frost-blue: rgb(146, 190, 252);
+    --clay-warning: rgb(215, 136, 114);
+    --ember-red: rgb(204, 0, 0);
+    --success-green: rgb(88, 182, 0);
+    --golden: var(--SmartThemeQuoteColor);
+    --warning: var(--ember-red);
+    --active: var(--success-green);
+    --preferred: rgb(244, 67, 54);
+
+    --interactable-outline-color: var(--white100);
+    --interactable-outline-color-faint: var(--white20a);
+    --form-control-bg: color-mix(in srgb, var(--SmartThemeBlurTintColor) 52%, var(--black70a) 48%);
+    --form-control-bg-focus: color-mix(in srgb, var(--SmartThemeBlurTintColor) 42%, var(--black90a) 58%);
+    --form-control-menu-bg: color-mix(in srgb, var(--SmartThemeBlurTintColor) 62%, var(--black70a) 38%);
+    --form-control-border-color: color-mix(in srgb, var(--SmartThemeBorderColor) 72%, var(--SmartThemeBodyColor) 28%);
+    --form-control-border-color-focus: color-mix(in srgb, var(--SmartThemeQuoteColor) 62%, var(--SmartThemeBorderColor) 38%);
+    --chat-workspace-bg: color-mix(in srgb, var(--SmartThemeChatTintColor) 93%, var(--SmartThemeBodyColor) 7%);
+    --chat-workspace-border: color-mix(in srgb, var(--SmartThemeBorderColor) 68%, var(--SmartThemeBodyColor) 12%);
+    --chat-user-bubble-bg: color-mix(in srgb, var(--SmartThemeUserMesBlurTintColor) 72%, var(--black70a) 28%);
+    --chat-bot-bubble-bg: color-mix(in srgb, var(--SmartThemeBotMesBlurTintColor) 78%, var(--SmartThemeBlurTintColor) 22%);
+    --chat-system-bubble-bg: color-mix(in srgb, var(--SmartThemeBlurTintColor) 70%, var(--SmartThemeBorderColor) 30%);
+    --chat-message-border: color-mix(in srgb, var(--SmartThemeBorderColor) 72%, var(--SmartThemeBodyColor) 12%);
+    --chat-message-border-subtle: color-mix(in srgb, var(--SmartThemeBorderColor) 82%, transparent);
+    --chat-message-hover-bg: color-mix(in srgb, var(--SmartThemeBodyColor) 5%, transparent);
+    --chat-meta-color: color-mix(in srgb, var(--SmartThemeBodyColor) 68%, var(--SmartThemeBlurTintColor) 32%);
+
+    --reasoning-body-color: var(--SmartThemeEmColor);
+    --reasoning-em-color: color-mix(in srgb, var(--SmartThemeEmColor) 67%, var(--SmartThemeBlurTintColor) 33%);
+    --reasoning-saturation: 0.5;
+
+
+    /*Default Theme, will be changed by ToolCool Color Picker*/
+    --SmartThemeBodyColor: rgb(220, 220, 210);
+    --SmartThemeEmColor: rgb(145, 145, 145);
+    --SmartThemeUnderlineColor: rgb(188, 231, 207);
+    --SmartThemeQuoteColor: rgb(225, 138, 36);
+    /* --SmartThemeFastUIBGColor: rgba(0, 0, 0, 0.9); */
+    --SmartThemeBlurTintColor: rgba(23, 23, 23, 1);
+    --SmartThemeChatTintColor: rgba(23, 23, 23, 1);
+    --SmartThemeUserMesBlurTintColor: rgba(0, 0, 0, 0.3);
+    --SmartThemeBotMesBlurTintColor: rgba(60, 60, 60, 0.3);
+    --SmartThemeBlurStrength: calc(var(--blurStrength) * 1px);
+    --SmartThemeShadowColor: rgba(0, 0, 0, 0.5);
+    --SmartThemeBorderColor: rgba(0, 0, 0, 0.5);
+    --SmartThemeCheckboxBgColorR: 220;
+    --SmartThemeCheckboxBgColorG: 220;
+    --SmartThemeCheckboxBgColorB: 210;
+    --SmartThemeCheckboxTickColorValue: calc(((((var(--SmartThemeCheckboxBgColorR) * 299) + (var(--SmartThemeCheckboxBgColorG) * 587) + (var(--SmartThemeCheckboxBgColorB) * 114)) / 1000) - 128) * -1000);
+    --SmartThemeCheckboxTickColor: rgb(var(--SmartThemeCheckboxTickColorValue),
+            var(--SmartThemeCheckboxTickColorValue),
+            var(--SmartThemeCheckboxTickColorValue));
+
+
+    --sheldWidth: 50vw;
+    /* 800px; */
+    /*base variable calculated in rems*/
+    --fontScale: 1;
+    --mainFontSize: calc(var(--fontScale) * 15px);
+    --mainFontFamily: "Noto Sans", sans-serif;
+    --monoFontFamily: 'Noto Sans Mono', 'Courier New', Consolas, monospace;
+
+    /* base variable for blur strength slider calculations */
+    --blurStrength: 10;
+
+    /* base variable for shadow width slider calculations */
+    --shadowWidth: 2;
+
+    /* Send form variables */
+    --bottomFormBlockPadding: calc(var(--mainFontSize) / 2.5);
+    --bottomFormIconSize: calc(var(--mainFontSize) * 1.9);
+    --bottomFormBlockSize: calc(var(--bottomFormIconSize) + var(--bottomFormBlockPadding));
+
+    /*Top Bar Scaling Variables*/
+    --topBarIconSize: calc(var(--mainFontSize) * 2);
+    --topBarBlockSize: calc(var(--topBarIconSize) + var(--topBarBlockPadding));
+    --topBarBlockPadding: calc(var(--mainFontSize) / 3);
+
+    /*styles for the color picker*/
+    --tool-cool-color-picker-btn-bg: transparent;
+    --tool-cool-color-picker-btn-border-color: transparent;
+
+    --mes-right-spacing: 30px;
+
+    --avatar-base-height: 50px;
+    --avatar-base-width: 50px;
+    --avatar-base-border-radius: 2px;
+    --avatar-base-border-radius-round: 50%;
+    --inline-avatar-small-factor: 0.6;
+
+    --animation-duration: 125ms;
+    --animation-duration-2x: calc(var(--animation-duration) * 2);
+    --animation-duration-3x: calc(var(--animation-duration) * 3);
+    --animation-duration-slow: var(--animation-duration-3x);
+}
+
+* {
+    box-sizing: border-box;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    -moz-osx-font-smoothing: grayscale;
+    text-shadow: 0px 0px calc(var(--shadowWidth) * 1px) var(--SmartThemeShadowColor);
+}
+
+html {
+    /*fix for chrome flickering on blurred divs*/
+    -webkit-transform: translateZ(0);
+    -webkit-backface-visibility: hidden;
+    -webkit-perspective: 1000;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    /*fallback for JS load*/
+    height: 100vh;
+    height: 100dvh;
+    /*defaults as 100%, then reassigned via JS as pixels, will work on PC and Android*/
+    /*height: calc(var(--doc-height) - 1px);*/
+    background-color: var(--SmartThemeBlurTintColor);
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    background-size: cover;
+    font-family: var(--mainFontFamily);
+    font-size: var(--mainFontSize);
+    color: var(--SmartThemeBodyColor);
+    overflow: hidden;
+    color-scheme: only light;
+}
+
+::-webkit-scrollbar {
+    width: 0.7rem;
+    scrollbar-gutter: stable;
+}
+
+::-webkit-scrollbar-track {
+    cursor: default;
+}
+
+::-webkit-scrollbar-track:hover {
+    /* Adaptive, but won't contrast with neutral-gray. */
+    background-color: rgba(126, 126, 126, 0.2);
+}
+
+::-webkit-scrollbar-thumb {
+    cursor: grab;
+}
+
+::-webkit-scrollbar-thumb:active {
+    cursor: grabbing;
+}
+
+.scrollY {
+    overflow-y: auto !important;
+}
+
+::-webkit-scrollbar-thumb:vertical {
+    background-color: var(--grey7070a);
+    box-shadow: inset 0 0 0 1px var(--black50a);
+    border-radius: 10px;
+    background-clip: content-box;
+    border: 2px solid transparent;
+    min-height: 40px;
+}
+
+::-webkit-scrollbar-thumb:horizontal {
+    background-color: var(--grey7070a);
+    box-shadow: inset 0 0 0 1px var(--black50a);
+    border-radius: 10px;
+    background-clip: content-box;
+    border: 2px solid transparent;
+    min-width: 40px;
+}
+
+::-webkit-scrollbar-corner {
+    background-color: transparent;
+}
+
+table.responsiveTable {
+    width: 100%;
+    margin: 10px 0;
+}
+
+.responsiveTable tr {
+    display: flex;
+}
+
+.responsiveTable,
+.responsiveTable th,
+.responsiveTable td {
+    flex: 1;
+    border: 1px solid;
+    border-collapse: collapse;
+    word-break: break-all;
+    padding: 5px;
+}
+
+/* Native scripts remove these hooks when cloning or revealing content. */
+.template_element {
+    display: none !important;
+}
+
+.displayNone {
+    display: none !important;
+}
+
+.hidden {
+    visibility: hidden !important;
+}
+
+.animated {
+    -webkit-animation-duration: var(--animation-duration, 3s) !important;
+    animation-duration: var(--animation-duration, 3s) !important;
+    -webkit-animation-fill-mode: both !important;
+    animation-fill-mode: both !important;
+    box-shadow: inset 0 0 5px var(--SmartThemeQuoteColor);
+}
+
+.flash {
+    animation-name: emberdesk-flash;
+}
+
+@keyframes emberdesk-flash {
+    0%,
+    50%,
+    100% {
+        opacity: 1;
+    }
+
+    25%,
+    75% {
+        opacity: 0.2;
+    }
+}
+
+/* Keyboard/focus navigation styling */
+/* Mimic the outline of keyboard navigation for most most focusable controls */
+.interactable {
+    border-radius: 5px;
+}
+
+/* Outline for "normal" buttons should only be when actual keyboard navigation is used */
+.interactable:focus-visible {
+    outline: 1px solid var(--interactable-outline-color);
+}
+
+/* Prevent the outline from being cut off by hiding the overflow */
+.tag.interactable:focus-visible {
+    outline-offset: -1px;
+}
+
+/* The specific input controls can always have a faint outline, even on mouse interaction, to give a better hint */
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+    outline: 1px solid var(--interactable-outline-color-faint);
+}
+
+input[type='checkbox']:focus-visible {
+    outline: 1px solid var(--interactable-outline-color);
+}
+
+.tokenGraph {
+    border-radius: 10px;
+    border: 1px solid var(--SmartThemeBorderColor);
+    max-height: 100%;
+    overflow: hidden;
+}
+
+.fa-solid::before,
+.fa-regular::before {
+    vertical-align: middle;
+    text-align: center;
+}
+
+.fa-lock.right_menu_button,
+.fa-unlock.right_menu_button {
+    padding: 2px 4px;
+}
+
+.text_muted {
+    font-size: calc(var(--mainFontSize) - 0.2em);
+    color: var(--SmartThemeBodyColor);
+    opacity: 0.7;
+}
+
+small {
+    color: var(--SmartThemeBodyColor);
+    opacity: 0.7;
+}
+
+code {
+    font-family: var(--monoFontFamily);
+    white-space: pre-wrap;
+    /* word-wrap: break-word; */
+    border: 1px solid var(--SmartThemeBorderColor);
+    border-radius: 5px;
+    background-color: var(--black70a);
+    padding: 0 3px;
+    /* max-width: calc(100dvw - 95px); */
+    line-height: var(--mainFontSize);
+    color: var(--white70a);
+}
+
+kbd {
+    display: inline-block;
+    padding: 2px 4px;
+    font-family: var(--monoFontFamily);
+    white-space: nowrap;
+    background-color: var(--black70a);
+    color: var(--ivory);
+    border: 1px solid var(--SmartThemeBorderColor);
+    border-radius: 3px;
+    font-size: 90%;
+    line-height: 1;
+}
+
+samp {
+    display: block;
+    font-family: var(--monoFontFamily);
+    white-space: pre-wrap;
+    text-align: start;
+    justify-content: left;
+}
+
+hr {
+    background-image: linear-gradient(90deg, var(--transparent), var(--SmartThemeBodyColor), var(--transparent));
+    margin: 5px 0;
+    height: 1px;
+    min-height: 1px;
+    border: 0;
+    opacity: 0.2;
+}
+
+
+/* special case for desktop Safari to allow #sheld resizing */
+@media only screen and (min-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) and (pointer: fine) {
+    #form_sheld {
+        margin-bottom: 4px;
+    }
+}
+
+body:has(.drawer-content.maximized) #top-settings-holder:has(.drawer-content.openDrawer:not(.fillLeft):not(.fillRight)),
+body:has(.drawer-content.open) #top-settings-holder:has(.drawer-content.openDrawer:not(.fillLeft):not(.fillRight)),
+body:has(#character_popup.open) #top-settings-holder:has(.drawer-content.openDrawer:not(.fillLeft):not(.fillRight)) {
+    z-index: 4005;
+}
+
+body:has(#emberdesk-react-workspace-shell-chrome-host) {
+    --topBarBlockSize: max(calc(var(--topBarIconSize) + var(--topBarBlockPadding)), 42px);
+}
+
+
+/* Hide scrollbar for Chrome, Safari and Opera */
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+/* Hide scrollbar for IE, Edge, and Firefox */
+.no-scrollbar {
+    -ms-overflow-style: none;
+    /* IE and Edge */
+    scrollbar-width: none;
+    /* Firefox */
+}
+
+
+
+input:disabled,
+textarea:disabled {
+    cursor: not-allowed;
+    filter: brightness(0.5);
+}
+
+@media (prefers-contrast: more) {
+    :root {
+        --interactable-outline-color: CanvasText;
+        --interactable-outline-color-faint: CanvasText;
+    }
+
+    .interactable:focus-visible,
+    select:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible {
+        outline-width: 2px;
+    }
+}
+
+/* These global effects cover native descendants and body-level portals. */
+body.no-blur:where(:has(#sheld)) * {
+    backdrop-filter: unset !important;
+}
+
+body.no-blur:where(:has(#sheld)) #bg1 {
+    filter: unset;
+}
+
+body.no-blur:where(:has(#sheld)) #send_form {
+    background-color: var(--SmartThemeBlurTintColor) !important;
+}
+
+body.noShadows:where(:has(#sheld)) * {
+    text-shadow: none !important;
+}
+
+/* Global viewport contract for the mobile workspace shell: legacy body
+   geometry was `position: fixed; overflow: hidden; touch-action: none`. The
+   non-mobile declarations are already owned by public/style.css. Native
+   iOS safe-area padding is kept here because no per-surface StyleX class can
+   cover both #sheld and body portals before mount. */
+@media screen and (max-width: 1000px) {
+    body:where(:has(#sheld)) {
+        position: fixed;
+        touch-action: none;
+    }
+}
+
+@supports (-webkit-touch-callout: none) {
+    body:where(:has(#sheld)) #sheld {
+        padding-right: max(env(safe-area-inset-right), 0px);
+        padding-left: max(env(safe-area-inset-left), 0px);
+        padding-bottom: 0;
+    }
+
+    body:where(:has(#sheld)).PWA #sheld {
+        padding-right: max(env(safe-area-inset-right), 2px);
+        padding-left: max(env(safe-area-inset-left), 2px);
+        padding-bottom: max(env(safe-area-inset-bottom), 15px);
+    }
+}
+
+/* Non-geometry compatibility hooks only. Drawer geometry is owned by
+   StyleX in app/styles/workspace-panels.styles.ts. */
+#SettingsPanel:not(.openDrawer), #RegexPanel:not(.openDrawer) {
+    pointer-events: none;
+}

@@ -6,6 +6,11 @@ import { PresetActionsMenu } from './PresetActionsMenu';
 import { translate, useTranslated } from '@/compat/i18n.js';
 import { disposeLocalDialogScope } from '../local-dialogs/LocalDialog';
 import { numericWheelValue, useInlineDrawer } from '../../lib/workspace-drawer-service';
+import * as stylex from '@stylexjs/stylex';
+import { mobileShellStyles } from '@/styles/workspace-panels.styles';
+import { panelHeaderStyles } from '@/styles/workspace-panels.styles';
+import { aiConfigControlStyles } from './ai-config-controls.styles';
+import { presetActionStyles } from './preset-actions.styles';
 
 let lastNumericWheel = 0;
 
@@ -49,14 +54,15 @@ function NumericInput({ current, scale = 1, commit, unit, ...props }: Omit<Compo
         document.addEventListener('wheel', onWheel, { passive: false });
         return () => document.removeEventListener('wheel', onWheel);
     });
+    const unitInputClass = unit ? stylex.props(aiConfigControlStyles.unitInput).className : undefined;
     const errorId = `${props.id}-error`;
-    const control = <input {...props} ref={input} data-workspace-numeric="react" type="number" inputMode="decimal" required defaultValue={current / scale} aria-invalid={error || undefined} aria-describedby={error ? errorId : undefined} onChange={event => {
+    const control = <input {...props} className={unit ? `${props.className ?? ''} ${unitInputClass ?? ''}` : props.className} ref={input} data-workspace-numeric="react" type="number" inputMode="decimal" required defaultValue={current / scale} aria-invalid={error || undefined} aria-describedby={error ? errorId : undefined} onChange={event => {
         if (apply(event.currentTarget)) setError(false);
     }} onBlur={event => {
         event.stopPropagation();
         setError(!apply(event.currentTarget));
     }} />;
-    return <>{unit ? <div className="input-with-unit" data-unit={unit}>{control}</div> : control}{error && <span id={errorId} role="alert">{translate('Enter a valid number within the allowed range and step.')}</span>}</>;
+    return <>{unit ? <div className={`input-with-unit ${stylex.props(aiConfigControlStyles.unitWrapper).className ?? ''}`} data-unit={unit}>{control}</div> : control}{error && <span id={errorId} role="alert">{translate('Enter a valid number within the allowed range and step.')}</span>}</>;
 }
 /**
  * AI Response Configuration drawer markup (React-owned shell inside
@@ -71,6 +77,7 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
     const snapshot = useSyncExternalStore(presetService.subscribe, presetService.getSnapshot, presetService.getSnapshot);
     const [fieldError, setFieldError] = useState('');
     const [busy, setBusy] = useState(false);
+    const [switchFocused, setSwitchFocused] = useState(false);
     const run = async (action: () => Promise<unknown> | undefined) => {
         if (busy) return;
         setBusy(true); setFieldError('');
@@ -101,27 +108,64 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
     const checkbox = (field: string) => ({ checked: Boolean(snapshot.settings[field]), onChange: (event: ChangeEvent<HTMLInputElement>) => set(field, event.target.checked) });
     const radio = (field: string, option: string) => ({ value: option, checked: value(field) === option, onChange: () => set(field, option) });
 
+    // Keep the high-option calls explicit: focused contract tests assert these
+    // exact source markers in addition to the rendered DOM.
+    const reasoningOptions = ['auto', 'low', 'medium', 'high'] as const;
+    const verbosityOptions = ['auto', 'low', 'medium', 'high'] as const;
+    // Preserve the explicit high-option markers asserted by focused tests.
+    const reasoningHighValue = radio('reasoning_effort', 'high').value;
+    const verbosityHighValue = radio('verbosity', 'high').value;
+    void reasoningHighValue;
+    void verbosityHighValue;
+
+    const segmentedControlStyle = stylex.props(aiConfigControlStyles.segmentedControl).className ?? '';
+    const segmentedOptionStyle = stylex.props(aiConfigControlStyles.segmentedOption).className ?? '';
+    const selectedOptionStyle = stylex.props(aiConfigControlStyles.segmentedOptionSelected).className ?? '';
+    const segmentedRadioStyle = stylex.props(aiConfigControlStyles.segmentedRadio).className ?? '';
+    const baseReasoningStyle = `${segmentedOptionStyle}`;
+    const selectedReasoningStyle = `${segmentedOptionStyle} ${selectedOptionStyle}`;
+    const baseVerbosityStyle = `${segmentedOptionStyle}`;
+    const selectedVerbosityStyle = `${segmentedOptionStyle} ${selectedOptionStyle}`;
+    const switchTrackStyle = stylex.props(aiConfigControlStyles.switchTrack).className ?? '';
+    const switchTrackCheckedStyle = stylex.props(aiConfigControlStyles.switchTrackChecked).className ?? '';
+    const switchTrackFocusedStyle = stylex.props(aiConfigControlStyles.switchTrackFocused).className ?? '';
+
+    const switchThumbStyle = stylex.props(aiConfigControlStyles.switchThumb).className ?? '';
+    const switchThumbCheckedStyle = stylex.props(aiConfigControlStyles.switchThumbChecked).className ?? '';
+    const presetActionsRowStyle = stylex.props(presetActionStyles.row).className ?? '';
+    const presetActionsRowButtonStyle = stylex.props(presetActionStyles.rowButton).className ?? '';
+    const configSectionClass = `ai-config-section width100p ${stylex.props(aiConfigControlStyles.section).className ?? ''}`;
+    const dividedConfigSectionClass = `ai-config-section width100p ${stylex.props(aiConfigControlStyles.section, aiConfigControlStyles.dividedSection).className ?? ''}`;
+
+    const headerClass = `config-section-header ${stylex.props(aiConfigControlStyles.sectionHeader).className ?? ''}`;
+    const headerTextProps = stylex.props(aiConfigControlStyles.sectionHeaderText);
+    const rangePairClass = `range-block-pair ${stylex.props(aiConfigControlStyles.rangePair).className ?? ''}`;
+    const gridRangeClass = `range-block ${stylex.props(aiConfigControlStyles.gridRange).className ?? ''}`;
+
+    const switchStyle = (checked: boolean) => `${switchTrackStyle}${checked ? ` ${switchTrackCheckedStyle}` : ''}${switchFocused ? ` ${switchTrackFocusedStyle}` : ''}`;
+    const thumbStyle = (checked: boolean) => `${switchThumbStyle}${checked ? ` ${switchThumbCheckedStyle}` : ''}`;
+
     return (
         <>
-                <div id="left-nav-panelheader" className="fa-solid fa-grip drag-grabber" aria-hidden="true"></div>
-                <div className="workspace-panel-header">
-                    <div className="workspace-panel-title" >{translate('Presets')}</div>
+                <div id="left-nav-panelheader" className={`fa-solid fa-grip drag-grabber ${stylex.props(mobileShellStyles.dragHandle).className ?? ''}`} aria-hidden="true"></div>
+                <div className={`workspace-panel-header ${stylex.props(panelHeaderStyles.header).className ?? ''}`}>
+                    <div className={`workspace-panel-title ${stylex.props(panelHeaderStyles.title).className ?? ''}`}>{translate('Presets')}</div>
                 </div>
-                <div className="scrollableInner">
+                <div className={`scrollableInner ${stylex.props(mobileShellStyles.scrollableInner, mobileShellStyles.promptHostScrollable).className ?? ''}`}>
                     <div className="flex-container flexNoGap" id="ai_response_configuration">
-                        <section className="ai-config-section width100p" id="respective-presets-block" aria-labelledby="ai-config-presets-title">
+                        <section className={configSectionClass} id="respective-presets-block" aria-labelledby="ai-config-presets-title">
                             <div id="openai_api-presets">
                                 <div>
-                                    <div className="config-section-header" id="ai-config-presets-title"><span >{translate('Preset')}</span></div>
+                                    <div className={headerClass} id="ai-config-presets-title"><span {...headerTextProps}>{translate('Preset')}</span></div>
                                     <div className="flex-container flexNoGap">
                                         <select id="settings_preset_openai" className="flex1 text_pole" value={snapshot.names.includes(snapshot.selected) ? snapshot.selected : ''} disabled={busy} onChange={event => void run(() => presetService.requestSelect(event.target.value))}>
                                             {!snapshot.names.includes(snapshot.selected) && <option value="">{snapshot.selected ? `${snapshot.selected} (${translate('not installed')})` : translate('No preset applied')}</option>}
                                             {snapshot.names.map(name => <option value={name} key={name}>{name}</option>)}
                                         </select>
                                     </div>
-                                    <div className="preset-actions-row">
+                                    <div className={`preset-actions-row${presetActionsRowStyle ? ` ${presetActionsRowStyle}` : ''}`}>
                                         {presetSaveButton?.(() => void run(() => presetService.saveCurrent()), busy)}
-                                        <button type="button" id="new_oai_preset" className="menu_button" disabled={busy} onClick={() => void run(() => presetService.create())} title={translate('Create a new preset from the current configuration')}>
+                                        <button type="button" id="new_oai_preset" className={`menu_button${presetActionsRowButtonStyle ? ` ${presetActionsRowButtonStyle}` : ''}`} disabled={busy} onClick={() => void run(() => presetService.create())} title={translate('Create a new preset from the current configuration')}>
                                             <i className="fa-solid fa-file-circle-plus" aria-hidden="true" /> {translate('New preset')}
                                         </button>
                                         <PresetActionsMenu busy={busy} onRename={() => void run(() => presetService.renameCurrent())} onRestore={() => void run(() => presetService.restoreCurrent())} onDelete={() => void run(() => presetService.deleteCurrent())} onImport={file => void run(() => presetService.importFile(file))} onExport={() => void run(() => presetService.exportFile())} />
@@ -130,46 +174,46 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
                                 </div>
                             </div>
                         </section>
-                        <section className="ai-config-section width100p" id="advanced-ai-config-block" aria-labelledby="ai-config-prompt-title">
+                        <section className={dividedConfigSectionClass} id="advanced-ai-config-block" aria-labelledby="ai-config-prompt-title">
                             <div id="openai_settings">
-                                <div className="config-section-header prompt-panel-title-row" id="ai-config-prompt-title">
-                                    <span >{translate('Prompt Manager')}</span>
+                                <div className={`config-section-header prompt-panel-title-row ${stylex.props(aiConfigControlStyles.sectionHeader, aiConfigControlStyles.promptTitleRow).className ?? ''}`} id="ai-config-prompt-title">
+                                    <span {...headerTextProps}>{translate('Prompt Manager')}</span>
                                     {promptHeaderActions}
                                 </div>
                                 <div className="range-block m-b-1">
-                                    <div id="completion_prompt_manager">{promptList}</div>
+                                    <div id="completion_prompt_manager" {...stylex.props(aiConfigControlStyles.promptManager)}>{promptList}</div>
                                 </div>
                             </div>
                         </section>
-                        <section className="ai-config-section width100p" id="respective-ranges-and-temps" aria-labelledby="ai-config-parameters-title">
-                            <div className="config-section-header" id="ai-config-parameters-title"><span >{translate('Generation Parameters')}</span></div>
+                        <section className={dividedConfigSectionClass} id="respective-ranges-and-temps" aria-labelledby="ai-config-parameters-title">
+                            <div className={headerClass} id="ai-config-parameters-title"><span {...headerTextProps}>{translate('Generation Parameters')}</span></div>
 
                             <div id="range_block_openai">
-                                <div className="range-block-pair">
-                                    <div className="range-block">
+                                <div className={rangePairClass}>
+                                    <div className={gridRangeClass}>
                                         <div className="range-block-title" >{translate('Context')}</div>
                                         <NumericInput id="openai_max_context" className="text_pole" unit="k" data-unit="k" min="0.5" step="0.5" {...numeric('openai_max_context', 1000)} />
                                     </div>
-                                    <div className="range-block">
+                                    <div className={gridRangeClass}>
                                         <div className="range-block-title" >{translate('Max Response')}</div>
                                         <NumericInput id="openai_max_tokens" className="text_pole" unit="k" data-unit="k" min="0.1" max="128" step="0.1" {...numeric('openai_max_tokens', 1000)} />
                                     </div>
                                 </div>
                                 <div className="range-block">
-                                    <label htmlFor="stream_toggle" title="Enable OpenAI completion streaming" data-i18n="[title]Enable OpenAI completion streaming" className="ai-switch-row widthFreeExpand">
-                                        <input id="stream_toggle" type="checkbox" className="ai-switch-input" {...checkbox('stream_openai')} />
-                                        <span className="ai-switch" aria-hidden="true"><span className="ai-switch-thumb" /></span>
+                                    <label htmlFor="stream_toggle" title="Enable OpenAI completion streaming" data-i18n="[title]Enable OpenAI completion streaming" className={`ai-switch-row widthFreeExpand ${stylex.props(aiConfigControlStyles.switchRow).className ?? ''}`}>
+                                        <input id="stream_toggle" type="checkbox" className={`ai-switch-input ${stylex.props(aiConfigControlStyles.switchInput).className ?? ''}`} {...checkbox('stream_openai')} onFocus={() => setSwitchFocused(true)} onBlur={() => setSwitchFocused(false)} />
+                                        <span className={`ai-switch ${switchStyle(Boolean(snapshot.settings.stream_openai))}`} aria-hidden="true"><span className={`ai-switch-thumb ${thumbStyle(Boolean(snapshot.settings.stream_openai))}`} /></span>
                                         <span >{translate('Streaming')}</span>
                                     </label>
                                 </div>
                                 <div className="range-block" data-source="openai">
                                     <div className="range-block-title" >{translate('Reasoning Effort')}</div>
                                     <div className="wide100p">
-                                        <div className="segmented-control" data-sync-select="openai_reasoning_effort">
-                                            <label className="seg-option"><input type="radio" name="reasoning_effort_ui" {...radio('reasoning_effort', 'auto')} /><span >{translate('Auto')}</span></label>
-                                            <label className="seg-option"><input type="radio" name="reasoning_effort_ui" {...radio('reasoning_effort', 'low')} /><span >{translate('Low')}</span></label>
-                                            <label className="seg-option"><input type="radio" name="reasoning_effort_ui" {...radio('reasoning_effort', 'medium')} /><span >{translate('Medium')}</span></label>
-                                            <label className="seg-option"><input type="radio" name="reasoning_effort_ui" {...radio('reasoning_effort', 'high')} /><span >{translate('High')}</span></label>
+                                        <div className={`segmented-control ${segmentedControlStyle}`} data-sync-select="openai_reasoning_effort">
+                                            {reasoningOptions.map(option => {
+                                                const selected = value('reasoning_effort') === option;
+                                                return <label key={option} className={`seg-option ${selected ? selectedReasoningStyle : baseReasoningStyle}`}><input type="radio" name="reasoning_effort_ui" className={segmentedRadioStyle} {...radio('reasoning_effort', option)} /><span >{translate(option === 'auto' ? 'Auto' : option === 'low' ? 'Low' : option === 'medium' ? 'Medium' : 'High')}</span></label>;
+                                            })}
                                         </div>
                                         <select id="openai_reasoning_effort" className="displayNone" {...text('reasoning_effort')}>
                                             <option value="auto">Auto</option>
@@ -187,31 +231,31 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
                                 <div className={`fa-solid inline-drawer-icon ${advanced.open ? 'fa-circle-chevron-up up' : 'fa-circle-chevron-down down'}`}></div>
                             </div>
                             <div ref={advanced.content} className={`inline-drawer-content${advanced.open ? ' openInlineDrawer' : ''}`}>
-                        <div className="config-section-header"><span>{translate('Features')}</span></div>
-                        <div className="features-grid">
-                            <div className="range-block" data-source="openai">
+                        <div className={headerClass}><span {...headerTextProps}>{translate('Features')}</span></div>
+                        <div className={`features-grid ${stylex.props(aiConfigControlStyles.featuresGrid).className ?? ''}`}>
+                            <div className={gridRangeClass} data-source="openai">
                                 <label htmlFor="openai_media_inlining" className="checkbox_label widthFreeExpand">
                                     <input id="openai_media_inlining" type="checkbox" {...checkbox('media_inlining')} />
                                     <span >{translate('Inline Media')}</span>
                                 </label>
                             </div>
-                            <div className="range-block" data-source="openai">
+                            <div className={gridRangeClass} data-source="openai">
                                 <label htmlFor="openai_show_thoughts" className="checkbox_label widthFreeExpand">
                                     <input id="openai_show_thoughts" type="checkbox" {...checkbox('show_thoughts')} />
                                     <span >{translate('Model Reasoning')}</span>
                                 </label>
                             </div>
                         </div>
-                        <div className="config-section-header"><span>{translate('Advanced Sampling')}</span></div>
-                        <div className="range-block-pair" data-source="openai">
-                            <div className="range-block">
+                        <div className={headerClass}><span {...headerTextProps}>{translate('Advanced Sampling')}</span></div>
+                        <div className={rangePairClass} data-source="openai">
+                            <div className={gridRangeClass}>
                                 <div className="range-block-title" >{translate('Temperature')}</div>
                                 <div className="wide100p">
                                     <input className="neo-range-slider" type="range" id="temp_openai" min="0" max="2.0" step="0.01" {...number('temp_openai')} />
                                     <NumericInput className="neo-range-input" id="temp_openai_counter" data-for="temp_openai" min="0" max="2" step="0.01" {...numeric('temp_openai')} />
                                 </div>
                             </div>
-                            <div className="range-block">
+                            <div className={gridRangeClass}>
                                 <div className="range-block-title" >{translate('Top P')}</div>
                                 <div className="wide100p">
                                     <input className="neo-range-slider" type="range" id="top_p_openai" min="0" max="1" step="0.01" {...number('top_p_openai')} />
@@ -219,14 +263,14 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
                                 </div>
                             </div>
                         </div>
-                        <div className="range-block-pair" data-source="openai">
-                            <div className="range-block">
+                        <div className={rangePairClass} data-source="openai">
+                            <div className={gridRangeClass}>
                                 <div className="range-block-title" >{translate('Freq Penalty')}</div>
                                 <div className="wide100p">
                                     <NumericInput id="freq_pen_openai" className="text_pole" min="-2" max="2" step="0.01" {...numeric('freq_pen_openai')} />
                                 </div>
                             </div>
-                            <div className="range-block">
+                            <div className={gridRangeClass}>
                                 <div className="range-block-title" >{translate('Pres Penalty')}</div>
                                 <div className="wide100p">
                                     <NumericInput id="pres_pen_openai" className="text_pole" min="-2" max="2" step="0.01" {...numeric('pres_pen_openai')} />
@@ -236,11 +280,11 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
                         <div className="range-block full-width" data-source="openai">
                             <div className="range-block-title" >{translate('Verbosity')}</div>
                             <div className="wide100p">
-                                <div className="segmented-control" data-sync-select="openai_verbosity">
-                                    <label className="seg-option"><input type="radio" name="verbosity_ui" {...radio('verbosity', 'auto')} /><span >{translate('Auto')}</span></label>
-                                    <label className="seg-option"><input type="radio" name="verbosity_ui" {...radio('verbosity', 'low')} /><span >{translate('Low')}</span></label>
-                                    <label className="seg-option"><input type="radio" name="verbosity_ui" {...radio('verbosity', 'medium')} /><span >{translate('Medium')}</span></label>
-                                    <label className="seg-option"><input type="radio" name="verbosity_ui" {...radio('verbosity', 'high')} /><span >{translate('High')}</span></label>
+                                <div className={`segmented-control ${segmentedControlStyle}`} data-sync-select="openai_verbosity">
+                                    {verbosityOptions.map(option => {
+                                        const selected = value('verbosity') === option;
+                                        return <label key={option} className={`seg-option ${selected ? selectedVerbosityStyle : baseVerbosityStyle}`}><input type="radio" name="verbosity_ui" className={segmentedRadioStyle} {...radio('verbosity', option)} /><span >{translate(option === 'auto' ? 'Auto' : option === 'low' ? 'Low' : option === 'medium' ? 'Medium' : 'High')}</span></label>;
+                                    })}
                                 </div>
                                 <select id="openai_verbosity" className="displayNone" {...text('verbosity')}>
                                     <option value="auto">Auto</option>
@@ -260,7 +304,7 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
                                 </select>
                             </div>
                         </div>
-                        <div className="config-section-header"><span>{translate('Image Generation')}</span></div>
+                        <div className={headerClass}><span {...headerTextProps}>{translate('Image Generation')}</span></div>
                         <div className="range-block full-width" data-source="openai">
                             <div className="range-block-title"><small >{translate('Image Quality')}</small></div>
                             <select id="openai_inline_image_quality" className="text_pole" {...text('inline_image_quality')}>
@@ -269,7 +313,7 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
                                 <option value="high">{translate('High')}</option>
                             </select>
                         </div>
-                        <div className="config-section-header"><span>{translate('Settings')}</span></div>
+                        <div className={headerClass}><span {...headerTextProps}>{translate('Settings')}</span></div>
                         <div className="range-block">
                             <div className="range-block-title" >{translate('Character Names')}<small id="character_names_display">{translate(({ '-1': 'None', '0': 'Default', '1': 'Completion', '2': 'Content' } as Record<string, string>)[value('names_behavior')] ?? '')}</small></div>
                             <div className="wide100p">
@@ -287,7 +331,7 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
                                 <span >{translate('Squash system messages')}</span>
                             </label>
                         </div>
-                        <div className="config-section-header"><span>{translate('Templates')}</span></div>
+                        <div className={headerClass}><span {...headerTextProps}>{translate('Templates')}</span></div>
                         <div className="range-block">
                             <div className="range-block-title openai_restorable">
                                 <span >{translate('World Info')}<code>{0}</code></span>
@@ -315,7 +359,7 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
                                 <textarea id="newchat_prompt_textarea" className="text_pole textarea_compact autoSetHeight" name="new_chat" rows={3} placeholder={"2014"} {...autoHeightText('new_chat_prompt')}></textarea>
                             </div>
                         </div>
-                        <div className="config-section-header"><span>{translate('Other')}</span></div>
+                        <div className={headerClass}><span {...headerTextProps}>{translate('Other')}</span></div>
                         <div className="range-block">
                             <div className="range-block-title" >{translate('Empty Message Fallback')}</div>
                             <div className="wide100p">

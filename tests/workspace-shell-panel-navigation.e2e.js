@@ -60,11 +60,19 @@ async function waitForPersistedAccountStorage(page, key, expected) {
     }, { timeout: 15_000 }).toBe(expected);
 }
 
-async function resetSeededSideDrawers(page) {
-    await page.evaluate(() => {
-        for (const id of ['left-nav-panel', 'right-nav-panel']) {
-            document.getElementById(id)?.classList.remove('pinnedOpen');
+async function setDrawerState(page, updates) {
+    await page.evaluate(async (next) => {
+        const runtime = await import('/react/login/workspace/runtime.js');
+        for (const [id, patch] of Object.entries(next)) {
+            runtime.setWorkspaceDrawer(id, patch);
         }
+    }, updates);
+}
+
+async function resetSeededSideDrawers(page) {
+    await setDrawerState(page, {
+        'left-nav-panel': { open: true, pinned: false },
+        'right-nav-panel': { open: true, pinned: false },
     });
     for (const label of ['提示词', '角色库']) {
         const button = page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: label });
@@ -75,9 +83,23 @@ async function resetSeededSideDrawers(page) {
     }
 }
 
+async function closeOverlays(page) {
+    await setDrawerState(page, {
+        'left-nav-panel': { open: false, pinned: false },
+        'right-nav-panel': { open: false, pinned: false },
+        WorldInfo: { open: false, pinned: false },
+        SettingsPanel: { open: false, pinned: false },
+        RegexPanel: { open: false, pinned: false },
+    });
+    await expect.poll(async () => page.evaluate(() => ({
+        overlays: [...document.querySelectorAll('.drawer-content.openDrawer')].map(el => el.id),
+    })), { timeout: 10_000 }).toEqual({ overlays: [] });
+}
+
 test.describe('workspace shell panel navigation', () => {
     test('settings wheel value saves and survives refresh', async ({ page }) => {
         await testSetup.awaitST({ page });
+        await closeOverlays(page);
         await openShellPanel(page, '设置');
         const input = page.locator('#SettingsPanel #settings-memory-maxTokens');
         const save = page.locator('#SettingsPanel button[type="submit"]');
@@ -119,6 +141,7 @@ test.describe('workspace shell panel navigation', () => {
     });
     test('settings numeric wheel updates the controlled draft', async ({ page }) => {
         await testSetup.awaitST({ page });
+        await closeOverlays(page);
         await openShellPanel(page, '设置');
         const input = page.locator('#SettingsPanel #settings-memory-maxTokens');
         await expect(input).toHaveValue('400');
@@ -178,7 +201,7 @@ test.describe('workspace shell panel navigation', () => {
         await expect(page.locator('#WorldInfo')).toHaveClass(/openDrawer/);
 
         await openShellPanel(page, '角色库');
-        await page.evaluate(() => document.getElementById('right-nav-panel').classList.add('pinnedOpen'));
+        await setDrawerState(page, { 'right-nav-panel': { pinned: true } });
         await openShellPanel(page, '世界书');
         await expect(page.locator('#right-nav-panel')).toHaveClass(/openDrawer/);
         await expect(page.locator('#WorldInfo')).toHaveClass(/openDrawer/);
@@ -187,13 +210,12 @@ test.describe('workspace shell panel navigation', () => {
         await testSetup.awaitST({ page });
         await resetSeededSideDrawers(page);
         await openShellPanel(page, '设置');
+        await setDrawerState(page, {
+            WorldInfo: { open: true, pinned: false },
+            'right-nav-panel': { open: true, pinned: false },
+            SettingsPanel: { pinned: true },
+        });
         await page.evaluate(() => {
-            for (const id of ['WorldInfo', 'right-nav-panel']) {
-                const drawer = document.getElementById(id);
-                drawer.classList.replace('closedDrawer', 'openDrawer');
-                drawer.classList.remove('pinnedOpen');
-                drawer.style.opacity = '1';
-            }
             const floating = document.createElement('div');
             floating.id = 'escape-priority-test-panel';
             floating.innerHTML = '<button class="dragClose">Close</button>';
@@ -205,12 +227,11 @@ test.describe('workspace shell panel navigation', () => {
                 document.body.append(container);
             }
             container.append(floating);
-            document.getElementById('SettingsPanel').classList.add('pinnedOpen');
         });
         await page.keyboard.press('Escape');
         await expect(page.locator('#SettingsPanel')).toHaveClass(/openDrawer/);
         await expect(page.locator('#WorldInfo')).toHaveClass(/openDrawer/);
-        await page.evaluate(() => document.getElementById('SettingsPanel').classList.remove('pinnedOpen'));
+        await setDrawerState(page, { SettingsPanel: { pinned: false } });
         await page.keyboard.press('Escape');
         await expect(page.locator('#SettingsPanel')).toHaveClass(/closedDrawer/);
         await expect(page.locator('#SettingsPanel')).toBeHidden();
@@ -354,7 +375,9 @@ test.describe('workspace shell panel navigation', () => {
 
         // Clicking elsewhere in the app autocloses the drawer; the close must
         // persist — a stale "opened" key used to resurrect it on every reload.
-        await page.locator('#send_textarea').click();
+        // The composer can be covered by an open center drawer (same as the
+        // real app), so fire a trusted outside mousedown on the backdrop.
+        await page.mouse.click(10, 600);
         await expect(page.locator('#RegexPanel')).toHaveClass(/closedDrawer/, { timeout: 15_000 });
         await expect.poll(async () => page.evaluate(async () => {
             const { accountStorage } = await import('/scripts/util/AccountStorage.js');
@@ -388,9 +411,7 @@ test.describe('workspace shell panel navigation', () => {
         await expect(page.locator('[data-workspace-shell-panel-pin]')).toHaveCount(0);
         await expect(page.locator('#rm_button_panel_pin, #lm_button_panel_pin, .wpc-pin-input')).toHaveCount(0);
 
-        await page.evaluate(() => {
-            document.getElementById('right-nav-panel')?.classList.add('pinnedOpen');
-        });
+        await setDrawerState(page, { 'right-nav-panel': { pinned: true } });
         await expect(page.locator('#right-nav-panel')).toHaveClass(/pinnedOpen/);
 
         // Clicking the active entry must not close a locked drawer.
@@ -568,6 +589,7 @@ test.describe('workspace shell panel navigation', () => {
 
     test('keeps Settings fields reachable in a narrow workspace drawer', async ({ page }) => {
         test.setTimeout(120_000);
+
         await page.setViewportSize({ width: 375, height: 812 });
         await testSetup.awaitST({ page });
 

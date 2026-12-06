@@ -9,3 +9,4 @@ export function runHistoryRowCommand(...args) { return commands.runHistoryRowCom
 
 export function runDialoguePopupCommand(...args) { return commands.runDialoguePopupCommand(...args); }
 export function runDeleteMessageCommand(...args) { return commands.runDeleteMessageCommand(...args); }
+export function callPopup(...args) { return commands.callPopup(...args); }

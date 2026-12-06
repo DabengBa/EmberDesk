@@ -32,12 +32,16 @@ export function numericWheelValue(current: number, step: number, min: number, ma
     return Math.round(value * 1e10) / 1e10;
 }
 
+export function supportsFieldSizing(css: Pick<typeof CSS, 'supports'> | undefined): boolean {
+    return typeof css?.supports === 'function' && css.supports('field-sizing', 'content');
+}
+
 export function useInlineDrawer() {
     const [open, setOpen] = useState(false);
     const content = useRef<HTMLDivElement>(null);
     const changed = useRef(false);
     useLayoutEffect(() => {
-        if (!changed.current || !content.current || CSS.supports('field-sizing', 'content')) return;
+        if (!changed.current || !content.current || supportsFieldSizing(globalThis.CSS)) return;
         for (const textarea of content.current.querySelectorAll('textarea.autoSetHeight')) {
             if (textarea instanceof HTMLTextAreaElement) {
                 textarea.style.height = '0px';
@@ -64,5 +68,6 @@ export function useInlineDrawer() {
     };
 }
 
+export { closeWorkspaceChildSlot } from './workspace-drawer-domain';
 export { createWorkspaceDrawerService } from './workspace-drawer-domain';
 export type { WorkspaceDrawer, WorkspaceDrawerPorts } from './workspace-drawer-domain';

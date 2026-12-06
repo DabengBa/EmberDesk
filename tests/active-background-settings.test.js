@@ -76,7 +76,7 @@ describe('active background settings', () => {
         const metadata = { custom_background: 'url("custom/chat.jpg")', chat_backgrounds: ['custom/chat.jpg'] };
         const globalUrl = 'url("backgrounds/global.jpg")';
         const result = runProbe(`
-            const bg1 = { style: { backgroundImage: '' }, classList: { toggle: () => {} } };
+            const bg1 = { style: { backgroundImage: '' }, dataset: {} };
             const fakeDocument = { getElementById: id => id === 'bg1' ? bg1 : null };
             const controller = createBackgroundSettingsController(fakeDocument);
             controller.load({ name: 'global.jpg', url: '${globalUrl}' });

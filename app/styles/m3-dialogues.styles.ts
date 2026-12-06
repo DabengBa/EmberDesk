@@ -5,6 +5,18 @@ import * as stylex from '@stylexjs/stylex';
 const TOUCH_OR_NARROW = '@media (max-width: 600px), (pointer: coarse)';
 
 export const m3PopupStyles = stylex.create({
+    overlay: {
+        backdropFilter: 'blur(calc(var(--SmartThemeBlurStrength) * 2))',
+        WebkitBackdropFilter: 'blur(calc(var(--SmartThemeBlurStrength) * 2))',
+        backgroundColor: 'var(--black30a)',
+        display: 'none',
+        opacity: 0,
+        position: 'absolute',
+        width: '100%',
+        height: stylex.firstThatWorks('100dvh', '100vh'),
+        zIndex: 9999,
+        top: 0,
+    },
     shell: {
         width: '500px',
         maxWidth: '90dvw',
@@ -81,13 +93,26 @@ export const m3PopupStyles = stylex.create({
     cancelButton: {
         cursor: 'pointer',
     },
-    horizontalScroll: { overflowX: 'unset' },
-    verticalScroll: { overflowY: 'unset' },
+
 });
 
 export const m3SelectChatStyles = stylex.create({
     shadow: {
         display: 'none',
+        maxWidth: 'none',
+        maxHeight: 'none',
+        margin: 0,
+        padding: 0,
+        borderWidth: 0,
+        opacity: 1,
+        position: 'absolute',
+        width: '100%',
+        height: stylex.firstThatWorks('100dvh', '100vh'),
+        zIndex: 4100,
+        top: 0,
+        backgroundColor: 'var(--black70a)',
+        backdropFilter: 'blur(var(--SmartThemeBlurStrength))',
+        WebkitBackdropFilter: 'blur(var(--SmartThemeBlurStrength))',
         '[open]': { display: 'block' },
     },
     shell: {
@@ -110,11 +135,17 @@ export const m3SelectChatStyles = stylex.create({
         borderWidth: '1px',
         borderStyle: 'solid',
         borderColor: 'var(--SmartThemeBorderColor)',
+        '@media screen and (max-width: 1000px)': {
+            alignItems: 'start',
+            alignContent: 'start',
+            maxWidth: 'unset',
+        },
     },
     list: {
         padding: 0,
         height: '100%',
         overflowY: 'auto',
+        ':is(#select_chat_div hr)': { margin: 0 },
     },
     host: {
         display: 'flex',
@@ -130,23 +161,43 @@ export const m3SelectChatStyles = stylex.create({
             position: 'relative',
         },
     },
+    headerChild: {
+        order: {
+            default: 0,
+            [TOUCH_OR_NARROW]: 1,
+        },
+    },
     import: { display: 'none' },
     search: {
         minWidth: '8rem',
         [TOUCH_OR_NARROW]: { fontSize: 'max(16px, var(--mainFontSize))' },
     },
     touchControl: {
-        [TOUCH_OR_NARROW]: {
-            minWidth: '44px',
-            minHeight: '44px',
+        minWidth: {
+            default: 'auto',
+            [TOUCH_OR_NARROW]: '44px',
+        },
+        minHeight: {
+            default: 'auto',
+            [TOUCH_OR_NARROW]: '44px',
         },
     },
     touchClose: {
-        [TOUCH_OR_NARROW]: {
-            position: 'absolute',
-            insetBlockStart: 0,
-            insetInlineEnd: 0,
-            order: 2,
+        position: {
+            default: 'static',
+            [TOUCH_OR_NARROW]: 'absolute',
+        },
+        insetBlockStart: {
+            default: 'auto',
+            [TOUCH_OR_NARROW]: 0,
+        },
+        insetInlineEnd: {
+            default: 'auto',
+            [TOUCH_OR_NARROW]: 0,
+        },
+        order: {
+            default: 0,
+            [TOUCH_OR_NARROW]: 2,
         },
     },
     touchTitle: {

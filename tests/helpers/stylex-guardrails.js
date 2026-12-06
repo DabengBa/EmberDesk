@@ -10,9 +10,8 @@ const APP_SOURCE_EXTENSIONS = new Set(['.js', '.jsx', '.ts', '.tsx']);
 const CSS_IMPORT_RE = /import\s+(?:[^'"]*\s+from\s+)?['"]([^'"]+\.css)['"]/g;
 
 /**
- * Ordinary CSS imports allowed while the StyleX migration completes.
- * New entries must not be added; each entry is removed as its file is
- * converted to StyleX/Astryx.
+ * Astryx ships a stylesheet. App components use StyleX instead of importing
+ * ordinary CSS; the browser entry owns the workspace-wide effects below.
  */
 export const ALLOWED_CSS_IMPORTS = new Set([
     '@astryxdesign/core/astryx.css',
@@ -43,6 +42,7 @@ export function collectDisallowedCssImports(root = repoRoot) {
     for (const relativePath of collectAppSourceFiles(appRoot)) {
         const source = fs.readFileSync(path.join(root, relativePath), 'utf8');
         for (const match of source.matchAll(CSS_IMPORT_RE)) {
+            if (relativePath === 'app/client.tsx' && match[1] === './styles/workspace-effects.css') continue;
             if (!ALLOWED_CSS_IMPORTS.has(match[1])) {
                 violations.push(`${relativePath}: ${match[1]}`);
             }

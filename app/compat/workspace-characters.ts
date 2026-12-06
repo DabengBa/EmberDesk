@@ -2,8 +2,12 @@
 // list / selection / display-name state; `public/script.js` composes it with
 // the existing classic side-effect modules.
 import {
+    createAuthoringOwner,
     createCharactersOwner,
+    getAuthoringOwner,
     getCharactersOwner,
+    resetAuthoringOwner,
+    resetAuthoringViewStateStore,
     resetCharactersOwner,
     resetCharactersStore,
 } from '../stores/characters-store';
@@ -11,12 +15,24 @@ import { normalizeCharacterId } from '../lib/characters/character-selection';
 
 export { createCharacterImportExportOperations } from '../lib/characters/import-export.js';
 export { createCharacterCardOperations } from '../lib/characters/card-operations.js';
+export { createCharacterCompatibilityBindings } from '../lib/characters/compatibility-bindings.js';
+export { createCharacterExportPopupAdapter } from '../lib/characters/export-popup-adapter.js';
 export { createAuthoringCharacterOperations, createCharacterSaveScheduler, createCharacterDeleteReconciliation } from '../lib/characters/authoring-ops.js';
 export { createCharacterQueries } from '../lib/characters/character-queries.js';
+export { default_user_avatar, getThumbnailUrl, getCharacterSource } from '../lib/characters/character-display.js';
+export {
+    createCharacterListEntities,
+    createCharacterListPublication,
+} from '../lib/characters/character-list-publication.js';
+export { characterToEntity, tagToEntity } from '../lib/characters/character-display.js';
 
 export {
+    createAuthoringOwner,
     createCharactersOwner,
+    getAuthoringOwner,
     getCharactersOwner,
+    resetAuthoringOwner,
+    resetAuthoringViewStateStore,
     resetCharactersOwner,
     resetCharactersStore,
     normalizeCharacterId,
@@ -32,4 +48,12 @@ owner.subscribe(state => {
     characters = state.characters;
     this_chid = state.characterId;
     name2 = state.characterName;
+});
+
+const authoringOwner = getAuthoringOwner();
+export let menu_type = authoringOwner.getMenuType();
+export let create_save = authoringOwner.getCreateSave();
+authoringOwner.subscribe(state => {
+    menu_type = state.menuType;
+    create_save = state.createSave;
 });

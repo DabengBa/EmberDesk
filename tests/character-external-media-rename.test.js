@@ -29,8 +29,18 @@ jest.unstable_mockModule('../public/scripts/request-context.js', () => ({ getReq
 jest.unstable_mockModule('../public/scripts/utils.js', () => ({ escapeHtml: value => value, waitUntilCondition: jest.fn() }));
 jest.unstable_mockModule('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: jest.fn(), showDeleteConfirmWithCascade: jest.fn() }));
 jest.unstable_mockModule('../public/scripts/character-lifecycle-shell-context.js', () => ({ requireCharacterLifecycleShellContext: () => shell }));
-const { renameCharacter, deleteCharacter } = await import('../public/scripts/character-lifecycle-service.js');
+const { installCharacterReadPorts, renameCharacter, deleteCharacter } = await import('../public/scripts/character-lifecycle-service.js');
 const { setCharacterExternalMediaAuthorization } = await import('../public/scripts/character-external-media-authorization.js');
+
+installCharacterReadPorts({
+    readCharacter: async () => null,
+    refreshCharacters: async () => shell.getCharacters(),
+    preserveLoadedCharacterChat: () => {},
+    replaceCharacterAt: (index, character) => { state.characters[index] = character; },
+    getCharacters: () => state.characters,
+    getCharacterId: () => state.this_chid,
+    warnCharacterMissingFromList: () => {},
+});
 
 beforeEach(() => {
     globalThis.window = { matchMedia: () => ({ matches: false }) };

@@ -1,7 +1,235 @@
 import * as stylex from '@stylexjs/stylex';
 
 const narrowScreen = '@media screen and (max-width: 800px)';
+const mobileScreen = '@media screen and (max-width: 1000px)';
+const legacyDynamicViewportFallback = '@supports not (height: 1dvh)';
+const iosTouch = '@supports (-webkit-touch-callout: none)';
+const webkitScrollbar = '::-webkit-scrollbar';
 const shellChromeNarrow = '@container (max-width: 560px)';
+const motionOk = '@media (prefers-reduced-motion: no-preference)';
+
+const pulse = stylex.keyframes({
+    '0%, 100%': { transform: 'scale(1)', filter: 'brightness(1.1)' },
+    '50%': { transform: 'scale(1.01)', filter: 'brightness(1.3)' },
+});
+
+const hideScroll = stylex.keyframes({
+    'from, to': { overflowY: 'hidden' },
+});
+
+export const dragDropStyles = stylex.create({
+    target: {
+        ':is(.dragover)': {
+            filter: 'brightness(1.1) saturate(1)',
+            outline: '3px dashed var(--SmartThemeBorderColor)',
+        },
+        ':is(.dragover:not(.no_animation))': {
+            [motionOk]: {
+                animationName: pulse,
+                animationDuration: 'var(--animation-duration-3x)',
+                animationIterationCount: 'infinite',
+                animationDirection: 'alternate',
+            },
+        },
+    },
+});
+
+export const drawerAnimationStyles = stylex.create({
+    open: {
+        ':is(.openDrawer)': {
+            '@supports selector(::-webkit-scrollbar-thumb)': {
+                animationName: hideScroll,
+                animationDuration: 'var(--animation-duration-2x)',
+                animationFillMode: 'backwards',
+            },
+        },
+    },
+});
+
+export const mobileShellStyles = stylex.create({
+    promptHost: {
+        display: 'flex',
+        flex: 1,
+        minHeight: 0,
+        flexDirection: 'column',
+    },
+    promptHostScrollable: {
+        flex: 1,
+        minHeight: 0,
+        position: 'relative',
+    },
+    scrollableInner: {
+        flex: 1,
+        minHeight: 0,
+        overflowX: 'hidden',
+        height: '100%',
+        [mobileScreen]: {
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            maxHeight: 'calc(100dvh - 90px)',
+            [legacyDynamicViewportFallback]: {
+                maxHeight: 'calc(100vh - 90px)',
+            },
+        },
+        [iosTouch]: {
+            overflowY: 'auto',
+            overflowX: 'hidden',
+        },
+    },
+    sidePanel: {
+        flex: 1,
+        minHeight: 0,
+        [webkitScrollbar]: {
+            width: '8px',
+        },
+        scrollbarWidth: 'thin',
+    },
+    dragHandle: {
+        [mobileScreen]: { display: 'none !important' },
+    },
+});
+
+export const drawerChromeStyles = stylex.create({
+    panel: {
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        minHeight: 0,
+    },
+    header: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '10px',
+        padding: '2px 4px 8px',
+        borderBottom: '1px solid color-mix(in srgb, var(--SmartThemeBorderColor) 52%, transparent)',
+        marginBottom: '8px',
+        flexShrink: 0,
+    },
+    title: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+        minWidth: 0,
+        fontWeight: 600,
+    },
+    titleIcon: {
+        opacity: 0.7,
+    },
+    body: {
+        flex: '1 1 auto',
+        minHeight: 0,
+        display: 'flex',
+        flexDirection: 'column',
+    },
+    tabs: {
+        display: 'flex',
+        gap: '6px',
+        marginBottom: '8px',
+    },
+    tab: {
+        background: 'none',
+        borderWidth: 0,
+        borderBottomWidth: '2px',
+        borderBottomStyle: 'solid',
+        borderBottomColor: 'transparent',
+        color: 'var(--SmartThemeBodyColor)',
+        cursor: 'pointer',
+        fontSize: 'inherit',
+        opacity: 0.65,
+        padding: '2px 6px',
+        ':hover': { opacity: 0.9 },
+    },
+    tabActive: {
+        borderBottomColor: 'var(--SmartThemeBorderColor)',
+        fontWeight: 600,
+        opacity: 1,
+    },
+});
+
+/** Side-panel header/title/actions shared by React drawer owners. */
+export const panelHeaderStyles = stylex.create({
+    header: {
+        display: 'flex',
+        alignItems: 'center',
+        overflow: 'hidden',
+        gap: '5px',
+        width: '100%',
+        padding: '4px 4px 6px',
+        borderBottom: '1px solid color-mix(in srgb, var(--SmartThemeBorderColor) 52%, transparent)',
+        flexShrink: 0,
+    },
+    title: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '6px',
+        minWidth: 0,
+        fontWeight: 600,
+    },
+    heading: {
+        margin: 0,
+        fontSize: '1em',
+        fontWeight: 'inherit',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+    },
+    actions: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '6px',
+        flexShrink: 0,
+    },
+});
+
+export const settingsDrawerStyles = stylex.create({
+    drawer: {
+        ':is(.openDrawer)': {
+            height: 'auto',
+            maxHeight: 'min(94dvh, 920px)',
+        },
+    },
+    legacyMaxHeight: {
+        ':is(.openDrawer)': {
+            maxHeight: {
+                default: 'min(94dvh, 920px)',
+                [legacyDynamicViewportFallback]: 'min(94vh, 920px)',
+            },
+        },
+    },
+    drawerLayout: {
+        ':is(.openDrawer)': {
+            display: 'flex',
+            flexDirection: 'column',
+            overflowY: 'hidden',
+        },
+    },
+    reactHost: {
+        display: 'flex',
+        flexDirection: 'column',
+        flex: '1 1 auto',
+        minHeight: 0,
+    },
+    body: {
+        overflow: 'hidden',
+    },
+    settingsPage: {
+        flex: '1 1 auto',
+        minHeight: 0,
+    },
+    narrow: {
+        minWidth: {
+            default: null,
+            '@media (max-width: 639px)': 0,
+        },
+        '@media (max-width: 639px)': {
+            width: {
+                default: 'calc(100vw - 10px)',
+                '@supports (width: 1dvh)': 'calc(100dvw - 10px)',
+            },
+        },
+    },
+});
 
 export const workspacePanelStyles = stylex.create({
     statusBadge: {
@@ -67,6 +295,254 @@ export const workspacePanelStyles = stylex.create({
 });
 
 export const workspaceShellStyles = stylex.create({
+    exportFormatPopup: {
+        display: 'none',
+        zIndex: 9999,
+        fontSize: 'calc(var(--mainFontSize) * 1.1)',
+        ':is(.list-group-item)': {
+            display: 'flex',
+            columnGap: '10px',
+            padding: '5px 5px',
+            color: 'var(--SmartThemeBodyColor)',
+            cursor: 'pointer',
+            opacity: 0.5,
+            alignItems: 'baseline',
+            textDecoration: 'none',
+            ':hover': {
+                opacity: 1,
+            },
+        },
+        ':is(button.list-group-item)': {
+            width: '100%',
+            border: 0,
+            backgroundColor: 'transparent',
+            font: 'inherit',
+            textAlign: 'left',
+        },
+    },
+    listGroupItem: {
+        ':is(.list-group-item)': {
+            opacity: 0.5,
+            ':hover': {
+                opacity: 1,
+            },
+        },
+    },
+    shellChromeHost: {
+        position: 'absolute',
+        zIndex: 4300,
+        insetBlockStart: 0,
+        insetInline: 0,
+        width: 'var(--sheldWidth)',
+        minWidth: 'min(100vw, 320px)',
+        height: 'var(--topBarBlockSize)',
+        margin: '0 auto',
+        color: 'var(--SmartThemeBodyColor)',
+        pointerEvents: 'none',
+    },
+    shell: {
+        display: 'flex',
+        flexDirection: 'column',
+        height: 'calc(100dvh - var(--topBarBlockSize) - 1px)',
+        maxHeight: 'calc(100dvh - var(--topBarBlockSize) - 1px)',
+        overflowX: 'hidden',
+        position: 'absolute',
+        top: 'var(--topBarBlockSize)',
+        margin: '0 auto',
+        left: 0,
+        right: 0,
+        zIndex: 30,
+        minHeight: '100px',
+        minWidth: '100px',
+        width: 'var(--sheldWidth)',
+    },
+    startupHidden: {
+        visibility: 'hidden',
+    },
+    formShell: {
+        whiteSpace: 'nowrap',
+        width: '100%',
+        margin: '0 auto',
+        zIndex: 30,
+    },
+    topSettingsHolder: {
+        display: 'flex',
+        margin: '0 auto',
+        height: 'var(--topBarBlockSize)',
+        justifyContent: 'center',
+        zIndex: 3005,
+        position: 'relative',
+        width: 'var(--sheldWidth)',
+        [mobileScreen]: {
+            position: 'fixed',
+            width: stylex.firstThatWorks('100vw', '100dvw'),
+        },
+    },
+    topSettingsHolderInert: {
+        visibility: 'hidden',
+    },
+    drawer: {
+        alignItems: 'center',
+        justifyContent: 'center',
+        display: 'flex',
+        flexFlow: 'row',
+        width: '100%',
+    },
+    drawerContent: {
+        /* Former public/style.css `.drawer-content:where(#top-settings-holder *)`
+           geometry. Keep absolute centering and allow-discrete native
+           transition until the shell owner takes over. */
+        ':where(#top-settings-holder *)': {
+            minWidth: '450px',
+            width: 'var(--sheldWidth)',
+            maxHeight: 'calc(100dvh - (var(--topBarBlockSize) + var(--bottomFormBlockSize)))',
+            position: 'absolute',
+            top: 'var(--topBarBlockSize)',
+            left: 0,
+            right: 0,
+            margin: '0 auto',
+        },
+        ':is(.closedDrawer)': {
+            display: 'none',
+            opacity: 0,
+            transform: 'translateY(-5px)',
+            height: 0,
+            overflowY: 'hidden',
+        },
+        ':is(.openDrawer)': {
+            display: 'block',
+            opacity: 1,
+            transform: 'translateY(0)',
+            height: 'calc-size(auto, size)',
+            overflowY: 'auto',
+            '@starting-style': {
+                opacity: 0,
+                transform: 'translateY(-5px)',
+            },
+        },
+        ':is(.maximized)': {
+            width: 'var(--sheldWidth) !important',
+            top: 'var(--topBarBlockSize) !important',
+            margin: '0 auto !important',
+            right: '0 !important',
+        },
+        /* Preserve the legacy side/center distinction through the existing
+           native fillLeft/fillRight hooks until the shell owner lands. */
+        ':is(.fillLeft)': {
+            minWidth: '100px !important',
+            minHeight: '100px !important',
+            width: stylex.firstThatWorks(
+                'clamp(340px, calc((100dvw - var(--sheldWidth) - 2px) / 2), 420px)',
+                'clamp(340px, calc((100vw - var(--sheldWidth) - 2px) / 2), 420px)',
+            ),
+            maxHeight: stylex.firstThatWorks(
+                'calc(100dvh - var(--topBarBlockSize))',
+                'calc(100vh - var(--topBarBlockSize))',
+            ),
+            height: 0,
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            margin: 0,
+            boxShadow: 'none',
+            overflow: 'hidden',
+            flexFlow: 'column',
+            zIndex: 3000,
+            '@media (max-width: 759px)': {
+                width: stylex.firstThatWorks(
+                    'calc((100dvw - var(--sheldWidth) - 2px) / 2)',
+                    'calc((100vw - var(--sheldWidth) - 2px) / 2)',
+                ),
+            },
+            ':is(.openDrawer)': {
+                display: 'flex',
+                height: stylex.firstThatWorks('100dvh', '100vh'),
+                overflow: 'clip',
+                '@starting-style': { height: 0 },
+            },
+        },
+        ':is(.fillRight)': {
+            minWidth: '100px !important',
+            minHeight: '100px !important',
+            width: stylex.firstThatWorks(
+                'clamp(340px, calc((100dvw - var(--sheldWidth) - 2px) / 2), 420px)',
+                'clamp(340px, calc((100vw - var(--sheldWidth) - 2px) / 2), 420px)',
+            ),
+            maxHeight: stylex.firstThatWorks(
+                'calc(100dvh - var(--topBarBlockSize))',
+                'calc(100vh - var(--topBarBlockSize))',
+            ),
+            height: 0,
+            position: 'fixed',
+            top: 0,
+            right: 0,
+            left: 'calc(100% - var(--sheldWidth) / 2 + var(--sheldWidth) + 1px)',
+            margin: 0,
+            boxShadow: 'none',
+            overflow: 'hidden',
+            flexFlow: 'column',
+            zIndex: 3000,
+            '@media (max-width: 759px)': {
+                width: stylex.firstThatWorks(
+                    'calc((100dvw - var(--sheldWidth) - 2px) / 2)',
+                    'calc((100vw - var(--sheldWidth) - 2px) / 2)',
+                ),
+            },
+            ':is(.openDrawer)': {
+                display: 'flex',
+                height: stylex.firstThatWorks('100dvh', '100vh'),
+                '@starting-style': { height: 0 },
+            },
+        },
+        backgroundColor: 'var(--SmartThemeBlurTintColor)',
+        color: 'var(--SmartThemeBodyColor)',
+        borderRadius: '10px',
+        padding: '5px',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'var(--SmartThemeBorderColor)',
+
+        backdropFilter: 'blur(calc(var(--SmartThemeBlurStrength)))',
+        WebkitBackdropFilter: 'blur(calc(var(--SmartThemeBlurStrength)))',
+        transitionProperty: 'opacity, transform, display',
+        transitionDuration: 'var(--animation-duration-2x)',
+        transitionTimingFunction: 'ease-in-out',
+        transitionBehavior: 'allow-discrete',
+        ':is(.dragover)': {
+            filter: 'brightness(1.1) saturate(1)',
+            outline: '3px dashed var(--SmartThemeBorderColor)',
+            animationName: { default: null, [motionOk]: pulse },
+            animationDuration: { default: null, [motionOk]: 'var(--animation-duration-3x)' },
+            animationTimingFunction: { default: null, [motionOk]: 'linear' },
+            animationIterationCount: { default: null, [motionOk]: 'infinite' },
+            animationDirection: { default: null, [motionOk]: 'alternate' },
+            ':is(.no_animation)': {
+                animation: 'none',
+            },
+        },
+    },
+    rightNavPanel: {
+        [mobileScreen]: {
+            height: 'calc(100dvh - 45px)',
+            [legacyDynamicViewportFallback]: {
+                height: 'calc(100vh - 45px)',
+            },
+            minWidth: '100dvw !important',
+            width: '100dvw !important',
+            maxWidth: '100dvw !important',
+            overflowY: 'hidden',
+            borderLeftWidth: '1px',
+            borderRightWidth: '1px',
+            borderBottomWidth: '1px',
+            borderStyle: 'solid',
+            borderColor: 'var(--SmartThemeBorderColor)',
+            borderRadius: '0 0 20px 20px',
+            top: 'var(--topBarBlockSize) !important',
+            left: '0 !important',
+            backdropFilter: 'blur(calc(var(--SmartThemeBlurStrength) * 2))',
+            WebkitBackdropFilter: 'blur(calc(var(--SmartThemeBlurStrength) * 2))',
+        },
+    },
     chrome: {
         display: 'grid',
         gridTemplateColumns: 'minmax(0, 1fr) auto',
@@ -170,9 +646,74 @@ export const workspaceShellStyles = stylex.create({
             whiteSpace: 'nowrap',
         },
     },
+    zoomedAvatar: {
+        minWidth: '100px',
+        minHeight: '100px',
+        position: 'absolute',
+        padding: 0,
+        borderWidth: 0,
+        backgroundColor: 'transparent',
+        filter: 'drop-shadow(2px 2px 2px #51515199)',
+        zIndex: 30,
+        overflow: 'hidden',
+        right: 0,
+        width: 'fit-content',
+        height: 'fit-content',
+        maxHeight: 'calc(60dvh - 60px)',
+        [legacyDynamicViewportFallback]: {
+            maxHeight: 'calc(60vh - 60px)',
+        },
+        maxWidth: '90dvw',
+        left: '50%',
+        top: '50%',
+        transform: 'translateX(-50%) translateY(-50%)',
+        alignItems: 'center',
+        justifyContent: 'center',
+        ':is(.panelControlBar)': { opacity: 0 },
+        ':is(:hover .panelControlBar, :focus-within .panelControlBar)': { opacity: 1 },
+        ':is(.dragClose)': {
+            minWidth: '44px',
+            minHeight: '44px',
+            background: 'var(--SmartThemeBlurTintColor)',
+            color: 'var(--SmartThemeBodyColor)',
+            borderWidth: '1px',
+            borderStyle: 'solid',
+            borderColor: 'var(--SmartThemeBorderColor)',
+            borderRadius: '5px',
+        },
+        ':is(.dragClose:focus-visible)': {
+            outline: '2px solid var(--interactable-outline-color)',
+            outlineOffset: '2px',
+        },
+        ':is(.zoomed_avatar_container)': {
+            width: '100%',
+            maxHeight: '90vh',
+            maxWidth: '90dvh',
+        },
+        ':is(img)': {
+            height: 'unset',
+            width: '100%',
+            objectFit: 'contain',
+            borderRadius: '10px',
+        },
+        [mobileScreen]: {
+            width: '100%',
+        },
+    },
+    zoomedAvatarClose: {
+        display: 'unset',
+    },
 });
 
 export const authoringStyles = stylex.create({
+    /* Declarative host sits inside #rm_ch_create_block; the drawer body scrolls. */
+    declarativeHost: {
+        flex: '1 0 auto',
+        minHeight: 0,
+        maxWidth: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+    },
     panel: {
         display: 'flex',
         flexDirection: 'column',
@@ -1141,6 +1682,12 @@ export const characterLibraryStyles = stylex.create({
         flex: '1 1 auto',
         alignItems: 'center',
         minWidth: 0,
+    },
+    searchStatus: {
+        flex: '0 0 auto',
+        marginInlineStart: '6px',
+        color: 'var(--SmartThemeEmColor)',
+        fontSize: 'calc(var(--mainFontSize) * 0.8)',
     },
     toolbarField: {
         display: 'flex',

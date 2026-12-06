@@ -1,5 +1,6 @@
-import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import * as stylex from '@stylexjs/stylex';
+import { characterListStyles } from '../../styles/character-contract.styles';
 import { ContractButton } from '../contract/ContractButton';
 import { t, translate, useTranslated } from '@/compat/i18n.js';
 import { tagSurfaceStyles as s } from '@/styles/tags.styles';
@@ -44,6 +45,10 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
     const [activeIndex, setActiveIndex] = useState(-1);
     const [busy, setBusy] = useState<string | null>(null);
     const inputRef = useRef<HTMLInputElement | null>(null);
+
+    useEffect(() => {
+        inputRef.current?.focus();
+    }, []);
 
     const run = useCallback(async (key: string, action: () => Promise<void>) => {
         setBusy(key);
@@ -98,10 +103,10 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
             <small className="bulk_tags_desc m-b-1">
                 {translate('Add or remove the mutual tags of all selected characters. Import all or existing tags for all selected characters.')}
             </small>
-            <div id="bulk_tags_avatars_block" className={`avatars_inline avatars_inline_small tags tags_inline ${stylex.props(tagStyles.tags, tagStyles.tagsInline).className ?? ''}`}>
+            <div id="bulk_tags_avatars_block" className={`avatars_inline avatars_inline_small tags tags_inline ${stylex.props(tagStyles.tags, tagStyles.tagsInline, characterOverlayStyles.bulkAvatars, characterListStyles.inlineAvatarStrip, characterListStyles.inlineAvatarSmall, characterListStyles.bogusFolderAvatarBlock).className ?? ''}`}>
                 {avatars.map(avatar => (
-                    <div key={avatar.id} className={`avatar inline_avatar flex alignitemscenter textAlignCenter${avatar.isFav ? ' is_fav' : ''}`} title={avatar.name}>
-                        <img src={avatar.url} alt={avatar.name} loading="lazy" decoding="async" />
+                    <div key={avatar.id} className={`avatar inline_avatar flex alignitemscenter textAlignCenter${avatar.isFav ? ' is_fav' : ''} ${stylex.props(characterListStyles.inlineAvatar).className ?? ''}`} title={avatar.name}>
+                        <img className={stylex.props(characterListStyles.inlineAvatarImage).className ?? ''} src={avatar.url} alt={avatar.name} loading="lazy" decoding="async" />
                     </div>
                 ))}
             </div>
@@ -232,6 +237,7 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
             <div id="dialogue_popup_controls" className="m-t-1">
                 <ContractButton
                     id="bulk_tag_popup_reset"
+                    xstyle={characterOverlayStyles.bulkDanger}
                     className="menu_button"
                     label="Remove all"
                     title="Remove all tags from the selected characters"
@@ -242,6 +248,7 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
                 />
                 <ContractButton
                     id="bulk_tag_popup_remove_mutual"
+                    xstyle={characterOverlayStyles.bulkDanger}
                     className="menu_button"
                     label="Remove mutual"
                     title="Remove all mutual tags from the selected characters"

@@ -5,7 +5,7 @@ import { createWorkspaceConnectivityController } from '../public/scripts/workspa
 
 jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: { error() {}, warning() {}, info() {}, clear() {} } }));
 jest.unstable_mockModule('../public/scripts/events.js', () => ({ eventSource: { on() {}, emit: async () => {} }, event_types: {} }));
-jest.unstable_mockModule('../public/scripts/character-lifecycle-service.js', () => ({ createOrEditCharacter: async () => {} }));
+jest.unstable_mockModule('../public/scripts/character-lifecycle-service.js', () => ({ createOrEditCharacter: async () => {}, acknowledgeLegacyCharacterWrite: jest.fn() }));
 jest.unstable_mockModule('../public/scripts/message-service.js', () => ({
     ensureMessageMediaIsArray(message) {
         if (message && typeof message === 'object') {

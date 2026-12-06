@@ -1,14 +1,24 @@
 import { test, expect } from '@playwright/test';
 import { createServer } from '../node_modules/vite/dist/node/index.js';
+import stylex from '@stylexjs/unplugin/vite';
 import path from 'node:path';
 import os from 'node:os';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 let server, cache, url;
-test.beforeAll(async () => { cache = await mkdtemp(path.join(os.tmpdir(), 'regex-f2-')); server = await createServer({ configFile: false, root, publicDir: false, cacheDir: cache, resolve: { alias: { '@': path.join(root, 'app') } }, esbuild: { jsx: 'automatic' }, server: { host: '127.0.0.1', port: 0 } }); await server.listen(); url = `http://127.0.0.1:${server.httpServer.address().port}/tests/regex-editor-fixture.html`; });
+test.beforeAll(async () => { cache = await mkdtemp(path.join(os.tmpdir(), 'regex-f2-')); server = await createServer({ configFile: false, root, publicDir: false, cacheDir: cache, plugins: [stylex()], resolve: { alias: { '@': path.join(root, 'app') } }, esbuild: { jsx: 'automatic' }, server: { host: '127.0.0.1', port: 0, watch: { ignored: ['**/artifacts/**', '**/data/**'] } } }); await server.listen(); url = `http://127.0.0.1:${server.httpServer.address().port}/tests/regex-editor-fixture.html`; });
 test.afterAll(async () => { await server?.close(); if (cache) await rm(cache, { recursive: true, force: true }); });
 test.beforeEach(async ({ page }) => { await page.goto(url); });
+
+test('StyleX styles the real debugger, import target and settings descendants', async ({ page }) => {
+    await expect(page.locator('.regex-debugger-rule').first()).toHaveCSS('display', 'flex');
+    await expect(page.locator('#regex_debugger_steps_output')).toHaveCSS('max-height', '300px');
+    await expect(page.locator('.regex-import-targets label').first()).toHaveCSS('display', 'grid');
+    await expect(page.locator('#preset_scripts_block')).toHaveCSS('opacity', '0.5');
+    await expect(page.locator('#regex_preset_toggle ~ .regex-toggle-on')).toHaveCSS('display', 'none');
+    await expect(page.locator('#regex_info_block')).toHaveCSS('padding-left', '20px');
+});
 test('retired placement cannot be selected but remains in historical rules', async ({ page }) => {
     await expect(page.locator('[name=replace_position][value="3"]')).toHaveCount(0);
     await page.goto(`${url}?legacy`);

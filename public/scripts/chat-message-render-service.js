@@ -11,6 +11,7 @@ import { MEDIA_DISPLAY, MEDIA_TYPE } from './constants.js';
 import {
     buildChatMessageRenderDescriptor,
 } from './chat-message-render-descriptor.js';
+import { chatMediaPresentationClasses } from '/react/login/workspace/chat-media-presentation.js';
 
 export const RENDER_SERVICE_OWNER = 'render-service';
 
@@ -205,22 +206,21 @@ function getFileAttachments(message) {
  * @returns {string}
  */
 function buildMediaHtml(attachments, { mediaDisplay, mediaIndex, fallbackTitle }) {
+    const p = chatMediaPresentationClasses;
     if (mediaDisplay === MEDIA_DISPLAY.GALLERY) {
         const index = Math.min(Math.max(mediaIndex, 0), attachments.length - 1);
         const selected = attachments[index];
         const block = buildMediaAttachmentHtml(selected, index, fallbackTitle);
-        const controls = [
-            '<div class="mes_img_swipes">',
-            '<div title="Swipe left" class="right_menu_button fa-lg fa-solid fa-chevron-left mes_img_swipe_left" role="button" aria-label="Swipe left" tabindex="0"></div>',
-            `<div class="mes_img_swipe_counter">${index + 1}/${attachments.length}</div>`,
-            '<div title="Swipe right" class="right_menu_button fa-lg fa-solid fa-chevron-right mes_img_swipe_right" role="button" aria-label="Swipe right" tabindex="0"></div>',
-            '</div>',
-        ].join('');
-        return injectGalleryControls(block, controls);
+        const controls = `<div class="mes_img_swipes ${p.swipes}">`
+            + `<div title="Swipe left" class="right_menu_button fa-lg fa-solid fa-chevron-left mes_img_swipe_left ${p.swipeButton}" role="button" aria-label="Swipe left" tabindex="0"></div>`
+            + `<div class="mes_img_swipe_counter ${p.swipeCounter}">${index + 1}/${attachments.length}</div>`
+            + `<div title="Swipe right" class="right_menu_button fa-lg fa-solid fa-chevron-right mes_img_swipe_right ${p.swipeButton}" role="button" aria-label="Swipe right" tabindex="0"></div>`
+            + '</div>';
+        return injectGalleryControls(block, controls, p);
     }
 
     return attachments
-        .map((attachment, index) => buildMediaAttachmentHtml(attachment, index, fallbackTitle))
+        .map((attachment, index) => buildMediaAttachmentHtml(attachment, index, fallbackTitle, p))
         .join('');
 }
 
@@ -230,7 +230,7 @@ function buildMediaHtml(attachments, { mediaDisplay, mediaIndex, fallbackTitle }
  * @param {string} fallbackTitle
  * @returns {string}
  */
-function buildMediaAttachmentHtml(attachment, index, fallbackTitle) {
+function buildMediaAttachmentHtml(attachment, index, fallbackTitle, p = chatMediaPresentationClasses) {
     const type = attachment?.type || MEDIA_TYPE.IMAGE;
     const url = escapeHtmlAttr(attachment?.url ?? '');
     const title = escapeHtmlAttr(attachment?.title || fallbackTitle || '');
@@ -238,18 +238,18 @@ function buildMediaAttachmentHtml(attachment, index, fallbackTitle) {
     switch (type) {
         case MEDIA_TYPE.VIDEO:
             return [
-                `<div class="mes_media_container mes_video_container" data-index="${index}">`,
-                '<div class="mes_video_controls">',
-                '<div title="Expand and zoom" class="right_menu_button fa-lg fa-solid fa-magnifying-glass mes_media_enlarge"></div>',
-                '<div title="Caption" class="right_menu_button fa-lg fa-solid fa-envelope-open-text mes_img_caption"></div>',
-                '<div title="Delete" class="right_menu_button fa-lg fa-solid fa-trash-can mes_media_delete"></div>',
+                `<div class="mes_media_container mes_video_container ${p.videoContainer} ${p.videoActive}" data-index="${index}">`,
+                `<div class="mes_video_controls ${p.videoControls}">`,
+                `<div title="Expand and zoom" class="right_menu_button fa-lg fa-solid fa-magnifying-glass mes_media_enlarge ${p.swipeButton}"></div>`,
+                `<div title="Caption" class="right_menu_button fa-lg fa-solid fa-envelope-open-text mes_img_caption ${p.caption}"></div>`,
+                `<div title="Delete" class="right_menu_button fa-lg fa-solid fa-trash-can mes_media_delete ${p.swipeButton}"></div>`,
                 '</div>',
-                `<video class="mes_video" controls preload="metadata" src="${url}" title="${title}"></video>`,
+                `<video class="mes_video ${p.video}" controls preload="metadata" src="${url}" title="${title}"></video>`,
                 '</div>',
             ].join('');
         case MEDIA_TYPE.AUDIO:
             return [
-                `<div class="mes_media_container mes_audio_container audio-player" data-index="${index}">`,
+                `<div class="mes_media_container mes_audio_container audio-player ${p.fileWrapper}" data-index="${index}">`,
                 `<audio class="mes_audio" preload="auto" hidden src="${url}" title="${title}"></audio>`,
                 '<div class="audio-player-header">',
                 '<div class="audio-player-title">Audio</div>',
@@ -272,13 +272,13 @@ function buildMediaAttachmentHtml(attachment, index, fallbackTitle) {
         case MEDIA_TYPE.IMAGE:
         default:
             return [
-                `<div class="mes_media_container mes_img_container" data-index="${index}">`,
-                '<div class="mes_img_controls">',
-                '<div title="Expand and zoom" class="right_menu_button fa-lg fa-solid fa-magnifying-glass mes_media_enlarge"></div>',
-                '<div title="Caption" class="right_menu_button fa-lg fa-solid fa-envelope-open-text mes_img_caption"></div>',
-                '<div title="Delete" class="right_menu_button fa-lg fa-solid fa-trash-can mes_media_delete"></div>',
+                `<div class="mes_media_container mes_img_container ${p.imgContainer}" data-index="${index}">`,
+                `<div class="mes_img_controls ${p.imgControls}">`,
+                `<div title="Expand and zoom" class="right_menu_button fa-lg fa-solid fa-magnifying-glass mes_media_enlarge ${p.swipeButton}"></div>`,
+                `<div title="Caption" class="right_menu_button fa-lg fa-solid fa-envelope-open-text mes_img_caption ${p.caption}"></div>`,
+                `<div title="Delete" class="right_menu_button fa-lg fa-solid fa-trash-can mes_media_delete ${p.swipeButton}"></div>`,
                 '</div>',
-                `<img class="mes_img" src="${url}" title="${title}" />`,
+                `<img class="mes_img ${p.img}" src="${url}" title="${title}" />`,
                 '</div>',
             ].join('');
     }
@@ -289,10 +289,10 @@ function buildMediaAttachmentHtml(attachment, index, fallbackTitle) {
  * @param {string} controlsHtml
  * @returns {string}
  */
-function injectGalleryControls(blockHtml, controlsHtml) {
+function injectGalleryControls(blockHtml, controlsHtml, p = chatMediaPresentationClasses) {
     // Insert gallery controls before the closing div of the media container and mark swipes.
     return blockHtml
-        .replace('class="mes_media_container', 'class="mes_media_container img_swipes')
+        .replace('class="mes_media_container', `class="mes_media_container img_swipes ${p.imageContainer(true, true)}`)
         .replace(/<\/div>\s*$/, `${controlsHtml}</div>`);
 }
 

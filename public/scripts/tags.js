@@ -15,6 +15,7 @@ import { renderTemplateAsync } from './templates.js';
 import { t, translate } from './i18n.js';
 import { accountStorage } from './util/AccountStorage.js';
 import { loadWorkspacePanelsModule } from './workspace-panels-react-bridge.js';
+import { getDeclarativePopupPanelsActivation, isDeclarativePopupPanelsActivationCurrent } from '/react/login/workspace/runtime.js';
 import { createCharacterTagsService } from './character-tags-service.js';
 
 export {
@@ -41,23 +42,12 @@ export {
 };
 
 
+
 const CHARACTER_FILTER_SELECTOR = '#rm_characters_block .rm_tag_filter';
 const TAG_TEMPLATE = globalThis.document?.querySelector('#tag_template .tag');
 const FOLDER_TEMPLATE = globalThis.document?.querySelector('#bogus_folder_template .bogus_folder_select');
 
 
-/**
- * Gets the context information (selector and search input) for a filter helper.
- * Used to reduce code duplication when working with different filter contexts.
- * @param {FilterHelper} filterHelper - The filter helper instance
- * @returns {{selector: string, searchInput: string}|null} Context info or null if unknown
- */
-function getFilterContext(_filterHelper) {
-    return {
-        selector: CHARACTER_FILTER_SELECTOR,
-        searchInput: '#character_search_bar',
-    };
-}
 
 /**
  * Get the filter helper for a given list selector.
@@ -1566,6 +1556,7 @@ export function applyTagsOnCharacterSelect(_chid = null) {
 let colorPickerScript;
 
 async function onViewTagsListClick() {
+    const activation = getDeclarativePopupPanelsActivation();
     colorPickerScript ??= loadFileToDocument('/lib/toolcool-color-picker.js', 'js')
         .catch(error => { colorPickerScript = undefined; throw error; });
     try {
@@ -1580,13 +1571,14 @@ async function onViewTagsListClick() {
     const tagManagementHost = document.createElement('div');
     html.append(tagManagementHost);
     const workspacePanels = await loadWorkspacePanelsModule();
+    if (!isDeclarativePopupPanelsActivationCurrent(activation)) return;
     let cleanup = () => {};
     try {
-        const result = callGenericPopup(html, POPUP_TYPE.TEXT, null, { allowVerticalScrolling: true, wide: true, large: true });
-        // Mount after the popup is connected: the color picker emits a change
+        const popup = new Popup(html, POPUP_TYPE.TEXT, null, { allowVerticalScrolling: true, wide: true, large: true });
+        // Publish after the popup is connected: the color picker emits a change
         // when connected, before React's effects subscribe to user edits.
-        cleanup = workspacePanels.mountTagManagement(tagManagementHost, { runtime: createTagManagementRuntime() });
-        await result;
+        cleanup = workspacePanels.publishTagManagementProps(tagManagementHost, { runtime: createTagManagementRuntime() }, () => { void popup.completeCancelled(); });
+        await popup.show();
     } finally {
         cleanup();
     }
@@ -1626,11 +1618,6 @@ function onTagsBackupClick() {
 export function onClearAllFiltersClick(filterHelper) {
     console.debug('clear all filters clicked');
 
-    const context = getFilterContext(filterHelper);
-    if (!context) {
-        console.warn('Unknown filter helper in onClearAllFiltersClick');
-        return;
-    }
 
     const { selected = [], excluded = [] } = filterHelper.getFilterData(FILTER_TYPES.TAG) || {};
     for (const id of new Set([...selected, ...excluded])) writeCharacterTagFilterState(id, DEFAULT_FILTER_STATE, filterHelper);
@@ -1641,12 +1628,7 @@ export function onClearAllFiltersClick(filterHelper) {
         filterHelper.setFilterData(FILTER_TYPES.FAV, DEFAULT_FILTER_STATE);
     }
 
-    // Reset search input for this context
-    const input = document.querySelector(context.searchInput);
-    if (input) {
-        input.value = '';
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-    }
+    if (isMainCharacterList(filterHelper)) requireCharacterTagsShellContext().resetCharacterSearch?.();
 }
 
 /**

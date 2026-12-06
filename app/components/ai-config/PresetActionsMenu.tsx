@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import * as stylex from '@stylexjs/stylex';
 import { ContractButton } from '../contract/ContractButton';
 import type { PromptPanelBridge } from '../prompt-panel/PromptPanel';
 import { translate, useTranslated } from '@/compat/i18n.js';
+import { presetActionStyles } from './preset-actions.styles';
 
 /**
  * Save-preset button with built-in dirty awareness. Reads the shared
@@ -18,13 +20,14 @@ export function PresetSaveButton({ bridge, onSave, disabled }: { bridge: PromptP
         () => bridge.getState().presetDirty,
         () => bridge.getState().presetDirty,
     );
+    const saveStyle = stylex.props(presetActionStyles.saveButton).className ?? '';
     return (
         <button
             type="button"
             id="update_oai_preset"
             onClick={onSave}
             disabled={disabled}
-            className={dirty ? 'menu_button preset-save-button is-dirty' : 'menu_button preset-save-button'}
+            className={`menu_button preset-save-button${dirty ? ' is-dirty' : ''}${saveStyle ? ` ${saveStyle}` : ''}`}
             title={dirty
                             ? translate('The current configuration has unsaved changes; click to write them into the selected preset')
                             : translate('Save the current configuration into the selected preset')}
@@ -73,13 +76,16 @@ export function PresetActionsMenu({ busy, onRename, onRestore, onDelete, onImpor
     }, [open]);
 
     const close = () => setOpen(false);
+    const menuStyle = stylex.props(presetActionStyles.menu).className ?? '';
+    const triggerStyle = stylex.props(presetActionStyles.trigger).className ?? '';
+    const popupStyle = stylex.props(presetActionStyles.popup).className ?? '';
 
     return (
-        <div ref={rootRef} className="preset-actions-menu">
+        <div ref={rootRef} className={`preset-actions-menu${menuStyle ? ` ${menuStyle}` : ''}`}>
             <input ref={fileRef} id="openai_preset_import_file" type="file" accept=".json,.settings" hidden onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) onImport(file); }} />
             <button
                 type="button"
-                className="preset-menu-trigger margin0 menu_button menu_button_icon"
+                className={`preset-menu-trigger margin0 menu_button menu_button_icon${triggerStyle ? ` ${triggerStyle}` : ''}`}
                 title="More preset actions"
                 data-i18n="[title]More preset actions;[aria-label]More preset actions"
                 aria-label="More preset actions"
@@ -91,7 +97,7 @@ export function PresetActionsMenu({ busy, onRename, onRestore, onDelete, onImpor
                 <i className="fa-fw fa-solid fa-ellipsis-vertical" aria-hidden="true" />
             </button>
             <div
-                className={open ? 'preset-popup-menu show' : 'preset-popup-menu'}
+                className={`preset-popup-menu${open ? ' show' : ''}${popupStyle ? ` ${popupStyle}` : ''}`}
                 role="menu"
                 tabIndex={-1}
                 onClick={close}
@@ -103,13 +109,13 @@ export function PresetActionsMenu({ busy, onRename, onRestore, onDelete, onImpor
                     }
                 }}
             >
-                <ContractButton onClick={onRename} className="preset-popup-menu-item" variant="ghost" label="Rename" nativeTitle title="Rename current preset" icon={<i className="fa-fw fa-solid fa-pencil" aria-hidden="true" />} />
-                <ContractButton onClick={onRestore} className="preset-popup-menu-item" variant="ghost" label="Restore" icon={<i className="fa-fw fa-solid fa-rotate-left" aria-hidden="true" />} />
+                <ContractButton onClick={onRename} className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label="Rename" nativeTitle title="Rename current preset" icon={<i className="fa-fw fa-solid fa-pencil" aria-hidden="true" />} />
+                <ContractButton onClick={onRestore} className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label="Restore" icon={<i className="fa-fw fa-solid fa-rotate-left" aria-hidden="true" />} />
                 <hr />
-                <ContractButton onClick={() => fileRef.current?.click()} id="import_oai_preset" className="preset-popup-menu-item" variant="ghost" label="Import" icon={<i className="fa-fw fa-solid fa-file-import" aria-hidden="true" />} />
-                <ContractButton onClick={onExport} id="export_oai_preset" className="preset-popup-menu-item" variant="ghost" label="Export" icon={<i className="fa-fw fa-solid fa-file-export" aria-hidden="true" />} />
+                <ContractButton onClick={() => fileRef.current?.click()} id="import_oai_preset" className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label="Import" icon={<i className="fa-fw fa-solid fa-file-import" aria-hidden="true" />} />
+                <ContractButton onClick={onExport} id="export_oai_preset" className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label="Export" icon={<i className="fa-fw fa-solid fa-file-export" aria-hidden="true" />} />
                 <hr />
-                <ContractButton onClick={onDelete} id="delete_oai_preset" className="preset-popup-menu-item preset-menu-danger" variant="ghost" label="Delete" icon={<i className="fa-fw fa-solid fa-trash-can" aria-hidden="true" />} />
+                <ContractButton onClick={onDelete} id="delete_oai_preset" className="preset-popup-menu-item preset-menu-danger" xstyle={[presetActionStyles.popupItem, presetActionStyles.popupDanger]} variant="ghost" label="Delete" icon={<i className="fa-fw fa-solid fa-trash-can" aria-hidden="true" />} />
             </div>
         </div>
     );

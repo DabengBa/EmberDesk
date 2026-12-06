@@ -35,6 +35,9 @@ export interface WorkspaceRuntimeAccessors {
     saveChatConditional: (predicate?: () => boolean) => Promise<boolean>;
     saveChat: (options?: Record<string, unknown>) => Promise<unknown>;
     openCharacterChat: (fileName: string, isCurrent?: () => boolean) => Promise<unknown>;
+    closeCurrentChat: () => Promise<boolean>;
+    selectCharacterById: (id: number | string, options?: { switchMenu?: boolean }) => Promise<unknown>;
+    getPastCharacterChats: (characterId?: number | string | null) => Promise<Array<{ file_id?: string; file_name?: string }>>;
     printMessages: () => unknown;
     clearChat: (options?: Record<string, unknown>) => unknown;
     getCurrentChatDetails: () => { sessionName: string; group: unknown; characterName: string; avatarImgURL: string };
@@ -123,6 +126,9 @@ const ACCESSOR_KEYS = [
     'saveChatConditional',
     'saveChat',
     'openCharacterChat',
+    'closeCurrentChat',
+    'selectCharacterById',
+    'getPastCharacterChats',
     'printMessages',
     'clearChat',
     'getCurrentChatDetails',
@@ -320,6 +326,27 @@ export async function requestWorkspaceOpenCharacterChat(fileName: string, isCurr
     return isCurrent !== undefined
         ? installedAccessors.openCharacterChat?.(fileName, isCurrent)
         : installedAccessors.openCharacterChat?.(fileName);
+}
+
+export async function requestWorkspaceCloseCurrentChat(): Promise<boolean> {
+    return Boolean(await installedAccessors.closeCurrentChat?.());
+}
+
+export async function requestWorkspaceSelectCharacterById(
+    id: number | string,
+    options?: { switchMenu?: boolean },
+): Promise<unknown> {
+    return options !== undefined
+        ? installedAccessors.selectCharacterById?.(id, options)
+        : installedAccessors.selectCharacterById?.(id);
+}
+
+export async function getWorkspacePastCharacterChats(
+    characterId?: number | string | null,
+): Promise<Array<{ file_id?: string; file_name?: string }>> {
+    return characterId !== undefined
+        ? installedAccessors.getPastCharacterChats?.(characterId) ?? []
+        : installedAccessors.getPastCharacterChats?.() ?? [];
 }
 
 export function requestWorkspacePrintMessages(): unknown {

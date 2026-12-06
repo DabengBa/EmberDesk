@@ -302,7 +302,7 @@ test('isolated prompt data preserves aliases, cycles, functions and accessors wi
 
 test('the unscoped prompt setter sees identical writes from an async listener and an unrelated writer', async () => {
     const { EventEmitter } = await import('../public/lib/eventemitter.js');
-    const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/generation/prompt-injections.js', import.meta.url), 'utf8');
     const start = source.indexOf('export function setExtensionPrompt(');
     const end = source.indexOf('\n/**', start);
     expect(start).toBeGreaterThanOrEqual(0);

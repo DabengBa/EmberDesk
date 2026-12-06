@@ -17,8 +17,7 @@ describe('character library React sole owner', () => {
         expect(scriptSource).toContain('export function isReactCharacterLibraryPanelEnabled()');
         expect(scriptSource).toContain('// Character Library is React sole-owner; feature flag is retired.');
         expect(scriptSource).toContain('return true;');
-        expect(scriptSource).toContain('Legacy list fallback is retired');
-        expect(scriptSource).toContain('Legacy toolbar fallback is retired');
+        expect(scriptSource).toContain('publishCharacterLibraryPanelProps(');
         expect(scriptSource).not.toContain('Falling back to legacy render path');
     });
 

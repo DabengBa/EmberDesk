@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import * as stylex from '@stylexjs/stylex';
+import { drawerChromeStyles, mobileShellStyles, settingsDrawerStyles } from '@/styles/workspace-panels.styles';
 
 /**
  * Shared chrome for the top-center drawer panels (正则 / 世界书 / 设置 /
@@ -11,24 +13,26 @@ export function WorkspacePanelChrome({
     title,
     icon,
     grabberId,
+    settingsBody = false,
     children,
 }: {
     title: ReactNode;
     icon?: string;
     /** id for the drag grabber (legacy drag handlers resolve `#${hostId}header`). */
     grabberId?: string;
+    settingsBody?: boolean;
     children: ReactNode;
 }) {
     return (
-        <div className="workspace-panel-chrome">
-            {grabberId ? <div id={grabberId} className="fa-solid fa-grip drag-grabber" aria-hidden="true" /> : null}
-            <header className="wpc-header">
-                <div className="wpc-title">
-                    {icon ? <i className={`${icon} wpc-title-icon`} aria-hidden="true" /> : null}
+        <div className={`workspace-panel-chrome ${stylex.props(drawerChromeStyles.panel).className ?? ''}`}>
+            {grabberId ? <div id={grabberId} className={`fa-solid fa-grip drag-grabber ${stylex.props(mobileShellStyles.dragHandle).className ?? ''}`} aria-hidden="true" /> : null}
+            <header className={`wpc-header ${stylex.props(drawerChromeStyles.header).className ?? ''}`}>
+                <div className={`wpc-title ${stylex.props(drawerChromeStyles.title).className ?? ''}`}>
+                    {icon ? <i className={`wpc-title-icon ${icon} ${stylex.props(drawerChromeStyles.titleIcon).className ?? ''}`} aria-hidden="true" /> : null}
                     <span>{title}</span>
                 </div>
             </header>
-            <div className="wpc-body">{children}</div>
+            <div className={`wpc-body ${stylex.props(drawerChromeStyles.body, settingsBody && settingsDrawerStyles.body).className ?? ''}`}>{children}</div>
         </div>
     );
 }

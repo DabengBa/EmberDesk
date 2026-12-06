@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../public/scripts/chats.js', import.meta.url), 'utf8');
 const initSource = source.slice(source.indexOf('export function initChatUtilities('));
+const NODE_TYPE_ELEMENT = 1;
 
 function setup() {
     const listeners = new Map();
@@ -10,10 +11,13 @@ function setup() {
     const input = { files: [], addEventListener: jest.fn(), removeEventListener: jest.fn(), click: jest.fn() };
     const textarea = { addEventListener: jest.fn() };
     const mediaListeners = new Map();
-    const chatRoot = { contains: () => true, addEventListener: (type, fn) => mediaListeners.set(type, [...(mediaListeners.get(type) ?? []), fn]) };
+    const chatRoot = {
+        contains: () => true,
+        addEventListener: (type, fn) => mediaListeners.set(type, [...(mediaListeners.get(type) ?? []), fn]),
+    };
     const document = {
         addEventListener: (type, fn) => listeners.set(type, [...(listeners.get(type) ?? []), fn]),
-        getElementById: id => ({ file_form: form, file_form_input: input, send_textarea: textarea }[id] ?? null),
+        getElementById: id => ({ chat: chatRoot, file_form: form, file_form_input: input, send_textarea: textarea }[id] ?? null),
     };
     const jq = jest.fn(() => ({ on: jest.fn(), off: jest.fn(), trigger: jest.fn() }));
     const chat = [{ extra: {} }];
@@ -21,7 +25,7 @@ function setup() {
     const emit = jest.fn(async () => {});
     const refresh = jest.fn();
     const hide = jest.fn(async () => {});
-    const expand = jest.fn();
+    const expand = jest.fn(() => ({ click: jest.fn() }));
     const remove = jest.fn(async () => {});
     const openFile = jest.fn(async () => {});
     const env = {
@@ -34,6 +38,7 @@ function setup() {
         openAttachmentPicker: null, HTMLInputElement: class {}, DragAndDropHandler: class {},
         checkForCreatorNotesStyles: jest.fn(), console,
     };
+    env.getWorkspaceChat = () => env.chat;
     const init = new Function(...Object.keys(env), `${initSource.replace('export ', '')}; return initChatUtilities;`)(...Object.values(env));
     init(() => []);
     return { listeners, mediaListeners, chat, save, emit, refresh, hide, expand, remove, openFile, jq };
@@ -56,10 +61,10 @@ test('React message action descendants delegate to the matching row without jQue
 
 test('media actions delegate from descendants in the chat to the correct message and attachment', () => {
     const h = setup();
-    const row = { getAttribute: () => '4' };
-    const media = { getAttribute: () => '2' };
-    const button = { closest: selector => selector === '.mes' ? row : selector === '.mes_media_container' ? media : null };
-    const child = { closest: selector => selector === '.mes_img' ? button : null };
+    const row = { nodeType: NODE_TYPE_ELEMENT, getAttribute: name => name === 'mesid' ? '4' : null };
+    const media = { nodeType: NODE_TYPE_ELEMENT, getAttribute: name => name === 'data-index' ? '2' : null };
+    const button = { nodeType: NODE_TYPE_ELEMENT, closest: selector => selector === '.mes' ? row : selector === '.mes_media_container' ? media : null };
+    const child = { nodeType: NODE_TYPE_ELEMENT, closest: selector => selector === '.mes_img' ? button : null };
     for (const listener of h.mediaListeners.get('click') ?? []) listener({ target: child });
     expect(h.expand).toHaveBeenCalledWith(4, 2);
     expect(h.jq).not.toHaveBeenCalledWith(row);
@@ -67,10 +72,10 @@ test('media actions delegate from descendants in the chat to the correct message
 
 test('media deletion passes the native row to the message operation', async () => {
     const h = setup();
-    const row = { getAttribute: () => '4' };
-    const media = { getAttribute: () => '2' };
-    const button = { closest: selector => selector === '.mes' ? row : selector === '.mes_media_container' ? media : null };
-    const child = { closest: selector => selector === '.mes_media_delete' ? button : null };
+    const row = { nodeType: NODE_TYPE_ELEMENT, getAttribute: name => name === 'mesid' ? '4' : null };
+    const media = { nodeType: NODE_TYPE_ELEMENT, getAttribute: name => name === 'data-index' ? '2' : null };
+    const button = { nodeType: NODE_TYPE_ELEMENT, closest: selector => selector === '.mes' ? row : selector === '.mes_media_container' ? media : null };
+    const child = { nodeType: NODE_TYPE_ELEMENT, closest: selector => selector === '.mes_media_delete' ? button : null };
     for (const listener of h.mediaListeners.get('click') ?? []) listener({ target: child });
     await new Promise(resolve => setImmediate(resolve));
     expect(h.remove).toHaveBeenCalledWith(4, 2, row);
@@ -79,11 +84,11 @@ test('media deletion passes the native row to the message operation', async () =
 
 test('hide and file-open actions keep message and attachment indices from the row', async () => {
     const h = setup();
-    const row = { getAttribute: () => '8' };
-    const file = { getAttribute: () => '3' };
-    const button = { closest: selector => selector === '.mes' ? row : selector === '.mes_file_container' ? file : null };
+    const row = { nodeType: NODE_TYPE_ELEMENT, getAttribute: name => name === 'mesid' ? '8' : null };
+    const file = { nodeType: NODE_TYPE_ELEMENT, getAttribute: name => name === 'data-index' ? '3' : null };
+    const button = { nodeType: NODE_TYPE_ELEMENT, closest: selector => selector === '.mes' ? row : selector === '.mes_file_container' ? file : null };
     for (const selected of ['.mes_hide', '.mes_file_open']) {
-        const child = { closest: selector => selector === selected ? button : null };
+        const child = { nodeType: NODE_TYPE_ELEMENT, closest: selector => selector === selected ? button : null };
         for (const listener of h.listeners.get('click') ?? []) listener({ target: child });
     }
     await new Promise(resolve => setImmediate(resolve));
@@ -112,6 +117,7 @@ test('embedding twice replaces the prior picker handler and updates the latest m
         eventSource: { emit }, event_types: { MESSAGE_FILE_EMBEDDED: 'embedded' },
         saveChatConditional: save, SCROLL_BEHAVIOR: { KEEP: 'keep' }, console,
     };
+    env.getWorkspaceChat = () => env.chat;
     const embed = new Function(...Object.keys(env), `let embedChangeHandler; ${embedSource}; return embedMessageFile;`)(...Object.values(env));
     embed(0, 'old-row');
     embed(1, 'new-row');
