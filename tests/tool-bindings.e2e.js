@@ -754,11 +754,11 @@ test.describe('tool bindings', () => {
         expect(turnRequests[0].messages.some(message => String(message?.content ?? '').includes('[Reply pipeline 1/3]') && String(message?.content ?? '').includes('analyze'))).toBe(true);
         expect(turnRequests[1].messages.some(message => String(message?.content ?? '').includes('[Reply pipeline 2/3]') && String(message?.content ?? '').includes('review'))).toBe(true);
         expect(turnRequests[2].messages.some(message => String(message?.content ?? '').includes('[Reply pipeline 3/3]') && String(message?.content ?? '').includes('respond'))).toBe(true);
-        // Each round forces its own named tool; previous messages remain immutable.
+        // Each round forces its own single tool; previous messages remain immutable.
         expect(turnRequests.map(request => (request.tools ?? []).map(tool => tool?.function?.name)))
             .toEqual([['analyze'], ['review'], ['respond']]);
-        expect(turnRequests.map(request => request.tool_choice?.function?.name))
-            .toEqual(['analyze', 'review', 'respond']);
+        expect(turnRequests.map(request => request.tool_choice))
+            .toEqual(['required', 'required', 'required']);
         for (let index = 1; index < turnRequests.length; index++) {
             const previous = turnRequests[index - 1].messages;
             expect(turnRequests[index].messages.slice(0, previous.length)).toEqual(previous);

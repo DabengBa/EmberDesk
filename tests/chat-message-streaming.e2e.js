@@ -1468,7 +1468,8 @@ test.describe('chat message streaming', () => {
         for (const request of actual.requests.slice(1)) {
             expect(JSON.stringify(request.messages)).toContain('FIRST_RESULT');
             expect(JSON.stringify(request.messages)).toContain('STEP_analyze MODEL=gpt-4.1-mini');
-            expect(request.tool_choice.function.name).toBe('submit_story');
+            expect(request.tool_choice).toBe('required');
+            expect(request.tools.map(tool => tool.function.name)).toEqual(['submit_story']);
             const completed = request.messages.flatMap(message => message.tool_calls ?? []).filter(call => call.id === 'call_first');
             expect(completed).toHaveLength(1);
             expect(completed[0].function).toEqual({ name: 'submit_story', arguments: '{"content":"FIRST_RESULT"}' });

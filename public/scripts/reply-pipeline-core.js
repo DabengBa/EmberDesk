@@ -186,7 +186,11 @@ export function pipelineStepTool(step) {
 /**
  * Applies a pipeline step's request overrides (forced tool_choice, token cap,
  * reasoning effort) onto a request body. Shared by the live CHAT_COMPLETION_SETTINGS_READY
- * shaping and the prompt-inspector preview so both stay in lockstep.
+ * shaping and the prompt-inspector preview so both stay in lockstep. The step is
+ * forced with `tool_choice: 'required'` over the single narrowed step tool:
+ * some models reject the named-function object form and accept only
+ * 'auto' / 'required' / 'none', and with one tool available 'required' is
+ * equivalent to naming it.
  *
  * Does NOT push the step instruction message — callers control message
  * mutation (the live path owns the append-only run transcript).
@@ -206,7 +210,7 @@ export function applyStepRequestOverrides(data, step, { reasoningEffort = undefi
     }
     if (Array.isArray(data.tools)) {
         data.tools = [pipelineStepTool(step)];
-        data.tool_choice = { type: 'function', function: { name: step.tool } };
+        data.tool_choice = 'required';
     }
 
     if (step.maxTokens) {

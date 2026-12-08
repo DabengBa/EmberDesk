@@ -28,7 +28,11 @@ export async function prepareServerGeneration(snapshot: ServerPromptSnapshot, co
     return { prompt, pipeline };
 }
 
-const forcedTool = (name: string) => ({ type: 'function', function: { name } });
+// Force the current step with `tool_choice: 'required'` over only its tool:
+// some models reject the named-function object form and accept only
+// 'auto' / 'required' / 'none', and with one tool available they are equivalent.
+const stepTools = <T extends object>(tools: readonly T[], name: string): T[] =>
+    tools.filter(tool => record(record(tool).function).name === name);
 const reasoningFor = (step: { reasoningEffort?: string | null }) => step.reasoningEffort === 'auto' ? undefined : step.reasoningEffort ?? undefined;
 
 export async function previewServerGeneration(snapshot: ServerPromptSnapshot, command: ServerPromptCommand, runtime: ServerPromptRuntime, requestedRound: number) {
@@ -44,8 +48,9 @@ export async function previewServerGeneration(snapshot: ServerPromptSnapshot, co
     const rounds = pipeline.steps.map(({ id, tool, display }, index) => ({ index, id, tool, display }));
     const { contextTokens, responseTokens } = active.connection;
     return { messages: active.messages, connection: active.connection, budget: { contextTokens, responseTokens,
-        promptTokens: active.promptTokens, omittedHistory: prompt.budget.omittedHistory }, tools: active.tools,
-        toolChoice: step ? forcedTool(step.tool) : 'none', maxTokens: step?.maxTokens ?? active.connection.responseTokens,
+        promptTokens: active.promptTokens, omittedHistory: prompt.budget.omittedHistory },
+        tools: step ? stepTools(active.tools, step.tool) : active.tools,
+        toolChoice: step ? 'required' : 'none', maxTokens: step?.maxTokens ?? active.connection.responseTokens,
         reasoningEffort: step ? reasoningFor(step) : undefined,
         previewPipeline: { round, total, fallback: !step, step: step ? rounds[round] : null, rounds } };
 }
@@ -120,8 +125,8 @@ export async function runServerPipeline({ prepared, snapshot, runtime, apiKey, r
             if ('tool_calls' in message) for (const call of message.tool_calls) callIds.add(call.id);
         }
         const { raw, call, args, content } = await runGenerationRound({ ...round.connection, messages: transcript, apiKey, signal, emit() {},
-            maxTokens: step.maxTokens ?? round.connection.responseTokens, tools: round.tools,
-            toolChoice: forcedTool(step.tool), reasoningEffort: reasoningFor(step) }, snapshot, () => {},
+            maxTokens: step.maxTokens ?? round.connection.responseTokens, tools: stepTools(round.tools, step.tool),
+            toolChoice: 'required', reasoningEffort: reasoningFor(step) }, snapshot, () => {},
         (raw, calls) => ({ raw, ...requireStepCall(calls, step.tool, callIds) }));
         const { id } = call;
         callIds.add(id);

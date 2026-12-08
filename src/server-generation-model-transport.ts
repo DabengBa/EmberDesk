@@ -11,7 +11,7 @@ type ModelStream = {
     baseUrl: string; model: string; messages: readonly object[]; maxTokens: number;
     signal: AbortSignal; emit: (text: string) => void; apiKey?: string; stream?: false;
     temperature?: number; frequencyPenalty?: number; presencePenalty?: number; topP?: number;
-    tools?: readonly object[]; toolChoice?: object | 'none'; reasoningEffort?: string; verbosity?: string;
+    tools?: readonly object[]; toolChoice?: 'auto' | 'required' | 'none'; reasoningEffort?: string; verbosity?: string;
     onTools?: (calls: ModelToolCall[]) => void;
 };
 export type ModelToolCall = { id: string; type: 'function'; function: { name: string; arguments: string } };

@@ -47,7 +47,7 @@ test('streams a configured no-key local model and forwards server-assembled mess
 
 test('builds the wire request from the model of each attempt, including a fallback o3', async () => {
     const tools = [{ type: 'function', function: { name: 'submit_story' } }];
-    const toolChoice = tools[0];
+    const toolChoice = 'required';
     const input = { baseUrl, messages: [{ role: 'system', content: 'prompt' }], maxTokens: 112, temperature: 0.7,
         topP: 0.8, frequencyPenalty: 0.2, presencePenalty: 0.3, tools, toolChoice,
         signal: new AbortController().signal, emit() {} };

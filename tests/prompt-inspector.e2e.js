@@ -65,7 +65,7 @@ async function installGenerateStub(page, { story = false } = {}) {
             const pipeline = story;
             return new Response(JSON.stringify({
                 choices: [{ index: 0, finish_reason: pipeline ? 'tool_calls' : 'stop', message: pipeline
-                    ? { role: 'assistant', content: null, tool_calls: [{ id: 'call_preview_live', type: 'function', function: { name: body.tool_choice.function.name, arguments: JSON.stringify({ content: 'stub reply' }) } }] }
+                    ? { role: 'assistant', content: null, tool_calls: [{ id: 'call_preview_live', type: 'function', function: { name: body.tools?.[0]?.function?.name, arguments: JSON.stringify({ content: 'stub reply' }) } }] }
                     : { content: 'stub reply' } }],
             }), {
                 status: 200,

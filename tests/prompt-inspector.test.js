@@ -22,12 +22,12 @@ describe('pipeline request shaping shared by live send and preview', () => {
 
         const forced = { messages: [], tools: [{ type: 'function' }] };
         applyStepRequestOverrides(forced, { tool: 'analyze' }, { enforceMode: 'forced' });
-        expect(forced.tool_choice).toEqual({ type: 'function', function: { name: 'analyze' } });
+        expect(forced.tool_choice).toBe('required');
         expect(forced.tools[0].function.name).toBe('analyze');
 
         const soft = { messages: [], tools: [{ type: 'function' }] };
         applyStepRequestOverrides(soft, { tool: 'analyze' }, { enforceMode: 'soft' });
-        expect(soft.tool_choice).toEqual({ type: 'function', function: { name: 'analyze' } });
+        expect(soft.tool_choice).toBe('required');
         expect(soft.tools[0].function.name).toBe('analyze');
 
         const noTools = { messages: [] };
@@ -56,7 +56,7 @@ describe('pipeline request shaping shared by live send and preview', () => {
         const data = {
             messages: [],
             tools: [{ type: 'function' }],
-            tool_choice: { type: 'function', function: { name: 'analyze' } },
+            tool_choice: 'required',
         };
         applyFallbackRequestShape(data, 'close it out');
         expect(data.tools).toEqual([{ type: 'function' }]);

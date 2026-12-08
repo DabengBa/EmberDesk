@@ -309,10 +309,11 @@ describe('applyStepRequestOverrides tool narrowing', () => {
         tool_choice: 'auto',
     });
 
-    test.each(['auto', 'forced', undefined])('forces the current step name regardless of legacy mode %s', async enforceMode => {
+    test.each(['auto', 'forced', undefined])('forces the current step via required regardless of legacy mode %s', async enforceMode => {
         const { applyStepRequestOverrides } = await importFreshCore();
         const data = applyStepRequestOverrides(makeBody(), { tool: 'review' }, { enforceMode });
-        expect(data.tool_choice).toEqual({ type: 'function', function: { name: 'review' } });
+        expect(data.tool_choice).toBe('required');
+        expect(data.tools.map(tool => tool.function.name)).toEqual(['review']);
     });
 
     test('forced mode pins tool_choice and narrows tools to the step function', async () => {
@@ -320,7 +321,7 @@ describe('applyStepRequestOverrides tool narrowing', () => {
 
         const data = applyStepRequestOverrides(makeBody(), { tool: 'analyze' }, { enforceMode: 'forced' });
 
-        expect(data.tool_choice).toEqual({ type: 'function', function: { name: 'analyze' } });
+        expect(data.tool_choice).toBe('required');
         expect(data.tools.map(tool => tool.function.name)).toEqual(['analyze']);
     });
 
@@ -329,7 +330,7 @@ describe('applyStepRequestOverrides tool narrowing', () => {
 
         const data = applyStepRequestOverrides(makeBody(), { tool: 'review' }, { enforceMode: 'auto' });
 
-        expect(data.tool_choice).toEqual({ type: 'function', function: { name: 'review' } });
+        expect(data.tool_choice).toBe('required');
         expect(data.tools.map(tool => tool.function.name)).toEqual(['review']);
     });
 

@@ -78,6 +78,7 @@ beforeAll(async () => {
         const hasStoryInput = text => completion.messages.some(message => message.tool_calls?.some(call =>
             call.function.name === 'story_continuation_input' && JSON.parse(call.function.arguments).content === text));
         const hasUser = text => completion.messages.some(message => message.role === 'user' && message.content === text);
+        const forcedName = completion.tool_choice === 'required' ? completion.tools?.[0]?.function?.name : undefined;
         if (hasUser('Recover plain reply') && ++plainAttempts === 1) {
             res.writeHead(503).end();
             return;
@@ -90,7 +91,7 @@ beforeAll(async () => {
             res.writeHead(200, { 'content-type': 'application/json' }).end('{"choices":[]}');
             return;
         }
-        if (completion.tool_choice?.function?.name === 'first' && completion.model !== 'gpt-4o-mini'
+        if (forcedName === 'first' && completion.model !== 'gpt-4o-mini'
             && hasStoryInput('Pipeline fallback input')) {
             res.writeHead(503).end();
             return;
@@ -100,8 +101,8 @@ beforeAll(async () => {
             res.end('data: [DONE]\n\n');
             return;
         }
-        if (completion.tool_choice?.function) {
-            const name = completion.tool_choice.function.name;
+        if (forcedName) {
+            const name = forcedName;
             if (completion.model !== 'gpt-4o-mini' && hasStoryInput('Reject pipeline prose')) {
                 res.end('data: {"choices":[{"delta":{"content":"Not a tool call"}}]}\n\ndata: [DONE]\n\n');
                 return;
@@ -345,7 +346,7 @@ test('temporary regenerate and continue execute the custom pipeline without pers
         expect(pending?.name).toBe('custom');
         expect((await call(`/generation/${id}/step`, { stepId: pending.id, result: 'BROWSER RESULT' })).status).toBe(204);
         expect(await (await call(`/generation/${id}/events`)).text()).toContain('"mes":"REMOVE_OLD_REPLY&lt;custom&gt;');
-        expect(calls.slice(offset + 2).map(wire => wire.tool_choice.function.name)).toEqual(['custom', 'last']);
+        expect(calls.slice(offset + 2).map(wire => [wire.tool_choice, wire.tools[0].function.name])).toEqual([['required', 'custom'], ['required', 'last']]);
         expect(counts()).toEqual(before);
     } finally {
         if (id) await call(`/generation/${id}/cancel`, {});
@@ -749,8 +750,8 @@ test('default pipeline completes without a browser; custom step resumes once fro
         }
         const current = wireCalls.at(-1);
         expect(firstWire.messages.at(-1).content).toContain(current.id);
-        expect(firstWire.tools.map(tool => tool.function.name)).toEqual(['first', 'last']);
-        expect(secondWire.tools).toEqual(firstWire.tools);
+        expect(firstWire.tools.map(tool => tool.function.name)).toEqual(['first']);
+        expect(secondWire.tools.map(tool => tool.function.name)).toEqual(['last']);
         expect(secondWire.messages.slice(0, firstWire.messages.length)).toEqual(firstWire.messages);
         const [actualCall, actualReceipt, nextStep] = secondWire.messages.slice(firstWire.messages.length);
         expect(actualCall.tool_calls[0].function.name).toBe('first');
@@ -759,7 +760,8 @@ test('default pipeline completes without a browser; custom step resumes once fro
         expect(preview.previewPipeline).toMatchObject({ round: 0, total: 2, step: { tool: 'first' } });
         const secondPreview = await (await call('/generation/preview', { ...target, action: 'send', round: 1 })).json();
         expect(secondPreview.previewPipeline).toMatchObject({ round: 1, step: { tool: 'last' } });
-        expect(secondPreview.toolChoice).toEqual({ type: 'function', function: { name: 'last' } });
+        expect(secondPreview.toolChoice).toBe('required');
+        expect(secondPreview.tools.map(tool => tool.function.name)).toEqual(['last']);
         const closingPreview = await (await call('/generation/preview', { ...target, action: 'send', round: 2 })).json();
         expect(closingPreview.previewPipeline).toMatchObject({ round: 2, fallback: true, step: null });
         expect(closingPreview.toolChoice).toBe('none');
@@ -777,7 +779,7 @@ test('default pipeline completes without a browser; custom step resumes once fro
         expect(continued.status).toBe(202);
         run = await continued.json();
         expect(await (await call(`/generation/${run.id}/events`)).text()).toContain('"status":"completed"');
-        expect(calls.slice(-2).map(wire => wire.tool_choice.function.name)).toEqual(['first', 'last']);
+        expect(calls.slice(-2).map(wire => [wire.tool_choice, wire.tools[0].function.name])).toEqual([['required', 'first'], ['required', 'last']]);
         for (const wire of calls.slice(-2)) expect(wire.messages.some(message => message.role === 'system' && message.content.includes('without repeating'))).toBe(true);
         const reply = (await (await call('/get', target)).json()).at(-1);
         expect(reply).toMatchObject({ name: initialReply.name, send_date: initialReply.send_date, extra: { tool_invocations: expect.any(Array) } });
@@ -793,18 +795,17 @@ test('default pipeline completes without a browser; custom step resumes once fro
         run = await regenerated.json();
         expect(await (await call(`/generation/${run.id}/events`)).text()).toContain('"status":"completed"');
         const regenerationRounds = calls.slice(regenerateOffset);
-        expect(regenerationRounds.map(wire => wire.tool_choice.function.name)).toEqual(['first', 'last']);
+        expect(regenerationRounds.map(wire => [wire.tool_choice, wire.tools[0].function.name])).toEqual([['required', 'first'], ['required', 'last']]);
         expect(regenerationRounds[0].messages).toEqual(roleRegenerate.messages);
         for (const wire of regenerationRounds) {
-            expect(wire.tools).toEqual(firstWire.tools);
             expect(JSON.stringify(wire.messages)).not.toContain('from last');
         }
 
         const retryOffset = calls.length;
         const retry = await open('pipeline-fallback', 'Pipeline fallback input');
         expect(await (await call(`/generation/${run.id}/events`)).text()).toContain('"status":"completed"');
-        expect(calls.slice(retryOffset).map(({ model, tool_choice }) => [model, tool_choice.function.name])).toEqual([
-            ['gpt-4o', 'first'], ['gpt-4o', 'first'], ['gpt-4o-mini', 'first'], ['gpt-4o', 'last'],
+        expect(calls.slice(retryOffset).map(({ model, tool_choice, tools }) => [model, tool_choice, tools[0].function.name])).toEqual([
+            ['gpt-4o', 'required', 'first'], ['gpt-4o', 'required', 'first'], ['gpt-4o-mini', 'required', 'first'], ['gpt-4o', 'required', 'last'],
         ]);
         expect(calls.slice(retryOffset, retryOffset + 3).map(call => call.messages)).toEqual(Array(3).fill(calls[retryOffset].messages));
         expect((await (await call('/get', retry.target)).json()).slice(1)).toHaveLength(2);
@@ -852,7 +853,8 @@ test('default pipeline completes without a browser; custom step resumes once fro
         expect(eventStream).toContain('"text":"","reset":true');
         expect(eventStream).toContain('"text":"Closing answer"');
         const [closingStep, failedClosing, successfulClosing] = calls.slice(-3);
-        expect(closingStep.tool_choice.function.name).toBe('custom');
+        expect(closingStep.tool_choice).toBe('required');
+        expect(closingStep.tools.map(tool => tool.function.name)).toEqual(['custom']);
         expect(failedClosing).toMatchObject({ tool_choice: 'none', tools: closingStep.tools });
         expect(successfulClosing).toEqual(failedClosing);
         expect((await (await call('/get', closing.target)).json()).at(-1).mes).toBe('&lt;custom&gt;Closing answer&lt;/custom&gt;');

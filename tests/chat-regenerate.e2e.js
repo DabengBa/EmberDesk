@@ -808,8 +808,10 @@ test('temporary assistant regenerates with a browser action and cancels visibly 
     await expectRunStatus(page, continued, 'completed');
     await expect.poll(() => lastMessageText(page)).toContain('CONTINUED_TEMPORARY_REPLY');
     expect(await lastMessageText(page)).toMatch(/REGENERATED_TEMPORARY_REPLY[\s\S]*CONTINUED_TEMPORARY_REPLY/);
-    expect(requests[5].tool_choice.function.name).toBe('custom');
-    expect(requests[6].tool_choice.function.name).toBe('last');
+    expect(requests[5].tool_choice).toBe('required');
+    expect(requests[5].tools.map(tool => tool.function.name)).toEqual(['custom']);
+    expect(requests[6].tool_choice).toBe('required');
+    expect(requests[6].tools.map(tool => tool.function.name)).toEqual(['last']);
     expect((await chatSnapshot(page)).filter(message => message.is_user)).toHaveLength(1);
     await expect(composer).toHaveValue('untouched draft');
     expect(writes).toEqual([]);
@@ -1310,7 +1312,7 @@ test.describe('chat regenerate', () => {
             let body = '';
             for await (const chunk of req) body += chunk;
             const data = JSON.parse(body || '{}');
-            const name = data.tool_choice?.function?.name;
+            const name = data.tool_choice === 'required' ? data.tools?.[0]?.function?.name : undefined;
             if (!name) {
                 res.end(JSON.stringify({ data: [{ id: 'gpt-4o-mini' }], choices: [{ message: { content: 'ready' } }] }));
                 return;
