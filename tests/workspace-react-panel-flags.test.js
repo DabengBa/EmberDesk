@@ -22,7 +22,7 @@ describe('workspace React shell retirement', () => {
     test('removes shell feature flags and inline workspace bootstrap payloads', () => {
         const configSource = read('default/config.jsonc');
         const serverMainSource = read('src/server-main.ts');
-        const shellSource = read('public/script.js');
+        const shellSource = read('app/components/workspace/workspace-entry.ts');
 
         expect(configSource).not.toMatch(/"takeover"\s*:/);
         expect(configSource).not.toMatch(/"shell"\s*:/);

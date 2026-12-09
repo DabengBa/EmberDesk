@@ -3,8 +3,21 @@ import { eventSource, event_types } from './events.js';
 import toastr from './notifications.js';
 import { getRequestHeaders } from './request-context.js';
 import { getCurrentUserHandle } from './user.js';
+import { createChatRecoveryDrafts, createPendingChatRecovery, createConditionalHistoryDelete, createIndexedDbDeleteAtomic } from '/react/login/workspace/chat.js';
 
-export function createChatRecoveryCoordinator({ snapshot, getSelectedCharacter, getChatSessionVersion, shouldPreserveCharacterChatTarget, withCurrentChatDeleteVersion, leaveTemporary, replaceCurrentChat }) {
+let workspaceRecoveryCoordinator;
+
+export function configureWorkspaceChatRecovery(ports) {
+    workspaceRecoveryCoordinator ??= createChatRecoveryCoordinator(ports);
+    return workspaceRecoveryCoordinator;
+}
+
+export function installChatRecovery() {
+    if (!workspaceRecoveryCoordinator) throw new Error('Workspace chat recovery has not been configured');
+    workspaceRecoveryCoordinator.initialize();
+}
+
+function createChatRecoveryCoordinator({ snapshot, getSelectedCharacter, getChatSessionVersion, shouldPreserveCharacterChatTarget, withCurrentChatDeleteVersion, leaveTemporary, replaceCurrentChat }) {
     let chatRecoveryDrafts;
     let pendingChatRecovery;
     let conditionalHistoryDelete;
@@ -33,14 +46,15 @@ export function createChatRecoveryCoordinator({ snapshot, getSelectedCharacter, 
             || shouldPreserveCharacterChatTarget(identity.avatar, identity.chat);
     }
 
-    function installChatRecovery(workspace) {
+    function initialize() {
+        if (pendingChatRecovery) return;
         const storage = localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
-        chatRecoveryDrafts = workspace.createChatRecoveryDrafts({ storage, newId: () => crypto.randomUUID(), now: () => Date.now() });
-        const atomic = workspace.createIndexedDbDeleteAtomic('EmberDesk_ChatRecovery', 'keyvaluepairs', async () => {
+        chatRecoveryDrafts = createChatRecoveryDrafts({ storage, newId: () => crypto.randomUUID(), now: () => Date.now() });
+        const atomic = createIndexedDbDeleteAtomic('EmberDesk_ChatRecovery', 'keyvaluepairs', async () => {
             await storage.ready();
             if (storage.driver() !== localforage.INDEXEDDB) throw new Error('IndexedDB recovery storage is unavailable');
         });
-        conditionalHistoryDelete = workspace.createConditionalHistoryDelete({
+        conditionalHistoryDelete = createConditionalHistoryDelete({
             storage,
             atomic,
             newId: () => crypto.randomUUID(),
@@ -65,7 +79,7 @@ export function createChatRecoveryCoordinator({ snapshot, getSelectedCharacter, 
             },
         });
         const changed = () => window.dispatchEvent(new Event('emberdesk:recovery-drafts-changed'));
-        pendingChatRecovery = workspace.createPendingChatRecovery({
+        pendingChatRecovery = createPendingChatRecovery({
             account: getCurrentUserHandle,
             snapshot,
             create: async (identity, snapshot, account) => {
@@ -170,7 +184,7 @@ export function createChatRecoveryCoordinator({ snapshot, getSelectedCharacter, 
     }
 
     return {
-        captureChatSaveRecovery, preserveChatSaveConflict, installChatRecovery, beforeClearRecovery, beginChatRecovery,
+        captureChatSaveRecovery, preserveChatSaveConflict, initialize, beforeClearRecovery, beginChatRecovery,
         deleteHistoryChatConditional, delChat,
         get drafts() { return chatRecoveryDrafts; },
         get conditionalDelete() { return conditionalHistoryDelete; },

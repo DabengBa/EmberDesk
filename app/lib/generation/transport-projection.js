@@ -1,0 +1,276 @@
+// Owns the main-chat streaming/quiet transport snapshots and their derived UI state.
+// The composition root supplies live shell facts; this module never reads the DOM.
+
+const STREAMING_TRANSPORT_TERMINAL_PHASES = new Set(['stopped', 'completed', 'error']);
+
+const QUIET_TRANSPORT_STORE_KEY = '__emberDeskMainChatQuietTransportStore';
+const STREAMING_TRANSPORT_STORE_KEY = '__emberDeskMainChatStreamingTransportStore';
+
+const IDLE_QUIET_TRANSPORT_STATE = Object.freeze({
+    owner: 'legacy',
+    kind: '',
+    status: '',
+    path: '',
+    reason: '',
+    phase: 'idle',
+    error: '',
+    autoRecover: false,
+    usesStreamingTransport: false,
+    bindsVisibleMessageRow: false,
+    finalizationStrategy: '',
+    rollbackStrategy: '',
+});
+
+function storageFrom(ports) {
+    return ports.storage ?? globalThis;
+}
+
+function getStore(storage, key, initial) {
+    const current = storage[key];
+    if (!current || typeof current !== 'object') {
+        storage[key] = { ...initial };
+    }
+    return storage[key];
+}
+
+export function createMainChatGenerationTransportProjection(ports) {
+    const getRecoveryUiState = () => ports.getRecoveryUiState() ?? {};
+    const getStreamingControlState = state => ports.getStreamingControlState(state);
+    const getGenerationControlBridgeState = () => getMainChatGenerationControlBridgeState(
+        ports.getWorkspaceGeneration(),
+    );
+
+    function getMainChatRecoveryUiState() {
+        let recovery = null;
+        let failure = null;
+        for (const [messageId, state] of ports.getMessageUiState().entries()) {
+            if (state.recoveryStatus) {
+                recovery = {
+                    messageId: Number(messageId),
+                    status: state.recoveryStatus,
+                    stage: state.recoveryStage === 'fallback' ? 'fallback' : 'primary',
+                };
+            }
+            if (state.failureNoticeVisible) {
+                failure = { messageId: Number(messageId), noticeVisible: true };
+            }
+        }
+        return { recovery, failure };
+    }
+
+    function getMainChatStreamingTransportStore() {
+        return getStore(storageFrom(ports), STREAMING_TRANSPORT_STORE_KEY, {
+            latestTerminalSnapshot: null,
+            preferStoppedTerminal: false,
+        });
+    }
+
+    function getMainChatQuietTransportStore() {
+        return getStore(storageFrom(ports), QUIET_TRANSPORT_STORE_KEY, { latestSnapshot: null });
+    }
+
+    function rememberMainChatQuietTransportSnapshot(snapshot) {
+        if (!snapshot || typeof snapshot !== 'object') {
+            return;
+        }
+
+        getMainChatQuietTransportStore().latestSnapshot = structuredClone(snapshot);
+        ports.scheduleRefresh();
+    }
+
+    function getMainChatQuietTransportBridgeState() {
+        const snapshot = getMainChatQuietTransportStore().latestSnapshot;
+        return snapshot && typeof snapshot === 'object' ? snapshot : IDLE_QUIET_TRANSPORT_STATE;
+    }
+
+    function isMainChatQuietTransportStopException(exception) {
+        const errorName = typeof exception?.name === 'string' ? exception.name : '';
+        const errorMessage = typeof exception?.message === 'string' ? exception.message : String(exception ?? '');
+        return errorName === 'AbortError' || /generation was aborted/i.test(errorMessage);
+    }
+
+    function resetMainChatStreamingTransportTerminalSnapshot() {
+        const store = getMainChatStreamingTransportStore();
+        store.latestTerminalSnapshot = null;
+        store.preferStoppedTerminal = false;
+    }
+
+    function rememberMainChatStreamingTransportTerminalSnapshot(snapshot) {
+        if (!snapshot || !STREAMING_TRANSPORT_TERMINAL_PHASES.has(snapshot.phase)) {
+            return;
+        }
+
+        const store = getMainChatStreamingTransportStore();
+        store.latestTerminalSnapshot = structuredClone(snapshot);
+        store.preferStoppedTerminal = snapshot.phase === 'stopped';
+    }
+
+    function rememberMainChatStreamingTransportProcessorTerminal(processor, phase) {
+        if (!processor || !STREAMING_TRANSPORT_TERMINAL_PHASES.has(phase)) {
+            return;
+        }
+
+        rememberMainChatStreamingTransportTerminalSnapshot(ports.getStreamingTransportState({
+            phase,
+            activeMessageId: Number.isInteger(processor.messageId) && processor.messageId >= 0 ? processor.messageId : null,
+            observedTokenCount: processor.observedTokenCount ?? 0,
+            observedChunkCount: processor.observedChunkCount ?? 0,
+            fromFallbackAttempt: Boolean(processor.fromFallbackAttempt),
+            recoverable: phase !== 'completed',
+        }));
+    }
+
+    function rememberMainChatStreamingTransportVisibleTerminal(phase, {
+        activeMessageId,
+        observedTokenCount,
+        observedChunkCount,
+    } = {}) {
+        if (!STREAMING_TRANSPORT_TERMINAL_PHASES.has(phase)) {
+            return;
+        }
+
+        const chat = ports.getChat();
+        const messageId = chat.findLastIndex(message => !message?.is_user && !message?.is_system);
+        const messageText = String(chat[messageId]?.mes ?? '').trim();
+        const normalizedMessageId = activeMessageId === null
+            ? null
+            : Number.isInteger(activeMessageId) && activeMessageId >= 0
+                ? activeMessageId
+                : Number.isInteger(messageId) && messageId >= 0
+                    ? messageId
+                    : null;
+        const hasVisibleText = Boolean(messageText && messageText !== '...');
+        const normalizedObservedTokenCount = Number.isInteger(observedTokenCount) && observedTokenCount >= 0
+            ? observedTokenCount
+            : hasVisibleText ? 1 : 0;
+        const normalizedObservedChunkCount = Number.isInteger(observedChunkCount) && observedChunkCount >= 0
+            ? observedChunkCount
+            : hasVisibleText ? 1 : 0;
+
+        rememberMainChatStreamingTransportTerminalSnapshot(ports.getStreamingTransportState({
+            phase,
+            activeMessageId: normalizedMessageId,
+            observedTokenCount: normalizedObservedTokenCount,
+            observedChunkCount: normalizedObservedChunkCount,
+            recoverable: phase !== 'completed',
+        }));
+    }
+
+    function getActiveStreamingProcessor() {
+        const processor = ports.getStreamingProcessor();
+        return processor && !processor.isStopped && !processor.isFinished ? processor : null;
+    }
+
+    function shouldPreferStoppedMainChatTerminalSnapshot(currentPhase = null) {
+        const store = getMainChatStreamingTransportStore();
+        const latestTerminalSnapshot = store.latestTerminalSnapshot;
+
+        if (store.preferStoppedTerminal !== true || latestTerminalSnapshot?.phase !== 'stopped') {
+            return false;
+        }
+        if (getActiveStreamingProcessor()) {
+            return false;
+        }
+        return currentPhase === 'error' || currentPhase === 'stopped' || currentPhase === null;
+    }
+
+    function getMainChatStreamingTransportBridgeState() {
+        const recoveryUi = getRecoveryUiState();
+        const hasFailure = recoveryUi?.failure?.noticeVisible === true;
+        const processor = ports.getStreamingProcessor();
+        const activeMessageId = recoveryUi?.recovery?.messageId
+            ?? recoveryUi?.failure?.messageId
+            ?? (Number.isInteger(processor?.messageId) && processor.messageId >= 0 ? processor.messageId : null);
+        const hasActiveStreamingProcessor = Boolean(getActiveStreamingProcessor());
+        const snapshot = ports.getStreamingTransportState({
+            isGenerating: ports.isGenerating(),
+            hasStreamingProcessor: hasActiveStreamingProcessor,
+            isFinalizing: Boolean(processor?.isFinalizing),
+            isStopped: Boolean(processor?.isStopped),
+            isFinished: Boolean(processor?.isFinished),
+            hasError: hasFailure,
+            activeMessageId,
+            observedTokenCount: processor?.observedTokenCount ?? 0,
+            observedChunkCount: processor?.observedChunkCount ?? 0,
+            fromFallbackAttempt: Boolean(processor?.fromFallbackAttempt || recoveryUi?.recovery?.stage === 'fallback'),
+            recoverable: hasFailure || Boolean(recoveryUi?.recovery),
+            errorLabel: null,
+        });
+        const store = getMainChatStreamingTransportStore();
+        const shouldPreferStoppedTerminal = shouldPreferStoppedMainChatTerminalSnapshot(snapshot.phase);
+
+        if (shouldPreferStoppedTerminal) {
+            return store.latestTerminalSnapshot ?? snapshot;
+        }
+        if (snapshot.phase === 'stopped' && store.preferStoppedTerminal !== true) {
+            return snapshot;
+        }
+        if (STREAMING_TRANSPORT_TERMINAL_PHASES.has(snapshot.phase)) {
+            rememberMainChatStreamingTransportTerminalSnapshot(snapshot);
+            return snapshot;
+        }
+        if (snapshot.phase === 'idle' || (snapshot.phase === 'connecting' && !hasActiveStreamingProcessor)) {
+            return store.latestTerminalSnapshot ?? snapshot;
+        }
+
+        resetMainChatStreamingTransportTerminalSnapshot();
+        return snapshot;
+    }
+
+    function getMainChatGenerationControlBridgeState(workspaceGeneration) {
+        const runView = workspaceGeneration.display();
+        if (workspaceGeneration.busy() && !runView?.reconciling) {
+            return getStreamingControlState({
+                isGenerating: true,
+                hasStreamingProcessor: true,
+                activeMessageId: runView?.kind === 'regenerate'
+                    ? ports.findRegenerateTurnStart(ports.getChat()) + Number(Boolean(runView.invocations?.length))
+                    : ports.getChat().length + Number(Boolean(runView?.pendingText)),
+            });
+        }
+
+        const recoveryUi = getRecoveryUiState();
+        const recoveryStatusText = recoveryUi?.recovery?.status ?? '';
+        const hasFailure = recoveryUi?.failure?.noticeVisible === true;
+        const processor = ports.getStreamingProcessor();
+        const shouldPreferStoppedTerminal = shouldPreferStoppedMainChatTerminalSnapshot(
+            hasFailure ? 'error' : processor?.isStopped ? 'stopped' : null,
+        );
+        const activeMessageId = recoveryUi?.recovery?.messageId
+            ?? recoveryUi?.failure?.messageId
+            ?? (Number.isInteger(processor?.messageId) && processor.messageId >= 0 ? processor.messageId : null);
+
+        return {
+            ...getStreamingControlState({
+                isGenerating: ports.isGenerating(),
+                hasStreamingProcessor: Boolean(getActiveStreamingProcessor()),
+                isStopped: shouldPreferStoppedTerminal || Boolean(processor?.isStopped),
+                isFinished: Boolean(processor?.isFinished),
+                hasError: !shouldPreferStoppedTerminal && hasFailure,
+                isRecovering: Boolean(recoveryUi?.recovery),
+                recoveryStage: recoveryUi?.recovery?.stage ?? 'primary',
+                activeMessageId,
+                recoveryStatusLabel: recoveryStatusText || null,
+                failureNoticeVisible: hasFailure,
+            }),
+        };
+    }
+
+    return {
+        STREAMING_TRANSPORT_TERMINAL_PHASES,
+        getMainChatRecoveryUiState,
+        getMainChatStreamingTransportStore,
+        getMainChatQuietTransportStore,
+        rememberMainChatQuietTransportSnapshot,
+        getMainChatQuietTransportBridgeState,
+        isMainChatQuietTransportStopException,
+        resetMainChatStreamingTransportTerminalSnapshot,
+        rememberMainChatStreamingTransportTerminalSnapshot,
+        rememberMainChatStreamingTransportProcessorTerminal,
+        rememberMainChatStreamingTransportVisibleTerminal,
+        shouldPreferStoppedMainChatTerminalSnapshot,
+        getMainChatStreamingTransportBridgeState,
+        getMainChatGenerationControlBridgeState,
+        getGenerationControlBridgeState,
+    };
+}

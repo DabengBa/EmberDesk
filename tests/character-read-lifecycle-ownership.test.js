@@ -91,13 +91,12 @@ test('getCharacters delegates to the installed refresh port', async () => {
     expect(await getCharacters()).toBe('refreshed');
 });
 
-test('script.js no longer owns character read/refresh implementations', () => {
-    const scriptSource = read('public/script.js');
-    expect(scriptSource).not.toContain('export async function getOneCharacter(');
-    expect(scriptSource).not.toContain('export function getCharacters(');
-    expect(scriptSource).not.toContain('export async function unshallowCharacter(');
-    expect(scriptSource).toContain('installCharacterReadPorts({');
-    expect(scriptSource).toContain('export { getCharacters, getOneCharacter, unshallowCharacter } from \'/react/login/workspace/character-lifecycle.js\';');
+test('character read/refresh implementations live in the lifecycle owner', () => {
+    const lifecycleSource = read('app/lib/characters/character-lifecycle-service.js');
+    expect(lifecycleSource).toContain('installCharacterReadPorts');
+    expect(lifecycleSource).toContain('export async function getOneCharacter(');
+    expect(lifecycleSource).toContain('export function getCharacters(');
+    expect(lifecycleSource).toContain('export async function unshallowCharacter(');
 });
 
 test('st-context reverse imports no longer include character read/refresh commands', () => {

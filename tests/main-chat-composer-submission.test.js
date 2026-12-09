@@ -1,7 +1,7 @@
 import { beforeEach, expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
-import { createUserMessageService } from '../app/lib/generation/user-message-service.js';
+import { createUserMessageService } from '../app/lib/chat/user-message-service.js';
 
 const events = { emit: jest.fn(async () => {}) };
 jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: { info: jest.fn(), warning: jest.fn(), error: jest.fn(), success: jest.fn() } }));
@@ -557,7 +557,7 @@ function attachmentHarness() {
         document: { getElementById: id => id === 'file_form' ? { reset } : input }, HTMLInputElement: Input,
         getStringHash: () => 'test', getBase64Async: () => read, getFileExtension: () => 'png',
         MEDIA_TYPE: { getFromMime: () => 'image' }, MEDIA_SOURCE: { UPLOAD: 'upload' },
-        saveBase64AsFile: save, getWorkspaceCharacterName: () => 'Original character', $: () => { throw new Error('attachment reset must not depend on jQuery'); },
+        saveBase64AsFile: save, name2: 'Original character', $: () => { throw new Error('attachment reset must not depend on jQuery'); },
         toastr: { error: jest.fn() }, t: strings => strings[0], console,
     };
     const run = new Function(...Object.keys(env), `${attachmentSource.replace('export ', '')}; return populateFileAttachment;`)(...Object.values(env));

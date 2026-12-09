@@ -69,7 +69,7 @@ test('character lorebooks support named primary, searchable auxiliaries, clear a
     await expectCheckboxRowAligned(dialog, 'FE1 Atlas');
     // A normal refresh replaces the cached card without changing the editor session.
     expect(await page.evaluate(async avatarUrl => {
-        const { getOneCharacter } = await import('/script.js');
+        const { getOneCharacter } = await import('/react/login/workspace/character-lifecycle.js');
         return getOneCharacter(avatarUrl);
     }, avatar(1))).toBe(true);
     await dialog.getByRole('searchbox').fill('012');

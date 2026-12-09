@@ -1,5 +1,33 @@
 import { expect, test } from '@playwright/test';
 
+// Browser getContext() keys after APP_READY on M5 (ac23b670a).
+const contextKeys = [
+    'accountStorage', 'chat', 'characters', 'name1', 'name2', 'characterId', 'chatId', 'getCurrentChatId',
+    'getRequestHeaders', 'reloadCurrentChat', 'renameChat', 'saveSettingsDebounced', 'onlineStatus',
+    'maxContext', 'chatMetadata', 'saveMetadataDebounced', 'streamingProcessor', 'eventSource', 'eventTypes',
+    'addOneMessage', 'deleteLastMessage', 'deleteMessage', 'generate', 'sendStreamingRequest',
+    'sendGenerationRequest', 'stopGeneration', 'tokenizers', 'getTextTokens', 'getTokenCount',
+    'getTokenCountAsync', 'extensionPrompts', 'setExtensionPrompt', 'updateChatMetadata', 'saveChat',
+    'openCharacterChat', 'saveMetadata', 'sendSystemMessage', 'activateSendButtons', 'deactivateSendButtons',
+    'saveReply', 'substituteParams', 'substituteParamsExtended', 'timestampToMoment', 'registerHelper',
+    'registerMacro', 'unregisterMacro', 'registerFunctionTool', 'unregisterFunctionTool',
+    'isToolCallingSupported', 'canPerformToolCalls', 'ToolManager', 'registerDebugFunction',
+    'renderFeatureTemplate', 'renderFeatureTemplateAsync', 'callPopup', 'callGenericPopup', 'showLoader',
+    'hideLoader', 'mainApi', 'featureSettings', 'getTokenizerModel', 'generateQuietPrompt', 'generateRaw',
+    'generateRawData', 'writeExtensionField', 'writeExtensionFieldBulk', 'getThumbnailUrl',
+    'selectCharacterById', 'messageFormatting', 'shouldSendOnEnter', 'isMobile', 't', 'translate',
+    'getCurrentLocale', 'addLocaleData', 'tags', 'tagMap', 'menuType', 'createCharacterData', 'event_types',
+    'Popup', 'POPUP_TYPE', 'POPUP_RESULT', 'chatCompletionSettings', 'powerUserSettings', 'getUserAvatarUrl',
+    'getCharacterAvatarUrl', 'getCharacters', 'getOneCharacter', 'getCharacterCardFields',
+    'getCharacterSource', 'importFromExternalUrl', 'importTags', 'uuidv4', 'humanizedDateTime',
+    'updateMessageBlock', 'appendMediaToMessage', 'ensureMessageMediaIsArray', 'getMediaDisplay',
+    'getMediaIndex', 'scrollChatToBottom', 'scrollOnMediaLoad', 'macros', 'loader', 'variables',
+    'loadWorldInfo', 'saveWorldInfo', 'reloadWorldInfoEditor', 'updateWorldInfoList', 'convertCharacterBook',
+    'getWorldInfoPrompt', 'getWorldInfoNames', 'extractMessageFromData', 'getPresetManager',
+    'getChatCompletionModel', 'printMessages', 'clearChat', 'ChatCompletionService', 'updateReasoningUI',
+    'parseReasoningFromString', 'unshallowCharacter', 'chatMemory', 'symbols', 'constants',
+];
+
 const credentials = {
     handle: process.env.PLAYWRIGHT_USER ?? 'playwright-e2e',
     password: process.env.PLAYWRIGHT_PASSWORD ?? 'playwright',
@@ -34,45 +62,37 @@ test('Express gates the shared React document and rejects the retired workspace 
     const document = await workspace.text();
     expect(document).toContain('<div id="root"></div>');
     expect(document).toBe(await settings.text());
+    expect((await request.get('/react/login/workspace/runtime.js', { maxRedirects: 0 })).status()).toBe(404);
     expect((await request.get('/not-a-workspace-route', { maxRedirects: 0 })).status()).toBe(404);
 });
 
-test('the authenticated React workspace commits native hosts before starting the runtime once', async ({ page }) => {
+test('the authenticated React workspace starts without the retired runtime and preserves its context keys', async ({ page }) => {
     await signIn(page.request);
-    const scriptLoads = [];
+    const nativeEntryLoads = [];
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
     page.on('request', request => {
-        if (new URL(request.url()).pathname === '/script.js') scriptLoads.push(request.url());
+        if (['/script.js', '/react/login/workspace/runtime.js'].includes(new URL(request.url()).pathname)) nativeEntryLoads.push(request.url());
     });
-    let hostsAtNativeRequest;
-    await page.route(url => url.pathname === '/script.js', async route => {
-        hostsAtNativeRequest ??= await page.evaluate(() => ({
-            chat: Boolean(document.querySelector('#root #sheld > #chat')),
-            composer: Boolean(document.querySelector('#root #form_sheld > #send_form')),
-            worldInfo: Boolean(document.querySelector('#root #top-settings-holder #WorldInfo')),
-            template: Boolean(document.querySelector('#root #generic_draggable_template')?.content.querySelector('.draggable .dragTitle')),
-        }));
-        await route.continue();
-    });
-
     await page.goto('/');
     await expect(page).toHaveURL(/\/$/);
-    await expect.poll(() => hostsAtNativeRequest).toEqual({
-        chat: true, composer: true, worldInfo: true, template: true,
-    });
+    await expect(page.locator('#root #sheld > #chat')).toBeAttached();
+    await expect(page.locator('#root #form_sheld > #send_form')).toBeAttached();
+    await expect(page.locator('#root #top-settings-holder #WorldInfo')).toBeAttached();
+    expect(await page.locator('#root #generic_draggable_template').evaluate(template => Boolean(template.content.querySelector('.draggable .dragTitle')))).toBe(true);
     try {
         await expect(page.getByRole('button', { name: /Character Library|角色库/ })).toBeVisible({ timeout: 15_000 });
         await expect.poll(() => page.evaluate(() => window.__emberDeskStartup?.appReadyAtMs)).toEqual(expect.any(Number));
     } catch (error) {
-        throw new Error(`Workspace failed to start; native entry requests: ${scriptLoads.length}; browser errors: ${errors.join('\n')}`, { cause: error });
+        throw new Error(`Workspace failed to start; native entry requests: ${nativeEntryLoads.length}; browser errors: ${errors.join('\n')}`, { cause: error });
     }
-    expect(scriptLoads).toHaveLength(1);
+    expect(nativeEntryLoads).toEqual([]);
     expect(await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
-        return { globalsInstalled: 'SillyTavern' in window, charactersAvailable: Array.isArray(getContext().characters) };
-    })).toEqual({ globalsInstalled: false, charactersAvailable: true });
+        const context = getContext();
+        return { globalsInstalled: 'SillyTavern' in window, charactersAvailable: Array.isArray(context.characters), keys: Object.keys(context) };
+    })).toEqual({ globalsInstalled: false, charactersAvailable: true, keys: contextKeys });
 });
 
 for (const iosFirefox of [false, true]) {
@@ -116,7 +136,7 @@ test('shows the workspace frame without admitting composer input while settings 
         await expect(page.locator('#preloader, #loader')).toHaveCount(0);
         await expect(page.locator('#form_sheld')).toHaveAttribute('inert', '');
         const pending = await page.evaluate(async () => {
-            const { eventSource, event_types } = await import('/script.js');
+            const { eventSource, event_types } = await import('/scripts/events.js');
             window.__readyEvents = 0;
             eventSource.on(event_types.APP_READY, () => {
                 window.__readyEvents++;
@@ -157,7 +177,8 @@ test('retains a message update made before the main chat owner mounts', async ({
     try {
         await held.promise;
         pending = await page.evaluate(async () => {
-            const { chat, updateMessageBlock } = await import('/script.js');
+            const { chat } = await import('/react/login/workspace/chat-state.js');
+            const { updateMessageBlock } = await import('/scripts/message-service.js');
             const owner = document.querySelector('#chat').dataset.reactMainChatOwner ?? null;
             chat.push({ name: 'Bootstrap', mes: 'before update', is_user: true, is_system: false });
             const index = chat.length - 1;

@@ -61,7 +61,7 @@ test('two tabs: stale unrelated settings save cannot restore a persisted revocat
     await other.evaluate(async value => {
         const { getContext } = await import('/scripts/st-context.js');
         getContext().chatCompletionSettings.openai_model = value;
-        const { saveSettings } = await import('/script.js');
+        const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
         await saveSettings(0, { strict: true });
     }, model);
     expect(statuses).toContain(409);

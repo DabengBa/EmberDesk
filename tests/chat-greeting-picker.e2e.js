@@ -141,13 +141,14 @@ test('loaded character chat previews greetings without writes, persists a select
     // missing pending-selection guard. Never let a regression contact a provider.
     await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
-        const script = await import('/script.js');
+        const script1 = await import('/react/login/workspace/settings-runtime.js');
+        const script2 = await import('/react/login/workspace/generation-runtime.js');
         const context = getContext();
         context.chatCompletionSettings.chat_completion_source = 'openai';
         context.chatCompletionSettings.openai_model = 'gpt-4o-mini';
-        script.changeMainAPI('openai');
-        script.setOnlineStatus('Valid');
-        script.activateSendButtons();
+        script1.changeMainAPI('openai');
+        script1.setOnlineStatus('Valid');
+        script2.activateSendButtons();
     });
     const generationRequests = [];
     await page.route('**/api/backends/chat-completions/generate', async route => {
@@ -228,7 +229,7 @@ test('loaded character chat previews greetings without writes, persists a select
     // Character selection opens its drawer. On mobile it covers the entire
     // chat, so close it before testing pointer interaction with the picker.
     await page.evaluate(async () => {
-        const { closeWorkspaceChildSlotHost } = await import('/script.js');
+        const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
         closeWorkspaceChildSlotHost('right-nav-panel', { force: true });
         closeWorkspaceChildSlotHost('left-nav-panel', { force: true });
     });
@@ -298,7 +299,7 @@ test('loaded character chat previews greetings without writes, persists a select
         // A normal snapshot refresh while the save is pending must not unmount
         // the native dialog or lose its top-layer/focus containment state.
         await page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/settings-runtime.js');
             script.setOnlineStatus('Valid');
         });
     } finally {
@@ -346,7 +347,7 @@ test('loaded character chat previews greetings without writes, persists a select
     // must not offer to replace its opening message again.
     await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
-        const script = await import('/script.js');
+        const script = await import('/react/login/workspace/chat-session-runtime.js');
         await script.sendMessageAsUser('STARTED_CONVERSATION');
         await getContext().saveChat();
         await getContext().reloadCurrentChat();
@@ -359,7 +360,7 @@ test('loaded character chat previews greetings without writes, persists a select
     await page.screenshot({ path: testInfo.outputPath('greeting-mobile-started.png') });
 
     // The legacy new-chat action must still find the separate dropdown trigger.
-    await page.evaluate(async () => (await import('/script.js')).doNewChat());
+    await page.evaluate(async () => (await import('/react/login/workspace/chat-session-runtime.js')).doNewChat());
     await expect(dialog).toBeVisible();
     await expect(picker).toContainText('1 / 3');
     await page.keyboard.press('Escape');

@@ -1,4 +1,66 @@
 import { IGNORE_SYMBOL } from '../../../public/scripts/constants.js';
+import { createHistoryPanelController } from '../history-panel-service';
+
+let historyPanelRuntime;
+
+export function installHistoryPanelRuntime(ports, { restoreChatBackup, recovery }) {
+    const runtime = createHistoryPanelRuntime(ports);
+    historyPanelRuntime = {
+        ...runtime,
+        props: { ...runtime.props, backupCommands: { restoreChatBackup }, recovery },
+    };
+}
+
+export function getHistoryPanelRuntime() {
+    if (!historyPanelRuntime) throw new Error('History panel runtime is not installed.');
+    return historyPanelRuntime;
+}
+
+export function getWorkspaceHistoryProps() {
+    return getHistoryPanelRuntime().props;
+}
+
+export function createHistoryPanelRuntime({ load, command, save, search, highlight, afterClose }) {
+    let presentation = null;
+    const controller = createHistoryPanelController({
+        load,
+        focusSearch: () => presentation?.focusSearch(),
+        restoreFocus: () => presentation?.close(),
+        openChat: fileName => command('openChat', fileName, false),
+        renameChat: fileName => command('renameChat', fileName),
+        deleteChat: fileName => command('deleteChat', fileName),
+        saveChat: save,
+        exportChat: (fileName, format) => command('exportChat', fileName, format, true),
+    });
+    const listState = { currentChat: '', avatarImg: '' };
+    return {
+        controller,
+        listState,
+        setListState(value) { Object.assign(listState, value); },
+        presentation: () => presentation,
+        props: {
+            controller,
+            listState,
+            listBridge: {
+                clearSearch() { search(''); presentation?.focusSearch(); },
+                highlightRow: highlight,
+                openChat: fileName => controller.openChat(fileName),
+                renameChat: fileName => controller.renameChat(fileName),
+                exportChat: (fileName, format) => controller.exportChat(fileName, format),
+                deleteChat: fileName => controller.deleteChat(fileName),
+            },
+            onSearch: search,
+            onClose: () => command('close'),
+            onNewChat: () => command('newChat'),
+            onImportFile: input => command('importFiles', input),
+            registerPresentation: value => { presentation = value; },
+            onClosed() {
+                afterClose();
+                controller.endSession();
+            },
+        },
+    };
+}
 
 
 export function formatMessageHistoryItem(chatItem, narratorType) {
@@ -125,7 +187,6 @@ export function createHistoryRecoveryOperations(ports) {
 export function createPastChatsPresenter(ports) {
     const {
         getCurrentChatDetails,
-        loadWorkspacePanelsModule,
         getSelectChatListBridge,
         debounce,
         refreshChatBackupsBrowser,
@@ -135,15 +196,15 @@ export function createPastChatsPresenter(ports) {
     let selectChatSearchCommand = () => {};
 
     async function displayHistoryCompat(searchQuery, currentChat, avatarImg, highlightNames) {
-        let module;
+        let bridge;
         try {
-            module = await loadWorkspacePanelsModule();
+            bridge = getSelectChatListBridge();
         } catch (error) {
             console.error('Error loading chats:', error);
             toastr.error('Could not load chat data. Try reloading the page.');
             return;
         }
-        const bridge = getSelectChatListBridge(module);
+
         const controller = bridge.controller;
         const query = String(searchQuery ?? '');
         if (!await controller.displayChats(query, highlightNames, { rawQuery: searchQuery })) {
@@ -160,8 +221,7 @@ export function createPastChatsPresenter(ports) {
 
     async function displayPastChats(hightlightNames = []) {
         const chatDetails = getCurrentChatDetails();
-        const module = await loadWorkspacePanelsModule();
-        const bridge = getSelectChatListBridge(module);
+        const bridge = getSelectChatListBridge();
         const controller = bridge.controller;
         bridge.setListState({
             currentChat: String(chatDetails?.sessionName ?? ''),
@@ -190,7 +250,7 @@ export function createPastChatsPresenter(ports) {
         refreshChatBackupsBrowser();
         const snapshot = controller.getSnapshot();
         if (!rendered || !snapshot.open) return null;
-        const presentation = getSelectChatPresentation(module);
+        const presentation = getSelectChatPresentation();
         if (!presentation) return null;
         presentation.focusSearch();
         return controller.getRenderedSelection();

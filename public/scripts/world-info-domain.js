@@ -1,13 +1,14 @@
 /**
  * Pure World Info domain helpers: entry projection, sort, field defaults,
  * keyword/regex parsing, and original-data bookkeeping.
- * No DOM or browser document access; utils.js leaf imports only
- * (no eval-time access, safe across the utils.js -> world-info.js edge).
+ * Includes localized position labels for the workbench presentation.
  */
 
 import { setValueByPath } from './util/primitives.js';
 export { parseRegexFromString, isValidRegex, customTokenizer, splitKeywordsAndRegexes } from './world-info-keywords.js';
 import { translate } from './i18n.js';
+import { WORLD_INFO_POSITION } from './constants.js';
+export { WORLD_INFO_POSITION } from './constants.js';
 
 export const WORLD_INFO_LOGIC = {
     AND_ANY: 0,
@@ -16,16 +17,6 @@ export const WORLD_INFO_LOGIC = {
     AND_ALL: 3,
 };
 
-export const WORLD_INFO_POSITION = {
-    before: 0,
-    after: 1,
-    ANTop: 2,
-    ANBottom: 3,
-    atDepth: 4,
-    EMTop: 5,
-    EMBottom: 6,
-    outlet: 7,
-};
 
 export const DEFAULT_DEPTH = 4;
 export const DEFAULT_WEIGHT = 100;

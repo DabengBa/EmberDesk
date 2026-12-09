@@ -6,6 +6,24 @@ import { recordWorkspacePanelMount, recordWorkspacePanelUpdate } from '../stores
 type Publication = { commands: MainChatCommands; failure: Element | null };
 let publication: Publication | null = null;
 const listeners = new Set<() => void>();
+let refreshPresentation: (() => void | Promise<unknown>) | undefined;
+let pendingRefresh: number | null = null;
+
+export function installMainChatPresentationRefresh(refresh: () => void | Promise<unknown>) {
+    refreshPresentation = refresh;
+}
+
+export function refreshMainChatPresentation() {
+    void refreshPresentation?.();
+}
+
+export function scheduleMainChatMessageListPanelRefresh() {
+    if (!refreshPresentation || pendingRefresh !== null) return;
+    pendingRefresh = requestAnimationFrame(() => {
+        pendingRefresh = null;
+        refreshMainChatPresentation();
+    });
+}
 
 export function publishWorkspaceMainChat(state: { mainChatSnapshot: MainChatSnapshot }, commands: MainChatCommands, failure: Element | null) {
     getMainChatStore().getState().replaceSnapshot(state.mainChatSnapshot);

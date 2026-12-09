@@ -5,8 +5,9 @@ import { buildRawGenerationPrompt, createGenerationCallerService } from '../app/
 import { createGenerationRuntimeControls } from '../public/scripts/generation-shell-context.js';
 import { createGenerationDispatch } from '../app/lib/generation/dispatch.js';
 import { installGenerationCompatFacade, resetGenerationCompatFacadeForTests, Generate, generateQuietPrompt, generateRawData, generateRaw, stopGeneration } from '../app/compat/workspace-generation-compat.js';
+import * as generation from '../app/compat/workspace-generation-compat.js';
 
-const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../app/lib/generation/runtime.js', import.meta.url), 'utf8');
 
 function shellFixture() {
     const listeners = new Map();
@@ -54,6 +55,22 @@ function shellFixture() {
 function resetFacade() {
     resetGenerationCompatFacadeForTests();
 }
+
+test('composer submission shares a single in-flight guard and releases it after failure', async () => {
+    resetFacade();
+    const submit = jest.fn().mockRejectedValueOnce(new Error('send failed')).mockResolvedValueOnce(true);
+    generation.installGenerationCompatFacade({}, { submitComposerMessage: submit }, { composerSnapshot: () => ({ value: 'draft' }) });
+    const first = generation.sendTextareaMessage();
+    await generation.sendTextareaMessage({ value: 'duplicate' });
+    await expect(first).rejects.toThrow('send failed');
+    await expect(generation.sendTextareaMessage({ value: 'retry' })).resolves.toBeUndefined();
+    expect(submit.mock.calls).toEqual([[{ value: 'draft' }], [{ value: 'retry' }]]);
+});
+
+test('stop is a synchronous no-op before the workspace installs generation', () => {
+    resetFacade();
+    expect(stopGeneration()).toBe(false);
+});
 
 test('the production raw wrapper uses the single caller and live shell ports', async () => {
     const { state, wrappers, service, listeners } = shellFixture();

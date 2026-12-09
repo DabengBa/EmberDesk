@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, expect, jest, test } from '@jest/globals';
+import { expect, jest, test } from '@jest/globals';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
 jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: { info: jest.fn(), success: jest.fn(), warning: jest.fn(), error: jest.fn(), clear: jest.fn() } }));
@@ -8,36 +8,31 @@ jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default:
 globalThis.document = { createElement: () => ({ classList: { add() {} }, setAttribute() {}, append() {}, outerHTML: '<card></card>' }) };
 globalThis.localStorage = { getItem: () => null };
 globalThis.toastr = { info: jest.fn(), clear: jest.fn() };
-const chat = [];
 jest.unstable_mockModule('../public/lib.js', () => ({ DOMPurify: {} }));
 jest.unstable_mockModule('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [{ name: 'analyze', enabled: true }, { name: 'respond', enabled: true }] } }));
 jest.unstable_mockModule('../public/scripts/extensions/regex/engine.js', () => ({ getRegexedString: value => value, regex_placement: {} }));
-jest.unstable_mockModule('../public/scripts/message-service.js', () => ({ updateMessageBlock: jest.fn() }));
+jest.unstable_mockModule('../public/scripts/message-service.js', () => ({ updateMessageBlock: jest.fn(), addOneMessage: jest.fn() }));
 jest.unstable_mockModule('../public/scripts/openai.js', () => ({ chat_completion_sources: { OPENAI: 'openai' }, getChatCompletionModel: () => 'model', model_list: [], oai_settings: { chat_completion_source: 'openai', reply_pipeline: { enabled: true, steps: [{ tool: 'analyze' }, { tool: 'respond' }] } } }));
 jest.unstable_mockModule('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: jest.fn() }));
 jest.unstable_mockModule('../public/scripts/popup.js', () => ({ Popup: {} }));
 
-const { installWorkspaceRuntimeAccessors, resetWorkspaceRuntimeAccessors } = await import('/react/login/workspace/runtime.js');
+// Native tool-calling imports these classic aliases directly; mock the exact
+// module boundaries instead of depending on their app-side implementations.
+const actualChatStore = await import(new URL('../app/stores/chat-store.ts', import.meta.url).href);
+jest.unstable_mockModule('/react/login/workspace/chat-state.js', () => ({ ...actualChatStore, chat: [] }));
+jest.unstable_mockModule('/react/login/workspace/font-icon-picker-presentation.js', () => ({ applyFontIconPickerPresentation: jest.fn() }), { virtual: true });
+jest.unstable_mockModule('/react/login/workspace/settings.js', () => ({ main_api: 'openai', setMainApi: jest.fn() }));
+jest.unstable_mockModule('/react/login/workspace/generation-compat.js', () => ({ getGeneratingApi: () => '', getGeneratingModel: () => '' }));
+jest.unstable_mockModule('/react/login/workspace/chat-ops.js', () => ({ saveChatConditional: jest.fn(async () => true) }));
+
+const { chat } = await import('/react/login/workspace/chat-state.js');
+
 const { ToolManager } = await import('../public/scripts/tool-calling.js');
 const runtime = await import('../public/scripts/reply-pipeline.js');
 const { getPipelineRunState } = await import('../public/scripts/reply-pipeline-core.js');
 const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
 const lifecycle = createGenerationLifecycleService(() => ({}));
 
-beforeEach(() => {
-    installWorkspaceRuntimeAccessors({
-        getChat: () => chat,
-        getMainApi: () => 'openai',
-        addOneMessage: jest.fn(),
-        getGeneratingApi: jest.fn(),
-        getGeneratingModel: jest.fn(),
-        saveChatConditional: jest.fn(),
-    });
-});
-
-afterAll(() => {
-    resetWorkspaceRuntimeAccessors();
-});
 
 test('plain text becomes an internal result while in-run history stays plain', () => {
     runtime.endPipelineRun();

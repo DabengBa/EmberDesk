@@ -1,5 +1,5 @@
 import { MacroRegistry, MacroCategory, MacroValueType } from '../engine/MacroRegistry.js';
-import { getWorkspaceChat, getWorkspaceChatMetadata } from '/react/login/workspace/runtime.js';
+import { chat, chat_metadata } from '/react/login/workspace/chat-state.js';
 
 /**
  * Registers macros that inspect the current chat log
@@ -56,7 +56,6 @@ export function registerChatMacros() {
         description: 'Range of all message IDs in the chat (e.g. "0-10"). Empty string if the chat is empty.',
         returns: 'Range string from 0 to last message ID, or empty string.',
         handler: () => {
-            const chat = getWorkspaceChat();
             if (!Array.isArray(chat) || chat.length === 0) {
                 return '';
             }
@@ -66,7 +65,6 @@ export function registerChatMacros() {
 }
 
 function getLastMessageId({ filter = null } = {}) {
-    const chat = getWorkspaceChat();
     if (!Array.isArray(chat) || chat.length === 0) {
         return null;
     }
@@ -84,21 +82,21 @@ function getLastMessageId({ filter = null } = {}) {
 
 function getLastMessage() {
     const mid = getLastMessageId();
-    return typeof mid === 'number' ? (getWorkspaceChat()[mid]?.mes ?? '') : '';
+    return typeof mid === 'number' ? (chat[mid]?.mes ?? '') : '';
 }
 
 function getLastUserMessage() {
     const mid = getLastMessageId({ filter: m => m.is_user && !m.is_system });
-    return typeof mid === 'number' ? (getWorkspaceChat()[mid]?.mes ?? '') : '';
+    return typeof mid === 'number' ? (chat[mid]?.mes ?? '') : '';
 }
 
 function getLastCharMessage() {
     const mid = getLastMessageId({ filter: m => !m.is_user && !m.is_system });
-    return typeof mid === 'number' ? (getWorkspaceChat()[mid]?.mes ?? '') : '';
+    return typeof mid === 'number' ? (chat[mid]?.mes ?? '') : '';
 }
 
 function getFirstIncludedMessageId() {
-    const value = getWorkspaceChatMetadata().lastInContextMessageId;
+    const value = chat_metadata.lastInContextMessageId;
     return typeof value === 'number' ? value : null;
 }
 

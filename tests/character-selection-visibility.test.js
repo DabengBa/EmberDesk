@@ -1,6 +1,7 @@
 import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { installCharacterLibrarySearch } from '../app/lib/characters/character-library-owner.js';
 
 jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: {} }));
 jest.unstable_mockModule('../public/scripts/events.js', () => ({ eventSource: {}, event_types: {} }));
@@ -25,12 +26,12 @@ test('real create-mode hide and selection visibility preserve inline and stylesh
     doc.querySelectorAll = selector => matches[selector] ?? [];
     doc.getElementById = () => null;
     globalThis.document = doc;
-    const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
-    const start = source.indexOf('function select_rm_create('), end = source.indexOf('function select_rm_characters(', start);
+    const source = readFileSync(new URL('../app/lib/characters/authoring-runtime.js', import.meta.url), 'utf8');
+    const start = source.indexOf('function select_rm_create('), end = source.indexOf('function updateFavButtonState(', start);
     expect(start).toBeGreaterThan(-1); expect(end).toBeGreaterThan(start);
     const chain = new Proxy({}, { get: () => () => chain });
     const $ = selector => { if (selector in matches) throw new Error('create visibility must not use jQuery'); return chain; };
-    const context = { document: doc, $, selected_button: '', create_save: {}, default_avatar: '', formatCreatorNotes: () => '', setWorldInfoButtonClass: jest.fn(), updateFavButtonState: jest.fn(), checkEmbeddedWorld: jest.fn(), setCharacterSelectionVisibility: lifecycle.setCharacterSelectionVisibility };
+    const context = { document: doc, $, selected_button: '', create_save: {}, default_avatar: '', formatCreatorNotes: () => '', setWorldInfoButtonClass: jest.fn(), updateFavButtonState: jest.fn(), checkEmbeddedWorld: jest.fn(), setCharacterSelectionVisibility: lifecycle.setCharacterSelectionVisibility, DOMPurify: { sanitize: value => value }, setMenuType: jest.fn(), selectRightMenuWithAnimation: jest.fn(), writeFavChChecked: jest.fn() };
     const create = runInNewContext(`(${source.slice(start, end).replace(/\/\*\*[\s\S]*?\*\/\s*$/, '')})`, context);
     create({ switchMenu: false });
     expect([option, action2, duplicate, settings, chat].map(el => el.style.display)).toEqual(['none', 'none', 'none', 'none', 'none']);
@@ -70,26 +71,19 @@ test('late-mounted React search input stays the only owner and keeps debounce an
         querySelector: selector => selector === '[data-character-library-command="search-status"]' ? status : null,
         querySelectorAll: () => [], getElementById: id => id === 'emberdesk-react-character-search' ? mountedInput : null };
     globalThis.document = doc;
-    const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
-    const start = source.indexOf('function initCharacterSearch()'), end = source.indexOf('async function measureCharacterSearchForPerf(', start);
     let pending; const filter = { setFilterData: jest.fn() };
-    const context = { document: doc, globalThis: {}, debounce: fn => value => { pending = () => fn(value); }, entitiesFilter: filter, FILTER_TYPES: { SEARCH: 'search' },
-        setCharacterSelectionVisibility: jest.fn(),
-        updateCharacterLibraryToolbarStateOwner: jest.fn(), syncReactCharacterLibraryToolbarState: jest.fn(),
-        eventSource: { on: jest.fn() }, event_types: { APP_READY: 'ready' },
-        accountStorage: { getItem: jest.fn(), setItem: jest.fn() },
-        $: () => { throw new Error('character search must not use jQuery'); } };
-    runInNewContext(`(${source.slice(start, end)})`, context)();
-    expect(context.eventSource.on).not.toHaveBeenCalled();
+    const scope = {};
+    installCharacterLibrarySearch({ document: doc, scope, debounce: fn => value => { pending = () => fn(value); },
+        applyFilter: value => filter.setFilterData('search', value) });
     mountedInput = input;
-    context.globalThis.__emberDeskCharacterLibrarySearchCommand('alice');
+    scope.__emberDeskCharacterLibrarySearchCommand('alice');
     expect(input.attributes['aria-busy']).toBe('true'); expect(status.hidden).toBe(false);
     expect(filter.setFilterData).not.toHaveBeenCalled();
     pending(); expect(filter.setFilterData).toHaveBeenCalledWith('search', 'alice');
     expect(input.attributes['aria-busy']).toBe('false'); expect(status.hidden).toBe(true);
-    context.globalThis.__emberDeskCharacterLibrarySearchCommand('alice'); expect(filter.setFilterData).toHaveBeenCalledTimes(1);
-    context.globalThis.__emberDeskCharacterLibrarySearchCommand('bob'); expect(input.attributes['aria-busy']).toBe('true');
+    pending = undefined;
+    scope.__emberDeskCharacterLibrarySearchCommand('alice'); expect(pending).toBeUndefined();
+    scope.__emberDeskCharacterLibrarySearchCommand('bob'); expect(input.attributes['aria-busy']).toBe('true');
     pending(); expect(filter.setFilterData).toHaveBeenLastCalledWith('search', 'bob');
-    expect(context.setCharacterSelectionVisibility).not.toHaveBeenCalled();
-    expect(context.accountStorage.setItem).not.toHaveBeenCalled();
+
 });

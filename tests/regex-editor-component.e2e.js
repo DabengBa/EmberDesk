@@ -15,8 +15,8 @@ test('StyleX styles the real debugger, import target and settings descendants', 
     await expect(page.locator('.regex-debugger-rule').first()).toHaveCSS('display', 'flex');
     await expect(page.locator('#regex_debugger_steps_output')).toHaveCSS('max-height', '300px');
     await expect(page.locator('.regex-import-targets label').first()).toHaveCSS('display', 'grid');
-    await expect(page.locator('#preset_scripts_block')).toHaveCSS('opacity', '0.5');
-    await expect(page.locator('#regex_preset_toggle ~ .regex-toggle-on')).toHaveCSS('display', 'none');
+    await expect(page.locator('#saved_preset_scripts')).toHaveCSS('opacity', '0.55');
+    await expect(page.getByRole('switch', { name: 'Preset Scripts' })).not.toBeChecked();
     await expect(page.locator('#regex_info_block')).toHaveCSS('padding-left', '20px');
 });
 test('retired placement cannot be selected but remains in historical rules', async ({ page }) => {
@@ -108,9 +108,10 @@ test('debugger local order, save, test and expansion', async ({ page }) => {
 });
 test('presets and toolbar dispatch and errors are visible', async ({ page }) => {
     await page.locator('#regex_presets').selectOption('q'); await page.locator('#regex_preset_create').click(); await page.locator('#regex_preset_update').click(); await page.locator('#regex_preset_apply').click(); await page.locator('#regex_preset_delete').click();
-    await page.locator('#open_regex_editor').click(); await page.locator('#open_preset_editor').click(); await page.locator('#open_scoped_editor').click(); await page.locator('#open_regex_debugger').click(); await page.locator('#toggle_scoped_regex').click(); await page.locator('#toggle_preset_regex').click();
+    await page.locator('#open_regex_editor').click(); await page.locator('#open_preset_editor').click(); await page.locator('#open_scoped_editor').click(); await page.locator('#open_regex_debugger').click(); await page.locator('#regex_scoped_toggle').click(); await page.locator('#regex_preset_toggle').click(); await page.locator('#regex_global_toggle').click();
+    await expect(page.locator('#regex_global_toggle')).not.toBeChecked();
     await page.locator('#import_regex_file').setInputFiles({ name: 'rules.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
-    await expect.poll(() => page.evaluate(() => window.fixture.calls)).toEqual(expect.arrayContaining([['select', 'q'], ['create'], ['update'], ['apply'], ['delete'], ['editor', 0], ['editor', 1], ['editor', 2], ['debugger'], ['scoped', true], ['preset', true], ['import', 1]]));
+    await expect.poll(() => page.evaluate(() => window.fixture.calls)).toEqual(expect.arrayContaining([['select', 'q'], ['create'], ['update'], ['apply'], ['delete'], ['editor', 0], ['editor', 1], ['editor', 2], ['debugger'], ['scoped', true], ['preset', true], ['global', false], ['import', 1]]));
     await expect(page.locator('#regex_import_target_preset')).toBeDisabled(); await page.locator('#regex_import_target_scoped').check();
     expect(await page.evaluate(() => window.fixture.target.current.getTarget())).toBe('scoped');
     await page.evaluate(() => { window.fixture.fail = true; }); await page.locator('#regex_preset_create').click();

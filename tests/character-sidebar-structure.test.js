@@ -37,13 +37,10 @@ describe('character detail sidebar structure', () => {
     });
 
     test('more menu delegates compact actions to existing character controls', () => {
-        const source = read('public/script.js');
         const domHandlersSource = read('app/lib/characters/compatibility-bindings.js');
 
-        expect(source).toContain('createCharacterExportPopupAdapter({');
-        expect(source).toContain('getVisibleCharacterExportTrigger,');
-        expect(read('app/compat/workspace-characters.ts')).toContain("export { createCharacterExportPopupAdapter } from '../lib/characters/export-popup-adapter.js';");
-        expect(read('app/lib/characters/export-popup-adapter.js')).toContain("function toggleCharacterExportPopup(referenceElement = getDefaultTrigger(), nextTarget = { avatar: ports.getCharacters?.()[ports.getThisChid?.()]?.avatar, presaved: false })");
+        expect(read('app/compat/workspace-characters.ts')).toContain('export { createCharacterExportPopupAdapter } from \'../lib/characters/export-popup-adapter.js\';');
+        expect(read('app/lib/characters/export-popup-adapter.js')).toContain('function toggleCharacterExportPopup(referenceElement = getDefaultTrigger(), nextTarget = { avatar: ports.getCharacters?.()[ports.getThisChid?.()]?.avatar, presaved: false })');
         expect(domHandlersSource).toContain('case \'character_action_export\':');
         expect(domHandlersSource).toContain('case \'character_action_duplicate\':');
         expect(domHandlersSource).toContain('case \'delete_from_dropdown\':');
@@ -57,20 +54,18 @@ describe('character detail sidebar structure', () => {
         expect(exportFormatPopup).toMatch(/<ContractButton[^>]*className=\{itemClassName\}[^>]*data-format="png"[^>]*label="PNG"[^>]*onClick=/);
         expect(exportFormatPopup).toMatch(/<ContractButton[^>]*className=\{itemClassName\}[^>]*data-format="json"[^>]*label="JSON"[^>]*onClick=/);
         const contractButton = read('app/components/contract/ContractButton.tsx');
-        expect(contractButton).toContain("type = 'button'");
+        expect(contractButton).toContain('type = \'button\'');
         expect(contractButton).toContain('<Button');
         expect(accessibilitySource).toContain('function isNativeInteractiveElement(element)');
         expect(accessibilitySource).toMatch(/if \(isNativeInteractiveElement\(element\)\) \{\s+return;\s+\}\s+element\.setAttribute\('role', 'listitem'\);/);
     });
 
     test('export format popup keeps keyboard focus and reports export results', async () => {
-        const source = read('public/script.js');
         const adapterSource = read('app/lib/characters/export-popup-adapter.js');
 
-        expect(source).toContain('closeCharacterExportPopup,');
         expect(adapterSource).toContain('function closeCharacterExportPopup({ restoreFocus = true } = {})');
-        expect(adapterSource).toContain("document.querySelector('#export_format_popup .export_format')?.focus()");
-        expect(source).toContain('createExportPopupDismissal(');
+        expect(adapterSource).toContain('document.querySelector(\'#export_format_popup .export_format\')?.focus()');
+        expect(read('app/components/workspace/workspace-entry.ts')).toContain('createExportPopupDismissal(');
         const { createExportPopupController, createExportPopupDismissal, exportCharacter } = await loadTsModule('app/lib/history-panel-service.ts');
         const calls = [];
         const popup = createExportPopupController({ position: () => {}, show: () => {}, hide: () => calls.push('hide'), update: () => {}, focusFirst: () => calls.push('first'), restoreFocus: trigger => calls.push(`focus:${trigger}`) });

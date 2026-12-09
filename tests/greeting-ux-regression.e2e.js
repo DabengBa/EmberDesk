@@ -33,7 +33,7 @@ async function setupGreeting(page) {
     await page.evaluate(async fileName => {
         const { getContext } = await import('/scripts/st-context.js');
         await getContext().openCharacterChat(fileName);
-        const { closeWorkspaceChildSlotHost } = await import('/script.js');
+        const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
         closeWorkspaceChildSlotHost('right-nav-panel', { force: true });
         closeWorkspaceChildSlotHost('left-nav-panel', { force: true });
     }, chatName);
@@ -62,7 +62,7 @@ test('mobile greeting controls remain present during save, with localized names 
         await next.click();
         await saving;
         // Simulate a normal scheduled projection while the save is in flight.
-        await page.evaluate(async () => (await import('/script.js')).scheduleMainChatMessageListPanelRefresh());
+        await page.evaluate(async () => (await import('/react/login/workspace/main-chat.js')).scheduleMainChatMessageListPanelRefresh());
         await page.waitForTimeout(300);
         await expect(picker).toBeVisible({ timeout: 1000 });
         await expect(next).toBeDisabled();
@@ -100,7 +100,7 @@ test('pending selection survives a changed greeting snapshot until the save sett
         await page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
             getContext().chat[0].mes = 'Changed during save';
-            (await import('/script.js')).scheduleMainChatMessageListPanelRefresh();
+            (await import('/react/login/workspace/main-chat.js')).scheduleMainChatMessageListPanelRefresh();
         });
         await expect(picker).toContainText('— / 2', { timeout: 2000 });
         await expect(picker.locator('button').nth(1)).toBeDisabled();
@@ -124,7 +124,7 @@ test('keyboard focus remains usable and the picker cannot open while a selection
         await expect.soft(trigger).toBeDisabled();
         await trigger.evaluate(element => element.click());
         await expect.soft(page.locator('dialog[open]')).toHaveCount(0);
-        await page.evaluate(async () => (await import('/script.js')).scheduleMainChatMessageListPanelRefresh());
+        await page.evaluate(async () => (await import('/react/login/workspace/main-chat.js')).scheduleMainChatMessageListPanelRefresh());
         await page.waitForTimeout(300);
         await expect.soft(trigger).toBeFocused();
     } finally { release(); }

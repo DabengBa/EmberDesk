@@ -105,8 +105,9 @@ function createSubstitute(snapshot: ServerPromptSnapshot, input: RecordView[], m
 function makeRegex(snapshot: ServerPromptSnapshot, substitute: (value: string) => string, phase: 'prompt' | 'write') {
     const feature = record(snapshot.settings.feature_settings ?? snapshot.settings.extension_settings);
     const presetName = string(record(snapshot.settings.oai_settings).preset_settings_openai) || 'Default';
+    const globalAllowed = feature.regex_global_disabled !== true;
     const scripts = [
-        ...array(feature.regex),
+        ...array(globalAllowed ? feature.regex : null),
         ...array(array(feature.character_allowed_regex).includes(snapshot.character.avatar) ? record(record(snapshot.character.data).extensions).regex_scripts : null),
         ...array(array(record(feature.preset_allowed_regex).openai).includes(presetName) ? record(snapshot.preset.extensions).regex_scripts : null),
     ].map(record);

@@ -8,7 +8,7 @@ import * as stylex from '@stylexjs/stylex';
  */
 export const listStyles = stylex.create({
     root: { display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' },
-    list: { display: 'flex', flexDirection: 'column', gap: '4px' },
+    list: { display: 'flex', flexDirection: 'column', gap: '6px' },
     row: {
         display: 'grid',
         gridTemplateColumns: '28px 14px minmax(0, 1fr) 3.5rem',
@@ -30,15 +30,26 @@ export const listStyles = stylex.create({
         borderWidth: '1px',
         borderStyle: 'solid',
         borderColor: 'var(--SmartThemeBorderColor)',
-        borderRadius: '6px',
+        borderRadius: '10px',
         padding: '4px 6px',
-        backgroundColor: 'var(--black30a)',
+        backgroundColor: '#141312',
     },
     itemExpanded: { borderColor: 'var(--SmartThemeEmColor)' },
+    lockedItem: {
+        borderStyle: 'dashed',
+        borderColor: 'rgb(234 228 220 / 12%)',
+        backgroundColor: '#1A1816',
+    },
+    lockedName: {
+        cursor: 'default',
+        justifyContent: 'flex-start',
+        color: 'rgb(234 228 220 / 70%)',
+        ':is(:hover)': { color: 'rgb(234 228 220 / 70%)' },
+    },
     itemDisabledName: { opacity: 0.55 },
     itemDisabledTokens: { opacity: 0.55 },
     itemDisabledHandle: { opacity: 0.55 },
-    enabledCheckbox: { flexShrink: 0, accentColor: 'var(--SmartThemeEmColor)' },
+
     itemName: {
         flex: 1,
         minWidth: 0,
@@ -69,12 +80,12 @@ export const listStyles = stylex.create({
         fontSize: 'calc(var(--mainFontSize) * 0.8)',
         borderWidth: '1px',
         borderStyle: 'solid',
-        borderColor: 'var(--SmartThemeBorderColor)',
-        borderRadius: '4px',
+        borderColor: '#22201D',
+        borderRadius: '5px',
         padding: '0 4px',
         opacity: 0.7,
     },
-    badgeMarker: { color: 'var(--SmartThemeEmColor)' },
+    badgeMarker: { color: '#C88A3B' },
     dragHandle: {
         width: '28px',
         minHeight: '32px',
@@ -124,6 +135,12 @@ export const listStyles = stylex.create({
         display: 'inline-flex',
         alignItems: 'center',
         gap: '4px',
+        ':is(.menu_button)': {
+            border: '1px solid rgb(255 244 230 / 9%)',
+            borderRadius: '5px',
+            backgroundColor: 'rgb(255 244 230 / 4%)',
+            boxShadow: 'none',
+        },
     },
     fieldHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' },
     expand: {
@@ -154,6 +171,9 @@ export const listStyles = stylex.create({
         marginTop: '4px',
     },
     pipelineHead: { display: 'flex', alignItems: 'center', gap: '10px' },
+    pipelineEmpty: {
+        width: '100%', borderStyle: 'dashed', paddingBlock: '6px',
+    },
     pipelineHeadLabel: { flex: 1 },
     pipelineIndex: {
         fontSize: 'calc(var(--mainFontSize) * 0.85)',

@@ -114,7 +114,7 @@ export function SelectChatPopup({ controller, listState, listBridge, onSearch, o
         return () => { registerPresentation(null); presentation.dispose(); };
     }, [onClosed, registerPresentation]);
     const searchLabel = useTranslated('Search chats');
-    const { searchQuery } = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
+    const { searchQuery, busy } = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
     return (
         <>
             <div name="selectChatPopupHeader" {...stylex.props(m3SelectChatStyles.header)} className="flex-container alignitemscenter justifySpaceBetween flexGap10">
@@ -137,7 +137,7 @@ export function SelectChatPopup({ controller, listState, listBridge, onSearch, o
             </div>
             {recovery && <><PendingHistoryDeletes bridge={recovery} /><RecoveryDrafts bridge={recovery} /></>}
             {backupCommands && <ChatBackupsBrowser commands={backupCommands} />}
-            <div id="select_chat_div" {...stylex.props(m3SelectChatStyles.list, popupSafariStyles.selectChatList)} style={{ height: 'auto', maxHeight: 'calc(100dvh - var(--topBarBlockSize) - 160px)' }}>
+            <div id="select_chat_div" aria-busy={busy} {...stylex.props(m3SelectChatStyles.list, popupSafariStyles.selectChatList)} style={{ height: 'auto', maxHeight: 'calc(100dvh - var(--topBarBlockSize) - 160px)' }}>
                 <LiveSelectChatList controller={controller} state={{ ...listState, items: [], searchQuery: '', highlightNames: [], loading: false }} bridge={{ ...listBridge, controller }} />
             </div>
         </>

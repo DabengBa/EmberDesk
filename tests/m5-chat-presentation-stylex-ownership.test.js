@@ -24,7 +24,7 @@ describe('M5 chat presentation stylesheet ownership', () => {
         expect(base).not.toMatch(/#chat > \.mes\[data-turn-card\] \.mes_block \{/);
         expect(base).not.toMatch(/#chat > \.mes\[data-turn-card\]\[is_user="true"\] \.mes_block \{/);
         expect(styles).toMatch(/turnCardBlock:\s*\{[\s\S]*backgroundColor: 'transparent'/);
-        expect(styles).toMatch(/turnCardUserBlock:\s*\{[\s\S]*backgroundColor: 'var\(--chat-user-bubble-bg\)'/);
+        expect(styles).toMatch(/turnCardUserBlock:\s*\{[\s\S]*backgroundColor: '#22201D'/);
         expect(host).toContain('turnCard && m3ChatStyles.turnCardBlock');
         expect(host).toContain("turnCard && message.role === 'user' && m3ChatStyles.turnCardUserBlock");
 

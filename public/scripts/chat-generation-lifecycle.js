@@ -6,4 +6,4 @@ export {
     createQuietGenerationLifecycleContract,
     getGenerationFailureDecision,
     getGenerationSuccessFinalization,
-} from '/react/login/workspace/runtime.js';
+} from '/react/login/workspace/generation-compat.js';

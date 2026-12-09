@@ -177,7 +177,7 @@ async function closeCharacterAuthoringAfterSelection(page) {
             await activePanelButton.click();
         } else {
             await page.evaluate(async () => {
-                const { closeWorkspaceChildSlotHost } = await import('/script.js');
+                const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
                 closeWorkspaceChildSlotHost('right-nav-panel');
             });
         }
@@ -196,6 +196,12 @@ async function selectCharacterFromVisibleList(page, name) {
         return context.characters[context.characterId]?.name === characterName;
     }, name)).toBe(true);
     await closeCharacterAuthoringAfterSelection(page);
+    // The desktop seed may leave the prompt drawer pinned over chat controls.
+    await page.evaluate(async () => {
+        const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
+        closeWorkspaceChildSlotHost('left-nav-panel', { force: true });
+    });
+    await expect(page.locator('#left-nav-panel')).toBeHidden();
     await expect(page.locator('#options_button')).toBeVisible();
 }
 
@@ -560,7 +566,7 @@ test.describe('main chat message list walkthrough', () => {
             // This walkthrough exercises chat history with side drawers dismissed.
             // A wide desktop boot can pin both independently of the React dock.
             await page.evaluate(async () => {
-                const { closeWorkspaceChildSlotHost } = await import('/script.js');
+                const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
                 for (const id of ['left-nav-panel', 'right-nav-panel']) {
                     document.getElementById(id)?.classList.remove('pinnedOpen');
                     closeWorkspaceChildSlotHost(id);

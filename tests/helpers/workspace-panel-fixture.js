@@ -1,8 +1,7 @@
 import { expect } from '@playwright/test';
 
 // Exercise the real SPA's portal outlet without running the workspace controllers.
-export async function openWorkspacePanelFixture(page, markup = '', { script = '' } = {}) {
-    await page.route('**/script.js', route => route.fulfill({ contentType: 'text/javascript', body: script }));
+export async function openWorkspacePanelFixture(page, markup = '') {
     await page.route(url => url.pathname === '/', async route => {
         const app = await page.request.get('/login');
         await route.fulfill({ response: app });

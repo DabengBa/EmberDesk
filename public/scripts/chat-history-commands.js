@@ -4,9 +4,10 @@ import { callGenericPopup, Popup, POPUP_RESULT, POPUP_TYPE } from './popup.js';
 import { t } from './i18n.js';
 import { getRequestHeaders } from './request-context.js';
 import { delay, download } from './utils.js';
+import { deleteHistoryChat, createHistoryRenameCommand, exportHistoryChat as exportHistoryFile, runHistoryMenuAction, importHistoryFiles as importHistoryFileList } from '/react/login/workspace/chat.js';
 
 export function createChatHistoryCommands({
-    panels, openHistory, closeHistory, closeOptionsMenu, getTarget,
+    openHistory, closeHistory, closeOptionsMenu, getTarget,
     hasCharacter, isSending, getAnimationDuration, getUserName,
     delChat, openCharacterChat, renameChat, saveChatConditional, displayPastChats,
     renderTemplateAsync, doNewChat, continueLastReply, canRegenerateLastReply,
@@ -23,7 +24,7 @@ export function createChatHistoryCommands({
 
     async function deleteChatByFileName(deleteFileName) {
         const isCurrent = captureCurrentTarget();
-        return panels().deleteHistoryChat(deleteFileName, false, {
+        return deleteHistoryChat(deleteFileName, false, {
             isCurrent,
             confirm: async () => {
                 const content = document.createElement('div');
@@ -79,7 +80,7 @@ export function createChatHistoryCommands({
         errorText.hidden = true;
         popupText.append(errorText);
         let currentPopup;
-        const rename = panels().createHistoryRenameCommand(oldFileName, {
+        const rename = createHistoryRenameCommand(oldFileName, {
             isCurrent,
             invalid: () => {
                 errorText.textContent = t`Enter a chat name.`;
@@ -112,7 +113,7 @@ export function createChatHistoryCommands({
 
     async function exportHistoryChat(filename, format = 'txt', alreadySaved = false) {
         const { avatar } = getTarget();
-        return panels().exportHistoryChat(format, alreadySaved, {
+        return exportHistoryFile(format, alreadySaved, {
             save: saveChatConditional,
             request: async () => {
                 console.log(`exporting ${filename} in ${format} format`);
@@ -151,7 +152,7 @@ export function createChatHistoryCommands({
             closeOptionsMenu();
             return continueLastReply();
         }
-        return panels().runHistoryMenuAction(id, false, {
+        return runHistoryMenuAction(id, false, {
             hasCharacter: () => hasCharacter(),
             isSending: () => isSending(),
             canRegenerate: canRegenerateLastReply,
@@ -189,7 +190,7 @@ export function createChatHistoryCommands({
             return;
         }
 
-        await panels().importHistoryFiles(targetElement.files, {
+        await importHistoryFileList(targetElement.files, {
             invalid: () => toastr.warning(t`Only JSON, JSONL, and chat ZIP files are supported for chat imports.`),
             importFile: (file, format) => {
                 const formData = new FormData(formElement);

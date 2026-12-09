@@ -24,7 +24,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { CanonicalChatLocator } from './canonical-chat-read-service.ts';
 
 type Matcher = { pattern: RegExp; replacer: string };
-type Match = { field: string; label: string; path: string; occurrences: number; samples: { before: string; after: string }[]; entryUid?: string; entryTitle?: string; index?: number; role?: string; name?: string };
+type Match = { field: string; label: string; path: string; occurrences: number; samples: ReturnType<typeof replaceInString>['samples']; entryUid?: string; entryTitle?: string; index?: number; role?: string; name?: string };
 type FieldDefinition = { label: string; paths: string[][]; array?: boolean; dedupe?: boolean };
 type BookFieldDefinition = { label: string; fields: string[]; array: boolean };
 // Views of existing unchecked persisted JSON; these do not validate input.
@@ -170,9 +170,8 @@ function buildSampleContext(text: string, matchIndex: number, matchLength: numbe
  * @param {string} value
  * @param {{ pattern: RegExp, replacer: string }} matcher
  * @param {number} [maxSamples]
- * @returns {{ value: string, occurrences: number, samples: {before: string, after: string}[] }}
  */
-export function replaceInString(value: unknown, matcher: Matcher, maxSamples = MAX_SAMPLE_COUNT): { value: string; occurrences: number; samples: { before: string; after: string }[] } {
+export function replaceInString(value: unknown, matcher: Matcher, maxSamples = MAX_SAMPLE_COUNT) {
     const text = String(value ?? '');
     const matches = [...text.matchAll(matcher.pattern)];
     if (!matches.length) {
@@ -188,9 +187,12 @@ export function replaceInString(value: unknown, matcher: Matcher, maxSamples = M
         singlePattern.lastIndex = index;
         const replaced = text.replace(singlePattern, matcher.replacer);
         const replacedSpan = replaced.slice(index, replaced.length - (text.length - index - match[0].length));
+        const prefix = context.leadingEllipsis + context.prefix;
+        const suffix = context.suffix + context.trailingEllipsis;
         return {
-            before: `${context.leadingEllipsis}${context.prefix}${SAMPLE_MARK_OPEN}${match[0]}${SAMPLE_MARK_CLOSE}${context.suffix}${context.trailingEllipsis}`,
-            after: `${context.leadingEllipsis}${context.prefix}${SAMPLE_MARK_OPEN}${replacedSpan}${SAMPLE_MARK_CLOSE}${context.suffix}${context.trailingEllipsis}`,
+            before: `${prefix}${SAMPLE_MARK_OPEN}${match[0]}${SAMPLE_MARK_CLOSE}${suffix}`,
+            after: `${prefix}${SAMPLE_MARK_OPEN}${replacedSpan}${SAMPLE_MARK_CLOSE}${suffix}`,
+            diff: { prefix, removed: match[0], inserted: replacedSpan, suffix },
         };
     });
 

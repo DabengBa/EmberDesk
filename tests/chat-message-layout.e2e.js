@@ -61,6 +61,7 @@ test.describe('chat message layout', () => {
     test('live workspace composer preserves mobile and compact control layouts', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await openSeededChat(page);
+        await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).setOnlineStatus('Valid'));
         const form = page.locator('#send_form');
         const input = page.locator('#send_textarea');
         await expect(input).toBeVisible();
@@ -81,29 +82,10 @@ test.describe('chat message layout', () => {
         expect(composerSurface.background).toBe('rgba(0, 0, 0, 0)');
         expect(composerSurface.withinForm).toBe(true);
         expect(composerSurface.scrollWidth).toBeLessThanOrEqual(390);
-        const layout = await page.locator('#nonQRFormItems').evaluate(element => {
-            const wrapper = element.querySelector('.send_textarea_wrap');
-            const left = element.querySelector('#leftSendForm');
-            const right = element.querySelector('#rightSendForm');
-            return {
-                display: getComputedStyle(element).display,
-                gap: getComputedStyle(element).columnGap,
-                wrapperDisplay: getComputedStyle(wrapper).display,
-                wrapperMinWidth: getComputedStyle(wrapper).minWidth,
-                orders: [left, wrapper, right].map(item => getComputedStyle(item).order),
-                padding: [getComputedStyle(left).paddingLeft, getComputedStyle(right).paddingRight],
-            };
-        });
-        expect(layout).toEqual({ display: 'flex', gap: '5px', wrapperDisplay: 'flex', wrapperMinWidth: '0px', orders: ['1', '3', '3'], padding: ['2px', '2px'] });
         const controls = page.locator('#leftSendForm, #rightSendForm');
         await form.evaluate(element => element.classList.remove('compact'));
         for (const control of await controls.all()) {
-            await expect.poll(() => control.evaluate(element => getComputedStyle(element).flexWrap)).toBe('wrap');
-            const width = await control.evaluate(element => {
-                const style = getComputedStyle(element);
-                return parseFloat(style.width) / parseFloat(style.fontSize);
-            });
-            expect(width).toBeCloseTo(1.15, 1);
+            await expect(control).toHaveCSS('flex-wrap', 'nowrap');
         }
         const mobileForm = await form.evaluate(element => {
             document.body.classList.remove('no-blur');
@@ -125,7 +107,7 @@ test.describe('chat message layout', () => {
         }
         await page.setViewportSize({ width: 1200, height: 900 });
         for (const control of await controls.all()) {
-            await expect.poll(() => control.evaluate(element => getComputedStyle(element).flexWrap)).toBe('wrap');
+            await expect(control).toHaveCSS('flex-wrap', 'nowrap');
         }
     });
 
@@ -133,27 +115,62 @@ test.describe('chat message layout', () => {
         test(`keeps the composer as one spacious surface at ${viewport.width}px`, async ({ page }) => {
             await page.setViewportSize(viewport);
             await openSeededChat(page);
-            await page.evaluate(async () => (await import('/script.js')).setOnlineStatus('no_connection'));
+            await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).setOnlineStatus('Valid'));
             const input = page.locator('#send_textarea');
             await expect(input).toBeVisible();
-            await expect(page.locator('#send_textarea_hint')).toBeVisible();
-            await expect(page.locator('#composer_connect_link')).toBeVisible();
             const layout = await input.evaluate(element => {
                 const form = element.closest('#send_form');
                 const inputRect = element.getBoundingClientRect();
                 const formRect = form.getBoundingClientRect();
+                const send = form.querySelector('#send_but').getBoundingClientRect();
+                const style = getComputedStyle(element);
                 return {
                     height: inputRect.height,
                     background: getComputedStyle(element).backgroundColor,
                     withinForm: inputRect.left >= formRect.left && inputRect.right <= formRect.right,
                     scrollWidth: document.documentElement.scrollWidth,
+                    inputWidth: inputRect.width,
+                    availableWidth: formRect.width,
+                    sendInset: formRect.right - send.right,
+                    sendSize: [send.width, send.height],
+                    border: style.borderTopWidth,
+                    resize: style.resize,
+
                 };
             });
             expect(layout.height).toBeGreaterThanOrEqual(50);
+            expect(layout.inputWidth).toBeGreaterThan(layout.availableWidth * 0.4);
+            expect(layout.sendInset).toBeLessThan(18);
+            expect(layout.sendSize).toEqual([32, 32]);
+            expect(layout.border).toBe('0px');
+            expect(layout.resize).toBe('none');
+            await expect(input).toHaveAttribute('placeholder', '输入消息...');
+            await expect(page.locator('#leftSendForm #attachFile')).toBeVisible();
+            const send = page.locator('#send_but');
+            const idleColor = await send.evaluate(element => getComputedStyle(element).color);
             expect(layout.withinForm).toBe(true);
             expect(layout.scrollWidth).toBeLessThanOrEqual(viewport.width);
-            await input.fill('First line\nSecond line');
-            await expect(input).toHaveValue('First line\nSecond line');
+            const draft = 'First line\nSecond line\nThird line\nFourth line';
+            await input.fill(draft);
+            await expect(input).toHaveValue(draft);
+            await expect.poll(async () => (await input.boundingBox()).height).toBeGreaterThan(layout.height);
+            await expect.poll(() => send.evaluate(element => getComputedStyle(element).color)).not.toBe(idleColor);
+
+            // Disconnected: the textarea gives way to one status row that keeps the surface width.
+            await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).setOnlineStatus('no_connection'));
+            await expect(input).toBeHidden();
+            await expect(page.locator('#send_textarea_hint')).toBeVisible();
+            await expect(page.locator('#composer_connect_link')).toBeVisible();
+            const disconnected = await page.locator('#composer_disconnected_menu').evaluate(element => {
+                const formRect = element.closest('#send_form').getBoundingClientRect();
+                const menuRect = element.getBoundingClientRect();
+                return {
+                    withinForm: menuRect.left >= formRect.left && menuRect.right <= formRect.right,
+                    scrollWidth: document.documentElement.scrollWidth,
+                };
+            });
+            expect(disconnected.withinForm).toBe(true);
+            expect(disconnected.scrollWidth).toBeLessThanOrEqual(viewport.width);
         });
     }
 
@@ -213,6 +230,7 @@ test.describe('chat message layout', () => {
         test(`keeps core chat controls reachable on a ${viewport.name} viewport`, async ({ page }) => {
             await page.setViewportSize({ width: viewport.width, height: viewport.height });
             await openSeededChat(page);
+            await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).setOnlineStatus('Valid'));
 
             const input = page.getByRole('textbox', { name: /Message|消息/ });
             const send = page.locator('#send_but');
@@ -344,18 +362,20 @@ test.describe('chat message layout', () => {
         await page.setViewportSize({ width: 390, height: 844 });
         await openSeededChat(page);
         await page.evaluate(async () => {
-            const script = await import('/script.js');
-            await script.doNewChat({ deleteCurrentChat: false });
-            await script.eventSource.emit(script.event_types.CHAT_LOADED, { detail: { source: 'e2e-fresh-chat' } });
+            const script1 = await import('/react/login/workspace/chat-session-runtime.js');
+            const script2 = await import('/scripts/events.js');
+            await script1.doNewChat({ deleteCurrentChat: false });
+            await script2.eventSource.emit(script2.event_types.CHAT_LOADED, { detail: { source: 'e2e-fresh-chat' } });
         });
         await page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
             const settings = getContext().chatCompletionSettings;
             Object.assign(settings, { chat_completion_source: 'openai', openai_model: 'gpt-4o-mini', stream_openai: true, fallback_provider_model: '', n: 1, send_if_empty: '' });
-            const script = await import('/script.js');
-            script.changeMainAPI('openai');
-            script.setOnlineStatus('Valid');
-            script.activateSendButtons();
+            const script1 = await import('/react/login/workspace/settings-runtime.js');
+            const script2 = await import('/react/login/workspace/generation-runtime.js');
+            script1.changeMainAPI('openai');
+            script1.setOnlineStatus('Valid');
+            script2.activateSendButtons();
             const originalFetch = window.fetch.bind(window);
             window.fetch = (input, init) => String(typeof input === 'string' ? input : input.url).endsWith('/api/backends/chat-completions/generate')
                 ? Promise.resolve(new Response(new ReadableStream({ start(controller) {

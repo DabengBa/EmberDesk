@@ -102,7 +102,7 @@ describe('world info shell context', () => {
     test('routes world-info shell dependencies through the dedicated context seam', () => {
         const worldInfoSource = read('public/scripts/world-info.js');
         const adapterSource = read('public/scripts/world-info-shell-adapter.js');
-        const scriptSource = read('public/script.js');
+        const scriptSource = read('app/lib/characters/world-info-runtime.js');
 
         expect(worldInfoSource).toContain("from './world-info-shell-adapter.js'");
         expect(worldInfoSource).not.toContain("from '../script.js'");

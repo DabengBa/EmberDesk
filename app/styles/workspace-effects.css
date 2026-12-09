@@ -164,7 +164,7 @@ body {
     height: 100dvh;
     /*defaults as 100%, then reassigned via JS as pixels, will work on PC and Android*/
     /*height: calc(var(--doc-height) - 1px);*/
-    background-color: var(--SmartThemeBlurTintColor);
+    background-color: #141312;
     background-repeat: no-repeat;
     background-attachment: fixed;
     background-size: cover;
@@ -172,7 +172,8 @@ body {
     font-size: var(--mainFontSize);
     color: var(--SmartThemeBodyColor);
     overflow: hidden;
-    color-scheme: only light;
+    color-scheme: dark;
+    accent-color: #C88A3B;
 }
 
 ::-webkit-scrollbar {
@@ -446,6 +447,14 @@ body.no-blur:where(:has(#sheld)) #send_form {
     background-color: var(--SmartThemeBlurTintColor) !important;
 }
 
+body.no-blur #RegexPanel.openDrawer {
+    background-color: #161412 !important;
+}
+
+body.no-blur [data-react-workspace-shell-chrome] {
+    background-color: #141312 !important;
+}
+
 body.noShadows:where(:has(#sheld)) * {
     text-shadow: none !important;
 }
@@ -481,3 +490,209 @@ body.noShadows:where(:has(#sheld)) * {
 #SettingsPanel:not(.openDrawer), #RegexPanel:not(.openDrawer) {
     pointer-events: none;
 }
+/* Native controls in the two workspace tool rails. Keep native select affordances. */
+#left-nav-panel :is(.preset-actions-row, .prompt-panel-title-row) button,
+#right-nav-panel .emberdesk-react-character-library-toolbar :is(button.menu_button, button.tag) {
+    appearance: none;
+    border: 1px solid rgb(255 244 230 / 10%);
+    border-radius: 5px;
+    background: rgb(255 244 230 / 4%);
+    box-shadow: none;
+    color: inherit;
+}
+
+#left-nav-panel :is(.preset-actions-row, .prompt-panel-title-row) button:hover,
+#right-nav-panel .emberdesk-react-character-library-toolbar :is(button.menu_button, button.tag):hover {
+    background: rgb(255 244 230 / 8%);
+}
+
+#left-nav-panel :is(select.text_pole, input[type='number'], input[type='text'].text_pole),
+#right-nav-panel .emberdesk-react-character-library-toolbar :is(select, input[type='search'], input[type='text']),
+#right-nav-panel[data-menu-type='character_edit'] :is(#authoring-character-name, [data-react-authoring-field='characterWorld'] select) {
+    background: #141312;
+    border-radius: 5px;
+    color: inherit;
+}
+
+#left-nav-panel :is(select.text_pole, input[type='number'], input[type='text'].text_pole),
+#right-nav-panel .emberdesk-react-character-library-toolbar :is(select, input[type='search'], input[type='text']),
+#right-nav-panel[data-menu-type='character_edit'] :is(#authoring-character-name, [data-react-authoring-field='characterWorld'] select):not(:focus) {
+    border: 1px solid rgb(255 244 230 / 10%);
+}
+
+#left-nav-panel .workspace-panel-header,
+#right-nav-panel .workspace-panel-header {
+    border-bottom: 1px solid rgb(255 244 230 / 5%);
+}
+
+#left-nav-panel #openai_api-presets > div {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+#left-nav-panel #settings_preset_openai {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+#left-nav-panel button.prompt-panel-drag-handle {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+
+#send_form #emberdesk-react-composer-host {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+}
+
+
+#send_form #composer_disconnected_menu:not([hidden]) {
+    display: flex;
+    width: 100%;
+}
+
+#send_form #composer_connect_link {
+    margin-inline-start: auto;
+}
+
+#left-nav-panel input:is(.workspace-module-toggle, .workspace-option-check) {
+    appearance: none;
+    flex: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid rgb(234 228 220 / 30%);
+    background-color: #141312;
+    cursor: pointer;
+    box-shadow: none;
+}
+
+#left-nav-panel input.workspace-option-check {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+}
+
+#left-nav-panel input.workspace-option-check:checked {
+    border-color: #C88A3B;
+    background: #C88A3B url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2.5 6 2.2 2.2 4.8-4.4' fill='none' stroke='%23141312' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+#left-nav-panel input.workspace-module-toggle {
+    width: 34px;
+    height: 18px;
+    border-radius: 999px;
+    background-image: radial-gradient(circle at 8px center, rgb(234 228 220 / 62%) 5px, transparent 5.5px);
+}
+
+#left-nav-panel input.workspace-module-toggle:checked {
+    border-color: rgb(200 138 59 / 50%);
+    background-color: rgb(200 138 59 / 18%);
+    background-image: radial-gradient(circle at calc(100% - 8px) center, #C88A3B 5px, transparent 5.5px);
+}
+
+#left-nav-panel input:is(.workspace-module-toggle, .workspace-option-check):disabled {
+    cursor: default;
+    opacity: 0.55;
+}
+
+#left-nav-panel :is(.range-block-pair input[type='number'], .range-block-range-and-counter input[type='range']) {
+    width: 100%;
+    min-width: 0;
+}
+
+#left-nav-panel input.neo-range-input::-webkit-inner-spin-button {
+    appearance: none;
+}
+
+#left-nav-panel input.neo-range-input {
+    appearance: textfield;
+}
+
+#right-nav-panel .emberdesk-react-character-library-toolbar :is(button.filterByFavorites[aria-pressed='true'], button.character-tag-filter-picker[aria-expanded='true'], button.character-tag-filter-picker[data-filter-active='true']) {
+    background: rgb(200 138 59 / 14%);
+    color: #D6A36B;
+}
+
+@supports selector(::-webkit-scrollbar-thumb) {
+    #chat::-webkit-scrollbar { width: 9px; height: 9px; }
+    #chat::-webkit-scrollbar-track { background: transparent; }
+    #chat::-webkit-scrollbar-thumb {
+        background-color: transparent;
+        background-clip: padding-box;
+        border: 2px solid transparent;
+        border-radius: 5px;
+    }
+    #chat:is(:hover, :focus-within, :active)::-webkit-scrollbar-thumb { background-color: rgb(234 228 220 / 14%); }
+}
+
+@supports not selector(::-webkit-scrollbar-thumb) {
+    #chat { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+    #chat:is(:hover, :focus-within, :active) { scrollbar-color: rgb(234 228 220 / 14%) transparent; }
+}
+
+#chat .mes_buttons > button:is(.extraMesButtonsHint, .mes_edit) {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+#send_form #composer_disconnected_menu:not([hidden]) #send_textarea_hint::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-inline-end: 8px;
+    vertical-align: 0.12em;
+    border-radius: 50%;
+    background: #AE7444;
+}
+.character-detail-back, .character-detail-header-actions { display: none; }
+/* Character detail fills the drawer body so the long-text fields can take the
+   height the fixed sections leave. The legacy drawer scripts set an inline
+   display on #rm_ch_create_block, and the panel shell wrappers are plain
+   elements, so neither can be owned by a StyleX class. Scoped to the edit
+   menu type so the inline display the drawer scripts write when the editor
+   closes still wins. */
+#right-nav-panel[data-menu-type='character_edit'] #rm_ch_create_block,
+#right-nav-panel[data-menu-type='character_edit'] #emberdesk-react-character-authoring-panel-host > .emberdesk-react-workspace-panel,
+#right-nav-panel[data-menu-type='character_edit'] #emberdesk-react-character-authoring-panel-host > .emberdesk-react-workspace-panel > .flex-container {
+    display: flex !important;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+}
+#right-nav-panel[data-menu-type='character_edit'] #rm_PinAndTabs {
+    position: sticky;
+    top: 0;
+    flex-shrink: 0;
+    z-index: 5;
+    background: #1a1816;
+}
+#right-nav-panel[data-menu-type='character_edit'] #right-nav-panel-tabs {
+    overflow: visible;
+    position: relative;
+    z-index: 5;
+}
+#right-nav-panel[data-menu-type='character_edit'] #right-nav-panel-tabs :is(.workspace-panel-title-label, #rm_button_selected_ch, .workspace-panel-actions) { display: none; }
+#right-nav-panel[data-menu-type='character_edit'] :is(.character-detail-back, .character-detail-header-actions, .character-detail-header-actions [role='group']) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+#right-nav-panel .character-detail-back,
+#right-nav-panel .character-detail-header-actions button:not([role='menuitem']) {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    min-height: 30px;
+    margin: 0;
+    padding: 3px 6px;
+}
+#right-nav-panel .character-detail-header-actions button:not([role='menuitem']):hover,
+#right-nav-panel .character-detail-back:hover { background: rgb(255 244 230 / 6%); }

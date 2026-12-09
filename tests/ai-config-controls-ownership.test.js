@@ -27,7 +27,7 @@ describe('AI config control ownership', () => {
         expect(read('app/styles/workspace-effects.css')).not.toMatch(/\.ai-config-section\s*[+{]|#advanced-ai-config-block\s*\{/);
     });
 
-    test('segmented controls and switch visuals are owned by React StyleX', () => {
+    test('segmented controls use StyleX and native checkboxes share workspace styling', () => {
         const panel = read('app/components/ai-config/AiConfigPanel.tsx');
         const styles = read('app/components/ai-config/ai-config-controls.styles.ts');
         const css = read('app/styles/workspace-effects.css');
@@ -37,8 +37,8 @@ describe('AI config control ownership', () => {
         expect(panel).toContain('aiConfigControlStyles.segmentedControl');
         expect(panel).toContain('aiConfigControlStyles.segmentedOption');
         expect(panel).toContain('aiConfigControlStyles.switchRow');
-        expect(panel).toContain('aiConfigControlStyles.switchTrack');
-        expect(panel).toContain('aiConfigControlStyles.switchThumb');
+        expect(panel).toContain('className="workspace-module-toggle"');
+        expect(read('app/components/prompt-panel/PromptPanel.tsx')).toContain('className="workspace-module-toggle"');
         expect(panel).toContain('features-grid');
 
         for (const selector of [

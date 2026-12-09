@@ -30,7 +30,7 @@ describe('character library React panel scaffold', () => {
         const externalImportOwnerSource = read('app/components/workspace/WorkspaceCharacterExternalImportDialog.tsx');
 
         expect(packageSource).toContain('"@tanstack/react-virtual"');
-        expect(viteSource).toContain("outDir: 'app/dist'");
+        expect(viteSource).toContain('outDir: \'app/dist\'');
         expect(externalImportSource).toContain('export function ExternalImportDialog(');
         expect(externalImportSource).not.toContain('mountExternalImportDialog');
         expect(externalImportOwnerSource).toContain('<ExternalImportDialog');
@@ -51,7 +51,7 @@ describe('character library React panel scaffold', () => {
         expect(toolbarSource).toContain('bridge.applySearchQuery');
         expect(toolbarSource).toContain('bridge.applySortOption');
         expect(toolbarSource).toContain('disabled?: boolean;');
-        expect(toolbarSource).toContain("className={`menu_button character-list-action${disabled ? ' disabled' : ''}");
+        expect(toolbarSource).toContain('className={`menu_button character-list-action${disabled ? \' disabled\' : \'\'}');
         expect(toolbarSource).toContain('disabled={disabled}');
         expect(toolbarSource).toContain('aria-disabled={disabled}');
         expect(toolbarSource).toContain('character-library-bulk-selected-count paginationjs-nav');
@@ -63,7 +63,7 @@ describe('character library React panel scaffold', () => {
         expect(helperSource).toContain('export function getCharacterLibraryBulkSelectionShortText(');
         // The counter follows the UI locale through the i18n bridge, not the
         // browser locale, so a Chinese UI never shows an English counter.
-        expect(helperSource).toContain("translate('${0} sel')");
+        expect(helperSource).toContain('translate(\'${0} sel\')');
         expect(helperSource).not.toContain('navigator?.language');
     });
 
@@ -78,37 +78,37 @@ describe('character library React panel scaffold', () => {
     });
 
     test('bridges the legacy workspace shell into the SPA character-library panel', () => {
-        const scriptSource = read('public/script.js');
+        const librarySource = read('app/lib/characters/library-runtime.js');
         const listStateSource = read('public/scripts/character-list-state.js');
         const entrySource = read('app/compat/workspace-panels-entry.ts');
 
-        expect(scriptSource).toContain('globalThis.__emberDeskCharacterLibraryPanelBridge');
-        expect(scriptSource).not.toContain('/react/login/assets/character-library-panel.js');
+        expect(librarySource).toContain('globalThis.__emberDeskCharacterLibraryPanelBridge');
+        expect(librarySource).not.toContain('/react/login/assets/character-library-panel.js');
         expect(entrySource).not.toContain('character-library-panel');
-        expect(scriptSource).toContain('openExternalCharacterImport: openCharacterLibraryExternalImportDialog');
-        expect(scriptSource).toContain('externalImport: characterLibraryExternalImport');
-        expect(scriptSource).toContain('const characterLibraryToolbarState = {');
-        expect(scriptSource).toContain('updateCharacterLibraryToolbarStateOwner({ searchQuery });');
-        expect(scriptSource).toContain('updateCharacterLibraryToolbarStateOwner({ sortValue: getSelectedCharacterLibrarySortValue() });');
-        expect(scriptSource).toContain('void syncReactCharacterLibraryToolbarState();');
-        expect(scriptSource).toContain('parseList: parseCharacterLibraryFetchResponse');
-        expect(scriptSource).toContain('createCharacterListLifecycle(');
+        expect(librarySource).toContain('openExternalCharacterImport: openCharacterLibraryExternalImportDialog');
+        expect(librarySource).toContain('externalImport: characterLibraryExternalImport');
+        expect(librarySource).toContain('const characterLibraryToolbarState = {');
+        expect(librarySource).toContain('updateCharacterLibraryToolbarStateOwner({ searchQuery });');
+        expect(librarySource).toContain('updateCharacterLibraryToolbarStateOwner({ sortValue: getSelectedCharacterLibrarySortValue() });');
+        expect(librarySource).toContain('void syncReactCharacterLibraryToolbarState();');
+        expect(librarySource).toContain('parseList: parseCharacterLibraryFetchResponse');
+        expect(librarySource).toContain('createCharacterListLifecycle(');
         expect(listStateSource).toContain('getCharacterLibraryFetchErrorData(error)');
         expect(listStateSource).toContain('hasCharacterLibraryPayloadChanged(characters, normalizedCharacters)');
-        expect(scriptSource).toContain('publishCharacterLibraryPanelProps(');
-        expect(scriptSource).not.toContain('mountCharacterLibraryToolbar');
-        expect(scriptSource).not.toContain('updateCharacterLibraryToolbar(');
-        expect(scriptSource).toContain('applySearchQuery(searchQuery)');
-        expect(scriptSource).toContain('applySortOption(sortValue)');
-        expect(scriptSource).not.toContain('mountReactCharacterLibraryPanel');
-        expect(scriptSource).not.toContain('mountReactCharacterLibraryToolbar');
-        expect(scriptSource).toContain('renderCharacterListPageReact');
-        expect(scriptSource).not.toContain('openGroupById');
-        expect(scriptSource).toContain('chooseBogusFolder(null, String(id));');
-        expect(scriptSource).toContain("chooseBogusFolder(null, 'back');");
-        expect(scriptSource).not.toContain("chooseBogusFolder($('#rm_print_characters_block'), 'back');");
-        expect(scriptSource).not.toContain("document.getElementById('BogusFolderBack')?.click()");
-        expect(scriptSource).not.toContain('createEntityElement(entity)');
+        expect(librarySource).toContain('publishCharacterLibraryPanelProps(');
+        expect(librarySource).not.toContain('mountCharacterLibraryToolbar');
+        expect(librarySource).not.toContain('updateCharacterLibraryToolbar(');
+        expect(librarySource).toContain('applySearchQuery(searchQuery)');
+        expect(librarySource).toContain('applySortOption(sortValue)');
+        expect(librarySource).not.toContain('mountReactCharacterLibraryPanel');
+        expect(librarySource).not.toContain('mountReactCharacterLibraryToolbar');
+        expect(librarySource).toContain('renderCharacterListPageReact');
+        expect(librarySource).not.toContain('openGroupById');
+        expect(librarySource).toContain('chooseBogusFolder(null, String(id));');
+        expect(librarySource).toContain('chooseBogusFolder(null, \'back\');');
+        expect(librarySource).not.toContain('chooseBogusFolder($(\'#rm_print_characters_block\'), \'back\');');
+        expect(librarySource).not.toContain('document.getElementById(\'BogusFolderBack\')?.click()');
+        expect(librarySource).not.toContain('createEntityElement(entity)');
     });
 
     test('preserves structured /api/characters/all overflow errors for the legacy popup path', async () => {

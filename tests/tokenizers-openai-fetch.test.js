@@ -3,12 +3,12 @@ import { afterAll, beforeEach, expect, jest, test } from '@jest/globals';
 // Exercise the real tokenizer and request context; isolate browser and storage boundaries.
 const characters = [{ chat: '' }];
 const settings = { openai_model: 'gpt-test' };
-jest.unstable_mockModule('../public/lib.js', () => ({ localforage: { createInstance: () => ({}) } }));
+jest.unstable_mockModule('../public/lib.js', () => ({ localforage: { createInstance: () => ({}) }, Popper: {} }));
 jest.unstable_mockModule('../public/scripts/power-user.js', () => ({ registerDebugFunction: jest.fn() }));
 jest.unstable_mockModule('../public/scripts/openai.js', () => ({ oai_settings: settings, main_api: 'openai' }));
 jest.unstable_mockModule('../public/scripts/utils.js', () => ({ getStringHash: value => value }));
 
-const { installWorkspaceRuntimeAccessors, resetWorkspaceRuntimeAccessors } = await import('/react/login/workspace/runtime.js');
+const { getCharactersOwner } = await import('/react/login/workspace/characters.js');
 const { loadCsrfToken } = await import('../public/scripts/request-context.js');
 const { countTokensOpenAIAsync, getTokenCountAsync } = await import('../public/scripts/tokenizers.js');
 const fetchMock = jest.fn();
@@ -18,7 +18,9 @@ const ok = token_count => ({ ok: true, json: async () => ({ token_count }) });
 let chatNumber = 0;
 
 beforeEach(async () => {
-    installWorkspaceRuntimeAccessors({ getCharacters: () => characters, getCharacterIndex: () => 0 });
+    const owner = getCharactersOwner();
+    owner.replaceCharacters(characters);
+    owner.setCharacterId('0');
     characters[0].chat = `isolated-chat-${++chatNumber}`;
     settings.openai_model = 'gpt-test';
     fetchMock.mockReset().mockResolvedValueOnce({ json: async () => ({ token: 'csrf-test' }) });
@@ -27,7 +29,9 @@ beforeEach(async () => {
 });
 
 afterAll(() => {
-    resetWorkspaceRuntimeAccessors();
+    const owner = getCharactersOwner();
+    owner.clearCharacters();
+    owner.setCharacterId(undefined);
 });
 
 test('posts one object as a JSON array with model and CSRF headers', async () => {

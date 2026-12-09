@@ -1,4 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
+import { updateChatMetadata as mergeChatMetadata } from '../lib/chat/chat-lifecycle.js';
 
 export type MainChatMessageRole = 'user' | 'character' | 'system';
 export type MainChatMessageState = 'finalized' | 'editing' | 'streaming' | 'error';
@@ -170,6 +171,7 @@ export interface MainChatStoreState {
     readonly chat: Record<string, any>[];
     readonly metadata: Record<string, any>;
     readonly isSaving: boolean;
+    readonly editedMessageId: number | undefined;
     readonly snapshot: MainChatSnapshot;
     readonly getSnapshot: () => MainChatSnapshot;
     readonly replaceSnapshot: (snapshot: MainChatSnapshotInput) => void;
@@ -543,6 +545,7 @@ export function createMainChatStore(initialSnapshot: MainChatSnapshotInput = {})
         chat: [],
         metadata: {},
         isSaving: false,
+        editedMessageId: undefined,
         snapshot: normalizeSnapshot(initialSnapshot),
         getSnapshot: () => store.getState().snapshot,
         replaceSnapshot,
@@ -557,11 +560,17 @@ const mainChatStore = createMainChatStore();
 export const chat = mainChatStore.getState().chat;
 export let chat_metadata = mainChatStore.getState().metadata;
 export let isChatSaving = mainChatStore.getState().isSaving;
+export let editedMessageId = mainChatStore.getState().editedMessageId;
 
 mainChatStore.subscribe(state => {
     chat_metadata = state.metadata;
     isChatSaving = state.isSaving;
+    editedMessageId = state.editedMessageId;
 });
+
+export function setEditedMessageId(id: MainChatStoreState['editedMessageId']) {
+    mainChatStore.setState({ editedMessageId: id });
+}
 
 export function setChatSaving(isSaving: boolean) {
     mainChatStore.setState({ isSaving });
@@ -569,6 +578,21 @@ export function setChatSaving(isSaving: boolean) {
 
 export function setChatMetadata(metadata: MainChatStoreState['metadata']) {
     mainChatStore.setState({ metadata });
+}
+
+const chatMetadataSessions = new WeakMap<object, object>();
+
+export function getChatMetadataSession(metadata: MainChatStoreState['metadata']): object {
+    let session = chatMetadataSessions.get(metadata);
+    if (!session) {
+        session = {};
+        chatMetadataSessions.set(metadata, session);
+    }
+    return session;
+}
+
+export function updateChatMetadata(newValues: MainChatStoreState['metadata'], reset = false): void {
+    setChatMetadata(mergeChatMetadata(chat_metadata, newValues, reset, getChatMetadataSession, chatMetadataSessions));
 }
 
 export function getMainChatStore() {

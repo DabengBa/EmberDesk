@@ -35,7 +35,7 @@ test('new regex-transformed greeting retains its authored identity without guess
     const picker = page.getByTestId('main-chat-greeting-picker');
     await expect(picker).toContainText('— / 2');
 
-    await page.evaluate(async () => (await import('/script.js')).doNewChat());
+    await page.evaluate(async () => (await import('/react/login/workspace/chat-session-runtime.js')).doNewChat());
     const dialog = page.getByRole('dialog', { name: /选择开场白|Choose a greeting/ });
     await expect(dialog).toBeVisible();
     await expect(page.locator('#chat')).toContainText('TRANSFORMED_MAIN');

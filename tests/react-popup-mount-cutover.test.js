@@ -12,13 +12,17 @@ test('regex and tool-binding popup surfaces have one declarative React owner', (
     const bulkEditor = readRepoFile('app/components/tags/BulkTagEditor.tsx');
 
     // Native adapters publish snapshot data only; React owns popup content.
+    for (const adapter of [regex, bindings]) {
+        expect(adapter).toContain('import { openWorkspacePopupPanel } from \'/react/login/workspace/popup-panels.js\';');
+    }
+    expect(readRepoFile('vite.config.ts')).not.toContain('\'workspace/runtime\':');
     expect(regex).not.toMatch(/workspacePanels\.mountRegex(Editor|Debugger|ImportTarget)\(/);
     expect(bindings).not.toContain('workspace.mountToolBindingEditor(');
     expect(bindings).not.toContain('workspace.unmountSmallPanel(');
     expect(panels).not.toMatch(/export function mount(RegexEditor|RegexDebugger|RegexImportTarget|ToolBindingEditor)\(/);
 
     for (const token of [
-        "export const WORKSPACE_POPUP_PANELS_EVENT = 'emberdesk:workspace-popup-panels'",
+        'export const WORKSPACE_POPUP_PANELS_EVENT = \'emberdesk:workspace-popup-panels\'',
         'export function subscribeWorkspacePopupPanels(',
         'export function getWorkspacePopupPanels(',
         'export function openWorkspacePopupPanel<',
@@ -27,7 +31,7 @@ test('regex and tool-binding popup surfaces have one declarative React owner', (
         expect(store).toContain(token);
     }
 
-    expect(host).toContain("import { WorkspaceWorkspacePopupPanels } from './WorkspaceWorkspacePopupPanels';");
+    expect(host).toContain('import { WorkspaceWorkspacePopupPanels } from \'./WorkspaceWorkspacePopupPanels\';');
     expect(host).toContain('<WorkspaceWorkspacePopupPanels />');
     expect(host).toContain('activateDeclarativePopupPanels();');
     expect(host).toContain('activateWorkspacePopupPanels();');
@@ -35,13 +39,13 @@ test('regex and tool-binding popup surfaces have one declarative React owner', (
     expect(host).not.toContain('completeCancelled()');
     expect(host).toContain('teardownDeclarativePopupPanels();');
     expect(host).toContain('teardownWorkspacePopupPanelsStore();');
-    expect(bulk).not.toContain("body.querySelector('#bulkTagInput')?.focus()");
+    expect(bulk).not.toContain('body.querySelector(\'#bulkTagInput\')?.focus()');
     expect(bulkEditor).toContain('inputRef.current?.focus()');
     for (const token of [
-        "import { RegexEditor } from '../regex/RegexEditor'",
-        "import { RegexDebugger } from '../regex/RegexDebugger'",
-        "import { RegexImportTargetControl } from '../regex/RegexImportTargetControl'",
-        "import { ToolBindingEditor } from '../regex/ToolBindingEditor'",
+        'import { RegexEditor } from \'../regex/RegexEditor\'',
+        'import { RegexDebugger } from \'../regex/RegexDebugger\'',
+        'import { RegexImportTargetControl } from \'../regex/RegexImportTargetControl\'',
+        'import { ToolBindingEditor } from \'../regex/ToolBindingEditor\'',
         'kind="regexEditor"',
         'kind="regexDebugger"',
         'kind="regexImportTarget"',
@@ -55,12 +59,12 @@ test('regex and tool-binding popup surfaces have one declarative React owner', (
 test('native regex popup commands and popup options are preserved', () => {
     const source = readRepoFile('public/scripts/extensions/regex/index.js');
     for (const token of [
-        "callGenericPopup(html, POPUP_TYPE.TEXT, t`Step-by-step Transformation`, { wide: true })",
-        "callGenericPopup(content, POPUP_TYPE.TEXT, t`Final Output`, { wide: true, large: true })",
+        'callGenericPopup(html, POPUP_TYPE.TEXT, t`Step-by-step Transformation`, { wide: true })',
+        'callGenericPopup(content, POPUP_TYPE.TEXT, t`Final Output`, { wide: true, large: true })',
         'const popup = new Popup(debuggerHost, POPUP_TYPE.TEXT, \'\', { wide: true, allowVerticalScrolling: true })',
-        "const popup = new Popup(template, POPUP_TYPE.CONFIRM, '', {",
-        "onOpen: (popup) => { popup.closeButton.style.display = 'block'; },",
-        "const popup = new Popup(host, POPUP_TYPE.CONFIRM, '', {",
+        'const popup = new Popup(template, POPUP_TYPE.CONFIRM, \'\', {',
+        'onOpen: (popup) => { popup.closeButton.style.display = \'block\'; },',
+        'const popup = new Popup(host, POPUP_TYPE.CONFIRM, \'\', {',
         'onClosing: (popup) => popup.result !== POPUP_RESULT.AFFIRMATIVE || (editorRef.current?.validate() ?? false)',
     ]) {
         expect(source).toContain(token);

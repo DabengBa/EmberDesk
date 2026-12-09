@@ -53,17 +53,9 @@ describe('World Info global selector StyleX ownership', () => {
         const panel = read('app/components/panels/WorldInfoPanel.tsx');
 
         expect(styles).toContain('export const editorSectionStyles = stylex.create({');
-        expect(panel).toMatch(/import \{[^}]*\beditorSectionStyles\b[^}]*\} from '@\/styles\/world-info-workbench\.styles'/);
-        for (const [legacyClass, styleKey] of [
-            ['wi-section wi-editor-panel', 'section'],
-            ['wi-section-header', 'header'],
-            ['wi-section-heading', 'heading'],
-            ['wi-section-title', 'title'],
-            ['wi-section-subtitle', 'subtitle'],
-        ]) {
-            expect(panel).toMatch(new RegExp(`mergeSx\\('${legacyClass}',(?:[^)]*\\b)?editorSectionStyles\\.${styleKey}\\b`));
-        }
-        expect(panel).toMatch(/mergeSx\('wi-section wi-editor-panel',(?:[^)]*\b)?editorSectionStyles\.editorPanel\b/);
+        expect(panel).toContain('import { worldInfoDrawerGeometryStyles, worldInfoNativePopupStyles } from \'@/styles/world-info-workbench.styles\';');
+        expect(panel).toContain('<section id="wiEditorPanel" hidden>');
+        expect(panel).toContain('id="world_popup" data-deferred-panel="world-info-body" {...stylex.props(worldInfoNativePopupStyles.root)}');
     });
 
     test('React workbench finishing controls live in StyleX, not world-info.css', () => {

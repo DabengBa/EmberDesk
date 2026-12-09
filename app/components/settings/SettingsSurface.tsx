@@ -131,6 +131,12 @@ export type SettingsSurfaceProps = {
 };
 
 const SETTINGS_ACTIVE_TAB_KEY = 'emberdesk-settings-active-tab';
+const settingsSections = [
+    ['service', 'Service'],
+    ['memory', 'Chat memory'],
+    ['rendering', 'Message rendering controls'],
+    ['interface', 'Interface'],
+] as const;
 
 function readStoredSettingsTab() {
     if (typeof window === 'undefined') {
@@ -166,9 +172,8 @@ export function SettingsSurface({
     useTranslated('');
     const writeOwner = useMemo(() => runtime?.getSettingsWriteOwner?.()
         ?? (standaloneSettingsWriteOwner ??= createSettingsWriteOwner()), [runtime]);
-    // Drawer variant uses the compact layout but leaves the title/close
-    // chrome to WorkspacePanelChrome — no internal header row.
     const isCompact = variant === 'drawer';
+    const scrollPaneRef = useRef<HTMLDivElement>(null);
     const [activeTab, setActiveTab] = useState(() => resolveInitialSettingsTab(initialTab));
     const [isSettingsFormLoaded, setIsSettingsFormLoaded] = useState(false);
     const [pageError, setPageError] = useState('');
@@ -211,7 +216,7 @@ export function SettingsSurface({
     }, []);
 
     const [providerStatus, setProviderStatus] = useState('no_connection');
-    const providerStatusLabel = providerStatus === 'no_connection' ? t('Not connected') : providerStatus;
+    const providerStatusLabel = t(providerStatus === 'online' ? 'Connected' : providerStatus === 'error' ? 'Connection failed' : 'Not connected');
     const canRunProviderActions = !runtime || Boolean(
         runtime.commands && typeof runtime.commands.connectProvider === 'function'
         && typeof runtime.commands.testProviderConnection === 'function',
@@ -247,7 +252,7 @@ export function SettingsSurface({
                 ? await command(input)
                 : await (kind === 'connect' ? connectProvider(input, dependencies) : testProviderConnection(input, dependencies));
             if (!isCurrentDraft()) return;
-            setProviderStatus(result.status);
+            if (kind === 'connect') setProviderStatus(result.status);
             setSaveStatus({
                 kind: 'info',
                 message: kind === 'test' ? t('Received a reply from the API.')
@@ -256,7 +261,7 @@ export function SettingsSurface({
             });
         } catch (error) {
             if (!isCurrentDraft()) return;
-            setProviderStatus('no_connection');
+            if (kind === 'connect') setProviderStatus('error');
             setPageError(error instanceof ProviderConnectionError ? t(error.message) : t('Provider action failed.'));
         } finally {
             providerActionBusyRef.current = false;
@@ -509,6 +514,8 @@ export function SettingsSurface({
 
     const providerSource = 'openai' as const;
     const currentSecretKey = providerSecretKeyBySource[providerSource];
+    const providerSecrets = secretsData?.[currentSecretKey];
+    const activeSecret = Array.isArray(providerSecrets) ? providerSecrets.find(secret => secret.active) : undefined;
 
     const unifiedKeyFieldState = getUnifiedKeyFieldState({
         source: providerSource,
@@ -755,6 +762,20 @@ export function SettingsSurface({
                         showDescription={!isCompact}
                     />
 
+                    {isCompact && isSettingsFormReady && <nav aria-label={t('Settings sections')} {...stylex.props(settingsStyles.sectionNav)}>
+                        {settingsSections.map(([id, label]) => (
+                            <a key={id} href={`#settings-section-${id}`} {...stylex.props(settingsStyles.sectionLink)} onClick={event => {
+                                const pane = scrollPaneRef.current;
+                                const target = pane?.querySelector<HTMLElement>(event.currentTarget.hash);
+                                if (!pane || !target) return;
+                                event.preventDefault();
+                                target.querySelector('h2')?.focus({ preventScroll: true });
+                                const top = target.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop;
+                                pane.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+                            }}>{t(label)}</a>
+                        ))}
+                    </nav>}
+
                     <div {...stylex.props(settingsStyles.stack, isCompact && settingsStyles.stackOverlay)}>
                         {settingsQuery.isPending && (
                             <div {...stylex.props(settingsStyles.status, settingsStyles.statusInfo)} role="status">
@@ -878,52 +899,33 @@ export function SettingsSurface({
                                 void settingsForm.handleSubmit();
                             }}
                         >
-                            <div className={`settings-tab-panel ${stylex.props(isCompact && settingsStyles.tabPanelOverlay).className ?? ''}`}>
-
-                            <div>
-                                <SettingsSection title={t('Interface')}>
-                                    <div {...stylex.props(settingsStyles.field)}>
-                                        <label htmlFor="settings-ui-language" {...stylex.props(settingsStyles.fieldLabel)}>
-                                            {t('Language')}
-                                        </label>
-                                        <select
-                                            id="settings-ui-language"
-                                            className="text_pole"
-                                            value={uiLocale}
-                                            onChange={event => setUiLocale(event.target.value)}
-                                        >
-                                            {uiLocaleOptions.map(option => (
-                                                <option key={option.id} value={option.id}>{option.label}</option>
-                                            ))}
-                                        </select>
-                                        <p {...stylex.props(settingsStyles.fieldDescription)}>
-                                            {t('Switching the language reloads the page.')}
-                                        </p>
-                                    </div>
-                                </SettingsSection>
-                            </div>
+                            <div ref={scrollPaneRef} className={`settings-tab-panel ${stylex.props(settingsStyles.sectionStack, isCompact && settingsStyles.tabPanelOverlay).className ?? ''}`}>
 
                             {activeTab === 'providers' ? (
-                            <div>
                                 <SettingsSection
+                                    id="settings-section-service"
                                     title={t('Service')}
+                                    status={<span role="status" {...stylex.props(settingsStyles.statusLabel)}>
+                                        <span aria-hidden="true" {...stylex.props(settingsStyles.statusDot, providerStatus === 'online' && settingsStyles.statusDotConnected, providerStatus === 'error' && settingsStyles.statusDotError)} />
+                                        {providerStatusLabel}
+                                    </span>}
                                 >
                                     <SettingField
                                         form={settingsForm}
                                         name="providers.customUrl"
+                                        layout="wide"
                                         label={t('Endpoint URL')}
                                         placeholder="https://api.openai.com/v1"
                                         disabled={isBusy}
                                         onValueChange={clearTransientState}
                                     />
-                                    <div {...stylex.props(settingsStyles.inlinePanel)}>
-                                        <div {...stylex.props(settingsStyles.inlineHeader)}>
-                                            <div>
-                                                <h3 {...stylex.props(settingsStyles.sectionTitle)}>API Key</h3>
-                                            </div>
-                                            <span {...stylex.props(settingsStyles.pill)}>
-                                                {unifiedKeyFieldState.placeholder}
-                                            </span>
+                                    <div {...stylex.props(settingsStyles.spanAll, settingsStyles.serviceGroup)}>
+                                        <div {...stylex.props(settingsStyles.headingRow)}>
+                                            <label htmlFor="provider-secret-input" {...stylex.props(settingsStyles.fieldLabel)}>API Key</label>
+                                            {activeSecret && <span {...stylex.props(settingsStyles.statusLabel)}>
+                                                <span aria-hidden="true" {...stylex.props(settingsStyles.statusDot, settingsStyles.statusDotConnected)} />
+                                                {t('Saved')}{typeof activeSecret.value === 'string' ? ` · ${activeSecret.value.replaceAll('*', '•')}` : ''}
+                                            </span>}
                                         </div>
 
                                         <div {...stylex.props(settingsStyles.inlineActions)}>
@@ -931,9 +933,9 @@ export function SettingsSurface({
                                                 type="password"
                                                 id="provider-secret-input"
                                                 name="provider-secret-input"
-                                                aria-label="API Key"
+
                                                 {...stylex.props(settingsStyles.input, settingsStyles.inlineActionsInput)}
-                                                placeholder={unifiedKeyFieldState.placeholder}
+                                                placeholder={activeSecret ? t('Enter API key') : unifiedKeyFieldState.placeholder}
                                                 value={providerSecretInput}
                                                 disabled={providerSecretActionBusy || providerActionBusy !== null}
                                                 onChange={event => {
@@ -944,8 +946,8 @@ export function SettingsSurface({
                                             />
                                             <button
                                                 type="button"
-                                                {...stylex.props(settingsStyles.button, settingsStyles.buttonPrimary)}
-                                                disabled={providerSecretActionBusy || providerActionBusy !== null}
+                                                {...stylex.props(settingsStyles.button)}
+                                                disabled={!providerSecretInput.trim() || providerSecretActionBusy || providerActionBusy !== null}
                                                 onClick={() => {
                                                     void handleProviderSecretAction({
                                                         key: currentSecretKey,
@@ -958,9 +960,9 @@ export function SettingsSurface({
                                             >
                                                 {t('Save key')}
                                             </button>
-                                            <button
+                                            {activeSecret && <button
                                                 type="button"
-                                                {...stylex.props(settingsStyles.button, settingsStyles.buttonSecondary)}
+                                                {...stylex.props(settingsStyles.button, settingsStyles.buttonSecondary, settingsStyles.clearSecret)}
                                                 disabled={providerSecretActionBusy || providerActionBusy !== null}
                                                 onClick={() => {
                                                     void handleProviderSecretAction({
@@ -973,7 +975,7 @@ export function SettingsSurface({
                                                 }}
                                             >
                                                 {t('Clear key')}
-                                            </button>
+                                            </button>}
                                         </div>
                                     </div>
 
@@ -994,23 +996,18 @@ export function SettingsSurface({
                                         onValueChange={clearTransientState}
                                     />
                                     {canRunProviderActions ? (
-                                        <div {...stylex.props(settingsStyles.inlinePanel)}>
-                                            <div {...stylex.props(settingsStyles.inlineHeader)}>
-                                                <div>
-                                                    <h3 {...stylex.props(settingsStyles.sectionTitle)}>{t('Connection')}</h3>
-                                                </div>
-                                                <span {...stylex.props(settingsStyles.pill)}>{providerStatusLabel}</span>
-                                            </div>
-                                            <div {...stylex.props(settingsStyles.inlineActions)}>
+                                        <div {...stylex.props(settingsStyles.spanAll, settingsStyles.serviceGroup, settingsStyles.inlineActions)}>
+                                            <settingsForm.Subscribe selector={state => state.isPristine}>{isPristine => (
                                                 <button
                                                     type="button"
                                                     id="provider-connect-button"
-                                                    {...stylex.props(settingsStyles.button, settingsStyles.buttonPrimary)}
+                                                    {...stylex.props(settingsStyles.button, isPristine ? settingsStyles.buttonPrimary : settingsStyles.buttonSecondary)}
                                                     disabled={providerActionBusy !== null || providerSecretActionBusy}
                                                     onClick={() => { void handleProviderAction('connect'); }}
                                                 >
                                                     {t(providerActionBusy === 'connect' ? 'Connecting…' : 'Connect')}
                                                 </button>
+                                            )}</settingsForm.Subscribe>
                                                 <button
                                                     type="button"
                                                     id="provider-test-button"
@@ -1020,16 +1017,15 @@ export function SettingsSurface({
                                                 >
                                                     {t(providerActionBusy === 'test' ? 'Testing…' : 'Test')}
                                                 </button>
-                                            </div>
                                         </div>
                                     ) : null}
                                 </SettingsSection>
-                            </div>
                             ) : null}
 
 
                             {activeTab === 'providers' ? (
                                 <SettingsSection
+                                    id="settings-section-memory"
                                     title={t('Chat memory')}
                                 >
                                     <SettingField
@@ -1041,10 +1037,21 @@ export function SettingsSurface({
                                         disabled={isBusy}
                                         onValueChange={clearTransientState}
                                     />
+                                    <div {...stylex.props(settingsStyles.spanAll, settingsStyles.grid, settingsStyles.memoryShortFields)}>
                                     <SettingField
                                         form={settingsForm}
                                         name="memory.keepTurns"
                                         label={t('Recent turns kept in full')}
+                                        variant="number"
+                                        min={1}
+                                        step={1}
+                                        disabled={isBusy}
+                                        onValueChange={clearTransientState}
+                                    />
+                                    <SettingField
+                                        form={settingsForm}
+                                        name="memory.maxTokens"
+                                        label={t('Max tokens per summary')}
                                         variant="number"
                                         min={1}
                                         step={1}
@@ -1064,20 +1071,11 @@ export function SettingsSurface({
                                         disabled={isBusy}
                                         onValueChange={clearTransientState}
                                     />
-                                    <SettingField
-                                        form={settingsForm}
-                                        name="memory.maxTokens"
-                                        label={t('Max output tokens per summary')}
-                                        variant="number"
-                                        min={1}
-                                        step={1}
-                                        disabled={isBusy}
-                                        onValueChange={clearTransientState}
-                                    />
+                                    </div>
                                     <SettingField
                                         form={settingsForm}
                                         name="memory.prompt"
-                                        label={t('Summary prompt (leave empty to use the default)')}
+                                        label={t('Summary prompt')}
                                         variant="textarea"
                                         placeholder={t('You are a chat log summarizer…')}
                                         disabled={isBusy}
@@ -1087,8 +1085,9 @@ export function SettingsSurface({
                                         form={settingsForm}
                                         name="memory.wrap"
                                         variant="textarea"
-                                        label={t('Summary wrapper template ({{summary}} is the placeholder; leave empty to use the default)')}
-                                        placeholder={t('[Earlier recap]&#10;{{summary}}')}
+                                        label={t('Summary wrapper template')}
+                                        labelBadge="{{summary}}"
+                                        placeholder={`${t('[Earlier recap]')}\n{{summary}}`}
                                         disabled={isBusy}
                                         onValueChange={clearTransientState}
                                     />
@@ -1097,6 +1096,7 @@ export function SettingsSurface({
 
                             {activeTab === 'providers' ? (
                                 <SettingsSection
+                                    id="settings-section-rendering"
                                     title={t('Message rendering')}
                                 >
                                     <SettingField
@@ -1111,7 +1111,9 @@ export function SettingsSurface({
                                     <SettingField
                                         form={settingsForm}
                                         name="rendering.frontendFramesDepth"
-                                        label={t('Render depth (0 = all)')}
+                                        label={t('Render depth')}
+                                        description={t('0 = all')}
+                                        layout="inline-number"
                                         variant="number"
                                         min={0}
                                         step={1}
@@ -1150,6 +1152,24 @@ export function SettingsSurface({
                                 </SettingsSection>
                             ) : null}
 
+                            <section id="settings-section-interface" {...stylex.props(settingsStyles.section, settingsStyles.interfaceRow)}>
+                                <div>
+                                    <h2 id="settings-ui-language-label" tabIndex={-1} {...stylex.props(settingsStyles.sectionTitle)}>{t('Language')}</h2>
+                                    <span id="settings-ui-language-note" {...stylex.props(settingsStyles.fieldDescription)}>{t('Reloads on change')}</span>
+                                </div>
+                                <select
+                                    id="settings-ui-language"
+                                    aria-labelledby="settings-ui-language-label"
+                                    aria-describedby="settings-ui-language-note"
+                                    {...stylex.props(settingsStyles.input, settingsStyles.select, settingsStyles.languageSelect)}
+                                    value={uiLocale}
+                                    onChange={event => setUiLocale(event.target.value)}
+                                >
+                                    {uiLocaleOptions.map(option => (
+                                        <option key={option.id} value={option.id}>{option.label}</option>
+                                    ))}
+                                </select>
+                            </section>
                             </div>
 
                             <div {...stylex.props(settingsStyles.saveBar, isCompact && settingsStyles.saveBarOverlay)}>
@@ -1170,10 +1190,10 @@ export function SettingsSurface({
                                     {isPristine => (
                                         <button
                                             type="submit"
-                                            {...stylex.props(settingsStyles.button, settingsStyles.buttonPrimary)}
+                                            {...stylex.props(settingsStyles.button, settingsStyles.saveButton)}
                                             disabled={isBusy || settingsQuery.isPending || settingsQuery.isFetching || isPristine || hasRevisionConflict}
                                         >
-                                            {t(saveMutation.isPending ? 'Saving...' : isPristine ? 'Save after changes' : 'Save settings')}
+                                            {t(saveMutation.isPending ? 'Saving...' : isPristine ? 'Save after changes' : isCompact ? 'Save settings changes' : 'Save settings')}
                                         </button>
                                     )}
                                 </settingsForm.Subscribe>

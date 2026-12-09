@@ -227,9 +227,15 @@ function KeywordField({
 function BookActionsMenu({
     commands,
     runCommand,
+    hasBook,
+    canRefresh,
+    canDelete,
 }: {
     commands: WorldInfoCommands;
     runCommand: (command: () => Promise<unknown> | unknown) => void;
+    hasBook: boolean;
+    canRefresh: boolean;
+    canDelete: boolean;
 }) {
     useTranslated('');
     const [open, setOpen] = useState(false);
@@ -260,6 +266,7 @@ function BookActionsMenu({
 
     const run = (command: () => Promise<unknown> | unknown) => {
         setOpen(false);
+        rootRef.current?.querySelector<HTMLElement>('[data-world-info-react-menu-trigger]')?.focus();
         runCommand(command);
     };
 
@@ -281,6 +288,18 @@ function BookActionsMenu({
                 needs programmatic focus for the wrapper's Escape handling. */}
             {open ? (
                 <div {...stylex.props(s.menu)} role="menu" tabIndex={-1}>
+                    <button
+                        type="button"
+                        {...stylex.props(s.menuItem)}
+                        role="menuitem"
+                        data-world-info-react-action="refresh"
+                        disabled={!canRefresh}
+                        onClick={() => run(() => commands.refreshWorld())}
+                    >
+                        <i className={iconClass('fa-arrows-rotate', s.menuItemIcon)} aria-hidden="true" />
+                        {translate('Refresh')}
+                    </button>
+                    {hasBook ? <>
                     <button
                         type="button"
                         {...stylex.props(s.menuItem)}
@@ -324,6 +343,19 @@ function BookActionsMenu({
                         <i className={iconClass('fa-arrow-down-9-1', s.menuItemIcon)} aria-hidden="true" />
                         {translate('Apply order')}
                     </button>
+                    <div {...stylex.props(s.menuSeparator)} aria-hidden="true" />
+                    <button
+                        type="button"
+                        {...stylex.props(s.menuItem, s.menuDanger)}
+                        role="menuitem"
+                        data-world-info-react-action="delete"
+                        disabled={!canDelete}
+                        onClick={() => run(() => commands.deleteWorld())}
+                    >
+                        <i className={iconClass('fa-trash-can', s.menuItemIcon)} aria-hidden="true" />
+                        {translate('Delete world book')}
+                    </button>
+                    </> : null}
                 </div>
             ) : null}
         </div>
@@ -351,7 +383,7 @@ function EntryRowContent({
             <span {...stylex.props(s.entryTitleRow)}>
                 <FieldSwitch
                     checked={enabled}
-                    variant="success"
+                    sx={enabled ? [s.entrySwitch, s.entrySwitchOn] : s.entrySwitch}
                     title={enabled ? translate('Click to disable this entry') : translate('Click to enable this entry')}
                     ariaLabel={enabled
                             ? translate('Disable entry ${0}').replace('${0}', entry.title)
@@ -367,9 +399,6 @@ function EntryRowContent({
                     <span {...stylex.props(s.constantBadge)}>{translate('Always')}</span>
                 ) : null}
                 <span {...stylex.props(s.entryMetaRight)}>
-                    {!entry.constant ? (
-                        <span {...stylex.props(s.metaTag)}>{entry.positionLabel || translate('No position set')}</span>
-                    ) : null}
                     <span {...stylex.props(s.metaTag)}>#{entry.order ?? 0}</span>
                     {showProbability ? (
                         <span {...stylex.props(s.metaTag, s.metaTagAccent)}>{entry.probability}%</span>
@@ -402,6 +431,8 @@ function EntryEditor({
     commands,
     onBack,
     saveGuard,
+    runCommand,
+    canCreateEntry = false,
     emptyMessage = translate('Select an entry to start editing'),
 }: {
     entry: WorldInfoWorkbenchEntryDetail | null;
@@ -409,6 +440,8 @@ function EntryEditor({
     commands: WorldInfoCommands;
     onBack?: () => void;
     saveGuard: { current: { dirty: boolean; keyword: boolean } };
+    runCommand: (command: () => Promise<unknown> | unknown) => void;
+    canCreateEntry?: boolean;
     emptyMessage?: string;
 }) {
     useTranslated('');
@@ -459,6 +492,17 @@ function EntryEditor({
             <div {...stylex.props(s.editor, s.editorEmpty)} data-world-info-react-editor="empty">
                 <i className={iconClass('fa-pen-to-square', s.emptyIcon)} aria-hidden="true" />
                 <p>{emptyMessage}</p>
+                {worldName && canCreateEntry ? (
+                    <button
+                        type="button"
+                        className={buttonClass(s.button, s.buttonPrimary)}
+                        data-world-info-react-action="new-entry-editor"
+                        onClick={() => runCommand(() => commands.createEntry())}
+                    >
+                        <i className={iconClass('fa-plus', s.buttonIconSlot)} aria-hidden="true" />
+                        {translate('Create the first entry')}
+                    </button>
+                ) : null}
             </div>
         );
     }
@@ -974,14 +1018,7 @@ export function WorldInfoWorkbenchPanel({
             >
                 {worldInfoCommandMutation.isError ? <div role="alert" {...stylex.props(s.saveStateError)}>{worldInfoCommandMutation.error instanceof Error && worldInfoCommandMutation.error.message.includes('HTTP 409') ? worldInfoCommandMutation.error.message : translate('World Info action failed. Please try again.')}</div> : null}
                 <div {...stylex.props(s.global)} data-world-info-react-global="summary">
-                    <span {...stylex.props(s.globalIcon)} aria-hidden="true">
-                        <i className="fa-solid fa-globe" />
-                    </span>
                     <div {...stylex.props(s.globalField)}>
-                        <div {...stylex.props(s.globalLabelRow)}>
-                            <span {...stylex.props(s.globalLabel)}>{translate('Globally enabled')}</span>
-
-                        </div>
                         {bridgeState.selectorRuntime && <WorldInfoGlobalSelector runtime={bridgeState.selectorRuntime} />}
                     </div>
                     <div {...stylex.props(s.globalMeta)}>
@@ -1037,10 +1074,7 @@ export function WorldInfoWorkbenchPanel({
                                 </FieldSelect>
                             )}
                         </worldInfoForm.Field>
-                        <output {...stylex.props(s.countBadge)} data-world-info-react-meta="entry-count">
-                            {selectedWorldName ? translate('${0} entries').replace('${0}', String(totalEntryCount)) : translate('Nothing selected')}
-                        </output>
-                        <span {...stylex.props(s.spacer)} aria-hidden="true" />
+
                         {selectedWorldName ? (
                             <button
                                 type="button"
@@ -1075,19 +1109,7 @@ export function WorldInfoWorkbenchPanel({
                         >
                             <i className={iconClass('fa-file-import', s.buttonIconSlot)} aria-hidden="true" />
                         </button>
-                        <button
-                            type="button"
-                            className={buttonClass(s.button, s.buttonGhost, s.buttonIcon)}
-                            data-world-info-react-action="refresh"
-                            title={translate('Refresh')}
-                            aria-label={translate('Refresh')}
-                            disabled={!bridgeState.refreshMenuPresent}
-                            onClick={() => worldInfoCommandMutation.mutate(() => commands.refreshWorld())}
-                        >
-                            <i className={iconClass('fa-arrows-rotate', s.buttonIconSlot)} aria-hidden="true" />
-                        </button>
                         {selectedWorldName ? (
-                            <>
                                 <button
                                     type="button"
                                     className={buttonClass(s.button, s.buttonGhost, s.buttonIcon)}
@@ -1099,24 +1121,15 @@ export function WorldInfoWorkbenchPanel({
                                 >
                                     <i className={iconClass('fa-file-export', s.buttonIconSlot)} aria-hidden="true" />
                                 </button>
-                                <BookActionsMenu
-                                    commands={commands}
-                                    runCommand={command => worldInfoCommandMutation.mutate(command)}
-                                />
-                                <span {...stylex.props(s.divider)} aria-hidden="true" />
-                                <button
-                                    type="button"
-                                    className={buttonClass(s.button, s.buttonDanger, s.buttonIcon)}
-                                    data-world-info-react-action="delete"
-                                    title={translate('Delete world book')}
-                                    aria-label={translate('Delete world book')}
-                                    disabled={!bridgeState.deleteMenuPresent}
-                                    onClick={() => worldInfoCommandMutation.mutate(() => commands.deleteWorld())}
-                                >
-                                    <i className={iconClass('fa-trash-can', s.buttonIconSlot)} aria-hidden="true" />
-                                </button>
-                            </>
                         ) : null}
+                        <BookActionsMenu
+                            key={selectedWorldName}
+                            commands={commands}
+                            runCommand={command => worldInfoCommandMutation.mutate(command)}
+                            hasBook={Boolean(selectedWorldName)}
+                            canRefresh={Boolean(bridgeState.refreshMenuPresent)}
+                            canDelete={Boolean(bridgeState.deleteMenuPresent)}
+                        />
                     </div>
                 </header>
 
@@ -1136,6 +1149,36 @@ export function WorldInfoWorkbenchPanel({
                                 : String(totalEntryCount)}
                                     </span>
                                 ) : null}
+                                {selectedWorldName ? <>
+                                    <span {...stylex.props(s.spacer)} aria-hidden="true" />
+                                    <button
+                                        type="button"
+                                        className={buttonClass(s.button, s.buttonPrimary, s.buttonIcon)}
+                                        data-world-info-react-action="new-entry"
+                                        title={translate('New entry')}
+                                        aria-label={translate('New entry')}
+                                        disabled={!bridgeState.canCreateEntry}
+                                        onClick={() => worldInfoCommandMutation.mutate(() => commands.createEntry())}
+                                    >
+                                        <i className={iconClass('fa-plus', s.buttonIconSlot)} aria-hidden="true" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={buttonClass(s.button, s.buttonGhost, s.buttonIcon, multiSelectMode ? s.buttonGhostActive : null)}
+                                        data-world-info-react-action="toggle-multi-select"
+                                        title={translate('Multi-select')}
+                                        aria-label={translate('Multi-select')}
+                                        aria-pressed={multiSelectMode}
+                                        onClick={() => {
+                                            if (multiSelectMode) {
+                                                setSelectedUids(new Set());
+                                            }
+                                            setMultiSelectMode(!multiSelectMode);
+                                        }}
+                                    >
+                                        <i className={iconClass('fa-list-check', s.buttonIconSlot)} aria-hidden="true" />
+                                    </button>
+                                </> : null}
                             </div>
                             {selectedWorldName ? (
                                 <div {...stylex.props(s.listHeadTools)}>
@@ -1190,33 +1233,6 @@ export function WorldInfoWorkbenchPanel({
                                             </FieldSelect>
                                         )}
                                     </worldInfoForm.Field>
-                                    <button
-                                        type="button"
-                                        className={buttonClass(s.button, s.buttonPrimary, s.buttonIcon)}
-                                        data-world-info-react-action="new-entry"
-                                        title={translate('New entry')}
-                                        aria-label={translate('New entry')}
-                                        disabled={!bridgeState.canCreateEntry}
-                                        onClick={() => worldInfoCommandMutation.mutate(() => commands.createEntry())}
-                                    >
-                                        <i className={iconClass('fa-plus', s.buttonIconSlot)} aria-hidden="true" />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className={buttonClass(s.button, s.buttonGhost, s.buttonIcon, multiSelectMode ? s.buttonGhostActive : null)}
-                                        data-world-info-react-action="toggle-multi-select"
-                                        title={translate('Multi-select')}
-                                        aria-label={translate('Multi-select')}
-                                        aria-pressed={multiSelectMode}
-                                        onClick={() => {
-                                            if (multiSelectMode) {
-                                                setSelectedUids(new Set());
-                                            }
-                                            setMultiSelectMode(!multiSelectMode);
-                                        }}
-                                    >
-                                        <i className={iconClass('fa-list-check', s.buttonIconSlot)} aria-hidden="true" />
-                                    </button>
                                 </div>
                             ) : null}
                         </div>
@@ -1289,7 +1305,7 @@ export function WorldInfoWorkbenchPanel({
                                     {...stylex.props(
                                         s.entryRow,
                                         bridgeState.selectedEntryUid === entry.uid && !multiSelectMode ? s.entryRowSelected : null,
-                                        entry.disabled ? s.entryRowDisabled : null,
+                                        (enabledOverrides.get(entry.uid) ?? !entry.disabled) ? null : s.entryRowDisabled,
                                         multiSelectMode && selectedUids.has(entry.uid) ? s.entryRowChecked : null,
                                     )}
                                     data-world-info-react-entry={entry.uid}
@@ -1338,7 +1354,7 @@ export function WorldInfoWorkbenchPanel({
                                             <>
                                                 <i className={iconClass('fa-feather-pointed', s.emptyBigIcon)} aria-hidden="true" />
                                                 <span>{translate('This world book has no entries yet')}</span>
-                                                <button
+                                                {isNarrow ? <button
                                                     type="button"
                                                     className={buttonClass(s.button, s.buttonPrimary, s.emptyAction)}
                                                     data-world-info-react-action="new-entry-empty"
@@ -1347,7 +1363,7 @@ export function WorldInfoWorkbenchPanel({
                                                 >
                                                     <i className={iconClass('fa-plus', s.buttonIconSlot)} aria-hidden="true" />
                                                     {translate('Create the first entry')}
-                                                </button>
+                                                </button> : null}
                                             </>
                                         )
                                     ) : (
@@ -1375,8 +1391,12 @@ export function WorldInfoWorkbenchPanel({
                             worldName={selectedWorldName}
                             commands={commands}
                             saveGuard={saveGuard}
+                            runCommand={command => worldInfoCommandMutation.mutate(command)}
+                            canCreateEntry={totalEntryCount === 0 && bridgeState.canCreateEntry}
                             onBack={isNarrow && mobileView === 'editor' ? backToList : undefined}
-                            emptyMessage={selectedWorldName ? translate('Select an entry to start editing') : translate('Select or create a world book first')}
+                            emptyMessage={selectedWorldName
+                                ? (totalEntryCount === 0 ? translate('This world book has no entries yet') : translate('Select an entry to start editing'))
+                                : translate('Select or create a world book first')}
                         />
                     </div>
                 </div>

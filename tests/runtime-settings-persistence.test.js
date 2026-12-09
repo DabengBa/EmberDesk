@@ -174,7 +174,7 @@ test('strict rollback handler belongs only to its synchronous save invocation', 
     }
 });
 test('production settings exports forward payload and strict saves to the real owner', async () => {
-    const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/settings/runtime.js', import.meta.url), 'utf8');
     const start = source.indexOf('const runtimeSettingsPersistence = createRuntimeSettingsPersistence({');
     const end = source.indexOf('\n}', source.indexOf('export async function saveSettings(', start)) + 2;
     expect(start).toBeGreaterThan(-1);
@@ -188,7 +188,7 @@ test('production settings exports forward payload and strict saves to the real o
         resolvePersistedCurrentVersion: ({ currentVersion }) => currentVersion,
         accountStorage: { getState: () => ({ test: true }) }, active_character: 'alice', amount_gen: 80,
         max_context: 2048, main_api: 'openai', getWorldInfoSettings: () => ({}), power_user: {}, feature_settings: {},
-        tags: [], tag_map: {}, oai_settings: {}, background_settings: {}, backgroundSettingsController: { getSettings: () => ({}) },
+        tags: [], tag_map: {}, oai_settings: {}, getBackgroundSettings: () => ({}),
         settingsOwner: { setSettings: jest.fn() },
         beginSettingsSaveSnapshot: () => {}, finishSettingsSaveSnapshot: () => {},
         compressRequest: async x => x, getRequestHeaders: () => ({}),

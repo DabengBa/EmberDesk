@@ -11,7 +11,7 @@ test('saved character sort is restored when the workspace reloads', async ({ pag
     const selected = await descending.getAttribute('value');
     try {
         await sort.selectOption(selected);
-        await page.evaluate(async () => (await import('/script.js')).saveSettings());
+        await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).saveSettings());
         await page.reload();
         await testSetup.awaitST({ page });
         await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' }).first().click();
@@ -20,7 +20,7 @@ test('saved character sort is restored when the workspace reloads', async ({ pag
     } finally {
         if (!page.isClosed()) {
             await sort.selectOption(original);
-            await page.evaluate(async () => (await import('/script.js')).saveSettings());
+            await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).saveSettings());
         }
     }
 });

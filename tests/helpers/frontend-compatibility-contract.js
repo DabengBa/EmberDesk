@@ -170,7 +170,7 @@ export const frontendCompatibilityContract = Object.freeze({
         repoRoot,
         publicRoot,
         indexHtmlPath: path.join(publicRoot, 'index.html'),
-        scriptPath: path.join(publicRoot, 'script.js'),
+
         eventsPath: path.join(publicRoot, 'scripts', 'events.js'),
         extensionsPath: path.join(publicRoot, 'scripts', 'feature-settings.js'),
 

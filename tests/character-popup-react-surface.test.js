@@ -13,12 +13,12 @@ function readRepoFile(relativePath) {
 describe('Advanced Definitions popup React surface', () => {
     const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
     const popup = readRepoFile('app/components/character-popup/CharacterPopup.tsx');
-    const script = readRepoFile('public/script.js');
+    const entry = readRepoFile('app/components/workspace/workspace-entry.ts');
 
     test('popup shell stays in WorkspaceHost while inner markup is React-owned', () => {
         expect(indexHtml).toContain('id="character_popup"');
         const block = indexHtml.match(/<div id="character_popup"[^>]*>([\s\S]*?)<\/div>/)?.[0] ?? '';
-        expect(block).toContain("className={mergeSx('flex-container flexFlowColumn flexNoGap', characterShellStyles.popupShell).className}");
+        expect(block).toContain('className={mergeSx(\'flex-container flexFlowColumn flexNoGap\', characterShellStyles.popupShell).className}');
         expect(block).not.toContain('id="character_popup_ok"');
         expect(block).not.toContain('id="system_prompt_textarea"');
     });
@@ -46,13 +46,12 @@ describe('Advanced Definitions popup React surface', () => {
 
     test('character popup is included in the initial workspace panel commit', () => {
         expect(indexHtml).toContain('<CharacterPopup {...panels.character} />');
-        expect(script).toContain('onFieldInput: handleAuthoringMirrorInput');
+        expect(entry).toContain('const { handleInput } = getCharacterAuthoringMirror();');
+        expect(entry).toContain('character: { onFieldInput: handleInput }');
     });
 
     test('React wires close and save instead of native shell click listeners', () => {
-        const domHandlers = readRepoFile('public/script.js');
         expect(popup).toMatch(/id="character_cross"[^\n]+onClick=\{onClose\}/);
         expect(popup).toMatch(/id="character_popup_ok"[^\n]+onClick=\{onConfirm\}/);
-        expect(domHandlers).not.toMatch(/getElementById\('character_(cross|popup_ok)'\).*addEventListener/);
     });
 });

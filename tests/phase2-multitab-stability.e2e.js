@@ -51,7 +51,7 @@ const test = base.extend({
 async function selectCharacterByName(page, characterName) {
     await page.evaluate(async targetName => {
         const { getContext } = await import('/scripts/st-context.js');
-        const script = await import('/script.js');
+        const script = await import('/react/login/workspace/settings-runtime.js');
         const context = getContext();
         const chid = context.characters.findIndex(character => character?.name === targetName);
         if (chid < 0) throw new Error(`Character not found: ${targetName}`);
@@ -88,13 +88,13 @@ test.describe('phase 2 multi-tab and session stability', () => {
             await Promise.all([
                 page.evaluate(async () => {
                     const { getContext } = await import('/scripts/st-context.js');
-                    const { saveSettings } = await import('/script.js');
+                    const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
                     getContext().chatCompletionSettings.openai_model = 'tab-a-model';
                     await saveSettings(0, { strict: true });
                 }),
                 secondTab.evaluate(async () => {
                     const { getContext } = await import('/scripts/st-context.js');
-                    const { saveSettings } = await import('/script.js');
+                    const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
                     getContext().featureSettings.phase2_tab_b = true;
                     await saveSettings(0, { strict: true });
                 }),
@@ -153,10 +153,12 @@ test.describe('phase 2 multi-tab and session stability', () => {
         try {
             await selectCharacterByName(page, 'Dev Character 001');
             const sharedChatId = await page.evaluate(async () => {
-                const { doNewChat, eventSource, event_types, getCurrentChatId } = await import('/script.js');
+                const { doNewChat } = await import('/scripts/chat-ops-service.js');
+                const { getContext } = await import('/scripts/st-context.js');
+                const context = getContext();
                 await doNewChat({ deleteCurrentChat: false });
-                await eventSource.emit(event_types.CHAT_LOADED, { detail: { source: 'phase2-e2e-shared' } });
-                return getCurrentChatId();
+                await context.eventSource.emit(context.eventTypes.CHAT_LOADED, { detail: { source: 'phase2-e2e-shared' } });
+                return context.getCurrentChatId();
             });
             expect(sharedChatId).toBeTruthy();
 
@@ -189,7 +191,8 @@ test.describe('phase 2 multi-tab and session stability', () => {
 
             await page.evaluate(async modelUrl => {
                 const { getContext } = await import('/scripts/st-context.js');
-                const script = await import('/script.js');
+                const script1 = await import('/react/login/workspace/settings-runtime.js');
+                const script2 = await import('/react/login/workspace/generation-runtime.js');
                 const ctx = getContext();
                 ctx.powerUserSettings.stream_fade_in = false;
                 ctx.chatCompletionSettings.chat_completion_source = 'openai';
@@ -199,9 +202,9 @@ test.describe('phase 2 multi-tab and session stability', () => {
                 ctx.chatCompletionSettings.send_if_empty = '';
                 ctx.chatCompletionSettings.custom_url = modelUrl;
                 ctx.chatCompletionSettings.reply_pipeline = { enabled: false };
-                script.changeMainAPI('openai');
-                script.setOnlineStatus('Valid');
-                script.activateSendButtons();
+                script1.changeMainAPI('openai');
+                script1.setOnlineStatus('Valid');
+                script2.activateSendButtons();
             }, endpoint);
 
             const generationCreated = page.waitForResponse(response => response.url().endsWith('/generation/create'));

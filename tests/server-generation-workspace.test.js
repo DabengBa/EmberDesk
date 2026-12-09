@@ -1,5 +1,32 @@
 import { expect, jest, test } from '@jest/globals';
-import { captureWorkspaceWorldRuntime, createWorkspaceGeneration, createWorkspaceGenerationPreparation, getWorkspaceGenerationTargetSnapshot } from '../app/lib/generation/workspace.ts';
+import { captureWorkspaceWorldRuntime, createWorkspaceGeneration, createWorkspaceGenerationPreparation, getWorkspaceGenerationTargetSnapshot, subscribeWorkspaceGenerationEvents } from '../app/lib/generation/workspace.ts';
+
+test('generation event subscription resets its watchdog and closes on disconnect', () => {
+    jest.useFakeTimers();
+    const handlers = {};
+    const source = { addEventListener: (type, handler) => { handlers[type] = handler; }, close: jest.fn(), readyState: 0 };
+    const notifyDisconnect = jest.fn();
+    const listener = jest.fn();
+    try {
+        const close = subscribeWorkspaceGenerationEvents('run/1', listener, { open: url => {
+            expect(url).toBe('/api/chats/generation/run%2F1/events');
+            return source;
+        }, notifyDisconnect, closedState: 2 });
+        jest.advanceTimersByTime(40_000);
+        handlers.delta({ data: '{"type":"delta","text":"hello"}' });
+        jest.advanceTimersByTime(40_000);
+        expect(source.close).not.toHaveBeenCalled();
+        jest.advanceTimersByTime(5_000);
+        expect(source.close).toHaveBeenCalledTimes(1);
+        expect(notifyDisconnect).toHaveBeenCalledTimes(1);
+        expect(listener.mock.calls.map(([event]) => event)).toEqual([{ type: 'delta', text: 'hello' }, { type: 'disconnected' }]);
+        close();
+        jest.runOnlyPendingTimers();
+        expect(notifyDisconnect).toHaveBeenCalledTimes(1);
+    } finally {
+        jest.useRealTimers();
+    }
+});
 
 test('temporary request target preserves system history and generation metadata', () => {
     const current = jest.fn();

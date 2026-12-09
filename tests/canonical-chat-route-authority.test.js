@@ -503,7 +503,7 @@ describe('chats projection off', () => {
             expect(response.body).toMatchObject({ error: 'canonical_chat_write_rejected', reason: 'unregistered_attachment' });
             return Response.json(response.body, { status: response.statusCode });
         });
-        const source = fs.readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+        const source = fs.readFileSync(new URL('../app/lib/chat/session-runtime.js', import.meta.url), 'utf8');
         const entry = source.match(/export (async function importCharacterChat\([\s\S]*?\n}\n)/)[1];
         const toastr = { error: jest.fn() };
         const t = (strings, ...values) => String.raw(strings, ...values);

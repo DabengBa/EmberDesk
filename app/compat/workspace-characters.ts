@@ -12,19 +12,35 @@ import {
     resetCharactersStore,
 } from '../stores/characters-store';
 import { normalizeCharacterId } from '../lib/characters/character-selection';
+import { getCurrentChatId as selectChatId } from '../lib/chat/chat-operations.js';
+import { createCharacterExportPopupAdapter } from '../lib/characters/export-popup-adapter.js';
+import { createExportPopupController } from '../lib/history-panel-service';
+import { getWorkspaceShellChromeState } from '../lib/workspace-shell-chrome';
+// @ts-expect-error The native library bundle does not provide declarations.
+import { Popper } from '/lib.js';
 
+export { exportCharacter } from '../lib/history-panel-service';
+export { updateCharacterSearchSort } from '../lib/workspace-drawer-service';
 export { createCharacterImportExportOperations } from '../lib/characters/import-export.js';
 export { createCharacterCardOperations } from '../lib/characters/card-operations.js';
 export { createCharacterCompatibilityBindings } from '../lib/characters/compatibility-bindings.js';
 export { createCharacterExportPopupAdapter } from '../lib/characters/export-popup-adapter.js';
 export { createAuthoringCharacterOperations, createCharacterSaveScheduler, createCharacterDeleteReconciliation } from '../lib/characters/authoring-ops.js';
 export { createCharacterQueries } from '../lib/characters/character-queries.js';
+export { createCharacterReplaceCoordination } from '../lib/characters/character-replace-coordination.js';
+export { createWorldInfoOwner } from '../lib/characters/world-info-owner.js';
 export { default_user_avatar, getThumbnailUrl, getCharacterSource } from '../lib/characters/character-display.js';
 export {
     createCharacterListEntities,
     createCharacterListPublication,
 } from '../lib/characters/character-list-publication.js';
 export { characterToEntity, tagToEntity } from '../lib/characters/character-display.js';
+export {
+    installSharedHotswapPorts,
+    resetSharedHotswapPorts,
+    setRossHotswapPorts,
+} from '../lib/characters/hotswap-ports';
+export { getHotswapEntitiesList, buildHotswapAvatarList, setHotswapActiveCharacter } from '../lib/characters/hotswap-operations.js';
 
 export {
     createAuthoringOwner,
@@ -49,6 +65,30 @@ owner.subscribe(state => {
     this_chid = state.characterId;
     name2 = state.characterName;
 });
+
+export function getCurrentChatId(): string | undefined {
+    return selectChatId(characters, this_chid);
+}
+
+export function getWorkspaceShellChromeStateSnapshot() {
+    return getWorkspaceShellChromeState({
+        getSelectedCharacterId: () => this_chid,
+        getSelectedCharacter: () => this_chid === undefined ? null : characters[Number(this_chid)],
+        getName2: () => name2,
+    });
+}
+
+let exportPopup: ReturnType<typeof createCharacterExportPopupAdapter> | undefined;
+export function getCharacterExportPopup() {
+    return exportPopup ??= createCharacterExportPopupAdapter({
+        document,
+        HTMLElement,
+        Popper,
+        createExportPopupController,
+        getCharacters: () => characters,
+        getThisChid: () => this_chid,
+    });
+}
 
 const authoringOwner = getAuthoringOwner();
 export let menu_type = authoringOwner.getMenuType();

@@ -76,8 +76,8 @@ export interface PromptPanelBridge {
 const ROLE_VALUES = ['system', 'user', 'assistant'] as const;
 
 /**
- * Compact "+ New prompt" button rendered next to the prompt manager section
- * header. New entries land at the end of the order list; PromptManagerList
+ * Compact "+新增" button rendered next to the prompt manager section header.
+ * New entries land at the end of the order list; PromptManagerList
  * auto-expands whichever identifier appears for the first time.
  */
 export function PromptManagerAddButton({ bridge }: { bridge: PromptPanelBridge }) {
@@ -89,7 +89,7 @@ export function PromptManagerAddButton({ bridge }: { bridge: PromptPanelBridge }
             title={translate('New prompt')}
             onClick={() => bridge.addPrompt()}
         >
-            <i className="fa-solid fa-plus" aria-hidden="true" /> {translate('New')}
+            <i className="fa-solid fa-plus" aria-hidden="true" /> {translate('新增')}
         </button>
     );
 }
@@ -370,55 +370,64 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                 </div>
                 {state.order.map((entry, index) => {
                     const prompt = state.promptsById[entry.identifier];
-                    const expanded = expandedId === entry.identifier;
+                    const locked = Boolean(prompt?.marker);
+                    const expanded = !locked && expandedId === entry.identifier;
                     const isAbsolute = (prompt?.injection_position ?? 0) === INJECTION_POSITION_ABSOLUTE;
                     return (
                         <div
                             key={`${state.presetName ?? ''}:${entry.identifier}`}
                             role="listitem"
-                            className={`prompt-panel-item${entry.enabled ? '' : ' prompt-panel-item-disabled'}${expanded ? ' prompt-panel-item-expanded' : ''}${promptReorder.drag?.id === entry.identifier ? ' prompt-panel-item-dragging' : ''} ${stylex.props(listStyles.item, expanded && listStyles.itemExpanded, promptReorder.drag?.id === entry.identifier && listStyles.itemDragging, promptReorder.drag?.targetId === entry.identifier && promptReorder.drag.targetIndex !== index && (promptReorder.drag.before ? listStyles.dropBefore : listStyles.dropAfter)).className ?? ''}`}
+                            className={`prompt-panel-item${entry.enabled ? '' : ' prompt-panel-item-disabled'}${expanded ? ' prompt-panel-item-expanded' : ''}${promptReorder.drag?.id === entry.identifier ? ' prompt-panel-item-dragging' : ''} ${stylex.props(listStyles.item, locked && listStyles.lockedItem, expanded && listStyles.itemExpanded, promptReorder.drag?.id === entry.identifier && listStyles.itemDragging, promptReorder.drag?.targetId === entry.identifier && promptReorder.drag.targetIndex !== index && (promptReorder.drag.before ? listStyles.dropBefore : listStyles.dropAfter)).className ?? ''}`}
                             data-prompt-identifier={entry.identifier}
                             data-drop-position={promptReorder.drag?.targetId === entry.identifier && promptReorder.drag.targetIndex !== index ? (promptReorder.drag.before ? 'before' : 'after') : undefined}
                         >
                             <div className={`prompt-panel-item-row ${stylex.props(listStyles.row).className}`}>
                                 <button
                                     type="button"
-                                    className={`prompt-panel-drag-handle drag-handle menu-handle ${stylex.props(listStyles.dragHandle, !entry.enabled && listStyles.itemDisabledHandle).className ?? ''}`}
+                                    className={`prompt-panel-drag-handle ${stylex.props(listStyles.dragHandle, !entry.enabled && listStyles.itemDisabledHandle).className ?? ''}`}
                                     aria-label={translate('Drag to reorder ${0}').replace('${0}', prompt?.name ?? entry.identifier)}
                                     title={translate('Drag to reorder, or use the up and down arrow keys')}
                                     {...promptReorder.getDragHandleProps(entry.identifier, index)}
                                 >
-                                    <span aria-hidden="true">&#9776;</span>
+                                    <i className="fa-solid fa-grip-vertical" aria-hidden="true" />
                                 </button>
                                 <input
                                     type="checkbox"
-                                    className={`prompt-panel-enabled ${stylex.props(listStyles.enabledCheckbox).className ?? ''}`}
+                                    className="prompt-panel-enabled workspace-option-check"
                                     checked={entry.enabled}
                                     aria-label={translate('Enable ${0}').replace('${0}', prompt?.name ?? entry.identifier)}
                                     onChange={event => bridge.setPromptEnabled(entry.identifier, event.target.checked)}
                                 />
+                                {locked ? (
+                                    <div
+                                        className={`prompt-panel-item-name ${stylex.props(listStyles.itemName, listStyles.lockedName, !entry.enabled && listStyles.itemDisabledName).className ?? ''}`}
+                                        title={`${translate('Locked')} · ${translate('Placeholder')}`}
+                                    >
+                                        <i className="fa-solid fa-lock" aria-hidden="true" />
+                                        <span className={`prompt-panel-item-name-text ${stylex.props(listStyles.itemNameText).className ?? ''}`}>{prompt?.name ?? entry.identifier}</span>
+
+                                    </div>
+                                ) : (
                                 <button
                                     type="button"
                                     className={`prompt-panel-item-name ${stylex.props(listStyles.itemName, !entry.enabled && listStyles.itemDisabledName).className ?? ''}`}
                                     onClick={() => setExpandedId(expanded ? null : entry.identifier)}
-                                    title={prompt?.marker ? translate('Placeholder; content is injected at runtime') : translate('Expand to edit')}
+                                    title={translate('Expand to edit')}
                                 >
                                     <span className={`prompt-panel-item-name-text ${stylex.props(listStyles.itemNameText).className ?? ''}`}>{prompt?.name ?? entry.identifier}</span>
                                     <span className={`prompt-panel-item-meta ${stylex.props(listStyles.itemMeta).className ?? ''}`}>
                                         {prompt?.role ? <span className={`prompt-panel-badge ${stylex.props(listStyles.badge).className ?? ''}`}>{roleLabels[prompt.role] ?? prompt.role}</span> : null}
-                                        {prompt?.marker ? <span className={`prompt-panel-badge prompt-panel-badge-marker ${stylex.props(listStyles.badge, listStyles.badgeMarker).className ?? ''}`}>{translate('Placeholder')}</span> : null}
                                         {isAbsolute ? <span className={`prompt-panel-badge ${stylex.props(listStyles.badge).className ?? ''}`}>@{translate('Depth')}</span> : null}
                                     </span>
                                 </button>
+                                )}
                                 <span className={`prompt-panel-tokens ${stylex.props(listStyles.tokens, !entry.enabled && listStyles.itemDisabledTokens).className ?? ''}`} title={prompt?.marker ? translate('Tokens actually injected in the last request') : translate('Tokens in this prompt content')}>
                                     {typeof state.tokenCounts[entry.identifier] === 'number' ? state.tokenCounts[entry.identifier] : '—'}
                                 </span>
                             </div>
                             {expanded ? (
                                 <div className={`prompt-panel-item-editor ${stylex.props(listStyles.editor).className ?? ''}`}>
-                                    {prompt?.marker ? (
-                                        <div className={`prompt-panel-marker-note ${stylex.props(listStyles.note).className ?? ''}`}>{translate('Placeholder prompt; content is injected at runtime and cannot be edited.')}</div>
-                                    ) : prompt ? (
+                                    {prompt ? (
                                         <>
                                             <div className={`prompt-panel-field ${stylex.props(listStyles.field).className ?? ''}`}>
                                                 <label className={`prompt-panel-field-label ${stylex.props(listStyles.fieldLabel).className ?? ''}`}>{translate('Name')}</label>
@@ -563,19 +572,19 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                 </datalist>
                 <div className={`prompt-panel-pipeline-head ${stylex.props(listStyles.pipelineHead).className ?? ''}`}>
                     <span className={`prompt-panel-field-label ${stylex.props(listStyles.fieldLabel, listStyles.pipelineHeadLabel).className ?? ''}`}>{translate('Reply pipeline')}</span>
-                    <label className="checkbox_label" title={translate('When enabled, one user message runs multiple tool rounds in the order below')}>
-                        <input
-                            type="checkbox"
-                            checked={state.pipeline?.enabled ?? false}
-                            onChange={event => bridge.setPipelineEnabled(event.target.checked)}
-                        />
-                        <span>{translate('Enabled')}</span>
-                    </label>
-                    <button type="button" className={`menu_button ${menuButtonStyle}`} onClick={() => bridge.addPipelineStep()} title={translate('Add a tool round')}>
+
+                    {state.pipeline?.enabled && pipelineSteps.length > 0 && <button type="button" className={`menu_button ${menuButtonStyle}`} onClick={() => bridge.addPipelineStep()} title={translate('Add a tool round')}>
                         <i className="fa-solid fa-plus" aria-hidden="true" /> {translate('Step')}
-                    </button>
+                    </button>}
+                    <input
+                        type="checkbox"
+                        className="workspace-module-toggle"
+                        aria-label={translate('Reply pipeline')}
+                        checked={state.pipeline?.enabled ?? false}
+                        onChange={event => bridge.setPipelineEnabled(event.target.checked)}
+                    />
                 </div>
-                <div ref={stepReorder.containerRef} className={`prompt-panel-list ${stylex.props(listStyles.list).className}`} role="list" aria-label={translate('Pipeline step order')}>
+                {state.pipeline?.enabled && <div ref={stepReorder.containerRef} className={`prompt-panel-list ${stylex.props(listStyles.list).className}`} role="list" aria-label={translate('Pipeline step order')}>
                     {pipelineSteps.map((step, index, steps) => {
                         const expanded = expandedStepId === step.id;
                         return (
@@ -588,21 +597,21 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                                 <div className={`prompt-panel-item-row prompt-panel-pipeline-item-row ${stylex.props(listStyles.row, listStyles.pipelineRow).className}`}>
                                     <button
                                         type="button"
-                                        className={`prompt-panel-drag-handle drag-handle menu-handle ${stylex.props(listStyles.dragHandle).className ?? ''}`}
+                                        className={`prompt-panel-drag-handle ${stylex.props(listStyles.dragHandle).className ?? ''}`}
                                         aria-label={translate('Drag to reorder ${0}').replace('${0}', step.tool || translate('Step ${0}').replace('${0}', String(index + 1)))}
                                         title={translate('Drag to reorder, or use the up and down arrow keys')}
                                         {...stepReorder.getDragHandleProps(step.id, index)}
                                     >
-                                        <span aria-hidden="true">&#9776;</span>
+                                        <i className="fa-solid fa-grip-vertical" aria-hidden="true" />
                                     </button>
                                     <span className={`prompt-panel-pipeline-index ${stylex.props(listStyles.pipelineIndex).className ?? ''}`}>{index + 1}</span>
                                     <button
                                         type="button"
                                         className={`prompt-panel-item-name ${stylex.props(listStyles.itemName).className ?? ''}`}
                                         onClick={() => setExpandedStepId(expanded ? null : step.id)}
-                                        title={translate('Expand to edit')}
+                                        title={`${translate('Step')} ${index + 1}`}
                                     >
-                                        <span className={`prompt-panel-item-name-text ${stylex.props(listStyles.itemNameText).className ?? ''}`}>{step.tool || translate('Unnamed tool')}</span>
+                                        <span className={`prompt-panel-item-name-text ${stylex.props(listStyles.itemNameText).className ?? ''}`}>{translate('Step')} {index + 1} · {step.tool || translate('Unnamed tool')}</span>
                                         <span className={`prompt-panel-item-meta ${stylex.props(listStyles.itemMeta).className ?? ''}`}>
                                             {index === steps.length - 1 ? <span className={`prompt-panel-badge ${stylex.props(listStyles.badge).className ?? ''}`} title={translate('The last step produces the final reply')}>{translate('Final')}</span> : null}
                                         </span>
@@ -673,9 +682,11 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                         );
                     })}
                     {pipelineSteps.length === 0 ? (
-                        <div className={`prompt-panel-empty ${stylex.props(listStyles.note).className ?? ''}`}>{translate('No pipeline steps configured. Add a row for another tool round; rows run in order.')}</div>
+                        <button type="button" {...stylex.props(listStyles.menuButton, listStyles.pipelineEmpty)} onClick={() => bridge.addPipelineStep()}>
+                            <i className="fa-solid fa-plus" aria-hidden="true" /> {translate('Add step')}
+                        </button>
                     ) : null}
-                </div>
+                </div>}
                 <datalist id="prompt-panel-pipeline-tools">
                     {(state.bindingToolNames ?? []).map(name => <option key={name} value={name} />)}
                 </datalist>

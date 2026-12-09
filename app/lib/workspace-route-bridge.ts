@@ -1,22 +1,78 @@
 import {
-    getWorkspaceChat,
-    getWorkspaceCharacters,
-    getWorkspaceCharacterIndex,
-    getWorkspaceCurrentChatId,
-    getWorkspaceMainApi,
-    getWorkspacePastCharacterChats,
-    requestWorkspaceCloseCurrentChat,
-    requestWorkspaceOpenCharacterChat,
-    requestWorkspaceSelectCharacterById,
-    requestWorkspaceSetActiveCharacter,
-    syncWorkspaceRuntimeState,
-} from './workspace-runtime-commands';
-import {
     getWorkspaceSessionStore,
     navigateWorkspaceRoute,
     parseWorkspaceRoutePath,
     type WorkspaceRouteTarget,
 } from '../stores/workspace-session-store';
+
+export interface WorkspaceRouteCharactersOwner {
+    getCharacters: () => readonly unknown[];
+    getCharacterId: () => number | string | undefined;
+    setActiveCharacter: (entityOrKey: unknown) => void;
+    setCharacterId?: (value: number | string | undefined) => void;
+}
+
+export interface WorkspaceRouteChatStateOwner {
+    getCurrentChatId: (characters: readonly unknown[], characterId: number | string | undefined) => unknown;
+}
+
+export interface WorkspaceRouteChatOperationsOwner {
+    closeCurrentChat: () => Promise<unknown>;
+    selectCharacterById: (id: number | string, options?: { switchMenu?: boolean }) => Promise<unknown>;
+    getPastCharacterChats: (characterId: number | string | null) => Promise<Array<{ file_id?: unknown; file_name?: unknown }>>;
+    openCharacterChat: (fileName: string) => Promise<unknown>;
+}
+
+export interface WorkspaceRouteDomainOwners {
+    charactersOwner: WorkspaceRouteCharactersOwner;
+    chatStateOwner: WorkspaceRouteChatStateOwner;
+    chatOperationsOwner: WorkspaceRouteChatOperationsOwner;
+
+}
+
+let domainOwners: WorkspaceRouteDomainOwners = {
+    charactersOwner: {
+        getCharacters: () => [],
+        getCharacterId: () => undefined,
+        setActiveCharacter: () => {},
+    },
+    chatStateOwner: {
+
+        getCurrentChatId: () => undefined,
+    },
+    chatOperationsOwner: {
+        closeCurrentChat: async () => false,
+        selectCharacterById: async () => undefined,
+        getPastCharacterChats: async () => [],
+        openCharacterChat: async () => undefined,
+    },
+
+};
+
+export function installWorkspaceRouteDomainOwners(owners: WorkspaceRouteDomainOwners): void {
+    domainOwners = owners;
+}
+
+export function resetWorkspaceRouteDomainOwners(): void {
+    domainOwners = {
+        charactersOwner: {
+            getCharacters: () => [],
+            getCharacterId: () => undefined,
+            setActiveCharacter: () => {},
+        },
+        chatStateOwner: {
+
+            getCurrentChatId: () => undefined,
+        },
+        chatOperationsOwner: {
+            closeCurrentChat: async () => false,
+            selectCharacterById: async () => undefined,
+            getPastCharacterChats: async () => [],
+            openCharacterChat: async () => undefined,
+        },
+
+    };
+}
 
 let routeRuntimeActive = false;
 let applyingRouteNavigation = false;
@@ -27,19 +83,17 @@ export function syncWorkspaceSessionFromRuntime({ replace = false, forceNavigate
         return;
     }
     const store = getWorkspaceSessionStore();
-    const chat = getWorkspaceChat();
-    const characters = getWorkspaceCharacters() as Array<{ avatar?: unknown } | undefined>;
-    const index = getWorkspaceCharacterIndex();
+    const { charactersOwner, chatStateOwner } = domainOwners;
+    const characters = charactersOwner.getCharacters() as Array<{ avatar?: unknown; chat?: unknown } | undefined>;
+    const index = charactersOwner.getCharacterId();
     const character = typeof index === 'string' ? characters[Number(index)] : characters[index as number];
     const avatar = index !== undefined ? character?.avatar : undefined;
     const characterAvatar = typeof avatar === 'string' && avatar.length > 0 ? avatar : null;
     const characterIndex = characterAvatar && index !== undefined ? String(index) : null;
-    const chatId = characterAvatar ? (getWorkspaceCurrentChatId() || null) : null;
+    const currentChatId = characterAvatar ? chatStateOwner.getCurrentChatId(characters, index) : undefined;
+    const chatId = currentChatId ? String(currentChatId) : null;
     store.getState().setSelection({ characterAvatar, characterIndex, chatId });
-    syncWorkspaceRuntimeState({
-        mainApi: String(getWorkspaceMainApi() ?? 'openai'),
-        chatMessageCount: Array.isArray(chat) ? chat.length : 0,
-    });
+
     if (forceNavigate || store.getState().routeHydrated) {
         navigateWorkspaceRoute(
             { characterAvatar, chatId },
@@ -54,30 +108,31 @@ export async function applyWorkspaceRouteTargetFromRuntime(target: WorkspaceRout
     }
     applyingRouteNavigation = true;
     try {
+        const { charactersOwner, chatStateOwner, chatOperationsOwner } = domainOwners;
         if (!target?.characterAvatar) {
-            if (getWorkspaceCharacterIndex() !== undefined) {
-                await requestWorkspaceCloseCurrentChat();
+            if (charactersOwner.getCharacterId() !== undefined) {
+                await chatOperationsOwner.closeCurrentChat();
             }
             syncWorkspaceSessionFromRuntime({ replace: true, forceNavigate: true });
             return;
         }
-        const characters = getWorkspaceCharacters() as Array<{ avatar?: unknown; chat?: unknown } | undefined>;
+        const characters = charactersOwner.getCharacters() as Array<{ avatar?: unknown; chat?: unknown } | undefined>;
         const chid = characters.findIndex(character => character?.avatar === target.characterAvatar);
         if (chid < 0) {
             syncWorkspaceSessionFromRuntime({ replace: true, forceNavigate: true });
             return;
         }
-        if (String(getWorkspaceCharacterIndex()) !== String(chid)) {
-            await requestWorkspaceSelectCharacterById(chid, { switchMenu: false });
-            requestWorkspaceSetActiveCharacter(chid);
+        if (String(charactersOwner.getCharacterId()) !== String(chid)) {
+            await chatOperationsOwner.selectCharacterById(chid, { switchMenu: false });
+            charactersOwner.setActiveCharacter(chid);
         }
-        if (target.chatId && getWorkspaceCurrentChatId() !== target.chatId) {
+        if (target.chatId && String(chatStateOwner.getCurrentChatId(characters, charactersOwner.getCharacterId()) ?? '') !== target.chatId) {
             const normalizeChatId = (value: unknown) => String(value ?? '').replace(/\.jsonl$/i, '');
             const pastChats = characters[chid]?.chat === target.chatId
                 ? [{ file_name: target.chatId }]
-                : await getWorkspacePastCharacterChats(chid);
+                : await chatOperationsOwner.getPastCharacterChats(chid);
             if (pastChats.some(entry => normalizeChatId(entry?.file_id ?? entry?.file_name) === target.chatId)) {
-                await requestWorkspaceOpenCharacterChat(target.chatId);
+                await chatOperationsOwner.openCharacterChat(target.chatId);
             } else {
                 syncWorkspaceSessionFromRuntime({ replace: true, forceNavigate: true });
                 return;

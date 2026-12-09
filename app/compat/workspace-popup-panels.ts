@@ -3,6 +3,8 @@ import type { RegexScript } from '../components/regex/regex-types';
 import type { RegexImportTargetHandle } from '../components/regex/RegexImportTargetControl';
 import type { ToolBinding } from '../lib/tool-bindings-service';
 
+export { getDeclarativePopupPanelsActivation, isDeclarativePopupPanelsActivationCurrent } from './declarative-popup-panels';
+
 export type WorkspacePopupPanelKind = 'regexEditor' | 'regexDebugger' | 'regexImportTarget' | 'toolBindingEditor';
 
 type MutableRef<T> = { current: T | null };

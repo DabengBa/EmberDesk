@@ -10,7 +10,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const configFile = path.join(repoRoot, 'vite.config.ts');
 const backend = createHttpServer((req, res) => {
     if (req.url === '/api/identity') return res.end(JSON.stringify(req.headers));
-    if (req.url === '/?dev-workspace=1') {
+    if (['/?dev-workspace=1', '/c/Example.png', '/c/Example.png/Chat%201?dev=1'].includes(req.url)) {
         res.setHeader('content-type', 'text/html');
         res.setHeader('x-observed-url', req.url);
         return res.end('<html>production build</html>');
@@ -92,22 +92,38 @@ try {
     await vite.listen();
     const origin = `http://127.0.0.1:${vite.httpServer.address().port}`;
 
-    const runtime = await fetch(`${origin}/react/login/workspace/runtime.js`);
-    assert.match(runtime.headers.get('content-type'), /javascript/);
-    assert.match(await runtime.text(), /\/app\/lib\/generation\/shared-state\.ts/);
-    const generationService = await fetch(`${origin}/react/login/workspace/generation-service.js`);
-    assert.match(generationService.headers.get('content-type'), /javascript/);
-    const generationSource = await generationService.text();
+    async function fetchWorkspaceEntry(name, source, { hasDefault = false } = {}) {
+        const entry = await fetch(`${origin}/react/login/workspace/${name}.js`);
+        assert.match(entry.headers.get('content-type'), /javascript/);
+        const defaultExport = hasDefault ? `export { default } from ${JSON.stringify(source)};\n` : '';
+        assert.equal(await entry.text(), `export * from ${JSON.stringify(source)};\n${defaultExport}`);
+        const canonical = await fetch(`${origin}${source}`);
+        assert.equal(canonical.status, 200);
+        assert.match(canonical.headers.get('content-type'), /javascript/);
+        return canonical.text();
+    }
+
+    assert.match(await fetchWorkspaceEntry('drawer-domain', '/app/lib/workspace-drawer-domain.ts'), /createWorkspaceDrawerService/);
+    assert.match(await fetchWorkspaceEntry('generation-compat', '/app/compat/workspace-generation-compat.js'), /\/app\/lib\/generation\/shared-state\.ts/);
+    const generationSource = await fetchWorkspaceEntry('generation-service', '/app/lib/generation/service.ts');
     assert.match(generationSource, /from ["']\/scripts\/generation-shell-context\.js["']/);
     assert.match(generationSource, /\/app\/lib\/generation\/shared-state\.ts/);
-    const generationAttempt = await fetch(`${origin}/react/login/workspace/generation-attempt.js`);
-    assert.match(generationAttempt.headers.get('content-type'), /javascript/);
-    assert.match(await generationAttempt.text(), /createGenerationLifecycleService/);
-    const actionLoader = await fetch(`${origin}/react/login/workspace/action-loader.js`);
-    assert.match(actionLoader.headers.get('content-type'), /javascript/);
-    const actionLoaderSource = await actionLoader.text();
+    assert.match(await fetchWorkspaceEntry('generation-attempt', '/app/lib/generation/attempt-executor.ts'), /createGenerationLifecycleService/);
+    const actionLoaderSource = await fetchWorkspaceEntry('action-loader', '/app/compat/workspace-action-loader.js');
     assert.match(actionLoaderSource, /from ["']\/scripts\/notifications\.js["']/);
     assert.match(actionLoaderSource, /export function showActionLoader/);
+    assert.match(await fetchWorkspaceEntry('settings-runtime', '/app/lib/settings/runtime.js'), /saveSettingsDebounced/);
+    assert.match(await fetchWorkspaceEntry('notifications', '/app/compat/workspace-notifications.js', { hasDefault: true }), /export default notifications/);
+
+    const settingsRuntime = '/app/lib/settings/runtime.js';
+    const settingsModule = await vite.environments.client.moduleGraph.getModuleByUrl(settingsRuntime);
+    // Simulate Vite cache-busting this module after an edit in the dev server.
+    settingsModule.lastHMRTimestamp = Date.now();
+    const currentSettingsUrl = `${settingsRuntime}?t=${settingsModule.lastHMRTimestamp}`;
+    const lifecycle = await (await fetch(`${origin}/app/lib/characters/lifecycle-ports.js`)).text();
+    assert.ok(lifecycle.includes(`"${currentSettingsUrl}"`), 'Vite imports the current settings module');
+    const settingsEntry = await (await fetch(`${origin}/react/login/workspace/settings-runtime.js`)).text();
+    assert.equal(settingsEntry, `export * from ${JSON.stringify(currentSettingsUrl)};\n`);
 
     const csrf = await fetch(`${origin}/csrf-token`);
     assert.deepEqual(await csrf.json(), { token: 'fixture-token' });
@@ -165,6 +181,12 @@ try {
     assert.match(workspace, /<div id="root"><\/div>/);
     assert.match(workspace, /\/app\/client\.tsx/);
     assert.match(workspace, /\/@vite\/client/);
+    for (const chatPath of ['/c/Example.png', '/c/Example.png/Chat%201?dev=1']) {
+        const response = await fetch(origin + chatPath);
+        assert.equal(response.status, 200);
+        assert.equal(response.headers.get('x-observed-url'), chatPath);
+        assert.match(await response.text(), /\/app\/client\.tsx/);
+    }
     assert.match(workspace, /\/@react-refresh/);
     const missingWorkspace = await fetch(`${origin}/?workspace=missing`);
     assert.equal(missingWorkspace.status, 200);

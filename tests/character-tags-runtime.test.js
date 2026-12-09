@@ -17,7 +17,7 @@ jest.unstable_mockModule('../public/scripts/filters.js', () => {
 });
 jest.unstable_mockModule('../public/scripts/utils.js', () => ({ download: jest.fn(), parseJsonFile: jest.fn(), loadFileToDocument: jest.fn().mockResolvedValue(undefined), uuidv4: () => 'id', equalsIgnoreCaseAndAccents: (a, b) => a.toLowerCase() === b.toLowerCase(), includesIgnoreCaseAndAccents: jest.fn(), removeFromArray: (items, item) => { const index = items.indexOf(item); if (index === -1) return false; items.splice(index, 1); return true; }, getFreeName: jest.fn(), findChar: jest.fn(), escapeHtml: x => x }));
 jest.unstable_mockModule('../public/scripts/power-user.js', () => ({ power_user: { tag_sort_mode: 'manual' } }));
-jest.unstable_mockModule('/react/login/workspace/runtime.js', () => ({ getDeclarativePopupPanelsActivation: () => 1, isDeclarativePopupPanelsActivationCurrent: () => true }));
+jest.unstable_mockModule('/react/login/workspace/popup-panels.js', () => ({ getDeclarativePopupPanelsActivation: () => 1, isDeclarativePopupPanelsActivationCurrent: () => true }));
 jest.unstable_mockModule('../public/scripts/popup.js', () => ({ POPUP_RESULT: { AFFIRMATIVE: 1, CANCELLED: null }, POPUP_TYPE: { CONFIRM: 1, TEXT: 1 }, Popup: jest.fn(), callGenericPopup: jest.fn() }));
 jest.unstable_mockModule('../public/scripts/keyboard.js', () => ({ INTERACTABLE_CONTROL_CLASS: 'interactable' }));
 jest.unstable_mockModule('../public/scripts/templates.js', () => ({ renderTemplateAsync: jest.fn() }));
@@ -93,7 +93,7 @@ test('React message rows own live character tag attributes while legacy projecti
 });
 
 test('React folder bridge opens nested folders and backs out via the real tag model without jQuery', () => {
-    const source = fs.readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+    const source = fs.readFileSync(new URL('../app/lib/characters/library-runtime.js', import.meta.url), 'utf8');
     const start = source.indexOf('function getReactCharacterLibraryPanelBridge() {');
     const end = source.indexOf('\nfunction getCharacterLibraryEntityTags(', start);
     expect(start).toBeGreaterThanOrEqual(0);
@@ -102,14 +102,15 @@ test('React folder bridge opens nested folders and backs out via the real tag mo
     const helper = { getFilterData: key => model[key], setFilterData: (key, value) => { model[key] = value; } };
     registerCharacterTagsShellContext({ state: { entitiesFilter: helper, characters: [] }, saveSettingsDebounced: jest.fn(), printCharactersDebounced: jest.fn() });
     tags.loadTagsSettings({ tags: [{ id: '1', name: 'One', folder_type: 'CLOSED' }, { id: '2', name: 'Two', folder_type: 'CLOSED' }], tag_map: {} });
-    const getBridge = vm.runInNewContext(`(${source.slice(start, end)})`, {
+    const sandbox = {
         applyCharacterLibrarySearch: jest.fn(),
         chooseBogusFolder: tags.chooseBogusFolder,
         openCharacterFilePicker: jest.fn(),
         openExternalCharacterImport: jest.fn(),
         openCharacterLibraryExternalImportDialog: jest.fn(),
         $: () => { throw new Error('React folder bridge must not use jQuery'); },
-    });
+    };
+    const getBridge = vm.runInNewContext(`(${source.slice(start, end)})`, sandbox);
     const bridge = getBridge();
     bridge.onOpenFolder(1);
     bridge.onOpenFolder('2');

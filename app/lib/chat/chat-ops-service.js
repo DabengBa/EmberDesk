@@ -9,13 +9,14 @@ import { getCharacterPatchVersion } from '../../../public/scripts/character-vers
 import { acknowledgeLegacyCharacterWrite } from '../../../public/scripts/character-lifecycle-service.js';
 import { ensureMessageMediaIsArray, scrollChatToBottom } from '../../../public/scripts/message-service.js';
 import { runDeleteCharacterClosePreflight } from '../../../public/scripts/delete-character-preflight.js';
-import { requireChatOpsShellContext } from '../../../public/scripts/chat-ops-shell-context.js';
+import { getChatOpsShellContext, requireChatOpsShellContext } from '../../../public/scripts/chat-ops-shell-context.js';
 import { buildGreetingOptions, canSwitchGreeting, replaceGreeting } from '../../../public/scripts/main-chat-greetings.js';
 import { getComposerSnapshot, renameComposerDraftContext, requestComposerFocus, subscribeComposerState } from '../../../public/scripts/main-chat-composer-service.js';
-import { runDeleteMessageCommand } from '../../../public/scripts/workspace-interaction-commands.js';
+import { getWorkspaceBulkDeleteController } from '../dialogue-service.ts';
 import { publishLocalWorkspaceEvent, withWorkspaceTabHeader } from '../../../public/scripts/workspace-realtime.js';
 import { beginWorkspaceSessionScope, getCurrentWorkspaceSessionScope, isWorkspaceAbortError } from '../../../public/scripts/workspace-session-scope.js';
 import { renameChat as renameChatOperation } from './chat-operations.js';
+export { getFirstDisplayedMessageId } from './view-commands.js';
 
 
 function shell() {
@@ -57,7 +58,9 @@ const mountReactMainChatMessageListPanel = (...args) => shell().mountReactMainCh
 const persistMainChatMessageListScrollSnapshotBeforeClear = (...args) => shell().persistMainChatMessageListScrollSnapshotBeforeClear(...args);
 const queueMainChatMessageListScrollRestore = (...args) => shell().queueMainChatMessageListScrollRestore(...args);
 
-const reloadCurrentChat = (...args) => shell().reloadCurrentChat(...args);
+export async function reloadCurrentChat() {
+    return getChatOpsShellContext()?.reloadCurrentChat();
+}
 
 
 let activeCharacterChatLoad;
@@ -333,7 +336,7 @@ export async function clearChat({ clearData = false, preserveMainChatScrollSnaps
         }
         state.extension_prompts = {};
         if (state.is_delete_mode) {
-            runDeleteMessageCommand('cancel');
+            getWorkspaceBulkDeleteController().finish();
         }
 
         const zoomedAvatars = document.querySelectorAll('.zoomed_avatar[forChar]');
@@ -1023,6 +1026,10 @@ export async function deleteLastMessage() {
 
 export async function deleteMessage(id, askConfirmation = false) {
     return getChatMessageCommands().deleteMessage(id, askConfirmation);
+}
+
+export async function deleteMessagesFrom(index) {
+    return getChatMessageCommands().deleteFrom(index);
 }
 
 

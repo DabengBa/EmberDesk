@@ -5,7 +5,8 @@ import { testSetup } from './frontend/frontent-test-utils.js';
 test('pins preserve formatter styles and media authorization across special markup', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { chat, messageFormatting } = await import('/script.js');
+        const { chat } = await import('/react/login/workspace/chat-state.js');
+        const { messageFormatting } = await import('/scripts/message-service.js');
         const { applyStylePins } = await import('/scripts/power-user.js');
         const { getMessageShellContext, registerMessageShellContext } = await import('/scripts/message-shell-context.js');
         const original = getMessageShellContext();
@@ -80,7 +81,8 @@ test('style pins retain formatted CSS and resource policy without an HTML assign
     });
 
     const result = await page.evaluate(async () => {
-        const { chat, messageFormatting } = await import('/script.js');
+        const { chat } = await import('/react/login/workspace/chat-state.js');
+        const { messageFormatting } = await import('/scripts/message-service.js');
         const { applyStylePins } = await import('/scripts/power-user.js');
         const chatElement = document.getElementById('chat');
         const previousChat = chat.slice();
@@ -146,7 +148,8 @@ test('inserted pins apply scoped CSS and honor character resource authorization'
     });
 
     const results = await page.evaluate(async () => {
-        const { chat, messageFormatting } = await import('/script.js');
+        const { chat } = await import('/react/login/workspace/chat-state.js');
+        const { messageFormatting } = await import('/scripts/message-service.js');
         const { applyStylePins } = await import('/scripts/power-user.js');
         const { getMessageShellContext, registerMessageShellContext } = await import('/scripts/message-shell-context.js');
         const original = getMessageShellContext();

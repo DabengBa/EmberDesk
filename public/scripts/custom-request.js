@@ -1,5 +1,5 @@
 import { getPresetManager } from './preset-manager.js';
-import { extractJsonFromData, extractMessageFromData } from '/react/login/workspace/runtime.js';
+import { extractJsonFromData, extractMessageFromData } from '/react/login/workspace/prompt-runtime.js';
 import { getRequestHeaders } from './request-context.js';
 import { extractReasoningFromData, removeReasoningFromString } from './reasoning.js';
 import { getStreamingReply, tryParseStreamingError, createGenerationParameters, settingsToUpdate, oai_settings } from './openai.js';
@@ -23,7 +23,7 @@ import { getContext } from './st-context.js';
  * @property {number} max_tokens - Maximum number of tokens to generate
  * @property {number} [temperature] - Optional temperature parameter for response randomness
  * @property {string} [custom_url] - Optional custom URL
- * @property {import('../script.js').JsonSchema} [json_schema] - Optional JSON schema for structured generation
+ * @property {import('../../app/compat/workspace-generation-compat.js').JsonSchema} [json_schema] - Optional JSON schema for structured generation
  */
 
 /** @typedef {Record<string, any> & ChatCompletionPayloadBase} ChatCompletionPayload */

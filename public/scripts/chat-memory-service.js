@@ -34,7 +34,6 @@ import {
  */
 
 
-
 const shell = () => requireGenerationShellContext();
 const state = new Proxy({}, {
     get(_, key) { return shell().state[key]; },

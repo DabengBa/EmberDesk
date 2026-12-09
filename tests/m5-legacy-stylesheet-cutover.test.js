@@ -24,7 +24,7 @@ describe('M5 legacy stylesheet cutover', () => {
             expect(globalCss).toContain(token);
         }
         expect(globalCss).toMatch(/\*\s*\{[^}]*box-sizing:\s*border-box/);
-        expect(globalCss).toMatch(/body\s*\{[^}]*background-color:\s*var\(--SmartThemeBlurTintColor\)/);
+        expect(globalCss).toMatch(/body\s*\{[^}]*background-color:\s*#141312/);
         expect(globalCss).toMatch(/::-webkit-scrollbar/);
         expect(globalCss).toMatch(/@keyframes emberdesk-flash\s*\{[\s\S]*?25%,\s*75%\s*\{\s*opacity:\s*0\.2/);
         expect(globalCss).toMatch(/@media\s*\(prefers-contrast:\s*more\)/);

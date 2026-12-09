@@ -18,7 +18,7 @@ function setup({ count = 2, animating = false, gallery = true } = {}) {
     const save = jest.fn(async () => { sequence.push(['save', message.extra.media_index]); });
     const append = jest.fn((mes, element) => { sequence.push(['append', mes.extra.media_index, element]); });
     const chat = [message];
-    const env = { chat, getWorkspaceChat: () => chat, $: wrap, getMediaIndex: mes => mes.extra.media_index,
+    const env = { chat, $: wrap, getMediaIndex: mes => mes.extra.media_index,
         getMediaDisplay: () => gallery ? 'gallery' : 'list', MEDIA_DISPLAY: { GALLERY: 'gallery' },
         SWIPE_DIRECTION: { LEFT: 'left', RIGHT: 'right' }, eventSource: { emit }, event_types: { IMAGE_SWIPED: 'image_swiped' },
         saveChatConditional: save, appendMediaToMessage: append, console: { warn: jest.fn() } };
@@ -82,7 +82,7 @@ test('without jQuery a swipe emits, saves and renders with the native row', asyn
     });
     emitter.on('image_swiped', listener);
     const chat = [message];
-    const env = { chat, getWorkspaceChat: () => chat, $: undefined, getMediaIndex: () => 0,
+    const env = { chat, $: undefined, getMediaIndex: () => 0,
         getMediaDisplay: () => 'gallery', MEDIA_DISPLAY: { GALLERY: 'gallery' },
         SWIPE_DIRECTION: { LEFT: 'left', RIGHT: 'right' }, eventSource: emitter,
         event_types: { IMAGE_SWIPED: 'image_swiped' }, saveChatConditional: save,
@@ -114,7 +114,7 @@ test('real emitter traces the native payload even with no listeners', async () =
     const message = { extra: { media: [{}, {}], media_index: 0 } };
     const append = jest.fn();
     const chat = [message];
-    const env = { chat, getWorkspaceChat: () => chat, $: () => { throw Error('must not wrap native row'); }, getMediaIndex: () => 0,
+    const env = { chat, $: () => { throw Error('must not wrap native row'); }, getMediaIndex: () => 0,
         getMediaDisplay: () => 'gallery', MEDIA_DISPLAY: { GALLERY: 'gallery' },
         SWIPE_DIRECTION: { LEFT: 'left', RIGHT: 'right' }, eventSource: emitter,
         event_types: { IMAGE_SWIPED: 'image_swiped' }, saveChatConditional: jest.fn(async () => {}),

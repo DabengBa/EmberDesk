@@ -11,6 +11,19 @@ function extract(text, signature) {
     return text.slice(start, end).replace('export ', '');
 }
 
+test('connection status uses the live settings projection', () => {
+    const ross = source('RossAscends-mods.js');
+    assert.match(ross, /import\s*\{[^}]*\bonline_status\b[^}]*\}\s*from '\/react\/login\/workspace\/settings\.js'/s);
+    assert.doesNotMatch(ross, /getWorkspaceOnlineStatus|getWorkspaceMainApi/);
+    let status = 'no_connection';
+    const classes = new Set();
+    const form = { classList: { add: value => classes.add(value), remove: value => classes.delete(value) } };
+    const ctx = { get online_status() { return status; }, document: { getElementById: id => id === 'send_form' ? form : null }, is_send_press: false, connection_made: false, retry_delay: 0 };
+    const check = runInNewContext(`(${extract(ross, 'function RA_checkOnlineStatus()')})`, ctx);
+    check(); assert.equal(classes.has('no-connection'), true);
+    status = 'connected'; check(); assert.equal(classes.has('no-connection'), false);
+});
+
 test('token counting caches, invalidates and updates totals without jQuery', async () => {
     const ross = source('RossAscends-mods.js');
     const power = source('power-user.js');
@@ -20,7 +33,7 @@ test('token counting caches, invalidates and updates totals without jQuery', asy
     const nodes = { input, result_info_total_tokens: {}, result_info_permanent_tokens: {}, result_info_text: { classList: classes }, chartokenwarning: { style: {} } };
     let calls = 0;
     const document = { querySelectorAll: () => [counter], getElementById: id => nodes[id] ?? null };
-    const ctx = { document, Date, counterNonce: 0, getStringHash: value => value.length, getWorkspaceMenuType: () => 'create', getTokenCountAsync: async () => { calls++; return 3; }, mainApiBinding: 'other', maxContextBinding: 2048, oai_settings: {} };
+    const ctx = { document, Date, counterNonce: 0, getStringHash: value => value.length, menu_type: 'create', getTokenCountAsync: async () => { calls++; return 3; }, mainApiBinding: 'other', maxContextBinding: 2048, oai_settings: {} };
     const count = runInNewContext(`(${extract(ross, 'export async function RA_CountCharTokens()')})`, ctx);
     await count(); await count();
     assert.equal(calls, 1); assert.equal(counter.textContent, '3');
@@ -71,7 +84,7 @@ test('reduced motion updates native classes and duration', () => {
     let duration;
     const apply = runInNewContext(`(${extract(power, 'function switchReducedMotion()')})`, {
         window: { matchMedia: () => ({ matches: true }) }, document: { body: { classList: classes } },
-        requestWorkspaceSetAnimationDuration: value => { duration = value; }, getWorkspaceAnimationDurationDefault: () => 200,
+        setAnimationDuration: value => { duration = value; }, ANIMATION_DURATION_DEFAULT: 200,
     });
     apply(); assert.equal(duration, 0); assert.equal(classes['reduced-motion'], true);
 });

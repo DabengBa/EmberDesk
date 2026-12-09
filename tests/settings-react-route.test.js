@@ -858,8 +858,7 @@ describe('settings React route flag', () => {
 
     test('keeps a conflict draft until an explicit reload and routes legacy settings toggles to React Settings', () => {
         const routeSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'settings', 'SettingsSurface.tsx'), 'utf8');
-        const pageRouteSource = fs.readFileSync(path.join(repoRoot, 'app', 'routes', 'settings.tsx'), 'utf8');
-        const scriptSource = fs.readFileSync(path.join(repoRoot, 'public', 'script.js'), 'utf8');
+        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'workspace', 'workspace-entry.ts'), 'utf8');
 
         expect(routeSource).toContain('setHasRevisionConflict(true)');
         expect(routeSource).toContain("t('Reload current settings')");
@@ -876,7 +875,7 @@ describe('settings React route flag', () => {
         const workspaceHostSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'workspace', 'WorkspaceHost.tsx'), 'utf8');
         const portSource = fs.readFileSync(path.join(repoRoot, 'app', 'compat', 'runtime-port.ts'), 'utf8');
         const providerSource = fs.readFileSync(path.join(repoRoot, 'public', 'scripts', 'react-runtime-provider.js'), 'utf8');
-        const scriptSource = fs.readFileSync(path.join(repoRoot, 'public', 'script.js'), 'utf8');
+        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'settings', 'runtime.js'), 'utf8');
 
         // The user-settings-block drawer is retired: its Frontend Frames
         // controls merged into the providers tab as bound form fields.

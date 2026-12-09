@@ -32,6 +32,7 @@ import { SelectChatPopup } from '../select-chat/SelectChatPopup';
 import { ReactWorkspaceShellChrome, WorkspaceOptionsMenu } from '../../workspace-panels';
 import { WorldInfoPanel } from '../panels/WorldInfoPanel';
 import { WorkspaceRegexPanel } from './WorkspaceRegexPanel';
+import { regexSettingsStyles } from '../regex/regex-settings.styles';
 import { WorkspaceSettingsPanel } from './WorkspaceSettingsPanel';
 import { WorkspaceMainChat } from './WorkspaceMainChat';
 import { WorkspaceAuxiliaryPanels } from './WorkspaceAuxiliaryPanels';
@@ -171,12 +172,12 @@ export function WorkspaceHost() {
                     </div>
                 </div>
                 <div id="regex-panel-button" className={`drawer ${stylex.props(shellStyles.drawer).className ?? ''}`}>
-                    <div id="RegexPanel" {...withLegacyClass(drawerLegacyClass('RegexPanel', 'drawer-content', drawerState), stylex.props(shellStyles.drawerContent, drawerAnimationStyles.open, settingsDrawerStyles.narrow))}>
+                    <div id="RegexPanel" {...withLegacyClass(drawerLegacyClass('RegexPanel', 'drawer-content', drawerState), stylex.props(shellStyles.drawerContent, drawerAnimationStyles.open, settingsDrawerStyles.narrow, regexSettingsStyles.drawer))}>
                         <WorkspaceRegexPanel />
                     </div>
                 </div>
                 <div id="leftNavHolder" className={`drawer ${stylex.props(shellStyles.drawer).className ?? ''}`}>
-                    <nav id="left-nav-panel" {...withLegacyClass(drawerLegacyClass('left-nav-panel', 'drawer-content fillLeft', drawerState), stylex.props(shellStyles.drawerContent, drawerAnimationStyles.open))}>
+                    <nav id="left-nav-panel" {...withLegacyClass(drawerLegacyClass('left-nav-panel', 'drawer-content fillLeft', drawerState), stylex.props(shellStyles.drawerContent, shellStyles.leftNavGeometry, drawerAnimationStyles.open))}>
                         {panels && <div id="emberdesk-react-prompt-panel-host" {...stylex.props(mobileShellStyles.promptHost)}><WorkspacePromptPanel {...panels.prompt} /></div>}
                     </nav>
                 </div>

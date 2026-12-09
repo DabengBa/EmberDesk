@@ -657,8 +657,8 @@ test.describe('MacroEngine', () => {
                 const { MacroRegistry, MacroCategory } = await import('/scripts/macros/engine/MacroRegistry.js');
                 /** @type {import('../../public/scripts/utils.js')} */
                 const { getStringHash } = await import('/scripts/utils.js');
-                /** @type {import('../../public/script.js')} */
-                const { chat_metadata } = await import('/script.js');
+                /** @type {import('../../app/stores/chat-store.ts')} */
+                const { chat_metadata } = await import('/react/login/workspace/chat-state.js');
                 /** @type {import('../../public/lib.js')} */
                 const { seedrandom } = await import('/lib.js');
 
@@ -688,8 +688,8 @@ test.describe('MacroEngine', () => {
         test.beforeEach(async ({ page }) => {
             // Set consistent chat ID hash for all tests
             await page.evaluate(async (hash) => {
-                /** @type {import('../../public/script.js')} */
-                const { chat_metadata } = await import('/script.js');
+                /** @type {import('../../app/stores/chat-store.ts')} */
+                const { chat_metadata } = await import('/react/login/workspace/chat-state.js');
                 chat_metadata.chat_id_hash = hash;
             }, TEST_CHAT_ID_HASH);
         });

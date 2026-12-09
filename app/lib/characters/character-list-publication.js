@@ -2,17 +2,16 @@ const DEFAULT_PER_PAGE = 50;
 
 export function createCharacterListEntities(dependencies) {
     const {
-    characters,
-    isBogusFolder,
-    compareTagsForSort,
-    filterByTagState,
-    sortEntitiesList,
+        isBogusFolder,
+        compareTagsForSort,
+        filterByTagState,
+        sortEntitiesList,
 
-    characterToEntity,
-    tagToEntity,
+        characterToEntity,
+        tagToEntity,
     } = dependencies;
     function getEntitiesList({ doFilter = false, doSort = true } = {}) {
-        const { tags, entitiesFilter } = dependencies;
+        const { characters, tags, entitiesFilter } = dependencies;
         let entities = [
             ...characters.map((item, index) => characterToEntity(item, index)),
             ...tags.filter(isBogusFolder).sort(compareTagsForSort).map(item => tagToEntity(item)),
@@ -61,8 +60,6 @@ export function createCharacterListEntities(dependencies) {
 
 export function createCharacterListPublication(dependencies) {
     const {
-        characters,
-
         getState,
         getDeleteState,
         accountStorage,
@@ -169,7 +166,7 @@ export function createCharacterListPublication(dependencies) {
         const renderPlan = createPageRenderPlan({
             pageEntities,
             includeBackBlock: isBogusFolderOpen(),
-            totalCharacters: Array.isArray(characters) ? characters.length : 0,
+            totalCharacters: Array.isArray(dependencies.characters) ? dependencies.characters.length : 0,
             hasActiveFilter: Boolean(dependencies.entitiesFilter?.hasAnyFilter?.()),
         });
 

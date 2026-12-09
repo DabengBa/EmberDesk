@@ -99,9 +99,10 @@ async function selectCharacterInFreshChat(page, name) {
         await context.openCharacterChat(nextChatName);
     }, seededChatName);
     await page.evaluate(async () => {
-        const script = await import('/script.js');
-        await script.doNewChat({ deleteCurrentChat: false });
-        await script.eventSource.emit(script.event_types.CHAT_LOADED, { detail: { source: 'e2e-fresh-chat' } });
+        const script1 = await import('/react/login/workspace/chat-session-runtime.js');
+        const script2 = await import('/scripts/events.js');
+        await script1.doNewChat({ deleteCurrentChat: false });
+        await script2.eventSource.emit(script2.event_types.CHAT_LOADED, { detail: { source: 'e2e-fresh-chat' } });
     });
 }
 
@@ -118,10 +119,11 @@ async function enableOpenAi(page, { streamOpenAi = false } = {}) {
         context.chatCompletionSettings.send_if_empty = '';
     }, { streamEnabled: streamOpenAi });
     await page.evaluate(async () => {
-        const script = await import('/script.js');
-        script.changeMainAPI('openai');
-        script.setOnlineStatus('Valid');
-        script.activateSendButtons();
+        const script1 = await import('/react/login/workspace/settings-runtime.js');
+        const script2 = await import('/react/login/workspace/generation-runtime.js');
+        script1.changeMainAPI('openai');
+        script1.setOnlineStatus('Valid');
+        script2.activateSendButtons();
     });
 }
 
@@ -607,7 +609,7 @@ test('non-stream feedback can stop attachment preparation without losing the dra
 async function waitForRegenerateSettled(page) {
     await expect.poll(async () => page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
-        const script = await import('/script.js');
+        const script = await import('/react/login/workspace/generation-runtime.js');
         return script.isGenerating() === false
             && getContext().streamingProcessor === null;
     }), { timeout: 30_000 }).toBe(true);
@@ -936,7 +938,7 @@ test.describe('chat regenerate', () => {
 
         await sendCharacterMessage(page, 'first question', 'FIRST_REPLY');
         await page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/chat-session-runtime.js');
             await script.sendMessageAsUser('second question');
         });
 
@@ -1132,9 +1134,12 @@ test.describe('chat regenerate', () => {
                 const { getContext } = await import('/scripts/st-context.js');
                 const context = getContext();
                 Object.assign(context.chatCompletionSettings, { custom_url: endpoint, reply_pipeline: { enabled: false } });
-                const script = await import('/script.js');
+                const script1 = await import('/scripts/request-context.js');
+                const script2 = await import('/react/login/workspace/settings-runtime.js');
+                const script3 = await import('/react/login/workspace/prompt-runtime.js');
+                const script4 = await import('/scripts/events.js');
                 const book = await fetch('/api/worldinfo/edit', {
-                    method: 'POST', headers: script.getRequestHeaders(), body: JSON.stringify({ name: 'Runtime handoff', data: { entries: {
+                    method: 'POST', headers: script1.getRequestHeaders(), body: JSON.stringify({ name: 'Runtime handoff', data: { entries: {
                         1: { uid: 1, key: ['no match'], content: 'Original world marker', order: 100, position: 0 },
                         2: { uid: 2, key: ['runtime-scan-key'], content: 'Browser scan lore marker', order: 90, position: 0 },
                         3: { uid: 3, key: ['excluded-scan-key'], content: 'Filtered lore marker', order: 80, position: 0 },
@@ -1148,12 +1153,12 @@ test.describe('chat regenerate', () => {
                 // The UI commits this setting on a debounce; persist it with the endpoint fixture now.
                 const { world_info } = await import('/scripts/world-info-state.js');
                 world_info.globalSelect = selected;
-                await script.saveSettings(0, { strict: true });
+                await script2.saveSettings(0, { strict: true });
                 const { setComposerValue } = await import('/scripts/main-chat-composer-service.js');
                 setComposerValue('first question');
-                script.setExtensionPrompt('handoff-scan', 'runtime-scan-key', 0, 0, true, 0, async () => true);
-                script.setExtensionPrompt('handoff-filtered', 'excluded-scan-key', 0, 0, true, 0, async () => false);
-                await script.eventSource.emit(script.event_types.WORLDINFO_FORCE_ACTIVATE, [
+                script3.setExtensionPrompt('handoff-scan', 'runtime-scan-key', 0, 0, true, 0, async () => true);
+                script3.setExtensionPrompt('handoff-filtered', 'excluded-scan-key', 0, 0, true, 0, async () => false);
+                await script4.eventSource.emit(script4.event_types.WORLDINFO_FORCE_ACTIVATE, [
                     { world: 'Runtime handoff', uid: 1, content: 'Browser temporary lore marker', order: 100, position: 0 },
                 ]);
                 return context.characters[context.characterId].chat;
@@ -1171,7 +1176,7 @@ test.describe('chat regenerate', () => {
             expect(previewPrompt).toContain('Browser scan lore marker');
             expect(previewPrompt).not.toMatch(/Original world marker|Filtered lore marker/);
             await page.keyboard.press('Escape');
-            await page.evaluate(async () => (await import('/script.js')).sendTextareaMessage());
+            await page.evaluate(async () => (await import('/react/login/workspace/generation-compat.js')).sendTextareaMessage());
             await expect.poll(() => lastMessageText(page)).toBe('OLD_REPLY');
             expect(JSON.stringify(JSON.parse(firstPrompt).messages)).toBe(previewPrompt);
             expect(firstPrompt).toContain('Managed browser attachment marker');
@@ -1183,7 +1188,7 @@ test.describe('chat regenerate', () => {
                 return getContext().chat.find(row => row.is_user)?.extra?.files;
             }))
                 .toEqual([expect.objectContaining({ name: 'read-me.txt' })]);
-            await page.evaluate(async () => (await import('/script.js')).regenerateLastReply());
+            await page.evaluate(async () => (await import('/react/login/workspace/generation-runtime.js')).regenerateLastReply());
             await expect(page.getByText('PARTIAL_NEW_', { exact: true })).toBeVisible();
             await expect(page.locator('#chat').getByText('OLD_REPLY', { exact: true })).toHaveCount(0);
             await expect(page.locator('#mes_stop')).toBeVisible();
@@ -1263,7 +1268,7 @@ test.describe('chat regenerate', () => {
         await selectCharacterInFreshChat(page, characterName);
         await enableOpenAi(page);
         await page.getByRole('button', { name: '取消并关闭' }).click();
-        await page.evaluate(async () => (await import('/script.js')).saveSettings(0, { strict: true }));
+        await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).saveSettings(0, { strict: true }));
         const events = [];
         await page.route('**/api/settings/save', async route => {
             const response = await route.fetch();
@@ -1294,7 +1299,7 @@ test.describe('chat regenerate', () => {
         await page.evaluate(async () => {
             const { getOpenAIPresetService } = await import('/scripts/openai.js');
             const { setComposerValue } = await import('/scripts/main-chat-composer-service.js');
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/generation-compat.js');
             getOpenAIPresetService().setField('openai_max_tokens', 900);
             setComposerValue('Use the new settings immediately');
             await script.sendTextareaMessage();
@@ -1334,7 +1339,7 @@ test.describe('chat regenerate', () => {
                 const { feature_settings } = await import('/scripts/feature-settings.js');
                 feature_settings.tool_bindings = [{ name: 'custom_step', enabled: true,
                     actionBody: 'localStorage.setItem("pipeline-runs", String(Number(localStorage.getItem("pipeline-runs")) + 1)); return "browser:" + args.content;' }];
-                const script = await import('/script.js');
+                const script = await import('/react/login/workspace/settings-runtime.js');
                 await script.saveSettings(0, { strict: true });
                 return context.characters[context.characterId].chat;
             }, `http://127.0.0.1:${model.address().port}/v1`);
@@ -1343,7 +1348,7 @@ test.describe('chat regenerate', () => {
             await page.route(events, route => route.abort());
             await page.evaluate(async () => {
                 (await import('/scripts/main-chat-composer-service.js')).setComposerValue('pipeline question');
-                await (await import('/script.js')).sendTextareaMessage();
+                await (await import('/react/login/workspace/generation-compat.js')).sendTextareaMessage();
             });
             await expect.poll(() => rounds.length).toBe(1);
             expect(await page.evaluate(() => localStorage.getItem('pipeline-runs'))).toBeNull();
@@ -1562,38 +1567,38 @@ test.describe('chat regenerate', () => {
         await sendCharacterMessage(page, 'first question', 'REPLY');
 
         const canRegenerate = () => page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/generation-runtime.js');
             return script.canRegenerateLastReply();
         });
         expect(await canRegenerate()).toBe(true);
 
         // Message edit mode disables it.
         await page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/chat-state.js');
             script.setEditedMessageId(0);
         });
         expect(await canRegenerate()).toBe(false);
         await page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/chat-state.js');
             script.setEditedMessageId(undefined);
         });
         expect(await canRegenerate()).toBe(true);
 
         // A disconnected provider disables it.
         await page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/settings-runtime.js');
             script.setOnlineStatus('no_connection');
         });
         expect(await canRegenerate()).toBe(false);
         await page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/settings-runtime.js');
             script.setOnlineStatus('Valid');
         });
         expect(await canRegenerate()).toBe(true);
 
         // No active chat (nothing selected, empty history) disables it.
         await page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/chat-session-runtime.js');
             await script.closeCurrentChat();
             const { getContext } = await import('/scripts/st-context.js');
             getContext().chatCompletionSettings.send_if_empty = 'UNAVAILABLE_MUST_NOT_SEND';

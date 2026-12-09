@@ -17,10 +17,11 @@ async function setup(page, upstream) {
             chat_completion_source: 'openai', openai_model: 'gpt-4o-mini',
             custom_url: upstream, stream_openai: false, n: 1, send_if_empty: '',
         });
-        const script = await import('/script.js');
-        script.changeMainAPI('openai');
-        script.setOnlineStatus('Valid');
-        script.activateSendButtons();
+        const script1 = await import('/react/login/workspace/settings-runtime.js');
+        const script2 = await import('/react/login/workspace/generation-runtime.js');
+        script1.changeMainAPI('openai');
+        script1.setOnlineStatus('Valid');
+        script2.activateSendButtons();
     }, { upstream, chatName });
 }
 

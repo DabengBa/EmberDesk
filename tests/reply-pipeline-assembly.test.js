@@ -41,11 +41,11 @@ jest.unstable_mockModule('../src/util.ts', () => ({
 }));
 const { postProcessPrompt } = await import('../src/prompt-converters.ts');
 jest.unstable_mockModule('../public/lib.js', () => ({ DOMPurify: {} }));
-jest.unstable_mockModule('../public/script.js', () => Object.fromEntries([
+const scriptPorts = Object.fromEntries([
     'abortStatusCheck', 'extension_prompt_roles', 'extension_prompt_types', 'getExtensionPrompt', 'getExtensionPromptMaxDepth',
     'getMediaDisplay', 'getMediaIndex', 'is_send_press', 'main_api', 'name1', 'name2',
     'saveSettingsDebounced', 'setOnlineStatus', 'substituteParams', 'system_message_types', 'withGeneratingModel',
-].map(key => [key, key === 'substituteParams' ? substitute : key === 'withGeneratingModel' ? (_model, callback) => callback() : key === 'system_message_types' ? { NARRATOR: 'narrator' } : jest.fn()])));
+].map(key => [key, key === 'substituteParams' ? substitute : key === 'withGeneratingModel' ? (_model, callback) => callback() : key === 'system_message_types' ? { NARRATOR: 'narrator' } : jest.fn()]));
 jest.unstable_mockModule('../public/scripts/PromptManager.js', () => ({ chatCompletionDefaultPrompts: [],
     INJECTION_POSITION: { ABSOLUTE: 1 }, Prompt: class { constructor(value) { Object.assign(this, value); } }, PromptManager: class { constructor() { return manager; } }, promptManagerDefaultPromptOrders: [],
     // openai.js imports this migration helper; the mock must expose it too.
@@ -69,7 +69,7 @@ jest.unstable_mockModule('../public/scripts/tool-calling.js', () => ({ ToolManag
 jest.unstable_mockModule('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [{ name: 'analyze', enabled: true }] } }));
 jest.unstable_mockModule('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: jest.fn() }));
 const openai = await import('../public/scripts/openai.js');
-const scriptPorts = await import('../public/script.js');
+
 openai.installOpenAIContext(scriptPorts);
 const initialChatMemoryEnabled = openai.oai_settings.chat_memory_enabled;
 const runtime = await import('../public/scripts/reply-pipeline.js');

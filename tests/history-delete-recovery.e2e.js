@@ -31,7 +31,7 @@ async function remove(page, name) {
 
 async function containsMessage(page, chat, message) {
     return page.evaluate(async ({ chat, message }) => {
-        const { getRequestHeaders } = await import('/script.js');
+        const { getRequestHeaders } = await import('/scripts/request-context.js');
         const response = await fetch('/api/chats/get', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ ch_name: chat.characterName, file_name: chat.name, avatar_url: chat.avatar }) });
         if (!response.ok) return false;
         const messages = await response.json();
@@ -41,7 +41,7 @@ async function containsMessage(page, chat, message) {
 
 async function readChat(page, chat) {
     return page.evaluate(async chat => {
-        const { getRequestHeaders } = await import('/script.js');
+        const { getRequestHeaders } = await import('/scripts/request-context.js');
         const response = await fetch('/api/chats/get', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ ch_name: chat.characterName, file_name: chat.name, avatar_url: chat.avatar }) });
         return { status: response.status, body: await response.json() };
     }, chat);
@@ -116,7 +116,7 @@ test('an unconfirmed deletion retains the unsaved edit in recovery rather than s
     expect(draft).toBeTruthy();
     // Allow the actual debounced save to fire; verify the entire original chat,
     // not merely absence of one string or a failed GET.
-    await page.waitForTimeout(await page.evaluate(async () => (await import('/script.js')).DEFAULT_SAVE_EDIT_TIMEOUT + 300));
+    await page.waitForTimeout(await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).DEFAULT_SAVE_EDIT_TIMEOUT + 300));
     expect(await readChat(page, chat)).toEqual(original);
     await page.reload();
     await testSetup.awaitST({ page });

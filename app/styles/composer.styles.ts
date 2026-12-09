@@ -13,12 +13,23 @@ export const composerStyles = stylex.create({
             alignItems: 'center',
             width: 'calc(100% - 40px)',
             margin: '0 20px 20px',
-            border: '1px solid var(--form-control-border-color)',
-            borderRadius: '5px',
+            borderWidth: '1px',
+            borderStyle: 'solid',
+            borderColor: 'rgba(255, 244, 230, 0.07)',
+            borderRadius: '10px',
             padding: '8px',
-            backgroundColor: 'var(--form-control-bg)',
-            backdropFilter: 'blur(var(--SmartThemeBlurStrength))',
+            // Midnight Studio warm glass keeps the original backgroundColor: '#141312' base at 78% alpha.
+            backgroundColor: 'rgba(20, 19, 18, 0.78)',
+            backdropFilter: 'blur(12px) saturate(115%)',
+            boxShadow: 'inset 0 1px 0 rgba(255, 245, 232, 0.09), inset 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.18)',
+
+            '@media screen and (max-width: 450px)': {
+                width: 'calc(100% - 12px)',
+                marginInline: '6px',
+                paddingInline: '4px',
+            },
         },
+
         ':is(#send_form.no-connection)': {
             borderColor: 'color-mix(in srgb, var(--warning) 55%, var(--chat-workspace-border))',
         },
@@ -28,71 +39,44 @@ export const composerStyles = stylex.create({
             animationTimingFunction: 'ease-out',
         },
         ':is(#send_form:has(#send_textarea:focus-visible))': {
-            borderColor: 'var(--interactable-outline-color-faint)',
-            outline: '1px solid var(--interactable-outline-color-faint)',
+            borderColor: '#C88A3B',
+            outline: '1px solid #C88A3B',
+            boxShadow: 'inset 0 1px 0 rgba(255, 245, 232, 0.09), inset 0 1px 2px rgba(0, 0, 0, 0.4), 0 0 0 2px rgba(200, 138, 59, 0.16), 0 8px 24px rgba(0, 0, 0, 0.18)',
         },
-        ':is(body[data-workspace-generation-running] #send_form .mes_stop)': {
-            display: 'flex !important',
-        },
-        ':is(body[data-workspace-generation-running] #rightSendForm > #send_but)': {
-            display: 'none !important',
-        },
+
     },
     formItems: {
         padding: 0, border: 0, position: 'relative', backgroundPosition: 'center',
-        display: 'flex', flexDirection: 'row', columnGap: 5,
+        display: 'flex', flexDirection: 'row', columnGap: 4, alignItems: 'end',
         fontSize: 'var(--bottomFormIconSize)', order: 25, width: '100%',
     },
     textareaWrap: {
-        display: 'flex', flex: 1, flexDirection: 'column', justifyContent: 'center',
-        minWidth: 0, order: 3,
+        display: 'flex', flex: '1 1 0', flexDirection: 'column', justifyContent: 'center',
+        minWidth: 0, alignSelf: 'stretch',
     },
     leftControls: {
-        display: 'flex', flexWrap: 'wrap', order: 1, paddingLeft: 2,
+        display: 'flex', flex: '0 0 auto', alignItems: 'center', paddingBlockEnd: '8px',
     },
     rightControls: {
-        display: 'flex', flexWrap: 'wrap', order: 3, paddingRight: 2,
+        display: 'flex', flex: '0 0 auto', alignItems: 'center', paddingBlockEnd: '8px',
     },
     mobileForm: {
-        ':is(#send_form)': {
-            '@media screen and (max-width: 1000px)': {
-                border: '1px solid var(--SmartThemeBorderColor)',
+        '@media screen and (max-width: 1000px)': {
+            ':is(#send_form:not([hidden]))': {
                 backdropFilter: 'blur(calc(var(--SmartThemeBlurStrength) * 2))',
                 maxWidth: '100dvw',
             },
         },
     },
-    mobileControls: {
-        ':is(#leftSendForm, #rightSendForm)': {
-            '@media screen and (max-width: 450px)': {
-                width: '1.15em',
-                flexWrap: 'wrap',
-                height: 'unset',
-            },
-        },
-        ':is(#send_form.compact #leftSendForm, #send_form.compact #rightSendForm)': {
-            '@media screen and (max-width: 1000px)': {
-                flexWrap: 'nowrap',
-                width: 'unset',
-            },
-        },
-    },
-    /**
-     * Idle-hidden control. Class-level (not !important) so legacy jQuery
-     * `.css('display', …)` inline writes — showStopButton/hideStopButton —
-     * still override it.
-     */
-    idleHidden: {
-        display: 'none',
-    },
+
     connectionHint: {
         color: 'var(--SmartThemeBodyColor)',
         fontSize: 'calc(var(--mainFontSize) * 0.85)',
-        lineHeight: 1.2,
+        lineHeight: 1.4,
         opacity: 0.72,
-        padding: '0 6px 4px',
+        padding: 0,
         whiteSpace: 'normal',
-        overflowWrap: 'anywhere',
+        overflowWrap: 'normal',
     },
     connectionHintVisible: {
         display: 'block',
@@ -100,20 +84,51 @@ export const composerStyles = stylex.create({
     connectionHintHidden: {
         display: 'none',
     },
+    connectionMenu: {
+        display: 'flex',
+        flexDirection: 'row',
+        flexWrap: 'nowrap',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '10px',
+        minWidth: 0,
+        width: '100%',
+        boxSizing: 'border-box',
+        paddingBlock: '4px',
+    },
     connectLink: {
-        color: 'var(--frost-blue)',
+        display: 'inline-flex',
+        alignItems: 'center',
+        flexShrink: 0,
+        marginInlineStart: 'auto',
+        maxWidth: '45%',
+        padding: '4px 8px',
+        color: '#dda665',
+        backgroundColor: 'rgb(200 138 59 / 12%)',
+        border: '1px solid rgb(200 138 59 / 19%)',
+        borderRadius: '5px',
         opacity: 1,
+        whiteSpace: 'normal',
+        overflowWrap: 'anywhere',
+        textAlign: 'center',
         textDecoration: 'none',
-        ':hover': { textDecoration: 'underline' },
-        ':focus-visible': { textDecoration: 'underline' },
+        ':hover': { filter: 'brightness(1.12)' },
+        ':focus-visible': {
+            outline: '2px solid #C88A3B',
+            outlineOffset: '2px',
+        },
     },
     sendButton: {
-        width: 'var(--bottomFormBlockSize)',
-        height: 'var(--bottomFormBlockSize)',
+        width: '32px',
+        height: '32px',
         margin: 0,
-        border: 0,
+        borderWidth: 0,
+        borderRadius: '5px',
         cursor: 'pointer',
-        display: 'flex',
+        display: {
+            default: 'flex',
+            ':is(body[data-workspace-generation-running] #rightSendForm > #send_but)': 'none',
+        },
         alignItems: 'center',
         placeContent: 'center',
         order: 2,
@@ -121,12 +136,20 @@ export const composerStyles = stylex.create({
             default: 1,
             ':hover': 1,
         },
-        color: 'var(--SmartThemeQuoteColor)',
-        transition: 'opacity',
+        color: 'rgb(234 228 220 / 38%)',
+        backgroundColor: { default: 'rgb(234 228 220 / 4%)', ':hover': 'rgb(234 228 220 / 8%)' },
+    },
+    sendButtonReady: {
+        color: '#dda665',
+        backgroundColor: { default: 'rgb(200 138 59 / 14%)', ':hover': 'rgb(200 138 59 / 22%)' },
     },
     stopButton: {
-        width: 'var(--bottomFormBlockSize)',
-        height: 'var(--bottomFormBlockSize)',
+        display: {
+            default: 'none',
+            ':is(body[data-workspace-generation-running] #send_form .mes_stop)': 'flex',
+        },
+        width: '32px',
+        height: '32px',
         margin: 0,
         border: 0,
         cursor: 'pointer',
@@ -141,19 +164,19 @@ export const composerStyles = stylex.create({
         transition: 'opacity',
     },
     optionsButton: {
-        width: 'var(--bottomFormBlockSize)',
-        height: 'var(--bottomFormBlockSize)',
-        fontSize: 'var(--bottomFormIconSize)',
+        width: '28px',
+        height: '32px',
+        fontSize: '15px',
         margin: 0,
         border: 0,
         position: 'relative',
         cursor: 'pointer',
         zIndex: 2001,
-        marginLeft: '10px',
+
         padding: 0,
         display: 'flex',
         alignItems: 'center',
-        order: 2,
+
         opacity: {
             default: 0.7,
             ':hover': 1,
@@ -164,6 +187,14 @@ export const composerStyles = stylex.create({
             ':hover': 'brightness(1.2)',
         },
     },
+    attachButton: {
+        width: '28px',
+        height: '32px',
+        padding: 0,
+        borderRadius: '5px',
+        color: { default: 'rgb(234 228 220 / 65%)', ':hover': '#EAE4DC' },
+        backgroundColor: { default: 'transparent', ':hover': 'rgb(234 228 220 / 8%)' },
+    },
     textarea: {
         ':is(#send_textarea)': {
             minHeight: 'max(50px, calc(var(--bottomFormBlockSize) + 2px))',
@@ -173,10 +204,12 @@ export const composerStyles = stylex.create({
                 maxHeight: '50vh',
             },
             overflowWrap: 'break-word',
-            resize: 'vertical',
+            resize: 'none',
             display: 'block',
+            width: '100%',
+            boxSizing: 'border-box',
             backgroundColor: 'transparent',
-            border: '1px solid transparent',
+            borderWidth: 0,
             borderRadius: 0,
             boxShadow: 'none',
             padding: '8px 10px',
@@ -184,16 +217,7 @@ export const composerStyles = stylex.create({
             margin: 0,
             textShadow: '0px 0px calc(var(--shadowWidth) * 1px) var(--SmartThemeShadowColor)',
             fieldSizing: 'content',
-            '--progColor': 'var(--SmartThemeBorderColor)',
-            '--progFlashColor': 'var(--SmartThemeEmColor)',
-            '--progWidth': '3px',
-            '--progWidthClip': 'calc(var(--progWidth) + 2px)',
-            '--prog': '0%',
-            '--progDone': '0',
-            borderTop: 'var(--progWidth) solid var(--progColor)',
-            clipPath:
-                'polygon(0% calc(var(--progDone) * var(--progWidthClip)), var(--prog) calc(var(--progDone) * var(--progWidthClip)), var(--prog) var(--progWidthClip), 100% var(--progWidthClip), 100% 100%, 0% 100%)',
-            transition: 'clip-path var(--animation-duration-2x)',
+
         },
         ':is(#send_textarea)::placeholder': {
             color: 'var(--SmartThemeEmColor) !important',

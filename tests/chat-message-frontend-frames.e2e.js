@@ -22,7 +22,8 @@ const FRAME_DOCUMENT_ONE = [
         } catch (error) {
             result.textContent = error.name + ': ' + error.message;
         }
-    });</script>`,
+    });
+    document.querySelector('#copy').dataset.copyReady = '1';</script>`,
     '</body>',
     '</html>',
 ].join('\n');
@@ -98,6 +99,13 @@ async function closeCharacterAuthoringAfterSelection(page) {
     await expect(authoringPanel).toBeHidden();
 }
 
+async function closePromptDrawer(page) {
+    await page.evaluate(async () => {
+        const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
+        closeWorkspaceChildSlotHost('left-nav-panel', { force: true });
+    });
+}
+
 async function selectCharacterByName(page, name) {
     await openCharacterLibrary(page);
     const selectedName = await page.evaluate(async (characterNameToSelect) => {
@@ -119,13 +127,17 @@ async function selectCharacterByName(page, name) {
     await closeCharacterAuthoringAfterSelection(page);
 }
 
-async function openFrontendChat(page) {
+async function openFrontendChat(page, { closeDrawer = false } = {}) {
     const name = frontendChatName();
-    await page.evaluate(async (chatToOpen) => {
+    await page.evaluate(async ({ chatToOpen, shouldCloseDrawer }) => {
         const { getContext } = await import('/scripts/st-context.js');
         const context = getContext();
         await context.openCharacterChat(chatToOpen);
-    }, name);
+        if (shouldCloseDrawer) {
+            const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
+            closeWorkspaceChildSlotHost('left-nav-panel', { force: true });
+        }
+    }, { chatToOpen: name, shouldCloseDrawer: closeDrawer });
     await page.waitForFunction(async (chatName) => {
         const { getContext } = await import('/scripts/st-context.js');
         const context = getContext();
@@ -206,10 +218,12 @@ test.describe('chat message frontend frames', () => {
 
     test('copies text from an isolated message card', async ({ page, context }) => {
         await selectCharacterByName(page, characterName);
-        await openFrontendChat(page);
+        await openFrontendChat(page, { closeDrawer: true });
 
         const frame = page.locator('.mes[mesid="1"] iframe.ed-frontend-frame__iframe');
         const card = frame.contentFrame();
+        await expect(card.locator('#copy')).toBeVisible();
+        await expect(card.locator('#copy')).toHaveAttribute('data-copy-ready', '1');
         await card.getByRole('button', { name: 'Copy card text' }).click();
         await expect(card.locator('#copy-result')).toHaveText('Copied');
 
@@ -407,10 +421,11 @@ async function enableOpenAiStreaming(page) {
         context.chatCompletionSettings.send_if_empty = '';
     });
     await page.evaluate(async () => {
-        const script = await import('/script.js');
-        script.changeMainAPI('openai');
-        script.setOnlineStatus('Valid');
-        script.activateSendButtons();
+        const script1 = await import('/react/login/workspace/settings-runtime.js');
+        const script2 = await import('/react/login/workspace/generation-runtime.js');
+        script1.changeMainAPI('openai');
+        script1.setOnlineStatus('Valid');
+        script2.activateSendButtons();
     });
 }
 
@@ -482,11 +497,16 @@ async function startFreshGeneratingChat(page) {
     await testSetup.awaitST({ page });
     await selectCharacterByName(page, characterName);
     await page.evaluate(async () => {
-        const script = await import('/script.js');
-        await script.doNewChat({ deleteCurrentChat: false });
-        await script.eventSource.emit(script.event_types.CHAT_LOADED, { detail: { source: 'e2e-fresh-chat' } });
+        const { getContext } = await import('/scripts/st-context.js');
+        const context = getContext();
+        const { doNewChat } = await import('/scripts/chat-ops-service.js');
+        await doNewChat({ deleteCurrentChat: false });
+        await context.eventSource.emit(context.eventTypes.CHAT_LOADED, { detail: { source: 'e2e-fresh-chat' } });
     });
     await enableOpenAiStreaming(page);
+    // Starting a fresh chat may open the prompt drawer. Close it through the
+    // actual drawer command before generation, not with a forced stop click.
+    await closePromptDrawer(page);
 }
 
 async function settleGeneration(page) {

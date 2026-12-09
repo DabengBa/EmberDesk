@@ -2,6 +2,25 @@ import type { WorkspaceSettingsOwner } from '../../stores/workspace-settings-sto
 import { setSettingsValue } from '../../../public/scripts/settings-document-changes.js';
 import { changeMainApi } from './connection';
 
+const TAB_ACTIVE_CHARACTER_STORAGE_KEY = 'emberdesk:tab-active-character';
+
+function readTabActiveCharacter(): unknown {
+    try {
+        const value = globalThis.sessionStorage?.getItem(TAB_ACTIVE_CHARACTER_STORAGE_KEY);
+        return value === null ? undefined : value;
+    } catch {
+        return undefined;
+    }
+}
+
+function writeTabActiveCharacter(value: unknown): void {
+    try {
+        globalThis.sessionStorage?.setItem(TAB_ACTIVE_CHARACTER_STORAGE_KEY, value ? String(value) : '');
+    } catch {
+        // Ignore restricted sessionStorage access.
+    }
+}
+
 export interface SettingsWriteOwnerPort {
     observeRevision(value: unknown): boolean;
     getRevision(): number | null | undefined;
@@ -47,6 +66,7 @@ export interface SettingsPersistencePort {
 }
 
 export interface SettingsStartupPorts {
+    getTagKeyForEntity(value: unknown): unknown;
     initAccountStorage(value: unknown): void;
     setUserControls(value: unknown): Promise<unknown>;
     dispatchRecoveryDraftsChanged(): void;
@@ -82,6 +102,7 @@ export interface SettingsLifecyclePorts {
     resolveStartupSettingsPlan(input: { data: unknown }): { hasSettings?: boolean; settings?: unknown };
     document: Document;
     debounce<TArgs extends unknown[]>(fn: (...args: TArgs) => void, timeout: number): (...args: TArgs) => void;
+    cancelDebounce?(fn: (...args: any[]) => void): void;
     measureStartupStage?<T>(name: string, action: () => Promise<T>): Promise<T>;
     saveEditTimeout: number;
     startup: SettingsStartupPorts;
@@ -97,6 +118,18 @@ export interface SettingsLifecyclePorts {
 }
 
 /**
+ * Resolves and persists the active character tag for the current tab. The
+ * caller supplies the legacy tag resolver because that shell surface still
+ * owns tag/character lookup; lifecycle owns the session state and writer.
+ */
+function setActiveCharacter(entityOrKey: unknown, getTagKeyForEntity: (value: unknown) => unknown, update: (value: unknown) => void): void {
+    const hasEntity = entityOrKey !== undefined && entityOrKey !== null && entityOrKey !== '';
+    const activeCharacter = hasEntity ? getTagKeyForEntity(entityOrKey) : null;
+    update(activeCharacter);
+    writeTabActiveCharacter(activeCharacter);
+}
+
+/**
  * Owns the settings lifecycle: startup fetch/apply, guarded saves, debounced
  * saves, remote revision sync and the connection command surfaces.
  * Classic side effects remain injected ports so ownership stays unambiguous.
@@ -104,6 +137,10 @@ export interface SettingsLifecyclePorts {
 export function createWorkspaceSettingsLifecycle(ports: SettingsLifecyclePorts) {
     const { owner, conflict } = ports;
     let remoteSettingsSyncInFlight = false;
+
+    function setActiveCharacterInLifecycle(entityOrKey: unknown): void {
+        setActiveCharacter(entityOrKey, value => ports.startup.getTagKeyForEntity(value), value => ports.startup.setActiveCharacter(value));
+    }
 
     function cancelStatusCheck(reason: unknown = 'Manually cancelled status check'): void {
         owner.replaceStatusCheck(reason);
@@ -157,6 +194,7 @@ export function createWorkspaceSettingsLifecycle(ports: SettingsLifecyclePorts) 
         startup.changeMainAPI('openai');
         const tabActiveCharacter = startup.readTabActiveCharacter();
         startup.setActiveCharacter(tabActiveCharacter !== undefined ? (tabActiveCharacter || null) : settings.active_character);
+
         startup.setWorldInfoSettings(settings.world_info_settings ?? settings, data);
         startup.setSelectedButton(settings.selected_button);
         startup.initMacros();
@@ -269,9 +307,15 @@ export function createWorkspaceSettingsLifecycle(ports: SettingsLifecyclePorts) 
         applyResolvedRuntimeSettings,
         saveSettings,
         saveSettingsDebounced,
+        flushSettings: () => {
+            ports.cancelDebounce!(saveSettingsDebounced);
+            return ports.getPersistence().saveSettings(0, { strict: true });
+        },
         syncRemoteSettingsRevision,
         changeMainAPI,
         cancelStatusCheck,
+        setActiveCharacter: setActiveCharacterInLifecycle,
+        readTabActiveCharacter,
 
     };
 }

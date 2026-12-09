@@ -282,7 +282,7 @@ function expectNoCharacterReadEnvelope(payload) {
 jest.setTimeout(20000);
 
 test('frontend getCharacters refresh owner uses /api/characters/all to preserve eager payload mode', () => {
-    const scriptSource = fs.readFileSync(path.join(repoRoot, 'public', 'script.js'), 'utf8');
+    const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'characters', 'library-runtime.js'), 'utf8');
     const listSource = fs.readFileSync(path.join(repoRoot, 'public', 'scripts', 'character-list-state.js'), 'utf8');
     const querySource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'characters', 'character-queries.js'), 'utf8');
     const fetchAllCharactersDataOnlyStart = querySource.indexOf('async function fetchAllCharactersDataOnly()');

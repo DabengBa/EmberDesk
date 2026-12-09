@@ -44,7 +44,7 @@ export const actionLoaderStyles = stylex.create({
     },
     toastContainer: {
         backgroundColor: 'var(--SmartThemeBlurTintColor)',
-        backgroundImage: 'none !important',
+        ':is(.toast-info)': { backgroundImage: 'none !important' },
         color: 'var(--SmartThemeBodyColor)',
         border: '1px solid var(--SmartThemeBorderColor)',
         boxShadow: 'none',

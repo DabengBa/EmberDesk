@@ -23,7 +23,7 @@ async function openPicker(page) {
 }
 
 const editor = page => page.locator('[data-world-info-react-control="world-select"]');
-const savedSettings = page => page.waitForResponse(response => response.url().endsWith('/api/settings/save') && response.request().method() === 'POST');
+const savedSettings = page => page.waitForResponse(response => response.ok() && response.url().endsWith('/api/settings/save') && response.request().method() === 'POST');
 const longName = 'Selector Long ' + '世界书标题'.repeat(12);
 const fixtureBooks = ['Selector Created', 'Selector Renamed', 'Selector Imported', '1', longName];
 
@@ -38,6 +38,25 @@ test.describe('World Info global selector', () => {
         await expect(page.locator('#world_info input[type="search"]')).toBeVisible();
         expect(assets).toEqual([]);
         expect(await page.evaluate(() => typeof window.jQuery?.fn?.select2)).toBe('undefined');
+    });
+
+    test('global row is compact with a localized trigger and scan depth on the same line', async ({ page }) => {
+        await openWorldInfo(page);
+        const summary = page.locator('#world_info summary');
+        await expect(summary).toContainText(/全局启用 ·\s*\d+ 本/);
+
+        const row = page.locator('[data-world-info-react-global="summary"]');
+        const selector = page.locator('#world_info');
+        const depth = page.locator('[data-world-info-react-field="scan-depth"]');
+        const rowBox = await row.boundingBox();
+        const selectorBox = await selector.boundingBox();
+        const depthBox = await depth.boundingBox();
+
+        expect(Math.round(rowBox.height)).toBe(38);
+        expect(Math.round(selectorBox.height)).toBe(38);
+        expect(depthBox.y).toBeGreaterThanOrEqual(selectorBox.y);
+        expect(depthBox.y + depthBox.height).toBeLessThanOrEqual(selectorBox.y + selectorBox.height + 1);
+        expect(depthBox.x).toBeGreaterThanOrEqual(selectorBox.x + selectorBox.width - 1);
     });
 
     test.afterEach(async ({ page }) => {
@@ -83,6 +102,7 @@ test.describe('World Info global selector', () => {
         await expect(selector.locator('.wi-global-chip')).toHaveCount(2);
         await page.reload();
         await openWorldInfo(page);
+        await openPicker(page);
         await expect(selector.locator('.wi-global-chip')).toHaveCount(2);
         await selector.locator('.wi-global-chip').filter({ hasText: 'Dev World 01' }).locator('.wi-global-chip-remove').click();
         await expect(selector.locator('.wi-global-chip')).toHaveCount(1);
@@ -177,6 +197,7 @@ test.describe('World Info global selector', () => {
         await page.evaluate(async () => (await import('/scripts/world-info.js')).updateWorldInfoList());
         await expect(selector.locator('.wi-global-chip-open')).toHaveText('Selector Renamed');
         await expect(page.locator('#world_editor_select')).toHaveValue('Selector Renamed');
+        await page.locator('[data-world-info-react-menu-trigger="book-actions"]').click();
         await page.locator('[data-world-info-react-action="delete"]').click();
         await page.locator('dialog[data-local-dialog] [data-local-focus="delete"]').press('Enter');
         await expect(selector.locator('.wi-global-chip')).toHaveCount(0);
@@ -203,6 +224,7 @@ test.describe('World Info global selector', () => {
             wi.setWorldInfoGlobalActiveNames(['1', name]);
         }, longName);
         const selector = page.locator('#world_info');
+        await openPicker(page);
         await expect(selector.locator('.wi-global-chip')).toHaveCount(2);
         await selector.locator('.wi-global-chip-open').filter({ hasText: /^1$/ }).click();
         await expect(editor(page)).toHaveValue('1');

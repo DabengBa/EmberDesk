@@ -79,7 +79,8 @@ export function createCharacterExportPopupAdapter(ports) {
 
     function getVisibleCharacterExportTrigger() {
         const authoringPanel = document.querySelector('[data-react-authoring-owner="characterAuthoring"]');
-        const reactExportButton = authoringPanel?.querySelector('button[data-character-export-trigger]')
+        const reactExportButton = document.querySelector('#right-nav-panel-tabs button[data-character-export-trigger]')
+            ?? authoringPanel?.querySelector('button[data-character-export-trigger]')
             ?? [...(authoringPanel?.querySelectorAll('button') ?? [])]
                 .find(button => button.textContent?.trim() === 'Export');
 

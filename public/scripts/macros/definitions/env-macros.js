@@ -1,6 +1,6 @@
 import { MacroRegistry, MacroCategory, MacroValueType } from '../engine/MacroRegistry.js';
 import { isMobile } from '../../RossAscends-mods.js';
-import { parseMesExamples } from '/react/login/workspace/runtime.js';
+import { parseMesExamples } from '/react/login/workspace/prompt-runtime.js';
 
 /** @typedef {import('../engine/MacroEnv.types.js').MacroEnv} MacroEnv */
 

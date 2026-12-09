@@ -502,7 +502,6 @@ describe('Express 5 route compatibility', () => {
             await usingApp(app, async (url) => {
                 const checks = [
                     ['/lib.js', 'text/javascript'],
-                    ['/script.js', 'text/javascript'],
                     ['/css/solid.min.css', 'text/css'],
                     ['/perf-harness.html', 'text/html'],
                     ['/img/times-circle.svg', 'image/svg+xml'],
@@ -516,6 +515,10 @@ describe('Express 5 route compatibility', () => {
                     expect(response.headers.get('content-type')).toContain(contentType);
                     await response.arrayBuffer();
                 }
+
+                const retiredScriptResponse = await fetch(`${url}/script.js`);
+                await retiredScriptResponse.arrayBuffer();
+                expect(retiredScriptResponse.status).toBe(404);
             });
         } finally {
             if (existingLib) {

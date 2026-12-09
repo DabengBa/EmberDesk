@@ -80,13 +80,13 @@ describe('prompt inspector wiring (structure)', () => {
     });
     test('attempt model is used for message provenance and not attributed to pipeline progress cards', () => {
         const service = read('app/lib/generation/service.ts');
-        const script = read('public/script.js');
+        const script = read('app/lib/generation/runtime.js');
         const tools = read('public/scripts/tool-calling.js');
         expect(service).toContain('setAttemptModel: model => { shell().state.generatingAttemptModel = model; }');
         expect(service).toContain('getGenerationLifecycleService().runGenerationDispatch({');
         expect(read('app/lib/generation/attempt-executor.ts')).toContain('runTransportAttempt({');
         expect(script).toContain('generatingAttemptModel ?? getChatCompletionModel()');
-        expect(tools).toContain('model: pipelineMeta ? null : getWorkspaceGeneratingModel()');
+        expect(tools).toContain('model: pipelineMeta ? null : getGeneratingModel()');
     });
     test('non-chat-completion streaming keeps the existing consumer decision', () => {
         const service = read('app/lib/generation/service.ts');
@@ -190,13 +190,15 @@ describe('prompt inspector wiring (structure)', () => {
     });
 
     test('sendMessageAsUser delegates message construction to buildUserMessage', () => {
-        const script = read('public/script.js');
-        expect(script).toContain('export async function buildUserMessage(');
-        const service = read('app/lib/generation/user-message-service.js');
-        expect(script).toContain('userMessageService.sendMessageAsUser(messageText, messageBias, insertAt, compact, name, { signal })');
+        const script = read('app/lib/chat/session-runtime.js');
+        const service = read('app/lib/chat/user-message-service.js');
+        expect(script).toContain("import { createChatPublicationAccessors } from '/react/login/workspace/chat.js';");
+        expect(script).toContain('const chatPublicationAccessors = createChatPublicationAccessors({');
+        expect(script).toContain('export const buildUserMessage = (...args) => chatPublicationAccessors.buildUserMessage(...args);');
+        expect(script).toContain('export const sendMessageAsUser = (...args) => chatPublicationAccessors.sendMessageAsUser(...args);');
         expect(service).toContain('await buildUserMessage(messageText, messageBias, { compact, name })');
         expect(service).toContain('await deps.populateAttachment(message, isCurrent)');
-        expect(script).toContain('getRegexedString(text, regex_placement.USER_INPUT)');
+        expect(script).toContain('regexUserInput: text => getRegexedString(text, regex_placement.USER_INPUT)');
         expect(script).toContain('substitute: text => substituteParams(text)');
     });
 
@@ -220,8 +222,8 @@ describe('prompt inspector wiring (structure)', () => {
     });
 
     test('shell context exposes the shared builders', () => {
-        const script = read('public/script.js');
-        expect(script).toContain('buildUserMessage: (...args) => buildUserMessage(...args)');
+        const script = read('app/lib/generation/runtime.js');
+        expect(script).toContain('buildUserMessage: (...args) => chatPublicationAccessors.buildUserMessage(...args)');
         expect(script).toContain('buildChatCompletionRequest: (...args) => buildChatCompletionRequest(...args)');
     });
 
@@ -233,9 +235,11 @@ describe('prompt inspector wiring (structure)', () => {
         expect(read('app/components/workspace/WorkspaceAuxiliaryPanels.tsx')).toContain('<PromptInspector bridge={panels.promptInspector.bridge}');
         expect(read('app/components/workspace/WorkspaceHost.tsx')).toContain('<WorkspaceAuxiliaryPanels />');
 
-        const script = read('public/script.js');
-        expect(script).toContain('__emberDeskPromptInspectorBridge');
-        expect(script).toContain('openInspector: () => { void openPromptInspector(getPromptInspectorBridge()); }');
-        expect(script).toContain('previewNextGenerationRequest({ round })');
+        const startup = read('app/compat/workspace-startup-native.ts');
+        expect(read('app/lib/generation/prompt-bridges.js')).toContain('__emberDeskPromptInspectorBridge');
+        expect(startup).toContain('openInspector: () => { void openPromptInspector(bridges.getPromptInspectorBridge()); }');
+        expect(read('app/components/workspace/workspace-entry.ts')).toContain('prompt: createPromptPanelProps()');
+        expect(read('app/components/workspace/workspace-entry.ts')).not.toContain('promptInspectorCommands:');
+        expect(read('app/lib/generation/prompt-bridges.js')).toContain('ports.previewNextGenerationRequest({ round })');
     });
 });

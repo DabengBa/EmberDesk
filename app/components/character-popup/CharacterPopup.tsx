@@ -1,12 +1,14 @@
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, MouseEvent } from 'react';
 import { ContractButton } from '../contract/ContractButton';
 import { ContractIconButton } from '../contract/ContractIconButton';
 
 import { translate, useTranslated } from '@/compat/i18n.js';
 import { useInlineDrawer } from '../../lib/workspace-drawer-service';
 import { characterPopupStyles as styles } from './character-popup.styles';
+import { animation_duration, animation_easing } from '../../lib/workspace-motion';
+import { transitionOpacity } from '../../../public/scripts/chat-ui-motion.js';
 
 function mergeSx(
     legacyClass: string,
@@ -23,10 +25,24 @@ function mergeSx(
  * React owns the close and confirm events. Field IDs,
  * form="form_create" associations, and data-macros attributes are preserved.
  */
-export function CharacterPopup({ onClose, onConfirm, onFieldInput }: { onFieldInput?: (id: string, value: string) => void; onClose: () => void; onConfirm: () => void }) {
+export function CharacterPopup({ onFieldInput }: { onFieldInput?: (id: string, value: string) => void }) {
     const prompts = useInlineDrawer();
     const metadata = useInlineDrawer();
     useTranslated('');
+    function onClose(event: MouseEvent<HTMLButtonElement>) {
+        const popup = event.currentTarget.closest<HTMLElement>('#character_popup');
+        if (!popup) return;
+        transitionOpacity(popup, {
+            opacity: 0,
+            duration: animation_duration,
+            easing: animation_easing,
+            complete() { popup.style.display = 'none'; },
+        });
+    }
+    function onConfirm(event: MouseEvent<HTMLButtonElement>) {
+        const popup = event.currentTarget.closest<HTMLElement>('#character_popup');
+        if (popup) popup.style.display = 'none';
+    }
     return (
         <>
             <div id="character_popup_text" {...stylex.props(styles.headerRow)}>

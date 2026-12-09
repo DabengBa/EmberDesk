@@ -8,7 +8,6 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
 const storePath = path.join(repoRoot, 'app/stores/workspace-settings-store.ts');
 const backgroundPath = path.join(repoRoot, 'app/lib/settings/background.ts');
-const scriptSource = fs.readFileSync(path.join(repoRoot, 'public/script.js'), 'utf8');
 
 function runProbe(source) {
     return JSON.parse(execFileSync(
@@ -42,7 +41,7 @@ describe('active background settings', () => {
     });
 
     test('falls back to a transparent classic background when old settings are incomplete', () => {
-        expect(runProbe(`console.log(JSON.stringify(normalizeBackgroundSettings({ name: 'old.jpg' })));`)).toEqual({
+        expect(runProbe('console.log(JSON.stringify(normalizeBackgroundSettings({ name: \'old.jpg\' })));')).toEqual({
             name: '__transparent.png', url: 'url("img/__transparent.png")', fitting: 'classic', animation: false,
         });
     });
@@ -95,10 +94,13 @@ describe('active background settings', () => {
     test('wires active settings into startup and the global settings payload without gallery fields', () => {
         const storeSource = fs.readFileSync(storePath, 'utf8');
         const backgroundSource = fs.readFileSync(backgroundPath, 'utf8');
+        const settingsEntry = fs.readFileSync(path.join(repoRoot, 'app/compat/workspace-settings.ts'), 'utf8');
+        const startup = fs.readFileSync(path.join(repoRoot, 'app/compat/workspace-startup-native.ts'), 'utf8');
+        const runtimeSource = fs.readFileSync(path.join(repoRoot, 'app/lib/settings/runtime.js'), 'utf8');
         expect(storeSource).toContain('export const DEFAULT_BACKGROUND_SETTINGS = Object.freeze({');
-        expect(scriptSource).toContain('loadBackgroundSettings(settingsValue)');
-        expect(scriptSource).toContain('background: () => backgroundSettingsController.getSettings(),');
-        expect(scriptSource).toContain('eventSource.on(event_types.CHAT_CHANGED, applyActiveBackground);');
+        expect(settingsEntry).toContain('export function loadBackgroundSettings(');
+        expect(runtimeSource).toContain('background: getBackgroundSettings,');
+        expect(startup).toContain('eventSource.on(event_types.CHAT_CHANGED, refreshWorkspaceBackground);');
         expect(backgroundSource).toContain('style.backgroundImage = resolveActiveBackgroundUrl(chatMetadata, background.url)');
         expect(storeSource).not.toContain('sortOrder:');
         expect(storeSource).not.toContain('thumbnailColumns:');

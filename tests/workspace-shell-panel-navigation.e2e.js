@@ -62,7 +62,7 @@ async function waitForPersistedAccountStorage(page, key, expected) {
 
 async function setDrawerState(page, updates) {
     await page.evaluate(async (next) => {
-        const runtime = await import('/react/login/workspace/runtime.js');
+        const runtime = await import('/react/login/workspace/drawer-state.js');
         for (const [id, patch] of Object.entries(next)) {
             runtime.setWorkspaceDrawer(id, patch);
         }
@@ -430,7 +430,7 @@ test.describe('workspace shell panel navigation', () => {
         await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '世界书' }).click();
         await expect(page.locator('.react-workspace-shell-status, .react-workspace-panel-dock-status')).toHaveCount(0);
         await expect(page.getByRole('navigation', { name: '工作区导航' })).toBeVisible();
-        await expect(page.locator('#send_textarea')).toBeVisible();
+        await expect(page.locator('#send_form')).toBeVisible();
     });
 
     test('legacy-hosted panel entries close and reopen from the same shell button', async ({ page }) => {
@@ -501,10 +501,9 @@ test.describe('workspace shell panel navigation', () => {
         await expect(page.locator('#RegexPanel .regex_settings')).toHaveCount(1);
         await expect(page.locator('#regex_container')).toHaveCount(0);
 
-        // The regex drawer shares the top-center chrome (title row only — no
-        // pin/close controls) and shows the feature controls directly — no
-        // nested inline-drawer shell.
-        await expect(page.locator('#RegexPanel .workspace-panel-chrome .wpc-header')).toHaveCount(1);
+        // The toolbar is the drawer header; don't repeat the Regex title.
+        await expect(page.locator('#RegexPanel .workspace-panel-chrome .wpc-header')).toHaveCount(0);
+        await expect(page.locator('#RegexPanel').getByRole('tab', { name: '正则' })).toBeVisible();
         await expect(page.locator('#RegexPanel .workspace-panel-chrome .wpc-pin-input, #RegexPanel .wpc-close')).toHaveCount(0);
         await expect(page.locator('#RegexPanel .regex_settings #open_regex_editor')).toBeVisible({ timeout: 10_000 });
     });
@@ -584,7 +583,7 @@ test.describe('workspace shell panel navigation', () => {
         await settingsButton.click({ timeout: 10_000 });
         await expect(page.locator('#SettingsPanel')).toHaveClass(/closedDrawer/, { timeout: 15_000 });
         await expect(settingsButton).toHaveAttribute('aria-pressed', 'false');
-        await expect(page.locator('#send_textarea')).toBeVisible();
+        await expect(page.locator('#send_form')).toBeVisible();
     });
 
     test('keeps Settings fields reachable in a narrow workspace drawer', async ({ page }) => {

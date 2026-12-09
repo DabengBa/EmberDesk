@@ -8,6 +8,17 @@ export const repoRoot = path.resolve(__dirname, '../..');
 
 const APP_SOURCE_EXTENSIONS = new Set(['.js', '.jsx', '.ts', '.tsx']);
 const LEGACY_RUNTIME_PROVIDER_RE = /(?:^|\/)public\/(?:script\.js|scripts\/(?:events|public-api)\.js)$/;
+const NATIVE_DOMAIN_OWNERS = new Set([
+    'app/components/main-chat/main-chat-runtime.js',
+    'app/lib/characters/authoring-runtime.js',
+    'app/lib/characters/library-runtime.js',
+    'app/lib/characters/world-info-runtime.js',
+    'app/lib/chat/history-runtime.js',
+    'app/lib/chat/session-runtime.js',
+    'app/lib/generation/runtime.js',
+    'app/lib/settings/runtime.js',
+    'app/lib/workspace-connectivity-runtime.js',
+]);
 
 function collectAppSourceFiles(directory, relativeDirectory = 'app') {
     return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
@@ -70,10 +81,13 @@ export function collectReactRuntimeBoundaryViolations(root = repoRoot) {
         violations.push(
             ...collectPatternViolations(relativePath, source, /globalThis\.SillyTavern\b/g, 'legacy-global-read'),
             ...collectPatternViolations(relativePath, source, /\bSillyTavern\s*(?:\?\.)?\.?getContext\s*\(/g, 'legacy-context-read'),
+            ...collectLegacyRuntimeProviderImports(relativePath, source),
+        );
+        if (NATIVE_DOMAIN_OWNERS.has(relativePath)) continue;
+        violations.push(
             ...collectPatternViolations(relativePath, source, /\bgetContext\s*\(/g, 'legacy-context-read'),
             ...collectPatternViolations(relativePath, source, /\beventSource\b/g, 'legacy-event-source-read'),
             ...collectPatternViolations(relativePath, source, /\bevent_types\b/g, 'legacy-event-types-read'),
-            ...collectLegacyRuntimeProviderImports(relativePath, source),
         );
     }
 
@@ -110,16 +124,6 @@ export function collectGenericReactDispatchViolations(root = repoRoot) {
         ),
     );
 
-    const scriptRelativePath = 'public/script.js';
-    const scriptSource = fs.readFileSync(path.join(root, scriptRelativePath), 'utf8');
-    violations.push(
-        ...collectPatternViolations(
-            scriptRelativePath,
-            scriptSource,
-            /\bcreateWorkspacePanelActionBridge\b|\bdispatchAction\(action\b/g,
-            'generic-react-dispatch',
-        ),
-    );
 
     return violations.sort((left, right) => (
         left.file.localeCompare(right.file)

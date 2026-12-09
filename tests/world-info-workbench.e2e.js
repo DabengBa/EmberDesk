@@ -10,9 +10,9 @@ async function openWorldInfo(page) {
     const wiRestoring = await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
         return (
-        window.innerWidth > 1000
+            window.innerWidth > 1000
         && getContext()?.accountStorage?.getItem('WINavOpened') === 'true'
-    );
+        );
     });
     if (wiRestoring) {
         const restored = await page.locator('#WorldInfo.openDrawer')
@@ -126,6 +126,7 @@ test.describe('world info workbench', () => {
         await worldSelect.selectOption('Dev World 12');
         await page.route('**/api/worldinfo/delete-preflight', route => route.fulfill({ json: { worldInfos: [] } }));
         await page.route('**/api/worldinfo/delete', route => route.fulfill({ status: 503, body: 'unavailable' }));
+        await page.locator('[data-world-info-react-menu-trigger="book-actions"]').click();
         await page.locator('[data-world-info-react-action="delete"]').click();
         const dialog = page.locator('dialog[data-local-dialog]');
         await expect(dialog).toBeVisible();
@@ -145,6 +146,7 @@ test.describe('world info workbench', () => {
         await worldSelect.selectOption('Dev World 12');
         await page.route('**/api/worldinfo/delete-preflight', route => route.fulfill({ json: { worldInfos: [] } }));
         await page.route('**/api/worldinfo/delete', route => route.abort('failed'));
+        await page.locator('[data-world-info-react-menu-trigger="book-actions"]').click();
         await page.locator('[data-world-info-react-action="delete"]').click();
         await page.locator('dialog[data-local-dialog] [data-local-focus="delete"]').click();
         await expect(page.locator('[data-world-info-react-workflow="workbench"] [role="alert"]')).toBeVisible();
@@ -166,7 +168,7 @@ test.describe('world info workbench', () => {
         })));
         await page.locator('dialog[data-local-dialog] [data-local-focus="confirm"]').click();
         await expect(page.locator('dialog[data-local-dialog] [data-local-focus="overwrite"]')).toBeVisible();
-        await page.evaluate(async () => (await import('/react/login/workspace/runtime.js')).clearWorldInfoPanelProps());
+        await page.evaluate(async () => (await import('/react/login/workspace/world-info-panel.js')).clearWorldInfoPanelProps());
         await expect(page.locator('#world_import_file')).toBeEnabled({ timeout: 5000 });
         await expect(page.locator('dialog[data-local-dialog]')).toHaveCount(0);
         expect(writes).toEqual([]);
@@ -361,6 +363,7 @@ test.describe('world info workbench', () => {
         await expect(page.locator('[data-world-info-react-action="import"]')).toBeVisible();
         await expect(page.locator('[data-world-info-react-action="new-entry"]')).toHaveCount(0);
         await expect(page.locator('[data-world-info-react-action="export"]')).toHaveCount(0);
+        await page.locator('[data-world-info-react-menu-trigger="book-actions"]').click();
         await expect(page.locator('[data-world-info-react-action="refresh"]')).toBeVisible();
         await expect(page.locator('[data-world-info-react-action="rename"]')).toHaveCount(0);
         await expect(page.locator('[data-world-info-react-action="duplicate"]')).toHaveCount(0);
@@ -871,6 +874,7 @@ test.describe('World Info ownership', () => {
         await selectEntry(page, b);
         await lateBlur.evaluate(handler => handler({ target: { value: 'late A edit' } }));
         await lateBlur.dispose();
+        await page.locator('[data-world-info-react-menu-trigger="book-actions"]').click();
         await page.locator('[data-world-info-react-action="refresh"]').click();
         await expect(page.locator('[data-world-info-react-field="comment"]')).toHaveValue(`${b} entry 0`);
         expect(writes.filter(write => write.name === b)).toEqual([]);
@@ -931,7 +935,7 @@ test.describe('UI hardening', () => {
         // shard. The normal drawer open path cannot close pinned siblings, so
         // clear it explicitly before opening the center regex drawer.
         await page.evaluate(async () => {
-            const { closeWorkspaceChildSlotHost } = await import('/script.js');
+            const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
             closeWorkspaceChildSlotHost('left-nav-panel', { force: true });
         });
         await expect(page.locator('#left-nav-panel')).toHaveClass(/closedDrawer/);
@@ -943,9 +947,9 @@ test.describe('UI hardening', () => {
         const wiRestorePending = await page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
             return (
-            window.innerWidth > 1000
+                window.innerWidth > 1000
             && getContext()?.accountStorage?.getItem('WINavOpened') === 'true'
-        );
+            );
         });
         if (wiRestorePending) {
             await expect(page.locator('#WorldInfo.openDrawer')).toBeVisible({ timeout: 15_000 });

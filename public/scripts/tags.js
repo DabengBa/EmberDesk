@@ -15,7 +15,7 @@ import { renderTemplateAsync } from './templates.js';
 import { t, translate } from './i18n.js';
 import { accountStorage } from './util/AccountStorage.js';
 import { loadWorkspacePanelsModule } from './workspace-panels-react-bridge.js';
-import { getDeclarativePopupPanelsActivation, isDeclarativePopupPanelsActivationCurrent } from '/react/login/workspace/runtime.js';
+import { getDeclarativePopupPanelsActivation, isDeclarativePopupPanelsActivationCurrent } from '/react/login/workspace/popup-panels.js';
 import { createCharacterTagsService } from './character-tags-service.js';
 
 export {
@@ -42,11 +42,9 @@ export {
 };
 
 
-
 const CHARACTER_FILTER_SELECTOR = '#rm_characters_block .rm_tag_filter';
 const TAG_TEMPLATE = globalThis.document?.querySelector('#tag_template .tag');
 const FOLDER_TEMPLATE = globalThis.document?.querySelector('#bogus_folder_template .bogus_folder_select');
-
 
 
 /**
@@ -1692,7 +1690,6 @@ function getMessageTagAttributes(avatarSrc) {
     }
     return attributes;
 }
-
 
 
 /**

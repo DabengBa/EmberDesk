@@ -21,3 +21,35 @@ test('help link descendants dispatch the selected help type and prevent navigati
     expect(send.mock.calls).toEqual([['format'], ['hotkeys'], ['macros'], ['help']]);
     expect(preventDefault).toHaveBeenCalledTimes(4);
 });
+
+test('system messages append to the imported live chat array', () => {
+    const source = readFileSync(new URL('../public/scripts/system-messages.js', import.meta.url), 'utf8');
+    const functionStart = source.indexOf('export function sendSystemMessage(');
+    const functionEnd = source.indexOf('\n}\n', functionStart) + 3;
+    const functionSource = source.slice(functionStart, functionEnd).replace('export function', 'function');
+    const liveChat = [];
+    const genericChat = [];
+    const getWorkspaceChat = jest.fn(() => genericChat);
+    const message = { mes: 'system message' };
+    const addOneMessage = jest.fn();
+    const setSending = jest.fn();
+    const sendSystemMessage = new Function(
+        'chat', 'getWorkspaceChat', 'getSystemMessageByType', 'addOneMessage', 'setSending',
+        `${functionSource}; return sendSystemMessage;`,
+    )(liveChat, getWorkspaceChat, () => message, addOneMessage, setSending);
+
+    sendSystemMessage('GENERIC', 'text');
+
+    expect(liveChat).toEqual([message]);
+    expect(genericChat).toEqual([]);
+    expect(getWorkspaceChat).not.toHaveBeenCalled();
+    expect(addOneMessage).toHaveBeenCalledWith(message);
+    expect(setSending).toHaveBeenCalledWith(false);
+});
+
+test('system-message source reads chat from the live chat-state entry', () => {
+    const source = readFileSync(new URL('../public/scripts/system-messages.js', import.meta.url), 'utf8');
+    expect(source).toContain('import { chat } from \'/react/login/workspace/chat-state.js\';');
+    expect(source).toContain('chat.push(newMessage)');
+    expect(source).not.toMatch(/getWorkspaceChat\s*\(/);
+});

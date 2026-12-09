@@ -16,7 +16,7 @@ function functionSource(source, marker) {
     assert(start >= 0 && end > start, marker);
     return source.slice(start, end).replace(/^export /, '');
 }
-const script = read('public/script.js');
+
 const ross = read('public/scripts/RossAscends-mods.js');
 const authoringOps = read('app/lib/characters/authoring-ops.js');
 
@@ -57,7 +57,7 @@ try {
         async function selectCharacterById(id) { events.push('select:' + id); await pending; events.push('resolved'); }
         function setActiveCharacter(id) { active = id; events.push('active:' + id); }
         const saveLater = debounce(async () => { events.push('save:' + active); }, 1000);
-        function requestWorkspaceSettingsSave() { events.push('schedule'); saveLater(); }
+        function requestSettingsSave() { events.push('schedule'); saveLater(); }
 
         ${guard}
         window.enableGuard = () => document.addEventListener('click', guardBulkCheckboxClick);

@@ -14,25 +14,24 @@ function read(relativePath) {
 
 describe('legacy dialogue popup structure', () => {
     test('the bootstrapped typed controller is the only dialogue result owner', () => {
-        const script = read('public/script.js');
-        const handlers = read('public/script.js');
-        expect(script).toContain('const controller = workspace.createDialogueController()');
+        const script = read('app/compat/workspace-dialogue.ts');
+        expect(script).toContain('const controller = createDialogueController()');
         expect(script).not.toContain('dialogueResolve');
-        expect(handlers).not.toContain('state.dialogueResolve');
-        expect(handlers).toContain('controller,');
+        expect(script).toContain('controller,');
     });
     test('bulk deletion uses the typed selection rather than a second shell index', () => {
         const controls = read('app/components/dialogue-popups/DialoguePopups.tsx');
-        const script = read('public/script.js');
         expect(controls).toContain('controller.confirm(deletingLabel(), deleteFrom)');
-        expect(script).toContain('deleteFrom: index => getChatMessageCommands().deleteFrom(index)');
-        expect(script).not.toContain('this_del_mes');
+        const entry = read('app/components/workspace/workspace-entry.ts');
+        const chat = read('app/lib/chat/chat-ops-service.js');
+        expect(entry).toContain('createWorkspaceBulkDeleteProps(deleteMessagesFrom, requestComposerFocus)');
+        expect(chat).toMatch(/export async function deleteMessagesFrom\(index\)\s*\{\s*return getChatMessageCommands\(\)\.deleteFrom\(index\);/);
     });
     test('dialogue controls accept direct React command callbacks', () => {
         const source = read('app/components/dialogue-popups/DialoguePopups.tsx');
         expect(source).toContain('commands?.confirmDialoguePopup');
         expect(source).toContain('commands?.cancelDialoguePopup');
-        expect(read('public/script.js')).toContain('runDialoguePopupCommand');
+        expect(read('app/compat/workspace-dialogue.ts')).toContain('runDialoguePopupCommand');
         expect(read('app/components/workspace/WorkspaceHost.tsx')).toContain('<DialoguePopupControls commands={panels.dialogue.commands}');
     });
     test('confirmation popup buttons are React-owned contract buttons bound by ID', () => {
@@ -61,15 +60,10 @@ describe('legacy dialogue popup structure', () => {
     });
 
     test('dialogue controls mount after their controller without native click handlers', () => {
-        const scriptSource = read('public/script.js');
-        const domHandlersSource = read('public/script.js');
-
-        expect(domHandlersSource).not.toContain('bindLegacyShellHandlers');
-        expect(domHandlersSource).not.toContain("$(document).on('click', '#dialogue_popup_ok'");
-        expect(domHandlersSource).not.toContain("$(document).on('click', '#dialogue_popup_cancel'");
-        expect(scriptSource).toContain('dialogue: createWorkspaceDialogueProps(workspace)');
-        expect(scriptSource).toContain('const controller = workspace.createDialogueController()');
-        expect(scriptSource).toContain('input: { controller }');
+        expect(read('app/components/workspace/workspace-entry.ts')).toContain('dialogue: createWorkspaceDialogueProps()');
+        expect(read('app/compat/workspace-dialogue.ts')).toContain('input: { controller }');
+        expect(read('app/components/workspace/workspace-entry.ts')).toContain('bulkDelete: createWorkspaceBulkDeleteProps(');
+        expect(read('public/scripts/workspace-interaction-commands.js')).not.toContain('runDeleteMessageCommand');
         const host = read('app/components/workspace/WorkspaceHost.tsx');
         expect(host).toContain('<DialoguePopupInput {...panels.dialogue.input} />');
         expect(host).toContain('<DialoguePopupControls commands={panels.dialogue.commands} />');

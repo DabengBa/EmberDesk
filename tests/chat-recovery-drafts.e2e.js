@@ -2,6 +2,11 @@ import { test, expect } from '@playwright/test';
 import { testSetup } from './frontend/frontent-test-utils.js';
 import { readFile } from 'node:fs/promises';
 
+async function fillConnectedComposer(page, text) {
+    await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).setOnlineStatus('Valid'));
+    await page.locator('#send_textarea').fill(text);
+}
+
 async function confirmHistoryDeletion(page, file) {
     const dialog = page.locator('dialog[open]').filter({ has: page.locator('.chat-file-name') });
     await expect(dialog.locator('.chat-file-name')).toHaveText(file);
@@ -40,7 +45,7 @@ test('a stale ordinary save preserves local edits for recovery after reload', as
         expect(await save(second, 'local conflict recovery 4836')).toBe(false);
         await expect(second.locator('#toast-container')).toContainText(/recovery drafts/i);
         await second.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.push({ name: 'You', is_user: true, mes: 'later local edit 4836' }));
-        await second.locator('#send_textarea').fill('later composer text 4836');
+        await fillConnectedComposer(second, 'later composer text 4836');
         await expect.poll(() => second.evaluate(async () => {
             const storage = (await import('/lib.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
             return JSON.stringify(await Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key))));
@@ -64,14 +69,14 @@ test('a stale ordinary save preserves local edits for recovery after reload', as
         expect(restored.status()).toBe(200);
         expect(JSON.stringify(restored.request().postDataJSON().chat)).toContain('local conflict recovery 4836');
         const restoredChat = await second.evaluate(async ({ avatar, file }) => {
-            const { getRequestHeaders } = await import('/script.js');
+            const { getRequestHeaders } = await import('/scripts/request-context.js');
             const response = await fetch('/api/chats/get', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ avatar_url: avatar, file_name: file }) });
             return await response.json();
         }, { avatar: target.avatar, file: `Recovered-${exported.id}` });
         expect(JSON.stringify(restoredChat)).toContain('local conflict recovery 4836');
         expect(JSON.stringify(restoredChat)).toContain('later local edit 4836');
         const remote = await page.evaluate(async identity => {
-            const { getRequestHeaders } = await import('/script.js');
+            const { getRequestHeaders } = await import('/scripts/request-context.js');
             const response = await fetch('/api/chats/get', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ avatar_url: identity.avatar, file_name: identity.file }) });
             return await response.json();
         }, target);
@@ -124,7 +129,7 @@ test('a delayed ordinary save conflict checkpoints edits before allowing a chat 
             const { getContext } = await import('/scripts/st-context.js');
             getContext().chat.push({ name: 'You', is_user: true, mes: 'edit during delayed conflict 8264' });
         });
-        await second.locator('#send_textarea').fill('composer during delayed conflict 8264');
+        await fillConnectedComposer(second, 'composer during delayed conflict 8264');
         await second.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
             const state = getContext();
@@ -203,7 +208,7 @@ test('character library publication cannot discard edits while a save conflict i
             state.chat.push({ name: 'You', is_user: true, mes: 'library late edit 1493' });
             const snapshot = structuredClone(state.characters);
             snapshot.find(character => character.name === 'Dev Character 039').name += ' changed';
-            window.libraryPublication = (await import('/script.js')).publishCharacterLibrarySnapshot(snapshot);
+            window.libraryPublication = (await import('/react/login/workspace/character-library-runtime.js')).publishCharacterLibrarySnapshot(snapshot);
         });
         release();
         await page.evaluate(async () => { await window.librarySave; await window.libraryPublication; });
@@ -257,7 +262,7 @@ test('an in-flight save blocks character creation, rename, and missing-library r
             form.setAttribute('actiontype', 'create');
             const create = await lifecycle.saveCharacterAuthoringFromPayload({ fields: { name: 'Blocked create 035' } });
             form.setAttribute('actiontype', originalMode);
-            const library = await (await import('/script.js')).publishCharacterLibrarySnapshot(structuredClone(state.characters).filter(character => character.avatar !== avatar));
+            const library = await (await import('/react/login/workspace/character-library-runtime.js')).publishCharacterLibrarySnapshot(structuredClone(state.characters).filter(character => character.avatar !== avatar));
             return { rename, create: create.ok, library, current: state.characters[state.characterId]?.avatar, messages: state.chat.map(message => message.mes) };
         }, identity);
         expect(result.rename).toBe(false);
@@ -286,13 +291,13 @@ test('a missing character library entry preserves an unconfirmed chat before rel
     });
     await page.route('**/api/chats/save', route => route.abort('failed'));
     await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.push({ name: 'You', is_user: true, mes: 'missing character edit 7283' }));
-    await page.locator('#send_textarea').fill('missing character composer 7283');
+    await fillConnectedComposer(page, 'missing character composer 7283');
     expect(await page.evaluate(async () => (await import('/scripts/chat-ops-service.js')).saveChat())).toBe(false);
     await page.unroute('**/api/chats/save');
     await page.evaluate(async avatar => {
         const { getContext } = await import('/scripts/st-context.js');
         const state = getContext();
-        window.missingLibrary = (await import('/script.js')).publishCharacterLibrarySnapshot(structuredClone(state.characters).filter(character => character.avatar !== avatar));
+        window.missingLibrary = (await import('/react/login/workspace/character-library-runtime.js')).publishCharacterLibrarySnapshot(structuredClone(state.characters).filter(character => character.avatar !== avatar));
     }, identity.avatar);
     const dialog = page.locator('dialog[open]');
     await expect(dialog).toBeVisible();
@@ -338,7 +343,7 @@ for (const action of ['create', 'rename']) {
             await started;
             expect(await page.evaluate(async () => (await import('/scripts/chat-ops-service.js')).saveChat())).toBe(true);
             await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.push({ name: 'You', is_user: true, mes: 'late confirmed transition edit 8142' }));
-            await page.locator('#send_textarea').fill('late transition composer 8142');
+            await fillConnectedComposer(page, 'late transition composer 8142');
             release();
             await page.evaluate(() => window.pendingCharacterTransition);
             const result = await page.evaluate(async identity => {
@@ -420,7 +425,7 @@ test('creating a character preserves an unconfirmed chat save', async ({ page })
     });
     await page.route('**/api/chats/save', route => route.abort('failed'));
     await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.push({ name: 'You', is_user: true, mes: 'create unconfirmed edit 7282' }));
-    await page.locator('#send_textarea').fill('create unconfirmed composer 7282');
+    await fillConnectedComposer(page, 'create unconfirmed composer 7282');
     expect(await page.evaluate(async () => (await import('/scripts/chat-ops-service.js')).saveChat())).toBe(false);
     await page.unroute('**/api/chats/save');
     const created = await page.evaluate(async () => {
@@ -473,7 +478,7 @@ test('renaming a character preserves an unconfirmed chat save', async ({ page })
     }, duplicateAvatar);
     await page.route('**/api/chats/save', route => route.abort('failed'));
     await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.push({ name: 'You', is_user: true, mes: 'rename unconfirmed edit 7281' }));
-    await page.locator('#send_textarea').fill('rename unconfirmed composer 7281');
+    await fillConnectedComposer(page, 'rename unconfirmed composer 7281');
     expect(await page.evaluate(async () => (await import('/scripts/chat-ops-service.js')).saveChat())).toBe(false);
     await page.unroute('**/api/chats/save');
     expect(await page.evaluate(async () => (await import('/scripts/character-lifecycle-service.js')).renameCharacter('Rename recovery proof 038', { silent: true, renameChats: false }))).toBe(true);
@@ -498,7 +503,7 @@ test('an ambiguous ordinary save retains edits before switching chats', async ({
     });
     await page.route('**/api/chats/save', route => route.abort('failed'));
     await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.push({ name: 'You', is_user: true, mes: 'unconfirmed save edit 7912' }));
-    await page.locator('#send_textarea').fill('unconfirmed composer 7912');
+    await fillConnectedComposer(page, 'unconfirmed composer 7912');
     expect(await page.evaluate(async () => (await import('/scripts/chat-ops-service.js')).saveChat())).toBe(false);
     await page.unroute('**/api/chats/save');
     await page.evaluate(async () => {
@@ -526,7 +531,7 @@ test('an injected integrity response preserves edits before the legacy reload di
         state.chat.push({ name: 'You', is_user: true, mes: 'integrity recovery message 3104' });
         return { avatar: state.characters[index].avatar, chat: state.characters[index].chat };
     });
-    await page.locator('#send_textarea').fill('integrity recovery composer 3104');
+    await fillConnectedComposer(page, 'integrity recovery composer 3104');
     await page.route('**/api/chats/save', route => route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'integrity' }) }));
     await page.evaluate(async () => { void (await import('/scripts/chat-ops-service.js')).saveChat(); });
     const dialog = page.locator('dialog[open]').filter({ hasText: /integrity|完整性/i });
@@ -641,7 +646,7 @@ test('an injected integrity response never reloads when recovery storage fails',
             return window.originalIntegrityRecoveryPut.call(this, value, key);
         };
     });
-    await page.locator('#send_textarea').fill('integrity storage failure composer 3105');
+    await fillConnectedComposer(page, 'integrity storage failure composer 3105');
     await page.route('**/api/chats/save', route => route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'integrity' }) }));
     expect(await page.evaluate(async () => (await import('/scripts/chat-ops-service.js')).saveChat())).toBe(false);
     await expect(page.locator('#toast-container')).toContainText(/do not refresh/i);
@@ -671,7 +676,7 @@ test('an unknown save outcome persists a recovery draft before it recommends rel
     let attempts = 0;
     await page.route('**/api/chats/save', route => { attempts++; return route.abort('failed'); });
     await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.push({ name: 'You', is_user: true, mes: 'unknown outcome durable edit 6401' }));
-    await page.locator('#send_textarea').fill('unknown outcome durable composer 6401');
+    await fillConnectedComposer(page, 'unknown outcome durable composer 6401');
     expect(await page.evaluate(async () => (await import('/scripts/chat-ops-service.js')).saveChat())).toBe(false);
     expect(attempts).toBe(2);
     await expect(page.locator('#toast-container')).toContainText(/saved.*recovery drafts/i);
@@ -704,7 +709,7 @@ test('an unknown save outcome persists a recovery draft before it recommends rel
     const restoreRequest = restored.request().postDataJSON();
     expect(JSON.stringify(restoreRequest.chat)).toContain('unknown outcome durable edit 6401');
     const restoredChat = await page.evaluate(async ({ avatar, file }) => {
-        const { getRequestHeaders } = await import('/script.js');
+        const { getRequestHeaders } = await import('/scripts/request-context.js');
         const response = await fetch('/api/chats/get', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ avatar_url: avatar, file_name: file }) });
         return await response.json();
     }, { avatar: identity.avatar, file: restoreRequest.file_name });
@@ -726,7 +731,7 @@ test('an unknown save outcome does not advise reload when recovery storage fails
     });
     await page.route('**/api/chats/save', route => route.abort('failed'));
     await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.push({ name: 'You', is_user: true, mes: 'unknown storage failure memory edit 6402' }));
-    await page.locator('#send_textarea').fill('unknown storage failure memory composer 6402');
+    await fillConnectedComposer(page, 'unknown storage failure memory composer 6402');
     expect(await page.evaluate(async () => (await import('/scripts/chat-ops-service.js')).saveChat())).toBe(false);
     await expect(page.locator('#toast-container')).toContainText(/do not refresh/i);
     await expect(page.locator('#toast-container')).not.toContainText(/reload the page to prevent data loss/i);
@@ -975,7 +980,7 @@ test('two tabs protect a newer saved version from an older current-chat delete a
         expect(requests[1]).toEqual(requests[0]);
         await second.locator('#select_chat_cross').click();
         const remote = await page.evaluate(async target => {
-            const { getRequestHeaders } = await import('/script.js');
+            const { getRequestHeaders } = await import('/scripts/request-context.js');
             const response = await fetch('/api/chats/get', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ avatar_url: target.avatar, file_name: target.file }) });
             return { status: response.status, body: await response.json() };
         }, first);
@@ -984,7 +989,7 @@ test('two tabs protect a newer saved version from an older current-chat delete a
         // The user continues editing after the conflict, without switching or
         // retrying. A reload must not be needed to trigger durable protection.
         await second.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.push({ name: 'You', is_user: true, mes: 'conflict late local 5349' }));
-        await second.locator('#send_textarea').fill('conflict composer 5349');
+        await fillConnectedComposer(second, 'conflict composer 5349');
         await expect.poll(() => second.evaluate(async () => {
             const storage = (await import('/lib.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
             const keys = (await storage.keys()).filter(key => key.startsWith('recovery-v1:'));
@@ -1103,7 +1108,7 @@ test('an old delete replay does not clear a newly loaded chat at the same name',
     await confirmHistoryDeletion(page, target.file);
     await deletion;
     const status = await page.evaluate(async ({ avatar, file }) => {
-        const { getRequestHeaders } = await import('/script.js');
+        const { getRequestHeaders } = await import('/scripts/request-context.js');
         const response = await fetch('/api/chats/save', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({
             avatar_url: avatar, file_name: file, create: true, operationId: 'new-incarnation-test',
             chat: [{ user_name: 'unused', character_name: 'unused', chat_metadata: {} }, { name: 'You', is_user: true, is_system: false, mes: 'new incarnation', send_date: Date.now() }],
@@ -1135,7 +1140,7 @@ test('an old delete replay does not clear a newly loaded chat at the same name',
         return getContext().chat.some(message => message.mes === 'new incarnation');
     })).toBe(true);
     const readStatus = await page.evaluate(async ({ avatar, file }) => {
-        const { getRequestHeaders } = await import('/script.js');
+        const { getRequestHeaders } = await import('/scripts/request-context.js');
         return (await fetch('/api/chats/get', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ avatar_url: avatar, file_name: file }) })).status;
     }, target);
     expect(readStatus).toBe(200);
@@ -1194,7 +1199,7 @@ test('history UI delete command can retry a lost response after loader cleanup',
         const context = getContext();
         const index = context.characters.findIndex(character => character.name === 'Dev Character 048');
         await context.selectCharacterById(index);
-        const { getRequestHeaders } = await import('/script.js');
+        const { getRequestHeaders } = await import('/scripts/request-context.js');
         const response = await fetch('/api/characters/chats', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ avatar_url: context.characters[index].avatar }) });
         const other = Object.values(await response.json()).find(chat => chat.file_name.replace(/\.jsonl$/, '') !== context.characters[index].chat);
         if (!other) throw new Error('A non-current chat is required');
@@ -1234,7 +1239,7 @@ test('non-current history delete retries a lost response with the same condition
         const context = getContext();
         const index = context.characters.findIndex(character => character.name === 'Dev Character 048');
         await context.selectCharacterById(index);
-        const { getRequestHeaders } = await import('/script.js');
+        const { getRequestHeaders } = await import('/scripts/request-context.js');
         const response = await fetch('/api/characters/chats', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ avatar_url: context.characters[index].avatar }) });
         const chats = Object.values(await response.json());
         const other = chats.find(chat => chat.file_name.replace(/\.jsonl$/, '') !== context.characters[index].chat);
@@ -1372,7 +1377,7 @@ test('a deletion with a lost response leaves the late edit discoverable after sw
     await row.locator('.mes_edit').evaluate(element => element.click());
     await row.locator('.edit_textarea').fill('unsubmitted message editor 82731');
     await expect.poll(() => page.evaluate(async () => JSON.stringify([...(await import('/scripts/chat-ops-shell-context.js')).getChatOpsShellContext().state.mainChatMessageUiState]))).toContain('unsubmitted message editor 82731');
-    await page.locator('#send_textarea').fill('unsubmitted composer 82731');
+    await fillConnectedComposer(page, 'unsubmitted composer 82731');
     await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
         const context = getContext();
@@ -1510,7 +1515,7 @@ test('a failed checkpoint leaves the selected session and late edit in memory', 
     }, chat);
     await confirmHistoryDeletion(page, chat);
     await deletion;
-    await expect.poll(() => page.evaluate(async () => (await import('/script.js')).isChatSaving)).toBe(false);
+    await expect.poll(() => page.evaluate(async () => (await import('/react/login/workspace/chat-state.js')).isChatSaving)).toBe(false);
     const result = await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
         const context = getContext();

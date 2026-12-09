@@ -48,9 +48,10 @@ async function selectCharacterByName(page, name, chatName = seededChatName) {
 async function selectCharacterInFreshChat(page, name) {
     await selectCharacterByName(page, name);
     await page.evaluate(async () => {
-        const script = await import('/script.js');
-        await script.doNewChat({ deleteCurrentChat: false });
-        await script.eventSource.emit(script.event_types.CHAT_LOADED, { detail: { source: 'e2e-fresh-chat' } });
+        const script1 = await import('/react/login/workspace/chat-session-runtime.js');
+        const script2 = await import('/scripts/events.js');
+        await script1.doNewChat({ deleteCurrentChat: false });
+        await script2.eventSource.emit(script2.event_types.CHAT_LOADED, { detail: { source: 'e2e-fresh-chat' } });
     });
     const greetingDialog = page.getByTestId('main-chat-greeting-picker').locator('dialog[open]');
     if (await greetingDialog.isVisible()) {
@@ -231,10 +232,13 @@ async function enableOpenAiStreaming(page, { chatCompletionSource = 'openai', st
     await page.evaluate(() => {
         // Keep the browser-side import promise reachable while Playwright polls its result.
         window.__enableOpenAiStreaming = { status: 'pending' };
-        window.__enableOpenAiStreaming.promise = import('/script.js').then(script => {
-            script.changeMainAPI('openai');
-            script.setOnlineStatus('Valid');
-            script.activateSendButtons();
+        window.__enableOpenAiStreaming.promise = Promise.all([
+            import('/react/login/workspace/settings-runtime.js'),
+            import('/react/login/workspace/generation-runtime.js'),
+        ]).then(([settings, generation]) => {
+            settings.changeMainAPI('openai');
+            settings.setOnlineStatus('Valid');
+            generation.activateSendButtons();
             window.__enableOpenAiStreaming.status = 'done';
         }).catch(error => {
             window.__enableOpenAiStreaming.status = `error: ${error?.stack ?? error}`;
@@ -300,7 +304,7 @@ async function triggerStopGeneration(page, { throughDom = false } = {}) {
     }
 
     return page.evaluate(async () => {
-        const script = await import('/script.js');
+        const script = await import('/react/login/workspace/generation-compat.js');
         return script.stopGeneration();
     });
 }
@@ -353,7 +357,7 @@ function userRowForGeneration(page, lastVisibleMessageIdBeforeGeneration) {
 async function installMessageEventCounters(page) {
     await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
-        const script = await import('/script.js');
+        const script = await import('/scripts/events.js');
         const context = getContext();
         window.__emberdeskStreamingMessageEvents = [];
         window.__emberdeskStreamingRenderedEvents = [];
@@ -648,7 +652,7 @@ test.describe('chat message streaming', () => {
         await startGeneration(page, 'race');
         await expect.poll(() => page.evaluate(() => window.__worldScanEntered)).toBe(true);
         await page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/generation-compat.js');
             script.stopGeneration();
             window.__worldScanner.WorldInfoBuffer.externalActivations.set('new.2', { uid: 2, world: 'new' });
             window.__worldScanRelease();
@@ -893,7 +897,7 @@ test.describe('chat message streaming', () => {
         const composer = page.locator('#send_textarea');
         await composer.fill('An old submission.');
         await page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/generation-compat.js');
             window.__staleComposerSubmission = script.sendTextareaMessage();
         });
         await expect.poll(() => page.evaluate(() => typeof window.__composerStartRelease)).toBe('function');
@@ -1087,7 +1091,7 @@ test.describe('chat message streaming', () => {
         await expectMainChatComposerVisibleOwner(page, true);
 
         await page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/settings-runtime.js');
             script.setOnlineStatus('no_connection');
         });
 
@@ -1252,11 +1256,11 @@ test.describe('chat message streaming', () => {
         const observed = await page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
             return ({
-            requests: window.__emberdeskStreamingRequests,
-            metadata: getContext().chatMetadata.script_injects,
-            prompts: getContext().extensionPrompts,
-            variable: getContext().chatMetadata.variables.retirement_filter_proof,
-        });
+                requests: window.__emberdeskStreamingRequests,
+                metadata: getContext().chatMetadata.script_injects,
+                prompts: getContext().extensionPrompts,
+                variable: getContext().chatMetadata.variables.retirement_filter_proof,
+            });
         });
         expect(observed.requests).toHaveLength(1);
         expect(JSON.stringify(observed.requests)).not.toContain(legacy.value);
@@ -1309,9 +1313,9 @@ test.describe('chat message streaming', () => {
         const actual = await page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
             return ({
-            requests: window.__emberdeskStreamingRequests.map(request => request.model),
-            reply: getContext().chat.findLast(message => String(message.mes).includes('successful fallback')),
-        });
+                requests: window.__emberdeskStreamingRequests.map(request => request.model),
+                reply: getContext().chat.findLast(message => String(message.mes).includes('successful fallback')),
+            });
         });
         expect(actual.requests).toEqual(['gpt-4.1-mini', 'gpt-4.1-mini', 'fallback-model']);
         expect(actual.reply?.extra?.model).toBe('fallback-model');

@@ -16,7 +16,7 @@ export function WorkspacePanelChrome({
     settingsBody = false,
     children,
 }: {
-    title: ReactNode;
+    title?: ReactNode;
     icon?: string;
     /** id for the drag grabber (legacy drag handlers resolve `#${hostId}header`). */
     grabberId?: string;
@@ -26,12 +26,12 @@ export function WorkspacePanelChrome({
     return (
         <div className={`workspace-panel-chrome ${stylex.props(drawerChromeStyles.panel).className ?? ''}`}>
             {grabberId ? <div id={grabberId} className={`fa-solid fa-grip drag-grabber ${stylex.props(mobileShellStyles.dragHandle).className ?? ''}`} aria-hidden="true" /> : null}
-            <header className={`wpc-header ${stylex.props(drawerChromeStyles.header).className ?? ''}`}>
+            {title != null ? <header className={`wpc-header ${stylex.props(drawerChromeStyles.header).className ?? ''}`}>
                 <div className={`wpc-title ${stylex.props(drawerChromeStyles.title).className ?? ''}`}>
                     {icon ? <i className={`wpc-title-icon ${icon} ${stylex.props(drawerChromeStyles.titleIcon).className ?? ''}`} aria-hidden="true" /> : null}
                     <span>{title}</span>
                 </div>
-            </header>
+            </header> : null}
             <div className={`wpc-body ${stylex.props(drawerChromeStyles.body, settingsBody && settingsDrawerStyles.body).className ?? ''}`}>{children}</div>
         </div>
     );

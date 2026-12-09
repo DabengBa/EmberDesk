@@ -230,7 +230,7 @@ function MessageActionShell({
 
     return (
         <div
-            className={appendSx('mes_buttons', m3ChatStyles.mobileActions, m3ChatStyles.documentHiddenActions, m3ChatStyles.actionStripPresentation, m3ChatStyles.openMenuActions)}
+            className={appendSx('mes_buttons', m3ChatStyles.actions, m3ChatStyles.mobileActions, m3ChatStyles.documentHiddenActions, m3ChatStyles.actionStripPresentation, m3ChatStyles.openMenuActions)}
             role="presentation"
             style={{ display: message.editing || assistantMessage ? 'none' : undefined }}
             onKeyDown={event => {
@@ -261,8 +261,8 @@ function MessageActionShell({
             <div
                 ref={menuRef}
                 role="presentation"
-                className={appendSx(message.actionsExpanded ? 'extraMesButtons visible' : 'extraMesButtons', m3ChatStyles.extraActions, m3ChatStyles.actions, message.actionsExpanded && m3ChatStyles.extraActionsVisible)}
-                style={{ display: message.actionsExpanded ? 'flex' : undefined }}
+                className={appendSx(message.actionsExpanded ? 'extraMesButtons visible' : 'extraMesButtons', m3ChatStyles.extraActions, message.actionsExpanded && m3ChatStyles.extraActionsVisible)}
+                style={{ display: message.actionsExpanded ? 'flex' : 'none' }}
                 onClick={event => {
                     if ((event.target as HTMLElement | null)?.closest?.('.mes_button')) {
                         closeActionsMenu();
@@ -485,7 +485,7 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                 <div className={appendSx('mes_timer', m3ChatStyles.timer)} title={message.timerTitle || undefined}>{message.timer}</div>
             </div>
             <div className={appendSx('mes_block', m3ChatStyles.block, m3ChatStyles.documentBlock, m3ChatStyles.openMenuBlock, roleBubbleStyle(message), turnCard && m3ChatStyles.turnCardBlock, turnCard && message.role === 'user' && m3ChatStyles.turnCardUserBlock)}>
-                <div className={appendSx('ch_name flex-container justifySpaceBetween', m3ChatStyles.nameRow, m3ChatStyles.documentNameRow)}>
+                <div className={appendSx('ch_name', m3ChatStyles.nameRow, m3ChatStyles.documentNameRow)}>
                     <div className="flex-container flex1 alignitemscenter">
                         <div className="flex-container alignItemsBaseline">
                             <span className={appendSx('name_text', m3ChatStyles.name, m3ChatStyles.documentHiddenName, roleNameStyle(message))}>{message.name}</span>
@@ -493,7 +493,8 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                             <small className={appendSx('timestamp', m3ChatStyles.timestamp, m3ChatStyles.timestampToggle, m3ChatStyles.documentHiddenTimestamp)} title={message.timestampTitle}>{message.timestamp}</small>
                         </div>
                     </div>
-                    <MessageActionShell message={message} commands={commands} />
+                    <div className="flex-container alignitemscenter">
+                        <MessageActionShell message={message} commands={commands} />
                         <div className={appendSx('mes_edit_buttons', m3ChatStyles.editButtons)} style={{ display: message.editing ? 'inline-flex' : undefined }}>
                             <button
                                 type="button"
@@ -596,6 +597,7 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                                 onKeyDown={stopActivationKeyPropagation}
                             />
                         </div>
+                    </div>
                 </div>
                 <details
                     className={appendSx('mes_reasoning_details', m3ChatStyles.reasoningDetails)}
@@ -755,7 +757,7 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                     <div className={appendSx('mes_text', m3ChatStyles.text, m3ChatStyles.documentText, m3ChatStyles.assistantNote)}><MacroHelp /></div>
                 ) : (
                     <StaticHtml
-                        className={appendSx(message.inlineMediaText ? 'mes_text inline_media' : 'mes_text', m3ChatStyles.text, m3ChatStyles.documentText, m3ChatStyles.assistantNote, m3ChatStyles.toolInvocationCards, m3ChatStyles.pipelineCard, message.inlineMediaText && m3ChatStyles.textInlineMedia)}
+                        className={appendSx(message.inlineMediaText ? 'mes_text inline_media' : 'mes_text', m3ChatStyles.text, m3ChatStyles.documentText, m3ChatStyles.assistantNote, m3ChatStyles.toolInvocationCards, m3ChatStyles.pipelineCard, m3ChatStyles.quoteContent, message.inlineMediaText && m3ChatStyles.textInlineMedia)}
                         html={render.messageHtml}
                     />
                 )}

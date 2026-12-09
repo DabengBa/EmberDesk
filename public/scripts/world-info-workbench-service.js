@@ -325,8 +325,10 @@ export function createWorldInfoWorkbenchSession(deps) {
         const revision = ++selectionRevision;
         const data = await deps.loadWorldInfo(name);
         if (revision !== selectionRevision || isSelectionBlocked() || !worldNames.includes(name) || !data) return false;
+        // A book switch clears search, so select in the new book's unfiltered list.
+        const [first] = buildWorldInfoEntryList(data.entries ?? {}, { customSort: resolveSortOption() });
         selectedWorldName = name;
-        selectedEntryUid = '';
+        selectedEntryUid = String(first?.uid ?? '');
         searchQuery = '';
         publishSelectors();
         return true;

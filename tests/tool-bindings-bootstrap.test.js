@@ -15,6 +15,7 @@ jest.unstable_mockModule('../public/scripts/tool-calling.js', () => ({ ToolManag
     tools,
     registerFunctionTool: jest.fn(), unregisterFunctionTool: jest.fn(),
 } }));
+const { installSharedSettingsSave, resetSharedSettingsSave } = await import('/react/login/workspace/settings.js');
 
 test('synchronous shell calls require one installed service and delegate to the same instance', async () => {
     const api = await import('../public/scripts/tool-bindings.js');
@@ -33,13 +34,12 @@ test('synchronous shell calls require one installed service and delegate to the 
     expect(instance.refresh).toHaveBeenCalledTimes(2);
     expect(instance.syncPipeline).toHaveBeenCalledWith(['reply'], { activate: true });
     globalThis.document = { addEventListener: jest.fn(), getElementById: jest.fn(() => null) };
-    const { installWorkspaceRuntimeCommands, resetWorkspaceRuntimeCommands } = await import('/react/login/workspace/runtime.js');
-    installWorkspaceRuntimeCommands({ saveSettingsDebounced: save, stopGeneration: jest.fn() });
+    installSharedSettingsSave(save);
     try {
         await api.init();
         expect(instance.refresh).toHaveBeenCalledTimes(3);
     } finally {
-        resetWorkspaceRuntimeCommands();
+        resetSharedSettingsSave();
         delete globalThis.document;
     }
 });

@@ -35,7 +35,7 @@ test('tool editor controller uses latest draft and is cleared on unmount', async
     await openWorkspacePanelFixture(page);
     await page.evaluate(async () => {
         window.editorController = { submit: () => null };
-        const { openWorkspacePopupPanel } = await import('/react/login/workspace/runtime.js');
+        const { openWorkspacePopupPanel } = await import('/react/login/workspace/popup-panels.js');
         window.editorHost = document.createElement('div');
         document.body.append(window.editorHost);
         window.releaseToolBindingPanel = openWorkspacePopupPanel('toolBindingEditor', {
@@ -57,7 +57,7 @@ test('tool editor releases its controller when the connected host is removed', a
     await openWorkspacePanelFixture(page);
     await page.evaluate(async () => {
         window.editorController = { submit: () => null };
-        const { openWorkspacePopupPanel } = await import('/react/login/workspace/runtime.js');
+        const { openWorkspacePopupPanel } = await import('/react/login/workspace/popup-panels.js');
         window.editorHost = document.createElement('div');
         document.body.append(window.editorHost);
         window.releaseToolBindingPanel = openWorkspacePopupPanel('toolBindingEditor', {

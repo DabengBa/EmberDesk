@@ -6,12 +6,12 @@ import {
 } from '../public/scripts/world-info-bound-book.js';
 import { readRepoFile } from './helpers/frontend-structure-contract.js';
 
-function sliceCommand(scriptSource, commandName, length = 1200) {
-    const start = scriptSource.indexOf(`${commandName}:`);
+function sliceCommand(source, commandName, length = 1200) {
+    const start = source.indexOf(`${commandName}:`);
     if (start === -1) {
         throw new Error(`missing authoring command ${commandName}`);
     }
-    return scriptSource.slice(start, start + length);
+    return source.slice(start, start + length);
 }
 
 describe('bound World Info book resolution', () => {
@@ -79,8 +79,8 @@ describe('opening the bound book', () => {
 
 describe('character authoring opens the currently bound World Info book', () => {
     test('the authoring command opens that book directly instead of the general panel', () => {
-        const scriptSource = readRepoFile('public/script.js');
-        const command = sliceCommand(scriptSource, 'openBoundWorldInfo');
+        const authoringSource = readRepoFile('app/lib/characters/authoring-runtime.js');
+        const command = sliceCommand(authoringSource, 'openBoundWorldInfo');
 
         expect(command).toContain('boundName: payload?.draft?.characterWorld');
         expect(command).toContain('worldNames: world_names');
@@ -106,8 +106,8 @@ describe('character authoring opens the currently bound World Info book', () => 
     });
 
     test('the mounted workbench repaints onto the opened book', () => {
-        const scriptSource = readRepoFile('public/script.js');
-        const command = sliceCommand(scriptSource, 'openBoundWorldInfo', 1600);
+        const authoringSource = readRepoFile('app/lib/characters/authoring-runtime.js');
+        const command = sliceCommand(authoringSource, 'openBoundWorldInfo', 1600);
 
         // Selection lives in workbench session state, so the declarative owner
         // must receive a fresh snapshot after the bound book is opened.

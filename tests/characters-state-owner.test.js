@@ -7,27 +7,51 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const storePath = path.join(repoRoot, 'app', 'stores', 'characters-store.ts');
-const selectionPath = path.join(repoRoot, 'app', 'lib', 'characters', 'character-selection.ts');
 const compatPath = path.join(repoRoot, 'app', 'compat', 'workspace-characters.ts');
-const scriptPath = path.join(repoRoot, 'public', 'script.js');
+const entryPath = path.join(repoRoot, 'app', 'components', 'workspace', 'workspace-entry.ts');
+const lifecyclePortsPath = path.join(repoRoot, 'app', 'lib', 'characters', 'lifecycle-ports.js');
+const libraryRuntimePath = path.join(repoRoot, 'app', 'lib', 'characters', 'library-runtime.js');
+
+// The compat entry is TypeScript with browser-graph collaborators. Resolve
+// every relative specifier against its real location, stub the collaborators
+// these owner-state probes never exercise, and materialize a .ts copy so type
+// stripping applies (data: URLs are always parsed as plain JavaScript).
+function loadCompatSource() {
+    const compatDir = path.dirname(compatPath);
+    return fs.readFileSync(compatPath, 'utf8')
+        .replace(/(from\s+|import\s+)['"](\.[^'"]+)['"]/g, (_, prefix, spec) => {
+            const base = path.resolve(compatDir, spec);
+            const found = [base, `${base}.ts`, `${base}.tsx`, `${base}.js`]
+                .find(candidate => fs.existsSync(candidate));
+            return `${prefix}${JSON.stringify(`file://${found ?? base}`)}`;
+        })
+        .replace(/from '\/lib\.js'/, `from 'data:text/javascript,${encodeURIComponent('export const Popper = { createPopper: () => ({ destroy() {} }) };')}'`)
+        .replace(/import \{ getCurrentChatId as selectChatId \} from ['"]file:\/\/[^'"]+['"];?/, 'const selectChatId = () => undefined;')
+        .replace(/import \{ createCharacterExportPopupAdapter \} from ['"]file:\/\/[^'"]+['"];?/, 'const createCharacterExportPopupAdapter = () => { throw new Error(\'not under test\'); };')
+        .replace(/import \{ createExportPopupController \} from ['"]file:\/\/[^'"]+['"];?/, 'const createExportPopupController = () => { throw new Error(\'not under test\'); };')
+        .replace(/import \{ getWorkspaceShellChromeState \} from ['"]file:\/\/[^'"]+['"];?/, 'const getWorkspaceShellChromeState = () => { throw new Error(\'not under test\'); };')
+        .replace(/^export\s*\{[^}]*\}\s*from\s*['"]file:\/\/[^'"]+['"];\n/gm, '');
+}
 
 function runProbe(source) {
-    const compatSource = fs.readFileSync(compatPath, 'utf8')
-        .replace(/from '\.\.\/stores\/characters-store'/, `from 'file://${storePath}'`)
-        .replace(/from '\.\.\/lib\/characters\/character-selection'/, `from 'file://${selectionPath}'`)
-        // Sibling operation modules owned by other workers resolve as plain JS.
-        .replace(/from '(\.\.\/lib\/characters\/[^']+)'/g, (_, spec) => `from 'file://${path.join(repoRoot, 'app', spec.slice(3))}'`);
-    const script = `
-        const compat = await import('data:text/javascript,' + encodeURIComponent(${JSON.stringify(compatSource)}));
-        const { createCharactersOwner, getCharactersOwner, resetCharactersOwner, resetCharactersStore, normalizeCharacterId } = compat;
-        ${source}
-    `;
-    return JSON.parse(execFileSync(
-        process.execPath,
-        ['--experimental-strip-types', '--input-type=module', '--eval', script],
-        { cwd: repoRoot, encoding: 'utf8' },
-    ));
+    fs.mkdirSync(path.join(repoRoot, '.tmp'), { recursive: true });
+    const probeDir = fs.mkdtempSync(path.join(repoRoot, '.tmp', 'owner-probe-'));
+    const probePath = path.join(probeDir, 'compat-under-test.ts');
+    fs.writeFileSync(probePath, loadCompatSource());
+    try {
+        const script = `
+            const compat = await import(${JSON.stringify(`file://${probePath}`)});
+            const { createCharactersOwner, getCharactersOwner, resetCharactersOwner, resetCharactersStore, normalizeCharacterId } = compat;
+            ${source}
+        `;
+        return JSON.parse(execFileSync(
+            process.execPath,
+            ['--experimental-strip-types', '--input-type=module', '--eval', script],
+            { cwd: repoRoot, encoding: 'utf8' },
+        ));
+    } finally {
+        fs.rmSync(probeDir, { recursive: true, force: true });
+    }
 }
 
 test('owns list, selection and display name without duplicate state', () => {
@@ -144,18 +168,25 @@ test('projects live-bound legacy exports from the owner', () => {
     expect(result.sameArrayAsStore).toBe(true);
 });
 
-test('classic composition root no longer owns character state bindings', () => {
-    const source = fs.readFileSync(scriptPath, 'utf8');
-    expect(source).not.toMatch(/^export let name2 = /m);
-    expect(source).not.toMatch(/^export let characters = /m);
-    expect(source).not.toMatch(/^export let this_chid;/m);
-    expect(source).toMatch(/export \{ characters, this_chid, name2, menu_type, create_save \} from '\/react\/login\/workspace\/characters\.js';/);
-    expect(source).toMatch(/const charactersOwner = getCharactersOwner\(\);/);
+test('workspace entry no longer owns character state bindings', () => {
+    const entry = fs.readFileSync(entryPath, 'utf8');
+    const compat = fs.readFileSync(compatPath, 'utf8');
+    const lifecycle = fs.readFileSync(lifecyclePortsPath, 'utf8');
+    const library = fs.readFileSync(libraryRuntimePath, 'utf8');
+    // The entry is wiring only; the compat entry is the single owner of the
+    // live character bindings projected from the store.
+    expect(entry).not.toMatch(/^export let name2 = /m);
+    expect(entry).not.toMatch(/^export let characters = /m);
+    expect(entry).not.toMatch(/^export let this_chid;/m);
+    expect(compat).toMatch(/^export let characters = owner\.getCharacters\(\);/m);
+    expect(compat).toMatch(/^export let this_chid = owner\.getCharacterId\(\);/m);
+    expect(compat).toMatch(/^export let name2 = owner\.getCharacterName\(\);/m);
+    expect(lifecycle).toMatch(/const charactersOwner = getCharactersOwner\(\);/);
     // Classic selection mutations route through the owner.
-    expect(source).toMatch(/charactersOwner\.setCharacterId\(normalizeCharacterId\(value, characters\)\);/);
-    expect(source).toMatch(/charactersOwner\.setCharacterName\(value\);/);
-    expect(source).not.toMatch(/^\s+this_chid = String\(value\);$/m);
+    expect(lifecycle).toMatch(/charactersOwner\.setCharacterId\(normalizeCharacterId\(value, characters\)\);/);
+    expect(lifecycle).toMatch(/charactersOwner\.setCharacterName\(value\);/);
+    expect(lifecycle).not.toMatch(/^\s+this_chid = String\(value\);$/m);
     // Single-character refresh routes through the owner.
-    expect(source).not.toMatch(/^\s+characters\[indexOf\] = getData;$/m);
-    expect(source).toMatch(/replaceCharacterAt: \(index, character\) => charactersOwner\.replaceCharacterAt\(index, character\)/);
+    expect(lifecycle).not.toMatch(/^\s+characters\[indexOf\] = getData;$/m);
+    expect(library).toMatch(/replaceCharacterAt: \(index, character\) => charactersOwner\.replaceCharacterAt\(index, character\)/);
 });

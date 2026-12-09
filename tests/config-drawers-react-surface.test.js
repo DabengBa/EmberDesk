@@ -6,13 +6,11 @@ describe('retired Advanced Formatting drawer', () => {
         const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
         const adapter = readRepoFile('public/scripts/power-user.js');
         const workspacePanels = readRepoFile('app/workspace-panels.tsx');
-        const script = readRepoFile('public/script.js');
 
         expect(indexHtml).not.toContain('id="AdvancedFormatting"');
         expect(indexHtml).not.toContain('id="advanced-formatting-button"');
         expect(adapter).not.toContain('mountAdvancedFormattingPanel');
         expect(workspacePanels).not.toContain('AdvancedFormattingPanel');
-        expect(script).not.toContain('mountAdvancedFormattingPanel()');
     });
 
     test('retired drawer element ids are not rebound by legacy modules', () => {
@@ -31,8 +29,8 @@ describe('retired Advanced Formatting drawer', () => {
     test('tokenizer options are data-driven, not DOM-discovered', () => {
         const tokenizers = readRepoFile('public/scripts/tokenizers.js');
         expect(tokenizers).toContain('TOKENIZER_OPTIONS');
-        expect(tokenizers).not.toContain("$('#tokenizer')");
-        expect(tokenizers).not.toContain("$('#tokenizer').find('option')");
+        expect(tokenizers).not.toContain('$(\'#tokenizer\')');
+        expect(tokenizers).not.toContain('$(\'#tokenizer\').find(\'option\')');
     });
 });
 
@@ -69,17 +67,15 @@ describe('retired formatting preset managers', () => {
 
     test('runtime command contract has no formattingPreset bridge', () => {
         const provider = readRepoFile('public/scripts/react-runtime-provider.js');
-        const script = readRepoFile('public/script.js');
         const port = readRepoFile('app/compat/runtime-port.ts');
 
         expect(provider).not.toContain('formattingPreset');
-        expect(script).not.toContain('formattingPreset');
         expect(port).not.toContain('formattingPreset');
     });
 
     test('workspace panels commit before runtime settings hydration', () => {
         const startup = readRepoFile('app/lib/workspace-startup.ts');
-        const stageIndex = startup.indexOf("await ports.measure('workspacePanels', () => ports.commitPanels(workspace));");
+        const stageIndex = startup.indexOf('await ports.measure(\'workspacePanels\', ports.commitPanels);');
         const settingsIndex = startup.indexOf('await tasks.loadSettings();');
         expect(stageIndex).toBeGreaterThan(-1);
         expect(settingsIndex).toBeGreaterThan(-1);

@@ -43,10 +43,11 @@ async function enableOpenAiBackend(page) {
         context.chatCompletionSettings.send_if_empty = '';
     });
     await page.evaluate(async () => {
-        const script = await import('/script.js');
-        script.changeMainAPI('openai');
-        script.setOnlineStatus('Valid');
-        script.activateSendButtons();
+        const script1 = await import('/react/login/workspace/settings-runtime.js');
+        const script2 = await import('/react/login/workspace/generation-runtime.js');
+        script1.changeMainAPI('openai');
+        script1.setOnlineStatus('Valid');
+        script2.activateSendButtons();
     });
 }
 
@@ -92,7 +93,7 @@ test.describe('prompt inspector (request preview)', () => {
         await installGenerateStub(page);
         await page.locator('#send_textarea').fill('isolation browser probe');
         await page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/prompt-runtime.js');
             const state = await import('/scripts/world-info-state.js');
             const { eventSource, event_types } = await import('/scripts/events.js');
             const book = 'attempt44-isolation';
@@ -123,12 +124,13 @@ test.describe('prompt inspector (request preview)', () => {
         });
         await expect.poll(() => page.evaluate(() => window.__attempt44Entered), { timeout: 20_000 }).toBe(true);
         const background = await page.evaluate(async () => {
-            const script = await import('/script.js');
-            const localVisible = Object.hasOwn(script.extension_prompts, 'attempt44_local');
-            const legacy = script.extension_prompts.attempt44_legacy?.value;
+            const script1 = await import('/react/login/workspace/generation-compat.js');
+            const script2 = await import('/react/login/workspace/prompt-runtime.js');
+            const localVisible = Object.hasOwn(script1.extension_prompts, 'attempt44_local');
+            const legacy = script1.extension_prompts.attempt44_legacy?.value;
             // A contextless write after preview's map was captured remains global.
-            script.setExtensionPrompt('attempt44_late_global', 'LATE_GLOBAL_ONLY', 1, 0, false);
-            const result = await script.generateQuietPrompt({ quietPrompt: 'background probe', backgroundGeneration: true });
+            script2.setExtensionPrompt('attempt44_late_global', 'LATE_GLOBAL_ONLY', 1, 0, false);
+            const result = await script1.generateQuietPrompt({ quietPrompt: 'background probe', backgroundGeneration: true });
             return { localVisible, legacy, result };
         });
         expect(background).toEqual({ localVisible: false, legacy: 'LEGACY_GLOBAL', result: 'stub reply' });
@@ -147,10 +149,10 @@ test.describe('prompt inspector (request preview)', () => {
         expect(JSON.stringify(preview.request.messages)).toContain('preview_unique_trigger');
         expect(JSON.stringify(preview.request.messages)).not.toContain('LATE_GLOBAL_ONLY');
         expect(JSON.stringify(preview.request.messages)).not.toContain('LATE_LISTENER_GLOBAL');
-        expect(await page.evaluate(async () => (await import('/script.js')).extension_prompts.attempt44_late_listener?.value)).toBe('LATE_LISTENER_GLOBAL');
+        expect(await page.evaluate(async () => (await import('/react/login/workspace/generation-compat.js')).extension_prompts.attempt44_late_listener?.value)).toBe('LATE_LISTENER_GLOBAL');
         expect(await page.evaluate(() => window.__promptInspectorRequests.length)).toBe(1);
         await page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/generation-compat.js');
             const state = await import('/scripts/world-info-state.js');
             const { eventSource, event_types } = await import('/scripts/events.js');
             eventSource.removeListener(event_types.GENERATION_STARTED, window.__attempt44Start);
@@ -457,7 +459,7 @@ test.describe('prompt inspector (request preview)', () => {
         await dialog.getByRole('button', { name: '原始 JSON' }).click();
         const raw = dialog.locator('.prompt-inspector-raw');
         const json = JSON.stringify(request, null, 2);
-        expect(await raw.textContent()).toBe(json);
+        await expect(raw).toHaveText(json);
         await dialog.getByRole('button', { name: '复制 JSON' }).click();
         await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(json);
         await dialog.getByRole('combobox', { name: '管线轮次' }).selectOption('1');

@@ -62,15 +62,15 @@ test.describe('UI locale switching', () => {
         await testSetup.awaitST({ page });
 
         for (const [locale, regenerate, wireLog, offlineHint] of [
-            ['zh-cn', '重新生成回复', '链路日志', '发送消息需要先连接 API。'],
-            ['en', 'Regenerate reply', 'Wire Log', 'Send requires an API connection.'],
-            ['zh-cn', '重新生成回复', '链路日志', '发送消息需要先连接 API。'],
+            ['zh-cn', '重新生成', '链路日志', '未连接 API，暂无法发送'],
+            ['en', 'Regenerate reply', 'Wire Log', 'Connect an API to send messages'],
+            ['zh-cn', '重新生成', '链路日志', '未连接 API，暂无法发送'],
         ]) {
             await page.evaluate(language => localStorage.setItem('language', language), locale);
             await page.reload();
             await testSetup.awaitST({ page });
             await page.evaluate(async () => {
-                const { setOnlineStatus } = await import('/script.js');
+                const { setOnlineStatus } = await import('/react/login/workspace/settings-runtime.js');
                 setOnlineStatus('locale-test');
             });
             await page.locator('#options_button').click();
@@ -81,7 +81,7 @@ test.describe('UI locale switching', () => {
             await expect(page.locator('#option_wire_log')).toHaveAccessibleName(wireLog);
             await expect(page.locator('#send_textarea_hint')).toHaveText('');
             await page.evaluate(async () => {
-                const { setOnlineStatus } = await import('/script.js');
+                const { setOnlineStatus } = await import('/react/login/workspace/settings-runtime.js');
                 setOnlineStatus('no_connection');
             });
             await expect(page.locator('#send_textarea_hint')).toHaveText(offlineHint);

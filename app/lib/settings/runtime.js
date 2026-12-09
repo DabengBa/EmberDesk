@@ -1,0 +1,354 @@
+import toastr from '/scripts/notifications.js';
+import { stopGeneration, sendTextareaMessage } from '/react/login/workspace/generation-compat.js';
+import {
+    getBackgroundSettings,
+    installWorkspaceSettingsDrawerRuntime,
+    loadBackgroundSettings,
+    createGenerationParamsController,
+    installWorkspaceSettingsLifecycle,
+    createSettingsWriteOwner,
+    createRuntimeSettingsPersistence,
+    getWorkspaceSettingsOwner,
+    publishOnlineStatus,
+    settings,
+    settingsReady,
+} from '/react/login/workspace/settings.js';
+import { getWorldInfoSettings, setWorldInfoSettings, world_names } from '/scripts/world-info.js';
+import { loadPowerUserSettings, power_user, forceCharacterEditorTokenize, applyPowerUserSettings } from '/scripts/power-user.js';
+import {
+    setupChatCompletionPromptManager,
+    loadOpenAISettings,
+    oai_settings,
+    connectProviderConnection,
+    testProviderConnection,
+    refreshOpenAIPresetService,
+    amount_gen,
+    max_context,
+    main_api,
+    setAmountGen,
+    setMaxContext,
+    setMainApi,
+} from '/scripts/openai.js';
+import { debounce, download, cancelDebounce } from '/scripts/utils.js';
+import { DEFAULT_SAVE_EDIT_TIMEOUT } from '/scripts/constants.js';
+import { feature_settings } from '/scripts/feature-settings.js';
+import { tag_map, tags, loadTagsSettings, getTagKeyForEntity } from '/scripts/tags.js';
+import { t } from '/scripts/i18n.js';
+import { resolvePersistedCurrentVersion, resolveStartupSettingsPlan } from '/scripts/startup-helpers.js';
+import { setSelectedWorldInfo } from '/scripts/world-info-state.js';
+import { beginSettingsSaveSnapshot, finishSettingsSaveSnapshot } from '/scripts/character-sort-save-guard.js';
+import { initMacros } from '/scripts/macros.js';
+import { setUserControls } from '/scripts/user.js';
+import { validateDisabledSamplers } from '/scripts/samplerSelect.js';
+import { AbortReason } from '/scripts/util/AbortReason.js';
+import { getComposerSnapshot } from '/scripts/main-chat-composer-service.js';
+import { getContext } from '/scripts/st-context.js';
+import { accountStorage } from '/scripts/util/AccountStorage.js';
+import { event_types, eventSource } from '/scripts/events.js';
+import { compressRequest, setRequestCompressionConfig } from '/scripts/request-compression.js';
+import { loadEarlierChatMessages } from '/scripts/chat-ops-service.js';
+import { withWorkspaceTabHeader } from '/scripts/workspace-realtime.js';
+import { fetchWithCsrfRecovery, getRequestHeaders } from '/scripts/request-context.js';
+import { createReactRuntimeProvider } from '/scripts/react-runtime-provider.js';
+import { mountReactMainChatMessageListPanel } from '../../components/main-chat/main-chat-runtime.js';
+import { measureStartupStage } from '../workspace-perf-hooks.js';
+import { deferredStartup } from '/react/login/workspace/startup-native.js';
+import { writeSelectedButton, active_character, writeActiveCharacter } from '../characters/lifecycle-ports.js';
+import { generationCaller } from '../generation/runtime.js';
+
+const settingsOwner = getWorkspaceSettingsOwner();
+
+const runtimeSettingsConflict = createSettingsWriteOwner();
+
+const reactRuntimePort = createReactRuntimeProvider({
+    getContext: () => ({ ...getContext(), providerStatus: settingsOwner.getOnlineStatus() }),
+    eventSource,
+    eventTypes: event_types,
+    commands: {
+        settingsWriteOwner: runtimeSettingsConflict,
+        submitMessage: input => sendTextareaMessage({ ...getComposerSnapshot(), value: String(input ?? '') }),
+        stopGeneration: () => stopGeneration(),
+        loadEarlier: anchorId => {
+            const numericAnchorId = Number(anchorId);
+            return loadEarlierChatMessages(
+                Number.isInteger(numericAnchorId) && numericAnchorId >= 0 ? numericAnchorId : null,
+            );
+        },
+        saveSettings: (settings, baseline, revision, editedPaths) => runtimeSettingsPersistence.publishForm(settings, revision, editedPaths, canApply => {
+            // A response already in flight may arrive after a runtime conflict.
+            // Do not let it replace any of the still-unreconciled local values.
+            if (runtimeSettingsConflict.hasConflict()) return;
+            const context = getContext();
+            const mappings = [
+                ['chatCompletionSettings', 'oai_settings'],
+                ['powerUserSettings', 'power_user'],
+                ['featureSettings', 'feature_settings'],
+            ];
+
+            for (const [runtimeKey, settingsKey] of mappings) {
+                const runtimeSettings = context?.[runtimeKey];
+                const savedSettings = settings?.[settingsKey];
+                if (
+                    runtimeSettings
+                    && typeof runtimeSettings === 'object'
+                    && savedSettings
+                    && typeof savedSettings === 'object'
+                ) {
+                    const previousModel = runtimeKey === 'chatCompletionSettings'
+                        ? runtimeSettings.openai_model
+                        : undefined;
+                    // React-owned power_user fields carry legacy DOM-change side
+                    // effects (the retired Advanced Formatting drawer used to run
+                    // them on input). Diff them here so a React save applies the
+                    // same live behavior.
+                    const previousTokenizer = runtimeKey === 'powerUserSettings'
+                        ? runtimeSettings.tokenizer
+                        : undefined;
+                    if (runtimeKey === 'powerUserSettings') {
+                        // These lists are owned by the character editor, not the
+                        // Settings form. Its saved snapshot may predate a revoke.
+                        const otherSettings = { ...savedSettings };
+                        delete otherSettings.external_media_allowed_overrides;
+                        delete otherSettings.external_media_forbidden_overrides;
+                        delete otherSettings.external_media_authorization_canonical_ids;
+                        for (const [key, value] of Object.entries(otherSettings)) {
+                            if (canApply([settingsKey, key]) && (!baseline || JSON.stringify(runtimeSettings[key]) === JSON.stringify(baseline[settingsKey]?.[key]))) runtimeSettings[key] = value;
+                        }
+                    } else {
+                        for (const [key, value] of Object.entries(savedSettings)) {
+                            if (canApply([settingsKey, key]) && (!baseline || JSON.stringify(runtimeSettings[key]) === JSON.stringify(baseline[settingsKey]?.[key]))) runtimeSettings[key] = value;
+                        }
+                    }
+                    if (runtimeKey === 'chatCompletionSettings'
+                        && previousModel !== undefined
+                        && runtimeSettings.openai_model !== previousModel) {
+                        void eventSource.emit(event_types.CHATCOMPLETION_MODEL_CHANGED, runtimeSettings.openai_model);
+                    }
+                    if (previousTokenizer !== undefined && runtimeSettings.tokenizer !== previousTokenizer) {
+                        forceCharacterEditorTokenize();
+                    }
+                }
+            }
+            refreshOpenAIPresetService();
+        }),
+        hasSettingsConflict: () => runtimeSettingsConflict.hasConflict(),
+        getSettingsConflictRows: () => runtimeSettingsPersistence.conflictRows(),
+        resolveSettingsConflict: choices => runtimeSettingsPersistence.resolveConflict(choices),
+        downloadSettingsRecovery: () => {
+            const snapshot = runtimeSettingsPersistence.recoveryDocument();
+            download(JSON.stringify(snapshot, null, 2), 'emberdesk-unsaved-settings.json', 'application/json');
+        },
+        connectProvider: input => connectProviderConnection(input),
+        testProviderConnection: input => testProviderConnection(input),
+    },
+});
+
+export function installSettingsDrawer() {
+    installWorkspaceSettingsDrawerRuntime(reactRuntimePort);
+}
+
+export { DEFAULT_SAVE_EDIT_TIMEOUT } from '/scripts/constants.js';
+
+export let saveSettingsDebounced;
+
+/**
+ * Pings the STserver to check if it is reachable.
+ * @returns {Promise<boolean>} True if the server is reachable, false otherwise.
+ */
+export async function pingServer() {
+    try {
+        const result = await fetch('api/ping', {
+            method: 'POST',
+            headers: getRequestHeaders({ omitContentType: true }),
+        });
+
+        if (!result.ok) {
+            return false;
+        }
+
+        return true;
+    } catch (error) {
+        console.error('Error pinging server', error);
+        return false;
+    }
+}
+
+export function cancelStatusCheck(reason = 'Manually cancelled status check') {
+    settingsLifecycle.cancelStatusCheck(new AbortReason(reason));
+}
+
+/**
+ * Sets the currently active character
+ * @param {object|number|string} [entityOrKey] - An entity with id property (character or tag), or directly an id or tag key. If not provided, the active character is reset to `null`.
+ */
+export function setActiveCharacter(entityOrKey) {
+    settingsLifecycle.setActiveCharacter(entityOrKey);
+}
+
+/**
+ * Sets the API connection status of the application
+ * @param {string|'no_connection'} value Connection status value
+ */
+export function setOnlineStatus(value) {
+    publishOnlineStatus(value, () => { void mountReactMainChatMessageListPanel(); }, status => {
+        void eventSource.emitAndWait(event_types.ONLINE_STATUS_CHANGED, status);
+    });
+}
+
+export function changeMainAPI(api = null) {
+    return settingsLifecycle.changeMainAPI(api);
+}
+
+function requestSettings() {
+    return fetch('/api/settings/get', {
+        method: 'POST',
+        headers: getRequestHeaders(),
+        body: JSON.stringify({}),
+        cache: 'no-cache',
+    });
+}
+
+const runtimeSettingsPersistence = createRuntimeSettingsPersistence({
+    conflict: runtimeSettingsConflict,
+    isReady: () => settingsReady,
+    schedule: (...args) => saveSettingsDebounced(...args),
+    isResponseCustomized: () => generationCaller.TempResponseLength.isCustomized(),
+    restoreResponse: () => generationCaller.TempResponseLength.restore(null),
+    version: () => deferredStartup.version(),
+    ensureVersion: () => deferredStartup.ensureVersion(),
+    persistedCurrentVersion: () => resolvePersistedCurrentVersion({ currentVersion: deferredStartup.version(), settingsVersion: settings?.currentVersion ?? null }),
+    accountStorage: () => accountStorage.getState(), activeCharacter: () => active_character,
+    amountGen: () => amount_gen, maxContext: () => max_context, mainApi: () => main_api,
+    worldInfoSettings: () => getWorldInfoSettings(), powerUser: () => power_user,
+    featureSettings: () => feature_settings, tags: () => tags, tagMap: () => tag_map,
+    oaiSettings: () => oai_settings, background: getBackgroundSettings,
+    getRevision: runtimeSettingsConflict.getRevision,
+    setRevision: runtimeSettingsConflict.observeRevision,
+    setDocument: value => settingsOwner.setSettings(value),
+    beginSnapshot: beginSettingsSaveSnapshot,
+    finishSnapshot: finishSettingsSaveSnapshot,
+    compress: compressRequest,
+    headers: getRequestHeaders,
+    post: request => fetchWithCsrfRecovery('/api/settings/save', {
+        ...request,
+        headers: withWorkspaceTabHeader(request?.headers),
+    }),
+    fetchLatest: async () => {
+        const response = await requestSettings();
+        if (!response.ok) throw new Error('Failed to load current settings');
+        const data = await response.json();
+        const { settings: document } = resolveStartupSettingsPlan({ data });
+        if (!document || !Number.isSafeInteger(data.settings_revision)) throw new Error('Current settings response is missing its revision');
+        return { document, revision: data.settings_revision };
+    },
+    applyResolution: changes => settingsLifecycle.applyResolvedRuntimeSettings(changes),
+    onConflict: (() => {
+        let toast;
+        return notify => {
+            window.dispatchEvent(new Event('emberdesk:runtime-settings-conflict'));
+            if (notify) {
+                toast = toastr.warning(t`Open Settings to choose which values to keep.`, t`Settings conflict`, { timeOut: 0, extendedTimeOut: 0, closeButton: true });
+            } else if (!runtimeSettingsConflict.hasConflict() && toast) {
+                toastr.clear(toast, { force: true });
+                toast = undefined;
+            }
+        };
+    })(),
+    onError: () => toastr.error(t`Check the server connection and reload the page to prevent data loss.`, t`Settings could not be saved`),
+    emitUpdated: () => eventSource.emit(event_types.SETTINGS_UPDATED),
+});
+
+function buildRuntimeSettingsPayload() {
+    return runtimeSettingsPersistence.buildRuntimeSettingsPayload();
+}
+
+export async function saveSettings(loopCounter = 0) {
+    return runtimeSettingsPersistence.saveSettings(loopCounter, arguments[1]);
+}
+
+export const setGenerationParamsFromPreset = createGenerationParamsController({
+    document, setAmountGen, setMaxContext,
+    getAmountGen: () => amount_gen,
+    getMaxContext: () => max_context,
+});
+
+const settingsLifecycle = installWorkspaceSettingsLifecycle({
+    resolution: {
+        getOaiSettings: () => oai_settings,
+        getPowerUser: () => power_user,
+        getFeatureSettings: () => feature_settings,
+        getAccountStorageState: () => accountStorage.getState(),
+        getWorldInfoSettings: () => getWorldInfoSettings(),
+        getBackgroundSettings,
+        getTags: () => tags,
+        getTagMap: () => structuredClone(tag_map),
+        getAmountGen: () => amount_gen,
+        getMaxContext: () => max_context,
+        replaceAccountStorage: state => accountStorage.replaceState(state),
+        loadTagsSettings,
+        loadBackgroundSettings,
+        setSelectedWorldInfo: value => setSelectedWorldInfo(value),
+        setWorldInfoSettings: (settings, data) => setWorldInfoSettings(settings, data),
+        applyPowerUserSettings,
+        refreshOpenAIPresetService,
+        forceCharacterEditorTokenize,
+        emit: (event, value) => eventSource.emit(event, value),
+        setGenerationParamsFromPreset: preset => setGenerationParamsFromPreset(preset),
+        chatCompletionModelChangedEvent: event_types.CHATCOMPLETION_MODEL_CHANGED,
+        worldNames: world_names,
+    },
+    owner: settingsOwner,
+    conflict: runtimeSettingsConflict,
+    getPersistence: () => runtimeSettingsPersistence,
+    fetchSettings: requestSettings,
+    resolveStartupSettingsPlan,
+    document,
+    debounce,
+    cancelDebounce,
+    saveEditTimeout: DEFAULT_SAVE_EDIT_TIMEOUT,
+    measureStartupStage,
+    startup: {
+        initAccountStorage: value => accountStorage.init(value),
+        setUserControls,
+        dispatchRecoveryDraftsChanged: () => window.dispatchEvent(new Event('emberdesk:recovery-drafts-changed')),
+        setRequestCompressionConfig,
+        emitBefore: value => eventSource.emit(event_types.SETTINGS_LOADED_BEFORE, value),
+        setAmountGen, setMaxContext, loadOpenAISettings, loadPowerUserSettings,
+        applyPowerUserSettings, loadTagsSettings, loadBackgroundSettings,
+        emitAfter: value => eventSource.emit(event_types.SETTINGS_LOADED_AFTER, value),
+        getAmountGen: () => amount_gen,
+        getMaxContext: () => max_context,
+        setGenerationParamsFromPreset: preset => setGenerationParamsFromPreset(preset),
+        setMainApi,
+        changeMainAPI,
+        getTagKeyForEntity,
+        readTabActiveCharacter: () => settingsLifecycle.readTabActiveCharacter(),
+        setActiveCharacter: value => { writeActiveCharacter(value); },
+        setWorldInfoSettings,
+        setSelectedButton: value => { writeSelectedButton(value); },
+        initMacros,
+        assignFeatureSettings: value => Object.assign(feature_settings, value),
+    },
+    afterStartupSettings: async () => {
+        deferredStartup.configure();
+        await validateDisabledSamplers();
+    },
+    emitSettingsLoaded: () => eventSource.emit(event_types.SETTINGS_LOADED),
+
+    setOnlineStatus: value => setOnlineStatus(value),
+    validateDisabledSamplers,
+    setupChatCompletionPromptManager,
+    forceCharacterEditorTokenize,
+    oaiSettings: oai_settings,
+});
+
+export function installSettingsLifecycle() {
+    saveSettingsDebounced = settingsLifecycle.saveSettingsDebounced;
+}
+
+export {
+    settingsOwner,
+    runtimeSettingsConflict,
+    reactRuntimePort,
+    settingsLifecycle,
+};

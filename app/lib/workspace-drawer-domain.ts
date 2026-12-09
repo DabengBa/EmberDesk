@@ -102,6 +102,16 @@ export function closeWorkspaceChildSlot(slotKey: WorkspaceChildSlotKey, options:
     return installedChildSlotOwner.closeWorkspaceChildSlot(slotKey, options);
 }
 
+export function deactivateWorkspaceShellSlot(slotKey: string) {
+    if (!installedChildSlotOwner) throw new Error('Workspace child slot owner is not installed');
+    return installedChildSlotOwner.deactivateWorkspaceShellSlot(slotKey);
+}
+
+export function setWorkspaceShellSlotPinned(slotKey: string, pinned: unknown) {
+    if (!installedChildSlotOwner) throw new Error('Workspace child slot owner is not installed');
+    return installedChildSlotOwner.setWorkspaceShellSlotPinned(slotKey, pinned);
+}
+
 const openedKeys: Record<string, string> = {
     'left-nav-panel': 'LNavOpened', 'right-nav-panel': 'NavOpened',
     WorldInfo: 'WINavOpened', RegexPanel: 'RegexNavOpened', SettingsPanel: 'SettingsNavOpened',
@@ -228,6 +238,24 @@ export function installWorkspaceDrawerService(options: {
 
 export function getInstalledWorkspaceDrawerService() {
     return workspaceDrawerService;
+}
+
+export async function openWorkspaceShellRegex() {
+    const drawer = getInstalledWorkspaceDrawerService();
+    if (!drawer) throw new Error('Workspace drawer service is not installed');
+    await drawer.waitForOpen();
+    await drawer.open(workspaceChildSlotHostIds.regex);
+    await drawer.waitForOpen();
+    return { kind: 'regex', mounted: true, status: 'success' };
+}
+
+export async function openWorkspaceShellPromptManager({ preserveOpenDrawers = false } = {}) {
+    const drawer = getInstalledWorkspaceDrawerService();
+    if (!drawer) throw new Error('Workspace drawer service is not installed');
+    await drawer.waitForOpen();
+    await drawer.open(workspaceChildSlotHostIds.promptManager, { preserveOpenDrawers });
+    await drawer.waitForOpen();
+    return { kind: 'promptManager', mounted: true, status: 'success' };
 }
 
 export function setWorkspaceDrawerCloseGuard(hostId: string, guard: (() => boolean) | null): void {

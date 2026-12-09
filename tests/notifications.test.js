@@ -116,9 +116,9 @@ describe('native notifications compatibility', () => {
 
     test('World Info cascade failure keeps references and reports through the real subscriber without jQuery', async () => {
         const t = (parts, ...values) => parts.reduce((value, part, i) => value + part + (values[i] ?? ''), '');
-        const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+        const source = readFileSync(new URL('../app/lib/workspace-toast-lifecycle.js', import.meta.url), 'utf8');
         const start = source.indexOf('toastr.subscribe(function (args) {');
-        const end = source.indexOf('\n});', start) + '\n});'.length;
+        const end = source.indexOf('\n    });', start) + '\n    });'.length;
         expect(start).toBeGreaterThanOrEqual(0);
         runInNewContext(source.slice(start, end), { toastr: notifications, t });
         const world = { charLore: [{ name: 'character', extraBooks: ['A'] }] };
@@ -150,9 +150,9 @@ describe('native notifications compatibility', () => {
     test('World Info batch import reports HTTP 413 and clears progress without jQuery', async () => {
         const t = (parts, ...values) => parts.reduce((value, part, i) => value + part + (values[i] ?? ''), '');
         jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ t, translate: value => value }));
-        const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+        const source = readFileSync(new URL('../app/lib/workspace-toast-lifecycle.js', import.meta.url), 'utf8');
         const start = source.indexOf('toastr.subscribe(function (args) {');
-        const end = source.indexOf('\n});', start) + '\n});'.length;
+        const end = source.indexOf('\n    });', start) + '\n    });'.length;
         expect(start).toBeGreaterThanOrEqual(0);
         runInNewContext(source.slice(start, end), { toastr: notifications, t });
         const { createWorldInfoImportUi } = await import('../public/scripts/world-info-import-ui.js');
@@ -203,12 +203,11 @@ describe('native notifications compatibility', () => {
 
     test.each([409, 500])('real settings save reports HTTP %i without jQuery masking the failure', async status => {
         delete globalThis.jQuery;
-        const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+        const source = readFileSync(new URL('../app/lib/settings/runtime.js', import.meta.url), 'utf8');
         const start = source.indexOf('const runtimeSettingsPersistence = createRuntimeSettingsPersistence({');
         const end = source.indexOf('\n}', source.indexOf('export async function saveSettings(', start)) + 2;
-        const controllerStart = source.indexOf('const backgroundSettingsController = createBackgroundSettingsController(document);');
         const context = {
-            createRuntimeSettingsPersistence, createBackgroundSettingsController,
+            createRuntimeSettingsPersistence, getBackgroundSettings: createBackgroundSettingsController().getSettings,
             settingsOwner: createWorkspaceSettingsOwner(),
             runtimeSettingsConflict: createRuntimeSettingsConflictGuard(),
             settingsReady: true, generationCaller: { TempResponseLength: { isCustomized: () => false } }, currentVersion: '1',
@@ -224,8 +223,7 @@ describe('native notifications compatibility', () => {
             eventSource: { emit: async () => {} }, event_types: {}, toastr: notifications, t: strings => strings[0],
             window: { dispatchEvent: jest.fn() }, Event: class Event {}, saveSettingsDebounced: jest.fn(), console: { warn: jest.fn(), error: jest.fn() },
         };
-        context.document = { getElementById: () => null };
-        const save = runInNewContext(`(() => { ${source.slice(controllerStart, source.indexOf('\n', controllerStart) + 1)}${source.slice(start, end).replace('export async function', 'async function')};
+        const save = runInNewContext(`(() => { ${source.slice(start, end).replace('export async function', 'async function')};
             const { settings_revision, ...initial } = buildRuntimeSettingsPayload();
             runtimeSettingsPersistence.initialize(initial, settings_revision);
             return saveSettings; })()`, context);
@@ -237,9 +235,9 @@ describe('native notifications compatibility', () => {
     test('actual World Info and Regex notification paths run through the startup subscriber without jQuery', async () => {
         const notificationModule = await import('../public/scripts/notifications.js');
         const native = notificationModule.default.native ?? notificationModule.default;
-        const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+        const source = readFileSync(new URL('../app/lib/workspace-toast-lifecycle.js', import.meta.url), 'utf8');
         const start = source.indexOf('toastr.subscribe(function (args) {');
-        const end = source.indexOf('\n});', start) + '\n});'.length;
+        const end = source.indexOf('\n    });', start) + '\n    });'.length;
         expect(start).toBeGreaterThanOrEqual(0);
         const t = (parts, ...values) => parts.reduce((value, part, i) => value + part + (values[i] ?? ''), '');
         runInNewContext(source.slice(start, end), { toastr: notifications, t });
@@ -309,9 +307,9 @@ describe('native notifications compatibility', () => {
         const t = (parts, ...values) => parts.reduce((value, part, i) => value + part + (values[i] ?? ''), '');
         jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ t, translate: value => value }));
         const { createWorldInfoImportUi } = await import('../public/scripts/world-info-import-ui.js');
-        const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+        const source = readFileSync(new URL('../app/lib/workspace-toast-lifecycle.js', import.meta.url), 'utf8');
         const start = source.indexOf('toastr.subscribe(function (args) {');
-        const end = source.indexOf('\n});', start) + '\n});'.length;
+        const end = source.indexOf('\n    });', start) + '\n    });'.length;
         runInNewContext(source.slice(start, end), { toastr: notifications, t });
         const input = {}, menu = new Element('div');
         globalThis.document.querySelector = selector => selector === '#world_import_file' ? input : selector === '#world_import_menu_item' ? menu : globalThis.document.body;

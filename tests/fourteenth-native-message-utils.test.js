@@ -54,7 +54,7 @@ test('image swipe emits the native row before save and media refresh even if $ e
     const message = { extra: { media: [{}, {}], media_index: 0 } };
     const order = [];
     const chat = [message];
-    const env = { chat, getWorkspaceChat: () => chat, $: () => { throw Error('jQuery must not be called'); },
+    const env = { chat, $: () => { throw Error('jQuery must not be called'); },
         getMediaIndex: m => m.extra.media_index, getMediaDisplay: () => 'gallery', MEDIA_DISPLAY: { GALLERY: 'gallery' },
         SWIPE_DIRECTION: { LEFT: 'left', RIGHT: 'right' }, event_types: { IMAGE_SWIPED: 'swipe' },
         eventSource: { emit: async (_type, payload) => { order.push(['event', payload.element, message.extra.media_index]); } },

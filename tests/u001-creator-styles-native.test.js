@@ -29,8 +29,8 @@ function setup({ stored = 'false', result = 1001 } = {}) {
         document, StylesPreference, getCurrentEntityId: () => 'avatar', DOMPurify: { sanitize: html => html },
         renderTemplateAsync: async name => `<div>${name}</div>`, callGenericPopup: popup,
         POPUP_TYPE: { TEXT: 1 }, POPUP_RESULT: { AFFIRMATIVE: 1, CUSTOM1: 1001, CANCELLED: null },
-        t: strings => strings[0], this_chid: 0, runCharacterNavigation: navigate,
-        getWorkspaceCharacters: () => [{ avatar: 'avatar', data: { creator_notes: '<style>.x{}</style>' } }], getWorkspaceCharacterIndex: () => 0,
+        t: strings => strings[0], runCharacterNavigation: navigate,
+        characters: [{ avatar: 'avatar', data: { creator_notes: '<style>.x{}</style>' } }], this_chid: 0,
         getStyleContentsFromMarkdown: () => '.x{}',
         $: () => { throw Error('creator styles must not depend on jQuery'); },
     };

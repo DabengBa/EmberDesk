@@ -38,7 +38,6 @@ function setup() {
         openAttachmentPicker: null, HTMLInputElement: class {}, DragAndDropHandler: class {},
         checkForCreatorNotesStyles: jest.fn(), console,
     };
-    env.getWorkspaceChat = () => env.chat;
     const init = new Function(...Object.keys(env), `${initSource.replace('export ', '')}; return initChatUtilities;`)(...Object.values(env));
     init(() => []);
     return { listeners, mediaListeners, chat, save, emit, refresh, hide, expand, remove, openFile, jq };
@@ -117,7 +116,6 @@ test('embedding twice replaces the prior picker handler and updates the latest m
         eventSource: { emit }, event_types: { MESSAGE_FILE_EMBEDDED: 'embedded' },
         saveChatConditional: save, SCROLL_BEHAVIOR: { KEEP: 'keep' }, console,
     };
-    env.getWorkspaceChat = () => env.chat;
     const embed = new Function(...Object.keys(env), `let embedChangeHandler; ${embedSource}; return embedMessageFile;`)(...Object.values(env));
     embed(0, 'old-row');
     embed(1, 'new-row');

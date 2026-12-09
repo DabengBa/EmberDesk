@@ -1,4 +1,7 @@
-/** Publish a quiet-to-loud result through the caller's existing chat ports. */
+/**
+ * Quiet-to-loud publication uses the caller's single save port and a live
+ * ownership predicate. It mutates only the supplied chat projection.
+ */
 export async function publishQuietToLoud({ reply, ownsRun, getChat, transform, createMessage, markTainted, emitSent, render, emitRendered, save }) {
     const chat = getChat();
     const isCurrent = () => ownsRun() && getChat() === chat;

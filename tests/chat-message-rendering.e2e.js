@@ -379,6 +379,19 @@ async function clickControlAtCenter(page, locator) {
     await page.mouse.click(hitTarget.x, hitTarget.y);
 }
 
+async function closePromptDrawer(page) {
+    await page.evaluate(async () => {
+        const { setWorkspaceDrawer } = await import('/react/login/workspace/drawer-state.js');
+        setWorkspaceDrawer('left-nav-panel', { open: false, pinned: false });
+    });
+    await expect(page.locator('#left-nav-panel')).toHaveClass(/closedDrawer/);
+}
+
+async function openChatOptionsForDeletion(page) {
+    await closePromptDrawer(page);
+    await page.getByRole('button', { name: /^(Chat options|聊天选项)$/ }).click();
+}
+
 test.describe('chat message rendering', () => {
     // These flows mutate the same seeded character/chat files.
     test.describe.configure({ mode: 'serial' });
@@ -520,7 +533,7 @@ test.describe('chat message rendering', () => {
         const expectedFirstLoadedMessageIndex = longMessages.length - (fixedChatTruncation * 2);
 
         await page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/main-chat-runtime.js');
             await script.showMoreMessages();
         });
         await expect(page.locator('#chat .mes[mesid]')).toHaveCount(fixedChatTruncation * 2);
@@ -576,6 +589,8 @@ test.describe('chat message rendering', () => {
 
         const assistantRow = page.locator(`#chat .mes[mesid="${assistantMessageIndex}"]`);
         await expect(assistantRow).toBeVisible();
+
+        await closePromptDrawer(page);
         await expectReactMessageRowState(page, assistantMessageIndex, true);
         await expectReactMessageActionState(page, assistantMessageIndex, {
             expanded: false,
@@ -595,6 +610,10 @@ test.describe('chat message rendering', () => {
             secondaryIncludes: ['mes_translate', 'mes_hide'],
             dangerIncludes: ['mes_edit_delete'],
         });
+
+        await page.locator('#send_textarea').click();
+        await expect(assistantRow.locator('.extraMesButtons')).not.toHaveClass(/\bvisible\b/);
+        await clickControlAtCenter(page, messageActionsButton);
 
         const copyButton = assistantRow.getByRole('button', { name: '复制' });
         await expect(copyButton).toBeVisible();
@@ -708,7 +727,7 @@ test.describe('chat message rendering', () => {
         await expect(assistantRow).toBeVisible();
         await expectReactMessageRowState(page, assistantMessageIndex, true);
 
-        await page.getByRole('button', { name: /^(Chat options|聊天选项)$/ }).click();
+        await openChatOptionsForDeletion(page);
         await page.getByRole('button', { name: '删除消息' }).click();
         await expect(page.locator('#dialogue_del_mes')).toBeVisible();
         await expect(page.locator('#dialogue_del_mes_ok')).toBeDisabled();
@@ -737,7 +756,7 @@ test.describe('chat message rendering', () => {
         });
 
         await page.locator('#dialogue_del_mes_cancel').click();
-        await expect(page.locator('#dialogue_del_mes')).not.toBeVisible();
+        await expect(page.locator('#dialogue_del_mes')).toBeHidden();
         await expect(page.locator('#send_textarea')).toBeFocused();
 
         const exitedDeleteModeState = await readDeleteModeRowState(page, assistantMessageIndex);
@@ -851,14 +870,14 @@ test.describe('chat message rendering', () => {
                 window.bulkDeleteEvents.push({ count });
             });
         });
-        await page.getByRole('button', { name: /Chat options|聊天选项/ }).click();
+        await openChatOptionsForDeletion(page);
         await page.getByRole('button', { name: '删除消息' }).click();
         await expect(page.locator('#chat .mes[mesid="10"] .del_checkbox')).toBeVisible();
         await retainedRow.locator('.mes_edit').evaluate(element => element.click());
         await retainedRow.locator('.edit_textarea').fill('unsaved retained draft');
         await page.locator('#chat .mes[mesid="10"]').evaluate(row => row.click());
         await page.locator('#dialogue_del_mes_ok').click();
-        await expect(page.locator('#dialogue_del_mes')).not.toBeVisible();
+        await expect(page.locator('#dialogue_del_mes')).toBeHidden();
         await expect(page.locator('#chat .mes[mesid="9"]')).toBeVisible();
         await expect(page.locator('#chat .mes[mesid="10"]')).toHaveCount(0);
         await expect(retainedRow.locator('.edit_textarea')).toHaveValue('unsaved retained draft');
@@ -906,7 +925,7 @@ test.describe('chat message rendering', () => {
         await expect(page.locator('#chat .mes[mesid="10"] .del_checkbox')).toBeVisible();
         await page.locator('#chat .mes[mesid="10"]').evaluate(row => row.click());
         await page.locator('#dialogue_del_mes_ok').click();
-        await expect(page.locator('#dialogue_del_mes')).not.toBeVisible();
+        await expect(page.locator('#dialogue_del_mes')).toBeHidden();
         await expect(page.locator('#chat .mes[mesid="3"] .edit_textarea')).toHaveValue('new chat draft');
         await page.waitForTimeout(250);
         expect(await page.locator('#chat').evaluate(element => element.scrollTop)).toBe(0);
@@ -935,12 +954,12 @@ test.describe('chat message rendering', () => {
                 await new Promise(resolve => setTimeout(resolve, 100));
             });
         });
-        await page.getByRole('button', { name: /Chat options|聊天选项/ }).click();
+        await openChatOptionsForDeletion(page);
         await page.getByRole('button', { name: '删除消息' }).click();
         await expect(page.locator('#chat .mes[mesid="10"] .del_checkbox')).toBeVisible();
         await page.locator('#chat .mes[mesid="10"]').evaluate(row => row.click());
         await page.locator('#dialogue_del_mes_ok').click();
-        await expect(page.locator('#dialogue_del_mes')).not.toBeVisible();
+        await expect(page.locator('#dialogue_del_mes')).toBeHidden();
         await expect(page.locator('#chat .mes[mesid="10"] .edit_textarea')).toHaveValue('new message draft');
     });
 
@@ -964,13 +983,13 @@ test.describe('chat message rendering', () => {
                 window.bulkReopenComplete = true;
             });
         }, { source, target });
-        await page.getByRole('button', { name: /Chat options|聊天选项/ }).click();
+        await openChatOptionsForDeletion(page);
         await page.getByRole('button', { name: '删除消息' }).click();
         await expect(page.locator('#chat .mes[mesid="10"] .del_checkbox')).toBeVisible();
         await page.locator('#chat .mes[mesid="10"]').evaluate(row => row.click());
         await page.locator('#dialogue_del_mes_ok').click();
         await expect.poll(() => page.evaluate(() => window.bulkReopenComplete)).toBe(true);
-        await expect(page.locator('#dialogue_del_mes')).not.toBeVisible();
+        await expect(page.locator('#dialogue_del_mes')).toBeHidden();
         await page.waitForTimeout(250);
         expect(await page.locator('#chat').evaluate(element => element.scrollTop)).toBe(0);
     });
@@ -988,14 +1007,14 @@ test.describe('chat message rendering', () => {
         // newly loaded early rows so the draft/edit proof below is real.
         await page.locator('#chat').evaluate(element => { element.scrollTop = 0; });
         await expect(page.locator('#chat .mes[mesid="3"]')).toBeVisible();
-        await page.getByRole('button', { name: /Chat options|聊天选项/ }).click();
+        await openChatOptionsForDeletion(page);
         await page.getByRole('button', { name: '删除消息' }).click();
         await expect(page.locator('#chat .mes[mesid="120"] .del_checkbox')).toBeVisible();
         await page.locator('#chat .mes[mesid="3"] .mes_edit').evaluate(element => element.click());
         await page.locator('#chat .mes[mesid="3"] .edit_textarea').fill('old message draft');
         await page.locator('#chat .mes[mesid="120"]').evaluate(row => row.click());
         await page.locator('#dialogue_del_mes_ok').click();
-        await expect(page.locator('#dialogue_del_mes')).not.toBeVisible();
+        await expect(page.locator('#dialogue_del_mes')).toBeHidden();
         await expect(page.locator('#chat .mes[mesid="3"] .edit_textarea')).toHaveValue('old message draft');
     });
     test('restores per-chat reading position when switching back to a long chat', async ({ page }) => {

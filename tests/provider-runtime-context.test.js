@@ -29,7 +29,7 @@ function providerScope(extra = {}) {
 
 test('provider owns the original defaults and live generation settings', () => {
     const source = readFileSync(new URL('../public/scripts/openai.js', import.meta.url), 'utf8');
-    const root = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+    const root = readFileSync(new URL('../app/lib/settings/runtime.js', import.meta.url), 'utf8');
     const start = source.indexOf('export let amount_gen');
     const end = source.indexOf('export function installOpenAIContext', start);
     expect(start).toBeGreaterThan(-1);
@@ -41,7 +41,7 @@ test('provider owns the original defaults and live generation settings', () => {
     scope.api.setMainApi('openai');
     expect([scope.api.amount, scope.api.context, scope.api.api]).toEqual([13, 4096, 'openai']);
     expect(owner.getMainApi()).toBe('openai');
-    expect(root).toContain('export { amount_gen, max_context, main_api };');
+    expect(root).toMatch(/import \{[\s\S]*?amount_gen,[\s\S]*?max_context,[\s\S]*?main_api,[\s\S]*?\} from '\/scripts\/openai\.js';/);
     expect(changeMainApi.toString()).toContain('ports.setMainApi(selectedVal)');
     expect(createGenerationParamsController.toString()).toContain('ports.setAmountGen(preset.genamt)');
     expect(createGenerationParamsController.toString()).toContain('ports.setMaxContext(preset.max_length)');

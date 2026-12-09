@@ -114,10 +114,9 @@ test('World Info ancillary stylesheet is fully owned by compiled StyleX presente
     expect(presentation).toContain('export const worldInfoNativePresentationClasses =');
     expect(presentation).not.toContain('MutationObserver');
 
-    const script = read('public/script.js');
-    expect(script).toContain('applyWorldInfoNativeToolbarPresentation,');
-    expect(script).toContain('applyWorldInfoNativeEditorPresentation');
-    expect(script).toContain('document.querySelector(\'#entry_edit_template\')');
+    const startup = read('app/compat/workspace-startup-native.ts');
+    expect(startup).toContain('applyWorldInfoNativeToolbarPresentation(');
+    expect(startup).toContain('applyWorldInfoNativeEditorPresentation(document.querySelector(\'#entry_edit_template\'))');
 
     const host = read('app/components/workspace/WorkspaceHost.tsx');
     for (const legacyClass of [

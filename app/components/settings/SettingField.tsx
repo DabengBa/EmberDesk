@@ -61,6 +61,8 @@ type SettingFieldProps = {
     form: any;
     name: string;
     label: string;
+    labelBadge?: string;
+    layout?: 'wide' | 'inline-number';
     description?: string;
     variant?: 'text' | 'number' | 'textarea' | 'select' | 'toggle';
     selectValueType?: 'string' | 'number';
@@ -77,6 +79,8 @@ export function SettingField({
     form,
     name,
     label,
+    labelBadge,
+    layout,
     description,
     variant = 'text',
     selectValueType = 'string',
@@ -101,10 +105,11 @@ export function SettingField({
                 return (
                     <form.Subscribe selector={(state: any) => getValueAtPath(state.values, name)}>
                         {(currentValue: any) => (
-                            <label {...stylex.props(settingsStyles.field, stylex.defaultMarker(), variant === 'toggle' && settingsStyles.spanAll)}>
+                            <label {...stylex.props(settingsStyles.field, stylex.defaultMarker(), (variant === 'toggle' || layout !== undefined) && settingsStyles.spanAll, layout === 'inline-number' && settingsStyles.numberRow)}>
                                 {variant !== 'toggle' && (
-                                    <div>
+                                    <div {...stylex.props(Boolean(labelBadge) && settingsStyles.headingRow)}>
                                         <span {...stylex.props(settingsStyles.fieldLabel)}>{label}</span>
+                                        {labelBadge && <span {...stylex.props(settingsStyles.fieldBadge)}>{labelBadge}</span>}
                                         {description && (
                                             <span id={descriptionId} {...stylex.props(settingsStyles.fieldDescription)}>
                                                 {description}
@@ -151,7 +156,7 @@ export function SettingField({
                                     <SettingNumber
                                         id={fieldId}
                                         name={name}
-                                        {...stylex.props(settingsStyles.input)}
+                                        {...stylex.props(settingsStyles.input, layout === 'inline-number' && settingsStyles.numberRowInput)}
                                         value={Number(currentValue ?? 0)}
                                         min={min}
                                         max={max}

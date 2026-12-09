@@ -99,13 +99,13 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('mounts the required same-entry React shell without a fallback contract', () => {
-        const scriptSource = read('public/script.js');
+        const scriptSource = read('app/components/workspace/workspace-entry.ts');
         const bridgeSource = read('public/scripts/workspace-panels-react-bridge.js');
 
         expect(scriptSource).not.toContain('async function mountReactWorkspaceShellChromeHost');
         expect(scriptSource).not.toContain('ensureWorkspaceShellChromeHost');
         expect(scriptSource).not.toContain('sheld.parentElement.insertBefore(host, sheld);');
-        expect(scriptSource).not.toContain("measureStartupStage('mountReactWorkspaceShellChrome'");
+        expect(scriptSource).not.toContain('measureStartupStage(\'mountReactWorkspaceShellChrome\'');
         expect(scriptSource).not.toContain('void mountReactWorkspaceShellChromeHost();');
         expect(scriptSource).not.toContain('hideLegacyWorkspaceChromeForReact');
         expect(scriptSource).not.toContain('workspace-shell-takeover-contract');
@@ -116,26 +116,26 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('WorkspaceHost owns the same-entry React workspace chrome declaratively', () => {
-        const scriptSource = read('public/script.js');
+        const scriptSource = read('app/components/workspace/workspace-entry.ts');
         const bridgeSource = read('public/scripts/workspace-panels-react-bridge.js');
         const workspacePanelSource = read('app/workspace-panels.tsx');
         const settingsSurfaceSource = read('app/components/settings/SettingsSurface.tsx');
         const entrySource = read('app/components/workspace/workspace-entry.ts');
         const hostSource = read('app/components/workspace/WorkspaceHost.tsx');
 
-        expect(hostSource).toContain("id=\"emberdesk-react-workspace-shell-chrome-host\"");
+        expect(hostSource).toContain('id="emberdesk-react-workspace-shell-chrome-host"');
         expect(hostSource).toContain('data-react-workspace-shell-chrome-status={chromeStatus}');
         expect(hostSource).toContain('<ReactWorkspaceShellChrome');
         expect(hostSource).toContain('{...chrome}');
         expect(hostSource).toContain('{...chrome}');
         expect(entrySource).toContain('chrome: ReactWorkspaceShellChromeProps');
-        expect(entrySource).toContain("import type { ReactWorkspaceShellChromeProps");
-        expect(scriptSource).toContain('function getWorkspacePanelProps(workspace)');
-        const panelPropsSource = scriptSource.match(/function getWorkspacePanelProps\(workspace\) \{[\s\S]*?\n\}/)?.[0] ?? '';
-        expect(panelPropsSource).toContain('state: getWorkspaceShellChromeState(),');
-        expect(panelPropsSource).toContain('commands: getWorkspaceShellCommands(),');
+        expect(entrySource).toContain('import type { ReactWorkspaceShellChromeProps');
+        expect(entrySource).toContain('syncChrome: syncWorkspaceShellChromeState,');
+        expect(entrySource).toContain('const syncWorkspaceShellChromeState = createWorkspaceShellChromeSync(');
+
+        expect(entrySource).toContain('chrome: { state: getWorkspaceShellChromeStateSnapshot(), commands: chromeCommands }');
         expect(scriptSource).not.toContain('data-legacy-workspace-chrome-hidden-by-react');
-        expect(scriptSource).toContain("? 'EmberDesk'");
+        expect(read('app/lib/workspace-shell-chrome.ts')).toContain('? \'EmberDesk\'');
         expect(scriptSource).not.toContain('workspace-next');
         expect(scriptSource).not.toContain('/workspace-next');
         expect(scriptSource).not.toContain('contextSubtitle:');
@@ -145,8 +145,8 @@ describe('React workspace panels bridge helpers', () => {
         expect(bridgeSource).not.toContain('mountReactWorkspaceShellChrome');
         expect(workspacePanelSource).not.toContain('export function mountWorkspaceShellChrome');
         expect(workspacePanelSource).toContain('ReactWorkspaceShellChrome');
-        expect(workspacePanelSource).toContain("label: 'Character library'");
-        expect(workspacePanelSource).not.toContain("{ action: 'openCharacterAuthoring'");
+        expect(workspacePanelSource).toContain('label: \'Character library\'');
+        expect(workspacePanelSource).not.toContain('{ action: \'openCharacterAuthoring\'');
         expect(workspacePanelSource).not.toContain('Workspace ready');
         expect(workspacePanelSource).not.toContain('react-workspace-shell-status-dot');
         expect(workspacePanelSource).not.toContain('react-workspace-shell-kicker');
@@ -154,14 +154,14 @@ describe('React workspace panels bridge helpers', () => {
         expect(workspacePanelSource).not.toContain('react-workspace-shell-status');
         expect(workspacePanelSource).not.toContain('react-workspace-panel-dock-status');
         expect(workspacePanelSource).not.toContain('No chat selected');
-        expect(workspacePanelSource).toContain("label: 'World book'");
+        expect(workspacePanelSource).toContain('label: \'World book\'');
         expect(workspacePanelSource).not.toContain('Backgrounds');
         expect(workspacePanelSource).not.toContain('openExtensions');
-        expect(workspacePanelSource).toContain("label: 'Settings'");
-        expect(scriptSource).toContain("openWorkspaceShellSettings");
-        expect(scriptSource).toContain("openSettings: openWorkspaceShellSettings");
-        expect(scriptSource).not.toContain("window.location.assign('/settings");
-        expect(scriptSource).not.toContain("await openWorkspaceShellDrawer('user-settings-block');");
+        expect(workspacePanelSource).toContain('label: \'Settings\'');
+        expect(entrySource).toContain('settings: openWorkspaceSettingsDrawer');
+        expect(entrySource).toContain('openSettings: openBySlot.settings');
+        expect(scriptSource).not.toContain('window.location.assign(\'/settings');
+        expect(scriptSource).not.toContain('await openWorkspaceShellDrawer(\'user-settings-block\');');
         // Settings mounts into the #SettingsPanel drawer host as a drawer
         // variant of the shared surface; the data attribute lives on the
         // surface markup itself.
@@ -173,18 +173,18 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('coordinates React shell panel entries through slot lifecycle state', () => {
-        const scriptSource = read('public/script.js');
+        const scriptSource = [read('app/components/main-chat/main-chat-runtime.js'), read('app/lib/characters/character-lifecycle-service.js')].join('\n');
         const workspacePanelStoreSource = read('app/stores/workspace-panel-store.js');
         const workspacePanelSource = read('app/workspace-panels.tsx');
 
         // AI Config / Formatting were retired; the single 设置 nav entry is
         // the only settings surface.
-        expect(workspacePanelStoreSource).toContain("'settings',");
-        expect(workspacePanelStoreSource).not.toContain("'aiConfig'");
-        expect(workspacePanelStoreSource).not.toContain("'advancedFormatting'");
-        expect(workspacePanelSource).toContain("{ command: 'openSettings'");
-        expect(workspacePanelSource).toContain("label: 'Settings'");
-        expect(workspacePanelSource).toContain("panelKind: 'settings'");
+        expect(workspacePanelStoreSource).toContain('\'settings\',');
+        expect(workspacePanelStoreSource).not.toContain('\'aiConfig\'');
+        expect(workspacePanelStoreSource).not.toContain('\'advancedFormatting\'');
+        expect(workspacePanelSource).toContain('{ command: \'openSettings\'');
+        expect(workspacePanelSource).toContain('label: \'Settings\'');
+        expect(workspacePanelSource).toContain('panelKind: \'settings\'');
 
         expect(workspacePanelSource).toContain('recordWorkspacePanelDockIntent,');
         expect(workspacePanelSource).toContain('recordWorkspacePanelDockClose,');
@@ -212,7 +212,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(workspacePanelSource).not.toContain('data-workspace-shell-panel-pin');
         expect(workspacePanelSource).not.toContain('workspaceShellStyles.pinButton');
         expect(workspacePanelSource).toContain('const isPinned = Boolean(drawer?.pinned)');
-        expect(workspacePanelSource).toContain("? `${isPanelEntryActive && dockSnapshot.activePanelStatus !== 'error' && !isPinned ? 'Close' : 'Open'} ${entry.label}`");
+        expect(workspacePanelSource).toContain('? `${isPanelEntryActive && dockSnapshot.activePanelStatus !== \'error\' && !isPinned ? \'Close\' : \'Open\'} ${entry.label}`');
         expect(workspacePanelSource).toContain('aria-label={panelActionLabel}');
         expect(workspacePanelSource).toContain('title={panelActionLabel}');
         expect(workspacePanelSource).toContain('aria-pressed={entry.panelKind ? isPanelEntryActive : undefined}');
@@ -220,23 +220,16 @@ describe('React workspace panels bridge helpers', () => {
         // A click during the deferred-close window must reopen (supersede), not
         // queue a second close behind the pending one.
         expect(workspacePanelSource).toContain('pendingCloseIntentRef.current !== entry.panelKind');
-        expect(workspacePanelSource).toContain("void closePanel(entry).finally(() => {");
+        expect(workspacePanelSource).toContain('void closePanel(entry).finally(() => {');
         expect(workspacePanelSource).toContain('void dispatchCommand(entry);');
         expect(workspacePanelSource).toContain('void dispatchCommand(entry);');
-        expect(scriptSource).toContain('function getWorkspaceShellCommands()');
-        expect(scriptSource).toContain('activateWorkspaceShellSlot,');
-        expect(scriptSource).toContain('deactivateWorkspaceShellSlot,');
-        expect(scriptSource).toContain('setWorkspaceShellSlotPinned,');
-        expect(scriptSource).toContain('openCharacterLibrary: openWorkspaceShellCharacterLibrary,');
-        expect(workspacePanelSource).toContain("panelKind: 'characterLibrary'");
-        expect(scriptSource).toContain('async function openWorkspaceShellWorldInfo({ preserveOpenDrawers = false } = {})');
-        expect(scriptSource).toContain('function waitForWorkspaceShellPanelOpenTask()');
-        expect(scriptSource).toContain('await waitForWorkspaceShellPanelOpenTask();');
-        expect(scriptSource).toContain("void ensureWorkspaceShellDeferredPanel('world-info-body');");
-        expect(scriptSource.indexOf('await waitForWorkspaceShellPanelOpenTask();')).toBeLessThan(scriptSource.indexOf("const worldInfoMount = await publishReactWorldInfoPanelSnapshot();"));
-        expect(scriptSource.indexOf("const worldInfoMount = await publishReactWorldInfoPanelSnapshot();")).toBeLessThan(scriptSource.indexOf("void ensureWorkspaceShellDeferredPanel('world-info-body');"));
-        expect(scriptSource.indexOf("await openWorkspaceChildSlotHost('WorldInfo');")).toBeLessThan(scriptSource.indexOf("const worldInfoMount = await publishReactWorldInfoPanelSnapshot();"));
-        expect(scriptSource.indexOf("const worldInfoMount = await publishReactWorldInfoPanelSnapshot();")).toBeLessThan(scriptSource.indexOf("return createWorkspaceShellPanelResult('worldInfo', worldInfoMount);"));
+        const entry = read('app/components/workspace/workspace-entry.ts');
+        expect(entry).toContain('const chromeCommands: WorkspaceShellCommands');
+        expect(entry).toContain('openCharacterLibrary: openBySlot.characterLibrary,');
+        expect(workspacePanelSource).toContain('panelKind: \'characterLibrary\'');
+        expect(read('public/scripts/world-info.js')).toContain('export async function openWorkspaceShellWorldInfo({ preserveOpenDrawers = false } = {})');
+
+        expect(read('public/scripts/world-info.js')).toMatch(/const worldInfoMount = await publishReactWorldInfoPanelSnapshot\(\);[\s\S]*?return createWorkspaceShellPanelResult\('worldInfo', worldInfoMount\);/);
         expect(scriptSource).not.toContain('function openWorkspaceChildSlotHostImmediate(');
         const drawerDomainSource = read('app/lib/workspace-drawer-domain.ts');
         const drawerStyles = read('app/styles/workspace-panels.styles.ts');
@@ -246,33 +239,35 @@ describe('React workspace panels bridge helpers', () => {
         expect(drawerDomainSource).toContain('export function getWorkspaceChildSlotHostId(slotKey: WorkspaceChildSlotKey): string');
         expect(scriptSource).not.toContain('openWorkspaceShellGroupChats');
         expect(scriptSource).not.toContain('group-chat-feature-removed');
-        expect(scriptSource).toContain('function showWorkspaceChildSlotContent(selectedMenuId)');
-        expect(scriptSource).toContain('async function openWorkspaceShellCharacterLibrary()');
+        const navigationOwner = read('app/lib/characters/character-lifecycle-service.js');
+        expect(navigationOwner).toContain('function showWorkspaceChildSlotContent(selectedMenuId,');
+        expect(navigationOwner).toContain('export async function openWorkspaceShellCharacterLibrary()');
         // Drawer opens go through the single typed owner's serialized queue.
         expect(scriptSource.match(/openWorkspaceChildSlotHostImmediate\('/g)?.length ?? 0).toBe(0);
-        expect(scriptSource.match(/openWorkspaceShellCharacterLibrary\(\) \{[\s\S]*?\n\}/)?.[0] ?? '').toContain("await openWorkspaceChildSlotHost('right-nav-panel');");
-        expect(scriptSource).toContain("if (menu_type !== 'characters') {\n        selected_button = 'characters';\n        setMenuType('characters');\n        showWorkspaceChildSlotContent('rm_characters_block');");
-        expect(scriptSource.match(/openWorkspaceShellCharacterLibrary\(\) \{[\s\S]*?\n\}/)?.[0] ?? '').not.toContain("$('#rm_button_characters').trigger('click');");
-        expect(scriptSource.match(/openWorkspaceShellCharacterLibrary\(\) \{[\s\S]*?\n\}/)?.[0] ?? '').not.toContain("openWorkspaceChildSlotHostImmediate('right-nav-panel')");
-        expect(scriptSource.match(/openWorkspaceShellCharacterLibrary\(\) \{[\s\S]*?\n\}/)?.[0] ?? '').not.toContain('printCharacters(');
-        expect(scriptSource).toContain('openCharacterLibrary: openWorkspaceShellCharacterLibrary,');
+        const openLibrary = navigationOwner.match(/openWorkspaceShellCharacterLibrary\(\) \{[\s\S]*?\n\}/)?.[0] ?? '';
+        expect(openLibrary).toContain('await openCharacterDrawer();');
+        expect(openLibrary).toContain('if (state.menu_type !== \'characters\') {\n        state.selected_button = \'characters\';\n        setMenuType(\'characters\');\n        showWorkspaceChildSlotContent(\'rm_characters_block\');');
+        expect(openLibrary).not.toContain('$(\'#rm_button_characters\').trigger(\'click\');');
+        expect(openLibrary).not.toContain('openWorkspaceChildSlotHostImmediate(\'right-nav-panel\')');
+        expect(openLibrary).not.toContain('printCharacters(');
+        expect(entry).toContain('...getChatPreparationTasks(openWorkspaceShellCharacterLibrary),');
         expect(scriptSource).toContain('openCharacterLibrary: async () => {');
-        expect(workspacePanelSource).toContain("panelKind: 'worldInfo'");
+        expect(workspacePanelSource).toContain('panelKind: \'worldInfo\'');
         // The AI Response Configuration drawer is retired with its slot.
         expect(scriptSource).not.toContain('openWorkspaceShellAiConfigDrawer');
         expect(scriptSource).not.toContain('openAIConfigDrawer');
-        expect(workspacePanelSource).not.toContain("panelKind: 'aiConfigDrawer'");
-        expect(workspacePanelSource).not.toContain("slotKey: 'aiConfigDrawer'");
-        expect(scriptSource).toContain('return createWorkspaceShellPanelResult(');
+        expect(workspacePanelSource).not.toContain('panelKind: \'aiConfigDrawer\'');
+        expect(workspacePanelSource).not.toContain('slotKey: \'aiConfigDrawer\'');
+        expect(navigationOwner).toContain('return createWorkspaceShellPanelResult(');
         expect(scriptSource).not.toContain('getWorkspaceShellPanelDockState');
         expect(scriptSource).not.toContain('locked: dockState.locked,');
         expect(scriptSource).not.toContain('pinned: dockState.pinned,');
-        expect(scriptSource).toContain("return createWorkspaceShellPanelResult('characterLibrary',");
-        expect(scriptSource).toContain("return createWorkspaceShellPanelResult('worldInfo', worldInfoMount);");
-        expect(scriptSource).toContain("openWorkspaceShellSettings");
-        expect(scriptSource).toContain("openSettings: openWorkspaceShellSettings");
-        expect(scriptSource).not.toContain("window.location.assign('/settings');");
-        expect(scriptSource).not.toContain("openWorkspaceShellDrawer('user-settings-block')");
+        expect(navigationOwner).toContain('return createWorkspaceShellPanelResult(\'characterLibrary\', true);');
+        expect(read('public/scripts/world-info.js')).toContain('return createWorkspaceShellPanelResult(\'worldInfo\', worldInfoMount);');
+        expect(entry).toContain('settings: openWorkspaceSettingsDrawer');
+        expect(entry).toContain('openSettings: openBySlot.settings');
+        expect(scriptSource).not.toContain('window.location.assign(\'/settings\');');
+        expect(scriptSource).not.toContain('openWorkspaceShellDrawer(\'user-settings-block\')');
         expect(scriptSource).not.toContain('reactPages?.settings');
         expect(scriptSource).not.toContain('openGroupChats:');
         expect(scriptSource).not.toContain('openGroupChats: openWorkspaceShellGroupChats,');
@@ -281,7 +276,7 @@ describe('React workspace panels bridge helpers', () => {
         const styleSource = read('app/styles/workspace-panels.styles.ts');
         const panelSource = read('app/workspace-panels.tsx');
         expect(styleSource).toContain('navButtonActive');
-        expect(panelSource).toContain('isPanelEntryActive ? workspaceShellStyles.navButtonActive : null');
+        expect(panelSource).toContain('isNavActive ? workspaceShellStyles.navButtonActive : null');
         expect(styleSource).not.toMatch(/nav:\s*\{[^}]*overflow-x:\s*auto/);
         expect(panelSource).not.toContain('react-workspace-shell-status');
         expect(panelSource).not.toContain('react-workspace-panel-dock-status');
@@ -290,7 +285,7 @@ describe('React workspace panels bridge helpers', () => {
     test('publishes explicit React shell child-slot contracts before dispatching feature-local capabilities', () => {
         const workspacePanelSource = read('app/workspace-panels.tsx');
         const workspacePanelStoreSource = read('app/stores/workspace-panel-store.js');
-        const scriptSource = read('public/script.js');
+        const entry = read('app/components/workspace/workspace-entry.ts');
 
         expect(workspacePanelStoreSource).toContain('export const WORKSPACE_SHELL_CHILD_SLOTS');
         expect(workspacePanelStoreSource).toContain('export function getWorkspaceShellChildSlot(slotKey)');
@@ -301,12 +296,11 @@ describe('React workspace panels bridge helpers', () => {
         expect(workspacePanelSource).toContain('commands?.activateWorkspaceShellSlot(entry.slotKey)');
         expect(workspacePanelSource).toContain('commands?.deactivateWorkspaceShellSlot(entry.slotKey)');
         expect(workspacePanelSource).not.toContain('pinned: Boolean(asWorkspacePanelDockDispatchResult(result).pinned)');
-        expect(scriptSource).toContain('async function activateWorkspaceShellSlot(slotKey)');
-        expect(scriptSource).toContain('function deactivateWorkspaceShellSlot(slotKey)');
-        expect(scriptSource).toContain('function setWorkspaceShellSlotPinned(slotKey, pinned)');
-        expect(scriptSource).toContain('setWorkspaceShellSlotPinned,');
-        expect(scriptSource).toContain('activateWorkspaceShellSlot,');
-        expect(scriptSource).toContain('deactivateWorkspaceShellSlot,');
+        expect(entry).toContain('async activateWorkspaceShellSlot(slotKey)');
+        const drawerOwner = read('app/lib/workspace-drawer-domain.ts');
+        expect(drawerOwner).toContain('export function deactivateWorkspaceShellSlot(slotKey: string)');
+        expect(drawerOwner).toContain('export function setWorkspaceShellSlotPinned(slotKey: string, pinned: unknown)');
+        expect(entry).toMatch(/deactivateWorkspaceShellSlot,\s+setWorkspaceShellSlotPinned,/);
     });
 
     test('keeps a failed child slot recoverable without replacing the shell or chat layout', () => {
@@ -322,12 +316,12 @@ describe('React workspace panels bridge helpers', () => {
         const seedScriptSource = read('scripts/seed-dev-environment.mjs');
         const bridgeSource = read('public/scripts/workspace-panels-react-bridge.js');
         const workspacePanelSource = read('app/workspace-panels.tsx');
-        const scriptSource = read('public/script.js');
+        const scriptSource = read('app/components/main-chat/main-chat-runtime.js');
 
         expect(configSource).not.toMatch(/"mainChatMessageList"\s*:/);
         expect(configSource).not.toMatch(/"characterAuthoring"\s*:/);
         expect(configSource).not.toMatch(/"groupAuthoring"\s*:/);
-        expect(entrySource).toContain("from '../workspace-panels'");
+        expect(entrySource).toContain('from \'../workspace-panels\'');
         expect(seedScriptSource).not.toContain('EMBERDESK_FEATURES_REACT_PANELS_MAINCHATMESSAGELIST');
         expect(seedScriptSource).not.toContain('features:');
         expect(bridgeSource).toContain('mainChatMessageList: true');
@@ -341,7 +335,7 @@ describe('React workspace panels bridge helpers', () => {
 
     test('retires the legacy group drawer, shell entry, bookmark conversion, and group-only settings fields', () => {
         const indexHtmlSource = read('app/components/workspace/WorkspaceHost.tsx');
-        const scriptSource = read('public/script.js');
+        const scriptSource = read('app/components/workspace/workspace-entry.ts');
         const tagsSource = read('public/scripts/tags.js');
         const bookmarksSource = read('public/scripts/chat-branch.js');
         const settingsSurfaceSource = read('app/components/settings/SettingsSurface.tsx');
@@ -365,7 +359,7 @@ describe('React workspace panels bridge helpers', () => {
 
     test('ships React authoring form fields and legacy write-through action bridge', () => {
         const workspacePanelSource = read('app/components/authoring/AuthoringWorkspacePanel.tsx');
-        const scriptSource = read('public/script.js');
+        const scriptSource = read('app/lib/characters/authoring-runtime.js');
         const workspaceCommandsSource = read('app/compat/workspace-commands.ts');
 
         expect(workspacePanelSource).not.toContain('groupAuthoring');
@@ -377,9 +371,9 @@ describe('React workspace panels bridge helpers', () => {
         expect(fs.existsSync(path.join(repoRoot, 'public/scripts/group-authoring.js'))).toBe(false);
 
         expect(workspacePanelSource).toContain('createCharacterAuthoringSession');
-        expect(workspacePanelSource).toContain("../../../public/scripts/character-authoring.js");
+        expect(workspacePanelSource).toContain('../../../public/scripts/character-authoring.js');
         expect(workspacePanelSource).not.toContain('group_chat_feature_removed');
-        expect(workspacePanelSource).not.toContain("../public/scripts/group-authoring.js");
+        expect(workspacePanelSource).not.toContain('../public/scripts/group-authoring.js');
         expect(workspacePanelSource).toContain('react-authoring-field');
         expect(workspacePanelSource).toContain('data-react-authoring-field="name"');
         expect(workspacePanelSource).toContain('data-react-authoring-field="description"');
@@ -420,20 +414,20 @@ describe('React workspace panels bridge helpers', () => {
         expect(workspacePanelSource).toContain('shouldApplyCharacterAuthoringSaveResult');
         expect(workspacePanelSource).toContain('createCharacterAuthoringSession(');
         expect(workspacePanelSource).toContain('saveGenerationRef');
-        expect(workspacePanelSource).toContain("status={authoringCommandMutation.isError ? 'error' : 'success'}");
-        expect(workspacePanelSource).toContain("const authoringMode = bridgeState.mode ?? 'create';");
-        expect(workspacePanelSource).toContain("const isCreateMode = authoringMode === 'create';");
+        expect(workspacePanelSource).toContain('status={authoringCommandMutation.isError ? \'error\' : \'success\'}');
+        expect(workspacePanelSource).toContain('const authoringMode = bridgeState.mode ?? \'create\';');
+        expect(workspacePanelSource).toContain('const isCreateMode = authoringMode === \'create\';');
         expect(workspacePanelSource).toContain('const isActionPending = authoringCommandMutation.isPending;');
         expect(workspacePanelSource).toContain('submitDraftRef.current()');
-        expect(workspacePanelSource).toContain("bridgeState.mode !== 'edit'");
+        expect(workspacePanelSource).toContain('bridgeState.mode !== \'edit\'');
         expect(workspacePanelSource).toContain('? { ...submittedDraft, canonicalCardVersion: result.canonicalCardVersion }');
         expect(workspacePanelSource).toContain('return currentSession.rebase(savedDraft)');
-        expect(workspacePanelSource).not.toContain("id: 'retry-authoring-save'");
+        expect(workspacePanelSource).not.toContain('id: \'retry-authoring-save\'');
         expect(workspacePanelSource).not.toContain('actions={shellActions}');
         expect(workspacePanelSource).not.toContain('recoveryActions={[]}');
         expect(workspacePanelSource).toContain('authoringStyles.footerStatus');
         expect(workspacePanelSource).toContain('authoringStyles.toolAction');
-        expect(workspacePanelSource).toContain('authoringStyles.dangerButton');
+        expect(workspacePanelSource).toContain('authoringStyles.actionMenuItemDanger');
         expect(workspacePanelSource).not.toContain('<output {...stylex.props(authoringStyles.panelWarning)}>');
         expect(workspacePanelSource).toContain('disabled={isActionPending}');
         expect(workspacePanelSource).toContain('{!isCreateMode ? (');
@@ -442,8 +436,8 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).toContain('saveCharacterAuthoring: payload => saveCharacterAuthoringFromPayload(payload)');
         // Edit-mode autosave must not remount (resets session/draft baseline);
         // create-mode saves still remount to flip the panel into edit mode.
-        expect(scriptSource).toContain("commandName === 'saveCharacterAuthoring'");
-        expect(scriptSource).toContain("commandResult?.mode !== 'edit'");
+        expect(scriptSource).toContain('commandName === \'saveCharacterAuthoring\'');
+        expect(scriptSource).toContain('commandResult?.mode !== \'edit\'');
         expect(scriptSource).not.toContain('saveGroupAuthoring: payload => applyGroupAuthoringSaveModel(payload)');
         expect(scriptSource).toContain('function applyCharacterAuthoringSaveModel');
         const characterLifecycleSource = read('app/lib/characters/character-lifecycle-service.js');
@@ -456,7 +450,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(characterSaveSource).not.toBe('');
         expect(characterSaveSource).toContain('buildCharacterAuthoringFormData');
         expect(characterSaveSource).toContain('getCharacterAuthoringWriteUrl');
-        expect(characterSaveSource).not.toContain("$('#create_button').trigger('click')");
+        expect(characterSaveSource).not.toContain('$(\'#create_button\').trigger(\'click\')');
         expect(characterSaveSource).not.toContain('waitForCharacterAuthoringSaveCompletion');
         expect(scriptSource).not.toContain('openWorkspaceShellGroupChats');
         expect(scriptSource).not.toContain('group-chat-feature-removed');
@@ -471,14 +465,14 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).toContain('persistAuthoringDraftBeforeLegacyAction');
         // The legacy advanced-definition popup is no longer projected from
         // the character action menu while React owns the authoring panel.
-        expect(scriptSource).not.toContain("option.id !== 'character_action_advanced'");
+        expect(scriptSource).not.toContain('option.id !== \'character_action_advanced\'');
         expect(scriptSource).toContain('data-react-authoring-build-error');
         expect(scriptSource).not.toContain('hideLegacyCharacterAuthoringEditor(Boolean(result?.mounted));');
-        expect(scriptSource.match(/openWorkspaceShellCharacterAuthoring\(\) \{[\s\S]*?\n\}/)?.[0] ?? '').toContain("select_selected_character(this_chid, { switchMenu: false });");
+        expect(characterLifecycleSource.match(/openWorkspaceShellCharacterAuthoring\(\) \{[\s\S]*?\n\}/)?.[0] ?? '').toContain('select_selected_character(state.this_chid, { switchMenu: false });');
         expect(scriptSource).toContain('deleteAuthoring: () => {');
-        expect(scriptSource).not.toContain("import { unmountReactWorkspacePanel } from './scripts/workspace-panels-react-bridge.js';");
+        expect(scriptSource).not.toContain('import { unmountReactWorkspacePanel } from \'./scripts/workspace-panels-react-bridge.js\';');
         expect(scriptSource).not.toContain('MAIN_CHAT_MESSAGE_LIST_REACT_HOST_ID');
-        expect(workspacePanelSource).not.toContain("action: 'openGroupChats'");
+        expect(workspacePanelSource).not.toContain('action: \'openGroupChats\'');
         expect(workspacePanelSource).toContain('submitDraftRef.current()');
     });
 
@@ -489,8 +483,8 @@ describe('React workspace panels bridge helpers', () => {
         expect(styleSource).toContain('saveButton');
         expect(styleSource).toContain('footerStatus');
         expect(styleSource).toContain('toolAction');
-        expect(styleSource).toContain("filter: 'grayscale(0.35)'");
-        expect(styleSource).toContain("position: 'sticky'");
+        expect(styleSource).toContain('filter: \'grayscale(0.35)\'');
+        expect(styleSource).toContain('position: \'sticky\'');
         expect(panelSource).toContain('authoringStyles.saveButton');
         expect(panelSource).toContain('authoringStyles.footerStatus');
         expect(panelSource).toContain('authoringStyles.toolAction');
@@ -500,8 +494,8 @@ describe('React workspace panels bridge helpers', () => {
 
     test('scopes edit-mode save fanout to display-facing fields and silences mirror-write autosaves', () => {
         const lifecycleSource = read('app/lib/characters/character-lifecycle-service.js');
-        const scriptSource = read('public/script.js');
-        const domHandlersSource = read('public/script.js');
+        const scriptSource = read('app/lib/characters/authoring-runtime.js');
+        const domHandlersSource = read('app/components/workspace/workspace-entry.ts');
         const workspacePanelSource = read('app/components/authoring/AuthoringWorkspacePanel.tsx');
 
         // React submits the session's dirty draft keys so the service can tell
@@ -510,20 +504,20 @@ describe('React workspace panels bridge helpers', () => {
         // The fanout gate refreshes the in-memory card for every edit but only
         // rebuilds the fav strip / emits CHARACTER_EDITED for display fields.
         expect(lifecycleSource).toContain('AUTHORING_FANOUT_FIELDS');
-        const editTail = lifecycleSource.match(/if \(shouldRefreshCharacterAfterEdit[\s\S]*?\n    \}/)?.[0] ?? '';
+        const editTail = lifecycleSource.match(/if \(shouldRefreshCharacterAfterEdit[\s\S]*?\n {4}\}/)?.[0] ?? '';
         expect(editTail).toContain('await getOneCharacter(editedAvatar)');
         expect(editTail).toContain('AUTHORING_FANOUT_FIELDS.has(key)');
         expect(editTail.indexOf('await getOneCharacter')).toBeLessThan(editTail.indexOf('favsToHotswap()'));
         // Mirror writes into the hidden legacy form still emit `input` (needed
         // for create_save sync) but must not arm the debounced legacy edit-save
         // on top of the direct API save already in flight.
-        expect(scriptSource).toContain('authoringMirrorWriteDepth += 1');
-        expect(scriptSource).toContain("id !== 'character_name_pole' && !authoringMirrorWriteDepth");
+        expect(scriptSource).toContain('const { setInputValue: setAuthoringInputValue } = getCharacterAuthoringMirror();');
+        expect(read('app/components/workspace/workspace-entry.ts')).toContain('const { handleInput } = getCharacterAuthoringMirror();');
         expect(domHandlersSource).not.toContain('isAuthoringMirrorWrite');
     });
 
     test('routes quiet/background requests through the generation service without owner markers', () => {
-        const scriptSource = read('public/script.js');
+        const scriptSource = [read('app/components/main-chat/main-chat-runtime.js'), read('app/lib/generation/runtime.js')].join('\n');
         const callerSource = read('app/lib/generation/caller.ts');
         const generationOwner = read('app/lib/generation/shared-state.ts');
         const workspacePanelSource = read('app/workspace-panels.tsx');
@@ -532,7 +526,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).toContain('createQuietContract: (...args) => createQuietGenerationLifecycleContract(...args)');
         expect(scriptSource).toContain('function getMainChatQuietTransportStore()');
         expect(scriptSource).toContain('function getMainChatQuietTransportBridgeState()');
-        expect(scriptSource).toContain("} from '/react/login/workspace/generation-compat.js';");
+        expect(scriptSource).toContain('} from \'/react/login/workspace/generation-compat.js\';');
         expect(scriptSource).toContain('rememberQuiet: (...args) => rememberMainChatQuietTransportSnapshot(...args)');
         expect(callerSource).toContain('return runQuietGeneration(');
         expect(callerSource).toContain('remember: ports.rememberQuiet');
@@ -574,7 +568,7 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('reports a main-chat React mount failure in the existing chat host without restoring legacy ownership', () => {
-        const scriptSource = read('public/script.js');
+        const scriptSource = read('app/components/main-chat/main-chat-runtime.js');
         const mountSource = scriptSource.match(/async function mountReactMainChatMessageListPanel\(\) \{[\s\S]*?\n\}/)?.[0] ?? '';
 
         expect(mountSource).toContain('showMainChatFailure');
@@ -622,18 +616,18 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('routes workspace panel host lifecycle through a shared host controller seam', () => {
-        const scriptSource = read('public/script.js');
+        const scriptSource = [read('app/components/main-chat/main-chat-runtime.js'), read('app/lib/characters/authoring-runtime.js')].join('\n');
         const hostControllerSource = read('public/scripts/workspace-panel-host-controller.js');
         const hostController = workspacePanelHostController;
 
-        expect(scriptSource).toContain("from './scripts/workspace-panel-host-controller.js'");
+        expect(scriptSource).toContain('from \'/scripts/workspace-panel-host-controller.js\'');
         expect(scriptSource).not.toContain('mountWorkspacePanelHost({');
         expect(scriptSource).toContain('publishWorkspaceMainChat(');
         expect(scriptSource).toContain('createWorkspacePanelCommandPort({');
-        expect(scriptSource).toContain("kind: 'worldInfo'");
-        expect(scriptSource).not.toContain("kind: 'extensionsHost'");
-        expect(scriptSource).toContain("const kind = 'mainChatMessageList'");
-        expect(scriptSource).toContain("kind: 'characterAuthoring'");
+        expect(read('public/scripts/world-info.js')).toContain('kind: \'worldInfo\'');
+        expect(scriptSource).not.toContain('kind: \'extensionsHost\'');
+        expect(scriptSource).toContain('const kind = \'mainChatMessageList\'');
+        expect(scriptSource).toContain('kind: \'characterAuthoring\'');
         expect(scriptSource).not.toContain('openWorkspaceShellGroupChats');
         expect(scriptSource).not.toContain('group-chat-feature-removed');
 
@@ -677,21 +671,20 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('wires World Info deferred replay to an independent React host with legacy editor/import state', () => {
-        const scriptSource = read('public/script.js');
+        const scriptSource = read('public/scripts/world-info.js');
         const workspacePanelSource = read('app/workspace-panels.tsx');
 
         expect(scriptSource).not.toContain('mountWorkspacePanelHost');
-        expect(scriptSource).toContain('const WORLD_INFO_REACT_HOST_ID = \'emberdesk-react-world-info-panel-host\';');
         expect(scriptSource).not.toContain('function ensureWorldInfoReactHost()');
-        expect(scriptSource).toContain('function hideLegacyWorldInfoWorkbench(hidden');
+        expect(scriptSource).toContain('createWorldInfoOwner({ document, HTMLElement, hostId:');
+        expect(scriptSource).toContain('hideLegacyWorkbench(true)');
         expect(scriptSource).toContain('// Sole-owner: React host owns the workbench; legacy editor stays hidden/inert.');
-        expect(scriptSource).toContain('async function getWorldInfoReactBridgeStateAsync()');
-        expect(scriptSource).toContain('return getWorldInfoReactPanelState();');
         expect(scriptSource).toContain('createWorldInfoMountScheduler(async () =>');
-        expect(scriptSource).toContain('const state = await getWorldInfoReactBridgeStateAsync();');
+        expect(scriptSource).toContain('const state = await getWorldInfoReactPanelState();');
         expect(scriptSource).toContain('publishWorldInfoPanelProps({');
         expect(scriptSource).toContain('void publishReactWorldInfoPanelSnapshot();');
-        const worldInfoReplayHook = scriptSource.match(/function _replayWorldInfoSettings\(\) \{[\s\S]*?\n\}/)?.[0] ?? '';
+        const startupSource = read('app/compat/workspace-startup-native.ts');
+        const worldInfoReplayHook = startupSource.match(/registerPanelHook\('world-info-body', \(\) => \{[\s\S]*?\n\s*\}\);/)?.[0] ?? '';
         expect(worldInfoReplayHook).toContain('initWorldInfo();');
         expect(worldInfoReplayHook).toContain('rehydrateWorldInfoPanel({ resetEmptyEditor: false });');
         expect(worldInfoReplayHook).not.toContain('publishReactWorldInfoPanelSnapshot();');
@@ -701,16 +694,16 @@ describe('React workspace panels bridge helpers', () => {
         expect(declarativeOwner).toContain('WorldInfoWorkbenchPanel');
         expect(declarativeOwner).toContain('kind="worldInfo"');
         expect(read('app/world-info-workbench.tsx')).toContain('export interface WorldInfoWorkspacePanelState');
-        expect(declarativeOwner).toContain("{ id: 'global-selector', label: 'Global selector', ready: bridgeState.globalSelectorPresent }");
-        expect(declarativeOwner).toContain("{ id: 'editor-selector', label: 'Editor selector', ready: Boolean(bridgeState.editorSelectorPresent && bridgeState.selectorsSeparated) }");
-        expect(declarativeOwner).toContain("{ id: 'import-controls', label: 'Import controls', ready: bridgeState.importMenuPresent }");
-        expect(declarativeOwner).toContain("{ id: 'legacy-editor', label: 'Legacy editor', ready: bridgeState.dropTargetPresent }");
+        expect(declarativeOwner).toContain('{ id: \'global-selector\', label: \'Global selector\', ready: bridgeState.globalSelectorPresent }');
+        expect(declarativeOwner).toContain('{ id: \'editor-selector\', label: \'Editor selector\', ready: Boolean(bridgeState.editorSelectorPresent && bridgeState.selectorsSeparated) }');
+        expect(declarativeOwner).toContain('{ id: \'import-controls\', label: \'Import controls\', ready: bridgeState.importMenuPresent }');
+        expect(declarativeOwner).toContain('{ id: \'legacy-editor\', label: \'Legacy editor\', ready: bridgeState.dropTargetPresent }');
         expect(declarativeOwner).not.toContain('data-world-info-bridge-state={stateId}');
         expect(declarativeOwner).toContain('legacyBoundary="activation-import-regex-prompt-delete"');
     });
 
     test('renders a World Info editor/import/export workflow through React-owned controls and explicit world-info helpers', () => {
-        const scriptSource = read('public/script.js');
+        const scriptSource = read('public/scripts/world-info.js');
         const bridgeSource = read('public/scripts/workspace-panels-react-bridge.js');
         const workspacePanelSource = read('app/workspace-panels.tsx');
         const worldInfoSource = read('public/scripts/world-info.js');
@@ -732,7 +725,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).toContain('exportWorld: () => exportCurrentWorldInfo()');
         expect(scriptSource).toContain('void publishReactWorldInfoPanelSnapshot();');
         expect(scriptSource).toContain('commands: getWorldInfoReactCommands()');
-        expect(scriptSource).toContain('eventSource.on(event_types.WORLDINFO_SETTINGS_UPDATED');
+        expect([read('public/scripts/world-info.js'), read('app/lib/characters/authoring-runtime.js')].join('\n')).toContain('eventSource.on(event_types.WORLDINFO_SETTINGS_UPDATED');
         expect(scriptSource).not.toContain('$(\'#world_info_search\').val(String(payload?.searchQuery ?? \'\')).trigger(\'input\');');
         expect(scriptSource).not.toContain('$(\'#world_info_sort_order\').val(String(payload?.sortValue ?? \'\')).trigger(\'change\');');
         expect(scriptSource).not.toContain('$(\'#world_editor_select\').val(String(payload?.worldIndex ?? \'\')).trigger(\'change\');');
@@ -788,17 +781,16 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('exposes World Info workbench gap-fill commands through the session, facades, and React surface', () => {
-        const scriptSource = read('public/script.js');
         const worldInfoSource = read('public/scripts/world-info.js');
         const serviceSource = read('public/scripts/world-info-workbench-service.js');
         const commandsSource = read('app/compat/workspace-commands.ts');
         const workbenchSource = read('app/world-info-workbench.tsx');
 
-        expect(scriptSource).toContain('backfillMemos: () => backfillWorldInfoMemosFromWorkbench()');
-        expect(scriptSource).toContain('applyCurrentSorting: () => promptApplyWorldInfoCurrentSorting()');
-        expect(scriptSource).toContain('bulkDeleteEntries: uids => bulkDeleteWorldInfoEntries(uids)');
-        expect(scriptSource).toContain('bulkSetEntriesEnabled: (uids, enabled) => bulkSetWorldInfoEntriesEnabled(uids, enabled)');
-        expect(scriptSource).toContain('moveOrCopyEntry: uid => promptMoveOrCopyWorldInfoEntry(uid)');
+        expect(worldInfoSource).toContain('backfillMemos: () => backfillWorldInfoMemosFromWorkbench()');
+        expect(worldInfoSource).toContain('applyCurrentSorting: () => promptApplyWorldInfoCurrentSorting()');
+        expect(worldInfoSource).toContain('bulkDeleteEntries: uids => bulkDeleteWorldInfoEntries(uids)');
+        expect(worldInfoSource).toContain('bulkSetEntriesEnabled: (uids, enabled) => bulkSetWorldInfoEntriesEnabled(uids, enabled)');
+        expect(worldInfoSource).toContain('moveOrCopyEntry: uid => promptMoveOrCopyWorldInfoEntry(uid)');
 
         const editorUiSource = read('public/scripts/world-info-editor-ui.js');
         expect(editorUiSource).toContain('async function backfillWorldInfoMemosFromWorkbench()');
@@ -836,7 +828,7 @@ describe('React workspace panels bridge helpers', () => {
 
     test('retires the Extensions Host panel, drawer, and third-party extension surface', () => {
         const indexHtmlSource = read('app/components/workspace/WorkspaceHost.tsx');
-        const scriptSource = read('public/script.js');
+        const scriptSource = read('app/components/workspace/workspace-entry.ts');
         const extensionsSource = read('public/scripts/feature-settings.js');
         const workspacePanelSource = read('app/workspace-panels.tsx');
         const workspacePanelStoreSource = read('app/stores/workspace-panel-store.js');
@@ -873,23 +865,23 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('mounts the React main-chat owner directly into #chat', () => {
-        const scriptSource = read('public/script.js');
+        const scriptSource = read('app/components/main-chat/main-chat-runtime.js');
         const workspacePanelSource = read('app/workspace-panels.tsx');
         const mainChatSource = read('app/components/main-chat/MainChatMessageListWorkspacePanel.tsx');
 
         expect(scriptSource).toContain('function ensureMainChatMessageListReactHost()');
-        expect(scriptSource).toContain("const chatContainer = document.getElementById('chat');");
+        expect(scriptSource).toContain('const chatContainer = document.getElementById(\'chat\');');
         expect(scriptSource).toContain('return chatContainer;');
         expect(scriptSource).toContain('const host = ensureMainChatMessageListReactHost();');
         const mainChatHostSource = scriptSource.match(
             /function ensureMainChatMessageListReactHost\(\) \{[\s\S]*?\n\}/,
         )?.[0] ?? '';
         expect(mainChatHostSource).not.toContain('host.hidden = true;');
-        expect(mainChatHostSource).not.toContain("document.createElement('div')");
+        expect(mainChatHostSource).not.toContain('document.createElement(\'div\')');
 
         expect(read('app/components/workspace/WorkspaceMainChat.tsx')).toContain('<MainChatMessageListWorkspacePanel commands={revision.commands} />');
         expect(mainChatSource).toContain('function MainChatMessageListWorkspacePanel');
-        expect(mainChatSource).toContain("import { useMainChatHotkeys } from './useMainChatHotkeys';");
+        expect(mainChatSource).toContain('import { useMainChatHotkeys } from \'./useMainChatHotkeys\';');
         expect(mainChatSource).toContain('useMainChatHotkeys({ snapshot, commands });');
         expect(mainChatSource.indexOf('useMainChatHotkeys({ snapshot, commands });')).toBeLessThan(mainChatSource.indexOf('\n    return ('));
         expect(workspacePanelSource).not.toContain('LegacyMainChatMessageListWorkspacePanel');
@@ -903,7 +895,7 @@ describe('React workspace panels bridge helpers', () => {
 
     test('passes only a typed main-chat snapshot into the React store', () => {
         const workspacePanelSource = read('app/compat/workspace-main-chat.ts');
-        const scriptSource = read('public/script.js');
+        const scriptSource = read('app/components/main-chat/main-chat-runtime.js');
         const bridgeStateBlock = scriptSource.match(
             /function getMainChatMessageListReactBridgeState\(\) \{[\s\S]*?\n\}\n\nfunction getMainChatMessageListReactCommands/,
         )?.[0] ?? '';
@@ -931,7 +923,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(panelBlock).not.toMatch(/\bHTMLElement\b|\bquerySelector(?:All)?\b|\bmessageNodes\b|innerHTML/);
         expect(rowSource).toContain('className="mes');
         expect(rowSource).toContain('mesid: message.id');
-        expect(rowSource).toContain("'mes_text inline_media' : 'mes_text'");
+        expect(rowSource).toContain('\'mes_text inline_media\' : \'mes_text\'');
         expect(rowSource).toContain('data-main-chat-message-row-owner="react"');
         // Rich HTML bodies render through StaticHtml: it writes innerHTML only
         // when the html string actually changes, keeping DOM-mounted frontend
@@ -949,7 +941,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(rowSource).toContain('useFrontendFrames(rowRef, message)');
         expect(rowSource).toContain('ref={rowRef}');
         // Non-finalized rows (editing, error) must never mount frames inline
-        expect(compatSource).toContain("message.state === 'finalized'");
+        expect(compatSource).toContain('message.state === \'finalized\'');
         // Streaming rows mount nothing: the row stays source-only until the
         // transport finalizes it, so no preview can outlive a token rewrite.
         expect(compatSource).toContain('isStreamingRow');
@@ -963,11 +955,11 @@ describe('React workspace panels bridge helpers', () => {
         expect(workspaceEntry).toContain('await installFrontendFrameRuntime()');
         expect(compatSource).toContain('getSettings: () => power_user.frontend_frames');
         expect(compatSource).toContain('emit: (eventName, frameId) => eventSource.emit(eventName, frameId)');
-        expect(read('public/script.js')).not.toContain('workspaceFrontendFrames');
+        expect(read('app/components/workspace/workspace-entry.ts')).not.toContain('workspaceFrontendFrames');
         // Finalized frame scripts run in an isolated document; the retired child bridge does not return.
         expect(frameModuleSource).toContain('FRONTEND_FRAME_MARKERS');
         expect(frameModuleSource).toContain('iframe.srcdoc');
-        expect(frameModuleSource).toContain("iframe.setAttribute('sandbox', 'allow-scripts')");
+        expect(frameModuleSource).toContain('iframe.setAttribute(\'sandbox\', \'allow-scripts\')');
         expect(frameModuleSource).toContain('emit?.(FRONTEND_FRAME_EVENTS.started, frameId)');
         expect(frameModuleSource).toContain('emit?.(FRONTEND_FRAME_EVENTS.ended, frameId)');
         expect(frameModuleSource).not.toContain('createFrameBridge');
@@ -977,16 +969,18 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('expands only the React window when loading earlier messages', () => {
-        const scriptSource = read('public/script.js');
+        const scriptSource = read('app/components/main-chat/main-chat-runtime.js');
         const chatOpsSource = read('app/lib/chat/chat-ops-service.js');
         const loadEarlierBlock = chatOpsSource.match(
             /export async function loadEarlierChatMessages\([\s\S]*?\n\}/,
         )?.[0] ?? '';
 
-        expect(scriptSource).toContain('function getMainChatReactVisibleWindow(projectedChat)');
-        expect(scriptSource).toContain('const mainChatVisibleStartIndices = new Map();');
+        const windowSource = read('app/lib/chat/main-chat-scroll-window.js');
+        expect(scriptSource).toContain('const mainChatScrollWindow = createMainChatScrollWindow({');
+        expect(windowSource).toContain('const getMainChatReactVisibleWindow =');
+        expect(windowSource).toContain('const mainChatVisibleStartIndices = new Map();');
         expect(loadEarlierBlock).toContain('state.mainChatVisibleStartIndices.set(getCurrentChatId(), Math.max(');
-        expect(loadEarlierBlock).toContain("await publishChatEvent('MORE_MESSAGES_LOADED');");
+        expect(loadEarlierBlock).toContain('await publishChatEvent(\'MORE_MESSAGES_LOADED\');');
         expect(loadEarlierBlock).not.toContain('updateMessageElement(');
         expect(loadEarlierBlock).not.toContain('messageNodes');
         expect(loadEarlierBlock).not.toContain('chatElement.prepend');
@@ -994,7 +988,7 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('world info workbench facade owns snapshot and entry field updates without DOM action bypass', () => {
-        const scriptSource = read('public/script.js');
+        const scriptSource = read('public/scripts/world-info.js');
         const worldInfoSource = read('public/scripts/world-info.js');
         const worldInfoServiceSource = read('public/scripts/world-info-workbench-service.js');
         const workbenchSource = read('app/world-info-workbench.tsx');
@@ -1012,22 +1006,22 @@ describe('React workspace panels bridge helpers', () => {
         expect(worldInfoSource).toContain('export async function selectWorldInfoWorkbenchEntry');
         expect(worldInfoSource).toContain('vectorized');
         expect(worldInfoServiceSource).toContain('WORLD_INFO_WORKBENCH_EDITABLE_FIELDS');
-        expect(scriptSource).toContain('getWorldInfoReactBridgeStateAsync');
+        expect(scriptSource).toContain('getWorldInfoReactPanelState');
         expect(scriptSource).toContain('updateEntryFields: (uid, fields, worldName) => updateWorldInfoWorkbenchEntryFields(uid, fields, worldName)');
-        expect(scriptSource).toContain("clearSelectedEntry: () => selectWorldInfoWorkbenchEntry('')");
+        expect(scriptSource).toContain('clearSelectedEntry: () => selectWorldInfoWorkbenchEntry(\'\')');
         expect(scriptSource).toContain('setScanDepth: depth => updateWorldInfoScanDepth(depth)');
         expect(worldInfoSource).toContain('export function updateWorldInfoScanDepth');
         expect(scriptSource).not.toContain('setWorldInfoActivationRulesVisible');
         expect(scriptSource).not.toContain('toggleActivationRules');
         expect(scriptSource).toContain('selectWorldInfoWorkbenchEntry');
         expect(scriptSource).toContain('updateWorldInfoWorkbenchEntryFields');
-        expect(scriptSource).not.toContain("document.getElementById('world_import_menu_item')?.click();");
+        expect(scriptSource).not.toContain('document.getElementById(\'world_import_menu_item\')?.click();');
         expect(hostControllerSource).not.toContain('resolvedState = await Promise.resolve(getState(stateOverrides));');
         expect(workbenchSource).toContain('data-world-info-react-workflow="workbench"');
         expect(workbenchSource).toContain('data-world-info-react-layout="split"');
         expect(workbenchSource).toContain('data-world-info-react-mobile-view');
-        expect(workbenchSource).toContain("translate('Back to entry list')");
-        expect(workbenchSource).toContain("translate('Scan depth')");
+        expect(workbenchSource).toContain('translate(\'Back to entry list\')');
+        expect(workbenchSource).toContain('translate(\'Scan depth\')');
         expect(workbenchSource).toContain('data-world-info-react-field="scan-depth"');
         expect(workbenchSource).not.toContain('扫描规则');
         expect(workbenchSource).not.toContain('toggleActivationRules');

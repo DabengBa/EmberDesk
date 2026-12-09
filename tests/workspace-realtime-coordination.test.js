@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createWorkspaceRealtimeCoordinator } from '../app/lib/workspace-realtime-coordinator.js';
 
 test('realtime coordination is owned outside the composition root', () => {
-    const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/components/workspace/workspace-entry.ts', import.meta.url), 'utf8');
     expect(source).not.toContain('let remoteChatSyncInFlight');
     expect(source).not.toContain("event.type === 'chat.updated'");
 });

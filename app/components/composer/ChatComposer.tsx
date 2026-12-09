@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import * as stylex from '@stylexjs/stylex';
-import type { StyleXStyles } from '@stylexjs/stylex';
+
 import { composerStyles } from '../../styles/composer.styles';
 import { fileFormStyles } from '@/styles/character-contract.styles';
 import { ContractIconButton } from '../contract/ContractIconButton';
@@ -22,12 +22,14 @@ export interface ChatComposerProps {
     composer: Pick<ComposerService, 'getComposerSnapshot' | 'subscribeComposerState' | 'setComposerValue' | 'updateComposerInteraction' | 'requestComposerFocus'>;
     submit: (submission: ComposerSnapshot) => Promise<unknown>;
     stop: () => void;
+    attachFile: () => void;
 }
 
-export function ChatComposer({ composer, submit, stop }: ChatComposerProps) {
+export function ChatComposer({ composer, submit, stop, attachFile }: ChatComposerProps) {
     useTranslated('');
     const onlineStatus = useSyncExternalStore(settingsStore.subscribe, getOnlineStatus);
     const isDisconnected = onlineStatus === 'no_connection';
+    const connectedPlaceholder = translate('Type a message');
     const snapshot = useSyncExternalStore(composer.subscribeComposerState, composer.getComposerSnapshot);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const focusRequest = useRef(0);
@@ -59,7 +61,7 @@ export function ChatComposer({ composer, submit, stop }: ChatComposerProps) {
         if (chat && !chat.hasAttribute('data-reply-viewport-following') && !navigator.userAgent.toLowerCase().includes('firefox')) {
             chat.scrollTop = chat.scrollHeight - chat.offsetHeight - bottom;
         }
-    }, [snapshot.value]);
+    }, [snapshot.value, isDisconnected]);
 
     useEffect(() => {
         const chat = document.getElementById('chat');
@@ -115,7 +117,7 @@ export function ChatComposer({ composer, submit, stop }: ChatComposerProps) {
                     </div>
                 </form>
                 <div id="nonQRFormItems" {...stylex.props(composerStyles.formItems)}>
-                    <div id="leftSendForm" className={`alignContentCenter ${stylex.props(composerStyles.leftControls, composerStyles.mobileControls).className ?? ''}`}>
+                    <div id="leftSendForm" {...stylex.props(composerStyles.leftControls)}>
                         <ContractIconButton
                             id="options_button"
                             aria-expanded="false"
@@ -128,10 +130,21 @@ export function ChatComposer({ composer, submit, stop }: ChatComposerProps) {
                             nativeTitle
                             tabIndex={0}
                         />
+                        <ContractIconButton
+                            id="attachFile"
+                            onClick={attachFile}
+                            label="Attach a File"
+                            title="Attach a File"
+                            icon={<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21.4 11.6l-8.9 8.9a5 5 0 0 1-7.1-7.1l8.9-8.9a3 3 0 0 1 4.2 4.2l-8.9 8.9a1 1 0 0 1-1.4-1.4l8.2-8.2" /></svg>}
+                            xstyle={[composerStyles.attachButton]}
+                            nativeTitle
+                        />
                     </div>
                     <div className={`send_textarea_wrap ${stylex.props(composerStyles.textareaWrap).className ?? ''}`}>
-                        <textarea id="send_textarea" name="text" data-i18n="[aria-label]Chat message;[no_connection_text]Not connected to API!;[connected_text]Type a message" aria-label="Chat message" aria-describedby="send_textarea_hint" placeholder="Not connected to API!" no_connection_text="Not connected to API!" connected_text="Type a message" autoComplete="off" enterKeyHint="enter"
+                        <textarea id="send_textarea" name="text" data-i18n="[aria-label]Chat message;[no_connection_text]Not connected to API!;[connected_text]Type a message" aria-label="Chat message" aria-describedby="send_textarea_hint" placeholder={isDisconnected ? translate('Not connected to API!') : connectedPlaceholder} no_connection_text="Not connected to API!" connected_text={connectedPlaceholder} autoComplete="off" enterKeyHint="enter"
                             {...stylex.props(composerStyles.textarea, composerStyles.textareaFocus)}
+                            hidden={isDisconnected}
+                            style={isDisconnected ? { display: 'none' } : undefined}
                             ref={textareaRef}
                             value={snapshot.value}
                             onChange={event => composer.setComposerValue(event.currentTarget.value, selection(event.currentTarget))}
@@ -155,25 +168,25 @@ export function ChatComposer({ composer, submit, stop }: ChatComposerProps) {
                                 if (event.key === 'Enter' && event.ctrlKey && composer.getComposerSnapshot().composing) event.stopPropagation();
                             }}
                         ></textarea>
-                        <small
-                            id="send_textarea_hint"
-                            aria-live="polite"
-                            {...stylex.props(
-                                composerStyles.connectionHint,
-                                isDisconnected ? composerStyles.connectionHintVisible : composerStyles.connectionHintHidden,
-                            )}
-                        >{isDisconnected ? translate('Send requires an API connection.') : ''}</small>
-                        <a
-                            id="composer_connect_link"
-                            href="/settings"
-                            {...stylex.props(
-                                composerStyles.connectionHint,
-                                composerStyles.connectLink,
-                                isDisconnected ? composerStyles.connectionHintVisible : composerStyles.connectionHintHidden,
-                            )}
-                        >{translate('Open connection settings →')}</a>
+                        <div id="composer_disconnected_menu" hidden={!isDisconnected} style={isDisconnected ? undefined : { display: 'none' }} {...stylex.props(composerStyles.connectionMenu)}>
+                            <small
+                                id="send_textarea_hint"
+                                aria-live="polite"
+                                {...stylex.props(
+                                    composerStyles.connectionHint,
+                                    isDisconnected ? composerStyles.connectionHintVisible : composerStyles.connectionHintHidden,
+                                )}
+                            >{isDisconnected ? translate('Connect an API to send messages') : ''}</small>
+                            {isDisconnected ? (
+                                <a
+                                    id="composer_connect_link"
+                                    href="/settings"
+                                    {...stylex.props(composerStyles.connectionHint, composerStyles.connectLink)}
+                                >{translate('Connection settings →')}</a>
+                            ) : null}
+                        </div>
                     </div>
-                    <div id="rightSendForm" className={`alignContentCenter ${stylex.props(composerStyles.rightControls, composerStyles.mobileControls).className ?? ''}`}>
+                    <div id="rightSendForm" {...stylex.props(composerStyles.rightControls)}>
 
                         <ContractIconButton
                             id="mes_stop"
@@ -182,18 +195,19 @@ export function ChatComposer({ composer, submit, stop }: ChatComposerProps) {
                             label="Abort request"
                             title="Abort request"
                             icon={<i className="fa-solid fa-circle-stop" aria-hidden="true" />}
-                            xstyle={[composerStyles.idleHidden, composerStyles.stopButton] as StyleXStyles[]}
+                            xstyle={[composerStyles.stopButton]}
                             nativeTitle
                             tabIndex={0}
                         />
                         <ContractIconButton
                             id="send_but"
                             onClick={send}
-                            className="interactable displayNone"
+                            className="interactable"
+                            style={isDisconnected ? { display: 'none' } : undefined}
                             label="Send message"
                             title="Send a message"
                             icon={<i className="fa-solid fa-paper-plane" aria-hidden="true" />}
-                            xstyle={[composerStyles.sendButton]}
+                            xstyle={snapshot.value.trim() ? [composerStyles.sendButton, composerStyles.sendButtonReady] : [composerStyles.sendButton]}
                             nativeTitle
                             tabIndex={0}
                         />

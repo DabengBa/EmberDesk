@@ -20,10 +20,11 @@ test('wire records retain their matching upstream bodies when foreground and mem
             const { getContext } = await import('/scripts/st-context.js');
             const context = getContext();
             Object.assign(context.chatCompletionSettings, { chat_memory_enabled: true, chat_completion_source: 'openai', openai_model: 'gpt-4o-mini', custom_url: upstream, stream_openai: false, n: 1, send_if_empty: '' });
-            const script = await import('/script.js');
-            script.changeMainAPI('openai');
-            script.setOnlineStatus('Valid');
-            script.activateSendButtons();
+            const script1 = await import('/react/login/workspace/settings-runtime.js');
+            const script2 = await import('/react/login/workspace/generation-runtime.js');
+            script1.changeMainAPI('openai');
+            script1.setOnlineStatus('Valid');
+            script2.activateSendButtons();
             const { getRequestHeaders } = await import('/scripts/request-context.js');
             await fetch('/api/wire-logs/config', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ enabled: true }) });
             await context.selectCharacterById(context.characters.findIndex(character => character.name === 'Dev Character 001'));
@@ -655,7 +656,7 @@ test.describe('auxiliary workspace surfaces', () => {
         await page.evaluate(async () => {
             // At ≤1000px an open drawer is a full-screen overlay; a mobile user
             // would close it before interacting with the chat underneath.
-            const { closeWorkspaceChildSlotHost } = await import('/script.js');
+            const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
             closeWorkspaceChildSlotHost('right-nav-panel', { force: true });
             closeWorkspaceChildSlotHost('left-nav-panel', { force: true });
         });
@@ -665,7 +666,7 @@ test.describe('auxiliary workspace surfaces', () => {
             const message = ctx.chat.find(message => !message.is_system);
             message.extra ||= {};
             message.extra.media = [{ type: 'image', url: '/img/ai4.png', title: 'Avatar preview fixture' }];
-            const { printMessages } = await import('/script.js');
+            const { printMessages } = await import('/scripts/chat-ops-service.js');
             await printMessages();
         });
         await page.locator('#chat .mes_img').first().click();

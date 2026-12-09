@@ -1,6 +1,6 @@
 import { expect, test } from '@jest/globals';
-import { readFileSync } from 'node:fs';
-import { createUserMessageService } from '../app/lib/generation/user-message-service.js';
+import { createUserMessageService } from '../app/lib/chat/user-message-service.js';
+import { createChatPublicationAccessors } from '../app/lib/chat/index.js';
 
 function fixture() {
     const chat = [];
@@ -37,30 +37,47 @@ test('context change while construction is pending prevents mutation', async () 
     expect(calls).toEqual([]);
 });
 
-test('production public exports delegate to the real service and its ports', async () => {
-    const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
-    const start = source.indexOf('const userMessageService = createUserMessageService({');
-    const end = source.indexOf('\n/**', start);
-    expect(start).toBeGreaterThan(-1);
-    expect(end).toBeGreaterThan(start);
+test('shell ports delegate to the chat owner publication service', async () => {
     const chat = [];
     const calls = [];
     const deps = {
-        createUserMessageService, chat, name1: 'default user',
+        chat,
         getComposerSnapshot: () => ({ contextKey: 'chat', contextRevision: 1 }),
-        getRegexedString: text => text, regex_placement: { USER_INPUT: 1 },
-        getMessageTimeStamp: () => 'time', substituteParams: text => text,
-        uuidv4: () => 'id', removeMacros: text => text,
-        populateFileAttachment: async (message, input, { isCurrent }) => { if (isCurrent()) calls.push(input); },
-        chat_metadata: {}, saveChatConditional: async predicate => { if (predicate()) calls.push('save'); },
+        regexUserInput: text => text,
+        timestamp: () => 'time',
+        substitute: text => text,
+        uuid: () => 'id',
+        removeMacros: text => text,
+        getName1: () => 'default user',
+        populateAttachment: async (message, isCurrent) => { if (isCurrent()) calls.push('file_form_input'); },
+        taint: () => { deps.chat_metadata.tainted = true; },
+        chat_metadata: {},
+        save: async predicate => { if (predicate()) calls.push('save'); },
         eventSource: { emit: async name => calls.push(name) },
-        event_types: { MESSAGE_SENT: 'sent', USER_MESSAGE_RENDERED: 'rendered' },
-        reloadCurrentChat: async () => calls.push('reload'), addOneMessage: () => calls.push('add'),
+        emitSent: async id => calls.push('sent', id),
+        emitRendered: async id => calls.push('rendered', id),
+        reloadCurrentChat: async () => calls.push('reload'),
+        addMessage: () => calls.push('add'),
     };
-    const exports = new Function(...Object.keys(deps), `${source.slice(start, end).replaceAll('export async function', 'async function')}\nreturn { buildUserMessage, sendMessageAsUser };`)(...Object.values(deps));
+    const exports = createChatPublicationAccessors({
+        ...deps,
+        getChat: () => chat,
+        reloadChat: async () => {},
+        cancelDebouncedChatSave: () => {},
+        refreshChat: async () => {},
+        emptyChat: async () => {},
+        resetChatState: () => {},
+        restoreNeutralChat: () => {},
+        getCharacters: async () => {},
+        printMessages: async () => {},
+        emitEvent: async () => {},
+        getCurrentChatId: () => undefined,
+        eventTypes: {},
+        state: {},
+    });
     expect((await exports.buildUserMessage('draft')).name).toBe('default user');
     const message = await exports.sendMessageAsUser('hello');
     expect(chat).toEqual([message]);
     expect(deps.chat_metadata.tainted).toBe(true);
-    expect(calls).toEqual(['file_form_input', 'save', 'sent', 'add', 'rendered']);
+    expect(calls).toEqual(['file_form_input', 'save', 'sent', 0, 'add', 'rendered', 0]);
 });

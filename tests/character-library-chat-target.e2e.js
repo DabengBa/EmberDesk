@@ -14,9 +14,11 @@ const state = page => page.evaluate(async () => {
     return { avatar: c.characters[c.characterId]?.avatar, target: c.characters[c.characterId]?.chat, messages: c.chat.map(m => m.mes) };
 });
 const open = (page, file) => page.evaluate(async file => {
-    const app = await import('/script.js');
-    await app.selectCharacterById(app.characters.findIndex(c => c.avatar === 'dev-character-001.png'));
-    await app.openCharacterChat(file);
+    const app1 = await import('/react/login/workspace/character-lifecycle-ports.js');
+    const app2 = await import('/react/login/workspace/characters.js');
+    const app3 = await import('/scripts/chat-ops-service.js');
+    await app1.selectCharacterById(app2.characters.findIndex(c => c.avatar === 'dev-character-001.png'));
+    await app3.openCharacterChat(file);
 }, file);
 
 for (const scenario of ['newer chat', 'different character', 'failed read']) {
@@ -40,31 +42,32 @@ for (const scenario of ['newer chat', 'different character', 'failed read']) {
             await page.route('**/api/chats/get', handler);
             const saves = [];
             page.on('request', r => { if (r.url().endsWith('/api/chats/save')) saves.push(r.postDataJSON()); });
-            await page.evaluate(file => { window.__oldSwitch = import('/script.js').then(app => app.openCharacterChat(file)); }, session('01'));
+            await page.evaluate(file => { window.__oldSwitch = import('/scripts/chat-ops-service.js').then(app => app.openCharacterChat(file)); }, session('01'));
             await Promise.race([held, new Promise((_, reject) => setTimeout(() => reject(new Error('chat read was not held')), 12_000))]);
             if (scenario === 'failed read') {
-                expect(await page.evaluate(async () => (await import('/script.js')).saveChat())).toBe(false);
+                expect(await page.evaluate(async () => (await import('/scripts/chat-ops-service.js')).saveChat())).toBe(false);
                 release();
                 await page.evaluate(() => window.__oldSwitch);
                 expect(saves.filter(save => save.file_name === session('01'))).toEqual([]);
-                await page.evaluate(async () => (await import('/script.js')).getCharacters());
+                await page.evaluate(async () => (await import('/react/login/workspace/character-lifecycle.js')).getCharacters());
                 expect((await state(page)).target).toBe(session('01'));
                 const attemptedSave = page.waitForRequest(r => r.url().endsWith('/api/chats/save'), { timeout: 1000 }).then(() => true, () => false);
-                await page.evaluate(async () => { void (await import('/script.js')).saveChat(); });
+                await page.evaluate(async () => { void (await import('/scripts/chat-ops-service.js')).saveChat(); });
                 expect(await attemptedSave).toBe(false);
                 await page.unroute('**/api/chats/get', handler);
                 handler = undefined;
                 await open(page, session('01'));
                 expect((await state(page)).target).toBe(session('01'));
                 expect((await state(page)).messages.length).toBeGreaterThan(0);
-                expect(await page.evaluate(async () => (await import('/script.js')).saveChat())).toBe(true);
+                expect(await page.evaluate(async () => (await import('/scripts/chat-ops-service.js')).saveChat())).toBe(true);
             } else {
                 if (scenario === 'newer chat') {
-                    await page.evaluate(file => import('/script.js').then(app => app.openCharacterChat(file)), session('02'));
+                    await page.evaluate(file => import('/scripts/chat-ops-service.js').then(app => app.openCharacterChat(file)), session('02'));
                 } else {
                     await page.evaluate(async () => {
-                        const app = await import('/script.js');
-                        await app.selectCharacterById(app.characters.findIndex(c => c.avatar === 'dev-character-002.png'));
+                        const app1 = await import('/react/login/workspace/character-lifecycle-ports.js');
+                        const app2 = await import('/react/login/workspace/characters.js');
+                        await app1.selectCharacterById(app2.characters.findIndex(c => c.avatar === 'dev-character-002.png'));
                     });
                 }
                 const newer = await state(page);
@@ -101,7 +104,7 @@ test('refresh during an in-flight chat switch keeps the requested save destinati
         });
         await page.route('**/api/chats/get', handler);
         await page.evaluate(file => {
-            window.__switchResult = import('/script.js').then(app => app.openCharacterChat(file));
+            window.__switchResult = import('/scripts/chat-ops-service.js').then(app => app.openCharacterChat(file));
         }, session('01'));
         await Promise.race([held, new Promise((_, reject) => setTimeout(() => reject(new Error('chat read was not held')), 12_000))]);
         const description = 'chat switch realtime race proof';
@@ -132,9 +135,10 @@ test('refresh during an in-flight chat switch keeps the requested save destinati
         const marker = 'switch race save proof';
         const saved = page.waitForResponse(r => r.url().endsWith('/api/chats/save') && r.request().postData()?.includes(marker));
         await page.evaluate(async marker => {
-            const app = await import('/script.js');
-            app.chat[app.chat.length - 1].mes += `\n${marker}`;
-            void app.saveChat();
+            const app1 = await import('/react/login/workspace/chat-state.js');
+            const app2 = await import('/scripts/chat-ops-service.js');
+            app1.chat[app1.chat.length - 1].mes += `\n${marker}`;
+            void app2.saveChat();
         }, marker);
         const response = await saved;
         expect(response.request().postDataJSON().file_name).toBe(session('01'));
@@ -181,7 +185,7 @@ for (const mode of ['automatic refresh', 'detail completion']) {
                 }, { timeout: 12_000 }).toBe(true);
                 await expect.poll(() => page.evaluate(() => window.__chatTargetPublished)).toBe(true);
             } else {
-                await page.evaluate(async avatar => (await import('/script.js')).getOneCharacter(avatar), avatar);
+                await page.evaluate(async avatar => (await import('/react/login/workspace/character-lifecycle.js')).getOneCharacter(avatar), avatar);
             }
             const after = await state(page);
             const saves = [];
@@ -189,9 +193,10 @@ for (const mode of ['automatic refresh', 'detail completion']) {
             const marker = `local save ${mode}`;
             const saveResponse = page.waitForResponse(r => r.url().endsWith('/api/chats/save') && r.request().postData()?.includes(marker));
             await page.evaluate(async marker => {
-                const app = await import('/script.js');
-                app.chat[app.chat.length - 1].mes += `\n${marker}`;
-                void app.saveChat();
+                const app1 = await import('/react/login/workspace/chat-state.js');
+                const app2 = await import('/scripts/chat-ops-service.js');
+                app1.chat[app1.chat.length - 1].mes += `\n${marker}`;
+                void app2.saveChat();
             }, marker);
             const response = await saveResponse;
             await response.finished();

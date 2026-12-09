@@ -6,9 +6,10 @@ import { upsertCanonicalCharacter } from '../src/endpoints/character-store.ts';
 import { upsertCanonicalPreset } from '../src/endpoints/presets-store.ts';
 import { upsertCanonicalSettingsDocument } from '../src/endpoints/settings-store.ts';
 import { upsertCanonicalWorldInfoBook } from '../src/endpoints/world-info-store.ts';
-import { assembleServerPipelineTail, assembleServerPrompt, readServerPromptSnapshot } from '../src/server-prompt.ts';
+import { applyGenerationOutputRegex, assembleServerPipelineTail, assembleServerPrompt, prepareGenerationUserMessage, readServerPromptSnapshot } from '../src/server-prompt.ts';
 
 const order = (...identifiers) => [{ character_id: 100001, order: identifiers.map(identifier => ({ identifier, enabled: true })) }];
+const regexRule = promptOnly => ({ findRegex: 'GLOBAL', replaceString: 'LOCAL', placement: [1, 2], promptOnly });
 const snapshot = overrides => ({
     version: 'version-1',
     character: { name: 'Mira', description: '{{char}} the navigator', avatar: 'mira.png' },
@@ -44,6 +45,35 @@ test('preview and saved send share ordered preset, character, activated lore and
     expect(base.chat).toHaveLength(2);
     const other = await assembleServerPrompt(snapshot({ character: { name: 'Sol', description: 'Cartographer' } }), { action: 'send', pendingUserText: 'Mars' });
     expect(other.messages.map(message => message.content)).toEqual(['Speak to Rin.', 'Cartographer', 'Should not activate.', 'Where to?', 'Mars']);
+});
+
+test('server regex paths honor global scope opt-out without changing rule data', async () => {
+    const rules = [regexRule(false), regexRule(true)];
+    const base = snapshot({
+        chat: [{ user_name: 'Rin', chat_metadata: {} }, { name: 'Mira', mes: 'GLOBAL', is_user: false }],
+        settings: {
+            oai_settings: { openai_model: 'gpt-4o' },
+            feature_settings: { regex: rules },
+        },
+    });
+    const expectApplied = value => expect(value).toBe('LOCAL');
+    expectApplied(prepareGenerationUserMessage(base, 'GLOBAL').mes);
+    expectApplied(applyGenerationOutputRegex(base, 'GLOBAL', 'gpt-4o'));
+    expect((await assembleServerPrompt(base, { action: 'send' })).messages.at(-1).content).toBe('LOCAL');
+
+    const disabled = snapshot({
+        chat: base.chat,
+        settings: {
+            oai_settings: { openai_model: 'gpt-4o' },
+            feature_settings: { regex: rules, regex_global_disabled: true },
+        },
+    });
+    expect(prepareGenerationUserMessage(disabled, 'GLOBAL').mes).toBe('GLOBAL');
+    expect(applyGenerationOutputRegex(disabled, 'GLOBAL', 'gpt-4o')).toBe('GLOBAL');
+    const send = await assembleServerPrompt(disabled, { action: 'send' });
+    expect(send.messages.at(-1).content).toBe('GLOBAL');
+    expect(send.messages.some(message => message.content === 'LOCAL')).toBe(false);
+    expect(rules).toEqual([regexRule(false), regexRule(true)]);
 });
 
 test('regenerate prompt retains the manual or narrator boundary and removes only the generated suffix', async () => {

@@ -3,7 +3,7 @@ jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ translate: text =
 const { createWorldInfoWorkbenchSession, createWorldInfoWorkbenchCommands } = await import('../public/scripts/world-info-workbench-service.js');
 
 test('selector snapshots are stable, replay notifies, and opening never changes activation', async () => {
-    const load = jest.fn(async () => ({ entries: {} }));
+    const load = jest.fn(async () => ({ entries: { 1: { uid: 1 } } }));
     const session = createWorldInfoWorkbenchSession({ worldNames: [], loadWorldInfo: load });
     const changes = jest.fn();
     const unsubscribe = session.subscribeSelectors(changes);

@@ -40,6 +40,7 @@ export interface CharacterLibraryPaginationState {
 
 export interface CharacterLibraryToolbarState {
     searchQuery: string;
+    resultCount?: number;
     sortValue: string;
     sortOptions: CharacterLibraryToolbarSortOption[];
     isBulkEdit: boolean;
