@@ -77,7 +77,7 @@ export const RegexEditor = forwardRef<RegexEditorHandle, Props>(function RegexEd
             <a href="extensions/regex/" className="notes-link" target="_blank" rel="noopener noreferrer" aria-label="Regex documentation">
                 <span className="note-link-span">?</span>
             </a>
-            <ContractButton id="regex_test_mode_toggle" className="menu_button menu_button_icon" label="Test Mode" onClick={() => setTestMode(value => !value)} icon={<i className="fa-solid fa-bug fa-sm" aria-hidden="true" />} />
+            <ContractButton id="regex_test_mode_toggle" className="menu_button menu_button_icon" variant="ghost" label="Test Mode" onClick={() => setTestMode(value => !value)} icon={<i className="fa-solid fa-bug fa-sm" aria-hidden="true" />} />
         </h3>
 
         <small className="flex-container extensions_info" >{translate('Regex is a tool to find/replace strings using regular expressions. If you want to learn more, click on the ? next to the title.')}</small>

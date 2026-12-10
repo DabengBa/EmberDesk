@@ -58,6 +58,14 @@ const row = (page, name) => globalRows(page).filter({ hasText: name });
 // the stable contract (toggle-on = enabled rule, toggle-off = disabled rule).
 const action = (target, icon) => target.locator(`button:has(.fa-${icon})`);
 
+test('regex editor Test Mode button keeps its transparent background', async ({ page }) => {
+    await openRegex(page);
+    await page.locator('#open_regex_editor').press('Enter');
+    const toggle = page.locator('dialog[open] #regex_test_mode_toggle');
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+});
+
 test.describe('regex rule list', () => {
     test.beforeEach(async ({ page }) => {
         await openRegex(page);
