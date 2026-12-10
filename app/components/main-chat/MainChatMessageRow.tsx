@@ -288,26 +288,7 @@ function MessageActionShell({
                         <span className={appendSx('mes_menu_label', m3ChatStyles.menuLabel)}>{translate('Create branch')}</span>
                     </button>
                 </span>
-                <span className={appendSx('mes_menu_group', m3ChatStyles.menuGroup, m3ChatStyles.menuGroupDivider)}>
-                    <button type="button" title="Toggle media display style" className={appendSx('mes_button mes_media_gallery fa-solid fa-photo-film', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton)} data-i18n="[title]Toggle media display style;[aria-label]Toggle media display style" aria-label="Toggle media display style" tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
-                        <span className={appendSx('mes_menu_label', m3ChatStyles.menuLabel)}>{translate('Gallery view')}</span>
-                    </button>
-                    <button type="button" title="Toggle media display style" className={appendSx('mes_button mes_media_list fa-solid fa-table-cells-large', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton)} data-i18n="[title]Toggle media display style;[aria-label]Toggle media display style" aria-label="Toggle media display style" tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
-                        <span className={appendSx('mes_menu_label', m3ChatStyles.menuLabel)}>{translate('List view')}</span>
-                    </button>
-                    <button type="button" title="Embed file or image" className={appendSx('mes_button mes_embed fa-solid fa-paperclip', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton)} data-i18n="[title]Embed file or image;[aria-label]Embed file or image" aria-label="Embed file or image" tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
-                        <span className={appendSx('mes_menu_label', m3ChatStyles.menuLabel)}>{translate('Embed file or image')}</span>
-                    </button>
-                    <button type="button" title="Exclude message from prompts" className={appendSx('mes_button mes_hide fa-solid fa-eye', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton)} data-i18n="[title]Exclude message from prompts;[aria-label]Exclude message from prompts" aria-label="Exclude message from prompts" tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
-                        <span className={appendSx('mes_menu_label', m3ChatStyles.menuLabel)}>{translate('Exclude message from prompts')}</span>
-                    </button>
-                    <button type="button" title="Include message in prompts" className={appendSx('mes_button mes_unhide fa-solid fa-eye-slash', m3ChatStyles.actionButton, m3ChatStyles.menuActionButton)} data-i18n="[title]Include message in prompts;[aria-label]Include message in prompts" aria-label="Include message in prompts" tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
-                        <span className={appendSx('mes_menu_label', m3ChatStyles.menuLabel)}>{translate('Include message in prompts')}</span>
-                    </button>
-                    <button type="button" title={message.pinned ? 'Unpin message' : 'Pin message (never summarized)'} className={appendSx(`mes_button mes_pin fa-solid fa-thumbtack${message.pinned ? ' mes_pin_active' : ''}`, m3ChatStyles.actionButton, m3ChatStyles.menuActionButton, message.pinned && m3ChatStyles.pinActive)} data-i18n="[title]Pin message (never summarized);[aria-label]Pin message (never summarized)" aria-label="Pin message (never summarized)" tabIndex={0} onKeyDown={stopActivationKeyPropagation}>
-                        <span className={appendSx('mes_menu_label', m3ChatStyles.menuLabel)}>{message.pinned ? translate('Unpin message') : translate('Pin message')}</span>
-                    </button>
-                </span>
+
                 <span className={appendSx('mes_menu_group', m3ChatStyles.menuGroup, m3ChatStyles.menuGroupDivider)}>
                     <button
                         type="button"
@@ -489,7 +470,7 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                     <div className="flex-container flex1 alignitemscenter">
                         <div className="flex-container alignItemsBaseline">
                             <span className={appendSx('name_text', m3ChatStyles.name, m3ChatStyles.documentHiddenName, roleNameStyle(message))}>{message.name}</span>
-                            <i className={appendSx('mes_ghost fa-solid fa-ghost', m3ChatStyles.ghost)} title="This message is invisible for the AI" data-i18n="[title]This message is invisible for the AI" aria-hidden="true" />
+
                             <small className={appendSx('timestamp', m3ChatStyles.timestamp, m3ChatStyles.timestampToggle, m3ChatStyles.documentHiddenTimestamp)} title={message.timestampTitle}>{message.timestamp}</small>
                         </div>
                     </div>

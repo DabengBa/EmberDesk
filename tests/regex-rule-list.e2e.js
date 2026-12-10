@@ -59,6 +59,83 @@ const row = (page, name) => globalRows(page).filter({ hasText: name });
 // the stable contract (toggle-on = enabled rule, toggle-off = disabled rule).
 const action = (target, icon) => target.locator(`button:has(.fa-${icon})`);
 
+test('opening the regex and tool editors keeps the workspace still', async ({ page }) => {
+    await page.setViewportSize({ width: 2536, height: 1281 });
+    await openRegex(page);
+    const drawer = page.locator('#RegexPanel');
+    for (const [tab, selector] of [['正则', '#open_regex_editor'], ['工具绑定', '#open_tool_binding_editor']]) {
+        await drawer.getByRole('tab', { name: tab, exact: true }).click();
+        await page.evaluate(() => {
+            const top = document.querySelector('#chat').getBoundingClientRect().top;
+            const scroll = window.scrollY;
+            let movement = 0;
+            let minDialogTop = Infinity;
+            let maxDialogTop = -Infinity;
+            const sample = () => {
+                movement = Math.max(movement, Math.abs(window.scrollY - scroll),
+                    Math.abs(document.querySelector('#chat').getBoundingClientRect().top - top));
+                const dialog = document.querySelector('dialog[open]');
+                if (dialog) {
+                    const y = dialog.getBoundingClientRect().top;
+                    minDialogTop = Math.min(minDialogTop, y);
+                    maxDialogTop = Math.max(maxDialogTop, y);
+                }
+            };
+            let frame;
+            const tick = () => { sample(); frame = requestAnimationFrame(tick); };
+            frame = requestAnimationFrame(tick);
+            document.addEventListener('focusin', sample);
+            window.stopPopupMotionProbe = () => {
+                sample();
+                cancelAnimationFrame(frame);
+                document.removeEventListener('focusin', sample);
+                return { movement, dialogTravel: maxDialogTop - minDialogTop };
+            };
+        });
+        await drawer.locator(selector).click();
+        const dialog = page.locator('dialog[open]');
+        await expect(dialog.locator('.popup-button-ok')).toBeFocused();
+        await expect(page.locator('dialog[open]:not([opening])')).toBeVisible();
+        const { movement, dialogTravel } = await page.evaluate(() => window.stopPopupMotionProbe());
+        expect.soft(movement, tab).toBeLessThanOrEqual(1);
+        expect.soft(dialogTravel, tab).toBeLessThanOrEqual(9); // 8px entrance animation.
+        await page.keyboard.press('Escape');
+        await expect(dialog).toHaveCount(0);
+        await expect(drawer.locator(selector)).toBeFocused();
+    }
+});
+
+for (const { width, sideBySide } of [{ width: 1440, sideBySide: true }, { width: 390, sideBySide: false }]) {
+    test(`regex editor fits its fields, options and footer at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await openRegex(page);
+        await page.locator('#open_regex_editor').click();
+        const dialog = page.locator('dialog[open]');
+        const editor = dialog.locator('.regex_editor');
+        await expect(editor).toBeVisible();
+        expect((await dialog.boundingBox()).width > 700).toBe(sideBySide);
+        const bounds = await editor.boundingBox();
+        const pattern = await editor.locator('#find_regex').boundingBox();
+        expect(pattern.width).toBeGreaterThan(bounds.width - 4);
+        const groups = editor.locator('.regex-editor-option-group');
+        const [source, timing] = await Promise.all([groups.nth(0).boundingBox(), groups.nth(1).boundingBox()]);
+        expect(timing.x > source.x + source.width).toBe(sideBySide);
+        expect(timing.y > source.y + source.height).toBe(!sideBySide);
+        expect(await editor.evaluate(el => el.scrollWidth)).toBeLessThanOrEqual(Math.ceil(bounds.width));
+        await expect(dialog.locator('.popup-button-ok')).toBeInViewport();
+        await dialog.locator('.popup-button-cancel').click();
+        await expect(dialog).toHaveCount(0);
+    });
+}
+
+test('regex editor Test Mode button keeps its transparent background', async ({ page }) => {
+    await openRegex(page);
+    await page.locator('#open_regex_editor').press('Enter');
+    const toggle = page.locator('dialog[open] #regex_test_mode_toggle');
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+});
+
 test.describe('regex rule list', () => {
     test.beforeEach(async ({ page }) => {
         await openRegex(page);

@@ -77,6 +77,7 @@ export const POPUP_RESULT = {
  * @property {string[]|string?} [classes] - Optional custom CSS classes applied to the button
  * @property {string?} [icon] - Optional Font Awesome icon class (e.g. 'fa-wand-magic-sparkles') to display before the text
  * @property {()=>void?} [action] - Optional action to perform when the button is clicked
+ * @property {boolean?} [beforeCancel] - Place the button between OK and Cancel
  * @property {boolean?} [appendAtEnd] - Whether to append the button to the end of the popup - by default it will be prepended
  */
 

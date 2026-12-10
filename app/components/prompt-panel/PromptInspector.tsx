@@ -71,6 +71,7 @@ export interface PromptInspectorPipeline {
     fallback: boolean;
     step: { id: string; tool: string; display: string } | null;
     rounds: PromptInspectorPipelineRound[];
+    control?: { instruction: string; presets?: Array<{ role: string; content: string }> };
 }
 
 export interface PromptInspectorBudget {
@@ -265,8 +266,9 @@ function messageRows(result: PromptInspectorResult) {
         const tools = story
             ? (story.tool === 'story_preset' ? '' : `${story.tool} · #${index + 1} OK`)
             : Array.isArray(toolCalls) ? JSON.stringify(toolCalls, null, 2) : '';
-        const roundInstruction = Boolean(pipeline && index === messages.length - 1 && role === 'system'
-            && text.startsWith(pipeline.fallback ? '[Reply pipeline] All pipeline steps are complete.' : `[Reply pipeline ${pipeline.round + 1}/${pipeline.total}] `));
+        const finalMessage = pipeline && index === messages.length - 1;
+        const roundInstruction = Boolean(finalMessage && ((role === 'user' && pipeline.round === 0 && text.startsWith('{"input":{"id":"current-input",'))
+            || (role === 'system' && text.startsWith(pipeline.fallback ? '[Reply pipeline] All pipeline steps are complete.' : `[Reply pipeline ${pipeline.round + 1}/${pipeline.total}] `))));
         const badge = story ? story.badge : ROLE_BADGE_LABELS[role] ?? role;
         const label = story?.label ?? (roundInstruction ? translate('Round instruction') : entry?.identifier ?? entry?.collection ?? '');
         const end = story ? index + 1 : index;
@@ -538,6 +540,12 @@ function MessageView({ result, rows, filtered, total, query, setQuery }: {
         {result.pipeline?.fallback ? (
             <div {...mergeSx('prompt-inspector-pipeline-note', styles.pipelineNote)}>
                 {translate('The fallback request is sent without tools.')}
+            </div>
+        ) : null}
+        {result.pipeline?.control ? (
+            <div {...mergeSx('prompt-inspector-round-control', styles.pipelineNote)}>
+                {result.pipeline.control.instruction}
+                {result.pipeline.control.presets?.map(({ role, content }, index) => <div key={index}>{role}: {content}</div>)}
             </div>
         ) : null}
 

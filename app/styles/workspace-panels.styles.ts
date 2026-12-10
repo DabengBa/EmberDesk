@@ -771,7 +771,7 @@ export const authoringStyles = stylex.create({
         display: 'flex',
         flexDirection: 'column',
         flex: '1 1 0',
-        minHeight: 0,
+        minHeight: 'min-content',
         gap: '8px',
         padding: '8px',
         borderWidth: '1px',
@@ -801,7 +801,7 @@ export const authoringStyles = stylex.create({
         display: 'flex',
         flexDirection: 'column',
         flex: '1 1 0',
-        minHeight: 0,
+        minHeight: 'min-content',
         gap: '8px',
     },
     field: {
@@ -814,11 +814,11 @@ export const authoringStyles = stylex.create({
        leave, down to a readable floor; the drawer scrolls past that. */
     sectionFit: {
         flex: '1 1 0',
-        minHeight: 0,
+        minHeight: 'min-content',
     },
     fieldFit: {
         flex: '1 1 0',
-        minHeight: 0,
+        minHeight: 'min-content',
     },
     fieldLabel: {
         display: 'flex',
@@ -1910,6 +1910,9 @@ export const characterLibraryStyles = stylex.create({
         overflowX: 'clip',
     },
     toolbarAction: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
         margin: 0,
         minHeight: 'calc(var(--mainFontSize) * 1.9)',
         whiteSpace: 'nowrap',

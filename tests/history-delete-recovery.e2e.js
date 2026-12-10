@@ -129,8 +129,9 @@ test('an unconfirmed deletion retains the unsaved edit in recovery rather than s
     await page.locator('#option_select_chat').click();
     const section = page.getByTestId('chat-recovery-drafts');
     await expect(section).toContainText(chat.name);
+    await expect(section).not.toContainText(draft.identity.avatar);
     const response = page.waitForResponse(result => result.url().endsWith('/api/chats/save') && result.request().postDataJSON().operationId === draft.id);
-    await section.getByRole('button', { name: /restore.*new/i }).first().click();
+    await section.getByRole('button', { name: /restore.*new|恢复为新会话|恢复为新聊天/i }).first().click();
     const restored = await response;
     expect(restored.status()).toBe(200);
     expect(restored.request().postDataJSON()).toMatchObject({ create: true, file_name: `Recovered-${draft.id}` });

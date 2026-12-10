@@ -281,6 +281,37 @@ table.responsiveTable {
     }
 }
 
+/* Native control fallback, including dialogs mounted outside the workspace rails.
+   Zero specificity keeps component-owned StyleX and Astryx styles in charge. */
+:where(button.menu_button, button.menu_button_icon, button.right_menu_button, input:is([type='button'], [type='submit'], [type='reset'])) {
+    appearance: none;
+    background-color: rgb(255 244 230 / 4%);
+    border: 1px solid rgb(255 244 230 / 10%);
+    border-radius: 5px;
+    color: inherit;
+    padding: 3px 8px;
+    cursor: pointer;
+}
+
+:where(button.menu_button, button.menu_button_icon, button.right_menu_button, input:is([type='button'], [type='submit'], [type='reset'])):where(:hover:enabled) {
+    background-color: rgb(255 244 230 / 8%);
+}
+
+:where(button.menu_button, button.menu_button_icon, button.right_menu_button, input:is([type='button'], [type='submit'], [type='reset'])):where(:disabled) {
+    cursor: default;
+    opacity: 0.55;
+}
+
+/* Preserve native select arrows, date pickers, and other input affordances. */
+:where(select, textarea:not(#send_textarea), input:is(:not([type]), [type='text'], [type='search'],
+        [type='number'], [type='password'], [type='email'], [type='url'], [type='tel'],
+        [type='date'], [type='datetime-local'], [type='time'], [type='month'], [type='week'])) {
+    background-color: #141312;
+    border: 1px solid rgb(255 244 230 / 10%);
+    border-radius: 5px;
+    color: inherit;
+}
+
 /* Keyboard/focus navigation styling */
 /* Mimic the outline of keyboard navigation for most most focusable controls */
 .interactable {
@@ -289,6 +320,10 @@ table.responsiveTable {
 
 /* Outline for "normal" buttons should only be when actual keyboard navigation is used */
 .interactable:focus-visible {
+    outline: 1px solid var(--interactable-outline-color);
+}
+
+:where(button.menu_button, button.menu_button_icon, button.right_menu_button):where(:focus-visible) {
     outline: 1px solid var(--interactable-outline-color);
 }
 
@@ -507,6 +542,7 @@ body.noShadows:where(:has(#sheld)) * {
 }
 
 #left-nav-panel :is(select.text_pole, input[type='number'], input[type='text'].text_pole),
+#left-nav-panel :where(#ai_response_configuration) textarea.text_pole,
 #right-nav-panel .emberdesk-react-character-library-toolbar :is(select, input[type='search'], input[type='text']),
 #right-nav-panel[data-menu-type='character_edit'] :is(#authoring-character-name, [data-react-authoring-field='characterWorld'] select) {
     background: #141312;
@@ -515,6 +551,7 @@ body.noShadows:where(:has(#sheld)) * {
 }
 
 #left-nav-panel :is(select.text_pole, input[type='number'], input[type='text'].text_pole),
+#left-nav-panel :where(#ai_response_configuration) textarea.text_pole:not(:focus),
 #right-nav-panel .emberdesk-react-character-library-toolbar :is(select, input[type='search'], input[type='text']),
 #right-nav-panel[data-menu-type='character_edit'] :is(#authoring-character-name, [data-react-authoring-field='characterWorld'] select):not(:focus) {
     border: 1px solid rgb(255 244 230 / 10%);
@@ -634,11 +671,23 @@ body.noShadows:where(:has(#sheld)) * {
     #chat:is(:hover, :focus-within, :active) { scrollbar-color: rgb(234 228 220 / 14%) transparent; }
 }
 
-#chat .mes_buttons > button:is(.extraMesButtonsHint, .mes_edit) {
+#chat .mes_buttons > button:is(.extraMesButtonsHint, .mes_edit),
+#chat .extraMesButtons button.mes_button,
+#chat .mes_edit_buttons > button {
     appearance: none;
     border: 0;
+}
+
+#chat .mes_buttons > button:is(.extraMesButtonsHint, .mes_edit) {
     background: transparent;
     box-shadow: none;
+}
+
+
+/* The message sanitizer prefixes classes inside rendered markup with custom-. */
+#chat .mes_text q.custom-message-typed-quote::before,
+#chat .mes_text q.custom-message-typed-quote::after {
+    content: none;
 }
 
 #send_form #composer_disconnected_menu:not([hidden]) #send_textarea_hint::before {
@@ -696,3 +745,13 @@ body.noShadows:where(:has(#sheld)) * {
 }
 #right-nav-panel .character-detail-header-actions button:not([role='menuitem']):hover,
 #right-nav-panel .character-detail-back:hover { background: rgb(255 244 230 / 6%); }
+
+/* Center glyphs in their own flex item instead of on an inline text baseline. */
+#right-nav-panel :is(.character-list-action, .character-tag-filter-picker, .character-detail-back, .character-detail-header-actions button:not([role='menuitem'])) > .fa-solid {
+    flex: none;
+    line-height: 1;
+}
+
+#right-nav-panel :is(.character-list-action, .character-tag-filter-picker, .character-detail-back, .character-detail-header-actions button:not([role='menuitem'])) > .fa-solid::before {
+    display: block;
+}

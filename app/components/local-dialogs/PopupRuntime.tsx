@@ -363,12 +363,13 @@ function PopupDialog({ request, refs, phase, complete, cancel, opened, close, se
                 {popup.customInputs?.filter(input => input.id).map(input => <CustomInput key={input.id} input={input} translate={translate} />)}
             </div>
             <div ref={element => { if (element) refs.buttonControls = element; }} className={`popup-controls ${stylex.props(m3PopupStyles.controls, popupLayoutStyles.controls).className ?? ''}`} style={{ display: popup.type === DISPLAY ? 'none' : undefined }}>
-                {customButtons.filter(button => !button.appendAtEnd).map(customButton)}
+                {customButtons.filter(button => !button.beforeCancel && !button.appendAtEnd).map(customButton)}
                 <button ref={element => { if (element) refs.okButton = element; }} type="button" className={`popup-button-ok menu_button result-control ${popup.defaultResult === 1 ? 'menu_button_default' : ''} ${stylex.props(popupLayoutStyles.okButton, popupLayoutStyles.buttonDefault, popupLayoutStyles.buttons).className ?? ''}`} data-result="1" data-i18n={ok}
                     disabled={popup.type === CROP && !cropReady} style={{ display: options.okButton === false ? 'none' : undefined }}>{translate(ok)}</button>
+                {customButtons.filter(button => button.beforeCancel).map(customButton)}
                 <button ref={element => { if (element) refs.cancelButton = element; }} type="button" className={`popup-button-cancel menu_button result-control ${popup.defaultResult === 0 ? 'menu_button_default' : ''} ${stylex.props(popupLayoutStyles.buttonDefault, popupLayoutStyles.buttons).className ?? ''}`} data-result="0" data-i18n={negative}
                     style={{ display: options.cancelButton === false || popup.type === TEXT && !options.cancelButton ? 'none' : undefined }}>{translate(negative)}</button>
-                {customButtons.filter(button => button.appendAtEnd).map(customButton)}
+                {customButtons.filter(button => !button.beforeCancel && button.appendAtEnd).map(customButton)}
             </div>
         </div>
         <button ref={element => { if (element) refs.closeButton = element; }} type="button" className={`popup-button-close right_menu_button fa-solid fa-circle-xmark ${stylex.props(popupControlStyles.close).className ?? ''}`} data-result="0"

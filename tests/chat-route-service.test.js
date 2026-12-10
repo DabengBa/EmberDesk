@@ -77,6 +77,8 @@ describe('chat route service', () => {
         expect(getPreviewMessage()).toBe('');
         expect(getPreviewMessage('')).toBe('');
         expect(getPreviewMessage('short message')).toBe('short message');
+        expect(getPreviewMessage(`<section style="${'x'.repeat(430)} > y"><h4>交接备注</h4><p>下一站：岸上档案室</p></section>`)).toBe('交接备注 下一站：岸上档案室');
+        expect(getPreviewMessage('2 < 3 and 5 > 4')).toBe('2 < 3 and 5 > 4');
         expect(getPreviewMessage(longMessage)).toBe(`...${suffix}`);
     });
 

@@ -21,6 +21,42 @@ async function importLayoutCharacter(page, fields = {}) {
     return name;
 }
 
+test('character library actions center the icon and label on the same row', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await testSetup.awaitST({ page });
+    await importLayoutCharacter(page);
+
+    async function checkAlignment(button) {
+        await expect(button).toBeVisible();
+        const { centerDifference, glyphDisplay } = await button.evaluate(element => {
+            const icon = element.querySelector('i');
+            const label = document.createRange();
+            label.selectNodeContents(element.querySelector('span') ?? element);
+            const iconRect = icon.getBoundingClientRect();
+            const labelRect = label.getBoundingClientRect();
+            return {
+                centerDifference: Math.abs((iconRect.top + iconRect.bottom - labelRect.top - labelRect.bottom) / 2),
+                glyphDisplay: getComputedStyle(icon, '::before').display,
+            };
+        });
+        // Keep the Font Awesome glyph out of inline baseline alignment.
+        expect.soft(glyphDisplay).toBe('block');
+        expect.soft(centerDifference).toBeLessThanOrEqual(1);
+    }
+
+    const back = page.locator('#right-nav-panel .character-detail-back');
+    await checkAlignment(back);
+    await back.click();
+    await checkAlignment(page.locator('#right-nav-panel .character-list-action').filter({ has: page.locator('.fa-plus') }));
+    const compact = page.locator('#right-nav-panel .character-list-action[data-compact]').first();
+    await expect(compact).toBeVisible();
+    await expect.poll(() => compact.evaluate(button => {
+        const icon = button.querySelector('i').getBoundingClientRect();
+        const rect = button.getBoundingClientRect();
+        return Math.abs((icon.top + icon.bottom - rect.top - rect.bottom) / 2);
+    })).toBeLessThanOrEqual(1);
+});
+
 test('character authoring keeps compact tools in reach and aligns the world book controls', async ({ page }, testInfo) => {
     await testSetup.awaitST({ page });
     const name = await importLayoutCharacter(page);
@@ -207,6 +243,45 @@ test('create keeps its submit action separate from the upper character tools', a
     expect(JSON.parse(new URL(response.url()).searchParams.get('crop'))).toMatchObject({ width: expect.any(Number) });
     expect(await page.evaluate(() => window.createdAvatarFile)).toBe('confirmed.png');
     await expect(page.locator('[data-react-authoring-mode="edit"] [data-react-authoring-field="name"] input')).toHaveValue(name);
+});
+
+test('short character drawers scroll without overlapping authoring fields', async ({ page }) => {
+    await page.setViewportSize({ width: 460, height: 399 });
+    await testSetup.awaitST({ page });
+    await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' }).click();
+    await page.getByRole('button', { name: '新建角色', exact: true }).click();
+    const panel = page.locator('[data-react-authoring-owner="characterAuthoring"]');
+    const scroll = page.locator('#right-nav-panel .scrollableInner');
+
+    async function checkFields() {
+        const boxes = await panel.evaluate(element => {
+            const rect = node => node.getBoundingClientRect();
+            return ['description', 'firstMessage'].map(field => {
+                const label = element.querySelector(`[data-react-authoring-field="${field}"]`);
+                const heading = rect(label.firstElementChild);
+                const textarea = rect(label.querySelector('textarea'));
+                return { headingTop: heading.top, headingBottom: heading.bottom, top: textarea.top, bottom: textarea.bottom, height: textarea.height };
+            });
+        });
+        for (const box of boxes) {
+            expect.soft(box.height).toBeGreaterThanOrEqual(72);
+            expect.soft(box.headingBottom).toBeLessThanOrEqual(box.top);
+        }
+        expect.soft(boxes[0].bottom).toBeLessThanOrEqual(boxes[1].headingTop);
+        const firstMessage = panel.locator('#authoring-first-message');
+        await firstMessage.click();
+        await expect(firstMessage).toBeFocused();
+        expect(await scroll.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
+    }
+
+    await expect(panel).toHaveAttribute('data-react-authoring-mode', 'create');
+    await checkFields();
+    await panel.locator('#authoring-character-name').click();
+    await expect(panel.locator('#authoring-character-name')).toBeFocused();
+    await panel.locator('#authoring-character-name').fill(`Compact ${crypto.randomUUID()}`);
+    await panel.getByRole('button', { name: /^(创建|Create)$/ }).click();
+    await expect(panel).toHaveAttribute('data-react-authoring-mode', 'edit');
+    await checkFields();
 });
 
 test('fits the character detail inside the page height on a desktop viewport', async ({ page }) => {

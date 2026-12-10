@@ -1,6 +1,55 @@
 import { expect, test } from '@playwright/test';
 import { testSetup } from './frontend/frontent-test-utils.js';
 
+test('prompt and pipeline editor buttons use workspace colors instead of native button chrome', async ({ page }) => {
+    await testSetup.awaitST({ page });
+    const addPrompt = page.locator('#ai-config-prompt-title .prompt-panel-add-btn').last();
+    if (!await addPrompt.isVisible()) {
+        await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '提示词' }).click();
+    }
+    await addPrompt.click();
+    const panel = page.locator('#completion_prompt_manager');
+    const prompt = panel.locator('[data-prompt-identifier].prompt-panel-item-expanded');
+    const pipeline = panel.locator('.prompt-panel-pipeline');
+    await pipeline.locator('input[type="checkbox"]').check();
+    const addStep = pipeline.locator('.prompt-panel-pipeline-head button');
+    if (await pipeline.locator('[data-step-id]').count() === 0) {
+        const emptyAction = pipeline.getByRole('button').last();
+        await expect.soft(emptyAction).toHaveCSS('appearance', 'none', { timeout: 1_000 });
+        await emptyAction.click();
+    } else {
+        await addStep.click();
+    }
+    // Inspect the resting colors rather than the last clicked button's hover state.
+    await page.mouse.move(0, 0);
+    const step = pipeline.locator('[data-step-id].prompt-panel-item-expanded');
+    for (const row of [prompt, step]) {
+        const title = row.locator('button.prompt-panel-item-name');
+        await expect.soft(title).toHaveCSS('appearance', 'none', { timeout: 1_000 });
+        await expect.soft(title).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)', { timeout: 1_000 });
+    }
+    for (const action of [addStep, prompt.locator('.red_button'), step.locator('.red_button')]) {
+        await expect.soft(action).toHaveCSS('appearance', 'none', { timeout: 1_000 });
+        await expect.soft(action).toHaveCSS('background-color', 'rgba(255, 244, 230, 0.04)', { timeout: 1_000 });
+        await expect.soft(action).toHaveCSS('border-top-color', 'rgba(255, 244, 230, 0.1)', { timeout: 1_000 });
+    }
+    await prompt.locator('.prompt-panel-expand').click();
+    const modal = page.locator('.prompt-content-modal');
+    const editor = modal.getByRole('textbox');
+    const [save, cancel] = [modal.locator('.prompt-content-modal-foot button').first(), modal.locator('.prompt-content-modal-foot button').last()];
+    await expect.soft(editor).toHaveCSS('background-color', 'rgb(20, 19, 18)', { timeout: 1_000 });
+    await expect.soft(cancel).toHaveCSS('background-color', 'rgba(255, 244, 230, 0.04)', { timeout: 1_000 });
+    await expect.soft(save).toHaveCSS('background-color', 'rgba(200, 138, 59, 0.18)', { timeout: 1_000 });
+    await editor.fill('Keep this prompt content');
+    await save.click();
+    const inline = prompt.locator('textarea');
+    await expect(inline).toHaveValue('Keep this prompt content');
+    await prompt.locator('.prompt-panel-expand').click();
+    await editor.fill('Discard this edit');
+    await cancel.click();
+    await expect(inline).toHaveValue('Keep this prompt content');
+});
+
 test('prompt edited in the drawer is saved to the preset and survives reload', async ({ page }) => {
     test.setTimeout(120_000);
     await page.route('**/api/backends/chat-completions/status', route => route.fulfill({ json: { data: [] } }));
@@ -36,7 +85,7 @@ test('prompt edited in the drawer is saved to the preset and survives reload', a
     await expect(page.locator('#settings_preset_openai')).toHaveValue(presetName);
 
     await page.locator('#ai-config-prompt-title .prompt-panel-add-btn').last().click({ timeout: 15_000 });
-    const editor = page.locator('#completion_prompt_manager .prompt-panel-item-expanded');
+    const editor = page.locator('#completion_prompt_manager [data-prompt-identifier].prompt-panel-item-expanded');
     await expect(editor).toHaveCount(1);
     await expect(editor.locator('.prompt-panel-field input[type="text"]').first()).toBeVisible();
     const identifier = await editor.getAttribute('data-prompt-identifier');

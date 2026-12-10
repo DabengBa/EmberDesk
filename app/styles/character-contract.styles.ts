@@ -87,14 +87,11 @@ export const characterShellStyles = stylex.create({
             background: 'transparent',
         },
     },
-    /* Authoring drawer geometry follows the native `.openDrawer` class. */
-    authoringHost: {
-        ':is(#emberdesk-react-right-nav-host:has([data-react-authoring-owner]))': {
-            display: 'flex',
-            flexDirection: 'column',
-            flex: 1,
-            minHeight: 0,
-        },
+    rightNavHost: {
+        display: 'flex',
+        flexDirection: 'column',
+        flex: 1,
+        minHeight: 0,
     },
     authoringPanelHost: {
         flex: '1 1 100%',
@@ -793,9 +790,7 @@ export const characterListStyles = stylex.create({
             backgroundColor: 'rgb(255 244 230 / 14%)',
         },
     },
-    rowHiddenText: {
-        display: 'inline',
-    },
+
     entityBadge: {
         flex: '0 0 auto',
         alignSelf: 'baseline',

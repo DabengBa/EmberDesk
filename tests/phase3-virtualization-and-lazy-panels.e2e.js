@@ -151,6 +151,60 @@ test.describe('phase 3 virtualization and lazy panels', () => {
         expect(errors).toEqual([]);
     });
 
+    test('scrolling up through unmeasured HTML cards keeps the visible message in place', async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        const chatName = `Phase3 Tall Cards ${Date.now()}`;
+        const card = `<table>${Array.from({ length: 32 }, (_, i) => `<tr><td>Observation ${i + 1}</td><td>Details recorded</td></tr>`).join('')}</table>`;
+        const messages = Array.from({ length: 80 }, (_, i) => ({
+            name: i % 2 === 0 ? 'User' : characterName,
+            is_user: i % 2 === 0,
+            send_date: new Date(Date.UTC(2026, 5, 7, 10, i)).toISOString(),
+            mes: i % 2 === 0 ? `Observation request ${i}` : card,
+        }));
+        await testSetup.awaitST({ page });
+        await testSetup.saveCharacterChat({
+            page, characterName, avatarUrl, fileName: chatName,
+            chat: [{ chat_metadata: { integrity: 'phase3-tall-card-scroll' } }, ...messages],
+        });
+        await page.goto(`/c/${avatarUrl}/${encodeURIComponent(chatName)}`);
+        const chat = page.locator('#chat');
+        await expect(chat.locator(':scope > .mes[mesid="79"] table')).toBeVisible();
+        await chat.evaluate(el => { el.scrollTop = el.scrollHeight; });
+        await expect(chat.locator('[data-virtual-spacer="top"]')).toBeAttached();
+
+        const result = await chat.evaluate(async el => {
+            const rows = () => Array.from(el.querySelectorAll(':scope > .mes[mesid]'));
+            const settle = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+            const sampleY = el.getBoundingClientRect().top + el.clientHeight / 2;
+            await settle();
+            const initiallyMounted = new Set(rows().map(row => row.getAttribute('mesid')));
+            const newCards = new Set();
+            let worst = { drift: 0, id: null };
+            // Move in small steps, sampling the same row across each virtual window update.
+            for (let i = 0; i < 120 && newCards.size < 8; i++) {
+                const anchor = rows().find(row => {
+                    const rect = row.getBoundingClientRect();
+                    return rect.top <= sampleY && rect.bottom > sampleY;
+                });
+                if (!anchor) throw new Error('No message at the viewport center');
+                const before = anchor.getBoundingClientRect().top;
+                const requestedStep = Math.min(64, el.scrollTop);
+                el.scrollTop -= requestedStep;
+                await settle();
+                if (!anchor.isConnected) throw new Error(`Small scroll unmounted message ${anchor.getAttribute('mesid')}; first=${rows()[0]?.getAttribute('mesid')}, top=${el.scrollTop}, step=${i}`);
+                const drift = anchor.getBoundingClientRect().top - before - requestedStep;
+                if (Math.abs(drift) > Math.abs(worst.drift)) worst = { drift, id: anchor.getAttribute('mesid') };
+                for (const row of rows()) {
+                    const id = row.getAttribute('mesid');
+                    if (!initiallyMounted.has(id) && row.querySelector('table')) newCards.add(id);
+                }
+            }
+            return { ...worst, measuredCards: newCards.size };
+        });
+        expect(result.measuredCards).toBeGreaterThanOrEqual(6);
+        expect(Math.abs(result.drift), `unexpected movement on message ${result.id}`).toBeLessThanOrEqual(3);
+    });
+
     test('lazy-loaded panels open and render cleanly on demand', async ({ page }) => {
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));

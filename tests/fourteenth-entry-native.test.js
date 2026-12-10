@@ -393,7 +393,7 @@ test.each([
     expect(calls).toEqual(shouldFocus ? ['focus'] : []);
     expect(presentation.focusSearch).toHaveBeenCalledTimes(shouldFocus ? 1 : 0);
     expect(controller.displayChats).toHaveBeenCalledWith('', []);
-    expect(setListState).toHaveBeenCalledWith({ currentChat: 'Current chat', avatarImg: '/thumbnail' });
+    expect(setListState).toHaveBeenCalledWith({ currentChat: 'Current chat', avatarImg: '/thumbnail', characterName: '' });
     expect(getSelectChatPresentation).toHaveBeenCalledTimes(open && rendered ? 1 : 0);
 });
 

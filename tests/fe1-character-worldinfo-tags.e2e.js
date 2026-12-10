@@ -47,11 +47,17 @@ async function readCard(page, n) {
 }
 
 async function openWorlds(page) {
-    await page.locator(authoring).getByRole('button', { name: /^(World Info|世界书)$/ }).click();
+    await worldOptions(page).click();
+    await page.getByRole('menuitem', { name: /^(Manage lorebooks|管理世界书)$/ }).click();
     const dialog = page.locator('dialog[data-react-popup]');
     await expect(dialog.getByRole('searchbox')).toBeVisible();
     await expect(dialog.locator('.select2-container')).toHaveCount(0);
     return dialog;
+}
+
+function worldOptions(page) {
+    return page.getByRole('group', { name: /^(Character actions|角色操作)$/ })
+        .getByRole('button', { name: /^(More character actions|More\.\.\.|更多\.\.\.)$/ });
 }
 
 async function expectCheckboxRowAligned(dialog, name) {
@@ -64,7 +70,7 @@ async function expectCheckboxRowAligned(dialog, name) {
 
 test('character lorebooks support named primary, searchable auxiliaries, clear and mobile focus', async ({ page }, testInfo) => {
     await selectCharacter(page, 1);
-    const opener = page.locator(authoring).getByRole('button', { name: /^(World Info|世界书)$/ });
+    const opener = worldOptions(page);
     let dialog = await openWorlds(page);
     await expectCheckboxRowAligned(dialog, 'FE1 Atlas');
     // A normal refresh replaces the cached card without changing the editor session.
@@ -80,7 +86,8 @@ test('character lorebooks support named primary, searchable auxiliaries, clear a
     await expect(dialog.getByRole('checkbox', { name: 'FE1 Atlas', exact: true })).toHaveCount(0);
     await dialog.getByRole('checkbox', { name: 'FE1 Archive', exact: true }).check();
     await expect(dialog.getByRole('checkbox', { name: 'FE1 Archive', exact: true })).toBeChecked();
-    await expect.poll(async () => (await dialog.getByRole('button', { name: 'Clear additional Lorebooks' }).boundingBox()).height).toBeLessThanOrEqual(50);
+    const clearAdditional = dialog.getByRole('button', { name: /^(Clear all|全部清除)$/ });
+    await expect.poll(async () => (await clearAdditional.boundingBox()).height).toBeLessThanOrEqual(50);
     await page.keyboard.press('Escape');
     await expect(page.locator('dialog[data-react-popup]')).toHaveCount(0);
     await expect(opener).toBeFocused();
@@ -88,7 +95,7 @@ test('character lorebooks support named primary, searchable auxiliaries, clear a
     dialog = await openWorlds(page);
     await expect(dialog.locator('select')).toHaveValue('012');
     await expect(dialog.getByRole('checkbox', { name: 'FE1 Archive', exact: true })).toBeChecked();
-    await dialog.getByRole('button', { name: 'Clear additional Lorebooks' }).click();
+    await clearAdditional.click();
     await expect(dialog.getByRole('checkbox', { name: 'FE1 Archive', exact: true })).not.toBeChecked();
     await dialog.locator('select').selectOption('');
     await expect.poll(async () => (await readCard(page, 1)).data?.extensions?.world ?? '').toBe('');

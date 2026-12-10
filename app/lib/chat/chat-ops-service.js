@@ -473,7 +473,7 @@ export function getCurrentChatGenerationTarget() {
     return { avatar_url: character.avatar, file_name: character.chat, version: record.version ?? undefined };
 }
 
-export async function saveChat({ chatName, withMetadata, mesId, force = false, chatData = undefined } = {}) {
+export async function saveChat({ chatName, withMetadata, mesId, force = false, chatData = undefined, inheritMetadata = true } = {}) {
     if (chatClearInProgress) return false;
     if (arguments.length > 0 && typeof arguments[0] !== 'object') {
         console.trace('saveChat called with positional arguments. Please use an object instead.');
@@ -488,7 +488,7 @@ export async function saveChat({ chatName, withMetadata, mesId, force = false, c
         return false;
     }
 
-    const metadata = { ...state.chat_metadata, ...withMetadata };
+    const metadata = { ...(inheritMetadata ? state.chat_metadata : {}), ...withMetadata };
     const fileName = chatName ?? state.characters[state.this_chid]?.chat;
 
     if (!fileName && state.name2 === state.neutralCharacterName) {
@@ -690,7 +690,7 @@ export async function saveChat({ chatName, withMetadata, mesId, force = false, c
     } catch (error) {
         if (error.overwriteIntegrity) {
             if (!isCurrent()) return false;
-            return await saveChat({ chatName, withMetadata, mesId, force: true, chatData });
+            return await saveChat({ chatName, withMetadata, mesId, force: true, chatData, inheritMetadata });
         }
         console.error(error);
         toastr.error('Chat could not be saved. Keep this page open and copy your work before leaving.', 'Chat could not be saved', { timeOut: 0 });
@@ -1171,6 +1171,15 @@ export async function closeCurrentChatForDelete() {
             await publishChatEvent('CHAT_CHANGED', getCurrentChatId());
         },
     });
+}
+
+export async function createDetachedCharacterChat() {
+    const character = state.characters[state.this_chid];
+    if (!character?.avatar || state.menu_type === 'create' || state.is_send_press) return null;
+    const chatId = `${character.name} - ${humanizedDateTime()}`;
+    if (chatId === character.chat) return null;
+    const saved = await saveChat({ chatName: chatId, chatData: [], inheritMetadata: false });
+    return saved === true ? { characterAvatar: character.avatar, chatId } : null;
 }
 
 export async function doNewChat({ deleteCurrentChat = false } = {}) {

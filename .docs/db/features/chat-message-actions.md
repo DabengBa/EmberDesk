@@ -20,6 +20,7 @@ Let users act on an already rendered chat message through discoverable row contr
 - Message text stays the primary content; actions must be discoverable by pointer, keyboard focus, touch/mobile paths, and accessible names without visually overwhelming the row.
 - High-frequency actions such as copy, edit, and opening the action menu remain quicker to reach than secondary or destructive actions.
 - Secondary actions such as branch, reasoning controls, and media-gallery navigation appear only when valid for the current message state.
+- The message menu does not switch media layout, add attachments to existing messages, change prompt inclusion, or pin messages. Existing media remain viewable; whole-turn pinning remains in the current-chat memory panel.
 - Danger actions keep clear accessible names and must not visually outrank normal copy/edit actions.
 - The alternate-reply picker exposes copy, expand/collapse, branch, and delete through keyboard-operable buttons. Expansion announces its state; unavailable deletion is disabled rather than merely styled as inactive.
 - Delete Messages is a contiguous range operation: selecting a message selects that message and every later message through the end of the chat. The confirmation area announces the starting message and count, disables Delete until a range is selected, and blocks duplicate submission while deletion is in progress.

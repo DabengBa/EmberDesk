@@ -3,22 +3,6 @@ import fs from 'node:fs';
 const read = relativePath => fs.readFileSync(`../${relativePath}`, 'utf8');
 
 describe('M5 hotswap avatar strip ownership', () => {
-    test('hotswap strip presentation is owned by its React StyleX nodes', () => {
-        const css = read('app/styles/workspace-effects.css');
-        const panel = read('app/components/right-nav/RightNavPanel.tsx');
-        for (const selector of ['.add_avatar', '.hotswap', '#HotSwapWrapper', '.avatar.interactable', '.avatar img', '.avatars_inline', '.avatars_inline_small', '.avatars_multiline']) {
-            expect(css).not.toContain(selector);
-        }
-        expect(css).not.toMatch(/\.bogus_folder_select\s+\.avatar/);
-        expect(css).not.toContain('.bogus_folder_avatars_block');
-        for (const name of ['hotSwapWrapper', 'hotSwap', 'addAvatar', 'avatarBase', 'interactableAvatar', 'avatarImage']) {
-            expect(panel).toContain(`authoringOwnerStyles.${name}`);
-            expect(panel).toContain(`${name}:`);
-        }
-        expect(panel).toContain('hotswap avatars_inline scroll-reset-container expander');
-        expect(panel).toContain('no_favs=');
-    });
-
     test('inline avatar strip rules are owned by the existing character StyleX module', () => {
         const css = read('app/styles/workspace-effects.css');
         const styles = read('app/styles/character-contract.styles.ts');

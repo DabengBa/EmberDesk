@@ -190,7 +190,8 @@ test.describe('tool bindings', () => {
         await expect(copy).toHaveCount(1);
         await respond.click();
         await expect(page.locator('#send_textarea')).toHaveValue('Pick the path');
-        await page.locator('#send_textarea').fill('');
+        await page.evaluate(async () => (await import('/scripts/main-chat-composer-service.js')).setComposerValue(''));
+        await expect(page.locator('#send_textarea')).toHaveValue('');
         await page.evaluate(() => document.querySelector('#tool-chip-test-host [data-respond-option]').click());
         await expect(page.locator('#send_textarea')).toHaveValue('Pick the path');
         await copy.click();
@@ -252,7 +253,30 @@ test.describe('tool bindings', () => {
         const [slotBox, panelBox] = await Promise.all([emptySlot.boundingBox(), page.locator('#tool_bindings_tab_content').boundingBox()]);
         expect(slotBox.width).toBeCloseTo(panelBox.width, 0);
         await emptySlot.press('Enter');
-        await expect(page.locator('#tool_binding_editor_template')).toBeVisible({ timeout: 10_000 });
+        const editor = page.locator('#tool_binding_editor_template');
+        await expect(editor).toBeVisible({ timeout: 10_000 });
+        const dialog = page.locator('dialog').filter({ has: editor });
+        const desktopViewport = page.viewportSize();
+        for (const viewport of [desktopViewport, { width: 390, height: 700 }]) {
+            await page.setViewportSize(viewport);
+            const layout = await editor.evaluate(element => {
+                const editor = element.getBoundingClientRect();
+                const fields = [...element.querySelectorAll('input[type="text"], textarea')].map(field => field.getBoundingClientRect());
+                return { width: editor.width, fields: fields.map(field => ({ x: field.left - editor.left, width: field.width })) };
+            });
+            expect(layout.fields).toHaveLength(6);
+            for (const field of layout.fields) {
+                expect(field.width).toBeGreaterThanOrEqual(layout.width - 2);
+                expect(Math.abs(field.x)).toBeLessThan(2);
+            }
+            const [save, cancel] = await Promise.all([dialog.locator('.popup-button-ok').boundingBox(), dialog.locator('.popup-button-cancel').boundingBox()]);
+            // Viewport coordinates may differ from CSS pixels by subpixel rounding.
+            expect(save.height).toBeGreaterThanOrEqual(36 - 0.01);
+            expect(Math.abs(save.y - cancel.y)).toBeLessThan(2);
+        }
+        await expect(editor.locator('#tb_name')).toHaveCSS('border-top-style', 'solid');
+        await expect(editor.locator('#tb_action_body')).toHaveCSS('resize', 'vertical');
+        await page.setViewportSize(desktopViewport);
         await page.locator('.popup-button-ok').click();
         await expect(page.locator('#tb_name')).toBeFocused();
         await expect(page.locator('#tb_name_error')).toBeVisible();
@@ -291,35 +315,43 @@ test.describe('tool bindings', () => {
         await page.locator('.popup-button-cancel').click();
         await expect(page.locator('#tool_binding_editor_template')).toHaveCount(0);
 
-        const row = page.locator('#saved_tool_bindings .tool-binding-label').filter({ hasText: 'e2e_ui_tool' });
-        await row.locator('.tool-binding-edit').click();
+        const row = page.locator('#saved_tool_bindings [data-tool-binding-row]').filter({ hasText: 'e2e_ui_tool' });
+        const edit = row.locator('[data-tool-binding-edit]');
+        const remove = row.locator('[data-tool-binding-delete]');
+        await edit.click();
         await page.locator('#tb_display_name').fill('Cancelled edit');
         await page.locator('.popup-button-cancel').click();
         await expect(row).not.toContainText('Cancelled edit');
-        await row.locator('.tool-binding-edit').click();
+        await edit.click();
         await page.locator('#tb_display_name').fill('Edited tool');
         await page.locator('.popup-button-ok').click();
         await expect(row).toContainText('Edited tool');
-        const enabled = row.locator('.tool-binding-enabled');
+        const name = row.locator('[data-tool-binding-name]');
+        const enabled = row.getByRole('switch', { name: /Edited tool/ });
+        await page.mouse.move(0, 0);
+        for (const viewport of [desktopViewport, { width: 390, height: 700 }]) {
+            await page.setViewportSize(viewport);
+            await expect.poll(async () => {
+                const [nameBox, ...actionBoxes] = await Promise.all([name, enabled, edit, remove].map(locator => locator.boundingBox()));
+                const centerY = box => box.y + box.height / 2;
+                return Math.max(...actionBoxes.map(box => Math.abs(centerY(nameBox) - centerY(box))));
+            }).toBeLessThan(2);
+            await expect(row.locator('input[type="checkbox"]')).toHaveCount(0);
+            await expect(edit).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        }
+        await page.setViewportSize(desktopViewport);
         await expect(enabled).toBeChecked();
-        await expect(row.locator('.tool-binding-toggle-on')).toBeVisible();
-        await expect(row.locator('.tool-binding-toggle-off')).toBeHidden();
-        await expect(row.locator('.tool-binding-name')).toHaveCSS('opacity', '1');
-        // The per-binding toggle must be keyboard-operable, not just clickable
-        // through its decorative icon.
-        await row.locator('.tool-binding-edit').focus();
+        await expect(name).toHaveCSS('opacity', '1');
+        await edit.focus();
         await page.keyboard.press('Shift+Tab');
         await expect(enabled).toBeFocused();
-        await expect(enabled).toHaveAccessibleName(/Edited tool/);
-        await expect.poll(() => enabled.locator('..').evaluate(label => getComputedStyle(label).outlineStyle)).not.toBe('none');
+        await expect(enabled).toHaveCSS('outline-style', 'solid');
         await enabled.press('Space');
         await expect(enabled).not.toBeChecked();
-        await expect(row.locator('.tool-binding-toggle-on')).toBeHidden();
-        await expect(row.locator('.tool-binding-toggle-off')).toBeVisible();
-        await expect(row.locator('.tool-binding-name')).toHaveCSS('opacity', '0.55');
+        await expect(name).toHaveCSS('opacity', '0.55');
         await enabled.press('Space');
         await expect(enabled).toBeChecked();
-        await row.locator('.tool-binding-toggle-on').click();
+        await enabled.click();
         await expect(enabled).not.toBeChecked();
         await expect.poll(() => page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
@@ -329,7 +361,7 @@ test.describe('tool bindings', () => {
             const { getContext } = await import('/scripts/st-context.js');
             return getContext().ToolManager.tools.map(tool => tool.toFunctionOpenAI().function.name);
         })).not.toContain('e2e_ui_tool');
-        await row.locator('.tool-binding-toggle-off').click();
+        await enabled.click();
         await expect(enabled).toBeChecked();
         await expect.poll(() => page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
@@ -350,10 +382,10 @@ test.describe('tool bindings', () => {
             const { getContext } = await import('/scripts/st-context.js');
             return getContext().ToolManager.tools.map(tool => tool.toFunctionOpenAI().function.name);
         })).toContain('e2e_ui_tool');
-        await row.locator('.tool-binding-delete').click();
+        await remove.click();
         await page.locator('.popup-button-cancel').click();
         await expect(row).toHaveCount(1);
-        await row.locator('.tool-binding-delete').click();
+        await remove.click();
         await page.locator('.popup-button-ok').click();
         await expect(row).toHaveCount(0);
         await expect.poll(() => page.evaluate(async () => {

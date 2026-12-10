@@ -58,13 +58,13 @@ test('a stale ordinary save preserves local edits for recovery after reload', as
         const draft = second.getByTestId('chat-recovery-drafts').locator('li').filter({ hasText: target.file }).first();
         await expect(draft).toBeVisible();
         const download = second.waitForEvent('download');
-        await draft.getByRole('button', { name: /export/i }).click();
+        await draft.getByRole('button', { name: /export|导出恢复数据/i }).click();
         const exported = JSON.parse(await readFile(await (await download).path(), 'utf8'));
         expect(JSON.stringify(exported.snapshot.messages)).toContain('local conflict recovery 4836');
         expect(JSON.stringify(exported.snapshot.messages)).toContain('later local edit 4836');
         expect(exported.snapshot.composer.value).toBe('later composer text 4836');
         const created = second.waitForResponse(response => response.url().endsWith('/api/chats/save') && response.request().postDataJSON().operationId === exported.id);
-        await draft.getByRole('button', { name: /restore.*new/i }).click();
+        await draft.getByRole('button', { name: /restore.*new|恢复为新会话/i }).click();
         const restored = await created;
         expect(restored.status()).toBe(200);
         expect(JSON.stringify(restored.request().postDataJSON().chat)).toContain('local conflict recovery 4836');
@@ -566,10 +566,10 @@ test('an injected integrity response preserves edits before the legacy reload di
     await page.locator('#option_select_chat').click();
     const draft = page.getByTestId('chat-recovery-drafts').locator('li').filter({ hasText: identity.chat }).first();
     await expect(draft).toBeVisible();
-    await draft.getByRole('button', { name: /show unsent text/i }).click();
+    await draft.getByRole('button', { name: /show unsent text|查看未发送文字/i }).click();
     await expect(draft.locator('textarea')).toHaveValue('integrity recovery composer 3104');
     const restored = page.waitForResponse(response => response.url().endsWith('/api/chats/save') && response.request().postDataJSON().operationId === stored.id);
-    await draft.getByRole('button', { name: /restore.*new/i }).click();
+    await draft.getByRole('button', { name: /restore.*new|恢复为新会话/i }).click();
     expect((await restored).status()).toBe(200);
 });
 
@@ -700,10 +700,10 @@ test('an unknown save outcome persists a recovery draft before it recommends rel
     await page.locator('#option_select_chat').click();
     const draft = page.getByTestId('chat-recovery-drafts').locator('li').filter({ hasText: identity.chat }).first();
     await expect(draft).toBeVisible();
-    await draft.getByRole('button', { name: /show unsent text/i }).click();
+    await draft.getByRole('button', { name: /show unsent text|查看未发送文字/i }).click();
     await expect(draft.locator('textarea')).toHaveValue('unknown outcome durable composer 6401');
     const created = page.waitForResponse(response => response.url().endsWith('/api/chats/save') && response.request().postDataJSON().operationId === stored.id);
-    await draft.getByRole('button', { name: /restore.*new/i }).click();
+    await draft.getByRole('button', { name: /restore.*new|恢复为新会话/i }).click();
     const restored = await created;
     expect(restored.status()).toBe(200);
     const restoreRequest = restored.request().postDataJSON();
@@ -1006,11 +1006,11 @@ test('two tabs protect a newer saved version from an older current-chat delete a
         const draft = second.getByTestId('chat-recovery-drafts').locator('li').filter({ hasText: first.file }).first();
         await expect(draft).toBeVisible();
         const downloaded = second.waitForEvent('download');
-        await draft.getByRole('button', { name: /export/i }).click();
+        await draft.getByRole('button', { name: /export|导出恢复数据/i }).click();
         const exported = JSON.parse(await readFile(await (await downloaded).path(), 'utf8'));
         expect(exported.snapshot.composer.value).toBe('conflict composer 5349');
         const created = second.waitForResponse(response => response.url().endsWith('/api/chats/save') && response.request().postDataJSON().operationId === exported.id);
-        await draft.getByRole('button', { name: /restore.*new/i }).click();
+        await draft.getByRole('button', { name: /restore.*new|恢复为新会话/i }).click();
         const restore = await created;
         expect(restore.status()).toBe(200);
         expect(JSON.stringify(restore.request().postDataJSON().chat)).toContain('conflict late local 5349');
@@ -1075,7 +1075,7 @@ test('current chat retries a committed lost response without reading a new versi
     await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); getContext().chat[0].mes = 'late edit before same-session retry'; });
     const pending = page.getByTestId('pending-history-deletions');
     await expect(pending).toContainText(file);
-    await pending.getByRole('button', { name: /retry deletion/i }).click();
+    await pending.getByRole('button', { name: /retry deletion|重试删除/i }).click();
     await expect(pending).toHaveCount(0);
     expect(requests).toHaveLength(2);
     expect(requests[1]).toEqual(requests[0]);
@@ -1131,7 +1131,7 @@ test('an old delete replay does not clear a newly loaded chat at the same name',
     await page.locator('#option_select_chat').click();
     const pending = page.getByTestId('pending-history-deletions');
     await expect(pending).toContainText(target.file);
-    await pending.getByRole('button', { name: /retry deletion/i }).click();
+    await pending.getByRole('button', { name: /retry deletion|重试删除/i }).click();
     await expect(pending).toHaveCount(0);
     expect(requests).toHaveLength(2);
     expect(requests[1]).toEqual(requests[0]);
@@ -1181,7 +1181,7 @@ test('confirmed current deletion stays retryable if its final recovery checkpoin
     await page.evaluate(() => { IDBObjectStore.prototype.put = window.originalRecoveryPut; });
     const pending = page.getByTestId('pending-history-deletions');
     await expect(pending).toContainText(file);
-    await pending.getByRole('button', { name: /retry deletion/i }).click();
+    await pending.getByRole('button', { name: /retry deletion|重试删除/i }).click();
     await expect(pending).toHaveCount(0);
     expect(requests).toHaveLength(2);
     expect(requests[1]).toEqual(requests[0]);
@@ -1223,9 +1223,9 @@ test('history UI delete command can retry a lost response after loader cleanup',
     await expect(page.locator('#shadow_select_chat_popup')).toBeVisible({ timeout: 6000 });
     const pending = page.getByTestId('pending-history-deletions');
     await expect(pending).toContainText(file);
-    await pending.getByRole('button', { name: /retry deletion/i }).click();
-    await expect(pending.getByRole('alert')).toContainText(/still unconfirmed/i);
-    await pending.getByRole('button', { name: /retry deletion/i }).click();
+    await pending.getByRole('button', { name: /retry deletion|重试删除/i }).click();
+    await expect(pending.getByRole('alert')).toContainText(/still unconfirmed|删除仍未确认/i);
+    await pending.getByRole('button', { name: /retry deletion|重试删除/i }).click();
     await expect(pending).toHaveCount(0);
     expect(requests).toHaveLength(3);
     expect(requests[1]).toEqual(requests[0]);
@@ -1298,10 +1298,10 @@ test('recovery UI hides another account and retries an ambiguous restore unchang
     await expect(drafts).not.toContainText('private-other-account');
     await expect(page.locator('#select_chat_popup')).not.toContainText('private-delete');
     const row = drafts.locator('li').filter({ hasText: 'visible-draft' });
-    await row.getByRole('button', { name: /restore.*new/i }).click();
-    await expect(drafts.getByRole('status')).toContainText(/local copy is unchanged/i);
-    await expect(row.getByRole('button', { name: /export/i })).toBeEnabled();
-    await row.getByRole('button', { name: /restore.*new/i }).click();
+    await row.getByRole('button', { name: /restore.*new|恢复为新会话/i }).click();
+    await expect(drafts.getByRole('status')).toContainText(/local copy is unchanged|本地草稿未变/i);
+    await expect(row.getByRole('button', { name: /export|导出恢复数据/i })).toBeEnabled();
+    await row.getByRole('button', { name: /restore.*new|恢复为新会话/i }).click();
     await expect(drafts.getByRole('status')).toContainText('Recovered-ui-retry-draft');
     expect(requests).toHaveLength(2);
     expect(requests[1]).toEqual(requests[0]);
@@ -1328,12 +1328,12 @@ test('recovery creates a separate chat and retains the local export', async ({ p
     const drafts = page.getByTestId('chat-recovery-drafts');
     await expect(drafts).toContainText('original');
     const saved = page.waitForResponse(response => response.url().endsWith('/api/chats/save') && response.request().postDataJSON().operationId === 'browser-restore-test');
-    await drafts.getByRole('button', { name: /restore.*new/i }).click();
+    await drafts.getByRole('button', { name: /restore.*new|恢复为新会话/i }).click();
     const response = await saved;
     expect(response.status()).toBe(200);
     expect(response.request().postDataJSON()).toMatchObject({ create: true, avatar_url: avatar, file_name: 'Recovered-browser-restore-test' });
     await expect(drafts).toContainText('Recovered-browser-restore-test');
-    await expect(drafts.getByRole('button', { name: /export/i })).toBeVisible();
+    await expect(drafts.getByRole('button', { name: /export|导出恢复数据/i })).toBeVisible();
 });
 
 test('a deletion with a lost response leaves the late edit discoverable after switching chats and reloading', async ({ page }) => {
@@ -1400,7 +1400,7 @@ test('a deletion with a lost response leaves the late edit discoverable after sw
     const drafts = page.getByTestId('chat-recovery-drafts');
     await expect(drafts).toContainText(chat);
     const download = page.waitForEvent('download');
-    await drafts.getByRole('button', { name: /export/i }).first().click();
+    await drafts.getByRole('button', { name: /export|导出恢复数据/i }).first().click();
     const file = await download;
     const saved = JSON.parse(await readFile(await file.path(), 'utf8'));
     expect(saved.identity.chat).toBe(chat);
@@ -1408,16 +1408,16 @@ test('a deletion with a lost response leaves the late edit discoverable after sw
     expect(JSON.stringify(saved.snapshot.editor)).toContain('unsubmitted message editor 82731');
     expect(saved.snapshot.composer.value).toBe('unsubmitted composer 82731');
     const responsePromise = page.waitForResponse(response => response.url().endsWith('/api/chats/save') && response.request().postDataJSON().operationId === saved.id);
-    await drafts.getByRole('button', { name: /restore.*new/i }).first().click();
+    await drafts.getByRole('button', { name: /restore.*new|恢复为新会话/i }).first().click();
     const response = await responsePromise;
     expect(response.status()).toBe(200);
     const request = response.request().postDataJSON();
     expect(request).toMatchObject({ create: true, file_name: `Recovered-${saved.id}` });
     expect(request.chat.some(message => message.mes === 'late recovery edit 82731')).toBe(true);
     const item = drafts.locator('li').filter({ hasText: chat }).first();
-    await item.getByRole('button', { name: /show unsent text/i }).click();
-    await expect(item.getByRole('textbox', { name: /composer draft/i })).toHaveValue('unsubmitted composer 82731');
-    await expect(item.getByRole('textbox', { name: /message edit draft/i })).toHaveValue('unsubmitted message editor 82731');
+    await item.getByRole('button', { name: /show unsent text|查看未发送文字/i }).click();
+    await expect(item.getByRole('textbox', { name: /composer draft|输入框草稿/i })).toHaveValue('unsubmitted composer 82731');
+    await expect(item.getByRole('textbox', { name: /message edit draft|消息编辑草稿/i })).toHaveValue('unsubmitted message editor 82731');
 });
 
 test('storage failure prevents deleting the current chat', async ({ page }) => {

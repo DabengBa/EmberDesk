@@ -20,7 +20,7 @@ import { createChatHistoryCommands } from '/scripts/chat-history-commands.js';
 import { animation_duration } from '/react/login/workspace/motion.js';
 import { installWorkspaceInteractionCommands, runHistoryRowCommand as dispatchHistoryRowCommand } from '/scripts/workspace-interaction-commands.js';
 import { createChatBackupRestore } from '/scripts/chat-backups.js';
-import { fetchChatHistory, getChatSessionVersion, openCharacterChat, saveChatConditional } from '/scripts/chat-ops-service.js';
+import { createDetachedCharacterChat, fetchChatHistory, getChatSessionVersion, openCharacterChat, saveChatConditional } from '/scripts/chat-ops-service.js';
 import { getRequestHeaders } from '/scripts/request-context.js';
 import {
     chatRecovery,
@@ -34,6 +34,7 @@ import {
 } from './session-runtime.js';
 import { canRegenerateLastReply, regenerateLastReply, continueLastReply } from '../generation/runtime.js';
 import { openMessageDelete } from '../../components/main-chat/main-chat-runtime.js';
+import { buildWorkspaceRoutePath } from '../../stores/workspace-session-store';
 
 const chatHistoryOperations = chatDomain.createHistoryOperations({
     getCharacterState: () => ({ characters, thisChid: this_chid }),
@@ -64,6 +65,10 @@ export function installHistoryCommands() {
         getUserName: () => name1,
         delChat, openCharacterChat, renameChat, saveChatConditional, displayPastChats,
         renderTemplateAsync, doNewChat, continueLastReply, canRegenerateLastReply,
+        createNewChatPath: async () => {
+            const target = await createDetachedCharacterChat();
+            return target ? buildWorkspaceRoutePath(target) : null;
+        },
         openMessageDelete, regenerateLastReply, closeCurrentChat, newAssistantChat,
         openChatMemoryPanel, openWireLogPanel, backToMainChat, openFileAttachmentPicker, importCharacterChat,
     });
@@ -131,7 +136,7 @@ export function installChatHistoryRuntime() {
         load: async query => projectHistoryChats(
             await fetchChatHistory(query),
             (a, b) => sortMoments(timestampToMoment(a), timestampToMoment(b)),
-            value => timestampToMoment(value).format('lll'),
+            value => timestampToMoment(value).format('YYYY/MM/DD HH:mm'),
         ),
         command: dispatchHistoryRowCommand,
         save: () => saveChatConditional(),

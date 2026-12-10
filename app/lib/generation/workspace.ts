@@ -219,12 +219,12 @@ export function createWorkspaceGenerationPreparation(ports: PreparationPorts) {
             ...target, action, text: text || undefined, locale: ports.locale(), round,
             ...worldRuntime, ...(draftAttachments.length ? { draftAttachments } : {}),
         });
-        const hasPendingInput = send && text.trim().length > 0;
+        const hasPendingInput = send && (text.trim().length > 0 || draftAttachments.length > 0);
         let pendingIndex = -1;
         if (hasPendingInput) {
             for (let index = messages.length - 1; index >= 0; index--) {
                 const message = messages[index];
-                if (message.role === 'user' || (message.role === 'assistant' && message.tool_calls?.[0]?.function?.name === 'story_continuation_input')) {
+                if (message.role === 'user') {
                     pendingIndex = index;
                     break;
                 }

@@ -32,7 +32,7 @@ export function createHistoryPanelRuntime({ load, command, save, search, highlig
         saveChat: save,
         exportChat: (fileName, format) => command('exportChat', fileName, format, true),
     });
-    const listState = { currentChat: '', avatarImg: '' };
+    const listState = { currentChat: '', avatarImg: '', characterName: '' };
     return {
         controller,
         listState,
@@ -226,6 +226,7 @@ export function createPastChatsPresenter(ports) {
         bridge.setListState({
             currentChat: String(chatDetails?.sessionName ?? ''),
             avatarImg: String(chatDetails?.avatarImgURL ?? ''),
+            characterName: String(chatDetails?.characterName ?? ''),
         });
         controller.setSearchQuery('');
         const showHistory = async (searchQuery, highlightNames) => {

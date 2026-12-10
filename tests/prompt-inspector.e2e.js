@@ -296,6 +296,17 @@ test.describe('prompt inspector (request preview)', () => {
         await expect(overlay.locator('.prompt-inspector-badge-pending')).toBeVisible();
         await expect(overlay.locator('.prompt-inspector-param', { hasText: 'temperature' })).toHaveCount(1);
 
+        const headerButtons = overlay.locator('.prompt-inspector-actions button');
+        await expect(headerButtons).toHaveCount(3);
+        for (const button of await headerButtons.all()) {
+            await expect.soft(button).toHaveCSS('appearance', 'none');
+            await expect.soft(button).toHaveCSS('border-top-color', 'rgba(255, 244, 230, 0.1)');
+        }
+        for (const field of [overlay.locator('select.prompt-inspector-round').first(), overlay.locator('input.prompt-inspector-search')]) {
+            await expect.soft(field).toHaveCSS('background-color', 'rgb(20, 19, 18)');
+            await expect.soft(field).toHaveCSS('border-top-color', 'rgba(255, 244, 230, 0.1)');
+        }
+
         // The overlay must not have triggered a request.
         expect(await page.evaluate(() => window.__promptInspectorRequests.length)).toBe(0);
 

@@ -28,6 +28,20 @@ async function openCharacterHistory(page, characterName = 'Dev Character 001') {
     await expect(page.locator('#select_chat_div .select_chat_block').first()).toBeVisible();
 }
 
+test('chat history shows one character identity and keeps backups in the toolbar', async ({ page }) => {
+    await openCharacterHistory(page);
+    await expect(page.locator('#select_chat_div .select_chat_block img')).toHaveCount(0);
+    await expect(page.locator('#ChatHistoryCharName')).toContainText('Dev Character 001');
+    const search = await page.locator('#select_chat_search').boundingBox();
+    const backups = await page.locator('[data-chat-backups-toggle]').boundingBox();
+    expect(Math.abs(search.y + search.height / 2 - backups.y - backups.height / 2)).toBeLessThan(2);
+    const row = page.locator('#select_chat_div .select_chat_block').first();
+    const more = row.locator('.select-chat-more-trigger');
+    await expect(more).toHaveCSS('opacity', '0.2');
+    await row.hover();
+    await expect(more).toHaveCSS('opacity', '1');
+});
+
 test('workspace history refreshes the open backup browser when history reopens', async ({ page }) => {
     let backupName = 'First backup.jsonl';
     await page.route('**/api/backups/chat/get', route => route.fulfill({ json: [
@@ -151,11 +165,10 @@ test('public history highlights a requested row after the list has been scrolled
     })).toBe(true);
 });
 
-test('history rows render the selected character thumbnail lazily', async ({ page }) => {
+test('history title renders the selected character thumbnail once', async ({ page }) => {
     await openCharacterHistory(page);
-    const avatar = page.locator('#select_chat_div .select_chat_block .avatar img').first();
-    await expect(avatar).toHaveAttribute('loading', 'lazy');
-    await expect(avatar).toHaveAttribute('decoding', 'async');
+    const avatar = page.locator('#selectChatPopupHeaderText img');
+    await expect(avatar).toBeVisible();
     const identity = await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
         const context = getContext();
@@ -750,7 +763,8 @@ test('history import opens a native file picker and imports an exported JSONL ch
     const row = page.locator('#select_chat_div .select_chat_block').first();
     await expect(row).toBeVisible();
     const downloadPromise = page.waitForEvent('download');
-    await row.locator('.exportRawChatButton').click();
+    await row.locator('.select-chat-more-trigger').click();
+    await page.locator('.select-chat-more-menu .exportRawChatButton').click();
     const download = await downloadPromise;
     const contents = await readFile(await download.path());
     const chooserPromise = page.waitForEvent('filechooser');
@@ -767,8 +781,18 @@ test('history JSONL export produces an actual download', async ({ page }) => {
     const row = page.locator('#select_chat_div .select_chat_block').first();
     await expect(row).toBeVisible();
     const fileName = await row.getAttribute('file_name');
+    const more = row.locator('.select-chat-more-trigger');
+    await more.click();
+    const menu = page.locator('.select-chat-more-menu');
+    await expect(menu.getByRole('button')).toHaveCount(3);
+    await expect(menu.locator('[data-format="jsonl"]')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(more).toBeFocused();
+    await expect(page.locator('#shadow_select_chat_popup')).toBeVisible();
+    await more.click();
     const downloadPromise = page.waitForEvent('download');
-    await row.locator('.exportRawChatButton').click();
+    await menu.locator('.exportRawChatButton').click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe(`${fileName}.jsonl`);
     expect(await download.failure()).toBeNull();

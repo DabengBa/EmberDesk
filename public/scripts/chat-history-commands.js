@@ -10,7 +10,7 @@ export function createChatHistoryCommands({
     openHistory, closeHistory, closeOptionsMenu, getTarget,
     hasCharacter, isSending, getAnimationDuration, getUserName,
     delChat, openCharacterChat, renameChat, saveChatConditional, displayPastChats,
-    renderTemplateAsync, doNewChat, continueLastReply, canRegenerateLastReply,
+    renderTemplateAsync, doNewChat, createNewChatPath, continueLastReply, canRegenerateLastReply,
     openMessageDelete, regenerateLastReply, closeCurrentChat, newAssistantChat,
     openChatMemoryPanel, openWireLogPanel, backToMainChat, openFileAttachmentPicker, importCharacterChat,
 }) {
@@ -162,13 +162,37 @@ export function createChatHistoryCommands({
                 openHistory();
             },
             confirmNew: async () => {
+                const isCurrent = captureCurrentTarget();
                 let deleteCurrentChat = false;
                 const result = await Popup.show.confirm(t`Start new chat?`, await renderTemplateAsync('newChatConfirm'), {
                     okButton: t`Start new chat`,
                     cancelButton: t`Cancel`,
+                    customButtons: [{ text: t`Start in a new window`, result: POPUP_RESULT.CUSTOM1, beforeCancel: true }],
+                    onClosing: async popup => {
+                        if (popup.result !== POPUP_RESULT.CUSTOM1) return true;
+                        if (!isCurrent() || isSending()) return false;
+                        // Reserve the tab before awaiting the chat save, while the click still has user activation.
+                        const tab = window.open('about:blank', '_blank');
+                        if (!tab) {
+                            toastr.warning(t`Allow pop-ups to start a chat in a new window.`);
+                            return false;
+                        }
+                        tab.opener = null;
+                        let navigated = false;
+                        try {
+                            const path = await createNewChatPath();
+                            if (!path) return false;
+                            tab.location.replace(new URL(path, window.location.origin).href);
+                            navigated = true;
+                            return true;
+                        } finally {
+                            if (!navigated) tab.close();
+                        }
+                    },
                     onClose: () => { deleteCurrentChat = Boolean(document.getElementById('del_chat_checkbox')?.checked); },
                 });
-                return result ? deleteCurrentChat : null;
+                if (result === POPUP_RESULT.CUSTOM1) closeOptionsMenu();
+                return result === POPUP_RESULT.AFFIRMATIVE ? deleteCurrentChat : null;
             },
             newChat: deleteCurrentChat => doNewChat({ deleteCurrentChat }),
             newAssistant: newAssistantChat,

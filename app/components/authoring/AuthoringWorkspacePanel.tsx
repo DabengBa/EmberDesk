@@ -137,6 +137,7 @@ function AuthoringActionsMenu({
                             {...stylex.props(authoringStyles.actionMenuItem, action.danger ? authoringStyles.actionMenuItemDanger : null)}
                             onClick={() => {
                                 setOpen(false);
+                                triggerRef.current?.focus({ preventScroll: true });
                                 onRun(action.id);
                             }}
                         >

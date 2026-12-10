@@ -5,6 +5,7 @@ const names = ['Layout proof A', 'Layout proof B', `Layout proof C ${'Very long 
 const notes = ['', 'Short notes', `Long creator notes\n${'with more detail '.repeat(30)}`];
 
 test('scrolls past the former page boundary without mounting all the cards', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.route('**/api/characters/all', async route => {
         const response = await route.fetch();
         const [card] = await response.json();
@@ -19,10 +20,11 @@ test('scrolls past the former page boundary without mounting all the cards', asy
     const search = page.locator('#emberdesk-react-character-search');
     await expect(search).toHaveAttribute('placeholder', /\(72\)$/);
     const rows = page.locator('#rm_print_characters_block .character_select');
-    await expect(rows.filter({ hasText: 'Virtual proof 001' })).toBeVisible();
+    await expect(rows.filter({ hasText: 'Virtual proof 001' })).toBeInViewport({ ratio: 1 });
+    await expect(rows.filter({ hasText: 'Virtual proof 006' })).toBeInViewport({ ratio: 1 });
     await expect.poll(() => rows.count()).toBeLessThan(50);
     await page.locator('#rm_print_characters_block').evaluate(panel => { panel.scrollTop = panel.scrollHeight; });
-    await expect(rows.filter({ hasText: 'Virtual proof 072' })).toBeInViewport();
+    await expect(rows.filter({ hasText: 'Virtual proof 072' })).toBeInViewport({ ratio: 1 });
     await expect(rows.filter({ hasText: 'Virtual proof 001' })).toHaveCount(0);
 });
 

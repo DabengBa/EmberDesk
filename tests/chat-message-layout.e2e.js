@@ -2,15 +2,15 @@ import { test, expect } from '@playwright/test';
 import { testSetup } from './frontend/frontent-test-utils.js';
 
 test.describe('chat message layout', () => {
-    async function openSeededChat(page) {
+    async function openSeededChat(page, chatName = 'Dev Character 001 Session 01') {
         await testSetup.awaitST({ page });
-        await page.evaluate(async () => {
+        await page.evaluate(async name => {
             const { getContext } = await import('/scripts/st-context.js');
             const context = getContext();
             context.chatCompletionSettings.chat_memory_enabled = false;
             await context.selectCharacterById(context.characters.findIndex(character => character.name === 'Dev Character 001'));
-            await context.openCharacterChat('Dev Character 001 Session 01');
-        });
+            await context.openCharacterChat(name);
+        }, chatName);
         await expect(page.locator('#chat')).toHaveAttribute('data-react-main-chat-owner', 'react');
     }
 
@@ -57,6 +57,75 @@ test.describe('chat message layout', () => {
         await copy.hover();
         await expect(copy).toHaveCSS('opacity', '1');
     });
+
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+        test(`message menu, inline editor and Chinese quotes stay readable at ${viewport.width}px`, async ({ page }) => {
+            await page.setViewportSize(viewport);
+            await testSetup.awaitST({ page });
+            const chatName = `Message layout ${viewport.width}`;
+            await testSetup.saveCharacterChat({
+                page,
+                characterName: 'Dev Character 001',
+                avatarUrl: 'dev-character-001.png',
+                fileName: chatName,
+                chat: [
+                    { chat_metadata: {} },
+                    { name: 'User', is_user: true, is_system: false, mes: 'Original message.', send_date: Date.now() },
+                ],
+            });
+            await openSeededChat(page, chatName);
+            const row = page.locator('#chat .mes[is_user="true"][mesid]').first();
+            await row.evaluate(element => element.style.setProperty('--SmartThemeBlurTintColor', 'rgb(24 22 20 / 60%)'));
+            await row.locator('.extraMesButtonsHint').click();
+            const menu = row.locator('.extraMesButtons.visible');
+            await expect(menu.locator('.mes_media_gallery, .mes_media_list, .mes_embed, .mes_hide, .mes_unhide, .mes_pin')).toHaveCount(0);
+            await expect(menu.locator('.mes_edit_delete')).toBeVisible();
+            const copy = menu.locator('.mes_copy');
+            const label = copy.locator('.mes_menu_label');
+            await expect(label).toHaveText(/^(Copy|复制)$/);
+            const [menuBox, copyBox, labelBox] = await Promise.all([menu.boundingBox(), copy.boundingBox(), label.boundingBox()]);
+            expect.soft(copyBox.width).toBeGreaterThan(menuBox.width - 20);
+            expect.soft(labelBox.width).toBeGreaterThan(16);
+            await expect.soft(copy).toHaveCSS('border-top-width', '0px');
+            const branchLabel = await menu.locator('.mes_create_branch .mes_menu_label').boundingBox();
+            const labelIndent = labelBox.x - copyBox.x;
+            expect.soft(Math.abs(branchLabel.x - labelBox.x)).toBeLessThan(1);
+            expect.soft(labelIndent).toBeGreaterThan(20);
+            expect.soft(labelIndent).toBeLessThan(36);
+            expect.soft(copyBox.height).toBeGreaterThanOrEqual(30);
+            const backgroundAlpha = await menu.evaluate(element => {
+                const canvas = document.createElement('canvas');
+                const context = canvas.getContext('2d');
+                context.fillStyle = getComputedStyle(element).backgroundColor;
+                context.fillRect(0, 0, 1, 1);
+                return context.getImageData(0, 0, 1, 1).data[3];
+            });
+            expect.soft(backgroundAlpha).toBe(255);
+            await page.keyboard.press('Escape');
+            await expect(menu).toHaveCount(0);
+
+            const message = '被“你家那位”四个字问得心头一跳。';
+            await row.locator('.mes_edit').click();
+            const editor = row.locator('#curEditTextarea');
+            const original = await editor.inputValue();
+            await editor.fill(message);
+            await expect.soft(editor).toHaveCSS('font-family', await row.evaluate(element => getComputedStyle(element).fontFamily));
+            const [editorBox, blockBox] = await Promise.all([editor.boundingBox(), row.locator('.mes_block').boundingBox()]);
+            expect.soft(editorBox.width).toBeGreaterThan(blockBox.width - 25);
+            const save = row.locator('.mes_edit_done');
+            await expect.soft(save).toHaveCSS('border-top-width', '0px');
+            await save.click();
+            const quote = row.locator('.mes_text q');
+            await expect(quote).toHaveText('“你家那位”');
+            expect.soft(await quote.evaluate(element => getComputedStyle(element, '::before').content)).toBe('none');
+            expect.soft(await quote.evaluate(element => getComputedStyle(element, '::after').content)).toBe('none');
+            await row.locator('.mes_edit').click();
+            await expect(editor).toHaveValue(message);
+            await editor.fill(original);
+            await row.locator('.mes_edit_cancel').click();
+            await expect(quote).toHaveText('“你家那位”');
+        });
+    }
 
     test('live workspace composer preserves mobile and compact control layouts', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });

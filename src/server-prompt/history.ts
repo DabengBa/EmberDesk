@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+
 import { imageSize } from 'image-size';
 
 import { isAudioInliningSupportedForSettings, isImageInliningSupportedForSettings } from '../../public/scripts/openai-provider-capabilities.js';
@@ -6,13 +6,10 @@ import { array, record, ServerPromptError, string, type RecordView } from './sna
 import type { Role } from './world-info.ts';
 
 type MediaPart = { type: 'image_url'; image_url: { url: string; detail: string } } | { type: 'audio_url'; audio_url: { url: string } };
-type ToolCall = { id: string; type: 'function'; function: { arguments: string; name: string } };
-export type ServerPromptMessage = { role: Role; content: string | ({ type: 'text'; text: string } | MediaPart)[]; name?: string }
-    | { role: 'assistant'; tool_calls: ToolCall[] }
-    | { role: 'tool'; content: string; tool_call_id: string };
+export type ServerPromptMessage = { role: Role; content: string | ({ type: 'text'; text: string } | MediaPart)[]; name?: string };
 export type MediaResolver = (attachment: { url: string; type: 'image' | 'audio' }, detail: string) => Promise<{ dataUrl: string; tokens?: number } | null>;
 type HistoryRow = { row: RecordView; role: Role; text: string; name?: string; sourceKey: string; summaryText?: string };
-type HistoryGroup = { messages: ServerPromptMessage[]; summaryText?: string };
+type HistoryGroup = { messages: ServerPromptMessage[] };
 
 function mediaTokens(dataUrl: string, type: 'image' | 'audio', detail: string) {
     if (type === 'audio') return 9600; // Browser fallback when duration is unavailable.
@@ -25,71 +22,33 @@ function mediaTokens(dataUrl: string, type: 'image' | 'audio', detail: string) {
     } catch { return 85; }
 }
 
-function replay(calls: ToolCall[], results: string[]): ServerPromptMessage[] {
-    return [{ role: 'assistant', tool_calls: calls }, ...calls.map((call, index) => ({ role: 'tool' as const, tool_call_id: call.id, content: results[index] }))];
-}
 
-export function createStoryProjection(usedIds: Set<string>) {
-    const ids = new Map<string, string>();
-    return (key: string, tool: string, content: string, kind?: Role, name?: string) => {
-        let id = ids.get(key);
-        if (!id) {
-            // Source keys can exceed upstream wire ID limits.
-            const baseId = `story_${createHash('sha256').update(key).digest('base64url').slice(0, 24)}`;
-            id = baseId;
-            for (let suffix = 1; usedIds.has(id); suffix++) id = `${baseId}_${suffix}`;
-            usedIds.add(id);
-            ids.set(key, id);
-        }
-        return { id, messages: replay([{ id, type: 'function', function: { name: tool, arguments: JSON.stringify({ kind, content, ...(name ? { name } : {}) }) } }], ['OK']) };
-    };
-}
 
-/** Keep every call/result pair in the same history budget group. */
+export const currentInputId = 'current-input';
+
+/** Keep native media attached to the corresponding dialogue row. */
 export async function projectHistory(history: HistoryRow[], options: {
-    settings: RecordView; model: string; tools: boolean; pipelineHistory: boolean; activeRunId?: string; resolveMedia?: MediaResolver;
+    settings: RecordView; model: string; pipelineHistory: boolean; resolveMedia?: MediaResolver;
 }) {
     const mediaCosts = new Map<ServerPromptMessage, number>();
-    const { settings, model, tools, pipelineHistory, activeRunId, resolveMedia } = options;
+    const { settings, model, pipelineHistory, resolveMedia } = options;
     const capabilities = { media_inlining: settings.media_inlining ?? true, chat_completion_source: 'openai', openai_model: model };
     const inlineImage = isImageInliningSupportedForSettings(capabilities);
     const inlineAudio = isAudioInliningSupportedForSettings(capabilities);
     const detail = string(settings.inline_image_quality) || 'auto';
-    const invocations = history.map(({ row }) => array(record(row.extra).tool_invocations).map(record));
-    const usedIds = new Set(invocations.flatMap(calls => calls.map(call => string(call.id))));
-    const project = createStoryProjection(usedIds);
-    const input = ({} as { callId?: string });
+
     let currentUser = -1;
     for (const [index, { role, row }] of history.entries()) {
         if (role === 'user' && !row.is_system && !record(row.extra).chatMemorySummary) currentUser = index;
     }
     const groups = await Promise.all(history.map(async ({ row, role, text, name, sourceKey, summaryText }, index): Promise<HistoryGroup> => {
-        if (pipelineHistory && summaryText !== undefined) return { messages: [], summaryText };
         const extra = record(row.extra);
-        const calls = invocations[index];
-        const purePipeline = calls.length > 0 && calls.every(call => call.pipeline);
-        const settled = purePipeline && !(activeRunId && calls.some(call => record(call.pipeline).runId === activeRunId));
-        if (settled && (!text.trim() || pipelineHistory && row.is_system)) return { messages: [] };
+        const calls = array(extra.tool_invocations).map(record);
+        if (calls.length && calls.every(call => call.pipeline) && !text.trim()) return { messages: [] };
         const message = { role, content: text, ...(name ? { name } : {}) };
-        const story = (messages: ServerPromptMessage[] = []): HistoryGroup => {
-            const isInput = index === currentUser;
-            const entry = project(`message:${sourceKey}`, isInput ? 'story_continuation_input' : 'submit_story', text, role, name);
-            if (isInput) input.callId = entry.id;
-            return { messages: [...messages, ...entry.messages] };
-        };
-        if (calls.length && !settled && tools) {
-            const structured = calls.filter(call => string(call.id) && string(call.name)
-                && (!call.pipeline || activeRunId && record(call.pipeline).runId === activeRunId));
-            if (structured.length) {
-                const messages = replay(structured.map(call => ({ id: string(call.id), type: 'function', function: { name: string(call.name), arguments: string(call.parameters) } })),
-                    structured.map(call => string(call.result) || '[No content]'));
-                if (role === 'assistant' && !row.is_system && text.trim()) {
-                    if (pipelineHistory) return story(messages);
-                    messages.push({ role, content: text.trim() });
-                }
-                return { messages };
-            }
-        }
+        if (pipelineHistory && summaryText !== undefined) return { messages: [{ ...message, role: role === 'system' ? 'user' : role,
+            content: JSON.stringify({ source: 'memory-summary', block: sourceKey, ...(typeof row.name === 'string' && { speaker: row.name }), text: summaryText }),
+        }] };
         if (row.is_system && extra.type !== 'narrator') return { messages: [] };
         const media = array(extra.media);
 
@@ -108,10 +67,13 @@ export async function projectHistory(history: HistoryRow[], options: {
             parts.push(type === 'image' ? { type: 'image_url', image_url: { url: dataUrl, detail } } : { type: 'audio_url', audio_url: { url: dataUrl } });
             cost += resolved.tokens ?? mediaTokens(dataUrl, type, detail);
         }
-        if (!parts.length) return pipelineHistory ? story() : { messages: [message] };
-        const inlined: ServerPromptMessage = { ...message, content: [{ type: 'text', text }, ...parts] };
+        const anchorInput = pipelineHistory && index === currentUser;
+        if (!parts.length) return { messages: [message] };
+        const inlined: ServerPromptMessage = { ...message, content: [
+            { type: 'text', text: anchorInput ? JSON.stringify({ input: { id: currentInputId, text } }) : text }, ...parts,
+        ] };
         mediaCosts.set(inlined, cost);
         return { messages: [inlined] };
     }));
-    return { groups, currentUser, currentInput: currentUser < 0 ? undefined : input.callId ?? null, mediaCosts, project };
+    return { groups, currentUser, mediaCosts };
 }

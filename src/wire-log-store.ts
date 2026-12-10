@@ -33,11 +33,14 @@ export type WireLogResponse = {
 export type WireRecord = {
     id: string; ts: number; status: string;
     request: { url: string; method: string; headers: Record<string, string>; body: unknown;
-        bytes: number; truncated: boolean; messageCount: number; toolCount: number };
+        bytes: number; truncated: boolean; messageCount: number; toolCount: number; skeleton?: WireMessageShape[] };
     response: WireLogResponse | null;
     error: { message: string; code: string | null } | null;
     context: WireLogContext;
 };
+
+export type WireMessageShape = { role: string; call: boolean; receipt: boolean; messageExtensions: boolean; origin?: number;
+    calls: { name: string; origin: number; extensions: boolean; signature: boolean }[] };
 
 type RecordInput = { url: string; headers: Record<string, unknown>; body: unknown;
     context?: unknown; redact?: string[]; maxFileBytes?: number };

@@ -33,10 +33,9 @@ describe('M5 chat presentation stylesheet ownership', () => {
 
         // Message text typography is owned by the existing React row owner.
         expect(styles).toMatch(/nameRow:\s*\{[\s\S]*fontWeight: 'bolder'/);
-        expect(styles).toMatch(/ghost:\s*\{[\s\S]*opacity: 0\.4/);
-        expect(styles).toMatch(/ghost:\s*\{[\s\S]*fontSize: '0\.75em'/);
+
         expect(styles).toMatch(/timestamp:\s*\{[\s\S]*fontSize: 'calc\(var\(--mainFontSize\) \* 0\.7\)'/);
-        expect(styles).toMatch(/timestamp:\s*\{[\s\S]*opacity: 0\.5/);
+        expect(styles).toMatch(/timestamp:\s*\{[^}]*opacity: 0\.6,/);
         expect(styles).toMatch(/text:\s*\{[\s\S]*textAlign: 'left'/);
         expect(styles).toMatch(/\[NARROW\]: \{[\s\S]*flexWrap: 'wrap'/);
         expect(styles).toMatch(/assistantNote:\s*\{[\s\S]*':is\(div\[data-type="assistant_note"\]:has\(\.assistant_note_export\)\)'/);
@@ -51,11 +50,11 @@ describe('M5 chat presentation stylesheet ownership', () => {
         expect(styles).toMatch(/generationFailure:\s*\{[\s\S]*retryRow:\s*\{/);
         expect(styles).toMatch(/editButton:\s*\{[\s\S]*reasoningAction:\s*\{/);
         expect(styles).toMatch(/editDone:\s*\{[\s\S]*editCancel:\s*\{/);
-        expect(styles).toMatch(/editDone:\s*\{[\s\S]*var\(--okGreen70a\)/);
-        expect(styles).toMatch(/editCancel:\s*\{[\s\S]*var\(--crimson70a\)/);
+        expect(styles).toMatch(/editDone:\s*\{[^}]*backgroundColor: 'rgb\(200 138 59 \/ 18%\)'/);
+        expect(styles).toMatch(/editCancel:\s*\{[^}]*color: 'var\(--chat-meta-color\)'/);
         expect(styles).toMatch(/\[NARROW\]: \{[\s\S]*minWidth: 'calc\(var\(--avatar-base-width\) \* 0\.82\)'/);
 
-        expect(host).toContain('appendSx(\'mes_ghost fa-solid fa-ghost\', m3ChatStyles.ghost)');
+        expect(host).not.toContain('mes_ghost');
         expect(host).toContain('appendSx(\'mes_menu_group\', m3ChatStyles.menuGroup, m3ChatStyles.menuGroupDivider)');
         expect(host).toContain('appendSx(\'mes_menu_label\', m3ChatStyles.menuLabel)');
         expect(host).toContain('appendSx(\'generation_failure_notice\', m3ChatStyles.generationFailure)');

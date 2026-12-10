@@ -7,7 +7,6 @@ import { CharacterLibraryFolderRow } from './CharacterLibraryFolderRow';
 import {
     CharacterLibraryBackBlock,
     CharacterLibraryEmptyBlock,
-    CharacterLibraryHiddenBlock,
 } from './CharacterLibraryStatusBlocks';
 import {
     projectCharacterEntityToRowModel,
@@ -36,9 +35,7 @@ export interface CharacterLibraryPanelEntity {
 
 export interface CharacterLibraryPanelRenderPlan {
     includeBackBlock: boolean;
-    hiddenCount: number;
     showEmptyBlock: boolean;
-    showHiddenBlock: boolean;
     emptyText?: string;
     emptyMessage?: string;
     showClearFilters?: boolean;
@@ -445,9 +442,7 @@ button.bogus_folder_select {
                     activeCharacterId={state.activeCharacterId}
                 />
             ) : null}
-            {state.renderPlan.showHiddenBlock
-                ? <CharacterLibraryHiddenBlock hiddenCount={state.renderPlan.hiddenCount} />
-                : null}
+
             {state.pagination && state.paginationElement instanceof HTMLElement
                 ? (
                     <CharacterLibraryPagination

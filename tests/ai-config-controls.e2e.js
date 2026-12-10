@@ -12,7 +12,9 @@ async function openControls(page) {
     });
     page.on('pageerror', error => console.log('BROWSER_PAGEERROR', error.stack ?? error.message));
     await testSetup.awaitST({ page });
-    await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '提示词' }).click();
+    if (!await page.locator('#settings_preset_openai').isVisible()) {
+        await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '提示词' }).click();
+    }
     await expect(page.locator('#settings_preset_openai')).toBeVisible();
 
 
@@ -86,4 +88,28 @@ test('AI config native controls keep runtime wiring, styles and keyboard focus',
     await streaming.press('Space');
     await expect(streaming).toBeChecked();
     await expect(streaming).toHaveCSS('background-color', 'rgba(200, 138, 59, 0.18)');
+});
+
+test('advanced selects and templates align to the same full-width field edges', async ({ page }) => {
+    await openControls(page);
+
+    const fields = page.locator('#tool_reasoning_mode, #openai_inline_image_quality, #names_behavior, #wi_format_textarea, #description_format_textarea, #newchat_prompt_textarea, #send_if_empty_textarea');
+    const edges = await fields.evaluateAll(elements => elements.map(element => {
+        const { left, right } = element.getBoundingClientRect();
+        return { left, right, background: getComputedStyle(element).backgroundColor };
+    }));
+    const track = await page.locator('[data-sync-select="openai_verbosity"]').boundingBox();
+    for (const field of edges) {
+        expect(Math.abs(field.left - track.x)).toBeLessThan(2);
+        expect(Math.abs(field.right - (track.x + track.width))).toBeLessThan(2);
+        expect(field.background).toBe('rgb(20, 19, 18)');
+    }
+
+    const checkbox = page.locator('#squash_system_messages');
+    await expect(checkbox).toHaveCSS('border-radius', await page.locator('#openai_media_inlining').evaluate(element => getComputedStyle(element).borderRadius));
+    const thoughts = page.locator('#openai_show_thoughts');
+    if (await thoughts.isChecked()) await thoughts.uncheck();
+    await expect(page.locator('#tool_reasoning_mode')).toBeDisabled();
+    await thoughts.check();
+    await expect(page.locator('#tool_reasoning_mode')).toBeEnabled();
 });

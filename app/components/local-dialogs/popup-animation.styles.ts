@@ -2,13 +2,14 @@ import * as stylex from '@stylexjs/stylex';
 
 const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 const fadeOut = stylex.keyframes({ from: { opacity: 1 }, to: { opacity: 0 } });
+// Keyframes replace the shell's centering transform, so retain its -50% offset.
 const popIn = stylex.keyframes({
-    from: { opacity: 0, transform: 'translateY(8px)' },
-    to: { opacity: 1, transform: 'translateY(0)' },
+    from: { opacity: 0, transform: 'translateY(calc(-50% + 8px))' },
+    to: { opacity: 1, transform: 'translateY(-50%)' },
 });
 const popOut = stylex.keyframes({
-    from: { opacity: 1, transform: 'translateY(0)' },
-    to: { opacity: 0, transform: 'translateY(8px)' },
+    from: { opacity: 1, transform: 'translateY(-50%)' },
+    to: { opacity: 0, transform: 'translateY(calc(-50% + 8px))' },
 });
 
 export const popupAnimationStyles = stylex.create({

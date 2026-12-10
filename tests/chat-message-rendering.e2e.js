@@ -596,7 +596,7 @@ test.describe('chat message rendering', () => {
             expanded: false,
             availableIncludes: ['extraMesButtonsHint', 'mes_copy', 'mes_edit', 'mes_edit_delete'],
             highFrequencyIncludes: ['extraMesButtonsHint', 'mes_copy', 'mes_edit'],
-            secondaryIncludes: ['mes_translate', 'mes_hide'],
+            secondaryIncludes: ['mes_translate'],
             dangerIncludes: ['mes_edit_delete'],
         });
 
@@ -607,11 +607,11 @@ test.describe('chat message rendering', () => {
             expanded: true,
             availableIncludes: ['extraMesButtonsHint', 'mes_copy', 'mes_edit', 'mes_edit_delete'],
             highFrequencyIncludes: ['extraMesButtonsHint', 'mes_copy', 'mes_edit'],
-            secondaryIncludes: ['mes_translate', 'mes_hide'],
+            secondaryIncludes: ['mes_translate'],
             dangerIncludes: ['mes_edit_delete'],
         });
 
-        await page.locator('#send_textarea').click();
+        await page.locator('#send_textarea_hint').click();
         await expect(assistantRow.locator('.extraMesButtons')).not.toHaveClass(/\bvisible\b/);
         await clickControlAtCenter(page, messageActionsButton);
 

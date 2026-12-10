@@ -29,6 +29,7 @@ async function setupGreeting(page) {
     await testSetup.saveCharacterChat({ page, characterName: name, avatarUrl: avatar, fileName: chatName, chat: [
         { user_name: 'User', character_name: name, chat_metadata: {} },
         { name, is_user: false, is_system: false, send_date: '2026-01-01', mes: 'First greeting' },
+
     ] });
     await page.evaluate(async fileName => {
         const { getContext } = await import('/scripts/st-context.js');
@@ -84,6 +85,47 @@ test('mobile greeting controls remain present during save, with localized names 
     expect.soft(wraps).toBe(false);
 });
 
+
+test('starts a fresh character chat in a new window without deleting or navigating the original', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await testSetup.awaitST({ page });
+    const avatarUrl = 'dev-character-001.png';
+    const fileName = `New window proof ${crypto.randomUUID()}`;
+    await testSetup.saveCharacterChat({ page, characterName: 'Dev Character 001', avatarUrl, fileName, chat: [
+        { user_name: 'User', character_name: 'Dev Character 001', chat_metadata: {} },
+        { name: 'User', is_user: true, is_system: false, send_date: '2026-01-01', mes: 'Original conversation only' },
+    ] });
+    await page.goto(`/c/${avatarUrl}/${encodeURIComponent(fileName)}`);
+    await expect(page.locator('#chat')).toContainText('Original conversation only');
+    const originalUrl = page.url();
+    const characterPath = new URL(originalUrl).pathname.split('/').slice(0, 3).join('/');
+    const dialog = page.locator('.popup[open]');
+    const openDialog = async () => {
+        const action = page.locator('#option_start_new_chat');
+        if (!await action.isVisible()) await page.locator('#options_button').click({ timeout: 5000 });
+        await action.click({ timeout: 5000 });
+    };
+    await openDialog();
+    const buttons = dialog.locator('.popup-controls button:visible');
+    await expect(buttons).toHaveText(['开始新聊天', '在新窗口中开始', '取消']);
+    expect(await buttons.evaluateAll(items => new Set(items.map(item => Math.round(item.getBoundingClientRect().top))).size)).toBe(1);
+    await dialog.locator('#del_chat_checkbox').check();
+    const [newPage] = await Promise.all([
+        page.waitForEvent('popup', { timeout: 8000 }),
+        dialog.getByRole('button', { name: '在新窗口中开始' }).click({ timeout: 5000 }),
+    ]);
+    await newPage.waitForURL(url => url.pathname.startsWith(`${characterPath}/`) && url.href !== originalUrl, { timeout: 8000 });
+    await expect(newPage.locator('#chat .mes_text')).toHaveCount(1);
+    await expect(newPage.locator('#chat')).not.toContainText('Original conversation only');
+    await expect(page).toHaveURL(originalUrl);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#chat .mes_text')).toHaveText(['Original conversation only']);
+    await expect(page).toHaveURL(originalUrl);
+    await openDialog();
+    await dialog.getByRole('button', { name: '取消', exact: true }).click({ timeout: 5000 });
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(originalUrl);
+});
 
 test('pending selection survives a changed greeting snapshot until the save settles', async ({ page }) => {
     await setupGreeting(page);

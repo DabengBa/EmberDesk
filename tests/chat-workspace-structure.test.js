@@ -257,11 +257,7 @@ describe('chat workspace structure', () => {
             ['mes_translate', 'Translate message'],
             ['sd_message_gen', 'Generate Image'],
             ['mes_narrate', 'Narrate'],
-            ['mes_hide', 'Exclude message from prompts'],
-            ['mes_unhide', 'Include message in prompts'],
-            ['mes_media_gallery', 'Toggle media display style'],
-            ['mes_media_list', 'Toggle media display style'],
-            ['mes_embed', 'Embed file or image'],
+
             ['mes_create_branch', 'Create branch'],
             ['mes_copy', 'Copy'],
             ['mes_edit', 'Edit'],

@@ -9,6 +9,7 @@ import { canonicalSqliteManager, withCanonicalTransaction } from '../canonical-s
 import { MEDIA_EXTENSIONS } from '../constants.ts';
 import { createServerGenerationService, ServerGenerationExecutionError, type GenerationChat, type GenerationEvent } from '../server-generation-service.ts';
 import { ChatGenerationBusyError } from '../server-generation-lock.ts';
+import { createWireLogRecorder, normalizeWireLogOptions } from '../wire-log-recorder.ts';
 
 import { applyGenerationOutputRegex, DEFAULT_GENERATION_USER_NAME, prepareGenerationUserMessage, readServerPromptSnapshot, ServerPromptError, type ServerPromptCommand, type ServerPromptRuntime, type ServerPromptSnapshot } from '../server-prompt.ts';
 import { prepareServerGeneration, previewServerGeneration, runGenerationRound, runServerPipeline } from '../server-generation-pipeline.ts';
@@ -147,7 +148,10 @@ const service = createServerGenerationService<GenerationPrompt>({
             const prepared = await prepareServerGeneration(snapshot, command, runtime);
             const { messages, connection } = prepared.prompt;
             const apiKey = readSecret(prompt.directories, SECRET_KEYS.OPENAI) || undefined;
-            const pipeline = prepared.pipeline ? await runServerPipeline({ prepared, snapshot, runtime, apiKey, ...ports }) : null;
+            const wireOptions = normalizeWireLogOptions(record(snapshot.settings.feature_settings ?? snapshot.settings.extension_settings).wire_log);
+            const recorder = prepared.pipeline ? createWireLogRecorder({ ...wireOptions, captureBody: false,
+                storeRoot: path.join(prompt.directories.root, 'wire-logs') }) : undefined;
+            const pipeline = prepared.pipeline ? await runServerPipeline({ prepared, snapshot, runtime, apiKey, recorder, ...ports }) : null;
             const text = pipeline?.text ?? await runGenerationRound({ ...connection, messages, maxTokens: connection.responseTokens,
                 apiKey, signal: ports.signal, emit: ports.emit }, snapshot, () => ports.emit('', true));
             const original = record(chat.original);

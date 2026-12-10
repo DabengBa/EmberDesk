@@ -30,7 +30,7 @@ import {
     clamp,
 } from './utils.js';
 import { POPUP_RESULT, POPUP_TYPE, Popup, callGenericPopup } from './popup.js';
-import { reconcileActiveChatMemory, scheduleMemoryMaintenance } from './chat-memory-service.js';
+
 import { DragAndDropHandler } from './dragdrop.js';
 import { renderTemplateAsync } from './templates.js';
 import { t } from './i18n.js';
@@ -120,56 +120,6 @@ function getConverter(type) {
     return key && converters[key];
 }
 
-/**
- * Mark a range of messages as hidden ("is_system") or not.
- * @param {number} start Starting message ID
- * @param {number} end Ending message ID (inclusive)
- * @param {boolean} unhide If true, unhide the messages instead.
- * @param {string} nameFitler Optional name filter
- * @returns {Promise<void>}
- */
-export async function hideChatMessageRange(start, end, unhide, nameFitler = null) {
-    if (isNaN(start)) return;
-    if (!end) end = start;
-    const hide = !unhide;
-
-    for (let messageId = start; messageId <= end; messageId++) {
-        const message = chat[messageId];
-        if (!message) continue;
-        if (nameFitler && message.name !== nameFitler) continue;
-
-        requireMessageShellContext().getChatMessageCommands().updateMessage(messageId, target => { target.is_system = hide; });
-    }
-
-    await saveChatConditional();
-    // is_system participates in turn hashing / summary source extraction.
-    if (reconcileActiveChatMemory({ persist: true, ensureIds: true })) {
-        scheduleMemoryMaintenance();
-        requireGenerationShellContext().scheduleMainChatMessageListPanelRefresh();
-    }
-}
-
-/**
- * Mark message as hidden (system message).
- * @deprecated Use hideChatMessageRange.
- * @param {number} messageId Message ID
- * @param {Element} _messageBlock Unused
- * @returns {Promise<void>}
- */
-export async function hideChatMessage(messageId, _messageBlock) {
-    return hideChatMessageRange(messageId, messageId, false);
-}
-
-/**
- * Mark message as visible (non-system message).
- * @deprecated Use hideChatMessageRange.
- * @param {number} messageId Message ID
- * @param {Element} _messageBlock Unused
- * @returns {Promise<void>}
- */
-export async function unhideChatMessage(messageId, _messageBlock) {
-    return hideChatMessageRange(messageId, messageId, true);
-}
 
 /**
  * Adds a file attachment to the message.
@@ -1528,17 +1478,6 @@ export function initChatUtilities(mergeAttachmentFiles) {
         requireGenerationShellContext().scheduleMainChatMessageListPanelRefresh();
     });
 
-    delegateClick(document, '.mes_hide', async function () {
-        const messageBlock = this.closest('.mes');
-        const messageId = Number(messageBlock?.getAttribute('mesid') ?? undefined);
-        await hideChatMessageRange(messageId, messageId, false);
-    });
-
-    delegateClick(document, '.mes_unhide', async function () {
-        const messageBlock = this.closest('.mes');
-        const messageId = Number(messageBlock?.getAttribute('mesid') ?? undefined);
-        await hideChatMessageRange(messageId, messageId, true);
-    });
 
     delegateClick(document, '.mes_file_delete', async function () {
         const messageBlock = this.closest('.mes');

@@ -198,8 +198,9 @@ export async function RA_CountCharTokens() {
     if (warning) warning.style.display = showWarning ? '' : 'none';
 }
 export async function favsToHotswap() {
-    const entities = getEntitiesList({ doFilter: false });
     const containers = document.querySelectorAll('#right-nav-panel .hotswap');
+    if (!containers.length) return;
+    const entities = getEntitiesList({ doFilter: false });
 
     // Hard limit is required because even if all hotswaps don't fit the screen, their images would still be loaded
     // 25 is roughly calculated as the maximum number of favs that can fit an ultrawide monitor with the default theme

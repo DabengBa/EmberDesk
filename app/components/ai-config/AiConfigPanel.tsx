@@ -137,6 +137,12 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
     const headerTextProps = stylex.props(aiConfigControlStyles.sectionHeaderText);
     const rangePairClass = `range-block-pair ${stylex.props(aiConfigControlStyles.rangePair).className ?? ''}`;
     const gridRangeClass = `range-block ${stylex.props(aiConfigControlStyles.gridRange).className ?? ''}`;
+    const checkRowClass = `checkbox_label widthFreeExpand ${stylex.props(aiConfigControlStyles.checkRow).className ?? ''}`;
+    const advancedFieldClass = `range-block ${stylex.props(aiConfigControlStyles.advancedField).className ?? ''}`;
+    const advancedLabelClass = `range-block-title ${stylex.props(aiConfigControlStyles.fieldLabel).className ?? ''}`;
+    const advancedSelectClass = `text_pole ${stylex.props(aiConfigControlStyles.advancedInput).className ?? ''}`;
+    const templateClass = `text_pole textarea_compact autoSetHeight ${stylex.props(aiConfigControlStyles.advancedInput, aiConfigControlStyles.templateInput).className ?? ''}`;
+    const templateHeaderClass = `openai_restorable ${stylex.props(aiConfigControlStyles.templateHeader).className ?? ''}`;
 
 
 
@@ -227,13 +233,13 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
                         <div className={headerClass}><span {...headerTextProps}>{translate('Features')}</span></div>
                         <div className={`features-grid ${stylex.props(aiConfigControlStyles.featuresGrid).className ?? ''}`}>
                             <div className={gridRangeClass} data-source="openai">
-                                <label htmlFor="openai_media_inlining" className={`checkbox_label widthFreeExpand ${stylex.props(aiConfigControlStyles.checkRow).className ?? ''}`}>
+                                <label htmlFor="openai_media_inlining" className={checkRowClass}>
                                     <input id="openai_media_inlining" type="checkbox" className="workspace-option-check" {...checkbox('media_inlining')} />
                                     <span >{translate('Inline Media')}</span>
                                 </label>
                             </div>
                             <div className={gridRangeClass} data-source="openai">
-                                <label htmlFor="openai_show_thoughts" className={`checkbox_label widthFreeExpand ${stylex.props(aiConfigControlStyles.checkRow).className ?? ''}`}>
+                                <label htmlFor="openai_show_thoughts" className={checkRowClass}>
                                     <input id="openai_show_thoughts" type="checkbox" className="workspace-option-check" {...checkbox('show_thoughts')} />
                                     <span >{translate('Model Reasoning')}</span>
                                 </label>
@@ -280,77 +286,65 @@ export function AiConfigPanel({ presetService, promptList, presetSaveButton, pro
                                 </select>
                             </div>
                         </div>
-                        <div className="range-block full-width" data-source="openai">
-                            <div className="range-block-title" >{translate('Interleaved Thinking')}</div>
-                            <div className="wide100p">
-                                <select id="tool_reasoning_mode" className="text_pole" disabled={!snapshot.settings.show_thoughts} {...text('tool_reasoning_mode')}>
-                                    <option value="disabled">{translate('Disabled')}</option>
-                                    <option value="since_last_user">{translate('Since Last User')}</option>
-                                    <option value="active_chain">{translate('Active Tool Chain')}</option>
-                                </select>
-                            </div>
+                        <div className={advancedFieldClass} data-source="openai">
+                            <label className={advancedLabelClass} htmlFor="tool_reasoning_mode">{translate('Interleaved Thinking')}</label>
+                            <select id="tool_reasoning_mode" className={advancedSelectClass} disabled={!snapshot.settings.show_thoughts} {...text('tool_reasoning_mode')}>
+                                <option value="disabled">{translate('Disabled')}</option>
+                                <option value="since_last_user">{translate('Since Last User')}</option>
+                                <option value="active_chain">{translate('Active Tool Chain')}</option>
+                            </select>
                         </div>
                         <div className={headerClass}><span {...headerTextProps}>{translate('Image Generation')}</span></div>
-                        <div className="range-block full-width" data-source="openai">
-                            <div className="range-block-title"><small >{translate('Image Quality')}</small></div>
-                            <select id="openai_inline_image_quality" className="text_pole" {...text('inline_image_quality')}>
+                        <div className={advancedFieldClass} data-source="openai">
+                            <label className={advancedLabelClass} htmlFor="openai_inline_image_quality">{translate('Image Quality')}</label>
+                            <select id="openai_inline_image_quality" className={advancedSelectClass} {...text('inline_image_quality')}>
                                 <option value="auto">{translate('Auto')}</option>
                                 <option value="low">{translate('Low')}</option>
                                 <option value="high">{translate('High')}</option>
                             </select>
                         </div>
                         <div className={headerClass}><span {...headerTextProps}>{translate('Settings')}</span></div>
-                        <div className="range-block">
-                            <div className="range-block-title" >{translate('Character Names')}<small id="character_names_display">{translate(({ '-1': 'None', '0': 'Default', '1': 'Completion', '2': 'Content' } as Record<string, string>)[value('names_behavior')] ?? '')}</small></div>
-                            <div className="wide100p">
-                                <select id="names_behavior" className="text_pole" {...number('names_behavior')}>
-                                    <option value="-1" >{translate('None')}</option>
-                                    <option value="0" >{translate('Default')}</option>
-                                    <option value="1" >{translate('Completion')}</option>
-                                    <option value="2" >{translate('Content')}</option>
-                                </select>
-                            </div>
+                        <div className={advancedFieldClass}>
+                            <label className={advancedLabelClass} htmlFor="names_behavior">{translate('Character Names')}</label>
+                            <select id="names_behavior" className={advancedSelectClass} {...number('names_behavior')}>
+                                <option value="-1">{translate('None')}</option>
+                                <option value="0">{translate('Default')}</option>
+                                <option value="1">{translate('Completion')}</option>
+                                <option value="2">{translate('Content')}</option>
+                            </select>
                         </div>
                         <div className="range-block">
-                            <label htmlFor="squash_system_messages" className="checkbox_label widthFreeExpand">
-                                <input id="squash_system_messages" type="checkbox" {...checkbox('squash_system_messages')} />
+                            <label htmlFor="squash_system_messages" className={checkRowClass}>
+                                <input id="squash_system_messages" type="checkbox" className="workspace-option-check" {...checkbox('squash_system_messages')} />
                                 <span >{translate('Squash system messages')}</span>
                             </label>
                         </div>
                         <div className={headerClass}><span {...headerTextProps}>{translate('Templates')}</span></div>
-                        <div className="range-block">
-                            <div className="range-block-title openai_restorable">
-                                <span >{translate('World Info')}<code>{0}</code></span>
+                        <div className={advancedFieldClass}>
+                            <div className={templateHeaderClass}>
+                                <label className={advancedLabelClass} htmlFor="wi_format_textarea">{translate('World Info')}<code {...stylex.props(aiConfigControlStyles.templateMarker)}>{'{0}'}</code></label>
                                 <ContractIconButton id="wi_format_restore" onClick={() => presetService.restore('wi_format')} className="right_menu_button" label="Restore default format" nativeTitle title="Restore default format" icon={<i className="fa-solid fa-clock-rotate-left" aria-hidden="true" />} />
                             </div>
-                            <div className="wide100p">
-                                <textarea id="wi_format_textarea" className="text_pole textarea_compact autoSetHeight" rows={3} placeholder={"2014"} {...autoHeightText('wi_format')}></textarea>
-                            </div>
+                            <textarea id="wi_format_textarea" className={templateClass} rows={3} {...autoHeightText('wi_format')} />
                         </div>
-                        <div className="range-block">
-                            <div className="range-block-title openai_restorable">
-                                <span >{translate('Description')}<code>{0}</code></span>
+                        <div className={advancedFieldClass}>
+                            <div className={templateHeaderClass}>
+                                <label className={advancedLabelClass} htmlFor="description_format_textarea">{translate('Description')}<code {...stylex.props(aiConfigControlStyles.templateMarker)}>{'{0}'}</code></label>
                                 <ContractIconButton id="description_format_restore" onClick={() => presetService.restore('description_format')} className="right_menu_button" label="Restore default format" nativeTitle title="Restore default format" icon={<i className="fa-solid fa-clock-rotate-left" aria-hidden="true" />} />
                             </div>
-                            <div className="wide100p">
-                                <textarea id="description_format_textarea" className="text_pole textarea_compact autoSetHeight" rows={3} placeholder={"2014"} {...autoHeightText('description_format')}></textarea>
-                            </div>
+                            <textarea id="description_format_textarea" className={templateClass} rows={3} {...autoHeightText('description_format')} />
                         </div>
-                        <div className="range-block">
-                            <div className="range-block-title openai_restorable">
-                                <span >{translate('New Chat')}</span>
+                        <div className={advancedFieldClass}>
+                            <div className={templateHeaderClass}>
+                                <label className={advancedLabelClass} htmlFor="newchat_prompt_textarea">{translate('New Chat')}</label>
                                 <ContractIconButton id="newchat_prompt_restore" onClick={() => presetService.restore('new_chat_prompt')} className="right_menu_button" label="Restore new chat prompt" nativeTitle title="Restore new chat prompt" icon={<i className="fa-solid fa-clock-rotate-left" aria-hidden="true" />} />
                             </div>
-                            <div className="wide100p">
-                                <textarea id="newchat_prompt_textarea" className="text_pole textarea_compact autoSetHeight" name="new_chat" rows={3} placeholder={"2014"} {...autoHeightText('new_chat_prompt')}></textarea>
-                            </div>
+                            <textarea id="newchat_prompt_textarea" className={templateClass} name="new_chat" rows={3} {...autoHeightText('new_chat_prompt')} />
                         </div>
                         <div className={headerClass}><span {...headerTextProps}>{translate('Other')}</span></div>
-                        <div className="range-block">
-                            <div className="range-block-title" >{translate('Empty Message Fallback')}</div>
-                            <div className="wide100p">
-                                <textarea id="send_if_empty_textarea" className="text_pole textarea_compact autoSetHeight" name="send_if_empty" rows={3} placeholder={"2014"} {...autoHeightText('send_if_empty')}></textarea>
-                            </div>
+                        <div className={advancedFieldClass}>
+                            <label className={advancedLabelClass} htmlFor="send_if_empty_textarea">{translate('Empty Message Fallback')}</label>
+                            <textarea id="send_if_empty_textarea" className={templateClass} name="send_if_empty" rows={3} {...autoHeightText('send_if_empty')} />
                         </div>
                             </div>
                         </div>

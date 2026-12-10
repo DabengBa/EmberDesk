@@ -15,7 +15,8 @@ import type { WireLogResponse, WireRecord } from './wire-log-store.ts';
 
 type RecorderOptions = { storeRoot?: string; enabled?: boolean; captureBody?: boolean; maxFileBytes?: number;
     retentionDays?: number; redact?: string[]; onError?: (message: string, error: unknown) => void };
-type BeginArgs = { url: string; headers: Record<string, unknown>; body: unknown; context?: unknown; chatId?: string };
+type BeginArgs = { url: string; headers: Record<string, unknown>; body: unknown; context?: unknown; chatId?: string;
+    shape?: Pick<WireRecord['request'], 'skeleton' | 'bytes' | 'messageCount' | 'toolCount'> };
 type ResponseDetails = { status?: number; statusText?: string; headers?: Record<string, unknown>; body?: unknown; durationMs?: number };
 
 /**
@@ -131,7 +132,7 @@ export function createWireLogRecorder({
      * @param {string} [args.chatId] Active chat id, when the endpoint knows it
      * @returns {{record: object, stream: Function, complete: Function, completeStream: Function, fail: Function}|null}
      */
-    function begin({ url, headers, body, context = {}, chatId }: BeginArgs) {
+    function begin({ url, headers, body, context = {}, chatId, shape }: BeginArgs) {
         let record: WireRecord;
         try {
             record = createWireRecord({
@@ -149,6 +150,7 @@ export function createWireLogRecorder({
                 record.request.messageCount = Array.isArray(requestBody?.messages) ? requestBody.messages.length : 0;
                 record.request.toolCount = Array.isArray(requestBody?.tools) ? requestBody.tools.length : 0;
             }
+            if (shape) Object.assign(record.request, shape);
         } catch (error) {
             onError('wire log record creation failed', error);
             return null;

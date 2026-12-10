@@ -82,11 +82,22 @@ test('a save-only success does not clear an unresolved authorization failure', a
 test('row actions, menu focus, target availability and pointer reorder', async ({ page }) => {
     const row = page.locator('#saved_regex_scripts .regex-react-row').first();
     const more = page.getByRole('button', { name: 'More options for Global one' });
+    const region = row.locator('.regex-react-menu-items');
+    await expect(region).toHaveAttribute('hidden', '');
+    const regionId = await region.getAttribute('id');
+    expect(regionId).toBeTruthy();
+    await expect(more).toHaveAttribute('aria-controls', regionId);
+    await expect(region).toBeHidden();
     await more.click();
     await expect(more).toHaveAttribute('aria-expanded', 'true');
+    await expect(region).toBeVisible();
+    for (const action of await region.getByRole('button').all()) {
+        await expect(action).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    }
     await page.keyboard.press('Escape');
     await expect(more).toBeFocused();
     await expect(more).toHaveAttribute('aria-expanded', 'false');
+    await expect(region).toBeHidden();
     await more.click();
     await row.getByRole('button', { name: 'Move to preset scripts' }).click();
     await expect.poll(() => page.evaluate(() => window.fixture.actions.at(-1))).toEqual({ kind: 'move', refs: [{ groupKey: 'global', id: 'same' }], toType: 2 });

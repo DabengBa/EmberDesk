@@ -12,7 +12,6 @@ test('right navigation and chat picker apply owner responsive styles at the mobi
         const iconSize = getComputedStyle(probe).fontSize;
         probe.remove();
         return {
-            row: css('#CharListButtonAndHotSwaps').alignItems,
             button: css('#rm_button_characters').fontSize,
             iconSize,
             pickerAlign: css('#select_chat_popup').alignItems,
@@ -21,7 +20,6 @@ test('right navigation and chat picker apply owner responsive styles at the mobi
         };
     });
     const mobile = await values();
-    expect(mobile.row).toBe('center');
     expect(mobile.button).toBe(mobile.iconSize);
     expect(mobile.pickerAlign).toBe('start');
     expect(mobile.pickerContent).toBe('start');

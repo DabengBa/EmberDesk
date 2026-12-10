@@ -308,11 +308,7 @@ export const m3ChatStyles = stylex.create({
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
     },
-    ghost: {
-        opacity: 0.4,
-        fontSize: '0.75em',
-        marginInlineEnd: '6px',
-    },
+
     documentHiddenName: {
         ':is(body.documentstyle #chat .mes .mes_block .ch_name .name_text)': { display: 'none !important' },
     },
@@ -337,6 +333,7 @@ export const m3ChatStyles = stylex.create({
     },
     quoteContent: {
         ':is(.mes_text) q': { color: '#D6A36B' },
+
         ':is(.mes_text) blockquote': {
             color: '#C88A3B',
             borderLeftColor: '#C88A3B',
@@ -676,6 +673,7 @@ export const m3ChatStyles = stylex.create({
         },
     },
     menuLabel: {
+        fontFamily: 'var(--mainFontFamily)',
         fontSize: 'calc(var(--mainFontSize) * 0.85)',
         fontWeight: 600,
         lineHeight: 1.3,
@@ -683,6 +681,7 @@ export const m3ChatStyles = stylex.create({
         overflow: 'hidden',
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
+        [NARROW]: { whiteSpace: 'normal', overflowWrap: 'anywhere' },
     },
     extraActions: {
         display: 'none',
@@ -697,13 +696,13 @@ export const m3ChatStyles = stylex.create({
         ':is(body.tts .mes_menu_group_ext)': { display: 'flex' },
     },
     translateAction: {
-        ':is(body.translate .mes_translate)': { display: 'inline-block' },
+        ':is(body.translate .mes_translate)': { display: 'inline-flex' },
     },
     generateImageAction: {
-        ':is(body.sd .sd_message_gen)': { display: 'inline-block' },
+        ':is(body.sd .sd_message_gen)': { display: 'inline-flex' },
     },
     narrateAction: {
-        ':is(body.tts .mes_narrate)': { display: 'inline-block' },
+        ':is(body.tts .mes_narrate)': { display: 'inline-flex' },
         ':is(body.tts .mes[is_system="true"] .mes_narrate)': { display: 'none' },
     },
     extraActionsVisible: {
@@ -721,7 +720,7 @@ export const m3ChatStyles = stylex.create({
         borderStyle: 'solid',
         borderColor: 'var(--SmartThemeBorderColor)',
         borderRadius: '8px',
-        backgroundColor: 'color-mix(in srgb, var(--SmartThemeBlurTintColor) 92%, var(--SmartThemeBodyColor) 4%)',
+        backgroundColor: 'rgb(from var(--SmartThemeBlurTintColor) r g b / 1)',
         boxShadow: '0 8px 24px var(--SmartThemeShadowColor)',
         maxHeight: 'min(60vh, 420px)',
         overflowX: 'hidden',
@@ -733,18 +732,7 @@ export const m3ChatStyles = stylex.create({
             insetInlineStart: 0,
             minWidth: 0,
         },
-        ':is(.mes_button)': {
-            width: '100%',
-            justifyContent: 'flex-start',
-            gap: '8px',
-            minHeight: '30px',
-            paddingBlock: '4px',
-            paddingInline: '8px',
-            textAlign: 'left',
-            opacity: 0.85,
-        },
-        ':is(.mes_button:hover)': { opacity: 1 },
-        ':is(.mes_button:focus-visible)': { opacity: 1 },
+
     },
     actionButton: {
         border: 0,
@@ -786,6 +774,18 @@ export const m3ChatStyles = stylex.create({
         },
     },
     menuActionButton: {
+        width: '100%',
+        justifyContent: 'flex-start',
+        gap: '8px',
+        minHeight: '30px',
+        paddingBlock: '4px',
+        paddingInline: '8px',
+        textAlign: 'start',
+        opacity: 0.9,
+        '::before': {
+            flex: '0 0 16px',
+            textAlign: 'center',
+        },
         [NARROW]: { minHeight: '36px' },
     },
     destructiveAction: {
@@ -851,33 +851,34 @@ export const m3ChatStyles = stylex.create({
     },
     editButtons: {
         display: 'none',
-        flexDirection: 'row',
-        columnGap: '5px',
-        float: 'right',
-        cursor: 'pointer',
-        paddingBottom: '5px',
-        filter: 'none',
-        transition: 'var(--animation-duration-2x) ease-in-out',
+        flexWrap: 'wrap',
+        justifyContent: 'flex-end',
+        gap: '4px',
     },
     editButton: {
-        opacity: 0.5,
-        padding: 0,
-        fontSize: '1rem',
-        height: '2rem',
+        cursor: 'pointer',
+        padding: '4px',
+        fontSize: 'calc(var(--mainFontSize) * 0.85)',
+        width: '30px',
+        height: '30px',
         marginBlock: 0,
-        aspectRatio: '1 / 1',
-        display: 'flex',
+        borderRadius: '5px',
+        backgroundColor: 'transparent',
+        color: 'var(--SmartThemeBodyColor)',
+        display: 'inline-flex',
         justifyContent: 'center',
         alignItems: 'center',
         ':hover': {
-            opacity: 1,
+            backgroundColor: 'color-mix(in srgb, var(--SmartThemeBodyColor) 10%, transparent)',
         },
     },
     editDone: {
-        backgroundColor: 'var(--okGreen70a)',
+        backgroundColor: 'rgb(200 138 59 / 18%)',
+        color: '#E5B679',
+        ':hover': { backgroundColor: 'rgb(200 138 59 / 27%)' },
     },
     editCancel: {
-        backgroundColor: 'var(--crimson70a)',
+        color: 'var(--chat-meta-color)',
     },
     reasoningActions: {
         margin: '0',
@@ -889,12 +890,22 @@ export const m3ChatStyles = stylex.create({
         filter: 'brightness(0.7)',
     },
     editTextarea: {
-        padding: '5px',
-        margin: 0,
-        outline: 'none',
-        backgroundColor: 'var(--black50a)',
-        lineHeight: 'calc(var(--mainFontSize) + .25rem)',
+        boxSizing: 'border-box',
+        display: 'block',
+        width: '100%',
+        padding: '6px 8px',
+        marginBlock: '6px 0',
+        marginInline: 0,
+        border: '1px solid var(--chat-message-border-subtle)',
+        borderRadius: '5px',
+        backgroundColor: 'color-mix(in srgb, var(--SmartThemeBlurTintColor) 85%, black)',
+        color: 'var(--SmartThemeBodyColor)',
+        fontFamily: 'inherit',
+        fontSize: 'inherit',
+        lineHeight: 1.75,
+        minHeight: '4em',
         maxHeight: '75dvh',
+        resize: 'vertical',
         fieldSizing: 'content',
     },
     turnCard: {
@@ -916,10 +927,7 @@ export const m3ChatStyles = stylex.create({
     turnCardUserBlock: {
         backgroundColor: '#22201D',
     },
-    pinActive: {
-        color: 'var(--SmartThemeQuoteColor, #c9a96a)',
-        opacity: 1,
-    },
+
 });
 
 export const m3FrameStyles = stylex.create({

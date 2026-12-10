@@ -27,9 +27,8 @@ describe('right navigation panel React surface', () => {
 
     test('React component preserves contract IDs and data attributes', () => {
         const ids = [
-            'CharListButtonAndHotSwaps',
             'rm_button_characters',
-            'HotSwapWrapper', 'rm_PinAndTabs', 'right-nav-panel-tabs',
+            'rm_PinAndTabs', 'right-nav-panel-tabs',
             'rm_button_selected_ch', 'temporary_chat_status', 'result_info',
             'result_info_text', 'result_info_total_tokens', 'result_info_permanent_tokens',
             'chartokenwarning', 'hideCharPanelAvatarButton',
@@ -52,9 +51,8 @@ describe('right navigation panel React surface', () => {
         for (const id of ids) {
             expect(panel).toContain(`id="${id}"`);
         }
-        // data-for editor_maximize targets and no_favs hotswap label are live.
+        // data-for editor_maximize targets are live.
         expect(panel).toContain('data-for="description_textarea"');
-        expect(panel).toContain('no_favs=');
         // Protected character-list selectors and grid toggle contracts.
         expect(panel).toContain('<WorkspaceCharacterLibraryPanel part="toolbar" />');
         expect(panel).toContain('<WorkspaceCharacterLibraryPanel part="list" />');

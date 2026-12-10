@@ -721,7 +721,7 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                         <div className={`prompt-content-modal-foot ${stylex.props(listStyles.modalFoot).className ?? ''}`}>
                             <button
                                 type="button"
-                                className={`menu_button ${menuButtonStyle}`}
+                                className={`menu_button ${stylex.props(listStyles.menuButton, listStyles.primaryButton).className ?? ''}`}
                                 onClick={() => {
                                     bridge.updatePrompt(contentPopup.id, { content: contentPopup.draft }, { presetName: contentPopup.presetName });
                                     setContentPopup(null);

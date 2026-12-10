@@ -18,6 +18,7 @@ interface ChatBackupInfo {
 
 interface ChatBackupsBrowserProps {
     commands: ChatBackupsCommands;
+    triggerStyle: stylex.StyleXStyles;
 }
 
 type ToastrLike = {
@@ -77,7 +78,7 @@ function BackupDialog({ title, onClose, children, returnFocus, destructive = fal
     );
 }
 
-export function ChatBackupsBrowser({ commands }: ChatBackupsBrowserProps) {
+export function ChatBackupsBrowser({ commands, triggerStyle }: ChatBackupsBrowserProps) {
 
     const [isOpen, setIsOpen] = useState(false);
     const [backups, setBackups] = useState<ChatBackupInfo[] | null>(null);
@@ -177,7 +178,8 @@ export function ChatBackupsBrowser({ commands }: ChatBackupsBrowserProps) {
         <>
             <button
                 type="button"
-                className="menu_button menu_button_icon"
+                className="menu_button"
+                {...stylex.props(triggerStyle)}
                 data-chat-backups-toggle="true"
                 aria-expanded={isOpen}
                 aria-controls={listId}

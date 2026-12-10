@@ -10,28 +10,7 @@ import { mobileShellStyles, panelHeaderStyles } from '@/styles/workspace-panels.
 const authoringOwnerStyles = stylex.create({
 characterButton: {
         '@media screen and (max-width: 1000px)': { fontSize: 'var(--topBarIconSize)' },
-    },
-    hotSwapRow: {
-        '@media screen and (max-width: 1000px)': { alignItems: 'center' },
-    },
-    hotSwapWrapper: {
-        justifyContent: 'space-evenly',
-        ':not(:has(.avatar))': { display: 'none' },
-    },
-    hotSwap: {
-        margin: '5px',
-        justifyContent: 'space-evenly',
-        borderBlockEnd: '1px solid rgb(255 244 230 / 6%)',
-    },
-    interactableAvatar: {
-        ':is(.avatars_inline) .avatar.interactable': {
-            opacity: 0.6,
-        },
-        ':is(.avatars_inline) .avatar.interactable:hover': {
-            opacity: 1,
-            backgroundColor: 'transparent',
-            cursor: 'pointer',
-        },
+        ':is(#right-nav-panel:has(#rm_characters_block:not([style*="display: none"])) button)': { display: 'none' },
     },
     addAvatar: {
         border: 'var(--avatar-base-border-radius) solid var(--SmartThemeBodyColor)',
@@ -134,7 +113,6 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
     const list = stylex.props(characterShellStyles.list);
     const temporaryStatus = stylex.props(characterShellStyles.temporaryChatStatus);
 
-    const hotswapAvatar = stylex.props(authoringOwnerStyles.interactableAvatar);
     const editorForm = stylex.props(characterEditorStyles.form);
     const editorIdentity = stylex.props(characterEditorStyles.identity);
     const editorName = stylex.props(characterEditorStyles.name);
@@ -210,7 +188,10 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
 
                         <div className={`workspace-panel-title ${stylex.props(panelHeaderStyles.title, characterShellStyles.libraryTitle).className}`}>
                             <span className="workspace-panel-title-label">{translate('Character library')}</span>
-                            <button type="button" className="character-detail-back" onClick={() => onNavigate('characters')}><i className="fa-solid fa-arrow-left" aria-hidden="true" /> {translate('Character library')}</button>
+                            <button type="button" className="character-detail-back" onClick={() => onNavigate('characters')}>
+                                <i className="fa-solid fa-arrow-left" aria-hidden="true" />
+                                <span>{translate('Character library')}</span>
+                            </button>
                         </div>
                         <div id="rm_button_selected_ch" {...stylex.props(characterShellStyles.selectedCharacter)} onClick={() => onNavigate('current')}>
                             <h2 className={`interactable ${stylex.props(characterShellStyles.selectedCharacterHeading).className}`}></h2>
@@ -237,13 +218,6 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
                     </div>
                 </div>
                 {/* end right navigation panel wrapper */}
-
-                <div id="CharListButtonAndHotSwaps" className={`flex-container flexnowrap ${stylex.props(authoringOwnerStyles.hotSwapRow).className}`}>
-                    <div id="HotSwapWrapper" className={`alignitemscenter flex-container margin0auto wide100p ${stylex.props(authoringOwnerStyles.hotSwapWrapper).className ?? ''}`}>
-                        <div className={`hotswap avatars_inline scroll-reset-container expander ${stylex.props(characterListStyles.inlineAvatarStrip, authoringOwnerStyles.hotSwap).className ?? ''} ${hotswapAvatar.className ?? ''}`} data-i18n="[no_favs]Favorite characters to add them to HotSwaps" no_favs="Favorite characters to add them to HotSwaps">
-                        </div>
-                    </div>
-                </div>
 
                 <div className={`scrollableInner ${stylex.props(mobileShellStyles.scrollableInner, mobileShellStyles.sidePanel, authoringOwnerStyles.authoringPanelDrawerScroll).className ?? ''}`}>
                     <div name="Solo Char Create/Edit Panel" id="rm_ch_create_block" className={`right_menu flex-container flexFlowColumn character-detail-panel ${createBlock.className ?? ''} ${stylex.props(authoringOwnerStyles.createBlockWithDeclarativeAuthoring).className ?? ''}`} style={{ "display": "none" }}>

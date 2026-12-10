@@ -11,6 +11,8 @@ export const popupLayoutStyles = stylex.create({
         ':is(dialog)': { color: 'var(--SmartThemeBodyColor)' },
     },
     shell: {
+
+        ':is(.popup:has(#regex_editor_template))': { width: '760px', maxWidth: 'calc(100dvw - 2em)' },
         ':is(.popup)': {
             width: '500px',
             textAlign: 'center',
@@ -32,6 +34,7 @@ export const popupLayoutStyles = stylex.create({
         },
     },
     body: {
+
         ':is(.popup .popup-body)': {
             display: 'flex',
             flexDirection: 'column',
@@ -112,7 +115,11 @@ export const popupLayoutStyles = stylex.create({
             flexWrap: 'wrap',
             justifyContent: 'center',
         },
-        ':is(.popup:has(#del_chat_checkbox) .popup-controls)': { width: '100%' },
+        ':is(.popup:has(#del_chat_checkbox) .popup-controls)': { width: '100%', gap: '8px' },
+        ':is(.popup:has(#tool_binding_editor_template, #regex_editor_template, #character-world-info-editor) .popup-controls)': {
+            alignSelf: 'stretch', justifyContent: 'flex-end', flexDirection: 'row',
+            gap: '8px', padding: '8px', marginTop: 0,
+        },
         [smallPhone]: {
             ':is(.popup-controls)': { gap: '8px' },
         },
@@ -129,6 +136,23 @@ export const popupLayoutStyles = stylex.create({
         },
     },
     buttons: {
+        ':is(.popup:has(#del_chat_checkbox) .popup-controls .menu_button)': {
+            flex: '0 0 auto', minWidth: 0, whiteSpace: 'nowrap',
+        },
+        ':is(.popup:has(#del_chat_checkbox) .popup-button-custom)': {
+            backgroundColor: 'var(--form-control-bg)',
+        },
+        ':is(.popup:has(#tool_binding_editor_template, #regex_editor_template, #character-world-info-editor) .popup-controls .menu_button)': {
+            appearance: 'none', width: 'auto', minWidth: '64px', minHeight: '36px',
+            borderWidth: '1px', borderStyle: 'solid', borderColor: 'var(--form-control-border-color)', borderRadius: '5px',
+            backgroundColor: 'var(--form-control-bg)', color: 'var(--SmartThemeBodyColor)',
+            fontFamily: 'inherit', fontSize: 'inherit', padding: '6px 12px', cursor: 'pointer',
+        },
+        ':is(.popup:has(#tool_binding_editor_template, #regex_editor_template, #character-world-info-editor) .popup-controls .popup-button-ok)': {
+            backgroundColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 20%, var(--form-control-bg))',
+            borderColor: 'var(--SmartThemeQuoteColor)',
+        },
+        ':is(.popup:has(#tool_binding_editor_template, #regex_editor_template, #character-world-info-editor) .popup-controls .menu_button:hover)': { filter: 'brightness(1.2)' },
         ':is(.popup-controls .menu_button)': {
             width: 'unset',
             backfaceVisibility: 'hidden',
