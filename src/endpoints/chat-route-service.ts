@@ -48,9 +48,15 @@ export function getPreviewMessage(lastMessage?: string): string {
         return '';
     }
 
-    return lastMessage.length > strlen
-        ? '...' + lastMessage.substring(lastMessage.length - strlen)
-        : lastMessage;
+    // Remove markup before taking the tail so it cannot start inside a tag or attribute.
+    const preview = lastMessage
+        .replace(/<!--[^]*?-->|<(script|style)\b[^<>]*>[^]*?<\/\1\s*>/gi, '')
+        .replace(/<\/?([a-z][\w:-]*)(?=[\s/>])(?:[^<>"']|"[^"<]*"|'[^'<]*')*>/gi,
+            (_, tag: string) => /^(?:br|div|p|h[1-6]|li|blockquote|section|tr|td|th|hr)$/i.test(tag) ? ' ' : '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    return preview.length > strlen ? '...' + preview.slice(-strlen) : preview;
 }
 
 function normalizeDependencies(dependencies: ChatRouteServiceDependencies): Required<ChatRouteServiceDependencies> {

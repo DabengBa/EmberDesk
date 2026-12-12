@@ -1,17 +1,23 @@
 import toastr from './notifications.js';
 import { t } from './i18n.js';
 import { getFileExtension } from './utils.js';
-import { requestDisplayPastChats as displayPastChats, requestImportCharacterChat as importCharacterChat } from '/react/login/workspace/runtime.js';
+
 import { getRequestHeaders } from './request-context.js';
 import { getContext } from './st-context.js';
 
+export function createChatBackupRestore({ importCharacterChat, displayPastChats }) {
+    return async function restoreChatBackup(name) {
+        return restoreBackup(name, importCharacterChat, displayPastChats);
+    };
+}
+
 /**
  * Downloads a backup file and re-imports it as a chat for the active character.
- * Runs legacy-side because chat import + past-chats refresh are owned by script.js.
+
  * @param {string} name File name of the backup to restore.
  * @returns {Promise<string[]|null>} Imported chat names, or null on failure.
  */
-export async function restoreChatBackup(name) {
+async function restoreBackup(name, importCharacterChat, displayPastChats) {
     const response = await fetch('/api/backups/chat/download', {
         method: 'POST',
         headers: getRequestHeaders(),

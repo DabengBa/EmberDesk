@@ -23,6 +23,21 @@ export const debounce_timeout = {
  * which is needed to preserve world info timed effects.
  */
 export const IGNORE_SYMBOL = Symbol.for('ignore');
+export const DEFAULT_SAVE_EDIT_TIMEOUT = debounce_timeout.relaxed;
+export const systemUserName = 'EmberDesk System';
+export const system_avatar = 'img/five.png';
+export const default_avatar = 'img/ai4.png';
+
+export const WORLD_INFO_POSITION = {
+    before: 0,
+    after: 1,
+    ANTop: 2,
+    ANBottom: 3,
+    atDepth: 4,
+    EMTop: 5,
+    EMBottom: 6,
+    outlet: 7,
+};
 
 /**
  * Common video file extensions. Should be the same as supported by Gemini.

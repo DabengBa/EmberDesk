@@ -16,5 +16,7 @@ export const createChatResultOperations = (...args) => runtime.createChatResultO
 export const createFirstMessageFactory = (...args) => runtime.createFirstMessageFactory(...args);
 export const createHistoryOperations = (...args) => runtime.createHistoryOperations(...args);
 export const createPastChatsPresenter = (...args) => runtime.createPastChatsPresenter(...args);
+export const createHistoryPanelRuntime = (...args) => runtime.createHistoryPanelRuntime(...args);
 export const createHistoryRecoveryOperations = (...args) => runtime.createHistoryRecoveryOperations(...args);
-export const createChatCompatibilityBindings = (...args) => runtime.createChatCompatibilityBindings(...args);
+export const installHistoryPanelRuntime = (...args) => runtime.installHistoryPanelRuntime(...args);
+export const getHistoryPanelRuntime = (...args) => runtime.getHistoryPanelRuntime(...args);

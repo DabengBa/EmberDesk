@@ -71,11 +71,10 @@ export function MainChatGreetingPicker({
     }, [greetingSessionId]);
 
     useEffect(() => {
-        if (busy) return;
-        setOpen(false);
-        setSearch('');
+        // A same-chat reload can temporarily clear the greeting identity. It
+        // is not a selection and must not dismiss an open preview.
+        if (busy || open || greetings.selectedIndex === null) return;
         setPreviewIndex(greetings.selectedIndex);
-        setError('');
     }, [greetings.selectedIndex]);
 
     useEffect(() => {

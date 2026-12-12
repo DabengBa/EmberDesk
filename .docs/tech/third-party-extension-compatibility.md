@@ -3,7 +3,7 @@ description: "Non-inferable first-party and legacy-data compatibility rules that
 kind: technical
 topic: third-party-extension-compatibility
 id: INV-FIRST-PARTY-COMPATIBILITY
-paths: [public/script.js, public/scripts/**, app/**]
+paths: [public/scripts/**, app/**]
 enforcement: fresh-audit
 ---
 

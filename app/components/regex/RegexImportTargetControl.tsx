@@ -12,7 +12,7 @@ export const RegexImportTargetControl = forwardRef<RegexImportTargetHandle, { ch
     const targets: { value: RegexImportTargetValue; label: string; description: string; disabled?: boolean }[] = [
         { value: 'global', label: 'Global Scripts', description: 'Applies to all characters.' },
         { value: 'preset', label: 'Preset Scripts', description: presetName || 'No preset selected.', disabled: !presetName },
-        { value: 'scoped', label: 'Scoped Scripts', description: characterName || 'No character selected for import.', disabled: !characterName },
+        { value: 'scoped', label: 'Character Scripts', description: characterName || 'No character selected for import.', disabled: !characterName },
     ];
     const sx = stylex.props(regexImportTargetStyles.labels).className ?? '';
     return <div><h3>{translate('Import To:')}</h3><div className={`flex-container flexFlowColumn wide100p padding10 justifyLeft regex-import-targets ${sx}`}>{targets.map(target => <label key={target.value} htmlFor={`regex_import_target_${target.value}`}><input type="radio" name="regex_import_target" id={`regex_import_target_${target.value}`} value={target.value} checked={value === target.value} disabled={target.disabled} onChange={() => { setValue(target.value); onChange?.(target.value); }} /><span>{translate(target.label)}</span><small>{target.disabled || target.value === 'global' ? translate(target.description) : target.description}</small></label>)}</div></div>;

@@ -3,6 +3,7 @@ import { withCanonicalTransaction } from '../canonical-sqlite.ts';
 import { prepareChatMemorySummary } from '../server-chat-memory.ts';
 import { streamServerModel } from '../server-generation-model-transport.ts';
 import { record } from '../server-prompt/snapshot.ts';
+import { createWireLogRecorder, normalizeWireLogOptions } from '../wire-log-recorder.ts';
 import type { ChatRouteContext } from './chat-route-context.ts';
 import { readSecret, SECRET_KEYS } from './secrets.ts';
 
@@ -44,7 +45,10 @@ export function registerChatMemoryRoutes(context: ChatRouteContext) {
             if (!summary.connection) return response.status(summary.status).json({ error: summary.error });
             const apiKey = readSecret(directories, SECRET_KEYS.OPENAI) || undefined;
             if (!apiKey && summary.needsApiKey) return response.status(422).json({ error: 'invalid_summary_connection' });
-            const text = (await streamServerModel({ ...summary.connection, stream: false, apiKey, signal: controller.signal, emit() {} })).trim();
+            const recorder = createWireLogRecorder({ ...normalizeWireLogOptions(summary.wireLog), storeRoot: path.join(directories.root, 'wire-logs') });
+            const text = (await streamServerModel({ ...summary.connection, stream: false, apiKey, signal: controller.signal, emit() {},
+                diagnostics: { recorder, mode: 'standard', context: { type: 'chat_memory', source: 'openai', chatId: file, charName: summary.charName } },
+            })).trim();
             if (controller.signal.aborted || response.destroyed) return;
             if (!text) return response.status(502).json({ error: 'empty_summary_completion' });
             return response.json({ text });

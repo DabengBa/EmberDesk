@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as stylex from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../compat/i18n.js';
+import { getCurrentChatId } from '../../compat/workspace-characters.js';
 import type { AuthoringCommands } from '../../compat/workspace-commands';
 import { authoringStyles } from '../../styles/workspace-panels.styles.js';
 
@@ -48,6 +49,7 @@ function textReplaceFieldLabel(label: unknown, field: string | undefined): strin
 interface TextReplaceSample {
     before: string;
     after: string;
+    diff?: { prefix: string; removed: string; inserted: string; suffix: string };
 }
 
 interface TextReplaceMatch {
@@ -153,6 +155,26 @@ function TextReplaceCheckRow({
     );
 }
 
+function textReplaceHumanLabel(match: TextReplaceMatch): { label: string; title: string } {
+    const fieldLabel = textReplaceFieldLabel(match.label, match.field);
+    if (match.index != null) {
+        const role = match.role === 'user'
+            ? translate('User')
+            : match.role === 'system'
+                ? translate('System')
+                : translate('Character');
+        const title = `${translate('Message ${0} (${1})')
+            .replace('${0}', String(match.index + 1))
+            .replace('${1}', role)}${match.name ? ` · ${match.name}` : ''}`;
+        return { label: `#${match.index + 1} · ${match.name || role} · ${match.field === 'mes' ? translate('Body') : fieldLabel}`, title };
+    }
+    if (match.entryTitle) {
+        const title = translate('Entry “${0}”').replace('${0}', match.entryTitle);
+        return { label: `${fieldLabel} · ${title}`, title };
+    }
+    return { label: fieldLabel, title: fieldLabel };
+}
+
 function TextReplaceMatchRow({
     match,
     excluded,
@@ -166,13 +188,7 @@ function TextReplaceMatchRow({
 }) {
     useTranslated('');
     const path = String(match.path ?? '');
-    const context = match.entryTitle
-        ? translate('Entry “${0}”').replace('${0}', match.entryTitle)
-        : match.index != null
-            ? `${translate('Message ${0} (${1})')
-                    .replace('${0}', String(match.index + 1))
-                    .replace('${1}', match.role === 'user' ? translate('User') : match.role === 'system' ? translate('System') : translate('Character'))}${match.name ? ` · ${match.name}` : ''}`
-            : '';
+    const human = textReplaceHumanLabel(match);
     const samples = Array.isArray(match.samples) ? match.samples.slice(0, 2) : [];
 
     return (
@@ -184,18 +200,34 @@ function TextReplaceMatchRow({
                     disabled={disabled}
                     onChange={event => onToggle(path, !event.target.checked)}
                 />
-                <span {...stylex.props(authoringStyles.replaceMatchPath)}>
-                    {textReplaceFieldLabel(match.label, match.field)} <code>{path}</code>
-                    {context ? ` — ${context}` : ''}
-                    {translate('(${0} matches)').replace('${0}', String(match.occurrences ?? 0))}
+                <span {...stylex.props(authoringStyles.replaceMatchPath)} title={human.title}>
+                    <span {...stylex.props(authoringStyles.replaceMatchLabelText)}>{human.label}</span>
+                    <span {...stylex.props(authoringStyles.replaceMatchCount)}>
+                        {translate('${0} occurrences').replace('${0}', String(match.occurrences ?? 0))}
+                    </span>
                 </span>
             </label>
-            {samples.map((sample, sampleIndex) => (
-                <div key={sampleIndex} {...stylex.props(authoringStyles.replaceMatchSample)}>
-                    <div><del>{sample.before}</del></div>
-                    <div><ins>{sample.after}</ins></div>
-                </div>
-            ))}
+            {samples.map((sample, sampleIndex) => {
+                const diff = sample.diff;
+                return (
+                    <div key={sampleIndex} {...stylex.props(authoringStyles.replaceMatchSample)}>
+                        {diff ? (
+                            <>
+                                {diff.prefix}
+                                {diff.removed ? <del {...stylex.props(authoringStyles.replaceMatchDel)}>{diff.removed}</del> : null}
+                                {diff.removed && diff.inserted ? ' → ' : null}
+                                {diff.inserted ? <ins {...stylex.props(authoringStyles.replaceMatchIns)}>{diff.inserted}</ins> : null}
+                                {diff.suffix}
+                            </>
+                        ) : (
+                            <>
+                                <div>{sample.before}</div>
+                                <div>{sample.after}</div>
+                            </>
+                        )}
+                    </div>
+                );
+            })}
         </div>
     );
 }
@@ -216,17 +248,20 @@ export function CharacterAuthoringTextReplaceDialog({
     const [wholeWord, setWholeWord] = useState(false);
     const [regex, setRegex] = useState(false);
     const [cardArea, setCardArea] = useState(true);
-    const [worldArea, setWorldArea] = useState(false);
-    const [chatArea, setChatArea] = useState(false);
+    const [worldArea, setWorldArea] = useState(true);
+    const [hasCurrentChat] = useState(() => Boolean(getCurrentChatId()));
+    const [chatArea, setChatArea] = useState(hasCurrentChat);
     const [cardFields, setCardFields] = useState<Set<string>>(() => new Set(TEXT_REPLACE_CARD_FIELDS.map(field => field.id)));
     const [worldFields, setWorldFields] = useState<Set<string>>(() => new Set(TEXT_REPLACE_WORLD_FIELDS.map(field => field.id)));
     const [chatFields, setChatFields] = useState<Set<string>>(() => new Set(TEXT_REPLACE_CHAT_FIELDS.map(field => field.id)));
+    const [expandedScopes, setExpandedScopes] = useState<Record<string, boolean>>({});
+    const scopeId = useId();
     const [busy, setBusy] = useState<'' | 'preview' | 'apply'>('');
     const [error, setError] = useState('');
     const [preview, setPreview] = useState<TextReplaceResult | null>(null);
     const [applyResult, setApplyResult] = useState<TextReplaceResult | null>(null);
     const [excluded, setExcluded] = useState<Set<string>>(() => new Set());
-    const [confirmSignature, setConfirmSignature] = useState<string | null>(null);
+
     const [uncertain, setUncertain] = useState<{ intent?: ReplaceIntent; applied?: AppliedAreas } | null>(null);
     const [completed, setCompleted] = useState<AppliedAreas>({});
     const [finalizing, setFinalizing] = useState(false);
@@ -288,14 +323,13 @@ export function CharacterAuthoringTextReplaceDialog({
             .reduce((inner, match) => inner + (match.occurrences ?? 0), 0), 0)
         : null;
     const previewStale = preview != null && previewSignature !== requestSignature;
-    const selectionSignature = JSON.stringify([requestSignature, [...excluded].sort()]);
-    const confirming = !previewStale && confirmSignature === selectionSignature;
+
 
     const requestPreview = useCallback(async () => {
         setBusy('preview');
         setError('');
         setPreview(null);
-        setConfirmSignature(null);
+
         try {
             const result = await commands?.previewTextReplace?.(buildRequest()) as TextReplaceResult | undefined;
             if (result?.ok) {
@@ -313,10 +347,10 @@ export function CharacterAuthoringTextReplaceDialog({
 
     const requestApply = useCallback(async () => {
         const remaining = effectiveOccurrences ?? 0;
-        if (remaining <= 0 || !preview?.previewVersions || !confirming || busy) {
+        if (remaining <= 0 || !preview?.previewVersions || busy) {
             return;
         }
-        setConfirmSignature(null);
+
         setBusy('apply');
         setError('');
         try {
@@ -337,10 +371,10 @@ export function CharacterAuthoringTextReplaceDialog({
         } finally {
             setBusy('');
         }
-    }, [commands, buildRequest, effectiveOccurrences, preview, previewAreas, confirming, busy]);
+    }, [commands, buildRequest, effectiveOccurrences, preview, previewAreas, busy]);
 
     const toggleExclude = useCallback((path: string, exclude: boolean) => {
-        setConfirmSignature(null);
+
         setExcluded(current => {
             const next = new Set(current);
             if (exclude) {
@@ -396,7 +430,7 @@ export function CharacterAuthoringTextReplaceDialog({
                 if (applied.chat) setChatArea(false);
                 setApplyResult(null);
                 setPreview(null);
-                setConfirmSignature(null);
+
             }
         } catch {
             setError(translate('Character refresh failed. Retry before closing.'));
@@ -468,7 +502,7 @@ export function CharacterAuthoringTextReplaceDialog({
             }}
         >
             <dialog open aria-modal="true" aria-label={translate('Find and replace')} {...stylex.props(authoringStyles.modalCard, authoringStyles.replaceModalCard)}>
-                <div {...stylex.props(authoringStyles.modalHead)}>
+                <div {...stylex.props(authoringStyles.modalHead, authoringStyles.replaceHead)}>
                     <span {...stylex.props(authoringStyles.modalTitle)}>{translate('Find and replace')}</span>
 
                     <button
@@ -499,9 +533,20 @@ export function CharacterAuthoringTextReplaceDialog({
                 ) : applyResult ? (
                     <div {...stylex.props(authoringStyles.replaceBody)}>
                         <div {...stylex.props(authoringStyles.replaceResultBox)}>
-                            {applyResult.applied?.card ? <div>✓ {translate('Character card updated')}</div> : null}
-                            {applyResult.applied?.worldBook ? <div>✓ {translate('World book updated')}{applyResult.areas?.worldBook?.boundCharacterCount && applyResult.areas.worldBook.boundCharacterCount > 1 ? translate('(also affects ${0} cards)').replace('${0}', String(applyResult.areas.worldBook.boundCharacterCount)) : ''}</div> : null}
-                            {applyResult.applied?.chat ? <div>✓ {applyResult.areas?.chats?.occurrences == null ? translate('Current chat updated') : translate('Current chat updated (${0} matches)').replace('${0}', String(applyResult.areas.chats.occurrences))}</div> : null}
+                            {([
+                                { updated: applyResult.applied?.card, area: applyResult.areas?.card, label: 'Character card updated' },
+                                { updated: applyResult.applied?.worldBook, area: applyResult.areas?.worldBook, label: 'World book updated' },
+                                { updated: applyResult.applied?.chat, area: applyResult.areas?.chats, label: 'Current chat updated' },
+                            ] as const).map(({ updated, area, label }) => updated ? (
+                                <div key={label} {...stylex.props(authoringStyles.replaceSuccessRow)}>
+                                    <span aria-hidden="true" {...stylex.props(authoringStyles.replaceSuccessIcon)}>✓</span>
+                                    <span>
+                                        {translate(label)}
+                                        {area?.occurrences == null ? '' : ` · ${translate('${0} occurrences').replace('${0}', String(area.occurrences))}`}
+                                        {area?.boundCharacterCount && area.boundCharacterCount > 1 ? ` ${translate('(also affects ${0} cards)').replace('${0}', String(area.boundCharacterCount))}` : ''}
+                                    </span>
+                                </div>
+                            ) : null)}
                             {applyResult.areas?.card?.status === 'failed' ? <div {...stylex.props(authoringStyles.replaceErrorText)}>✗ {translate('Character card write failed:')}{applyResult.areas.card.reason ?? ''}</div> : null}
                             {applyResult.areas?.worldBook?.status === 'failed' ? <div {...stylex.props(authoringStyles.replaceErrorText)}>✗ {translate('World book write failed:')}{applyResult.areas.worldBook.reason ?? ''}</div> : null}
                             {applyResult.areas?.chats?.status === 'failed' ? <div {...stylex.props(authoringStyles.replaceErrorText)}>✗ {translate('Chat write failed:')}{applyResult.areas.chats.reason ?? ''}</div> : null}
@@ -543,95 +588,81 @@ export function CharacterAuthoringTextReplaceDialog({
                 ) : (
                     <div {...stylex.props(authoringStyles.replaceBody)}>
                         <div {...stylex.props(authoringStyles.replaceFieldRow)}>
-                            <label {...stylex.props(authoringStyles.replaceField)}>
-                                <span {...stylex.props(authoringStyles.fieldLabel)}>{translate('Find')}</span>
-                                <textarea
-                                    className="text_pole"
-                                    rows={2}
-                                    value={query}
-                                    disabled={busy !== ''}
-                                    autoFocus
-                                    placeholder={regex ? translate('Regular expression (supports capture references like $1)') : translate('Text to find')}
-                                    {...stylex.props(authoringStyles.control, authoringStyles.replaceQueryInput)}
-                                    onChange={event => setQuery(event.target.value)}
-                                />
-                            </label>
+                            <div {...stylex.props(authoringStyles.replaceField)}>
+                                <label htmlFor={`${scopeId}-find`} {...stylex.props(authoringStyles.fieldLabel)}>{translate('Find')}</label>
+                                <div {...stylex.props(authoringStyles.replaceInputShell)}>
+                                    <textarea
+                                        id={`${scopeId}-find`}
+                                        rows={1}
+                                        value={query}
+                                        disabled={busy !== ''}
+                                        autoFocus
+                                        placeholder={regex ? translate('Regular expression (supports capture references like $1)') : translate('Text to find')}
+                                        {...stylex.props(authoringStyles.replaceQueryInput, authoringStyles.replaceInputInner)}
+                                        onChange={event => setQuery(event.target.value)}
+                                    />
+                                    <div {...stylex.props(authoringStyles.replaceOptions)}>
+                                        {([
+                                            ['Aa', 'Case sensitive', caseSensitive, setCaseSensitive],
+                                            ['ab', 'Whole word', wholeWord, setWholeWord],
+                                            ['.*', 'Regex', regex, setRegex],
+                                        ] as const).map(([icon, label, pressed, setPressed]) => (
+                                            <button key={label} type="button" aria-label={translate(label)} title={translate(label)} aria-pressed={pressed}
+                                                disabled={busy !== ''} onClick={() => setPressed(!pressed)}
+                                                {...stylex.props(authoringStyles.replaceOption, pressed && authoringStyles.replaceOptionActive)}>{icon}</button>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
                             <label {...stylex.props(authoringStyles.replaceField)}>
                                 <span {...stylex.props(authoringStyles.fieldLabel)}>{translate('Replace with')}</span>
                                 <textarea
-                                    className="text_pole"
-                                    rows={2}
+                                    rows={1}
                                     value={replacement}
                                     disabled={busy !== ''}
                                     placeholder={translate('Replacement text (may be empty)')}
-                                    {...stylex.props(authoringStyles.control, authoringStyles.replaceQueryInput)}
+                                    {...stylex.props(authoringStyles.replaceInputShell, authoringStyles.replaceQueryInput)}
                                     onChange={event => setReplacement(event.target.value)}
                                 />
                             </label>
                         </div>
-                        <div {...stylex.props(authoringStyles.replaceChecksRow)}>
-                            <TextReplaceCheckRow checked={caseSensitive} label={translate('Case sensitive')} disabled={busy !== ''} onChange={setCaseSensitive} />
-                            <TextReplaceCheckRow checked={wholeWord} label={translate('Whole word')} disabled={busy !== ''} onChange={setWholeWord} />
-                            <TextReplaceCheckRow checked={regex} label={translate('Regex')} disabled={busy !== ''} onChange={setRegex} />
-                        </div>
                         <div {...stylex.props(authoringStyles.replaceScopeBlock)}>
-                            <TextReplaceCheckRow
-                                checked={cardArea}
-                                label={<strong>{translate('Character fields')}{completed.card ? ' ✓' : ''}</strong>}
-                                disabled={busy !== '' || !!completed.card}
-                                onChange={setCardArea}
-                            />
-                            {cardArea ? (
-                                <div {...stylex.props(authoringStyles.replaceChecksRow, authoringStyles.replaceChecksNested)}>
-                                    {TEXT_REPLACE_CARD_FIELDS.map(field => (
-                                        <TextReplaceCheckRow
-                                            key={field.id}
-                                            checked={cardFields.has(field.id)}
-                                            label={field.id === 'tags' ? translate('Tags (deduplicated after replacement)') : translate(field.labelKey)}
-                                            disabled={busy !== ''}
-                                            onChange={checked => toggleField(cardFields, setCardFields, field.id, checked)}
-                                        />
-                                    ))}
-                                </div>
-                            ) : null}
-                            <TextReplaceCheckRow
-                                checked={worldArea}
-                                label={<strong>{translate('World book')}{completed.worldBook ? ' ✓' : ''}</strong>}
-                                disabled={busy !== '' || !!completed.worldBook}
-                                onChange={setWorldArea}
-                            />
-                            {worldArea ? (
-                                <div {...stylex.props(authoringStyles.replaceChecksRow, authoringStyles.replaceChecksNested)}>
-                                    {TEXT_REPLACE_WORLD_FIELDS.map(field => (
-                                        <TextReplaceCheckRow
-                                            key={field.id}
-                                            checked={worldFields.has(field.id)}
-                                            label={translate(field.labelKey)}
-                                            disabled={busy !== ''}
-                                            onChange={checked => toggleField(worldFields, setWorldFields, field.id, checked)}
-                                        />
-                                    ))}
-                                </div>
-                            ) : null}
-                            <TextReplaceCheckRow
-                                checked={chatArea}
-                                label={<strong>{translate('Current chat')}{completed.chat ? ' ✓' : ''}</strong>}
-                                disabled={busy !== '' || !!completed.chat}
-                                onChange={setChatArea}
-                            />
-                            {chatArea ? (
-                                <div {...stylex.props(authoringStyles.replaceChecksRow, authoringStyles.replaceChecksNested)}>
-                                    {TEXT_REPLACE_CHAT_FIELDS.map(field => (
-                                        <TextReplaceCheckRow
-                                            key={field.id}
-                                            checked={chatFields.has(field.id)}
-                                            label={translate(field.labelKey)}
-                                            disabled={busy !== ''}
-                                            onChange={checked => toggleField(chatFields, setChatFields, field.id, checked)}
-                                        />
-                                    ))}
-                                </div>
-                            ) : null}
+                            {([
+                                { key: 'card', label: 'Character fields', active: cardArea, setActive: setCardArea, fields: TEXT_REPLACE_CARD_FIELDS, selected: cardFields, setSelected: setCardFields },
+                                { key: 'worldBook', label: 'World book', active: worldArea, setActive: setWorldArea, fields: TEXT_REPLACE_WORLD_FIELDS, selected: worldFields, setSelected: setWorldFields },
+                                { key: 'chat', label: 'Current chat', active: chatArea, setActive: setChatArea, fields: TEXT_REPLACE_CHAT_FIELDS, selected: chatFields, setSelected: setChatFields },
+                            ] as const).map(({ key, label, active, setActive, fields, selected, setSelected }) => {
+                                const expanded = !!expandedScopes[key];
+                                const detailId = `${scopeId}-${key}`;
+                                const summary = key === 'chat' && selected.size > 0
+                                    ? fields.filter(field => selected.has(field.id)).map(field => translate(field.id === 'mes' ? 'Body' : field.labelKey)).join(' · ')
+                                    : translate(selected.size === fields.length ? 'All ${0} fields' : '${0} fields selected').replace('${0}', String(selected.size));
+                                return (
+                                    <div key={key}>
+                                        <div {...stylex.props(authoringStyles.replaceScopeRow)}>
+                                            <TextReplaceCheckRow checked={active} label={<strong>{translate(label)}{completed[key] ? ' ✓' : ''}</strong>}
+                                                disabled={busy !== '' || !!completed[key] || (key === 'chat' && !hasCurrentChat)} onChange={setActive} />
+                                            {active ? (
+                                                <button type="button" aria-expanded={expanded} aria-controls={detailId}
+                                                    onClick={() => setExpandedScopes(current => ({ ...current, [key]: !current[key] }))}
+                                                    {...stylex.props(authoringStyles.replaceScopeBadge)}>
+                                                    {summary} <span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
+                                                </button>
+                                            ) : null}
+                                        </div>
+                                        <div id={detailId} hidden={!active || !expanded}>
+                                            <div {...stylex.props(authoringStyles.replaceChecksRow, authoringStyles.replaceChecksNested)}>
+                                                {fields.map(field => (
+                                                    <TextReplaceCheckRow key={field.id} checked={selected.has(field.id)}
+                                                        label={translate(field.id === 'tags' ? 'Tags (deduplicated after replacement)' : field.labelKey)}
+                                                        disabled={busy !== '' || !!completed[key]}
+                                                        onChange={checked => toggleField(selected, setSelected, field.id, checked)} />
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
                         </div>
                         {error ? <div {...stylex.props(authoringStyles.replaceErrorText)}>{error}</div> : null}
                         {preview ? (
@@ -675,8 +706,8 @@ export function CharacterAuthoringTextReplaceDialog({
                                 ) : null}
                             </div>
                         ) : null}
-                        {confirming ? <p {...stylex.props(authoringStyles.replaceWarningText)}>{translate('${0} selected replacements cannot be undone.').replace('${0}', String(effectiveOccurrences ?? 0))}</p> : null}
                         <div {...stylex.props(authoringStyles.replaceFooter)}>
+
                             <button
                                 type="button"
                                 className={`menu_button ${stylex.props(authoringStyles.toolAction).className ?? ''}`}
@@ -690,17 +721,15 @@ export function CharacterAuthoringTextReplaceDialog({
                                     type="button"
                                     className={`menu_button ${stylex.props(authoringStyles.saveButton).className ?? ''}`}
                                     disabled={busy !== '' || !preview.previewVersions || !(effectiveOccurrences && effectiveOccurrences > 0)}
-                                    onClick={() => confirming ? void requestApply() : setConfirmSignature(selectionSignature)}
+                                    onClick={() => void requestApply()}
                                 >
                                     {busy === 'apply'
                                         ? translate('Applying…')
-                                        : (confirming ? translate('Confirm ${0} replacements') : translate('Apply ${0} replacements')).replace('${0}', String(effectiveOccurrences ?? 0))}
+                                        : translate('Apply ${0} replacements').replace('${0}', String(effectiveOccurrences ?? 0))}
                                 </button>
                             ) : null}
                         </div>
-                        <p {...stylex.props(authoringStyles.modalHint)}>
-                            {translate('Preview the matches first; replacements write to live data and cannot be rolled back.')}
-                        </p>
+
                     </div>
                 )}
             </dialog>

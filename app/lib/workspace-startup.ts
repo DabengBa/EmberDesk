@@ -2,6 +2,17 @@ import { createSingleFlightTask } from '../../public/scripts/startup-helpers.js'
 
 type StartupTask = () => unknown;
 
+/** Own the ordering; the current runtime supplies its still-unmigrated bindings. */
+export async function startWorkspaceRuntime<T>(ports: {
+    prepare: () => Promise<T>;
+    initialize: (workspace: T) => Promise<unknown>;
+    complete: () => Promise<unknown>;
+}): Promise<void> {
+    const workspace = await ports.prepare();
+    await ports.initialize(workspace);
+    await ports.complete();
+}
+
 export function initializeWorkspaceUi(ports: {
     installPopupRuntime: StartupTask; installContexts: StartupTask; bindNumericInputWheel: StartupTask;
     bindDismissal: StartupTask; initStandaloneMode: StartupTask; patchMarkdownProcessor: StartupTask;
@@ -40,9 +51,9 @@ export function initStandaloneMode(
     }
 }
 
-type PreparationPorts<T> = {
+type PreparationPorts = {
     measure: (stage: string, task: StartupTask) => Promise<unknown>;
-    initLocales: StartupTask; loadPanels: () => Promise<T>; commitPanels: (workspace: T) => unknown;
+    initLocales: StartupTask; commitPanels: StartupTask;
     bindCharacterCardDrop: () => void; initCharacterSearch: () => void; bindMessageEditAutofit: () => void;
     initMessageActions: () => void; bindCharacterControls: () => void; bindAvatarPreview: () => void;
     bindChatActions: () => void; bindHistoryDrop: () => void;
@@ -54,10 +65,9 @@ type PreparationPorts<T> = {
     registerBeforeUnload: (handler: () => void) => void; cancelTts: () => void; stopStreaming: () => void;
 };
 
-export async function prepareWorkspaceRuntime<T>(ports: PreparationPorts<T>): Promise<T> {
+export async function prepareWorkspaceRuntime(ports: PreparationPorts): Promise<void> {
     await ports.measure('initLocales', ports.initLocales);
-    const workspace = await ports.loadPanels();
-    await ports.measure('workspacePanels', () => ports.commitPanels(workspace));
+    await ports.measure('workspacePanels', ports.commitPanels);
     ports.bindCharacterCardDrop();
     ports.initCharacterSearch();
     ports.bindMessageEditAutofit();
@@ -83,7 +93,6 @@ export async function prepareWorkspaceRuntime<T>(ports: PreparationPorts<T>): Pr
     ports.on(ports.events.moreMessagesLoaded, refreshChat);
     ports.on(ports.events.userMessageRendered, refreshChat);
     ports.registerBeforeUnload(() => { ports.cancelTts(); ports.stopStreaming(); });
-    return workspace;
 }
 
 type DeferredStartupPorts = {
@@ -91,7 +100,7 @@ type DeferredStartupPorts = {
     setClientVersion: (version: string) => void;
     measure: (stage: string, task: () => Promise<void>) => Promise<unknown>;
     initCoreFeatures: () => Promise<void>;
-    notifyCoreFailure: () => void;
+    notifyCoreFailure: () => Promise<void> | void;
     logError: (message: string, error: unknown) => void;
     requestIdle: (callback: () => void) => void;
     ensureWorldInfo: () => Promise<unknown>;
@@ -119,7 +128,7 @@ export function createDeferredWorkspaceStartup(ports: DeferredStartupPorts) {
                     await versionTask.ensure();
                     await ports.measure('deferred.coreFeatureInit', async () => { await ports.initCoreFeatures(); });
                 } catch (error) {
-                    ports.notifyCoreFailure();
+                    await ports.notifyCoreFailure();
                     throw error;
                 }
             });
@@ -185,7 +194,7 @@ type WorkspaceReadyPorts = {
     hydrateRoute: () => Promise<unknown>;
     recordReadyTime: () => void;
     mark: (stage: string) => void;
-    defer: (callback: () => void) => void;
+    defer?: (callback: () => void) => void;
     startDeferred: () => void;
 };
 
@@ -202,5 +211,6 @@ export async function completeWorkspaceStartup(ports: WorkspaceReadyPorts) {
     await ports.hydrateRoute();
     ports.recordReadyTime();
     ports.mark('app:ready');
-    ports.defer(ports.startDeferred);
+    if (ports.defer) ports.defer(ports.startDeferred);
+    else queueMicrotask(ports.startDeferred);
 }

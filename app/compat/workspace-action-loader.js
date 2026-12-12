@@ -11,7 +11,7 @@ import { actionLoaderStyles } from '@/styles/action-loader.styles';
 
 import toastr from '/scripts/notifications.js';
 import { t } from '/scripts/i18n.js';
-import { requestWorkspaceStopGeneration } from './workspace-runtime.js';
+import { stopGeneration } from './workspace-generation-compat.js';
 import { Popup, POPUP_RESULT, POPUP_TYPE } from '/scripts/popup.js';
 import { shouldAnimateOverlayHide } from '/scripts/startup-helpers.js';
 
@@ -177,7 +177,7 @@ export class ActionLoaderHandle {
                 console.error('Error executing onStop handler', error);
             }
         } else {
-            requestWorkspaceStopGeneration();
+            stopGeneration();
         }
         await this.#dispose();
     }

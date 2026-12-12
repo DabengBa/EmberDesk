@@ -11,7 +11,7 @@ import {
 const AuthoringWorkspacePanel = lazy(() => import('../authoring/AuthoringWorkspacePanel').then(m => ({ default: m.AuthoringWorkspacePanel })));
 
 /** Declarative sole-owner of the character authoring editor inside the right nav. */
-export function WorkspaceCharacterAuthoringPanel() {
+export function WorkspaceCharacterAuthoringPanel({ detailActionsHost }: { detailActionsHost: HTMLElement | null }) {
     const props = useSyncExternalStore(
         subscribeCharacterAuthoringPanelProps,
         getCharacterAuthoringPanelProps,
@@ -26,7 +26,7 @@ export function WorkspaceCharacterAuthoringPanel() {
             {...stylex.props(authoringStyles.declarativeHost)}
         >
             <Suspense fallback={null}>
-                <AuthoringWorkspacePanel kind="characterAuthoring" state={props.state} commands={props.commands} />
+                <AuthoringWorkspacePanel kind="characterAuthoring" state={props.state} commands={props.commands} detailActionsHost={detailActionsHost} />
             </Suspense>
         </div>
     );

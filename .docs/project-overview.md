@@ -2,7 +2,7 @@
 
 ## Positioning
 
-EmberDesk is a browser-based, self-hosted LLM frontend derived from SillyTavern. Its goal is to keep the power-user workflow (including conversation context processing, regex-to-HTML message cards, World Info, and presets), improve real-world responsiveness, guarantee multi-tab and multi-device stability, and recover seamlessly from network disconnects without refreshing the page, while progressively converging into a unified React SPA (`app/` with TanStack Router, Zustand, TanStack Query, and StyleX/Astryx) and retiring legacy `public/script.js` and `public/style.css` in verified waves.
+EmberDesk is a browser-based, self-hosted LLM frontend derived from SillyTavern. Its goal is to keep the power-user workflow (including conversation context processing, regex-to-HTML message cards, World Info, and presets), improve real-world responsiveness, guarantee multi-tab and multi-device stability, and recover seamlessly from network disconnects without refreshing the page, with a unified React SPA (`app/` with TanStack Router, Zustand, TanStack Query, and StyleX/Astryx).
 
 It is not a hosted SaaS service or a speculative client-side Local-First database.
 

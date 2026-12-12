@@ -24,7 +24,8 @@ export function prepareChatMemorySummary(db: DatabaseSync, { handle, locator, av
 
     const [header, ...chat] = payload;
     const metadata = record(record(header).chat_metadata);
-    const settings = record(record(getCanonicalSettingsDocument(db, { userId: handle })?.payload).oai_settings);
+    const document = record(getCanonicalSettingsDocument(db, { userId: handle })?.payload);
+    const settings = record(document.oai_settings);
     const memory = createChatMemoryCore((text: string) => locale === 'zh-cn' ? string(zhTranslations[text]) || text : text, Symbol.for('ignore'));
     const { enabled, keepTurns, prompt, maxTokens } = memory.resolveChatMemorySettings(settings, metadata);
     const { summarizableTurns } = memory.computeMemoryWindow(memory.partitionChatTurns(chat), keepTurns);
@@ -57,5 +58,6 @@ export function prepareChatMemorySummary(db: DatabaseSync, { handle, locator, av
         temperature: Number(settings.temp_openai ?? 1), frequencyPenalty: Number(settings.freq_pen_openai ?? 0),
         presencePenalty: Number(settings.pres_pen_openai ?? 0), topP: Number(settings.top_p_openai ?? 1),
         messages: [{ role: 'system', content: substitute(prompt) }, { role: 'user', content: substitute(source) }],
-    }, needsApiKey: !string(customUrl).trim() };
+    }, needsApiKey: !string(customUrl).trim(), charName: string(record(character).name),
+    wireLog: record(document.feature_settings).wire_log ?? record(document.extension_settings).wire_log };
 }

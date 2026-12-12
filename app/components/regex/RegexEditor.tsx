@@ -7,10 +7,12 @@ import { regexEditorStyles } from './regex-editor.styles';
 
 const styles = stylex.create({
     validationError: { color: 'var(--clay-warning)', textAlign: 'start', marginTop: 5 },
-    options: { gap: 15, textAlign: 'start', flexDirection: { default: null, '@media (max-width: 768px)': 'column' } },
-    optionGroup: { display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 6, width: { default: null, '@media (max-width: 768px)': '100%' }, minWidth: { default: null, '@media (max-width: 768px)': 0 } },
+    options: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))', gap: 20, textAlign: 'start' },
+    optionGroup: { display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 6, minWidth: 0 },
 });
 const editorClass = stylex.props(
+    regexEditorStyles.layout,
+    regexEditorStyles.fields,
     regexEditorStyles.info,
     regexEditorStyles.testMode,
     regexEditorStyles.headings,
@@ -72,16 +74,13 @@ export const RegexEditor = forwardRef<RegexEditorHandle, Props>(function RegexEd
     return (
 <div id="regex_editor_template" ref={root}>
     <div className={`regex_editor ${editorClass}`}>
-        <h3 className="flex-container justifyCenter alignItemsBaseline">
+        <h3 className="regex-editor-header">
             <strong >{translate('Regex Editor')}</strong>
             <a href="extensions/regex/" className="notes-link" target="_blank" rel="noopener noreferrer" aria-label="Regex documentation">
                 <span className="note-link-span">?</span>
             </a>
             <ContractButton id="regex_test_mode_toggle" className="menu_button menu_button_icon" variant="ghost" label="Test Mode" onClick={() => setTestMode(value => !value)} icon={<i className="fa-solid fa-bug fa-sm" aria-hidden="true" />} />
         </h3>
-
-        <small className="flex-container extensions_info" >{translate('Regex is a tool to find/replace strings using regular expressions. If you want to learn more, click on the ? next to the title.')}</small>
-        <hr />
 
         <div id="regex_info_block_wrapper">
             <div id="regex_info_block" className="info-block">{infoFor(draft)}</div>
@@ -106,7 +105,7 @@ export const RegexEditor = forwardRef<RegexEditorHandle, Props>(function RegexEd
             <hr />
         </div>
 
-        <div className="flex-container flexFlowColumn">
+        <div className="regex-editor-fields">
             <div className="flex1">
                 <label htmlFor="regex_script_name" className="title_restorable">
                     <small >{translate('Script Name')}</small>
@@ -176,7 +175,7 @@ export const RegexEditor = forwardRef<RegexEditorHandle, Props>(function RegexEd
                         <span >{translate('Reasoning content')}</span>
                     </label>
                 </div>
-                <div className="flex-container wide100p marginTop5">
+                <div className="regex-editor-depth">
                     <div className="flex1 flex-container flexNoGap">
                         <small data-i18n="[title]ext_regex_min_depth_desc" title="When applied to prompts or display, only affect messages that are at least N levels deep. 0 = last message, 1 = penultimate message, etc. System prompt and utility prompts are not affected. When blank / 'Unlimited' or -1, also affect message to continue on Continue.">
                             <span >{translate('Min Depth')}</span>

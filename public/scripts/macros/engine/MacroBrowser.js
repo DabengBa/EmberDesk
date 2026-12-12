@@ -26,7 +26,6 @@ export const CATEGORY_CONFIG = {
 };
 
 
-
 /**
  * Formats a macro signature with its arguments.
  * Uses displayOverride if available, otherwise auto-generates from args.

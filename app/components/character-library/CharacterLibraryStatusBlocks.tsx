@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { characterListStyles } from '@/styles/character-contract.styles';
-import { t, translate, useTranslated } from '../../compat/i18n.js';
+import { translate, useTranslated } from '../../compat/i18n.js';
 
 interface EmptyBlockProps {
     text: string;
@@ -27,16 +27,6 @@ export function CharacterLibraryEmptyBlock({
     );
 }
 
-export function CharacterLibraryHiddenBlock({ hiddenCount }: { hiddenCount: number }) {
-    const text = hiddenCount > 1
-        ? t`${hiddenCount} characters hidden.`
-        : t`${hiddenCount} character hidden.`;
-    return (
-        <div className={`character_list_hidden hidden_block ${stylex.props(characterListStyles.rowHiddenText).className ?? ''}`}>
-            {text}
-        </div>
-    );
-}
 
 export function CharacterLibraryBackBlock({ onBack }: { onBack?: () => void }) {
     return (

@@ -23,3 +23,15 @@ export function reloadMarkdownProcessor() {
 
     return converter;
 }
+
+/**
+ * Render Markdown with the live shared converter.
+ *
+ * The converter is created during workspace UI initialization; until then,
+ * return the input unchanged to mirror the legacy runtime accessor fallback.
+ * @param {string} text
+ * @returns {string}
+ */
+export function renderWorkspaceMarkdown(text) {
+    return converter ? converter.makeHtml(text) : text;
+}

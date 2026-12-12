@@ -1,5 +1,5 @@
 import { main_api } from './openai.js';
-import { requestWorkspaceSettingsSave } from '/react/login/workspace/runtime.js';
+import { requestSettingsSave } from '/react/login/workspace/settings.js';
 //import { getEventSourceStream } from './sse-stream.js';
 //import { getSortableDelay, onlyUnique } from './utils.js';
 import { renderTemplateAsync } from './templates.js';
@@ -146,42 +146,42 @@ function setSamplerListListeners() {
 }
 
 async function onSamplerChange() {
-        const samplerName = this.name.replace('_checkbox', '');
-        const { relatedDOMElement, targetDisplayType } = getRelatedDOMElement(samplerName);
+    const samplerName = this.name.replace('_checkbox', '');
+    const { relatedDOMElement, targetDisplayType } = getRelatedDOMElement(samplerName);
 
-        // Get the current state of the custom data attribute
-        const previousState = getSamplerState(relatedDOMElement);
-        const isChecked = this.checked;
-        const popupInputLabel = this.parentElement?.querySelector('.sampler_name');
+    // Get the current state of the custom data attribute
+    const previousState = getSamplerState(relatedDOMElement);
+    const isChecked = this.checked;
+    const popupInputLabel = this.parentElement?.querySelector('.sampler_name');
 
-        if (isChecked === false) {
-            if (previousState === SELECT_SAMPLER.SHOWN) {
-                console.log('saw previously custom shown sampler => new state:', isChecked, samplerName);
-                clearSamplerState(relatedDOMElement);
-                popupInputLabel?.removeAttribute('style');
-            } else {
-                console.log('saw previous untouched sampler => new state:', isChecked, samplerName);
-                setSamplerState(relatedDOMElement, SELECT_SAMPLER.HIDDEN);
-                popupInputLabel?.setAttribute('style', forcedOffColoring);
-            }
+    if (isChecked === false) {
+        if (previousState === SELECT_SAMPLER.SHOWN) {
+            console.log('saw previously custom shown sampler => new state:', isChecked, samplerName);
+            clearSamplerState(relatedDOMElement);
+            popupInputLabel?.removeAttribute('style');
         } else {
-            if (previousState === SELECT_SAMPLER.HIDDEN) {
-                console.log('saw previously custom hidden sampler => new state:', isChecked, samplerName);
-                clearSamplerState(relatedDOMElement);
-                popupInputLabel?.removeAttribute('style');
-            } else {
-                console.log('saw previous untouched sampler => new state:', isChecked, samplerName);
-                setSamplerState(relatedDOMElement, SELECT_SAMPLER.SHOWN);
-                popupInputLabel?.setAttribute('style', forcedOnColoring);
-            }
+            console.log('saw previous untouched sampler => new state:', isChecked, samplerName);
+            setSamplerState(relatedDOMElement, SELECT_SAMPLER.HIDDEN);
+            popupInputLabel?.setAttribute('style', forcedOffColoring);
         }
+    } else {
+        if (previousState === SELECT_SAMPLER.HIDDEN) {
+            console.log('saw previously custom hidden sampler => new state:', isChecked, samplerName);
+            clearSamplerState(relatedDOMElement);
+            popupInputLabel?.removeAttribute('style');
+        } else {
+            console.log('saw previous untouched sampler => new state:', isChecked, samplerName);
+            setSamplerState(relatedDOMElement, SELECT_SAMPLER.SHOWN);
+            popupInputLabel?.setAttribute('style', forcedOnColoring);
+        }
+    }
 
-        await requestWorkspaceSettingsSave();
+    await requestSettingsSave();
 
-        const shouldDisplay = isChecked ? targetDisplayType : 'none';
-        if (relatedDOMElement) relatedDOMElement.style.display = shouldDisplay;
+    const shouldDisplay = isChecked ? targetDisplayType : 'none';
+    if (relatedDOMElement) relatedDOMElement.style.display = shouldDisplay;
 
-        console.log(samplerName, getSamplerState(relatedDOMElement), shouldDisplay);
+    console.log(samplerName, getSamplerState(relatedDOMElement), shouldDisplay);
 }
 
 function isElementVisibleInDOM(element) {
@@ -273,11 +273,11 @@ export async function validateDisabledSamplers(redraw = false) {
         setSamplerListListeners();
     }
 
-    await requestWorkspaceSettingsSave();
+    await requestSettingsSave();
 }
 
 export async function initCustomSelectedSamplers() {
-    await requestWorkspaceSettingsSave();
+    await requestSettingsSave();
     const button = document.getElementById('samplerSelectButton');
     button?.removeEventListener('click', showSamplerSelectPopup);
     button?.addEventListener('click', showSamplerSelectPopup);

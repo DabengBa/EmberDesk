@@ -1,5 +1,5 @@
 import { localforage } from '../lib.js';
-import { getWorkspaceCharacters, getWorkspaceCharacterIndex } from '/react/login/workspace/runtime.js';
+import { characters, this_chid } from '/react/login/workspace/characters.js';
 
 import { main_api, oai_settings } from './openai.js';
 import { TOKEN_PADDING } from './constants.js';
@@ -458,8 +458,6 @@ function getTokenCacheObject() {
     let chatId = 'undefined';
 
     try {
-        const this_chid = getWorkspaceCharacterIndex();
-        const characters = getWorkspaceCharacters();
         if (this_chid !== undefined) {
             chatId = characters[this_chid].chat;
         }

@@ -214,7 +214,6 @@ const CARD_HEIGHT_MESSAGE = 'ed:frontend-frame-height';
 const sizingScript = `<script>(function () {
     document.addEventListener('DOMContentLoaded', () => {
         const root = document.documentElement;
-        let pendingForced = false;
         let pendingResize = false;
         let resizeEpoch = 0;
         let lastHeight;
@@ -235,6 +234,9 @@ const sizingScript = `<script>(function () {
         function postMeasurement() {
             // scrollHeight cannot shrink below the existing iframe viewport.
             const height = Math.ceil(root.getBoundingClientRect().height);
+            // Lazy frames can report zero before their first layout. Collapsing
+            // the host then can starve the frame of its next animation callback.
+            if (lastHeight === undefined && height === 0) return;
             if (height === lastHeight) return;
             lastHeight = height;
             window.parent.postMessage({ type: '${CARD_HEIGHT_MESSAGE}', height }, '*');
@@ -257,9 +259,7 @@ const sizingScript = `<script>(function () {
             }
             // Mutation/load/initial requests are genuine content changes even
             // when they coincide with a host-driven height-only resize.
-            pendingForced = true;
             requestAnimationFrame(() => {
-                pendingForced = false;
                 postMeasurement();
             });
         }

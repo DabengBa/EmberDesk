@@ -1,0 +1,25 @@
+// Single owner for World Info legacy-vs-React visibility. It never removes or
+// rewrites native children; it only hides them while React owns the host.
+export function createWorldInfoOwner({ document, HTMLElement, hostId }) {
+    const isElement = typeof HTMLElement === 'function'
+        ? value => value instanceof HTMLElement
+        : () => true;
+    function hideLegacyWorkbench(hidden) {
+        const workbench = document.getElementById('wi-holder');
+        const host = document.getElementById(hostId);
+        if (!isElement(workbench)) return;
+
+        Array.from(workbench.children).forEach(child => {
+            if (!isElement(child) || child === host) return;
+            child.hidden = hidden;
+            child.setAttribute('aria-hidden', hidden ? 'true' : 'false');
+            if (hidden) child.setAttribute('inert', '');
+            else child.removeAttribute('inert');
+            child.dataset.legacyWorldInfoHiddenByReact = hidden ? 'true' : 'false';
+        });
+        workbench.classList.toggle('wi-workbench-react-owned', hidden);
+        workbench.dataset.worldInfoVisibleOwner = hidden ? 'react' : 'legacy';
+    }
+
+    return { hideLegacyWorkbench };
+}

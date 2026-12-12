@@ -21,7 +21,7 @@ export function createWorldInfoReferenceUi({ characters, accountStorage, callGen
         document.querySelectorAll('#set_character_world, #world_button').forEach(button => button.classList.toggle('world_set', worldSet));
     }
 
-    function checkEmbeddedWorld(chid) {
+    function checkEmbeddedWorld(chid, { prompt = true } = {}) {
         const importControl = document.querySelector('#import_character_info');
         if (importControl) importControl.style.display = 'none';
 
@@ -35,6 +35,10 @@ export function createWorldInfoReferenceUi({ characters, accountStorage, callGen
             if (importControl) {
                 importControl.worldInfoChid = chid;
                 importControl.style.display = '';
+            }
+
+            if (!prompt) {
+                return true;
             }
 
             // Only show the alert once per character

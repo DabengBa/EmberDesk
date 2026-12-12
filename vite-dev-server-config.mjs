@@ -77,7 +77,8 @@ export function getDevServerConfig(env = process.env, getViteServer = () => unde
                     return serveDevPage();
                 }
                 if (upstream.statusCode === 503 && /^text\/plain\b/i.test(headers['content-type'] ?? '') && req.method === 'GET') {
-                    const page = new URL(req.url, 'http://localhost').pathname.split('/')[1] || 'workspace';
+                    const section = new URL(req.url, 'http://localhost').pathname.split('/')[1];
+                    const page = ['login', 'setup', 'settings'].includes(section) ? section : 'workspace';
                     const expected = `React ${page} build is missing. Run "pnpm run build:react" and restart the server.`;
                     const chunks = [];
                     let size = 0;
@@ -109,6 +110,7 @@ export function getDevServerConfig(env = process.env, getViteServer = () => unde
         port: devPort,
         proxy: {
             '^/(?:\\?.*)?$': pages,
+            '^/c/[^/?]+(?:/[^/?]+)?/?(?:\\?.*)?$': pages,
             '^/(login|setup|settings)/?(?:\\?.*)?$': pages,
             ...proxy,
             '^/(?!@|app/|public/|node_modules/|__vite|virtual:)(?:.*)$': common,

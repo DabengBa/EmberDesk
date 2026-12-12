@@ -1,3 +1,10 @@
+export function getFirstDisplayedMessageId(documentPort = globalThis.document) {
+    const allIds = Array.from(documentPort?.querySelectorAll('#chat .mes[mesid]') ?? [])
+        .map(element => Number(element.getAttribute('mesid')))
+        .filter(value => !Number.isNaN(value));
+    return Math.min(...allIds);
+}
+
 export function createChatViewCommands(ports) {
     const {
         document: documentPort = globalThis.document,
@@ -27,12 +34,6 @@ export function createChatViewCommands(ports) {
         updateEditArrowClasses();
     }
 
-    function getFirstDisplayedMessageId() {
-        const allIds = Array.from(documentPort.querySelectorAll('#chat .mes[mesid]'))
-            .map(element => Number(element.getAttribute('mesid')))
-            .filter(value => !Number.isNaN(value));
-        return Math.min(...allIds);
-    }
 
     function closeMessageEditor(what = 'all') {
         if (what === 'message' || what === 'all') {
@@ -51,5 +52,5 @@ export function createChatViewCommands(ports) {
         return await saveChatConditional();
     }
 
-    return { updateViewMessageIds, getFirstDisplayedMessageId, closeMessageEditor, saveMetadata };
+    return { updateViewMessageIds, getFirstDisplayedMessageId: () => getFirstDisplayedMessageId(documentPort), closeMessageEditor, saveMetadata };
 }

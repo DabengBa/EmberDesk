@@ -12,6 +12,46 @@ export function createCharacterSaveScheduler(debounce, save, timeout) {
     return debounce(() => save(), timeout);
 }
 
+const authoringMirrorFields = {
+    character_name_pole: 'name', description_textarea: 'description', creator_notes_textarea: 'creator_notes',
+    character_version_textarea: 'character_version', system_prompt_textarea: 'system_prompt',
+    post_history_instructions_textarea: 'post_history_instructions', creator_textarea: 'creator',
+    tags_textarea: 'tags', scenario_pole: 'scenario', firstmessage_textarea: 'first_message',
+    depth_prompt_prompt: 'depth_prompt_prompt', depth_prompt_depth: 'depth_prompt_depth', depth_prompt_role: 'depth_prompt_role',
+};
+
+export function createCharacterAuthoringMirror({ document, getMode, getDraft, getAvatar, save, formatCreatorNotes }) {
+    let writeDepth = 0;
+
+    return {
+        setInputValue(selector, value) {
+            const element = document.querySelector(selector);
+            if (!element) return;
+            element.value = value ?? '';
+            // Create-mode listeners still need input events during a draft mirror write.
+            writeDepth += 1;
+            try {
+                element.dispatchEvent(new Event('input', { bubbles: true }));
+            } finally {
+                writeDepth -= 1;
+            }
+        },
+        handleInput(id, value) {
+            if (!Object.hasOwn(authoringMirrorFields, id)) return;
+            const creating = getMode() === 'create';
+            if (creating) {
+                getDraft()[authoringMirrorFields[id]] = id === 'depth_prompt_depth' ? Number(value) : value;
+            } else if (id !== 'character_name_pole' && !writeDepth) {
+                save();
+            }
+            if (id === 'creator_notes_textarea') {
+                const spoiler = document.getElementById('creator_notes_spoiler');
+                if (spoiler) spoiler.innerHTML = formatCreatorNotes(value, creating ? '' : getAvatar());
+            }
+        },
+    };
+}
+
 export function createCharacterDeleteReconciliation(ports) {
     return async function removeCharacterFromUI(deletedAvatars = [], { deleteContext = null } = {}) {
         const startedAt = performance.now();
@@ -30,209 +70,10 @@ export function createCharacterDeleteReconciliation(ports) {
     };
 }
 
-export function createAuthoringCharacterOperations(ports) {
-    const {
-        toastr,
-        t,
-        console: consoleRef = console,
-        fetch,
-        getRequestHeaders,
-        document: doc = document,
-        Popup,
-        POPUP_TYPE,
-        POPUP_RESULT,
-        callGenericPopup,
-        renderTemplateAsync,
-        saveMetadata,
-        getBase64Async,
-        getThumbnailUrl,
-        default_avatar,
-        INTERACTABLE_CONTROL_CLASS,
-        createOrEditCharacter,
-        unshallowCharacter,
-        getCharacterPatchVersion,
-        acknowledgeLegacyCharacterWrite,
-        setWorldInfoButtonClass,
-        deleteCharacter,
-        getThisChid,
-        getCharactersList,
-        getMenuType,
-        getCreateSave,
-        getChatMetadata,
-        getAuthoringIdentity,
-        getAuthoringMode,
-        getAuthoringSource,
-    } = ports;
-
-    /**
-     * Crops a file for the current authoring session without modifying the saved card identity.
-     * @param {File} file
-     * @returns {Promise<string|undefined>}
-     */
-    async function processCharacterAvatarFile(file) {
-        const identity = getAuthoringIdentity();
-        const creating = getAuthoringMode() === 'create';
-        const avatarKey = creating ? undefined : getAuthoringSource()?.avatar;
-        if (!creating && !avatarKey) return;
-        const target = creating ? undefined : ports.getCharacterCardTarget();
-        const isCurrent = () => {
-            if (identity !== getAuthoringIdentity()) return false;
-            if (!target) return true;
-            const current = ports.getCharacterCardTarget();
-            return current.avatar === target.avatar && current.chat === target.chat && current.session === target.session;
-        };
-        const fileData = await getBase64Async(file);
-        if (!isCurrent()) return;
-
-        const dlg = new Popup('Set the crop position of the avatar image', POPUP_TYPE.CROP, '', { cropImage: fileData });
-        const croppedImage = await dlg.show();
-        if (!croppedImage || !isCurrent()) return;
-        const upload = { file, crop: dlg.cropData, preview: String(croppedImage) };
-        if (creating) {
-            getCreateSave().avatar = upload;
-            doc.getElementById('avatar_load_preview')?.setAttribute('src', upload.preview);
-            return upload.preview;
-        }
-
-        if (await createOrEditCharacter(undefined, upload) && avatarKey) {
-
-            // Bust cache for the avatar thumbnail and character image
-            const thumbnailUrl = getThumbnailUrl('avatar', avatarKey);
-            await fetch(thumbnailUrl, { method: 'GET', cache: 'reload' });
-            await fetch(`/characters/${avatarKey}`, { method: 'GET', cache: 'reload' });
-
-            // Refresh all visible avatar images that use this thumbnail URL
-            // This handles messages, character list, and any other place using the thumbnail
-            const avatarImages = doc.querySelectorAll(`img[src^="${thumbnailUrl}"]`);
-            for (const img of avatarImages) {
-                if (img instanceof HTMLImageElement) {
-                    const originalSrc = img.src;
-                    img.src = '';
-                    img.src = originalSrc;
-                }
-            }
-            consoleRef.debug(`Refreshed ${avatarImages.length} avatar images for ${avatarKey}`);
-
-            consoleRef.log('Avatar refreshed');
-            if (isCurrent()) return upload.preview;
-        }
-    }
-
-    /**
-     * Renders the avatar list for the given entities into the given block(s).
-     * @param {Element|Iterable<Element>} block Target element(s)
-     * @param {Array<{item: object, id: number|string|null, type: string|null}>} entities
-     * @param {object} [options]
-     * @returns {void}
-     */
-    function buildAvatarList(block, entities, { templateId = 'inline_avatar_template', empty = true, interactable = false, highlightFavs = true } = {}) {
-        // The public shell bridge historically accepted a jQuery collection. Keep
-        // that input contract without making the renderer depend on jQuery.
-        const targets = block?.nodeType ? [block] : Array.from(block ?? []);
-        if (empty) targets.forEach(target => target.replaceChildren());
-        const templates = doc.querySelectorAll(`#${templateId} .avatar`);
-
-        for (const entity of entities) {
-            let this_avatar = default_avatar;
-            if (entity.item.avatar !== undefined && entity.item.avatar != 'none') {
-                this_avatar = getThumbnailUrl('avatar', entity.item.avatar);
-            }
-
-            for (const target of targets) {
-                for (const template of templates) {
-                    const avatar = template.cloneNode(true);
-                    if (entity.type != null) avatar.setAttribute('data-type', entity.type);
-                    else if (entity.type === null) avatar.removeAttribute('data-type');
-                    if (entity.id != null) avatar.setAttribute('data-chid', entity.id);
-                    else if (entity.id === null) avatar.removeAttribute('data-chid');
-                    avatar.querySelectorAll('img').forEach(img => {
-                        img.setAttribute('src', this_avatar);
-                        if (entity.item.name != null) img.setAttribute('alt', entity.item.name);
-                        else if (entity.item.name === null) img.removeAttribute('alt');
-                    });
-                    avatar.setAttribute('title', `[Character] ${entity.item.name}\nFile: ${entity.item.avatar}`);
-                    if (highlightFavs) {
-                        const state = entity.item.fav || entity.item.fav == 'true';
-                        if (typeof state === 'boolean') avatar.classList.toggle('is_fav', state);
-                        else avatar.classList.toggle('is_fav');
-                        avatar.querySelectorAll('.ch_fav').forEach(input => { input.value = entity.item.fav == null ? '' : String(entity.item.fav); });
-                    }
-                    if (interactable) {
-                        avatar.classList.add(INTERACTABLE_CONTROL_CLASS);
-                        avatar.classList.toggle('character_select', entity.type === 'character');
-                    }
-                    target.append(avatar);
-                }
-            }
-        }
-    }
-
-    async function setCharacterSettingsOverrides() {
-        const this_chid = getThisChid();
-        const characters = getCharactersList();
-        if (this_chid === undefined || !characters[this_chid]) {
-            consoleRef.warn('setCharacterSettingsOverrides() -- no selected character');
-            return;
-        }
-
-        const chat_metadata = getChatMetadata();
-        const scenarioOverrideValue = chat_metadata.scenario || '';
-        const exampleMessagesValue = chat_metadata.mes_example || '';
-        const systemPromptValue = chat_metadata.system_prompt || '';
-        const template = doc.createElement('template');
-        template.innerHTML = await renderTemplateAsync('scenarioOverride');
-        const content = template.content;
-        const pendingChanges = {
-            scenario: scenarioOverrideValue,
-            examples: exampleMessagesValue,
-            system_prompt: systemPromptValue,
-        };
-
-        // Keep edits local until the popup is closed/confirmed
-        const scenario = content.querySelector('.chat_scenario');
-        scenario.value = scenarioOverrideValue;
-        scenario.addEventListener('input', function () {
-            pendingChanges.scenario = String(scenario.value);
-        });
-        const systemPrompt = content.querySelector('.chat_system_prompt');
-        systemPrompt.value = systemPromptValue;
-        systemPrompt.addEventListener('input', function () {
-            pendingChanges.system_prompt = String(systemPrompt.value);
-        });
-
-        content.querySelector('.remove_scenario_override').addEventListener('click', async function () {
-            const confirm = await Popup.show.confirm(t`Are you sure you want to remove all overrides?`, t`This action cannot be undone.`);
-            if (!confirm) {
-                return;
-            }
-
-            scenario.value = '';
-            pendingChanges.scenario = '';
-            pendingChanges.examples = '';
-            systemPrompt.value = '';
-            pendingChanges.system_prompt = '';
-        });
-
-        // Wait for popup close/confirm. Only an affirmative result commits —
-        // Cancel and Escape discard the pending edits.
-        const result = await callGenericPopup(content, POPUP_TYPE.TEXT, '', {
-            wide: true,
-            large: true,
-            allowVerticalScrolling: true,
-            okButton: t`Save`,
-            cancelButton: t`Cancel`,
-        });
-
-        if (result !== POPUP_RESULT.AFFIRMATIVE) {
-            return;
-        }
-
-        chat_metadata.scenario = pendingChanges.scenario;
-        chat_metadata.mes_example = pendingChanges.examples;
-        chat_metadata.system_prompt = pendingChanges.system_prompt;
-        await saveMetadata();
-    }
-
+export function createAlternateGreetingsEditor({
+    toastr, t, document: doc = document, Popup, POPUP_TYPE, POPUP_RESULT, callGenericPopup,
+    unshallowCharacter, createOrEditCharacter, getCharactersList, getCreateSave, getMenuType,
+}) {
     function updateAlternateGreetingsHintVisibility(root) {
         const numberOfGreetings = root.querySelectorAll('.alternate_greetings_list .alternate_greeting').length;
         const hint = root.querySelector('.alternate_grettings_hint');
@@ -388,6 +229,211 @@ export function createAuthoringCharacterOperations(ports) {
         template.querySelector('.alternate_greetings_list')?.append(greetingBlock);
     }
 
+    return openAlternateGreetings;
+}
+
+export function createAuthoringCharacterOperations(ports) {
+    const {
+        toastr,
+        t,
+        console: consoleRef = console,
+        fetch,
+        getRequestHeaders,
+        document: doc = document,
+        Popup,
+        POPUP_TYPE,
+        POPUP_RESULT,
+        callGenericPopup,
+        renderTemplateAsync,
+        saveMetadata,
+        getBase64Async,
+        getThumbnailUrl,
+        default_avatar,
+        INTERACTABLE_CONTROL_CLASS,
+        createOrEditCharacter,
+
+        getCharacterPatchVersion,
+        acknowledgeLegacyCharacterWrite,
+        setWorldInfoButtonClass,
+        deleteCharacter,
+        getThisChid,
+        getCharactersList,
+
+        getCreateSave,
+        getChatMetadata,
+        getAuthoringIdentity,
+        getAuthoringMode,
+        getAuthoringSource,
+    } = ports;
+
+    /**
+     * Crops a file for the current authoring session without modifying the saved card identity.
+     * @param {File} file
+     * @returns {Promise<string|undefined>}
+     */
+    async function processCharacterAvatarFile(file) {
+        const identity = getAuthoringIdentity();
+        const creating = getAuthoringMode() === 'create';
+        const avatarKey = creating ? undefined : getAuthoringSource()?.avatar;
+        if (!creating && !avatarKey) return;
+        const target = creating ? undefined : ports.getCharacterCardTarget();
+        const isCurrent = () => {
+            if (identity !== getAuthoringIdentity()) return false;
+            if (!target) return true;
+            const current = ports.getCharacterCardTarget();
+            return current.avatar === target.avatar && current.chat === target.chat && current.session === target.session;
+        };
+        const fileData = await getBase64Async(file);
+        if (!isCurrent()) return;
+
+        const dlg = new Popup('Set the crop position of the avatar image', POPUP_TYPE.CROP, '', { cropImage: fileData });
+        const croppedImage = await dlg.show();
+        if (!croppedImage || !isCurrent()) return;
+        const upload = { file, crop: dlg.cropData, preview: String(croppedImage) };
+        if (creating) {
+            getCreateSave().avatar = upload;
+            doc.getElementById('avatar_load_preview')?.setAttribute('src', upload.preview);
+            return upload.preview;
+        }
+
+        if (await createOrEditCharacter(undefined, upload) && avatarKey) {
+            // Bust cache for the avatar thumbnail and character image
+            const thumbnailUrl = getThumbnailUrl('avatar', avatarKey);
+            await fetch(thumbnailUrl, { method: 'GET', cache: 'reload' });
+            await fetch(`/characters/${avatarKey}`, { method: 'GET', cache: 'reload' });
+
+            // Refresh all visible avatar images that use this thumbnail URL
+            // This handles messages, character list, and any other place using the thumbnail
+            const avatarImages = doc.querySelectorAll(`img[src^="${thumbnailUrl}"]`);
+            for (const img of avatarImages) {
+                if (img instanceof HTMLImageElement) {
+                    const originalSrc = img.src;
+                    img.src = '';
+                    img.src = originalSrc;
+                }
+            }
+            consoleRef.debug(`Refreshed ${avatarImages.length} avatar images for ${avatarKey}`);
+
+            consoleRef.log('Avatar refreshed');
+            if (isCurrent()) return upload.preview;
+        }
+    }
+
+    /**
+     * Renders the avatar list for the given entities into the given block(s).
+     * @param {Element|Iterable<Element>} block Target element(s)
+     * @param {Array<{item: object, id: number|string|null, type: string|null}>} entities
+     * @param {object} [options]
+     * @returns {void}
+     */
+    function buildAvatarList(block, entities, { templateId = 'inline_avatar_template', empty = true, interactable = false, highlightFavs = true } = {}) {
+        // The public shell bridge historically accepted a jQuery collection. Keep
+        // that input contract without making the renderer depend on jQuery.
+        const targets = block?.nodeType ? [block] : Array.from(block ?? []);
+        if (empty) targets.forEach(target => target.replaceChildren());
+        const templates = doc.querySelectorAll(`#${templateId} .avatar`);
+
+        for (const entity of entities) {
+            let this_avatar = default_avatar;
+            if (entity.item.avatar !== undefined && entity.item.avatar != 'none') {
+                this_avatar = getThumbnailUrl('avatar', entity.item.avatar);
+            }
+
+            for (const target of targets) {
+                for (const template of templates) {
+                    const avatar = template.cloneNode(true);
+                    if (entity.type != null) avatar.setAttribute('data-type', entity.type);
+                    else if (entity.type === null) avatar.removeAttribute('data-type');
+                    if (entity.id != null) avatar.setAttribute('data-chid', entity.id);
+                    else if (entity.id === null) avatar.removeAttribute('data-chid');
+                    avatar.querySelectorAll('img').forEach(img => {
+                        img.setAttribute('src', this_avatar);
+                        if (entity.item.name != null) img.setAttribute('alt', entity.item.name);
+                        else if (entity.item.name === null) img.removeAttribute('alt');
+                    });
+                    avatar.setAttribute('title', `[Character] ${entity.item.name}\nFile: ${entity.item.avatar}`);
+                    if (highlightFavs) {
+                        const state = entity.item.fav || entity.item.fav == 'true';
+                        if (typeof state === 'boolean') avatar.classList.toggle('is_fav', state);
+                        else avatar.classList.toggle('is_fav');
+                        avatar.querySelectorAll('.ch_fav').forEach(input => { input.value = entity.item.fav == null ? '' : String(entity.item.fav); });
+                    }
+                    if (interactable) {
+                        avatar.classList.add(INTERACTABLE_CONTROL_CLASS);
+                        avatar.classList.toggle('character_select', entity.type === 'character');
+                    }
+                    target.append(avatar);
+                }
+            }
+        }
+    }
+
+    async function setCharacterSettingsOverrides() {
+        const this_chid = getThisChid();
+        const characters = getCharactersList();
+        if (this_chid === undefined || !characters[this_chid]) {
+            consoleRef.warn('setCharacterSettingsOverrides() -- no selected character');
+            return;
+        }
+
+        const chat_metadata = getChatMetadata();
+        const scenarioOverrideValue = chat_metadata.scenario || '';
+        const exampleMessagesValue = chat_metadata.mes_example || '';
+        const systemPromptValue = chat_metadata.system_prompt || '';
+        const template = doc.createElement('template');
+        template.innerHTML = await renderTemplateAsync('scenarioOverride');
+        const content = template.content;
+        const pendingChanges = {
+            scenario: scenarioOverrideValue,
+            examples: exampleMessagesValue,
+            system_prompt: systemPromptValue,
+        };
+
+        // Keep edits local until the popup is closed/confirmed
+        const scenario = content.querySelector('.chat_scenario');
+        scenario.value = scenarioOverrideValue;
+        scenario.addEventListener('input', function () {
+            pendingChanges.scenario = String(scenario.value);
+        });
+        const systemPrompt = content.querySelector('.chat_system_prompt');
+        systemPrompt.value = systemPromptValue;
+        systemPrompt.addEventListener('input', function () {
+            pendingChanges.system_prompt = String(systemPrompt.value);
+        });
+
+        content.querySelector('.remove_scenario_override').addEventListener('click', async function () {
+            const confirm = await Popup.show.confirm(t`Are you sure you want to remove all overrides?`, t`This action cannot be undone.`);
+            if (!confirm) {
+                return;
+            }
+
+            scenario.value = '';
+            pendingChanges.scenario = '';
+            pendingChanges.examples = '';
+            systemPrompt.value = '';
+            pendingChanges.system_prompt = '';
+        });
+
+        // Wait for popup close/confirm. Only an affirmative result commits —
+        // Cancel and Escape discard the pending edits.
+        const result = await callGenericPopup(content, POPUP_TYPE.TEXT, '', {
+            wide: true,
+            large: true,
+            allowVerticalScrolling: true,
+            okButton: t`Save`,
+            cancelButton: t`Cancel`,
+        });
+
+        if (result !== POPUP_RESULT.AFFIRMATIVE) {
+            return;
+        }
+
+        chat_metadata.scenario = pendingChanges.scenario;
+        chat_metadata.mes_example = pendingChanges.examples;
+        chat_metadata.system_prompt = pendingChanges.system_prompt;
+        await saveMetadata();
+    }
+
     async function persistEmbeddedWorldLink(character, world) {
         const avatar = character.avatar;
         const expected = await getCharacterPatchVersion(character);
@@ -422,9 +468,7 @@ export function createAuthoringCharacterOperations(ports) {
         processCharacterAvatarFile,
         buildAvatarList,
         setCharacterSettingsOverrides,
-        updateAlternateGreetingsHintVisibility,
-        openAlternateGreetings,
-        addAlternateGreeting,
+
         persistEmbeddedWorldLink,
         handleDeleteCharacter,
     };

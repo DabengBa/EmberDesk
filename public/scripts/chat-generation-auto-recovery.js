@@ -4,4 +4,4 @@ export {
     hasFallbackProviderSettings,
     isRecoverableGenerationFailure,
     isMainChatVisibleGeneration,
-} from '/react/login/workspace/runtime.js';
+} from '/react/login/workspace/generation-compat.js';

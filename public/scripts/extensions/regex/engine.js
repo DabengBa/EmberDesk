@@ -1,15 +1,10 @@
-import {
-    getWorkspaceCharacterIndex,
-    getWorkspaceCharacters,
-    requestWorkspaceSettingsSave,
-    substituteWorkspaceParams,
-    substituteWorkspaceParamsExtended,
-} from '/react/login/workspace/runtime.js';
+import { characters, this_chid } from '/react/login/workspace/characters.js';
+import { substituteParams as substituteWorkspaceParams, substituteParamsExtended as substituteWorkspaceParamsExtended } from '/react/login/workspace/prompt-runtime.js';
 import { feature_settings, writeExtensionField } from '../../feature-settings.js';
 import { getPresetManager, saveSettingsStrict } from '../../preset-manager.js';
 import { regexFromString } from '../../utils.js';
 import { lodash } from '../../../lib.js';
-import { withStrictSettingsSaveFailureHandler } from '/react/login/workspace/settings.js';
+import { requestSettingsSave, withStrictSettingsSaveFailureHandler } from '/react/login/workspace/settings.js';
 
 /**
  * @readonly
@@ -117,14 +112,13 @@ export function getScriptsByType(scriptType, { allowedOnly } = DEFAULT_GET_REGEX
         case SCRIPT_TYPE_UNKNOWN:
             return [];
         case SCRIPT_TYPES.GLOBAL:
+            if (allowedOnly && feature_settings?.regex_global_disabled === true) return [];
             return feature_settings.regex ?? [];
         case SCRIPT_TYPES.SCOPED: {
-            const characters = getWorkspaceCharacters();
-            const currentChid = getWorkspaceCharacterIndex();
-            if (allowedOnly && !feature_settings?.character_allowed_regex?.includes(characters?.[currentChid]?.avatar)) {
+            if (allowedOnly && !feature_settings?.character_allowed_regex?.includes(characters?.[this_chid]?.avatar)) {
                 return [];
             }
-            const scopedScripts = characters[currentChid]?.data?.extensions?.regex_scripts;
+            const scopedScripts = characters[this_chid]?.data?.extensions?.regex_scripts;
             return Array.isArray(scopedScripts) ? scopedScripts : [];
         }
         case SCRIPT_TYPES.PRESET: {
@@ -142,6 +136,7 @@ export function getScriptsByType(scriptType, { allowedOnly } = DEFAULT_GET_REGEX
 }
 
 let globalRegexWriteRevision = 0;
+let globalRegexScopeWriteRevision = 0;
 
 /**
  * Capture the identity, not the current list, before any asynchronous work.
@@ -151,7 +146,7 @@ let globalRegexWriteRevision = 0;
 export function captureRegexTarget(scriptType) {
     if (scriptType === SCRIPT_TYPES.GLOBAL) return { type: scriptType };
     if (scriptType === SCRIPT_TYPES.SCOPED) {
-        const character = getWorkspaceCharacters()[getWorkspaceCharacterIndex()];
+        const character = characters[this_chid];
         if (!character?.avatar) throw new Error('Character not available');
         return { type: scriptType, avatar: character.avatar, character };
     }
@@ -169,7 +164,7 @@ export function captureRegexTarget(scriptType) {
 function resolveRegexTarget(target) {
     if (target?.type === SCRIPT_TYPES.GLOBAL) return target;
     if (target?.type === SCRIPT_TYPES.SCOPED) {
-        const index = getWorkspaceCharacters().indexOf(target.character);
+        const index = characters.indexOf(target.character);
         if (index < 0 || target.character.avatar !== target.avatar) throw new Error('Character no longer exists');
         return { ...target, index };
     }
@@ -198,7 +193,33 @@ const pendingRegexAuthorizations = new Map();
 /** @param {object} target Captured target @param {boolean} [allowed] Desired authorization @returns {Promise<void>} */
 export async function authorizeRegexTarget(target, allowed = true) {
     const resolved = resolveRegexTarget(target);
-    if (resolved.type === SCRIPT_TYPES.GLOBAL) return;
+    if (resolved.type === SCRIPT_TYPES.GLOBAL) {
+        const revision = ++globalRegexScopeWriteRevision;
+        const hadPrevious = Object.hasOwn(feature_settings, 'regex_global_disabled');
+        const previous = feature_settings.regex_global_disabled;
+        if (allowed) delete feature_settings.regex_global_disabled;
+        else feature_settings.regex_global_disabled = true;
+        let failed = false;
+        const rollback = () => {
+            if (failed) return;
+            failed = true;
+            if (revision !== globalRegexScopeWriteRevision) return;
+            if (Object.hasOwn(feature_settings, 'regex_global_disabled') !== !allowed) return;
+            if (hadPrevious) feature_settings.regex_global_disabled = previous;
+            else delete feature_settings.regex_global_disabled;
+        };
+        try {
+            await withStrictSettingsSaveFailureHandler(() => {
+                rollback();
+                requestSettingsSave();
+            }, saveSettingsStrict);
+        } catch (error) {
+            rollback();
+            throw error;
+        }
+        resolveRegexTarget(target);
+        return;
+    }
     const scoped = resolved.type === SCRIPT_TYPES.SCOPED;
     const id = scoped ? resolved.avatar : resolved.name;
     const key = JSON.stringify(scoped ? [resolved.type, id] : [resolved.type, resolved.apiId, id]);
@@ -290,10 +311,10 @@ export async function saveScriptsByType(scripts, scriptType, target) {
         case SCRIPT_TYPES.GLOBAL:
             globalRegexWriteRevision++;
             feature_settings.regex = scripts;
-            requestWorkspaceSettingsSave();
+            requestSettingsSave();
             break;
         case SCRIPT_TYPES.SCOPED:
-            await writeExtensionField(getWorkspaceCharacterIndex(), 'regex_scripts', scripts);
+            await writeExtensionField(this_chid, 'regex_scripts', scripts);
             break;
         case SCRIPT_TYPES.PRESET: {
             const presetManager = getPresetManager();
@@ -331,7 +352,7 @@ export function allowScopedScripts(character) {
     }
     if (!feature_settings.character_allowed_regex.includes(avatar)) {
         feature_settings.character_allowed_regex.push(avatar);
-        requestWorkspaceSettingsSave();
+        requestSettingsSave();
     }
 }
 
@@ -352,7 +373,7 @@ export function disallowScopedScripts(character) {
     const index = feature_settings.character_allowed_regex.indexOf(avatar);
     if (index !== -1) {
         feature_settings.character_allowed_regex.splice(index, 1);
-        requestWorkspaceSettingsSave();
+        requestSettingsSave();
     }
 }
 
@@ -385,7 +406,7 @@ export function allowPresetScripts(apiId, presetName) {
     }
     if (!feature_settings.preset_allowed_regex[apiId].includes(presetName)) {
         feature_settings.preset_allowed_regex[apiId].push(presetName);
-        requestWorkspaceSettingsSave();
+        requestSettingsSave();
     }
 }
 
@@ -406,7 +427,7 @@ export function disallowPresetScripts(apiId, presetName) {
     const index = feature_settings.preset_allowed_regex[apiId].indexOf(presetName);
     if (index !== -1) {
         feature_settings.preset_allowed_regex[apiId].splice(index, 1);
-        requestWorkspaceSettingsSave();
+        requestSettingsSave();
     }
 }
 

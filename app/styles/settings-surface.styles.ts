@@ -177,6 +177,23 @@ export const settingsStyles = stylex.create({
     buttonSecondary: {
         backgroundColor: 'transparent',
     },
+    saveButton: {
+        opacity: { ':disabled': 0.4 },
+        borderColor: {
+            default: 'color-mix(in srgb, var(--settings-accent) 58%, var(--settings-border) 42%)',
+            ':disabled': 'var(--settings-border)',
+        },
+        backgroundColor: {
+            default: 'color-mix(in srgb, var(--settings-accent) 28%, var(--settings-surface) 72%)',
+            ':disabled': 'var(--settings-surface-sunken)',
+        },
+    },
+    clearSecret: {
+        color: {
+            default: 'var(--settings-muted)',
+            ':hover': 'var(--settings-danger)',
+        },
+    },
     tab: {
         display: 'inline-flex',
         alignItems: 'center',
@@ -246,6 +263,30 @@ export const settingsStyles = stylex.create({
         flex: '1 1 auto',
         flexDirection: 'column',
     },
+    sectionNav: {
+        display: 'flex',
+        flex: '0 0 auto',
+        flexWrap: 'wrap',
+        gap: '4px',
+        paddingBlockEnd: '6px',
+        borderBlockEndWidth: '1px',
+        borderBlockEndStyle: 'solid',
+        borderBlockEndColor: 'var(--settings-border)',
+    },
+    sectionLink: {
+        borderRadius: '5px',
+        padding: '5px 9px',
+        fontSize: '0.88rem',
+        textDecoration: 'none',
+        color: { default: 'var(--settings-muted)', ':hover': 'var(--settings-body)' },
+        backgroundColor: { ':hover': 'var(--settings-surface-sunken)' },
+        outline: { ':focus-visible': '1px solid var(--settings-focus)' },
+    },
+    sectionStack: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '6px',
+    },
     section: {
         borderWidth: '1px',
         borderStyle: 'solid',
@@ -260,6 +301,12 @@ export const settingsStyles = stylex.create({
     },
     sectionHeader: {
         marginBottom: '10px',
+    },
+    headingRow: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '8px',
     },
     sectionTitle: {
         margin: 0,
@@ -284,6 +331,10 @@ export const settingsStyles = stylex.create({
         },
         gap: '10px',
     },
+    memoryShortFields: {
+        gridTemplateColumns: { default: 'repeat(3, minmax(0, 1fr))', [narrow]: '1fr' },
+        alignItems: 'end',
+    },
     field: {
         display: 'flex',
         minWidth: 0,
@@ -305,6 +356,39 @@ export const settingsStyles = stylex.create({
         fontSize: '0.9rem',
         lineHeight: 1.45,
         margin: '2px 0 0',
+    },
+    fieldBadge: {
+        display: 'inline-flex',
+        color: 'var(--settings-muted)',
+        fontFamily: 'monospace',
+        fontSize: '0.78rem',
+        whiteSpace: 'nowrap',
+    },
+    numberRow: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'var(--settings-border)',
+        borderRadius: '5px',
+        backgroundColor: 'var(--settings-surface-sunken)',
+        padding: '6px 10px',
+    },
+    numberRowInput: {
+        width: '80px',
+        flexShrink: 0,
+    },
+    interfaceRow: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '10px',
+    },
+    languageSelect: {
+        width: 'min(48%, 188px)',
+        flexShrink: 0,
     },
     input: {
         width: '100%',
@@ -343,6 +427,7 @@ export const settingsStyles = stylex.create({
     },
     textarea: {
         minHeight: '112px',
+        flexGrow: 1,
         resize: 'vertical',
     },
     select: {
@@ -418,27 +503,11 @@ export const settingsStyles = stylex.create({
         backgroundColor: 'color-mix(in srgb, var(--settings-danger) 14%, var(--settings-surface) 86%)',
         color: 'var(--settings-danger)',
     },
-    inlinePanel: {
-        gridColumn: '1 / -1',
-        borderWidth: '1px',
-        borderStyle: 'solid',
-        borderColor: 'var(--settings-border)',
-        borderRadius: '10px',
-        backgroundColor: 'var(--settings-surface-sunken)',
-        padding: '12px',
-    },
-    inlineHeader: {
-        display: 'flex',
-        alignItems: {
-            default: 'flex-start',
-            [narrow]: 'stretch',
-        },
-        justifyContent: 'space-between',
-        gap: '10px',
-        flexDirection: {
-            default: 'row',
-            [narrow]: 'column',
-        },
+    serviceGroup: {
+        borderBlockStartWidth: '1px',
+        borderBlockStartStyle: 'solid',
+        borderBlockStartColor: 'var(--settings-border)',
+        paddingBlockStart: '10px',
     },
     inlineActions: {
         display: 'flex',
@@ -454,21 +523,28 @@ export const settingsStyles = stylex.create({
     },
     inlineActionsInput: {
         flex: '1 1 auto',
+        minWidth: 0,
     },
-    pill: {
+    statusLabel: {
         display: 'inline-flex',
         alignItems: 'center',
-        minHeight: '24px',
-        maxWidth: '100%',
-        borderWidth: '1px',
-        borderStyle: 'solid',
-        borderColor: 'var(--settings-border)',
-        borderRadius: '5px',
-        padding: '2px 6px',
+        gap: '5px',
         color: 'var(--settings-muted)',
         fontSize: '0.8rem',
         lineHeight: 1.3,
         whiteSpace: 'nowrap',
+    },
+    statusDot: {
+        width: '6px',
+        height: '6px',
+        borderRadius: '50%',
+        backgroundColor: 'var(--settings-muted)',
+    },
+    statusDotConnected: {
+        backgroundColor: '#5C9A6E',
+    },
+    statusDotError: {
+        backgroundColor: 'var(--settings-danger)',
     },
     saveBar: {
         gridColumn: '1 / -1',

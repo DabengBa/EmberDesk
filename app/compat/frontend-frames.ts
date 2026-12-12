@@ -64,9 +64,14 @@ export async function installFrontendFrameRuntime(): Promise<void> {
     };
 }
 
-function buildFrameContext(messageId: string, frameIdSeed?: string) {
-    const settings = normalizeFrontendFramesSettings(runtime?.getSettings());
+function buildFrameContext(messageId: string, frameIdSeed: string) {
     const snapshot = getMainChatSnapshot();
+    // A splice can publish new indices before React flushes the previous
+    // commit's effects. Only the commit owning this index may update frames.
+    if (snapshot.messagesById[messageId]?.uid !== frameIdSeed) {
+        return null;
+    }
+    const settings = normalizeFrontendFramesSettings(runtime?.getSettings());
     const renderedIds: readonly (string | number)[] = snapshot.window.visibleMessageIds.length > 0
         ? snapshot.window.visibleMessageIds
         : snapshot.orderedMessageIds;
@@ -128,6 +133,9 @@ export function useFrontendFrames(
             return;
         }
         const ctx = buildFrameContext(message.id, message.uid);
+        if (!ctx) {
+            return;
+        }
         const mesTextEl = rowEl.querySelector('.mes_text');
         // Live streaming rows mount nothing; editing and error rows likewise.
         // Every branch only ever tears leftover frames down.

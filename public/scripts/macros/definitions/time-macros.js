@@ -1,5 +1,5 @@
 import { moment } from '../../../lib.js';
-import { getWorkspaceChat } from '/react/login/workspace/runtime.js';
+import { chat } from '/react/login/workspace/chat-state.js';
 import { timestampToMoment } from '../../utils.js';
 import { MacroRegistry, MacroCategory, MacroValueType } from '../engine/MacroRegistry.js';
 
@@ -119,7 +119,6 @@ export function registerTimeMacros() {
 }
 
 function getTimeSinceLastMessage() {
-    const chat = getWorkspaceChat();
     const now = moment();
 
     if (Array.isArray(chat) && chat.length > 0) {

@@ -9,13 +9,14 @@ import { getCharacterPatchVersion } from '../../../public/scripts/character-vers
 import { acknowledgeLegacyCharacterWrite } from '../../../public/scripts/character-lifecycle-service.js';
 import { ensureMessageMediaIsArray, scrollChatToBottom } from '../../../public/scripts/message-service.js';
 import { runDeleteCharacterClosePreflight } from '../../../public/scripts/delete-character-preflight.js';
-import { requireChatOpsShellContext } from '../../../public/scripts/chat-ops-shell-context.js';
+import { getChatOpsShellContext, requireChatOpsShellContext } from '../../../public/scripts/chat-ops-shell-context.js';
 import { buildGreetingOptions, canSwitchGreeting, replaceGreeting } from '../../../public/scripts/main-chat-greetings.js';
 import { getComposerSnapshot, renameComposerDraftContext, requestComposerFocus, subscribeComposerState } from '../../../public/scripts/main-chat-composer-service.js';
-import { runDeleteMessageCommand } from '../../../public/scripts/workspace-interaction-commands.js';
+import { getWorkspaceBulkDeleteController } from '../dialogue-service.ts';
 import { publishLocalWorkspaceEvent, withWorkspaceTabHeader } from '../../../public/scripts/workspace-realtime.js';
 import { beginWorkspaceSessionScope, getCurrentWorkspaceSessionScope, isWorkspaceAbortError } from '../../../public/scripts/workspace-session-scope.js';
 import { renameChat as renameChatOperation } from './chat-operations.js';
+export { getFirstDisplayedMessageId } from './view-commands.js';
 
 
 function shell() {
@@ -57,7 +58,9 @@ const mountReactMainChatMessageListPanel = (...args) => shell().mountReactMainCh
 const persistMainChatMessageListScrollSnapshotBeforeClear = (...args) => shell().persistMainChatMessageListScrollSnapshotBeforeClear(...args);
 const queueMainChatMessageListScrollRestore = (...args) => shell().queueMainChatMessageListScrollRestore(...args);
 
-const reloadCurrentChat = (...args) => shell().reloadCurrentChat(...args);
+export async function reloadCurrentChat() {
+    return getChatOpsShellContext()?.reloadCurrentChat();
+}
 
 
 let activeCharacterChatLoad;
@@ -70,7 +73,30 @@ export const getChatSessionVersion = () => chatSessionVersion;
 // not merely to a character: reopening a file replaces the record.
 const chatVersions = new Map();
 const chatWriteQueues = new Map();
+const pendingDeleteSaves = new Map();
 let chatClearInProgress = false;
+
+export function suspendCurrentChatSaveForDelete(identity) {
+    if (!identity?.avatar || !identity?.chat) return () => {};
+    const key = chatSaveKey(identity.avatar, identity.chat);
+    const hadTimeout = Boolean(state.chatSaveTimeout && key === currentChatSaveKey());
+    if (key === currentChatSaveKey()) cancelDebouncedChatSave();
+    pendingDeleteSaves.set(key, (pendingDeleteSaves.get(key) ?? 0) + 1);
+    let released = false;
+    return (resume = false) => {
+        if (released) return;
+        released = true;
+        const remaining = (pendingDeleteSaves.get(key) ?? 1) - 1;
+        if (remaining > 0) {
+            pendingDeleteSaves.set(key, remaining);
+        } else {
+            pendingDeleteSaves.delete(key);
+        }
+        if (resume && hadTimeout && !pendingDeleteSaves.has(key) && key === currentChatSaveKey()) {
+            saveChatDebounced();
+        }
+    };
+}
 
 export function hasUnresolvedChatWrite() {
     const character = state.characters[state.this_chid];
@@ -333,7 +359,7 @@ export async function clearChat({ clearData = false, preserveMainChatScrollSnaps
         }
         state.extension_prompts = {};
         if (state.is_delete_mode) {
-            runDeleteMessageCommand('cancel');
+            getWorkspaceBulkDeleteController().finish();
         }
 
         const zoomedAvatars = document.querySelectorAll('.zoomed_avatar[forChar]');
@@ -429,7 +455,7 @@ export function saveChatDebounced(shouldSave = () => true) {
     const key = currentChatSaveKey();
     const chat = state.chat;
     const session = chatSessionVersion;
-    const stillCurrent = () => chid === state.this_chid && key === currentChatSaveKey() && chat === state.chat && session === chatSessionVersion && shouldSave();
+    const stillCurrent = () => chid === state.this_chid && key === currentChatSaveKey() && chat === state.chat && session === chatSessionVersion && !pendingDeleteSaves.has(key) && shouldSave();
 
     cancelDebouncedChatSave();
 
@@ -470,7 +496,7 @@ export function getCurrentChatGenerationTarget() {
     return { avatar_url: character.avatar, file_name: character.chat, version: record.version ?? undefined };
 }
 
-export async function saveChat({ chatName, withMetadata, mesId, force = false, chatData = undefined } = {}) {
+export async function saveChat({ chatName, withMetadata, mesId, force = false, chatData = undefined, inheritMetadata = true } = {}) {
     if (chatClearInProgress) return false;
     if (arguments.length > 0 && typeof arguments[0] !== 'object') {
         console.trace('saveChat called with positional arguments. Please use an object instead.');
@@ -485,7 +511,7 @@ export async function saveChat({ chatName, withMetadata, mesId, force = false, c
         return false;
     }
 
-    const metadata = { ...state.chat_metadata, ...withMetadata };
+    const metadata = { ...(inheritMetadata ? state.chat_metadata : {}), ...withMetadata };
     const fileName = chatName ?? state.characters[state.this_chid]?.chat;
 
     if (!fileName && state.name2 === state.neutralCharacterName) {
@@ -687,7 +713,7 @@ export async function saveChat({ chatName, withMetadata, mesId, force = false, c
     } catch (error) {
         if (error.overwriteIntegrity) {
             if (!isCurrent()) return false;
-            return await saveChat({ chatName, withMetadata, mesId, force: true, chatData });
+            return await saveChat({ chatName, withMetadata, mesId, force: true, chatData, inheritMetadata });
         }
         console.error(error);
         toastr.error('Chat could not be saved. Keep this page open and copy your work before leaving.', 'Chat could not be saved', { timeOut: 0 });
@@ -983,7 +1009,7 @@ export async function saveMetadata() {
 
 export async function saveChatConditional(shouldSave = () => true) {
     const key = currentChatSaveKey();
-    if (chatVersions.get(key)?.deleting) return false;
+    if (pendingDeleteSaves.has(key) || chatVersions.get(key)?.deleting) return false;
     try {
         await waitUntilCondition(() => !state.isChatSaving, state.DEFAULT_SAVE_EDIT_TIMEOUT, 100);
     } catch {
@@ -992,7 +1018,7 @@ export async function saveChatConditional(shouldSave = () => true) {
     }
 
     try {
-        if (key !== currentChatSaveKey() || chatVersions.get(key)?.deleting || !shouldSave()) return false;
+        if (key !== currentChatSaveKey() || pendingDeleteSaves.has(key) || chatVersions.get(key)?.deleting || !shouldSave()) return false;
         cancelDebouncedChatSave();
 
         state.isChatSaving = true;
@@ -1023,6 +1049,10 @@ export async function deleteLastMessage() {
 
 export async function deleteMessage(id, askConfirmation = false) {
     return getChatMessageCommands().deleteMessage(id, askConfirmation);
+}
+
+export async function deleteMessagesFrom(index) {
+    return getChatMessageCommands().deleteFrom(index);
 }
 
 
@@ -1166,6 +1196,15 @@ export async function closeCurrentChatForDelete() {
     });
 }
 
+export async function createDetachedCharacterChat() {
+    const character = state.characters[state.this_chid];
+    if (!character?.avatar || state.menu_type === 'create' || state.is_send_press) return null;
+    const chatId = `${character.name} - ${humanizedDateTime()}`;
+    if (chatId === character.chat) return null;
+    const saved = await saveChat({ chatName: chatId, chatData: [], inheritMetadata: false });
+    return saved === true ? { characterAvatar: character.avatar, chatId } : null;
+}
+
 export async function doNewChat({ deleteCurrentChat = false } = {}) {
     // Make a new chat for the selected character.
     if (state.this_chid === undefined || state.menu_type == 'create') {
@@ -1185,6 +1224,7 @@ export async function doNewChat({ deleteCurrentChat = false } = {}) {
     state.chat_metadata = {};
     const character = state.characters[state.this_chid];
     character.chat = `${state.name2} - ${humanizedDateTime()}`;
+
     const chatField = globalThis.document?.getElementById('selected_chat_pole');
     if (chatField) chatField.value = character.chat;
     await getChat();

@@ -24,6 +24,7 @@ import { runCanonicalMigrations } from '../canonical-sqlite-migrations.ts';
 import { ensureCanonicalSliceBackend } from '../canonical-backend.ts';
 import { getPersistedCanonicalAuditStatus } from '../canonical-sqlite-shadow-import.ts';
 import { getDefaultTemplateFile } from './content-manager.ts';
+import { getRequestSourceTabId, publishWorkspaceEvent } from './workspace-events.ts';
 import {
     ensureCanonicalSettingsDocument,
     getCanonicalSettingsDocument,
@@ -193,6 +194,13 @@ async function writeWireLogSettings(request: Request, patch: object) {
     if (!saved.ok) {
         return { ok: false, reason: 'settings_revision_conflict' };
     }
+    publishWorkspaceEvent(handle, {
+        type: 'settings.updated',
+        revision: saved.revision,
+        domains: saved.changedDomains,
+        domainRevisions: saved.domainRevisions as Record<string, number> | undefined,
+        sourceTabId: getRequestSourceTabId(request),
+    });
     return { ok: true, options: normalized };
 }
 

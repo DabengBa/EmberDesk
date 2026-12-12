@@ -8,11 +8,11 @@ import type { RegexListAction, RegexListBridge, RegexListGroup, RegexRuleRef, Re
 import { regexListStyles } from './regex-list.styles';
 
 const refKey = (ref: RegexRuleRef) => JSON.stringify([ref.groupKey, ref.id]);
-const scopeName = (type: RegexScriptType) => type === 0 ? 'Global' : type === 2 ? 'Preset' : 'Scoped';
+const scopeName = (type: RegexScriptType) => type === 0 ? 'Global Scripts' : type === 2 ? 'Preset Scripts' : 'Character Scripts';
 const targets: { type: RegexScriptType; label: string; icon: string }[] = [
     { type: 0, label: 'Move to global scripts', icon: 'globe' },
     { type: 2, label: 'Move to preset scripts', icon: 'sliders' },
-    { type: 1, label: 'Move to scoped scripts', icon: 'address-card' },
+    { type: 1, label: 'Move to character scripts', icon: 'address-card' },
 ];
 const icon = (name: string) => <i className={`fa-solid fa-${name}`} aria-hidden="true" />;
 const listClass = stylex.props(

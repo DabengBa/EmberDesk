@@ -18,6 +18,7 @@ Let users register function tools without writing an extension. When a model pro
 ## User-Visible Contract
 
 - The drawer has two tabs: 正则 for regex work and 工具绑定 for the tool bindings list and editor.
+- The Regex tab groups rules into global, preset, and character scripts. Turning a scope off suspends its rules without changing their individual enabled states or deleting them. Global scripts stay enabled by default for existing settings.
 - Keyboard users can switch tabs, reach each binding's enable switch, and get a visible focus indicator; each switch's accessible name identifies the binding.
 - A keyboard-accessible 强制调用 control exists with its visible label exposed as its accessible name.
 - Bindings are global user settings, not part of a preset or a specific character.

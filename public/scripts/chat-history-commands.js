@@ -4,12 +4,13 @@ import { callGenericPopup, Popup, POPUP_RESULT, POPUP_TYPE } from './popup.js';
 import { t } from './i18n.js';
 import { getRequestHeaders } from './request-context.js';
 import { delay, download } from './utils.js';
+import { deleteHistoryChat, createHistoryRenameCommand, exportHistoryChat as exportHistoryFile, runHistoryMenuAction, importHistoryFiles as importHistoryFileList } from '/react/login/workspace/chat.js';
 
 export function createChatHistoryCommands({
-    panels, openHistory, closeHistory, closeOptionsMenu, getTarget,
+    openHistory, closeHistory, closeOptionsMenu, getTarget,
     hasCharacter, isSending, getAnimationDuration, getUserName,
-    delChat, openCharacterChat, renameChat, saveChatConditional, displayPastChats,
-    renderTemplateAsync, doNewChat, continueLastReply, canRegenerateLastReply,
+    delChat, openCharacterChat, renameChat, saveChatConditional, suspendCurrentChatSaveForDelete, displayPastChats,
+    renderTemplateAsync, doNewChat, createNewChatPath, continueLastReply, canRegenerateLastReply,
     openMessageDelete, regenerateLastReply, closeCurrentChat, newAssistantChat,
     openChatMemoryPanel, openWireLogPanel, backToMainChat, openFileAttachmentPicker, importCharacterChat,
 }) {
@@ -22,27 +23,39 @@ export function createChatHistoryCommands({
     }
 
     async function deleteChatByFileName(deleteFileName) {
+        const target = getTarget();
         const isCurrent = captureCurrentTarget();
-        return panels().deleteHistoryChat(deleteFileName, false, {
-            isCurrent,
-            confirm: async () => {
-                const content = document.createElement('div');
-                const title = document.createElement('h3');
-                title.textContent = t`Delete the Chat File?`;
-                const file = document.createElement('p');
-                file.className = 'chat-file-name';
-                file.textContent = deleteFileName;
-                content.append(title, file);
-                const result = await callGenericPopup(content, POPUP_TYPE.CONFIRM, '', { okButton: t`Delete chat`, cancelButton: t`Cancel`, defaultResult: POPUP_RESULT.NEGATIVE });
-                return result === POPUP_RESULT.AFFIRMATIVE;
-            },
-            close: closeHistory,
-            showLoader: () => loader.show({ slug: 'chat-delete', title: t`Delete Chat`, message: t`Deleting chat…`, toastMode: loader.ToastMode.STATIC }),
-            remove: delChat,
-            hideMenu: closeOptionsMenu,
-            reopen: () => { void runOptionsMenuCommand('option_select_chat'); },
-            schedule: callback => setTimeout(callback, 2000),
-        });
+        const releaseSaveSuspension = target?.avatar && target?.chat === deleteFileName
+            ? suspendCurrentChatSaveForDelete?.({ avatar: target.avatar, chat: deleteFileName })
+            : undefined;
+        let removeInvoked = false;
+        try {
+            return await deleteHistoryChat(deleteFileName, false, {
+                isCurrent,
+                confirm: async () => {
+                    const content = document.createElement('div');
+                    const title = document.createElement('h3');
+                    title.textContent = t`Delete the Chat File?`;
+                    const file = document.createElement('p');
+                    file.className = 'chat-file-name';
+                    file.textContent = deleteFileName;
+                    content.append(title, file);
+                    const result = await callGenericPopup(content, POPUP_TYPE.CONFIRM, '', { okButton: t`Delete chat`, cancelButton: t`Cancel`, defaultResult: POPUP_RESULT.NEGATIVE });
+                    return result === POPUP_RESULT.AFFIRMATIVE;
+                },
+                close: closeHistory,
+                showLoader: () => loader.show({ slug: 'chat-delete', title: t`Delete Chat`, message: t`Deleting chat…`, toastMode: loader.ToastMode.STATIC }),
+                remove: file => {
+                    removeInvoked = true;
+                    return delChat(file);
+                },
+                hideMenu: closeOptionsMenu,
+                reopen: () => { void runOptionsMenuCommand('option_select_chat'); },
+                schedule: callback => setTimeout(callback, 2000),
+            });
+        } finally {
+            releaseSaveSuspension?.(!removeInvoked);
+        }
     }
 
 
@@ -79,7 +92,7 @@ export function createChatHistoryCommands({
         errorText.hidden = true;
         popupText.append(errorText);
         let currentPopup;
-        const rename = panels().createHistoryRenameCommand(oldFileName, {
+        const rename = createHistoryRenameCommand(oldFileName, {
             isCurrent,
             invalid: () => {
                 errorText.textContent = t`Enter a chat name.`;
@@ -112,7 +125,7 @@ export function createChatHistoryCommands({
 
     async function exportHistoryChat(filename, format = 'txt', alreadySaved = false) {
         const { avatar } = getTarget();
-        return panels().exportHistoryChat(format, alreadySaved, {
+        return exportHistoryFile(format, alreadySaved, {
             save: saveChatConditional,
             request: async () => {
                 console.log(`exporting ${filename} in ${format} format`);
@@ -151,7 +164,7 @@ export function createChatHistoryCommands({
             closeOptionsMenu();
             return continueLastReply();
         }
-        return panels().runHistoryMenuAction(id, false, {
+        return runHistoryMenuAction(id, false, {
             hasCharacter: () => hasCharacter(),
             isSending: () => isSending(),
             canRegenerate: canRegenerateLastReply,
@@ -161,13 +174,37 @@ export function createChatHistoryCommands({
                 openHistory();
             },
             confirmNew: async () => {
+                const isCurrent = captureCurrentTarget();
                 let deleteCurrentChat = false;
                 const result = await Popup.show.confirm(t`Start new chat?`, await renderTemplateAsync('newChatConfirm'), {
                     okButton: t`Start new chat`,
                     cancelButton: t`Cancel`,
+                    customButtons: [{ text: t`Start in a new window`, result: POPUP_RESULT.CUSTOM1, beforeCancel: true }],
+                    onClosing: async popup => {
+                        if (popup.result !== POPUP_RESULT.CUSTOM1) return true;
+                        if (!isCurrent() || isSending()) return false;
+                        // Reserve the tab before awaiting the chat save, while the click still has user activation.
+                        const tab = window.open('about:blank', '_blank');
+                        if (!tab) {
+                            toastr.warning(t`Allow pop-ups to start a chat in a new window.`);
+                            return false;
+                        }
+                        tab.opener = null;
+                        let navigated = false;
+                        try {
+                            const path = await createNewChatPath();
+                            if (!path) return false;
+                            tab.location.replace(new URL(path, window.location.origin).href);
+                            navigated = true;
+                            return true;
+                        } finally {
+                            if (!navigated) tab.close();
+                        }
+                    },
                     onClose: () => { deleteCurrentChat = Boolean(document.getElementById('del_chat_checkbox')?.checked); },
                 });
-                return result ? deleteCurrentChat : null;
+                if (result === POPUP_RESULT.CUSTOM1) closeOptionsMenu();
+                return result === POPUP_RESULT.AFFIRMATIVE ? deleteCurrentChat : null;
             },
             newChat: deleteCurrentChat => doNewChat({ deleteCurrentChat }),
             newAssistant: newAssistantChat,
@@ -189,7 +226,7 @@ export function createChatHistoryCommands({
             return;
         }
 
-        await panels().importHistoryFiles(targetElement.files, {
+        await importHistoryFileList(targetElement.files, {
             invalid: () => toastr.warning(t`Only JSON, JSONL, and chat ZIP files are supported for chat imports.`),
             importFile: (file, format) => {
                 const formData = new FormData(formElement);

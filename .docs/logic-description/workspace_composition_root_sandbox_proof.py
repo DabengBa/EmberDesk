@@ -1,6 +1,6 @@
 """Sandbox proof for the historical workspace_composition_root_processing_flow.md.
 
-This models the initial extraction, not the current runtime.
+This models the retirement boundary and historical bootstrap ordering, not the runtime.
 
 Run with:
     uv run python .docs/logic-description/workspace_composition_root_sandbox_proof.py
@@ -10,13 +10,8 @@ APP_INITIALIZED = "APP_INITIALIZED"
 APP_READY = "APP_READY"
 
 
-def collect_forbidden_reverse_imports(records, forbidden_names):
-    return [
-        record
-        for record in records
-        if record["specifier"].endswith("script.js")
-        and any(name in record["names"] for name in forbidden_names)
-    ]
+def collect_retired_entry_imports(records):
+    return [record for record in records if record["specifier"].endswith("script.js")]
 
 
 class FakeRequestContext:
@@ -71,42 +66,7 @@ def bootstrap_workspace(request_context):
     return events
 
 
-def test_direct_owner_contract():
-    direct_imports = {
-        (
-            "public/script.js",
-            "public/scripts/events.js",
-            ("eventSource", "event_types"),
-        ),
-        (
-            "public/script.js",
-            "public/scripts/request-context.js",
-            ("getRequestHeaders",),
-        ),
-        (
-            "public/script.js",
-            "public/scripts/public-api.js",
-            ("installPublicBrowserApi",),
-        ),
-    }
-    assert (
-        "public/script.js",
-        "public/scripts/events.js",
-        ("eventSource", "event_types"),
-    ) in direct_imports
-    assert (
-        "public/script.js",
-        "public/scripts/request-context.js",
-        ("getRequestHeaders",),
-    ) in direct_imports
-    assert (
-        "public/script.js",
-        "public/scripts/public-api.js",
-        ("installPublicBrowserApi",),
-    ) in direct_imports
-
-
-def test_forbidden_reverse_imports_are_detected():
+def test_retired_entry_imports_are_detected():
     records = [
         {"file": "events.js", "specifier": "../events.js", "names": ["eventSource"]},
         {"file": "legacy.js", "specifier": "../script.js", "names": ["chat"]},
@@ -116,9 +76,8 @@ def test_forbidden_reverse_imports_are_detected():
             "names": ["getRequestHeaders"],
         },
     ]
-    assert collect_forbidden_reverse_imports(
-        records, {"eventSource", "event_types", "getRequestHeaders"}
-    ) == [
+    assert collect_retired_entry_imports(records) == [
+        records[1],
         records[2],
     ]
 
@@ -150,8 +109,7 @@ def test_csrf_failure_propagates_before_ready():
 
 
 def main():
-    test_direct_owner_contract()
-    test_forbidden_reverse_imports_are_detected()
+    test_retired_entry_imports_are_detected()
     test_bootstrap_order_and_success_events()
     test_public_api_is_explicit()
     test_csrf_failure_propagates_before_ready()

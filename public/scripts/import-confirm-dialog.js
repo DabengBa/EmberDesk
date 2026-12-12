@@ -1,4 +1,4 @@
-import { renderWorkspaceMarkdown, substituteWorkspaceParams } from '/react/login/workspace/runtime.js';
+import { renderWorkspaceMarkdown, substituteParams as substituteWorkspaceParams } from '/react/login/workspace/prompt-runtime.js';
 import { accountStorage } from './util/AccountStorage.js';
 import { callGenericPopup, POPUP_RESULT, POPUP_TYPE } from './popup.js';
 import { tag_import_setting } from './tags.js';

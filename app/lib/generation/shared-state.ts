@@ -15,6 +15,12 @@ export function setSending(value: boolean): void { is_send_press = value; }
 export function setAbortController(value: AbortController | null): void { abortController = value; }
 export function setExtensionPrompts(value: Record<string, unknown>): void { extension_prompts = value; }
 
+export function stopStreamingOnWorkspaceUnload(): void {
+    if (!streamingProcessor) return;
+    console.log('Page reloaded. Aborting streaming...');
+    (streamingProcessor as { onStopStreaming(): void }).onStopStreaming();
+}
+
 /** Synchronous presentation controls shared by the shell and generation lifecycle. */
 export function createGenerationControls(ports: {
     document: {

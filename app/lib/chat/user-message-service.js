@@ -1,4 +1,7 @@
-/** User-message construction and the guarded attachment/save/publication sequence. */
+/**
+ * User-message construction and the guarded attachment/save/publication sequence.
+ * The caller owns the canonical SQLite write port; this owner only sequences it.
+ */
 export function createUserMessageService(deps) {
     async function buildUserMessage(messageText, messageBias, { compact = false, name } = {}) {
         messageText = deps.regexUserInput(messageText);
