@@ -45,6 +45,7 @@ const chatHistoryOperations = chatDomain.createHistoryOperations({
 const { getHistoryPanelRuntime } = chatDomain;
 
 const pastChatsPresenter = chatDomain.createPastChatsPresenter({
+    notifyError: message => toastr.error(message),
     getCurrentChatDetails: chatHistoryOperations.getCurrentChatDetails,
     getSelectChatListBridge: getHistoryPanelRuntime,
     debounce: (...args) => debounce(...args),
