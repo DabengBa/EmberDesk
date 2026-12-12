@@ -704,7 +704,7 @@ export function WorkspaceHost() {
                 </div>
             </div>
             <div id="sheld" {...stylex.props(shellStyles.shell)}>
-                <div id="chat" {...stylex.props(m3ChatStyles.chat, m3ChatStyles.mobileChatLayout, ready && m3ChatStyles.chatFollowing, !ready && shellStyles.startupHidden)} inert={!ready}>
+                <div id="chat" {...stylex.props(m3ChatStyles.chat, m3ChatStyles.mobileChatLayout, !ready && shellStyles.startupHidden)} inert={!ready}>
                     <WorkspaceMainChat />
                 </div>
                 <div id="chat_reply_actions" {...stylex.props(m3ChatStyles.replyActions, !ready && shellStyles.startupHidden)} inert={!ready} />

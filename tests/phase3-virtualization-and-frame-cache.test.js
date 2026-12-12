@@ -5,10 +5,6 @@ import {
     mountFrontendFrames,
     setCachedFrontendFrameHeight,
 } from '../public/scripts/frontend-frame.js';
-import {
-    MAIN_CHAT_VIRTUALIZE_THRESHOLD,
-    computeMainChatVirtualWindow,
-} from '../app/components/main-chat/useMainChatVirtualWindow.ts';
 
 function fakeDomForMount(sourceHtml) {
     const iframe = {
@@ -136,93 +132,5 @@ describe('phase 3 FrameHeightCache in frontend-frame.js', () => {
         setCachedFrontendFrameHeight('frame-sig', 500, 'sig-a');
         expect(getCachedFrontendFrameHeight('frame-sig', 'sig-a')).toBe(500);
         expect(getCachedFrontendFrameHeight('frame-sig', 'sig-b')).toBeNull();
-    });
-});
-
-describe('phase 3 computeMainChatVirtualWindow', () => {
-    const makeKeys = n => Array.from({ length: n }, (_, i) => `uid-${i}`);
-
-    test('disables virtualization at or below threshold or zero viewport', () => {
-        const keys = makeKeys(MAIN_CHAT_VIRTUALIZE_THRESHOLD);
-        const win = computeMainChatVirtualWindow({
-            keys,
-            heights: new Map(),
-            scrollTop: 500,
-            viewportHeight: 800,
-        });
-        expect(win.virtualized).toBe(false);
-        expect(win.topSpacerHeight).toBe(0);
-        expect(win.middleSpacerHeight).toBe(0);
-        expect(win.segments).toEqual([{ start: 0, end: MAIN_CHAT_VIRTUALIZE_THRESHOLD - 1 }]);
-
-        const zeroViewport = computeMainChatVirtualWindow({
-            keys: makeKeys(80),
-            heights: new Map(),
-            scrollTop: 0,
-            viewportHeight: 0,
-        });
-        expect(zeroViewport.virtualized).toBe(false);
-    });
-
-    test('mounts viewport + overscan + tail safety zone cleanly when scrolled near top or bottom', () => {
-        const keys = makeKeys(100);
-        const heights = new Map(keys.map(k => [k, 200]));
-
-        // Scrolled to bottom (total 20,000px, viewport 800px) -> merges into 1 trailing segment
-        const atBottom = computeMainChatVirtualWindow({
-            keys,
-            heights,
-            scrollTop: 19_200,
-            viewportHeight: 800,
-            tailCount: 12,
-            overscanPx: 1200,
-            minOverscanRows: 4,
-        });
-        expect(atBottom.virtualized).toBe(true);
-        expect(atBottom.segments).toHaveLength(1);
-        expect(atBottom.segments[0].end).toBe(99);
-        expect(atBottom.segments[0].start).toBeGreaterThan(70);
-        expect(atBottom.middleSpacerHeight).toBe(0);
-        expect(atBottom.topSpacerHeight).toBe(atBottom.segments[0].start * 200);
-
-        // Scrolled near top (at row 10) -> mounts viewport window + tail safety zone (88..99)
-        const nearTop = computeMainChatVirtualWindow({
-            keys,
-            heights,
-            scrollTop: 2000,
-            viewportHeight: 800,
-            tailCount: 12,
-            overscanPx: 600,
-            minOverscanRows: 2,
-        });
-        expect(nearTop.virtualized).toBe(true);
-        expect(nearTop.segments).toHaveLength(2);
-        expect(nearTop.segments[0]).toEqual({ start: 7, end: 16 });
-        expect(nearTop.segments[1]).toEqual({ start: 88, end: 99 });
-        expect(nearTop.topSpacerHeight).toBe(7 * 200);
-        expect(nearTop.middleSpacerHeight).toBe((88 - 17) * 200);
-    });
-
-    test('always includes pinnedIndices and excludes collapsedNoopIndices from spacer heights', () => {
-        const keys = makeKeys(80);
-        const heights = new Map(keys.map(k => [k, 100]));
-        const collapsed = new Set([2, 3, 4]);
-        const pinned = new Set([5]);
-
-        const win = computeMainChatVirtualWindow({
-            keys,
-            heights,
-            scrollTop: 7000,
-            viewportHeight: 800,
-            collapsedNoopIndices: collapsed,
-            pinnedIndices: pinned,
-            tailCount: 10,
-            overscanPx: 400,
-            minOverscanRows: 2,
-        });
-        expect(win.virtualized).toBe(true);
-        expect(win.segments[0].start).toBeLessThanOrEqual(5);
-        // Collapsed rows 2, 3, 4 count as 0px -> indices 0, 1 contribute 200px before index 5
-        expect(win.topSpacerHeight).toBe(200);
     });
 });

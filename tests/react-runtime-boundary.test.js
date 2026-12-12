@@ -52,7 +52,8 @@ describe('React runtime boundary', () => {
         expect(panelBlock).toContain('mainChatStoreSnapshot.messagesById');
         expect(panelBlock).toContain('event.stopPropagation();');
         expect(panelBlock).not.toContain('createPortal');
-        expect(panelBlock).not.toMatch(/\bHTMLElement\b|\bquerySelector(?:All)?\b|\bmessageNodes\b/);
+        expect(panelBlock).not.toMatch(/\bmessageNodes\b/);
+        expect(panelBlock).toContain('getSnapshotBeforeUpdate(previous: PageProps)');
         expect(bridgeStateBlock).toContain('buildMainChatSnapshotFromLegacyChat({');
         expect(bridgeStateBlock).not.toMatch(/querySelector(?:All)?|buildMainChatRichBodySnapshot|messageNodes|richBodySnapshots|messageActionSnapshots|innerHTML/);
         expect(scriptSource).not.toContain('function buildMainChatRichBodySnapshot(');

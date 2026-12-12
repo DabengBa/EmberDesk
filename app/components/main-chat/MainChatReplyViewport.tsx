@@ -27,7 +27,12 @@ export function MainChatReplyViewport({
         const question = rowFor(questionId);
         const reply = replyId === null ? null : rowFor(replyId);
         if (!chat || !question) return;
-        chat.toggleAttribute('data-reply-viewport-following', following.current);
+        const setFollowing = (active: boolean) => {
+            following.current = active;
+            chat.toggleAttribute('data-reply-viewport-following', active);
+            chat.style.overflowAnchor = active ? 'none' : '';
+        };
+        setFollowing(following.current);
         const viewportTop = () => chat.getBoundingClientRect().top + chat.clientTop;
         const questionOffset = () => question.getBoundingClientRect().top - viewportTop() + chat.scrollTop;
         const maxScrollTop = () => Math.max(0, chat.scrollHeight - chat.clientHeight);
@@ -45,8 +50,7 @@ export function MainChatReplyViewport({
             || Math.abs(questionOffset() - expected.question) > 2;
 
         function stopFollowing() {
-            following.current = false;
-            chat?.removeAttribute('data-reply-viewport-following');
+            setFollowing(false);
         }
 
         function updateJump() {
@@ -145,9 +149,8 @@ export function MainChatReplyViewport({
             if (!reply) return;
             activeUserPointer.current = false;
             userScrollIntentUntil.current = 0;
-            following.current = true;
+            setFollowing(true);
             seenReply.current = true;
-            chat.setAttribute('data-reply-viewport-following', '');
             // Explicit jumps go to the reply opening, including for short turns.
             chat.scrollTop += reply.getBoundingClientRect().top - viewportTop() - 8;
             expected = readPosition();
@@ -207,6 +210,7 @@ export function MainChatReplyViewport({
             window.removeEventListener('touchcancel', onPointerEnd);
             window.removeEventListener('keydown', onKeyDown);
             chat.removeAttribute('data-reply-viewport-following');
+            chat.style.overflowAnchor = '';
         };
     }, [questionId, replyId, questionUid, replyUid, finished]);
 

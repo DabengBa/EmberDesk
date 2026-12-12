@@ -500,6 +500,10 @@ body.noShadows:where(:has(#sheld)) * {
    iOS safe-area padding is kept here because no per-surface StyleX class can
    cover both #sheld and body portals before mount. */
 @media screen and (max-width: 1000px) {
+    :root {
+        --sheldWidth: 100vw;
+    }
+
     body:where(:has(#sheld)) {
         position: fixed;
         touch-action: none;

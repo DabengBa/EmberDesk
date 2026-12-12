@@ -166,6 +166,12 @@ test.describe('Midnight Studio chat and composer', () => {
         });
         expect(rgba(mobileForm.background)).toBe('rgba(20,19,18,0.78)');
         expect(mobileForm.maxWidth).toBe('390px');
+        for (const [width, chatWidth, formWidth] of [[390, 390, 378], [412, 412, 400], [768, 768, 728], [1440, 720, 680]]) {
+            await page.setViewportSize({ width, height: 844 });
+            await expect(page.locator('#chat')).toHaveCSS('width', `${chatWidth}px`);
+            await expect(page.locator('#send_form')).toHaveCSS('width', `${formWidth}px`);
+        }
+        await page.setViewportSize({ width: 390, height: 844 });
         expect(mobileForm.blurSupported).toBe(true);
         expect(mobileForm.backdrop).toBe('blur(6px)');
 

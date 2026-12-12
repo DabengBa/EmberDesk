@@ -79,9 +79,18 @@ function buildFrameContext(messageId: string, frameIdSeed: string) {
     for (const id of renderedIds) {
         isSystemById[id] = snapshot.messagesById[id]?.role === 'system';
     }
+    // A turn starts at a user message and includes all replies until the next one.
+    // Count from the tail, including user rows hidden behind summary cards.
+    let newerTurns = 0;
+    for (let i = renderedIds.length - 1; i >= 0; i--) {
+        const id = String(renderedIds[i]);
+        if (id === messageId) break;
+        if (snapshot.messagesById[id]?.role === 'user') newerTurns++;
+    }
     const streaming = snapshot.streaming;
     return {
         settings,
+        deferred: newerTurns >= settings.auto_turns || snapshot.turnSummaries.some(turn => turn.coveredMessageIds.includes(messageId)),
         eligible: computeDepthEligible({
             messageId,
             renderedIds,
@@ -132,11 +141,12 @@ export function useFrontendFrames(
         if (!rowEl) {
             return;
         }
+        const mesTextEl = rowEl.querySelector('.mes_text');
+        if (!mesTextEl?.querySelector('pre, .ed-frontend-frame, .ed-code-collapse-toggle')) return;
         const ctx = buildFrameContext(message.id, message.uid);
         if (!ctx) {
             return;
         }
-        const mesTextEl = rowEl.querySelector('.mes_text');
         // Live streaming rows mount nothing; editing and error rows likewise.
         // Every branch only ever tears leftover frames down.
         const streamingRow = ctx.isStreamingRow || message.state === 'streaming';

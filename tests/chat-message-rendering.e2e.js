@@ -252,13 +252,8 @@ async function expectMainChatMessageListHostState(page, expectedMessageCount) {
         const { getMainChatSnapshot } = await import('/react/login/workspace/chat-state.js');
         return getMainChatSnapshot().window.visibleMessageIds.length;
     })).toBe(expectedMessageCount);
-    if (expectedMessageCount <= 36) {
-        await expect(page.locator('#chat .mes[mesid]')).toHaveCount(expectedMessageCount);
-    } else {
-        await expect.poll(() => page.locator('#chat .mes[mesid]').count()).toBeGreaterThan(0);
-        await expect.poll(() => page.locator('#chat .mes[mesid]').count()).toBeLessThan(expectedMessageCount);
-        await expect(page.locator('#chat [data-virtual-spacer]').first()).toBeAttached();
-    }
+    await expect(page.locator('#chat .mes[mesid]')).toHaveCount(expectedMessageCount);
+    await expect(page.locator('#chat [data-virtual-spacer]')).toHaveCount(0);
 }
 
 async function expectReactMessageActionState(page, messageId, expectations = {}) {
@@ -614,6 +609,8 @@ test.describe('chat message rendering', () => {
 
         await showMoreMessagesButton.scrollIntoViewIfNeeded();
         await expect(showMoreMessagesButton).toBeVisible();
+        const previousFirst = page.locator(`#chat .mes[mesid="${expectedFirstVisibleLongMessageId}"]`);
+        const readingTop = await previousFirst.evaluate(row => row.getBoundingClientRect().top);
         const expectedFirstLoadedMessageIndex = longMessages.length - (fixedChatTruncation * 2);
 
         await page.evaluate(async () => {
@@ -621,6 +618,7 @@ test.describe('chat message rendering', () => {
             await script.showMoreMessages();
         });
         await expectMainChatMessageListHostState(page, fixedChatTruncation * 2);
+        await expect.poll(async () => Math.abs(await previousFirst.evaluate(row => row.getBoundingClientRect().top) - readingTop)).toBeLessThanOrEqual(2);
         await page.locator('#chat').evaluate(el => { el.scrollTop = 0; });
         await expect(page.locator(`#chat .mes[mesid="${expectedFirstLoadedMessageIndex}"]`)).toBeVisible();
         await expectReactMessageRowState(page, expectedFirstLoadedMessageIndex, true);
@@ -1034,10 +1032,6 @@ test.describe('chat message rendering', () => {
         const name = 'Bulk Delete Long Window';
         await prepareChat(page, { chatName: name, disableMemory: true, seed: { name, chat: buildLongChatFixture(seededChatPath(), 130) } });
         await page.locator('#show_more_messages').evaluate(element => element.click());
-        // With React virtualization the expanded window still only mounts the
-        // rows near the current scroll position. Scrolling to the top mounts the
-        // newly loaded early rows so the draft/edit proof below is real.
-        await page.locator('#chat').evaluate(element => { element.scrollTop = 0; });
         await expect(page.locator('#chat .mes[mesid="3"]')).toBeVisible();
         await openChatOptionsForDeletion(page);
         await page.getByRole('button', { name: '删除消息' }).click();
@@ -1163,11 +1157,14 @@ test.describe('chat message rendering', () => {
                 && actionButtonBox.y < messageTextBox.y + messageTextBox.height
                 && actionButtonBox.y + actionButtonBox.height > messageTextBox.y;
             expect(overlapsMessageText, `${viewport.name} action overlap`).toBe(false);
-            // Mobile chrome / side drawers can intercept Playwright's hit-target click even when
-            // the action button is visible and non-overlapping with .mes_text. Use the same
-            // element-owned activation path as load-more (direct element click).
-            await messageActions.evaluate(element => element.click());
+            await page.evaluate(async () => {
+                const { setWorkspaceDrawer } = await import('/react/login/workspace/drawer-state.js');
+                for (const id of ['left-nav-panel', 'right-nav-panel']) setWorkspaceDrawer(id, { open: false, pinned: false });
+            });
+            await messageActions.click();
             await expect(latestLongMessageRow.getByRole('button', { name: '复制' }), `${viewport.name} copy action`).toBeVisible();
+            await messageActions.press('Escape');
+            await expect(latestLongMessageRow.getByRole('button', { name: '复制' })).toBeHidden();
         }
 
         expect(getUnexpectedConsoleErrors(consoleErrors)).toEqual([]);

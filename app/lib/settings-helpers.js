@@ -34,6 +34,7 @@ export const defaultSettingsFormValues = {
     rendering: {
         frontendFramesEnabled: true,
         frontendFramesDepth: 0,
+        frontendFramesAutoTurns: 5,
         frontendFramesDepthIgnoreHidden: true,
         frontendFramesCollapseCodeBlock: 'none',
         frontendFramesSkipHighlight: true,
@@ -112,6 +113,12 @@ const fieldBindings = [
         formPath: 'rendering.frontendFramesEnabled',
         settingsPath: 'power_user.frontend_frames.enabled',
         toForm: value => boolOr(value, true),
+    },
+    {
+        tab: 'providers',
+        formPath: 'rendering.frontendFramesAutoTurns',
+        settingsPath: 'power_user.frontend_frames.auto_turns',
+        toForm: value => Number.isInteger(value) && value > 0 ? value : defaultSettingsFormValues.rendering.frontendFramesAutoTurns,
     },
     {
         tab: 'providers',

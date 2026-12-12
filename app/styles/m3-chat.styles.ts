@@ -51,14 +51,6 @@ export const m3ChatStyles = stylex.create({
         width: '13px',
         height: '13px',
     },
-    virtualSpacer: {
-        width: '100%',
-        flex: '0 0 auto',
-        pointerEvents: 'none',
-        margin: 0,
-        padding: 0,
-        borderWidth: 0,
-    },
     chat: {
         '--chat-edge-mask': EDGE_MASK,
         '--chat-edge-mask-name': chatEdgeMaskFade,
@@ -99,9 +91,6 @@ export const m3ChatStyles = stylex.create({
             alignItems: 'start',
             alignContent: 'start',
         },
-    },
-    chatFollowing: {
-        overflowAnchor: 'none',
     },
     replyActions: {
         position: 'relative',
