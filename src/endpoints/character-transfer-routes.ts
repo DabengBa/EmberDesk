@@ -24,7 +24,6 @@ export function createCharacterTransferHandlers({ canonicalCharacterExistsSafe, 
         try {
             if (!request.body.avatar_url) {
                 console.warn('avatar URL not found in request body');
-                console.debug(request.body);
                 return response.sendStatus(400);
             }
             const filename = path.join(request.user.directories.characters, sanitize(request.body.avatar_url));

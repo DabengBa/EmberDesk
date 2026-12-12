@@ -66,18 +66,15 @@ export async function getOneCharacter(avatarUrl) {
 
 export async function unshallowCharacter(characterId) {
     if (characterId === undefined) {
-        console.debug('Undefined character cannot be unshallowed');
         return;
     }
 
     const character = getCharacterReadPorts().getCharacters()[characterId];
     if (!character) {
-        console.debug('Character not found:', characterId);
         return;
     }
     if (!character.shallow) return;
     if (!character.avatar) {
-        console.debug('Character has no avatar field:', characterId);
         return;
     }
     await getOneCharacter(character.avatar);
@@ -499,7 +496,6 @@ export async function duplicateCharacter({ avatar = null, silent = false } = {})
         const confirm = await callGenericPopup(confirmMessage, POPUP_TYPE.CONFIRM);
 
         if (!confirm) {
-            console.log('User cancelled duplication');
             return '';
         }
     }
@@ -1389,7 +1385,6 @@ export async function createOrEditCharacter(e, replacementAvatar) {
                     oldSelectedChar = state.characters[state.this_chid].avatar;
                 }
 
-                console.log(`new avatar id: ${avatarId}`);
                 assignTagIdsToAvatar(avatarId, draftTagIds);
                 await getCharacters();
 

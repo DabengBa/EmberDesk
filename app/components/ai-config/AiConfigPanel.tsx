@@ -7,8 +7,7 @@ import { translate, useTranslated } from '@/compat/i18n.js';
 import { disposeLocalDialogScope } from '../local-dialogs/LocalDialog';
 import { numericWheelValue } from '../../lib/workspace-drawer-service';
 import * as stylex from '@stylexjs/stylex';
-import { mobileShellStyles } from '@/styles/workspace-panels.styles';
-import { panelHeaderStyles } from '@/styles/workspace-panels.styles';
+import { mobileShellStyles, panelHeaderStyles } from '@/styles/workspace-panels.styles';
 import { aiConfigControlStyles } from './ai-config-controls.styles';
 import { presetActionStyles } from './preset-actions.styles';
 

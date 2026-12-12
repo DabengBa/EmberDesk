@@ -3,7 +3,8 @@ import { DOMPurify } from '../lib.js';
 
 import { requireCharacterTagsShellContext } from './character-tags-shell-context.js';
 import { eventSource, event_types } from './events.js';
-import { FILTER_TYPES, FILTER_STATES, DEFAULT_FILTER_STATE, isFilterState, FilterHelper } from './filters.js';
+import { FILTER_TYPES, FILTER_STATES, DEFAULT_FILTER_STATE, isFilterState } from './filters.js';
+/** @import { FilterHelper } from './filters.js' */
 
 import { download, parseJsonFile, uuidv4, equalsIgnoreCaseAndAccents, removeFromArray, getFreeName, findChar, escapeHtml, loadFileToDocument } from './utils.js';
 import { power_user } from './power-user.js';

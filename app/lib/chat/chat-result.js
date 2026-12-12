@@ -13,7 +13,7 @@ export function createChatResultOperations(ports) {
     } = ports;
 
     async function getChatResult({ switchMenu = true, reconciledChatVersion } = {}) {
-        const { chat, thisChid, name2 } = getChatState();
+        const { chat, thisChid } = getChatState();
         setCharacterName(getCharacterState().characters[thisChid].name);
         let freshChat = false;
         if (chat.length === 0) {

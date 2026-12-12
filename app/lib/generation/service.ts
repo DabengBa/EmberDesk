@@ -313,7 +313,6 @@ async function executeOwnedGenerationRequestInShell(generationEnvelope: ShellEnv
         preview = null,
     } = options;
 
-    console.log('Generate entered');
     return getGenerationLifecycleService().runOwnedRequest({
         ownsRun: () => lease.owns(),
         cancelled: prepared => {
@@ -440,7 +439,6 @@ async function executeOwnedGenerationRequestInShell(generationEnvelope: ShellEnv
                 world: base => {
                     const { description, system, charDepthPrompt, creatorNotes, scenario } = base.card;
                     const coreChat = base.history.items;
-                    console.log(`Core/all messages: ${coreChat.length}/${shell().state.chat.length}`);
                     return getGenerationLifecycleService().assembleWorldInfoStory({
                         messages: coreChat.map(item => item.mes), quietPrompt: quiet_prompt,
                         maxContext: base.maxTokens, dryRun, skipWIAN,
@@ -697,7 +695,6 @@ async function executeOwnedGenerationRequestInShell(generationEnvelope: ShellEnv
                     preparePipeline: invocations => (preparePipelineRound as (invocations: unknown[]) => any)(invocations),
                     saveTools: (invocations, ownsRun) => shell().state.ToolManager.saveFunctionToolInvocations(invocations, { ownsRun }),
                     finalizePipeline: input => finalizePipelineReply(input as PipelineFinalInput),
-                    logSave: () => console.debug('/api/chats/save called by /Generate'),
                     endPipeline: () => endPipelineRun(),
                     saveChat: ownsRun => saveChatConditional(ownsRun),
                     clearProcessor: () => { shell().state.streamingProcessor = null; },

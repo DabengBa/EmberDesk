@@ -524,7 +524,7 @@ describe('React workspace panels bridge helpers', () => {
 
         expect(scriptSource).toContain('createCommand: (...args) => createGenerationCommand(...args)');
         expect(scriptSource).toContain('createQuietContract: (...args) => createQuietGenerationLifecycleContract(...args)');
-        expect(scriptSource).toContain('function getMainChatQuietTransportStore()');
+        expect(read('app/lib/generation/transport-projection.js')).toContain('function getMainChatQuietTransportStore()');
         expect(scriptSource).toContain('function getMainChatQuietTransportBridgeState()');
         expect(scriptSource).toContain('} from \'/react/login/workspace/generation-compat.js\';');
         expect(scriptSource).toContain('rememberQuiet: (...args) => rememberMainChatQuietTransportSnapshot(...args)');

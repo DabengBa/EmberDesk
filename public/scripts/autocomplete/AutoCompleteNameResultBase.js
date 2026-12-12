@@ -1,4 +1,4 @@
-import { AutoCompleteOption } from './AutoCompleteOption.js';
+/** @import { AutoCompleteOption } from './AutoCompleteOption.js' */
 
 
 export class AutoCompleteNameResultBase {

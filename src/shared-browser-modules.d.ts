@@ -150,7 +150,6 @@ declare module '*/public/scripts/openai-provider-capabilities.js' {
     /** @param {unknown} source */
     export function isLegacyOpenAICompletionSource(source: unknown): boolean;
     export function getChatCompletionModelFromSettings(settings?: {}): any;
-    /** The same per-attempt stream decision is used by request and consumer. */
     export function isChatCompletionStreaming(settings: any, model: any, type: any): boolean;
     export function resolveVerbosity(settings?: {}): any;
     export function resolveReasoningEffort(settings?: {}, model?: null): any;

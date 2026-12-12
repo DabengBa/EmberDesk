@@ -673,7 +673,6 @@ export async function runCharacterTextReplace({ request, apply = false, dependen
     const handle = getRequestHandle(request);
     const internalName = getInternalName(avatarUrl);
 
-    // ---- Preflight: every requested area's authority must be reachable ----
     // The caller supplies these two dependencies; absent values still fail as before.
     const cardJson = await (deps.getCanonicalCharacterCardJson as NonNullable<typeof deps.getCanonicalCharacterCardJson>)(handle, directories, avatarUrl);
     const cardMissing = cardJson == null;
@@ -706,7 +705,6 @@ export async function runCharacterTextReplace({ request, apply = false, dependen
         }
     }
 
-    // ---- Transform: always computed on fresh canonical data ----
     const result: ReplaceResult = {
         ok: true,
         applied: { card: false, worldBook: false, chat: false },
@@ -749,7 +747,6 @@ export async function runCharacterTextReplace({ request, apply = false, dependen
                 return errorResult(409, 'preview_stale');
             }
         }
-        // ---- Area 1: bound World Info book ----
         let refreshedCharacterBook = null;
         if (areas.worldBook && boundWorldName && worldInfoState?.ok) {
             // The JS state helper only returns ok after opening a database; its
@@ -807,7 +804,6 @@ export async function runCharacterTextReplace({ request, apply = false, dependen
             }
         }
 
-        // ---- Area 2: the character card ----
         currentArea = 'card';
         let cardChangedByFields = false;
         if (areas.card && cardPayload) {
@@ -905,7 +901,6 @@ export async function runCharacterTextReplace({ request, apply = false, dependen
             }
         }
 
-        // ---- Area 3: the current chat session ----
         currentArea = 'chats';
         if (areas.chats === 'current' && chatSession?.ok) {
             const snapshot = !apply || guarded ? chatSnapshot : deps.readCanonicalChatVersionedPayload(chatSession.db, chatSession.locator);

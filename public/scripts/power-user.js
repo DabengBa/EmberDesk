@@ -9,14 +9,13 @@ import { ANIMATION_DURATION_DEFAULT, setAnimationDuration } from '/react/login/w
 import { requestSettingsSave } from '/react/login/workspace/settings.js';
 import { extension_prompt_types, reloadMarkdownProcessor, substituteParams as substituteWorkspaceParams } from '/react/login/workspace/prompt-runtime.js';
 import { scrollChatToBottom, messageFormatting } from './message-service.js';
-import { entitiesFilter } from './filters.js';
+import { entitiesFilter, FILTER_TYPES, fuzzySearchCategories } from './filters.js';
 import { requireCharacterTagsShellContext } from './character-tags-shell-context.js';
 import { favsToHotswap } from './RossAscends-mods.js';
 
 import { tag_sort_mode } from './tags.js';
 
 import { debounce, getStringHash, shuffle, sortMoments, timestampToMoment } from './utils.js';
-import { FILTER_TYPES, fuzzySearchCategories } from './filters.js';
 import { accountStorage } from './util/AccountStorage.js';
 import { fixToastrForDialogs } from './popup.js';
 import { DEFAULT_FRONTEND_FRAME_SETTINGS, normalizeFrontendFramesSettings } from './frontend-frame.js';

@@ -1173,7 +1173,6 @@ async function prepareGenerationBase<Card, History>(ports: {
     return { card, history, maxTokens: ports.maxTokens() };
 }
 
-/** Own the character depth policy and the history preparation used by a request. */
 async function prepareGenerationFoundation<Card extends { charDepthPrompt?: string | null }, Message extends PromptHistoryMessage, Summary, Placement, Role>(ports: {
     ownsRun(): boolean;
     card(): Card;
@@ -1526,7 +1525,6 @@ export interface StreamMessage {
     extra?: { time_to_first_token?: number | null; reasoning_signature?: string | null; [key: string]: unknown };
 }
 
-/** Browser and persistence effects used by the typed stream message lifecycle. */
 export interface StreamMessagePorts {
     getMessage(messageId: number): StreamMessage | undefined;
     indexOfMessage?(message: StreamMessage): number;
@@ -1829,7 +1827,6 @@ export interface GenerationResponsePorts {
     preparePipeline(invocations: unknown[]): { action: string; text: string; step: unknown; meta: unknown } | null | undefined;
     saveTools(invocations: unknown[], ownsRun: () => boolean): Promise<unknown>;
     finalizePipeline(input: { type: string; text: string; step: unknown; meta: unknown; reasoning: string; reasoningSignature: string | null; title: string | undefined; imageUrls: string[] | null }): Promise<unknown>;
-    logSave(): void;
     endPipeline(): void;
     saveChat(ownsRun: () => boolean): Promise<unknown>;
     clearProcessor(): void;
@@ -1925,7 +1922,6 @@ async function completeGenerationResponse(input: GenerationResponseInput, ports:
             return ports.continueAfterTools();
         }
     }
-    ports.logSave();
     ports.endPipeline();
     await ports.saveChat(() => ports.ownsRun());
     if (!ports.ownsRun()) return;

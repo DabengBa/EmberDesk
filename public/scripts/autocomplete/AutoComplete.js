@@ -1,8 +1,8 @@
 import { debounce, escapeRegex } from '../utils.js';
-import { AutoCompleteOption } from './AutoCompleteOption.js';
+/** @import { AutoCompleteOption } from './AutoCompleteOption.js' */
 import { AutoCompleteFuzzyScore } from './AutoCompleteFuzzyScore.js';
 import { BlankAutoCompleteOption } from './BlankAutoCompleteOption.js';
-import { AutoCompleteNameResult } from './AutoCompleteNameResult.js';
+/** @import { AutoCompleteNameResult } from './AutoCompleteNameResult.js' */
 import { AutoCompleteSecondaryNameResult } from './AutoCompleteSecondaryNameResult.js';
 import { sortAutocompleteResults } from './autocomplete-ranking.js';
 

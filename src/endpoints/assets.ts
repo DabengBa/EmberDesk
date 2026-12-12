@@ -252,8 +252,6 @@ router.post('/download', async (request, response) => {
             return response.status(400).send(validation.message);
 
         const temp_path = path.join(request.user.directories.assets, 'temp', request.body.filename);
-        const file_path = path.join(request.user.directories.assets, category, request.body.filename);
-        console.info('Request received to download', url, 'to', file_path);
 
         const assetDownload = await downloadExternalAsset({
             url,
@@ -286,7 +284,6 @@ router.post('/download', async (request, response) => {
         }
 
         // Move into asset place
-        console.info('Download finished, moving file from', temp_path, 'to', file_path);
         const compatibilityPath = path.posix.join('assets', category, request.body.filename);
         await ensureCanonicalSliceBackend('managed_media', request.user.directories, getRequestHandle(request));
         const canonicalResult = await writeCanonicalManagedMedia({
@@ -346,7 +343,6 @@ router.post('/delete', async (request, response) => {
         return response.status(400).send(validation.message);
 
     const file_path = path.join(request.user.directories.assets, category, request.body.filename);
-    console.info('Request received to delete', category, file_path);
 
     try {
         // Under projection 'off' the compatibility file may not exist while the

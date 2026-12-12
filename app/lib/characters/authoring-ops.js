@@ -234,7 +234,6 @@ export function createAlternateGreetingsEditor({
 
 export function createAuthoringCharacterOperations(ports) {
     const {
-        toastr,
         t,
         console: consoleRef = console,
         fetch,

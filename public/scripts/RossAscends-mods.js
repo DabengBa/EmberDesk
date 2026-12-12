@@ -7,7 +7,7 @@ import { online_status, requestSettingsSave } from '/react/login/workspace/setti
 import { menu_type, getHotswapEntitiesList, buildHotswapAvatarList, setHotswapActiveCharacter } from '/react/login/workspace/characters.js';
 import { is_send_press } from '/react/login/workspace/generation-compat.js';
 import { substituteParams as substituteWorkspaceParams } from '/react/login/workspace/prompt-runtime.js';
-import { main_api as mainApiBinding, max_context as maxContextBinding } from './openai.js';
+import { main_api as mainApiBinding, max_context as maxContextBinding, chat_completion_sources, connectProviderConnection, oai_settings } from './openai.js';
 
 import { eventSource, event_types } from './events.js';
 import {
@@ -19,7 +19,6 @@ import {
     secret_state,
 } from './secrets.js';
 import { debounce, getStringHash, isValidUrl } from './utils.js';
-import { chat_completion_sources, connectProviderConnection, oai_settings } from './openai.js';
 import { getTokenCountAsync } from './tokenizers.js';
 import { debounce_timeout } from './constants.js';
 

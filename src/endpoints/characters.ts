@@ -1390,7 +1390,6 @@ async function importFromByaf(uploadPath: string, { request }: Parameters<Charac
             try {
                 const canonicalResult = await writeCanonicalChatSafe(request, path.basename(fileName), filePath, jsonlData);
                 if (canonicalResult?.authorityCommitted) {
-                    console.log(`Created ${chatName} chat from BYAF import (canonical)`);
                     return chatName;
                 }
                 // No file-only fallback: an uncommitted session would be invisible.
@@ -1428,7 +1427,6 @@ async function importFromByaf(uploadPath: string, { request }: Parameters<Charac
                 );
                 if (canonicalResult) {
                     bg.name = clientRelativePath(request.user.directories.root, newFilePath); // Update background name to the new file
-                    console.log(`Created ${newFile} background from BYAF import`);
                     continue;
                 }
                 console.warn(`Skipped ${newFile} background from BYAF import: canonical managed media unavailable`);
@@ -1465,7 +1463,6 @@ async function importFromByaf(uploadPath: string, { request }: Parameters<Charac
             const file = getUniqueName(`${sanitize(icon.label, { replacement: sanitizeSafeCharacterReplacements }) || 'alt'}`, (name) => fs.existsSync(path.join(altImagesFolder, `${name}${extension}`)));
             if (Buffer.isBuffer(icon.image)) {
                 writeFileAtomicSync(path.join(altImagesFolder, `${file}${extension}`), icon.image);
-                console.log(`Created ${file}${extension} alternate icon from BYAF import`);
             }
         }
     }

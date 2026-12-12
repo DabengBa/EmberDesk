@@ -956,7 +956,6 @@ async function downloadPerchanceCharacter(slug: string, dependencies: DownloadDe
 
     try {
         const charURL = `${perchanceBaseURL}/${slug}`;
-        console.log('Downloading Perchance character from URL:', charURL);
         const result = await fetchProviderResource({
             url: charURL,
             options: {
@@ -1075,13 +1074,11 @@ async function fetchPerchanceAvatar(avatarUrl: string, isAvatarBase64: boolean, 
         if (isPng) {
             return buffer;
         } else {
-            console.debug('Perchance character avatar is not PNG, converting to PNG...');
             return await imageToPng(buffer);
         }
     }
 
     // Fetch avatar from URL
-    console.log('Fetching Perchance avatar from URL:', avatarUrl);
     const avatarResource = await fetchResource({
         url: avatarUrl,
         options: { headers: { 'User-Agent': USER_AGENT } },
@@ -1100,8 +1097,6 @@ async function fetchPerchanceAvatar(avatarUrl: string, isAvatarBase64: boolean, 
         if (avatarContentType === 'image/png') {
             return avatarBuffer;
         } else {
-            console.debug(`Perchance character avatar is not PNG: ${avatarContentType}. Converting to PNG...`);
-
             return await imageToPng(avatarBuffer);
         }
     }

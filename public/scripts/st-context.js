@@ -59,7 +59,7 @@ import {
     saveMetadata,
 } from './chat-ops-service.js';
 import { selectCharacterById } from './character-lifecycle-service.js';
-import { max_context } from './openai.js';
+import { max_context, getChatCompletionModel, oai_settings } from './openai.js';
 import { eventSource, event_types } from './events.js';
 import { getRequestHeaders } from './request-context.js';
 import {
@@ -87,7 +87,6 @@ import { addLocaleData, getCurrentLocale, t, translate } from './i18n.js';
 import { hideLoader, showLoader } from './loader.js';
 import { loader } from './action-loader.js';
 import { MacrosParser } from './macros.js';
-import { getChatCompletionModel, oai_settings } from './openai.js';
 import { callGenericPopup, Popup, POPUP_RESULT, POPUP_TYPE } from './popup.js';
 import { power_user, registerDebugFunction } from './power-user.js';
 import { getPresetManager } from './preset-manager.js';
