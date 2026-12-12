@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import DOMPurify from 'dompurify';
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, MouseEvent } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import type { CompiledStyles, StyleXStyles } from '@stylexjs/stylex';
 import type { MainChatCommands } from '../../compat/workspace-commands';
@@ -361,6 +361,10 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
     const canSelectBulkMessage = Number.isInteger(numericMessageId) && numericMessageId >= 0;
     const messageUid = message.uid;
     const canAddressMessage = Boolean(messageUid);
+    const editAction = (action: () => void) => (event: MouseEvent<HTMLButtonElement>) => {
+        event.stopPropagation();
+        if (canAddressMessage) action();
+    };
     const bulkController = getWorkspaceBulkDeleteController();
     const bulk = useSyncExternalStore(bulkController.subscribe, bulkController.getSnapshot);
     const bulkSelected = bulk.active && bulk.selected !== null && canSelectBulkMessage && numericMessageId >= bulk.selected;
@@ -502,12 +506,7 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                                 data-i18n="[title]Copy this message;[aria-label]Copy this message"
                                 aria-label="Copy this message"
                                 tabIndex={0}
-                                onClick={event => {
-                                    event.stopPropagation();
-                                    if (canAddressMessage) {
-                                        void commands?.duplicateMessage(messageUid);
-                                    }
-                                }}
+                                onClick={editAction(() => commands?.duplicateMessage(messageUid))}
                                 onKeyDown={stopActivationKeyPropagation}
                             />
                             <button
@@ -530,12 +529,7 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                                 data-i18n="[title]Delete this message;[aria-label]Delete this message"
                                 aria-label="Delete this message"
                                 tabIndex={0}
-                                onClick={event => {
-                                    event.stopPropagation();
-                                    if (canAddressMessage) {
-                                        void commands?.deleteMessage(messageUid);
-                                    }
-                                }}
+                                onClick={editAction(() => commands?.deleteMessage(messageUid))}
                                 onKeyDown={stopActivationKeyPropagation}
                             />
                             <button
@@ -545,12 +539,7 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                                 data-i18n="[title]Move message up;[aria-label]Move message up"
                                 aria-label="Move message up"
                                 tabIndex={0}
-                                onClick={event => {
-                                    event.stopPropagation();
-                                    if (canAddressMessage) {
-                                        void commands?.moveMessage(messageUid, 'up');
-                                    }
-                                }}
+                                onClick={editAction(() => commands?.moveMessage(messageUid, 'up'))}
                                 onKeyDown={stopActivationKeyPropagation}
                             />
                             <button
@@ -560,12 +549,7 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                                 data-i18n="[title]Move message down;[aria-label]Move message down"
                                 aria-label="Move message down"
                                 tabIndex={0}
-                                onClick={event => {
-                                    event.stopPropagation();
-                                    if (canAddressMessage) {
-                                        void commands?.moveMessage(messageUid, 'down');
-                                    }
-                                }}
+                                onClick={editAction(() => commands?.moveMessage(messageUid, 'down'))}
                                 onKeyDown={stopActivationKeyPropagation}
                             />
                             <button

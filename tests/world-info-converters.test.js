@@ -55,6 +55,9 @@ const CHARACTER_BOOK_ENTRY_KEYS = [...BASE_ENTRY_KEYS, 'extensions'].sort();
 
 function expectEntryKeys(entry, expectedKeys = BASE_ENTRY_KEYS) {
     expect(Object.keys(entry).sort()).toEqual(expectedKeys);
+    if (expectedKeys === BASE_ENTRY_KEYS) {
+        expect(entry.delayUntilRecursion).toBe(false);
+    }
 }
 
 describe('world info converters', () => {

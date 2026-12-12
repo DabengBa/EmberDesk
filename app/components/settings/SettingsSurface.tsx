@@ -635,6 +635,7 @@ export function SettingsSurface({
 
     const isBusy = saveMutation.isPending || secretsQuery.isPending || providerSecretActionBusy;
     const hasPendingSecretInput = providerSecretInput.trim().length > 0;
+    const fieldBindings = { form: settingsForm, disabled: isBusy, onValueChange: clearTransientState };
     const hasUnsavedChanges = !settingsForm.state.isPristine || hasPendingSecretInput;
 
     useEffect(() => {
@@ -912,13 +913,11 @@ export function SettingsSurface({
                                     </span>}
                                 >
                                     <SettingField
-                                        form={settingsForm}
+                                        {...fieldBindings}
                                         name="providers.customUrl"
                                         layout="wide"
                                         label={t('Endpoint URL')}
                                         placeholder="https://api.openai.com/v1"
-                                        disabled={isBusy}
-                                        onValueChange={clearTransientState}
                                     />
                                     <div {...stylex.props(settingsStyles.spanAll, settingsStyles.serviceGroup)}>
                                         <div {...stylex.props(settingsStyles.headingRow)}>
@@ -981,20 +980,16 @@ export function SettingsSurface({
                                     </div>
 
                                     <SettingField
-                                        form={settingsForm}
+                                        {...fieldBindings}
                                         name="providers.openaiModel"
                                         label={t('Model')}
                                         placeholder="gpt-5.2"
-                                        disabled={isBusy}
-                                        onValueChange={clearTransientState}
                                     />
                                     <SettingField
-                                        form={settingsForm}
+                                        {...fieldBindings}
                                         name="providers.fallbackProviderModel"
                                         label={t('Background model')}
                                         placeholder="gpt-4.1-mini"
-                                        disabled={isBusy}
-                                        onValueChange={clearTransientState}
                                     />
                                     {canRunProviderActions ? (
                                         <div {...stylex.props(settingsStyles.spanAll, settingsStyles.serviceGroup, settingsStyles.inlineActions)}>
@@ -1030,37 +1025,31 @@ export function SettingsSurface({
                                     title={t('Chat memory')}
                                 >
                                     <SettingField
-                                        form={settingsForm}
+                                        {...fieldBindings}
                                         name="memory.enabled"
                                         label={t('Summarize earlier conversation turns')}
                                         description={t('When enabled, turns older than the recent window are summarized into text in the background. Original messages are kept and can be expanded from the summary card.')}
                                         variant="toggle"
-                                        disabled={isBusy}
-                                        onValueChange={clearTransientState}
                                     />
                                     <div {...stylex.props(settingsStyles.spanAll, settingsStyles.grid, settingsStyles.memoryShortFields)}>
                                     <SettingField
-                                        form={settingsForm}
+                                        {...fieldBindings}
                                         name="memory.keepTurns"
                                         label={t('Recent turns kept in full')}
                                         variant="number"
                                         min={1}
                                         step={1}
-                                        disabled={isBusy}
-                                        onValueChange={clearTransientState}
                                     />
                                     <SettingField
-                                        form={settingsForm}
+                                        {...fieldBindings}
                                         name="memory.maxTokens"
                                         label={t('Max tokens per summary')}
                                         variant="number"
                                         min={1}
                                         step={1}
-                                        disabled={isBusy}
-                                        onValueChange={clearTransientState}
                                     />
                                     <SettingField
-                                        form={settingsForm}
+                                        {...fieldBindings}
                                         name="memory.role"
                                         label={t('Summary injection role')}
                                         variant="select"
@@ -1069,28 +1058,22 @@ export function SettingsSurface({
                                             { value: 'assistant', label: t('Assistant (the character remembers)') },
                                             { value: 'user', label: t('User') },
                                         ]}
-                                        disabled={isBusy}
-                                        onValueChange={clearTransientState}
                                     />
                                     </div>
                                     <SettingField
-                                        form={settingsForm}
+                                        {...fieldBindings}
                                         name="memory.prompt"
                                         label={t('Summary prompt')}
                                         variant="textarea"
                                         placeholder={t('You are a chat log summarizer…')}
-                                        disabled={isBusy}
-                                        onValueChange={clearTransientState}
                                     />
                                     <SettingField
-                                        form={settingsForm}
+                                        {...fieldBindings}
                                         name="memory.wrap"
                                         variant="textarea"
                                         label={t('Summary wrapper template')}
                                         labelBadge="{{summary}}"
                                         placeholder={`${t('[Earlier recap]')}\n{{summary}}`}
-                                        disabled={isBusy}
-                                        onValueChange={clearTransientState}
                                     />
                                 </SettingsSection>
                             ) : null}
@@ -1101,27 +1084,23 @@ export function SettingsSurface({
                                     title={t('Message rendering')}
                                 >
                                     <SettingField
-                                        form={settingsForm}
+                                        {...fieldBindings}
                                         name="rendering.frontendFramesEnabled"
                                         label={t('Enable Frontend Frames')}
                                         description={t('Runs scripts embedded in cards.')}
                                         variant="toggle"
-                                        disabled={isBusy}
-                                        onValueChange={clearTransientState}
                                     />
                                     <SettingField
-                                        form={settingsForm}
+                                        {...fieldBindings}
                                         name="rendering.frontendFramesAutoTurns"
                                         label={t('Auto-render HTML (recent turns)')}
                                         layout="inline-number"
                                         variant="number"
                                         min={1}
                                         step={1}
-                                        disabled={isBusy}
-                                        onValueChange={clearTransientState}
                                     />
                                     <SettingField
-                                        form={settingsForm}
+                                        {...fieldBindings}
                                         name="rendering.frontendFramesDepth"
                                         label={t('Render depth')}
                                         description={t('0 = all')}
@@ -1129,19 +1108,15 @@ export function SettingsSurface({
                                         variant="number"
                                         min={0}
                                         step={1}
-                                        disabled={isBusy}
-                                        onValueChange={clearTransientState}
                                     />
                                     <SettingField
-                                        form={settingsForm}
+                                        {...fieldBindings}
                                         name="rendering.frontendFramesDepthIgnoreHidden"
                                         label={t('Depth counting ignores hidden messages')}
                                         variant="toggle"
-                                        disabled={isBusy}
-                                        onValueChange={clearTransientState}
                                     />
                                     <SettingField
-                                        form={settingsForm}
+                                        {...fieldBindings}
                                         name="rendering.frontendFramesCollapseCodeBlock"
                                         label={t('Collapse ordinary code blocks')}
                                         variant="select"
@@ -1149,16 +1124,12 @@ export function SettingsSurface({
                                             { value: 'all', label: t('Ordinary code blocks') },
                                             { value: 'none', label: t('Never') },
                                         ]}
-                                        disabled={isBusy}
-                                        onValueChange={clearTransientState}
                                     />
                                     <SettingField
-                                        form={settingsForm}
+                                        {...fieldBindings}
                                         name="rendering.frontendFramesSkipHighlight"
                                         label={t('Skip syntax highlighting for frame blocks')}
                                         variant="toggle"
-                                        disabled={isBusy}
-                                        onValueChange={clearTransientState}
                                     />
 
                                 </SettingsSection>
