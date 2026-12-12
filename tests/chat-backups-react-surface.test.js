@@ -23,28 +23,31 @@ describe('chat backups React surface (Wave A)', () => {
         expect(adapter).not.toContain('chatBackupsListItem');
         expect(adapter).not.toContain('createContextualFragment');
         expect(adapter).not.toContain('callGenericPopup');
-        expect(adapter).not.toContain("classList.add('open')");
+        expect(adapter).not.toContain('classList.add(\'open\')');
     });
 
-    test('adapter keeps the restore flow on legacy chat-import services', () => {
+    test('the restore adapter receives the same import and refresh commands as history', () => {
         const adapter = readRepoFile('public/scripts/chat-backups.js');
+        const historySource = readRepoFile('app/lib/chat/history-runtime.js');
 
-        expect(adapter).toContain("importCharacterChat");
-        expect(adapter).toContain("displayPastChats");
-        expect(adapter).toContain("'/api/backups/chat/download'");
-        expect(adapter).toContain("formData.set('file_type', extension)");
-        expect(adapter).toContain("import { getContext } from './st-context.js';");
+        expect(adapter).toContain('importCharacterChat');
+        expect(adapter).toContain('displayPastChats');
+        expect(adapter).toContain('\'/api/backups/chat/download\'');
+        expect(adapter).toContain('formData.set(\'file_type\', extension)');
+        expect(adapter).toContain('import { getContext } from \'./st-context.js\';');
+        expect(adapter).not.toContain('/react/login/workspace/runtime.js');
+        expect(historySource).toContain('restoreChatBackup: createChatBackupRestore({ importCharacterChat, displayPastChats })');
     });
 
     test('React component owns list rendering and keeps popup action contracts', () => {
         const component = readRepoFile('app/components/chat-backups/ChatBackupsBrowser.tsx');
         const styles = readRepoFile('app/styles/chat-backups.styles.ts');
 
-        expect(component).toContain("import * as stylex from '@stylexjs/stylex'");
-        expect(component).toContain("'/api/backups/chat/get'");
-        expect(component).toContain("'/api/backups/chat/download'");
-        expect(component).toContain("'/api/backups/chat/delete'");
-        expect(component).toContain('menu_button menu_button_icon');
+        expect(component).toContain('import * as stylex from \'@stylexjs/stylex\'');
+        expect(component).toContain('\'/api/backups/chat/get\'');
+        expect(component).toContain('\'/api/backups/chat/download\'');
+        expect(component).toContain('\'/api/backups/chat/delete\'');
+        expect(component).toContain('stylex.props(triggerStyle)');
         expect(component).toContain('right_menu_button fa-solid fa-eye');
         expect(component).toContain('right_menu_button fa-solid fa-rotate-left');
         expect(component).toContain('right_menu_button fa-solid fa-trash');

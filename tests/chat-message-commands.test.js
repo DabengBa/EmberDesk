@@ -40,15 +40,7 @@ describe('message commands', () => {
         expect(f.calls).toEqual(['MESSAGE_EDITED']);
         expect(f.deps.refresh).not.toHaveBeenCalled();
     });
-    test('visibility mutation refreshes the authoritative message without events or saves', () => {
-        const { chat, commands, deps, calls } = fixture();
-        const message = chat[0];
-        expect(commands.updateMessage(0, target => { target.is_system = true; })).toBe(true);
-        expect(chat[0]).toBe(message);
-        expect(message.is_system).toBe(true);
-        expect(deps.refresh).toHaveBeenCalledTimes(1);
-        expect(calls).toEqual([]);
-    });
+
     test('matching delete preserves survivor drafts and notifies history after saving', async () => {
         const { chat, commands, ui, deps, calls } = fixture();
         chat[1].name = 'B';

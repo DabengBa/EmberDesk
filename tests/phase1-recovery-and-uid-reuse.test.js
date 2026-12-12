@@ -16,7 +16,7 @@ jest.unstable_mockModule('../public/scripts/message-service.js', () => ({
     scrollChatToBottom() {},
 }));
 jest.unstable_mockModule('../public/scripts/delete-character-preflight.js', () => ({ runDeleteCharacterClosePreflight: async () => {} }));
-jest.unstable_mockModule('../public/scripts/chat-ops-shell-context.js', () => ({ requireChatOpsShellContext: () => ({ state: {} }) }));
+jest.unstable_mockModule('../public/scripts/chat-ops-shell-context.js', () => ({ getChatOpsShellContext: () => null, requireChatOpsShellContext: () => ({ state: {} }) }));
 jest.unstable_mockModule('../public/scripts/main-chat-greetings.js', () => ({ buildGreetingOptions: () => [], canSwitchGreeting: () => false, replaceGreeting: x => x }));
 jest.unstable_mockModule('../public/scripts/main-chat-composer-service.js', () => ({
     getComposerSnapshot: () => ({}),
@@ -24,7 +24,7 @@ jest.unstable_mockModule('../public/scripts/main-chat-composer-service.js', () =
     requestComposerFocus() {},
     subscribeComposerState: () => () => {},
 }));
-jest.unstable_mockModule('../public/scripts/workspace-interaction-commands.js', () => ({ runDeleteMessageCommand() {} }));
+
 
 const { reconcileReloadedMessages } = await import('../app/lib/chat/chat-ops-service.js');
 

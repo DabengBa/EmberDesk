@@ -2,7 +2,13 @@ import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-const scriptSource = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+
+
+function loadNamedFunctions(relPath, names, extraContext = {}) {
+    const source = readFileSync(new URL(relPath, import.meta.url), 'utf8');
+    const context = { console, setTimeout, clearTimeout, URL, Blob, File, FormData, HTMLInputElement: class {}, Event, document: extraContext.document ?? { getElementById: () => null }, ...extraContext };
+    return runInNewContext(`${source.replace(/^import .*$/gm, '').replace(/^export /gm, '')}; ({ ${names.join(', ')} })`, context);
+}
 
 function loadModule(relPath, factoryName, extraContext = {}) {
     const source = readFileSync(new URL(relPath, import.meta.url), 'utf8');
@@ -15,10 +21,13 @@ function makeToastr() {
     return { success: jest.fn(), warning: jest.fn(), error: jest.fn(), info: jest.fn() };
 }
 
-test('import-export operations import files, unify follow-up, and select the last import', async () => {
-    const toastr = makeToastr();
-    const ops = loadModule('../app/lib/characters/import-export.js', 'createCharacterImportExportOperations', {
-        toastr,
+function read(relPath) {
+    return readFileSync(new URL(relPath, import.meta.url), 'utf8');
+}
+
+function makeImportExportPorts(extra = {}) {
+    const ports = {
+        toastr: makeToastr(),
         t: (parts, ...values) => String.raw({ raw: parts }, ...values),
         scanImportedCharacter: jest.fn(() => ({ hasAnyContent: false })),
         showUnifiedImportConfirm: jest.fn(),
@@ -27,7 +36,7 @@ test('import-export operations import files, unify follow-up, and select the las
         importTags: jest.fn(),
         tag_import_setting: { ASK: 'ask', NONE: 'none' },
         getRequestHeaders: () => ({}),
-        fetch: jest.fn(async () => ({ ok: true, json: async () => ({ file_name: 'Seraphina' }) })),
+        fetch: jest.fn(),
         getCharacters: jest.fn(async () => {}),
         getThumbnailUrl: jest.fn(() => '/thumbnail'),
         select_rm_info: jest.fn(),
@@ -35,49 +44,84 @@ test('import-export operations import files, unify follow-up, and select the las
         getCharactersList: () => [],
         getName1: () => 'User',
         getIsSendPress: () => false,
-    });
+        document: { getElementById: () => null, createElement: () => ({ style: {} }), appendChild: () => {}, body: {}, querySelectorAll: () => [], activeElement: null },
+        ...extra,
+    };
+    return ports;
+}
+
+test('import-export operations import files, unify follow-up, and select the last import', async () => {
+    const toastr = makeToastr();
+    const ops = loadModule('../app/lib/characters/import-export.js', 'createCharacterImportExportOperations', makeImportExportPorts({
+        toastr,
+        fetch: jest.fn(async () => ({ ok: true, json: async () => ({ file_name: 'Seraphina' }) })),
+    }));
 
     const avatars = await ops.processDroppedFiles([{ name: 'CARD.JSON', type: 'application/json' }, { name: 'bad.exe', type: 'application/octet-stream' }]);
     expect(avatars).toEqual(['Seraphina.png']);
     expect(toastr.warning).toHaveBeenCalledWith('Unsupported file type: bad.exe');
-    expect(ops.importCharacter({ name: 'x.yaml', type: 'text/yaml' })).resolves.toBe('Seraphina.png');
+    await expect(ops.importCharacter({ name: 'x.yaml', type: 'text/yaml' })).resolves.toBe('Seraphina.png');
 });
 
-test('card replacement ops guard target and clear the pending replacement file', async () => {
+test('external character import dispatches through the installed character owner', async () => {
+    const utilsSource = read('../public/scripts/utils.js');
+    const install = loadNamedFunctions('../public/scripts/external-character-import.js', [
+        'installExternalCharacterImportProcessor',
+        'resetExternalCharacterImportProcessor',
+        'requestExternalCharacterImport',
+    ]);
+    const ops = loadModule('../app/lib/characters/import-export.js', 'createCharacterImportExportOperations', makeImportExportPorts({
+        fetch: jest.fn(async () => ({ ok: true, json: async () => ({ file_name: 'Seraphina' }) })),
+    }));
+    const processDroppedFiles = jest.fn(async () => ['Seraphina.png']);
+    install.resetExternalCharacterImportProcessor();
+    await expect(install.requestExternalCharacterImport({ name: 'seraphina.png' }, new Map())).resolves.toBe('failed');
+    expect(processDroppedFiles).not.toHaveBeenCalled();
+
+    const restore = install.installExternalCharacterImportProcessor((file, data) => ops.importExternalCharacterFile(file, data, processDroppedFiles));
+    const file = { name: 'seraphina.png', type: 'image/png' };
+    const extraData = new Map();
+    extraData.set(file, 'kept.png');
+    await expect(install.requestExternalCharacterImport(file, extraData)).resolves.toBe('character');
+    expect(processDroppedFiles).toHaveBeenCalledTimes(1);
+    expect(processDroppedFiles.mock.calls[0][0]).toEqual([file]);
+    expect(typeof processDroppedFiles.mock.calls[0][1].get).toBe('function');
+    expect(processDroppedFiles.mock.calls[0][1].get(processDroppedFiles.mock.calls[0][0][0])).toBe('kept.png');
+
+    restore();
+    await expect(install.requestExternalCharacterImport(file, extraData)).resolves.toBe('failed');
+
+    expect(utilsSource).not.toContain('from \'/react/login/workspace/runtime.js\'');
+    expect(utilsSource).toContain('return await requestExternalCharacterImport(file, extraData);');
+    expect(utilsSource).toContain('const { status } = await importWorldInfo(file);');
+    expect(utilsSource).toContain('if (showDownloadErrors) toastr.error(request.statusText || `HTTP ${request.status}`, \'Custom content import failed\');');
+});
+
+test('character export uses the currently selected avatar and preserves the presave contract', async () => {
     const toastr = makeToastr();
-    const ops = loadModule('../app/lib/characters/card-operations.js', 'createCharacterCardOperations', {
+    const exportCharacter = jest.fn(async () => true);
+    const closeCharacterExportPopup = jest.fn();
+    const createOrEditCharacter = jest.fn(async () => true);
+    const runExport = loadModule('../app/lib/characters/card-operations.js', 'createCharacterExportCommand', {
         toastr,
         t: (parts, ...values) => String.raw({ raw: parts }, ...values),
-        escapeHtml: value => value,
-        POPUP_RESULT: { AFFIRMATIVE: 1, CUSTOM1: 6, CUSTOM2: 7 },
-        Popup: { show: { confirm: jest.fn(async () => 7), input: jest.fn(async () => '') } },
-        replaceCharacterCard: jest.fn(async () => true),
-        importFromExternalUrl: jest.fn(async () => 'character'),
-        openCharacterChat: jest.fn(),
-        closeCharacterExportPopup: jest.fn(),
-        getOptionsMenuModuleRef: () => ({ exportCharacter: jest.fn(async () => true) }),
+        closeCharacterExportPopup,
+        exportCharacter,
         getSelectedAvatar: () => 'a.png',
-        createOrEditCharacter: jest.fn(async () => true),
+        createOrEditCharacter,
         fetch: jest.fn(async () => ({ ok: true, blob: async () => 'blob' })),
         getRequestHeaders: () => ({}),
-        processDroppedFiles: jest.fn(async () => ['a.png']),
-        getCardTarget: () => ({ avatar: 'a.png', chat: 'c', session: {} }),
-        openCharacterFilePicker: jest.fn(),
-        getThisChid: () => 0,
-        getCharactersList: () => [{ avatar: 'a.png' }],
     });
 
-
-    // No pending file target: replaceCharacterFromFile is a no-op.
-    await ops.replaceCharacterFromFile({ name: 'x.png' });
-    expect(ops.isReplacementFileTargetPending()).toBe(false);
-
-    // Export guard: mismatched avatar closes the popup without exporting.
-    await ops.runCharacterExportCommand('json', { avatar: 'other.png' });
+    await runExport('json', { avatar: 'other.png' });
+    expect(closeCharacterExportPopup).toHaveBeenCalledWith({ restoreFocus: false });
+    expect(exportCharacter).not.toHaveBeenCalled();
     expect(toastr.error).not.toHaveBeenCalled();
-
-    const cancelled = ops.cancelCharacterReplacementFile();
-    expect(cancelled).toBeUndefined();
+    await runExport('json', { avatar: 'a.png' });
+    expect(exportCharacter).toHaveBeenCalledWith('json', expect.objectContaining({ close: closeCharacterExportPopup, save: createOrEditCharacter }));
+    await runExport('json', { avatar: 'a.png', presaved: true });
+    await exportCharacter.mock.lastCall[1].save();
+    expect(createOrEditCharacter).not.toHaveBeenCalled();
 });
 
 test('replacement picker cancellation clears its captured target before any later file change', async () => {
@@ -90,6 +134,9 @@ test('replacement picker cancellation clears its captured target before any late
         POPUP_RESULT: { CUSTOM1: 6, CUSTOM2: 7 }, Popup: { show: { confirm: async () => 7 } },
         replaceCharacterCard, toastr: makeToastr(),
     });
+    await ops.replaceCharacterFromFile({ name: 'unrequested.png' });
+    expect(ops.isReplacementFileTargetPending()).toBe(false);
+    expect(replaceCharacterCard).not.toHaveBeenCalled();
     await ops.chooseCharacterReplacement({ avatar: 'original.png' }, '');
     expect(input.click).toHaveBeenCalledTimes(1);
     expect(ops.isReplacementFileTargetPending()).toBe(true);
@@ -99,31 +146,43 @@ test('replacement picker cancellation clears its captured target before any late
     expect(replaceCharacterCard).not.toHaveBeenCalled();
 });
 
-test('script.js delegates M2 operations and no longer owns their implementations', () => {
-    // The classic composition root only keeps thin delegates; the old
-    // implementation bodies now live in the app/lib/characters factories.
+test('React and native character controls share the character file owner', () => {
+    const lifecycle = read('../app/lib/characters/character-lifecycle-service.js');
+    const startup = read('../app/compat/workspace-startup-native.ts');
+    const entry = read('../app/components/workspace/workspace-entry.ts');
+    expect(lifecycle).toContain('const imports = createCharacterImportExportOperations({');
+    expect(lifecycle).toContain('const replacement = createCharacterCardOperations({');
+    expect(lifecycle).toContain('processDroppedFiles: imports.processDroppedFiles');
+    expect(lifecycle).toContain('installExternalCharacterImportProcessor(imports.importExternalCharacterFile)');
+    expect(startup).toContain('const characterFiles = installCharacterFileOperations(');
+    expect(startup).toContain('...getCharacterPreparationCommands()');
+    expect(entry).toContain('const { importSelectedCharacterFiles, replaceCharacterFromFile } = characterFiles;');
+    const authoringSource = read('../app/lib/characters/authoring-runtime.js');
+    const fileSource = read('../app/lib/characters/card-operations.js');
+    const librarySource = read('../app/lib/characters/library-runtime.js');
+    const lifecyclePorts = read('../app/lib/characters/lifecycle-ports.js');
+    const worldInfoSource = read('../app/lib/characters/world-info-runtime.js');
+    expect(authoringSource).toContain('createAuthoringCharacterOperations({');
+    expect(fileSource).toContain('export function createCharacterCardOperations(');
     for (const marker of [
-        'characterImportExportOperations',
-        'characterCardOperations',
         'authoringCharacterOperations',
-        'createCharacterImportExportOperations({',
-        'createCharacterCardOperations({',
         'createAuthoringCharacterOperations({',
-        'return await characterImportExportOperations.processDroppedFiles',
+        'return await getCharacterFileOperations().processDroppedFiles',
         'return await authoringCharacterOperations.processCharacterAvatarFile',
         'return await authoringCharacterOperations.setCharacterSettingsOverrides',
-        'return await authoringCharacterOperations.openAlternateGreetings',
+
         'return authoringCharacterOperations.buildAvatarList',
         'return await authoringCharacterOperations.persistEmbeddedWorldLink',
         'return await authoringCharacterOperations.handleDeleteCharacter',
-        'return await characterCardOperations.chooseCharacterReplacement',
-        'return await characterCardOperations.replaceCharacterFromFile',
-        'return await characterCardOperations.runCharacterExportCommand',
+        'return await getCharacterFileOperations().chooseCharacterReplacement',
         'openCharacterLibraryExternalImportDialog',
-        'return characterCardOperations.cancelCharacterReplacementFile',
-        'return await characterImportExportOperations.importCharacter',
-        'characterImportExportOperations.importFromURL',
     ]) {
-        expect(scriptSource.includes(marker)).toBe(true);
+        expect(authoringSource.includes(marker) || fileSource.includes(marker) || librarySource.includes(marker) || lifecyclePorts.includes(marker) || worldInfoSource.includes(marker)).toBe(true);
     }
+});
+
+test('workspace startup supplies the export command from the character owner', () => {
+    expect(read('../app/components/workspace/workspace-entry.ts')).toContain('exportCharacter: characterExport');
+    expect(read('../app/compat/workspace-startup-native.ts')).toContain('createCharacterExportCommand({');
+    expect(read('../app/lib/characters/card-operations.js')).toContain('runCharacterExportCommand');
 });

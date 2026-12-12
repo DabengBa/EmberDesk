@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { isolatedWorkerServerTest as test, expect } from './helpers/isolated-e2e-server.js';
 import { testSetup } from './frontend/frontent-test-utils.js';
 
 async function openShellPanel(page, label) {
@@ -62,7 +62,7 @@ async function waitForPersistedAccountStorage(page, key, expected) {
 
 async function setDrawerState(page, updates) {
     await page.evaluate(async (next) => {
-        const runtime = await import('/react/login/workspace/runtime.js');
+        const runtime = await import('/react/login/workspace/drawer-state.js');
         for (const [id, patch] of Object.entries(next)) {
             runtime.setWorkspaceDrawer(id, patch);
         }
@@ -257,8 +257,7 @@ test.describe('workspace shell panel navigation', () => {
             const inner = drawer.locator('.scrollableInner');
             const header = drawer.locator('.workspace-panel-header');
             await expect(header).toBeVisible();
-            await drawer.locator('.inline-drawer-toggle').click();
-            const bottomControl = drawer.locator('#send_if_empty_textarea');
+            const bottomControl = drawer.locator('#openai_max_tokens');
             await expect(bottomControl).toBeVisible();
             await expect.poll(() => inner.evaluate(el => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0);
             const box = await inner.boundingBox();
@@ -287,13 +286,14 @@ test.describe('workspace shell panel navigation', () => {
             expect(Math.abs(afterExtraScroll.titleTop - atBottom.titleTop)).toBeLessThanOrEqual(1);
             const geometry = await inner.evaluate(el => {
                 const bounds = el.getBoundingClientRect();
-                const control = el.querySelector('#send_if_empty_textarea').getBoundingClientRect();
+                const control = el.querySelector('#range_block_openai [data-sync-select="openai_reasoning_effort"]').getBoundingClientRect();
                 return { top: control.top, bottom: control.bottom, innerTop: bounds.top, innerBottom: bounds.bottom };
             });
             expect(geometry.top).toBeGreaterThanOrEqual(Math.max(0, geometry.innerTop));
             expect(geometry.bottom).toBeLessThanOrEqual(Math.min(viewport.height, geometry.innerBottom));
-            await bottomControl.fill('fallback test');
-            await expect(bottomControl).toHaveValue('fallback test');
+            const lowRadio = drawer.locator('#range_block_openai [data-sync-select="openai_reasoning_effort"] label').filter({ hasText: /^(Low|低)$/ }).first();
+            await lowRadio.click();
+            await expect(drawer.locator('#openai_reasoning_effort')).toHaveValue('low');
         });
     }
 
@@ -430,7 +430,7 @@ test.describe('workspace shell panel navigation', () => {
         await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '世界书' }).click();
         await expect(page.locator('.react-workspace-shell-status, .react-workspace-panel-dock-status')).toHaveCount(0);
         await expect(page.getByRole('navigation', { name: '工作区导航' })).toBeVisible();
-        await expect(page.locator('#send_textarea')).toBeVisible();
+        await expect(page.locator('#send_form')).toBeVisible();
     });
 
     test('legacy-hosted panel entries close and reopen from the same shell button', async ({ page }) => {
@@ -501,10 +501,9 @@ test.describe('workspace shell panel navigation', () => {
         await expect(page.locator('#RegexPanel .regex_settings')).toHaveCount(1);
         await expect(page.locator('#regex_container')).toHaveCount(0);
 
-        // The regex drawer shares the top-center chrome (title row only — no
-        // pin/close controls) and shows the feature controls directly — no
-        // nested inline-drawer shell.
-        await expect(page.locator('#RegexPanel .workspace-panel-chrome .wpc-header')).toHaveCount(1);
+        // The toolbar is the drawer header; don't repeat the Regex title.
+        await expect(page.locator('#RegexPanel .workspace-panel-chrome .wpc-header')).toHaveCount(0);
+        await expect(page.locator('#RegexPanel').getByRole('tab', { name: '正则' })).toBeVisible();
         await expect(page.locator('#RegexPanel .workspace-panel-chrome .wpc-pin-input, #RegexPanel .wpc-close')).toHaveCount(0);
         await expect(page.locator('#RegexPanel .regex_settings #open_regex_editor')).toBeVisible({ timeout: 10_000 });
     });
@@ -584,7 +583,7 @@ test.describe('workspace shell panel navigation', () => {
         await settingsButton.click({ timeout: 10_000 });
         await expect(page.locator('#SettingsPanel')).toHaveClass(/closedDrawer/, { timeout: 15_000 });
         await expect(settingsButton).toHaveAttribute('aria-pressed', 'false');
-        await expect(page.locator('#send_textarea')).toBeVisible();
+        await expect(page.locator('#send_form')).toBeVisible();
     });
 
     test('keeps Settings fields reachable in a narrow workspace drawer', async ({ page }) => {
@@ -598,12 +597,12 @@ test.describe('workspace shell panel navigation', () => {
         const drawer = page.locator('#SettingsPanel.openDrawer');
         await expect(drawer).toBeVisible({ timeout: 15_000 });
         await expect(drawer.locator('input, select, textarea').first()).toBeVisible({ timeout: 30_000 });
-        const titleRow = drawer.locator('.wpc-title');
-        await expect(titleRow).toBeVisible();
-        await expect.poll(async () => titleRow.evaluate(node => {
+        const sectionNav = drawer.getByRole('navigation', { name: /^(Settings sections|设置分组)$/ });
+        await expect(sectionNav).toBeVisible();
+        await expect.poll(async () => sectionNav.evaluate(node => {
             const panel = node.closest('.drawer-content');
             return panel
-                ? node.getBoundingClientRect().width < panel.getBoundingClientRect().width / 2
+                ? node.getBoundingClientRect().right <= panel.getBoundingClientRect().right + 1
                 : false;
         })).toBe(true);
         await expect.poll(async () => drawer.locator('.settings-tab-panel').evaluate(node => ({

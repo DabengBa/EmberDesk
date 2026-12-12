@@ -33,13 +33,15 @@ describe('thumbnail lazy image loading templates', () => {
         expect(indexHtml).not.toContain('id="group_avatars_template"');
     });
 
-    test('character past chats keep their avatar template', () => {
+    test('character past chats show one thumbnail in the header rather than one per row', () => {
         const shellSource = read('app/lib/chat/history-ops.js');
         const selectChatSource = read('app/components/select-chat/SelectChatList.tsx');
 
         expect(shellSource).toContain("avatarImg: String(chatDetails?.avatarImgURL ?? '')");
         expect(shellSource).toContain('avatarImgURL: getThumbnailUrl(\'avatar\', characters[thisChid].avatar)');
         expect(shellSource).not.toContain('replaceWith(groupAvatar.clone())');
-        expect(selectChatSource).toContain('<div {...mergeSx(\'avatar\', styles.avatar)}><img src={avatarImg} alt="" loading="lazy" decoding="async" /></div>');
+        expect(selectChatSource).not.toContain('<img');
+        const popup = read('app/components/select-chat/SelectChatPopup.tsx');
+        expect(popup.match(/src=\{listState\.avatarImg\}/g)).toHaveLength(1);
     });
 });

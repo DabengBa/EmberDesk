@@ -10,7 +10,7 @@ test('real chat load, consecutive saves and branch creation use the conditional 
         if (index < 0) throw new Error('Seed character unavailable');
         await context.selectCharacterById(index);
         await context.openCharacterChat('Dev Character 001 Session 01');
-        const script = await import('/script.js');
+        const script = await import('/scripts/chat-ops-service.js');
         const branch = await import('/scripts/chat-branch.js');
         const ops = await import('/scripts/chat-ops-service.js');
         const first = await script.saveChat();

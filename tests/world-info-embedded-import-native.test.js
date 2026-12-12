@@ -18,6 +18,10 @@ jest.unstable_mockModule('../public/scripts/world-info-state.js', () => ({ world
 const notifications = { info: jest.fn(), success: jest.fn(), error: jest.fn(), warning: jest.fn() };
 jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: notifications }));
 jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ translate: x => x, t: (s, ...v) => s.reduce((a, x, i) => a + x + (v[i] ?? ''), '') }));
+jest.unstable_mockModule('/react/login/workspace/prompt-runtime.js', () => ({
+    substituteParams: text => text,
+    renderWorkspaceMarkdown: text => text,
+}), { virtual: true });
 const { createWorldInfoReferenceUi } = await import('../public/scripts/world-info-reference-ui.js');
 const { applyImportChoices } = await import('../public/scripts/import-confirm-dialog.js');
 const { convertCharacterBook } = await import('../public/scripts/world-info-converters.js');

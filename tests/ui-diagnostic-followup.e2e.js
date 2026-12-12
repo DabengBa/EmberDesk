@@ -1,6 +1,8 @@
-import { test, expect } from '@playwright/test';
+import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
 import { testSetup } from './frontend/frontent-test-utils.js';
 import { openWorkspacePanelFixture } from './helpers/workspace-panel-fixture.js';
+
+const test = createIsolatedServerTest();
 
 test('bulk message checkbox selects a deletion range with Space', async ({ page }) => {
     await testSetup.awaitST({ page });
@@ -10,6 +12,8 @@ test('bulk message checkbox selects a deletion range with Space', async ({ page 
         context.chatCompletionSettings.chat_memory_enabled = false;
         await context.selectCharacterById(context.characters.findIndex(character => character.name === 'Dev Character 001'));
         await context.openCharacterChat('Dev Character 001 Session 01');
+        const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
+        for (const id of ['left-nav-panel', 'right-nav-panel']) closeWorkspaceChildSlotHost(id, { force: true });
     });
     await page.getByRole('button', { name: /Chat options|聊天选项/ }).click();
     await page.getByRole('button', { name: '删除消息' }).click();
@@ -35,7 +39,7 @@ test('tool editor controller uses latest draft and is cleared on unmount', async
     await openWorkspacePanelFixture(page);
     await page.evaluate(async () => {
         window.editorController = { submit: () => null };
-        const { openWorkspacePopupPanel } = await import('/react/login/workspace/runtime.js');
+        const { openWorkspacePopupPanel } = await import('/react/login/workspace/popup-panels.js');
         window.editorHost = document.createElement('div');
         document.body.append(window.editorHost);
         window.releaseToolBindingPanel = openWorkspacePopupPanel('toolBindingEditor', {
@@ -57,7 +61,7 @@ test('tool editor releases its controller when the connected host is removed', a
     await openWorkspacePanelFixture(page);
     await page.evaluate(async () => {
         window.editorController = { submit: () => null };
-        const { openWorkspacePopupPanel } = await import('/react/login/workspace/runtime.js');
+        const { openWorkspacePopupPanel } = await import('/react/login/workspace/popup-panels.js');
         window.editorHost = document.createElement('div');
         document.body.append(window.editorHost);
         window.releaseToolBindingPanel = openWorkspacePopupPanel('toolBindingEditor', {

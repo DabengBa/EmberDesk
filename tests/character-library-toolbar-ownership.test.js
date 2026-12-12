@@ -7,7 +7,7 @@ const read = (path) => readFileSync(new URL(path, root), 'utf8');
 const rightNav = read('app/components/right-nav/RightNavPanel.tsx');
 const toolbar = read('app/components/character-library/CharacterLibraryToolbar.tsx');
 const workspacePanel = read('app/components/workspace/WorkspaceCharacterLibraryPanel.tsx');
-const script = read('public/script.js');
+const library = read('app/lib/characters/library-runtime.js');
 const bulkOverlay = read('public/scripts/BulkEditOverlay.js');
 const bulkEdit = read('public/scripts/bulk-edit.js');
 const powerUser = read('public/scripts/power-user.js');
@@ -35,7 +35,7 @@ test('right nav no longer renders the duplicate character toolbar/search markup'
     for (const id of legacyIds) {
         expect(rightNav).not.toContain(`id="${id}"`);
     }
-    expect(workspacePanel).not.toContain("#rm_button_search");
+    expect(workspacePanel).not.toContain('#rm_button_search');
 });
 
 test('the visible React toolbar owns search, sort and bulk command hooks', () => {
@@ -51,36 +51,40 @@ test('the visible React toolbar owns search, sort and bulk command hooks', () =>
 });
 
 test('runtime consumers resolve toolbar controls through current owner hooks', () => {
-    const searchInit = script.slice(script.indexOf('function initCharacterSearch()'), script.indexOf('async function measureCharacterSearchForPerf('));
-    const perfSearch = script.slice(script.indexOf('async function measureCharacterSearchForPerf('), script.indexOf('/** Provides live commands', script.indexOf('async function measureCharacterSearchForPerf(')));
-    for (const id of ['form_character_search_form', 'rm_button_search', 'character_search_status', 'character_search_bar', "['character', 'search', 'bar']"]) {
+    const searchInit = read('app/lib/characters/character-library-owner.js');
+    expect(searchInit).toContain('export function installCharacterLibrarySearch(');
+    expect(read('app/compat/workspace-startup-native.ts')).toContain('installCharacterLibrarySearch(');
+    expect(library).not.toContain('function initCharacterSearch()');
+    const perfStart = library.indexOf('async function measureCharacterSearchForPerf(');
+    const perfSearch = library.slice(perfStart, library.indexOf('\n}', perfStart) + 2);
+    for (const id of ['form_character_search_form', 'rm_button_search', 'character_search_status', 'character_search_bar', '[\'character\', \'search\', \'bar\']']) {
         expect(searchInit).not.toContain(id);
         expect(perfSearch).not.toContain(id);
     }
     for (const id of ['character_search_bar', 'character_sort_order']) {
-        expect(script).not.toContain(`'${id}'`);
+        expect(library).not.toContain(`'${id}'`);
         expect(powerUser).not.toContain(`'${id}'`);
         expect(tags).not.toContain(`'${id}'`);
         expect(lifecycle).not.toContain(`'${id}'`);
         expect(importExport).not.toContain(`'${id}'`);
     }
-    expect(script).toContain("'emberdesk-react-character-search'");
-    expect(script).toContain("'emberdesk-react-character-sort'");
+    expect(library).toContain('\'emberdesk-react-character-search\'');
+    expect(library).toContain('\'emberdesk-react-character-sort\'');
     expect(bulkOverlay).toContain('[data-character-library-command="bulk-toggle"]');
-    expect(bulkOverlay).not.toContain("getElementById('bulkEditButton')");
-    expect(bulkEdit).not.toContain("getElementById('bulkEditButton')");
-    expect(bulkEdit).not.toContain("getElementById('bulkSelectAllButton')");
-    expect(bulkEdit).not.toContain("getElementById('bulkDeleteButton')");
-    expect(perfRunner).not.toContain("'#form_character_search_form'");
-    expect(perfRunner).not.toContain("'#rm_button_search'");
+    expect(bulkOverlay).not.toContain('getElementById(\'bulkEditButton\')');
+    expect(bulkEdit).not.toContain('getElementById(\'bulkEditButton\')');
+    expect(bulkEdit).not.toContain('getElementById(\'bulkSelectAllButton\')');
+    expect(bulkEdit).not.toContain('getElementById(\'bulkDeleteButton\')');
+    expect(perfRunner).not.toContain('\'#form_character_search_form\'');
+    expect(perfRunner).not.toContain('\'#rm_button_search\'');
 });
 
 test('sort helpers read sort metadata from the React owner select', () => {
     const option = (field, order, rule, hidden = false) => ({ dataset: { field, order, rule }, hidden, textContent: field });
     const options = [option('search', 'desc', '', true), option('name', 'desc', '')];
     const selector = { options, selectedOptions: [options[1]], selectedIndex: 1 };
-    const from = script.indexOf('function getCharacterLibrarySortOptionValue(');
-    const to = script.indexOf('function updateCharacterLibraryToolbarStateOwner(', from);
+    const from = library.indexOf('function getCharacterLibrarySortOptionValue(');
+    const to = library.indexOf('function updateCharacterLibraryToolbarStateOwner(', from);
     expect(from).toBeGreaterThanOrEqual(0);
     expect(to).toBeGreaterThan(from);
     const context = {
@@ -90,7 +94,7 @@ test('sort helpers read sort metadata from the React owner select', () => {
         },
     };
     const helpers = runInNewContext(`(() => {
-${script.slice(from, to)}
+${library.slice(from, to)}
 return { getCharacterLibrarySortOptions, getSelectedCharacterLibrarySortValue };
 })()`, context);
     expect(helpers.getCharacterLibrarySortOptions()).toEqual([

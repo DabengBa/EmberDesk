@@ -6,8 +6,8 @@ test('startup background fitting and dialogue close preserve the entry DOM contr
     const background = page.locator('#bg1');
 
     await page.evaluate(async () => {
-        const script = await import('/script.js');
-        script.loadBackgroundSettings({ background: { name: 'fixture', url: 'url("img/__transparent.png")', fitting: 'contain' } });
+        const { loadBackgroundSettings } = await import('/react/login/workspace/settings.js');
+        loadBackgroundSettings({ background: { name: 'fixture', url: 'url("img/__transparent.png")', fitting: 'contain' } });
     });
     await expect(background).toHaveAttribute('data-background-fitting', 'contain');
     await expect.poll(() => background.evaluate(element => getComputedStyle(element).backgroundSize)).toBe('contain');
@@ -17,8 +17,8 @@ test('startup background fitting and dialogue close preserve the entry DOM contr
     const popup = page.locator('#dialogue_popup');
     for (const kind of ['cancel', 'confirm']) {
         await page.evaluate(async () => {
-            const script = await import('/script.js');
-            window.thirteenthDialogue = script.callPopup('Entry dialogue fixture', 'confirm', '', { large: true, wide: true });
+            const { callPopup } = await import('/react/login/workspace/dialogue.js');
+            window.thirteenthDialogue = callPopup('Entry dialogue fixture', 'confirm', '', { large: true, wide: true });
         });
         await expect(shadow).toBeVisible();
         await expect(popup).toHaveClass(/\blarge_dialogue_popup\b/);

@@ -1,62 +1,209 @@
-import { expect, test } from '@playwright/test';
+import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
+const test = createIsolatedServerTest();
 import { createServer } from 'node:http';
+import { isDeepStrictEqual } from 'node:util';
 import { testSetup } from './frontend/frontent-test-utils.js';
 import { openWorkspacePanelFixture } from './helpers/workspace-panel-fixture.js';
+
+const wireLogChatName = 'Dev Character 001 Session 01';
+
+function createWireLogServer({ requests, reply = 'wire proof reply', streamedReply = reply, models = true }) {
+    return createServer(async (request, response) => {
+        if (models && request.method === 'GET' && request.url === '/v1/models') {
+            response.writeHead(200, { 'Content-Type': 'application/json' });
+            response.end(JSON.stringify({ data: [{ id: 'gpt-4o-mini' }] }));
+            return;
+        }
+        if (request.method !== 'POST' || request.url !== '/v1/chat/completions') {
+            response.writeHead(404).end();
+            return;
+        }
+        const chunks = [];
+        for await (const chunk of request) chunks.push(chunk);
+        const body = JSON.parse(Buffer.concat(chunks).toString());
+        requests.push(body);
+        if (body.stream) {
+            response.writeHead(200, { 'Content-Type': 'text/event-stream' });
+            response.end(`data: ${JSON.stringify({ choices: [{ delta: { content: streamedReply } }] })}\n\n`
+                + `data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`);
+            return;
+        }
+        response.writeHead(200, { 'Content-Type': 'application/json' });
+        response.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: reply }, finish_reason: 'stop' }] }));
+    });
+}
+
+async function wireApi(page, path, body) {
+    return page.evaluate(async ({ path, body }) => {
+        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const response = await fetch(`/api/wire-logs${path}`, {
+            method: body ? 'POST' : 'GET', headers: getRequestHeaders(),
+            ...(body ? { body: JSON.stringify(body) } : {}),
+        });
+        if (!response.ok) throw new Error(`wire logs ${response.status}: ${await response.text()}`);
+        return response.json();
+    }, { path, body });
+}
+
+async function wireDetails(page, query = '?limit=100') {
+    const entries = await wireApi(page, query);
+    return Promise.all(entries.map(entry => wireApi(page, `/${encodeURIComponent(entry.id)}`)));
+}
+
+async function loadWireFixture(page, upstream, { memory = false, stream = false, captureBody = false } = {}) {
+    return page.evaluate(async ({ upstream, chat, memory, stream, captureBody }) => {
+        const { getContext } = await import('/scripts/st-context.js');
+        const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
+        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const context = getContext();
+        const settings = context.chatCompletionSettings;
+        const original = {
+            source: settings.chat_completion_source, model: settings.openai_model, customUrl: settings.custom_url,
+            stream: settings.stream_openai, n: settings.n, sendIfEmpty: settings.send_if_empty,
+            memory: settings.chat_memory_enabled, pipeline: settings.reply_pipeline,
+            fallback: settings.fallback_provider_model,
+        };
+        const configResponse = await fetch('/api/wire-logs/config', { headers: getRequestHeaders() });
+        if (!configResponse.ok) throw new Error(`wire logs ${configResponse.status}: ${await configResponse.text()}`);
+        const wireLog = await configResponse.json();
+        Object.assign(settings, {
+            chat_completion_source: 'openai', openai_model: 'gpt-4o-mini', custom_url: upstream,
+            stream_openai: stream, n: 1, send_if_empty: '', chat_memory_enabled: memory,
+            reply_pipeline: { enabled: false }, fallback_provider_model: '',
+        });
+        const settingsRuntime = await import('/react/login/workspace/settings-runtime.js');
+        const generationRuntime = await import('/react/login/workspace/generation-runtime.js');
+        settingsRuntime.changeMainAPI('openai');
+        settingsRuntime.setOnlineStatus('Valid');
+        generationRuntime.activateSendButtons();
+        await saveSettings(0);
+        const capture = await fetch('/api/wire-logs/config', {
+            method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ enabled: true, captureBody }),
+        });
+        if (!capture.ok) throw new Error(`wire logs ${capture.status}: ${await capture.text()}`);
+        await context.selectCharacterById(context.characters.findIndex(character => character.name === 'Dev Character 001'));
+        await context.openCharacterChat(chat);
+        return { original, wireLog };
+    }, { upstream, chat: wireLogChatName, memory, stream, captureBody });
+}
+
+async function restoreWireFixture(page, saved) {
+    await page.evaluate(async saved => {
+        const { getContext } = await import('/scripts/st-context.js');
+        const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
+        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const context = getContext();
+        Object.assign(context.chatCompletionSettings, {
+            chat_completion_source: saved.original.source, openai_model: saved.original.model,
+            custom_url: saved.original.customUrl, stream_openai: saved.original.stream,
+            n: saved.original.n, send_if_empty: saved.original.sendIfEmpty,
+            chat_memory_enabled: saved.original.memory, reply_pipeline: saved.original.pipeline,
+            fallback_provider_model: saved.original.fallback,
+        });
+        await saveSettings(0);
+        const response = await fetch('/api/wire-logs/config', {
+            method: 'POST', headers: getRequestHeaders(), body: JSON.stringify(saved.wireLog),
+        });
+        if (!response.ok) throw new Error(`wire logs ${response.status}: ${await response.text()}`);
+    }, saved);
+}
 
 test('wire records retain their matching upstream bodies when foreground and memory requests coexist', async ({ page }) => {
     test.setTimeout(120_000);
     const requests = [];
-    const server = createServer(async (request, response) => {
-        const chunks = [];
-        for await (const chunk of request) chunks.push(chunk);
-        requests.push(JSON.parse(Buffer.concat(chunks).toString()));
-        response.writeHead(200, { 'Content-Type': 'application/json' });
-        response.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'wire proof reply' }, finish_reason: 'stop' }] }));
-    });
+    const server = createWireLogServer({ requests });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const upstream = `http://127.0.0.1:${server.address().port}/v1`;
+    let saved;
     try {
         await testSetup.awaitST({ page });
-        await page.evaluate(async upstream => {
+        saved = await loadWireFixture(page, upstream);
+        await page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
-            const context = getContext();
-            Object.assign(context.chatCompletionSettings, { chat_memory_enabled: true, chat_completion_source: 'openai', openai_model: 'gpt-4o-mini', custom_url: upstream, stream_openai: false, n: 1, send_if_empty: '' });
-            const script = await import('/script.js');
-            script.changeMainAPI('openai');
-            script.setOnlineStatus('Valid');
-            script.activateSendButtons();
-            const { getRequestHeaders } = await import('/scripts/request-context.js');
-            await fetch('/api/wire-logs/config', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ enabled: true }) });
-            await context.selectCharacterById(context.characters.findIndex(character => character.name === 'Dev Character 001'));
-            await context.openCharacterChat('Dev Character 001 Session 01');
-        }, `http://127.0.0.1:${server.address().port}/v1`);
+            const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
+            getContext().chatCompletionSettings.chat_memory_enabled = true;
+            await saveSettings(0);
+        });
+        await wireApi(page, '/config', { enabled: true, captureBody: true });
         await page.locator('#send_textarea').fill('Wire log browser proof');
         await page.locator('#send_but').click();
         let records = [];
         await expect.poll(async () => {
-            records = await page.evaluate(async () => {
-                const { getRequestHeaders } = await import('/scripts/request-context.js');
-                const list = await (await fetch('/api/wire-logs?limit=100', { headers: getRequestHeaders() })).json();
-                return Promise.all(list.map(async item => (await fetch(`/api/wire-logs/${encodeURIComponent(item.id)}`, { headers: getRequestHeaders() })).json()));
-            });
+            records = await wireDetails(page);
             return records.some(record => record.context?.type === 'chat_memory') && records.some(record => JSON.stringify(record.request?.body).includes('Wire log browser proof'));
         }, { timeout: 30_000 }).toBe(true);
-        const memory = records.find(record => record.context?.type === 'chat_memory');
-        const main = records.find(record => JSON.stringify(record.request?.body).includes('Wire log browser proof'));
-        expect(memory.context.chatId).toBe('Dev Character 001 Session 01');
-        expect(main.context.chatId).toBe('Dev Character 001 Session 01');
+        const memory = records.find(record => record.context?.type === 'chat_memory' && !JSON.stringify(record.request?.body).includes('Wire log browser proof'));
+        const main = records.find(record => record.context?.type === 'normal' && JSON.stringify(record.request?.body).includes('Wire log browser proof'));
+        expect(memory).toBeTruthy();
+        expect(main).toBeTruthy();
+        expect(memory.context.chatId).toBe(wireLogChatName);
+        expect(main.context.chatId).toMatch(/^chat-session-/);
+        expect(memory.context.type).toBe('chat_memory');
+        expect(main.context.type).toBe('normal');
+        expect(memory.context).not.toHaveProperty('pipelineRun');
+        expect(memory.context).not.toHaveProperty('pipelineStep');
+        expect(main.context).not.toHaveProperty('pipelineRun');
+        expect(main.context).not.toHaveProperty('pipelineStep');
         expect(requests).toContainEqual(memory.request.body);
         expect(requests).toContainEqual(main.request.body);
         expect(memory.request.body).not.toEqual(main.request.body);
         expect(requests.every(request => !('_trace' in request))).toBe(true);
+        expect(requests.filter(request => isDeepStrictEqual(request, memory.request.body))).toHaveLength(1);
+        expect(requests.filter(request => isDeepStrictEqual(request, main.request.body))).toHaveLength(1);
+        await expect(page.locator('#mes_stop')).toBeHidden();
         console.log('WIRE-PAIRING', JSON.stringify({ memoryType: memory.context.type, mainType: main.context.type, memoryMax: memory.request.body.max_tokens, mainMax: main.request.body.max_tokens, upstreamCount: requests.length, recordCount: records.length }));
     } finally {
-        await page.close();
+        if (saved) await restoreWireFixture(page, saved);
         server.closeAllConnections();
         await new Promise(resolve => server.close(resolve));
     }
 });
 
+test('wire logs default to metadata-only records and restore saved settings', async ({ page }) => {
+    test.setTimeout(120_000);
+    const requests = [];
+    const server = createWireLogServer({ requests, models: false });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const upstream = `http://127.0.0.1:${server.address().port}/v1`;
+    let saved;
+    let finalConfig;
+    try {
+        await testSetup.awaitST({ page });
+        saved = await loadWireFixture(page, upstream);
+        await page.evaluate(async () => {
+            const { getContext } = await import('/scripts/st-context.js');
+            await getContext().openCharacterChat('Dev Character 001 Session 01');
+        });
+        const defaults = await wireApi(page, '/config');
+        expect(defaults.enabled).toBe(true);
+        expect(defaults.captureBody).toBe(false);
+        const before = new Set((await wireApi(page, '?limit=100')).map(entry => entry.id));
+        await page.locator('#send_textarea').fill('Wire log default no capture');
+        await page.locator('#send_but').click();
+        let record;
+        await expect.poll(async () => {
+            const records = await wireDetails(page);
+            record = records.find(item => !before.has(item.id) && item.context?.type === 'normal');
+            return Boolean(record);
+        }, { timeout: 30_000 }).toBe(true);
+        expect(record.context.chatId).toMatch(/^chat-session-/);
+        expect(typeof record.request?.url).toBe('string');
+        expect(record.request.body).toBeNull();
+        expect(record.response?.body).toBeNull();
+        expect(JSON.stringify(record.response ?? {})).not.toContain('wire proof reply');
+        await expect(page.locator('#mes_stop')).toBeHidden();
+    } finally {
+        if (saved) await restoreWireFixture(page, saved);
+        finalConfig = await wireApi(page, '/config');
+        server.closeAllConnections();
+        await new Promise(resolve => server.close(resolve));
+    }
+    expect(finalConfig.enabled).toBe(saved.wireLog.enabled ?? true);
+    expect(finalConfig.captureBody).toBe(saved.wireLog.captureBody ?? false);
+});
+
 test('memory numeric wheel creates an applicable React draft', async ({ page }) => {
+    test.setTimeout(60_000);
     await testSetup.awaitST({ page });
 
     await page.evaluate(async () => {
@@ -375,6 +522,25 @@ async function openMacroBrowser(page) {
     await expect(page.locator('#chat .mes[type="macros"][data-main-chat-message-row-owner="react"]').last().locator('.macroBrowser')).toBeVisible();
 }
 
+test('crop controls adjust the selection without pointer dragging', async ({ page }) => {
+    await testSetup.awaitST({ page });
+    await page.evaluate(async () => {
+        const { Popup, POPUP_TYPE } = await import('/scripts/popup.js');
+        window.auxiliaryCrop = new Popup('<h3>Crop avatar</h3>', POPUP_TYPE.CROP, '', { cropImage: '/img/ai4.png' });
+        window.auxiliaryCrop.show();
+    });
+    const right = page.getByRole('button', { name: '向右移动裁剪框', exact: true });
+    await expect(right).toBeVisible();
+    await expect.poll(() => page.evaluate(() => Boolean(window.auxiliaryCrop.cropData))).toBe(true);
+    await page.getByRole('button', { name: '缩小裁剪框', exact: true }).click();
+    const before = await page.evaluate(() => ({ ...window.auxiliaryCrop.cropData }));
+    await right.focus();
+    await right.press('Enter');
+    await expect.poll(() => page.evaluate(() => window.auxiliaryCrop.cropData.x)).toBeGreaterThan(before.x);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+});
+
 test.describe('auxiliary workspace surfaces', () => {
     test.beforeEach(async ({ page }) => {
         await testSetup.awaitST({ page });
@@ -475,7 +641,7 @@ test.describe('auxiliary workspace surfaces', () => {
 
     test('avatar previews have a keyboard-reachable named close control', async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
-        await page.evaluate(() => {
+        const mesid = await page.evaluate(() => {
             window.avatarJqueryCalls = [];
             const record = args => {
                 if (args[0] instanceof Element && args[0].matches('#chat .mes, #chat .mes .avatar')) window.avatarJqueryCalls.push(args[0].className);
@@ -494,9 +660,13 @@ test.describe('auxiliary workspace surfaces', () => {
                     return typeof selectorOrElement === 'string' ? document.querySelector(selectorOrElement) : selectorOrElement;
                 };
             }
-            document.querySelector('#chat .mes .avatar').tabIndex = -1;
+            const rows = Array.from(document.querySelectorAll('#chat .mes[mesid]'));
+            const row = rows.at(-1);
+            if (!row) throw new Error('Expected a rendered message row for avatar preview');
+            row.querySelector('.avatar').tabIndex = -1;
+            return row.getAttribute('mesid');
         });
-        const avatar = page.locator('#chat .mes .avatar').first();
+        const avatar = page.locator(`#chat .mes[mesid="${mesid}"] .avatar`);
         await avatar.locator('img').click();
         const close = page.getByRole('button', { name: '关闭头像预览', exact: true });
         await expect(close).toBeVisible();
@@ -619,24 +789,6 @@ test.describe('auxiliary workspace surfaces', () => {
         await expect(page.locator('.zoomed_avatar[forChar]')).toHaveCount(0);
     });
 
-    test('crop controls adjust the selection without pointer dragging', async ({ page }) => {
-        await page.evaluate(async () => {
-            const { Popup, POPUP_TYPE } = await import('/scripts/popup.js');
-            window.auxiliaryCrop = new Popup('<h3>Crop avatar</h3>', POPUP_TYPE.CROP, '', { cropImage: '/img/ai4.png' });
-            window.auxiliaryCrop.show();
-        });
-        const right = page.getByRole('button', { name: '向右移动裁剪框', exact: true });
-        await expect(right).toBeVisible();
-        await expect.poll(() => page.evaluate(() => Boolean(window.auxiliaryCrop.cropData))).toBe(true);
-        await page.getByRole('button', { name: '缩小裁剪框', exact: true }).click();
-        const before = await page.evaluate(() => ({ ...window.auxiliaryCrop.cropData }));
-        await right.focus();
-        await right.press('Enter');
-        await expect.poll(() => page.evaluate(() => window.auxiliaryCrop.cropData.x)).toBeGreaterThan(before.x);
-        await page.keyboard.press('Escape');
-        await expect(page.locator('dialog[open]')).toHaveCount(0);
-    });
-
     test('long text dialogs scroll their body while keeping actions reachable', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.evaluate(async () => {
@@ -655,17 +807,17 @@ test.describe('auxiliary workspace surfaces', () => {
         await page.evaluate(async () => {
             // At ≤1000px an open drawer is a full-screen overlay; a mobile user
             // would close it before interacting with the chat underneath.
-            const { closeWorkspaceChildSlotHost } = await import('/script.js');
+            const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
             closeWorkspaceChildSlotHost('right-nav-panel', { force: true });
             closeWorkspaceChildSlotHost('left-nav-panel', { force: true });
         });
         await page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
             const ctx = getContext();
-            const message = ctx.chat.find(message => !message.is_system);
+            const message = ctx.chat.findLast(message => !message.is_system);
             message.extra ||= {};
             message.extra.media = [{ type: 'image', url: '/img/ai4.png', title: 'Avatar preview fixture' }];
-            const { printMessages } = await import('/script.js');
+            const { printMessages } = await import('/scripts/chat-ops-service.js');
             await printMessages();
         });
         await page.locator('#chat .mes_img').first().click();

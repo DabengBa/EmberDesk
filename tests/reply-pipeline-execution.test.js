@@ -1,20 +1,30 @@
-import { afterAll, beforeEach, expect, jest, test } from '@jest/globals';
+import { beforeEach, expect, jest, test } from '@jest/globals';
 
 jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
 jest.unstable_mockModule('../public/lib.js', () => ({ DOMPurify: {} }));
-const chat = [];
 const emit = jest.fn(async () => {});
-const save = jest.fn(async predicate => { if (!predicate || predicate()) return true; });
+
 jest.unstable_mockModule('../public/scripts/events.js', () => ({ eventSource: { emit }, event_types: { TOOL_CALLS_PERFORMED: 'performed', TOOL_CALLS_RENDERED: 'rendered' } }));
 jest.unstable_mockModule('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [{ name: 'analyze', enabled: true }, { name: 'later', enabled: true }] } }));
 jest.unstable_mockModule('../public/scripts/extensions/regex/engine.js', () => ({ getRegexedString: jest.fn(), regex_placement: {} }));
-jest.unstable_mockModule('../public/scripts/message-service.js', () => ({ updateMessageBlock: jest.fn() }));
+jest.unstable_mockModule('../public/scripts/message-service.js', () => ({ updateMessageBlock: jest.fn(), addOneMessage: jest.fn() }));
 jest.unstable_mockModule('../public/scripts/openai.js', () => ({ chat_completion_sources: { OPENAI: 'openai' }, getChatCompletionModel: () => 'model', model_list: [], oai_settings: { chat_completion_source: 'openai', reply_pipeline: { enabled: true, steps: [{ tool: 'analyze' }, { tool: 'later' }] } } }));
 jest.unstable_mockModule('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: jest.fn() }));
 jest.unstable_mockModule('../public/scripts/popup.js', () => ({ Popup: {} }));
 
-const { installWorkspaceRuntimeAccessors, resetWorkspaceRuntimeAccessors } = await import('/react/login/workspace/runtime.js');
+// Native tool-calling imports these classic aliases directly; mock the exact
+// module boundaries instead of depending on their app-side implementations.
+const actualChatStore = await import(new URL('../app/stores/chat-store.ts', import.meta.url).href);
+jest.unstable_mockModule('/react/login/workspace/chat-state.js', () => ({ ...actualChatStore, chat: [] }));
+jest.unstable_mockModule('/react/login/workspace/font-icon-picker-presentation.js', () => ({ applyFontIconPickerPresentation: jest.fn() }), { virtual: true });
+jest.unstable_mockModule('/react/login/workspace/generation-compat.js', () => ({ getGeneratingApi: () => '', getGeneratingModel: () => '' }));
+const saveChatConditional = jest.fn(async predicate => { if (!predicate || predicate()) return true; });
+jest.unstable_mockModule('/react/login/workspace/chat-ops.js', () => ({ saveChatConditional }));
+
+const { chat } = await import('/react/login/workspace/chat-state.js');
+const { setMainApi } = await import('/react/login/workspace/settings.js');
+
 const { ToolManager } = await import('../public/scripts/tool-calling.js');
 const { oai_settings } = await import('../public/scripts/openai.js');
 const { setPipelineRunStateProvider } = await import('../public/scripts/reply-pipeline-core.js');
@@ -26,16 +36,12 @@ const call = (name, id = 'id') => ({ id, type: 'function', function: { name, arg
 globalThis.toastr = { info: jest.fn(), clear: jest.fn() };
 globalThis.document = { createElement: () => ({ classList: { add() {} }, setAttribute() {}, append() {}, outerHTML: '<details></details>' }) };
 beforeEach(() => {
-    installWorkspaceRuntimeAccessors({
-        getChat: () => chat,
-        getMainApi: () => 'openai',
-        addOneMessage: jest.fn(),
-        getGeneratingApi: jest.fn(),
-        getGeneratingModel: jest.fn(),
-        saveChatConditional: save,
-    });
+    setMainApi('openai');
+    saveChatConditional.mockClear();
+
+
     action.mockClear(); formatter.mockClear();
-    chat.length = 0; emit.mockReset().mockResolvedValue(undefined); save.mockClear();
+    chat.length = 0; emit.mockReset().mockResolvedValue(undefined);
     oai_settings.reply_pipeline.enabled = true;
     run = { steps: [{ tool: 'analyze' }], index: 0 };
     setPipelineRunStateProvider(() => run);
@@ -44,6 +50,15 @@ beforeEach(() => {
         ToolManager.unregisterFunctionTool(name);
         ToolManager.registerFunctionTool({ name, description: `${name} description`, action, formatMessage: formatter, parameters: {}, stealth: false });
     }
+});
+
+test('tool availability follows the settings main API instead of the runtime accessor', () => {
+    run = null;
+    expect(ToolManager.canPerformToolCalls('normal')).toBe(true);
+    setMainApi('other');
+    expect(ToolManager.canPerformToolCalls('normal')).toBe(false);
+    setMainApi('openai');
+    expect(ToolManager.canPerformToolCalls('normal')).toBe(true);
 });
 
 test('stop during asynchronous tool formatting prevents starting the tool', async () => {
@@ -69,14 +84,14 @@ test('ownership lost during performed event prevents publishing the tool card', 
     resume();
     await pending;
     expect(chat).toEqual([]);
-    expect(save).not.toHaveBeenCalled();
+    expect(saveChatConditional).not.toHaveBeenCalled();
 });
 
 test('queued tool-card save receives a live ownership predicate', async () => {
     let release;
     let owned = true;
     let committed = false;
-    save.mockImplementationOnce(async predicate => {
+    saveChatConditional.mockImplementationOnce(async predicate => {
         await new Promise(resolve => { release = resolve; });
         if (!predicate || predicate()) committed = true;
     });
@@ -203,8 +218,4 @@ test('real registered tools survive pipeline shaping across two rounds', async (
     expect(second.tools[0].function.name).toBe('later');
     expect(second.messages.at(-1).content).toContain('later');
     runtime.endPipelineRun();
-});
-
-afterAll(() => {
-    resetWorkspaceRuntimeAccessors();
 });

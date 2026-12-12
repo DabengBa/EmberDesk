@@ -13,12 +13,10 @@ function read(relativePath) {
 
 describe('character library React sole owner', () => {
     test('always enables the React character library owner without a product flag branch', () => {
-        const scriptSource = read('public/script.js');
-        expect(scriptSource).toContain('export function isReactCharacterLibraryPanelEnabled()');
-        expect(scriptSource).toContain('// Character Library is React sole-owner; feature flag is retired.');
-        expect(scriptSource).toContain('return true;');
-        expect(scriptSource).toContain('publishCharacterLibraryPanelProps(');
-        expect(scriptSource).not.toContain('Falling back to legacy render path');
+        const librarySource = read('app/lib/characters/library-runtime.js');
+        const navigationOwner = read('app/lib/characters/character-lifecycle-service.js');
+        expect(navigationOwner).toContain('return createWorkspaceShellPanelResult(\'characterLibrary\', true);');
+        expect(librarySource).toContain('publishCharacterLibraryPanelProps(');
     });
 
     test('renders React-owned character rows instead of LegacyElementHost list rows', () => {
@@ -32,11 +30,8 @@ describe('character library React sole owner', () => {
     });
 
     test('removes the retired character-library product flag and workspace bootstrap payload', () => {
-        const source = read('public/script.js');
         const serverMainSource = read('src/server-main.ts');
 
-        expect(source).not.toContain('characterLibrary: false');
-        expect(source).not.toContain('__emberDeskWorkspaceFeatures');
         expect(serverMainSource).not.toContain('injectWorkspaceReactFeatures');
         expect(serverMainSource).not.toContain('getWorkspaceReactFeatures');
     });

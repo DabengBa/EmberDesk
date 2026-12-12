@@ -227,7 +227,7 @@ describe('world info import feedback', () => {
         );
 
         expect(source).toContain('import { DragAndDropHandler } from \'./dragdrop.js\';');
-        expect(panelInit).toContain('new DragAndDropHandler(\'#world_popup\'');
+        expect(panelInit).toContain('new DragAndDropHandler(\'#wi-holder\'');
         expect(panelInit).toContain('await importWorldInfoFiles(files);');
         expect(ui).toContain('function showWorldInfoBatchConflictPopup(conflicts, signal)');
         expect(ui).toContain("id: 'skip', label: t`Skip all`");

@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test, evaluation } from './macro-test.js';
 import { testSetup } from './frontent-test-utils.js';
 
 test.describe('MacroRegistry', () => {
@@ -43,6 +44,7 @@ test.describe('MacroRegistry', () => {
     });
 
     test.describe('register reject', () => {
+        test.use(evaluation);
         test('should reject invalid macro name', async ({ page }) => {
             const result = await registerMacroAndCaptureErrors(page, {
                 macroName: '   ',
@@ -192,6 +194,7 @@ test.describe('MacroRegistry', () => {
     });
 
     test.describe('identifier validation', () => {
+        test.use(evaluation);
         test('should accept valid identifier with letters only', async ({ page }) => {
             const result = await registerMacroAndCaptureErrors(page, {
                 macroName: 'validMacro',
@@ -662,6 +665,7 @@ async function registerMacroAndCaptureErrors(page, { macroName, options }) {
 
             // Registering an invalid macro does not throw. It returns null and logs an error.
             const registered = MacroRegistry.registerMacro(macroName, resolvedOptions);
+            if (registered) MacroRegistry.unregisterMacro(macroName);
             return { registered, errors };
         } finally {
             console.error = originalError;

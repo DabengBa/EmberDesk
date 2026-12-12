@@ -13,10 +13,14 @@ test('native World Info toolbar and menu keep their presentation through the def
     // React activation hides the legacy shell; reveal it only to exercise the
     // native menu behavior, without changing its DOM or presentation classes.
     await page.evaluate(() => {
-        const shell = document.querySelector('#WorldInfo');
-        shell.classList.remove('wi-workbench-react-owned');
-        shell.querySelectorAll('[aria-hidden="true"]').forEach(node => node.removeAttribute('aria-hidden'));
-        shell.querySelectorAll('[inert]').forEach(node => node.removeAttribute('inert'));
+        const holder = document.querySelector('#wi-holder');
+        const nativeEditor = holder.querySelector('#wiEditorPanel');
+        holder.classList.remove('wi-workbench-react-owned');
+        delete holder.dataset.worldInfoVisibleOwner;
+        delete nativeEditor.dataset.legacyWorldInfoHiddenByReact;
+        nativeEditor.hidden = false;
+        nativeEditor.removeAttribute('aria-hidden');
+        nativeEditor.removeAttribute('inert');
     });
 
     const visual = await page.evaluate(() => {

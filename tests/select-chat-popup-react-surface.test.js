@@ -20,17 +20,17 @@ describe('select chat popup React surface', () => {
     });
     test('React history close invokes the explicit close command', () => {
         const component = readRepoFile('app/components/select-chat/SelectChatPopup.tsx');
-        const script = readRepoFile('public/script.js');
         expect(component).toContain('onClick={onClose}');
-        expect(script).toContain("runHistoryRowCommand('close')");
+        expect(runtime).toContain('onClose: () => command(\'close\')');
     });
     test('React history new chat invokes the explicit command', () => {
         expect(readRepoFile('app/components/select-chat/SelectChatPopup.tsx')).toContain('onClick={onNewChat}');
-        expect(readRepoFile('public/script.js')).toContain("runHistoryRowCommand('newChat')");
+        expect(runtime).toContain('onNewChat: () => command(\'newChat\')');
     });
     const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
     const popup = readRepoFile('app/components/select-chat/SelectChatPopup.tsx');
-    const script = readRepoFile('public/script.js');
+    const script = [readRepoFile('app/lib/chat/history-runtime.js'), readRepoFile('app/lib/chat/session-runtime.js')].join('\n');
+    const runtime = readRepoFile('app/lib/chat/history-ops.js');
 
     test('popup shells stay in index.html while inner markup is React-owned', () => {
         expect(indexHtml).toContain('id="shadow_select_chat_popup"');
@@ -64,7 +64,7 @@ describe('select chat popup React surface', () => {
         const commands = readRepoFile('public/scripts/chat-history-commands.js');
         expect(commands).toContain('export function createChatHistoryCommands');
         for (const action of ['openChat', 'renameChat', 'exportChat', 'deleteChat']) {
-            expect(script).toContain(`runHistoryRowCommand('${action}'`);
+            expect(runtime).toContain(`command('${action}'`);
         }
     });
 
@@ -73,7 +73,7 @@ describe('select chat popup React surface', () => {
         expect(list).toContain('useLayoutEffect');
         expect(list).toContain('bridge.highlightRow');
         expect(list).toContain('state.highlightNames');
-        expect(script).not.toContain("$('#select_chat_div .select_chat_block_wrapper')");
+        expect(script).not.toContain('$(\'#select_chat_div .select_chat_block_wrapper\')');
     });
 
     test('mounted history rows subscribe to the typed history snapshot', () => {
@@ -88,26 +88,26 @@ describe('select chat popup React surface', () => {
     test('explicit command adapters preserve arguments', () => {
         const commands = readRepoFile('public/scripts/workspace-interaction-commands.js');
         const adapter = runInNewContext(`(() => { ${commands.replaceAll('export function', 'function')}
-            return { runHistoryRowCommand, runDialoguePopupCommand, installWorkspaceInteractionCommands };
+            return { runHistoryRowCommand, installWorkspaceInteractionCommands };
         })()`);
         const calls = [];
         adapter.installWorkspaceInteractionCommands({
             runHistoryRowCommand: (_action, ...args) => calls.push(['delete', ...args]),
 
-            runDialoguePopupCommand: () => calls.push(['confirm']),
         });
         adapter.runHistoryRowCommand('deleteChat', 'a', { fromSlashCommand: true });
 
-        adapter.runDialoguePopupCommand('confirmDialoguePopup');
-        expect(calls).toEqual([['delete', 'a', { fromSlashCommand: true }], ['confirm']]);
+        expect(calls).toEqual([['delete', 'a', { fromSlashCommand: true }]]);
     });
 
     test('mounts the history popup during startup and wires its close button to the history command', () => {
         expect(indexHtml).toContain('<SelectChatPopup {...panels.history} />');
-        expect(script).toContain('history: createWorkspaceHistoryProps(workspace)');
+        expect(readRepoFile('app/components/workspace/workspace-entry.ts')).toContain('history: getWorkspaceHistoryProps()');
+        expect(script).not.toContain('function createWorkspaceHistoryProps()');
         const popup = readRepoFile('app/components/select-chat/SelectChatPopup.tsx');
         expect(popup).toMatch(/id="select_chat_cross"[^>]*onClick=\{onClose\}/);
-        expect(script).toContain("() => runHistoryRowCommand('close')");
+        expect(script).toContain('command: dispatchHistoryRowCommand');
+        expect(readRepoFile('app/lib/chat/history-ops.js')).toContain('onClose: () => command(\'close\')');
     });
 
     test('React list replicates the past_chat_template row contract', () => {
@@ -144,22 +144,22 @@ describe('select chat popup React surface', () => {
     });
 
     test('React owns history presentation and native row fallback is removed', () => {
-        const handlers = readRepoFile('public/script.js');
+        const handlers = script;
         expect(indexHtml).not.toContain('id="past_chat_template"');
         expect(popup).toContain('createSelectChatPresentation(');
         expect(readRepoFile('public/scripts/chat-history-commands.js')).toMatch(/await displayPastChats\(\);[\s\S]*?openHistory\(\)/);
 
 
-        expect(script).toContain('openHistory: () => selectChatPopupPresentation?.open()');
+        expect(script).toContain('openHistory: () => getHistoryPanelRuntime().presentation()?.open()');
         expect(script).not.toContain('registerSelectChatPresentation');
         expect(script).not.toContain('focusSelectChatSearch');
-        expect(script).toContain('controller.endSession()');
+        expect(runtime).toContain('controller.endSession()');
         for (const selector of ['.PastChat_cross', '.select_chat_block', '.renameChatButton', '.exportChatButton, .exportRawChatButton']) {
             expect(handlers).not.toContain(`delegate('click', '${selector}'`);
         }
-        expect(script).not.toContain("document.getElementById('select_chat_search')?.focus()");
-        expect(script).not.toContain("getElementById('shadow_select_chat_popup')?.addEventListener('close'");
-        expect(handlers).not.toContain("getElementById('shadow_select_chat_popup').addEventListener");
+        expect(script).not.toContain('document.getElementById(\'select_chat_search\')?.focus()');
+        expect(script).not.toContain('getElementById(\'shadow_select_chat_popup\')?.addEventListener(\'close\'');
+        expect(handlers).not.toContain('getElementById(\'shadow_select_chat_popup\').addEventListener');
         const displayPastChatsBody = script.match(/export async function displayPastChats[\s\S]*?\n}/)?.[0] ?? '';
         expect(displayPastChatsBody).not.toContain('$(\'#select_chat_div\').empty()');
     });

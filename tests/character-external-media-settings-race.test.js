@@ -2,7 +2,7 @@ import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 
 test('a stale settings response preserves authorization and concurrent edits while applying unchanged fields', () => {
-    const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/settings/runtime.js', import.meta.url), 'utf8');
     const start = source.indexOf('        saveSettings: (settings, baseline, revision, editedPaths) =>');
     const end = source.indexOf('\n        hasSettingsConflict:', start);
     expect(start).toBeGreaterThan(-1);

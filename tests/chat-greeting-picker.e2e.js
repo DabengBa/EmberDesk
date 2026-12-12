@@ -1,6 +1,9 @@
-import { expect, test } from '@playwright/test';
+import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
+import { selectCharacterFromLibrary } from './helpers/character-selection.js';
 
 import { testSetup } from './frontend/frontent-test-utils.js';
+
+const test = createIsolatedServerTest();
 
 async function readStoredState(page, avatar, chatName) {
     return page.evaluate(async ({ avatarUrl, fileName }) => {
@@ -54,14 +57,12 @@ test('loaded character chat previews greetings without writes, persists a select
         name: 'greeting-picker.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(card)),
     });
     await expect(page.locator('.toast-success')).toContainText(name);
-    const avatar = await page.evaluate(async characterName => {
+    await selectCharacterFromLibrary(page, name);
+    const avatar = await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
         const context = getContext();
-        const id = context.characters.findIndex(character => character.name === characterName);
-        if (id < 0) throw new Error(`Imported character missing: ${characterName}`);
-        await context.selectCharacterById(id);
-        return context.characters[id].avatar;
-    }, name);
+        return context.characters[context.characterId].avatar;
+    });
     await testSetup.saveCharacterChat({
         page, characterName: name, avatarUrl: avatar, fileName: chatName,
         chat: [
@@ -141,13 +142,14 @@ test('loaded character chat previews greetings without writes, persists a select
     // missing pending-selection guard. Never let a regression contact a provider.
     await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
-        const script = await import('/script.js');
+        const script1 = await import('/react/login/workspace/settings-runtime.js');
+        const script2 = await import('/react/login/workspace/generation-runtime.js');
         const context = getContext();
         context.chatCompletionSettings.chat_completion_source = 'openai';
         context.chatCompletionSettings.openai_model = 'gpt-4o-mini';
-        script.changeMainAPI('openai');
-        script.setOnlineStatus('Valid');
-        script.activateSendButtons();
+        script1.changeMainAPI('openai');
+        script1.setOnlineStatus('Valid');
+        script2.activateSendButtons();
     });
     const generationRequests = [];
     await page.route('**/api/backends/chat-completions/generate', async route => {
@@ -210,14 +212,11 @@ test('loaded character chat previews greetings without writes, persists a select
 
     await page.reload();
     await testSetup.awaitST({ page });
-    await page.evaluate(async ({ avatarUrl, fileName }) => {
+    await selectCharacterFromLibrary(page, name);
+    await page.evaluate(async fileName => {
         const { getContext } = await import('/scripts/st-context.js');
-        const context = getContext();
-        const id = context.characters.findIndex(character => character.avatar === avatarUrl);
-        if (id < 0) throw new Error(`Reloaded character missing: ${avatarUrl}`);
-        await context.selectCharacterById(id);
-        await context.openCharacterChat(fileName);
-    }, { avatarUrl: avatar, fileName: chatName });
+        await getContext().openCharacterChat(fileName);
+    }, chatName);
     await expect(message).toContainText(alternates[1]);
     await expect(picker).toContainText('3 / 3');
     await trigger.click();
@@ -228,7 +227,7 @@ test('loaded character chat previews greetings without writes, persists a select
     // Character selection opens its drawer. On mobile it covers the entire
     // chat, so close it before testing pointer interaction with the picker.
     await page.evaluate(async () => {
-        const { closeWorkspaceChildSlotHost } = await import('/script.js');
+        const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
         closeWorkspaceChildSlotHost('right-nav-panel', { force: true });
         closeWorkspaceChildSlotHost('left-nav-panel', { force: true });
     });
@@ -298,7 +297,7 @@ test('loaded character chat previews greetings without writes, persists a select
         // A normal snapshot refresh while the save is pending must not unmount
         // the native dialog or lose its top-layer/focus containment state.
         await page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/settings-runtime.js');
             script.setOnlineStatus('Valid');
         });
     } finally {
@@ -346,7 +345,7 @@ test('loaded character chat previews greetings without writes, persists a select
     // must not offer to replace its opening message again.
     await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
-        const script = await import('/script.js');
+        const script = await import('/react/login/workspace/chat-session-runtime.js');
         await script.sendMessageAsUser('STARTED_CONVERSATION');
         await getContext().saveChat();
         await getContext().reloadCurrentChat();
@@ -359,7 +358,7 @@ test('loaded character chat previews greetings without writes, persists a select
     await page.screenshot({ path: testInfo.outputPath('greeting-mobile-started.png') });
 
     // The legacy new-chat action must still find the separate dropdown trigger.
-    await page.evaluate(async () => (await import('/script.js')).doNewChat());
+    await page.evaluate(async () => (await import('/react/login/workspace/chat-session-runtime.js')).doNewChat());
     await expect(dialog).toBeVisible();
     await expect(picker).toContainText('1 / 3');
     await page.keyboard.press('Escape');

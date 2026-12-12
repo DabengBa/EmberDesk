@@ -14,7 +14,7 @@ async function setup(page, entry) {
         await route.fulfill({ status: holdProvider ? 503 : 200, json: holdProvider ? { error: true } : { data: [] } });
     });
     await testSetup.awaitST({ page });
-    await page.route('**/api/secrets/read', route => route.fulfill({ json: saved ? { api_key_openai: true } : {} }));
+    await page.route('**/api/secrets/read', route => route.fulfill({ json: saved ? { api_key_openai: [{ id: 'fixture-id', active: true, value: '*******a9f' }] } : {} }));
     await page.route('**/api/secrets/{write,delete}', async route => {
         if (holdSecret) await new Promise(resolve => { releaseSecret = resolve; });
         saved = route.request().url().endsWith('/write');
@@ -67,16 +67,22 @@ for (const entry of ['page', 'drawer']) {
 
     test(`${entry}: replacing and clearing a saved key invalidates connection feedback`, async ({ page }) => {
         const f = await setup(page, entry);
+        const connected = f.surface.getByRole('status').filter({ hasText: /^(已连接|Connected)$/ });
+        const savedKey = f.surface.getByText(/^(已保存|Saved) · •••••••a9f$/);
+        await expect(savedKey).toBeVisible();
+        await expect(f.clear).toBeVisible();
         await f.connect.click();
-        await expect(f.surface.getByText('online', { exact: true })).toBeVisible();
+        await expect(connected).toBeVisible();
         await f.key.fill('isolated-fake-key');
         await f.save.click();
         await expect(f.key).toHaveValue('');
-        await expect(f.surface.getByText('online', { exact: true })).toHaveCount(0);
+        await expect(connected).toHaveCount(0);
         await f.connect.click();
-        await expect(f.surface.getByText('online', { exact: true })).toBeVisible();
+        await expect(connected).toBeVisible();
         await f.clear.click();
-        await expect(f.surface.getByText('online', { exact: true })).toHaveCount(0);
+        await expect(connected).toHaveCount(0);
+        await expect(savedKey).toHaveCount(0);
+        await expect(f.clear).toHaveCount(0);
     });
 
     for (const field of ['url', 'model']) {

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { isolatedWorkerServerTest as test, expect } from './helpers/isolated-e2e-server.js';
 import { testSetup } from './frontend/frontent-test-utils.js';
 import { AUTHORIZATION_FIXTURES } from './helpers/authorization-fixtures.js';
 import { expandAuthoringAdvanced, selectCharacterFromLibrary } from './helpers/character-selection.js';
@@ -42,6 +42,7 @@ async function avatar(page) {
 }
 
 test('two tabs: stale unrelated settings save cannot restore a persisted revocation', async ({ page, context }) => {
+
     const name = AUTHORIZATION_FIXTURES.staleSettingsSave;
     await testSetup.awaitST({ page }); await select(page, name);
     await page.waitForTimeout(2500);
@@ -53,15 +54,24 @@ test('two tabs: stale unrelated settings save cannot restore a persisted revocat
     await testSetup.awaitST({ page: other });
     await other.waitForTimeout(2500);
     await expect.poll(() => other.evaluate(async id => (await import('/scripts/st-context.js')).getContext().powerUserSettings.external_media_allowed_overrides.includes(id), id)).toBe(true);
+    // Simulate a missed realtime refresh so this exercises the 409 retry path,
+    // not the happy path where the second tab already fetched the new document.
+    let saveStarted = false;
+    await other.route('**/api/settings/get', route => saveStarted ? route.continue() : route.abort());
+    await other.route('**/api/settings/save', route => {
+        saveStarted = true;
+        return route.continue();
+    });
     await permission(page).uncheck();
     await expect.poll(async () => (await saved(page)).grants.includes(id)).toBe(false);
     const statuses = [];
     other.on('response', r => { if (r.url().includes('/api/settings/save')) statuses.push(r.status()); });
+
     const model = `authorization-merge-${Date.now()}`;
     await other.evaluate(async value => {
         const { getContext } = await import('/scripts/st-context.js');
         getContext().chatCompletionSettings.openai_model = value;
-        const { saveSettings } = await import('/script.js');
+        const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
         await saveSettings(0, { strict: true });
     }, model);
     expect(statuses).toContain(409);
@@ -84,7 +94,7 @@ test('fast navigation after revoke preserves it', async ({ page }) => {
     await permission(page).uncheck();
     await page.reload(); await testSetup.awaitST({ page }); await select(page, name);
     const after = await saved(page);
-    console.log('REVIEW_RELOAD', JSON.stringify({ id, after, checked: await permission(page).isChecked() }));
+
     expect(after.grants).not.toContain(id);
     await expect(permission(page)).not.toBeChecked();
 });
@@ -96,7 +106,9 @@ test('failed authorization request restores the checkbox and persisted grant', a
     if (!await permission(page).isChecked()) await permission(page).check();
     await expect.poll(async () => (await saved(page)).grants.includes(id)).toBe(true);
     await page.route('**/api/settings/character-css-authorization', route => route.fulfill({ status: 503, body: 'failed' }));
-    await permission(page).uncheck();
+    const failed = page.waitForResponse('**/api/settings/character-css-authorization');
+    await permission(page).click();
+    expect((await failed).status()).toBe(503);
     await expect(permission(page)).toBeChecked();
     expect((await saved(page)).grants).toContain(id);
     await expect(page.locator('#toast-container')).toContainText(/Settings could not be saved|无法保存|设置/);

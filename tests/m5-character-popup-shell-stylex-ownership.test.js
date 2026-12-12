@@ -17,7 +17,8 @@ describe('M5 character popup shell StyleX ownership', () => {
     test('migrated shell preserves legacy appearance, computed variables, viewport fallbacks and display contract', () => {
         const base = read('app/styles/workspace-effects.css');
         const styles = read('app/styles/character-contract.styles.ts');
-        const script = read('public/script.js');
+        const script = read('app/lib/characters/export-popup-adapter.js');
+        const popup = read('app/components/character-popup/CharacterPopup.tsx');
 
         expect(base).toContain('body:has(#character_popup.open)');
         expect(styles).toContain("const legacyDynamicViewportFallback = '@supports not (height: 1dvh)'");
@@ -46,6 +47,6 @@ describe('M5 character popup shell StyleX ownership', () => {
         expect(styles).toMatch(/popupShell:\s*\{[\s\S]*borderRadius: '0 0 10px 10px'/);
         expect(styles).toMatch(/popupShell:\s*\{[\s\S]*overflowY: 'auto'/);
         expect(script).toContain("popup.style.display = 'none'");
-        expect(script).toContain("document.getElementById('character_popup').style.display = 'none'");
+        expect(popup).toContain("if (popup) popup.style.display = 'none';");
     });
 });

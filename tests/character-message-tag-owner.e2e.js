@@ -1,5 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
+const test = createIsolatedServerTest({ scope: 'test' });
 import { testSetup } from './frontend/frontent-test-utils.js';
+import { selectCharacterFromLibrary } from './helpers/character-selection.js';
 
 test.setTimeout(120_000);
 
@@ -9,6 +11,7 @@ test('React message tags follow displayed avatars, live edits, and chat switches
     const fixture = await page.evaluate(async names => {
         const { getContext } = await import('/scripts/st-context.js');
         const context = getContext();
+        context.chatCompletionSettings.chat_memory_enabled = false;
         const first = context.characters.find(c => c.name === 'Dev Character 001');
         const second = context.characters.find(c => c.name === 'Dev Character 002');
         if (!first || !second) throw new Error('Seeded characters missing');
@@ -40,7 +43,8 @@ test('React message tags follow displayed avatars, live edits, and chat switches
     await page.evaluate(async fileName => (await import('/scripts/st-context.js')).getContext().openCharacterChat(fileName), ownerChat);
 
     await expect(page.locator('#chat')).toHaveAttribute('data-react-main-chat-owner', 'react');
-    const ordinary = page.locator('#chat .mes').filter({ has: page.locator(`.avatar img[src*="${fixture.firstAvatar}"]`) }).first();
+    const ordinaryId = await page.locator('#chat .mes').filter({ has: page.locator(`.avatar img[src*="${fixture.firstAvatar}"]`) }).last().getAttribute('mesid');
+    const ordinary = page.locator(`#chat .mes[mesid="${ordinaryId}"]`);
     await expect(ordinary).toHaveAttribute('data-main-chat-message-row-owner', 'react');
     await expect(ordinary).toHaveAttribute(`data-char-tag-${names.first}`, '');
     await ordinary.evaluate(row => { window.__tagOwnerOrdinary = row; });
@@ -92,12 +96,8 @@ test('React message tags follow displayed avatars, live edits, and chat switches
         return context.characters[context.characterId]?.chat;
     })).toBe('Dev Character 001 Session 02');
     await expect(page.locator('#chat .mes').filter({ has: page.locator(`.avatar img[src*="${fixture.firstAvatar}"]`) }).first()).toHaveAttribute(`data-char-tag-${names.first}`, '');
-    await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const context = getContext();
-        await context.selectCharacterById(context.characters.findIndex(c => c.name === 'Dev Character 002'));
-        await context.openCharacterChat('Dev Character 002 Session 01');
-    });
+    await selectCharacterFromLibrary(page, 'Dev Character 002');
+    await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().openCharacterChat('Dev Character 002 Session 01'));
     await expect.poll(() => page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
         const context = getContext();

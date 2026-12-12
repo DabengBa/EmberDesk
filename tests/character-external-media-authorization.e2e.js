@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
+const test = createIsolatedServerTest();
 import { testSetup } from './frontend/frontent-test-utils.js';
 import { AUTHORIZATION_FIXTURES } from './helpers/authorization-fixtures.js';
 import { expandAuthoringAdvanced, selectCharacterFromLibrary } from './helpers/character-selection.js';
@@ -7,6 +8,11 @@ test('character media permission survives reopening and stays scoped when switch
     const primary = AUTHORIZATION_FIXTURES.scopedAuthorization;
     const other = AUTHORIZATION_FIXTURES.scopedAuthorizationOther;
     await testSetup.awaitST({ page });
+    // Background summaries hold the chat save lock across character switches.
+    await page.evaluate(async () => {
+        const { getContext } = await import('/scripts/st-context.js');
+        getContext().chatCompletionSettings.chat_memory_enabled = false;
+    });
     const permission = page.locator('[data-react-authoring-owner="characterAuthoring"]').getByRole('checkbox', { name: /允许此角色的消息 CSS 加载外部资源|Allow external CSS resources/ });
     const selectCharacter = async name => {
         await selectCharacterFromLibrary(page, name);

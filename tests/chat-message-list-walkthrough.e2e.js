@@ -2,17 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { test, expect } from '@playwright/test';
+import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
+const test = createIsolatedServerTest({ scope: 'test' });
 
 import { testSetup } from './frontend/frontent-test-utils.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const repoRoot = path.resolve(__dirname, '..');
-const BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:8000';
-const dataRoot = path.resolve(repoRoot, process.env.PLAYWRIGHT_DATA_ROOT ?? '.tmp/playwright-e2e-data');
+const baseUrl = () => process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:8000';
 const userHandle = process.env.PLAYWRIGHT_USER ?? 'playwright-e2e';
-const userRoot = path.join(dataRoot, userHandle);
 const characterName = 'Dev Character 001';
 const chatFolder = 'dev-character-001';
 const seededChatName = 'Dev Character 001 Session 01';
@@ -20,7 +19,7 @@ const alternateChatName = 'Dev Character 001 Session 02';
 const longChatName = 'Dev Character 001 Long Walkthrough Proof';
 const reasoningChatName = 'Dev Character 001 Reasoning Walkthrough';
 const reactMainChatMessageListEnabled = true;
-const seededChatPath = path.join(userRoot, 'chats', chatFolder, `${seededChatName}.jsonl`);
+const seededChatPath = () => path.join(path.resolve(repoRoot, process.env.PLAYWRIGHT_DATA_ROOT ?? '.tmp/playwright-e2e-data'), userHandle, 'chats', chatFolder, `${seededChatName}.jsonl`);
 const fixedChatTruncation = 100;
 // Must exceed truncation + 3 load-more steps so the mobile loop's repeated
 // load-more clicks keep the button reachable instead of exhausting history.
@@ -129,7 +128,7 @@ function createConsoleErrorCollector(page) {
 }
 
 function getUnexpectedConsoleErrors(errors) {
-    const localOrigin = new URL(BASE_URL).origin;
+    const localOrigin = new URL(baseUrl()).origin;
     return errors.filter((error) => {
         const url = error.location?.url ?? '';
         const isSeedPersonaThumbnail404 = error.text.includes('Failed to load resource')
@@ -168,19 +167,11 @@ async function openCharacterManagement(page) {
 
 async function closeCharacterAuthoringAfterSelection(page) {
     const authoringPanel = page.locator('[data-react-authoring-owner="characterAuthoring"]');
-    const openAuthoringDrawer = page.locator('#right-nav-panel.openDrawer').filter({ has: authoringPanel });
-    if (await openAuthoringDrawer.count()) {
-        // The seeded desktop drawer can be pinned independently of dock navigation.
-        await openAuthoringDrawer.evaluate(element => element.classList.remove('pinnedOpen'));
-        const activePanelButton = page.locator('[data-react-workspace-shell-chrome] nav button[aria-pressed="true"]').first();
-        if (await activePanelButton.isVisible()) {
-            await activePanelButton.click();
-        } else {
-            await page.evaluate(async () => {
-                const { closeWorkspaceChildSlotHost } = await import('/script.js');
-                closeWorkspaceChildSlotHost('right-nav-panel');
-            });
-        }
+    if (await authoringPanel.isVisible()) {
+        await page.evaluate(async () => {
+            const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
+            closeWorkspaceChildSlotHost('right-nav-panel', { force: true });
+        });
     }
     await expect(authoringPanel).toBeHidden();
 }
@@ -196,6 +187,12 @@ async function selectCharacterFromVisibleList(page, name) {
         return context.characters[context.characterId]?.name === characterName;
     }, name)).toBe(true);
     await closeCharacterAuthoringAfterSelection(page);
+    // The desktop seed may leave the prompt drawer pinned over chat controls.
+    await page.evaluate(async () => {
+        const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
+        closeWorkspaceChildSlotHost('left-nav-panel', { force: true });
+    });
+    await expect(page.locator('#left-nav-panel')).toBeHidden();
     await expect(page.locator('#options_button')).toBeVisible();
 }
 
@@ -247,7 +244,7 @@ async function openMessageActions(page, messageId) {
 }
 
 async function grantClipboardPermissions(page) {
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE_URL });
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseUrl() });
 }
 
 function normalizeMessageText(value) {
@@ -339,37 +336,37 @@ async function expectHistoryWindowStart(page, messageId) {
 }
 
 test.describe('main chat message list walkthrough', () => {
-    test.describe.configure({ mode: 'serial' });
 
     test.beforeEach(async ({ page }) => {
-        expect(fs.existsSync(seededChatPath)).toBe(true);
+        expect(fs.existsSync(seededChatPath())).toBe(true);
         await testSetup.awaitST({ page });
         await testSetup.saveCharacterChat({
             page,
             characterName,
             avatarUrl: `${chatFolder}.png`,
             fileName: longChatName,
-            chat: buildLongChatFixture(seededChatPath, longChatMessageCount),
+            chat: buildLongChatFixture(seededChatPath(), longChatMessageCount),
         });
         await testSetup.saveCharacterChat({
             page,
             characterName,
             avatarUrl: `${chatFolder}.png`,
             fileName: reasoningChatName,
-            chat: buildReasoningChatFixture(seededChatPath),
+            chat: buildReasoningChatFixture(seededChatPath()),
         });
     });
 
     test('sprint 1 walkthrough reaches stored messages, message actions, and long-chat load more through visible UI', async ({ page }) => {
         const consoleErrors = createConsoleErrorCollector(page);
-        const seededMessages = getChatMessages(seededChatPath);
-        const longMessages = buildLongChatFixture(seededChatPath, longChatMessageCount).slice(1);
+        const seededMessages = getChatMessages(seededChatPath());
+        const longMessages = buildLongChatFixture(seededChatPath(), longChatMessageCount).slice(1);
         const assistantMessageIndex = seededMessages.findIndex(message => !message.is_user && !message.is_system);
 
         expect(assistantMessageIndex).toBeGreaterThanOrEqual(0);
 
         await testSetup.awaitST({ page });
         await grantClipboardPermissions(page);
+        await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).setOnlineStatus('Valid'));
         // Message-list navigation does not exercise model-generated memory summaries.
         await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); getContext().chatCompletionSettings.chat_memory_enabled = false; });
         await selectCharacterFromVisibleList(page, characterName);
@@ -510,8 +507,10 @@ test.describe('main chat message list walkthrough', () => {
         await removeReasoningButton.click();
         const removeReasoningDialog = page.locator('dialog.popup[open]').filter({ hasText: 'Remove Reasoning' });
         await expect(removeReasoningDialog).toBeVisible();
+        const reasoningSaved = page.waitForResponse(response => response.url().endsWith('/api/chats/save') && response.request().method() === 'POST');
         await removeReasoningDialog.locator('.popup-button-ok').click();
         await expect(secondReasoningRow.locator('.mes_reasoning')).toHaveText('');
+        expect((await reasoningSaved).ok()).toBe(true);
 
         await openPastChat(page, alternateChatName);
         await openPastChat(page, reasoningChatName);
@@ -525,11 +524,14 @@ test.describe('main chat message list walkthrough', () => {
         test.skip(!reactMainChatMessageListEnabled, 'scroll restore is only required behind the React main-chat flag');
 
         const consoleErrors = createConsoleErrorCollector(page);
-        const longMessages = buildLongChatFixture(seededChatPath, longChatMessageCount).slice(1);
+        const longMessages = buildLongChatFixture(seededChatPath(), longChatMessageCount).slice(1);
         const expandedStart = longMessages.length - fixedChatTruncation * 2;
         const anchorMessageId = expandedStart + 2;
 
         await testSetup.awaitST({ page });
+        // History navigation does not exercise background model summaries.
+        await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); getContext().chatCompletionSettings.chat_memory_enabled = false; });
+        await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).setOnlineStatus('Valid'));
         await selectCharacterFromVisibleList(page, characterName);
 
         await openPastChat(page, longChatName);
@@ -560,10 +562,10 @@ test.describe('main chat message list walkthrough', () => {
             // This walkthrough exercises chat history with side drawers dismissed.
             // A wide desktop boot can pin both independently of the React dock.
             await page.evaluate(async () => {
-                const { closeWorkspaceChildSlotHost } = await import('/script.js');
+                const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
                 for (const id of ['left-nav-panel', 'right-nav-panel']) {
                     document.getElementById(id)?.classList.remove('pinnedOpen');
-                    closeWorkspaceChildSlotHost(id);
+                    closeWorkspaceChildSlotHost(id, { force: true });
                 }
             });
             await expect(page.locator('#left-nav-panel')).toBeHidden();

@@ -204,7 +204,7 @@ describe('world info domain and workbench services', () => {
 
         await session.selectEntry('1');
         const detail = await session.getSelectedEntryDetail();
-        expect(detail).toBeNull();
+        expect(detail.comment).toBe('Five');
 
         await session.selectWorldIndex(0);
         await session.selectEntry('1');

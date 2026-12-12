@@ -36,7 +36,7 @@ test('character library rows and drawer retain migrated presentation', async ({ 
     await expect(page.locator('#rm_buttons_container')).toHaveCSS('display', 'contents');
 
     await row.hover();
-    const hoverBackgroundColor = await row.evaluate(element => getComputedStyle(element).backgroundColor);
-    expect(hoverBackgroundColor).toContain('/ 0.08');
+    // The row fades its hover tint in, so read the settled colour instead of the first frame.
+    await expect.poll(() => row.evaluate(element => getComputedStyle(element).backgroundColor)).toContain('/ 0.08');
     await expect(row).toHaveCSS('cursor', 'pointer');
 });

@@ -69,7 +69,10 @@ describe('replaceInString', () => {
         const text = 'pre catfish';
         const result = replaceInString(text, matcher);
         expect(result.value).toBe(text.replace(matcher.pattern, matcher.replacer));
-        expect(result.samples).toEqual([{ before: 'pre 「cat」fish', after: 'pre 「cat--cat0-$-cat-pre -fish」fish' }]);
+        expect(result.samples).toEqual([{
+            before: 'pre 「cat」fish', after: 'pre 「cat--cat0-$-cat-pre -fish」fish',
+            diff: { prefix: 'pre ', removed: 'cat', inserted: 'cat--cat0-$-cat-pre -fish', suffix: 'fish' },
+        }]);
     });
     test('reports occurrences and capped before/after samples', () => {
         const matcher = makeMatcher('foo', 'bar');

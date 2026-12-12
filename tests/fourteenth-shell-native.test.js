@@ -1,7 +1,6 @@
 import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
-
-const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+import * as authoring from '../app/lib/characters/authoring-ops.js';
 
 test('shell handler source has no jQuery or synthetic-event trust substitution', () => {
     const effects = readFileSync(new URL('../public/scripts/message-dom-effects.js', import.meta.url), 'utf8');
@@ -25,27 +24,33 @@ test('textarea autofit preserves native chat scroll while updating height', () =
 
 
 test('character authoring inputs update create state and respect edit mirror writes natively', () => {
-    const script = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
-    const start = script.indexOf('const authoringMirrorFields =');
-    const end = script.indexOf('function toggleCharacterFormFavorite', start);
-    expect(start).toBeGreaterThanOrEqual(0);
     let spoiler = {};
-    const document = { getElementById: () => spoiler };
     const draft = {};
+    let mode = 'create';
     const save = jest.fn();
-    const { input, edit } = new Function('document', 'create_save', 'saveCharacterDebounced', 'formatCreatorNotes', `
-        let menu_type = 'create', authoringMirrorWriteDepth = 0;
-        const characters = [], this_chid = 0;
-        ${script.slice(start, end)}
-        return { input: handleAuthoringMirrorInput, edit(depth) { menu_type = 'edit'; authoringMirrorWriteDepth = depth; } };`)(document, draft, save, notes => notes);
+    const field = { value: '', dispatchEvent: jest.fn(event => {
+        expect(event).toMatchObject({ type: 'input', bubbles: true });
+        input('depth_prompt_depth', field.value);
+    }) };
+    const { handleInput: input, setInputValue } = authoring.createCharacterAuthoringMirror({
+        document: { getElementById: () => spoiler, querySelector: selector => selector === '#depth_prompt_depth' ? field : null },
+        getMode: () => mode,
+        getDraft: () => draft,
+        getAvatar: () => undefined,
+        save,
+        formatCreatorNotes: notes => notes,
+    });
     input('depth_prompt_depth', '17');
     input('creator_notes_textarea', 'notes');
     expect(draft).toEqual({ depth_prompt_depth: 17, creator_notes: 'notes' });
     expect(spoiler.innerHTML).toBe('notes');
-    edit(1);
-    input('depth_prompt_depth', '18');
+    mode = 'edit';
+    setInputValue('#depth_prompt_depth', '18');
+    expect(field.dispatchEvent).toHaveBeenCalledTimes(1);
     expect(save).not.toHaveBeenCalled();
-    edit(0);
+    expect(() => setInputValue('#missing', null)).not.toThrow();
+    field.dispatchEvent.mockImplementationOnce(() => { throw new Error('listener failure'); });
+    expect(() => setInputValue('#depth_prompt_depth', '18')).toThrow('listener failure');
     input('depth_prompt_depth', '19');
     expect(save).toHaveBeenCalledTimes(1);
     spoiler = null;
@@ -55,7 +60,7 @@ test('character authoring inputs update create state and respect edit mirror wri
 function createAvatarPanelToggle(panel, getComputedStyle) {
     const component = readFileSync(new URL('../app/components/right-nav/RightNavPanel.tsx', import.meta.url), 'utf8');
     const start = component.indexOf('    function toggleAvatarPanel()');
-    const end = component.indexOf("    useTranslated('');", start);
+    const end = component.indexOf('    useTranslated(\'\');', start);
     expect(component).toContain('onClick={toggleAvatarPanel} id="hideCharPanelAvatarButton"');
     return new Function('avatarPanel', 'avatarMotion', 'getComputedStyle', 'globalThis', component.slice(start, end) + 'return toggleAvatarPanel;')({ current: panel }, { current: { hidden: false, overflow: '' } }, getComputedStyle, {});
 }

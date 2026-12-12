@@ -7,7 +7,7 @@ const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'
 
 test('workspace owns main chat rows without an imperative panel mount', () => {
     const host = read('app/components/workspace/WorkspaceHost.tsx');
-    const runtime = read('public/script.js');
+    const runtime = read('app/components/main-chat/main-chat-runtime.js');
     expect(host).toMatch(/id="chat"[^\n]*\n\s*<WorkspaceMainChat\s*\/>/);
     expect(runtime).not.toContain('mountWorkspacePanelHost({');
     expect(runtime).toContain('publishWorkspaceMainChat(');
@@ -36,12 +36,12 @@ test('React chat scroll lock keeps the strict five pixel boundary and cleans up 
 test('React row selects via the shared controller and ignores inactive or busy selection', async () => {
     const { createBulkDeleteController } = await loadTsModule('app/lib/dialogue-service.ts');
     const controller = createBulkDeleteController();
-    const script = read('public/script.js');
+    const script = read('app/components/main-chat/main-chat-runtime.js');
     const start = script.indexOf('selectBulkMessage: index => {');
     const end = script.indexOf('\n            },', start);
     expect(start).toBeGreaterThan(-1);
     const command = runInNewContext(`({${script.slice(start, end)}\n}}).selectBulkMessage`, {
-        chat: [0, 1, 2, 3], bulkDeleteController: controller,
+        chat: [0, 1, 2, 3], getWorkspaceBulkDeleteController: () => controller,
         t: (strings, ...values) => strings.reduce((result, part, i) => result + part + (values[i] ?? ''), ''),
     });
     const row = read('app/components/main-chat/MainChatMessageRow.tsx');
@@ -68,32 +68,34 @@ test('React row selects via the shared controller and ignores inactive or busy s
 test('composition commits initial panels before bootstrap and runtime reveal', async () => {
     const entry = read('app/components/workspace/workspace-entry.ts');
     const host = read('app/components/workspace/WorkspaceHost.tsx');
-    const source = read('public/script.js');
+    const source = read('app/components/workspace/workspace-entry.ts');
     const startup = read('app/lib/workspace-startup.ts');
-    expect(entry).toContain('await startWorkspaceRuntime(commitPanels, revealWorkspace)');
-    expect(host).toContain('startWorkspace(value => flushSync(() => setPanels(value))');
-    const start = source.indexOf('export async function startWorkspaceRuntime(commitPanels, revealWorkspace)');
-    const prepare = source.indexOf('const workspace = await prepareWorkspaceRuntime({', start);
-    const commitPort = source.indexOf('commitPanels: panels => commitPanels(getWorkspacePanelProps(panels)),', prepare);
-    const commit = startup.indexOf("await ports.measure('workspacePanels', () => ports.commitPanels(workspace));");
-    const bootstrap = source.indexOf('await initializeWorkspace({', commit);
-    const ready = source.indexOf('await completeWorkspaceStartup({', bootstrap);
-    const reveal = source.indexOf('reveal: revealWorkspace,', ready);
-    expect(start).toBeGreaterThan(-1);
-    expect(prepare).toBeGreaterThan(start);
-    expect(commitPort).toBeGreaterThan(prepare);
-    expect(commit).toBeGreaterThan(-1);
-    expect(bootstrap).toBeGreaterThan(commitPort);
+    const prepare = entry.indexOf('prepare: () => prepareWorkspaceRuntime(');
+    const bootstrap = entry.indexOf('return initializeWorkspace(');
+    const ready = entry.indexOf('complete: () => completeWorkspaceStartup(');
+    expect(prepare).toBeGreaterThan(-1);
+
+    expect(entry).toContain('initMessageActions: () => initMessageActions(');
+    expect(entry).toContain('getWorkspaceMainChat()?.commands.toggleMessageActionsShell({ kind: \'close\' })');
+    expect(source).not.toContain('closeReactMessageActions:');
+    expect(source).not.toContain('createChatMessageActionsController(document,');
+    expect(bootstrap).toBeGreaterThan(prepare);
     expect(ready).toBeGreaterThan(bootstrap);
-    expect(reveal).toBeGreaterThan(ready);
+    expect(entry.indexOf('reveal: revealWorkspace', ready)).toBeGreaterThan(ready);
+    expect(host).toContain('startWorkspace(value => flushSync(() => setPanels(value))');
+    const start = entry.indexOf('commitPanels: () => {', prepare);
+    const commitPort = entry.indexOf('commitPanels({', start);
+    const commit = startup.indexOf('await ports.measure(\'workspacePanels\', ports.commitPanels);');
+    expect(start).toBeGreaterThan(-1);
+    expect(commitPort).toBeGreaterThan(start);
+    expect(commit).toBeGreaterThan(-1);
     const statement = startup.slice(commit, startup.indexOf('\n', commit));
     const calls = []; let finish;
     const panel = new Promise(resolve => { finish = resolve; });
-    const props = {};
     const run = runInNewContext(`(async () => { ${statement} afterCommit(); })`, {
-        workspace: props, ports: {
+        ports: {
             measure: (_name, callback) => callback(),
-            commitPanels: value => { expect(value).toBe(props); calls.push('commit'); return panel; },
+            commitPanels: () => { calls.push('commit'); return panel; },
         },
         afterCommit: () => calls.push('after'),
     });

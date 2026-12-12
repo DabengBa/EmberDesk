@@ -59,7 +59,14 @@ test('production request context sends session CSRF for JSON and FormData and re
 
 test('workspace initialization stops and reports a CSRF token load failure', async ({ page }) => {
     await testSetup.awaitST({ page });
-    await page.route('**/csrf-token', route => route.fulfill({ status: 503, contentType: 'text/plain', body: 'unavailable' }), { times: 1 });
+    let failCsrfToken = true;
+    await page.route('**/csrf-token', route => {
+        // Fail every token request during startup. A single failure can be consumed by an
+        // earlier module import under worker load, leaving workspace initialization with a
+        // usable cached token and no failed-startup alert.
+        if (!failCsrfToken) return route.continue();
+        return route.fulfill({ status: 503, contentType: 'text/plain', body: 'unavailable' });
+    });
 
     await page.reload();
     const startup = page.locator('#sheld > #workspace-startup');
@@ -73,6 +80,7 @@ test('workspace initialization stops and reports a CSRF token load failure', asy
         return label.getClientRects().length;
     });
     expect(labelLineCount).toBe(1);
+    failCsrfToken = false;
     await reload.click();
     await expect.poll(() => page.evaluate(() => window.__emberDeskStartup?.appReadyAtMs)).toEqual(expect.any(Number));
 });

@@ -1,5 +1,6 @@
-import { test, expect } from '@playwright/test';
+import { isolatedWorkerServerTest as test, expect } from '../helpers/isolated-e2e-server.js';
 import { testSetup } from './frontent-test-utils.js';
+import { workspaceModuleUrls } from '../helpers/workspace-module-urls.js';
 
 test.describe('MacroStoryString', () => {
     test.beforeEach(testSetup.awaitST);
@@ -22,8 +23,8 @@ test.describe('MacroStoryString', () => {
     ];
 
     test('should produce equivalent story strings with new macro engine', async ({ page }) => {
-        const output = await page.evaluate(async ([storyStringTemplates]) => {
-            const { substituteParams, extension_prompt_types } = await import('./script.js');
+        const output = await page.evaluate(async ([storyStringTemplates, url]) => {
+            const { substituteParams, extension_prompt_types } = await import(url);
             const { power_user, renderStoryString } = await import('./scripts/power-user.js');
 
 
@@ -66,7 +67,7 @@ test.describe('MacroStoryString', () => {
             }
 
             return result;
-        }, [storyStringTemplates]);
+        }, [storyStringTemplates, workspaceModuleUrls.prompt]);
 
         for (const { classicStoryString, macroStoryString, name } of output) {
             expect(macroStoryString, `Mismatch in template: ${name}`).toBe(classicStoryString);

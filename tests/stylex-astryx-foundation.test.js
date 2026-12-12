@@ -22,12 +22,12 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
 
     test('panel styles are built with the SPA rather than injected by the loader', () => {
         const bridge = readRepoFile('public/scripts/workspace-panels-react-bridge.js');
-        const script = readRepoFile('public/script.js');
+        const library = readRepoFile('app/lib/characters/library-runtime.js');
         const root = readRepoFile('app/routes/__root.tsx');
 
         expect(root).toContain("import '@astryxdesign/core/astryx.css'");
         expect(bridge).not.toContain('workspace-panels.css');
-        expect(script).not.toContain('character-library-panel.css');
+        expect(library).not.toContain('character-library-panel.css');
     });
 
     test('theme token bridge maps SmartTheme runtime variables to Astryx tokens', () => {
@@ -88,7 +88,7 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
         expect(legacyCss).not.toMatch(/\.drawer-content\s*\{/);
         expect(workspaceHost.match(/shellStyles\.drawerContent/g)).toHaveLength(5);
         for (const declaration of [
-            "backgroundColor: 'var(--SmartThemeBlurTintColor)'",
+            "backgroundColor: '#1A1816'",
             "color: 'var(--SmartThemeBodyColor)'",
             "borderRadius: '10px'",
             "backdropFilter: 'blur(calc(var(--SmartThemeBlurStrength)))'",
@@ -124,7 +124,7 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
     });
 
     test('keeps protected character-list and extension contracts untouched', () => {
-        const script = readRepoFile('public/script.js');
+        const library = readRepoFile('app/lib/characters/library-runtime.js');
         const context = readRepoFile('public/scripts/st-context.js');
         const legacyCss = readPublicOrRepoStyle() + readRepoFile('app/styles/character-contract.styles.ts');
         const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
@@ -144,7 +144,7 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
             'event_types',
             'data-chid',
         ]) {
-            expect(script + indexHtml).toContain(contract);
+            expect(library + indexHtml).toContain(contract);
         }
         expect(context).toContain('export function getContext()');
     });

@@ -9,7 +9,8 @@ const storePath = path.join(repoRoot, 'app', 'stores', 'chat-store.ts');
 
 function runStoreProbe(source) {
     const script = `
-        import { createMainChatStore } from ${JSON.stringify(storePath)};
+        import * as chatStore from ${JSON.stringify(storePath)};
+        const { createMainChatStore, getMainChatStore, setEditedMessageId } = chatStore;
         ${source}
     `;
 
@@ -24,6 +25,43 @@ function runStoreProbe(source) {
 }
 
 describe('main chat store', () => {
+    test('metadata merges preserve the active session and resets replace it', () => {
+        const result = runStoreProbe(`
+            chatStore.setChatMetadata({ first: 1, shared: 'old' });
+            const original = chatStore.chat_metadata;
+            const session = chatStore.getChatMetadataSession(original);
+            const returned = chatStore.updateChatMetadata({ shared: 'new' });
+            const merged = chatStore.chat_metadata;
+            const sameSession = chatStore.getChatMetadataSession(merged) === session;
+            chatStore.updateChatMetadata({ fresh: true }, true);
+            console.log(JSON.stringify({
+                original, merged, sameSession, returnsUndefined: returned === undefined,
+                reset: chatStore.chat_metadata,
+                newSession: chatStore.getChatMetadataSession(chatStore.chat_metadata) !== session,
+            }));
+        `);
+        expect(result).toEqual({
+            original: { first: 1, shared: 'old' },
+            merged: { first: 1, shared: 'new' },
+            sameSession: true,
+            returnsUndefined: true,
+            reset: { fresh: true },
+            newSession: true,
+        });
+    });
+
+    test('editing message zero is retained across presentation updates until the editor closes', () => {
+        const result = runStoreProbe(`
+            const store = getMainChatStore();
+            setEditedMessageId(0);
+            store.getState().replaceSnapshot({ orderedMessageIds: ['0'] });
+            const editingAfterRender = store.getState().editedMessageId;
+            setEditedMessageId(undefined);
+            console.log(JSON.stringify({ editingAfterRender, cleared: store.getState().editedMessageId === undefined }));
+        `);
+        expect(result).toEqual({ editingAfterRender: 0, cleared: true });
+    });
+
     test('preserves immutable lightweight targets outside the visible window', () => {
         const result = runStoreProbe(`
             const store = createMainChatStore();
@@ -304,7 +342,7 @@ describe('main chat store', () => {
         const entrySource = fs.readFileSync(path.join(repoRoot, 'app', 'compat', 'workspace-main-chat.ts'), 'utf8');
 
         expect(workspaceSource).toContain('useSyncExternalStore');
-        expect(workspaceSource).toContain("from '../../stores/chat-store'");
+        expect(workspaceSource).toContain('from \'../../stores/chat-store\'');
         expect(entrySource).toContain('replaceSnapshot(state.mainChatSnapshot)');
         expect(workspaceSource).toContain('mainChatStoreSnapshot.window.visibleMessageIds');
         expect(workspaceSource).toContain('mainChatStoreSnapshot.messagesById');

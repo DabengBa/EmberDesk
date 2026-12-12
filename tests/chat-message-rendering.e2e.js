@@ -2,24 +2,23 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { test, expect } from '@playwright/test';
+import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
+const test = createIsolatedServerTest({ scope: 'test' });
 
 import { testSetup } from './frontend/frontent-test-utils.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const repoRoot = path.resolve(__dirname, '..');
-const BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:8000';
-const dataRoot = path.resolve(repoRoot, process.env.PLAYWRIGHT_DATA_ROOT ?? '.tmp/playwright-e2e-data');
+const baseUrl = () => process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:8000';
 const userHandle = process.env.PLAYWRIGHT_USER ?? 'playwright-e2e';
-const userRoot = path.join(dataRoot, userHandle);
 const characterName = 'Dev Character 001';
 const chatFolder = 'dev-character-001';
 const seededChatName = 'Dev Character 001 Session 01';
 const longChatName = 'Dev Character 001 Long Rendering Proof';
 const mobileLongChatName = 'Dev Character 001 Mobile Long Rendering Proof';
 const reactMainChatMessageListEnabled = true;
-const seededChatPath = path.join(userRoot, 'chats', chatFolder, `${seededChatName}.jsonl`);
+const seededChatPath = () => path.join(path.resolve(repoRoot, process.env.PLAYWRIGHT_DATA_ROOT ?? '.tmp/playwright-e2e-data'), userHandle, 'chats', chatFolder, `${seededChatName}.jsonl`);
 const fixedChatTruncation = 100;
 const mobileViewports = [
     { name: 'narrow phone', width: 390, height: 844 },
@@ -126,7 +125,7 @@ function createConsoleErrorCollector(page) {
 }
 
 function getUnexpectedConsoleErrors(errors) {
-    const localOrigin = new URL(BASE_URL).origin;
+    const localOrigin = new URL(baseUrl()).origin;
     return errors.filter((error) => {
         const url = error.location?.url ?? '';
         const isSeedPersonaThumbnail404 = error.text.includes('Failed to load resource')
@@ -164,14 +163,25 @@ async function closeCharacterAuthoringAfterSelection(page) {
         return;
     }
 
-    const activePanelButton = page.locator('[data-react-workspace-shell-chrome] nav button[aria-pressed="true"]').first();
-    await expect(activePanelButton).toBeVisible();
-    await activePanelButton.click();
+    await page.evaluate(async () => {
+        const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
+        closeWorkspaceChildSlotHost('right-nav-panel', { force: true });
+    });
     await expect(authoringPanel).toBeHidden();
 }
 
 async function selectCharacterByName(page, name) {
-    await openCharacterLibrary(page);
+    // Fast path: once the character list is loaded, select directly instead
+    // of driving the library drawer; fall back to the drawer only if the
+    // list has not arrived.
+    try {
+        await page.waitForFunction(async (characterNameToSelect) => {
+            const { getContext } = await import('/scripts/st-context.js');
+            return getContext().characters.some(character => character?.name === characterNameToSelect);
+        }, name, { timeout: 10_000 });
+    } catch {
+        await openCharacterLibrary(page);
+    }
     const selectedName = await page.evaluate(async (characterNameToSelect) => {
         const { getContext } = await import('/scripts/st-context.js');
         const context = getContext();
@@ -238,7 +248,17 @@ async function expectMainChatMessageListHostState(page, expectedMessageCount) {
 
     await expect(page.locator('#chat')).toHaveAttribute('data-react-main-chat-owner', 'react');
     await expect(page.locator('#chat > #emberdesk-react-main-chat-message-list-host')).toHaveCount(0);
-    await expect(page.locator('#chat .mes[mesid]')).toHaveCount(expectedMessageCount);
+    await expect.poll(async () => page.evaluate(async () => {
+        const { getMainChatSnapshot } = await import('/react/login/workspace/chat-state.js');
+        return getMainChatSnapshot().window.visibleMessageIds.length;
+    })).toBe(expectedMessageCount);
+    if (expectedMessageCount <= 36) {
+        await expect(page.locator('#chat .mes[mesid]')).toHaveCount(expectedMessageCount);
+    } else {
+        await expect.poll(() => page.locator('#chat .mes[mesid]').count()).toBeGreaterThan(0);
+        await expect.poll(() => page.locator('#chat .mes[mesid]').count()).toBeLessThan(expectedMessageCount);
+        await expect(page.locator('#chat [data-virtual-spacer]').first()).toBeAttached();
+    }
 }
 
 async function expectReactMessageActionState(page, messageId, expectations = {}) {
@@ -319,11 +339,77 @@ async function openCharacterChat(page, chatName) {
     }, chatName);
 }
 
+async function disableChatMemory(page) {
+    await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); getContext().chatCompletionSettings.chat_memory_enabled = false; });
+}
+
+async function setConfirmMessageDelete(page) {
+    await page.evaluate(async () => {
+        const { getContext } = await import('/scripts/st-context.js');
+        getContext().powerUserSettings.confirm_message_delete = true;
+    });
+}
+
+// Shared per-test boot: app-ready wait, optional in-memory settings patches,
+// optional fixture seeding, character selection, then chat open. Each test
+// keeps its own assertions; this only removes the repeated setup chain.
+async function prepareChat(page, { chatName = null, seed = null, disableMemory = false, online = false, measureFirst = null } = {}) {
+    await testSetup.awaitST({ page });
+    if (disableMemory) {
+        await disableChatMemory(page);
+    }
+    if (online) {
+        await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).setOnlineStatus('Valid'));
+    }
+    for (const entry of seed ? [].concat(seed) : []) {
+        await seedLongChatFixture(page, entry.name, entry.chat);
+    }
+    await selectCharacterByName(page, characterName);
+    if (measureFirst !== null) {
+        return openChatAndMeasureFirstMessage(page, chatName, measureFirst);
+    }
+    if (chatName !== null) {
+        await openCharacterChat(page, chatName);
+    }
+}
+
+async function reopenPreparedChat(page, chatName) {
+    await testSetup.awaitST({ page });
+    await selectCharacterByName(page, characterName);
+    await openCharacterChat(page, chatName);
+}
+
+async function expectChatScrollTopAfterFrames(page, expected = 0) {
+    // Concrete readiness instead of an elapsed wait: asynchronous deletion
+    // work has settled once two animation frames have run.
+    await expect.poll(async () => {
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        return page.locator('#chat').evaluate(element => element.scrollTop);
+    }).toBe(expected);
+}
+
 async function positionMessageRowNearViewportTop(page, messageId, topOffset = 120) {
     return page.evaluate(async ({ targetMessageId, viewportTopOffset }) => {
+        const { getMainChatSnapshot } = await import('/react/login/workspace/chat-state.js');
         const chatContainer = document.getElementById('chat');
+        if (!(chatContainer instanceof HTMLElement)) {
+            throw new Error('Missing #chat container');
+        }
+        const visibleIds = getMainChatSnapshot().window.visibleMessageIds;
+        const targetIndex = visibleIds.indexOf(String(targetMessageId));
+        if (targetIndex < 0) {
+            throw new Error(`Message ${targetMessageId} is not in visible window`);
+        }
+        if (!document.querySelector(`#chat .mes[mesid="${targetMessageId}"]`)) {
+            const ratio = visibleIds.length > 1 ? targetIndex / (visibleIds.length - 1) : 0;
+            chatContainer.scrollTop = Math.max(0, Math.round(ratio * (chatContainer.scrollHeight - chatContainer.clientHeight)));
+            for (let attempt = 0; attempt < 20; attempt += 1) {
+                await new Promise(resolve => requestAnimationFrame(resolve));
+                if (document.querySelector(`#chat .mes[mesid="${targetMessageId}"]`)) break;
+            }
+        }
         const anchorRow = document.querySelector(`#chat .mes[mesid="${targetMessageId}"]`);
-        if (!(chatContainer instanceof HTMLElement) || !(anchorRow instanceof HTMLElement)) {
+        if (!(anchorRow instanceof HTMLElement)) {
             throw new Error(`Unable to position anchor row ${targetMessageId}`);
         }
 
@@ -334,7 +420,7 @@ async function positionMessageRowNearViewportTop(page, messageId, topOffset = 12
 }
 
 async function grantClipboardPermissions(page) {
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE_URL });
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseUrl() });
 }
 
 function normalizeMultilineText(value) {
@@ -379,9 +465,20 @@ async function clickControlAtCenter(page, locator) {
     await page.mouse.click(hitTarget.x, hitTarget.y);
 }
 
+async function closePromptDrawer(page) {
+    await page.evaluate(async () => {
+        const { setWorkspaceDrawer } = await import('/react/login/workspace/drawer-state.js');
+        setWorkspaceDrawer('left-nav-panel', { open: false, pinned: false });
+    });
+    await expect(page.locator('#left-nav-panel')).toHaveClass(/closedDrawer/);
+}
+
+async function openChatOptionsForDeletion(page) {
+    await closePromptDrawer(page);
+    await page.getByRole('button', { name: /^(Chat options|聊天选项)$/ }).click();
+}
+
 test.describe('chat message rendering', () => {
-    // These flows mutate the same seeded character/chat files.
-    test.describe.configure({ mode: 'serial' });
 
     test.beforeEach(async ({ page }) => {
         // Disable background summarization before application startup, including reloads.
@@ -412,10 +509,10 @@ test.describe('chat message rendering', () => {
     });
 
     test('renders seeded stored chat messages through the real app DOM', async ({ page }, testInfo) => {
-        expect(fs.existsSync(seededChatPath)).toBe(true);
-        const longChat = buildLongChatFixture(seededChatPath, 230);
+        expect(fs.existsSync(seededChatPath())).toBe(true);
+        const longChat = buildLongChatFixture(seededChatPath(), 230);
 
-        const seededMessages = getChatMessages(seededChatPath);
+        const seededMessages = getChatMessages(seededChatPath());
         const userMessageIndex = seededMessages.findIndex(message => message.is_user);
         const characterMessageIndex = seededMessages.findIndex(message => !message.is_user && !message.is_system);
 
@@ -424,13 +521,11 @@ test.describe('chat message rendering', () => {
 
         const consoleErrors = createConsoleErrorCollector(page);
 
-        await testSetup.awaitST({ page });
         // Rendering stored messages does not exercise model-generated memory summaries.
-        await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); getContext().chatCompletionSettings.chat_memory_enabled = false; });
-        await seedLongChatFixture(page, longChatName, longChat);
-        await selectCharacterByName(page, characterName);
-
-        const firstMessageVisibleMs = await openChatAndMeasureFirstMessage(page, seededChatName, seededMessages[0].mes);
+        const firstMessageVisibleMs = await prepareChat(page, {
+            chatName: seededChatName, measureFirst: seededMessages[0].mes, disableMemory: true,
+            seed: { name: longChatName, chat: longChat },
+        });
         testInfo.annotations.push({
             type: 'first-message-visible-ms',
             description: firstMessageVisibleMs.toFixed(1),
@@ -503,34 +598,38 @@ test.describe('chat message rendering', () => {
 
         const showMoreMessagesButton = page.locator('#show_more_messages');
         await expect(showMoreMessagesButton).toBeVisible();
-        await expect(page.locator('#chat .mes[mesid]')).toHaveCount(fixedChatTruncation);
         await expectMainChatMessageListHostState(page, fixedChatTruncation);
         await expectReactMessageRowState(page, longMessages.length - 1, true);
         await expectReactRichBodyState(page, longMessages.length - 1);
+        await expectMessageTextMatches(page, longMessages.length - 1, longMessages.at(-1).mes);
 
+        const expectedFirstVisibleLongMessageId = longMessages.length - fixedChatTruncation;
+        await page.locator('#chat').evaluate(el => { el.scrollTop = 0; });
+        await expect(page.locator(`#chat .mes[mesid="${expectedFirstVisibleLongMessageId}"]`)).toBeVisible();
         const firstRenderedLongMessageId = await page.locator('#chat .mes[mesid]').first().getAttribute('mesid');
-        expect(Number(firstRenderedLongMessageId)).toBe(longMessages.length - fixedChatTruncation);
+        expect(Number(firstRenderedLongMessageId)).toBe(expectedFirstVisibleLongMessageId);
 
         const firstRenderedLongMessageIndex = Number(firstRenderedLongMessageId);
         await expectMessageTextMatches(page, firstRenderedLongMessageIndex, longMessages[firstRenderedLongMessageIndex].mes);
-        await expectMessageTextMatches(page, longMessages.length - 1, longMessages.at(-1).mes);
 
         await showMoreMessagesButton.scrollIntoViewIfNeeded();
         await expect(showMoreMessagesButton).toBeVisible();
         const expectedFirstLoadedMessageIndex = longMessages.length - (fixedChatTruncation * 2);
 
         await page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/main-chat-runtime.js');
             await script.showMoreMessages();
         });
-        await expect(page.locator('#chat .mes[mesid]')).toHaveCount(fixedChatTruncation * 2);
         await expectMainChatMessageListHostState(page, fixedChatTruncation * 2);
+        await page.locator('#chat').evaluate(el => { el.scrollTop = 0; });
+        await expect(page.locator(`#chat .mes[mesid="${expectedFirstLoadedMessageIndex}"]`)).toBeVisible();
         await expectReactMessageRowState(page, expectedFirstLoadedMessageIndex, true);
         await expectReactRichBodyState(page, expectedFirstLoadedMessageIndex);
         await expect(page.locator('#jump_to_latest_message')).toHaveCount(0);
 
-        const loadedMessageIds = await page.locator('#chat .mes[mesid]').evaluateAll(elements => {
-            return elements.map(element => Number(element.getAttribute('mesid')));
+        const loadedMessageIds = await page.evaluate(async () => {
+            const { getMainChatSnapshot } = await import('/react/login/workspace/chat-state.js');
+            return getMainChatSnapshot().window.visibleMessageIds.map(Number);
         });
         const sortedLoadedMessageIds = [...loadedMessageIds].sort((left, right) => left - right);
         expect(sortedLoadedMessageIds[0]).toBe(expectedFirstLoadedMessageIndex);
@@ -539,14 +638,13 @@ test.describe('chat message rendering', () => {
 
         await expect(showMoreMessagesButton).toBeVisible();
         await expectMessageTextMatches(page, expectedFirstLoadedMessageIndex, longMessages[expectedFirstLoadedMessageIndex].mes);
-        await expectMessageTextMatches(page, firstRenderedLongMessageIndex, longMessages[firstRenderedLongMessageIndex].mes);
 
         const latestLongMessageRow = page.locator(`#chat .mes[mesid="${longMessages.length - 1}"]`);
         await expect(latestLongMessageRow).toHaveCount(1);
-        await latestLongMessageRow.scrollIntoViewIfNeeded();
+        await page.locator('#chat').evaluate(el => { el.scrollTop = el.scrollHeight; });
         await expect(latestLongMessageRow).toBeVisible();
         await expectMessageTextMatches(page, longMessages.length - 1, longMessages.at(-1).mes);
-        await expect(page.locator('#chat .mes[mesid]')).toHaveCount(fixedChatTruncation * 2);
+        await expectMainChatMessageListHostState(page, fixedChatTruncation * 2);
 
         await openCharacterChat(page, seededChatName);
         await expect(page.locator('#chat .mes[mesid]')).toHaveCount(seededMessages.length);
@@ -554,34 +652,29 @@ test.describe('chat message rendering', () => {
     });
 
     test('keeps React-owned message actions and edit lifecycle visible', async ({ page }) => {
-        expect(fs.existsSync(seededChatPath)).toBe(true);
+        expect(fs.existsSync(seededChatPath())).toBe(true);
 
-        const seededMessages = getChatMessages(seededChatPath);
+        const seededMessages = getChatMessages(seededChatPath());
         const assistantMessageIndex = seededMessages.findIndex(message => !message.is_user && !message.is_system);
 
         expect(assistantMessageIndex).toBeGreaterThanOrEqual(0);
 
         const consoleErrors = createConsoleErrorCollector(page);
 
-        await testSetup.awaitST({ page });
         await grantClipboardPermissions(page);
-        await selectCharacterByName(page, characterName);
-        await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
-            const context = getContext();
-            context.powerUserSettings.confirm_message_delete = true;
-        });
-
-        await openChatAndMeasureFirstMessage(page, seededChatName, seededMessages[0].mes);
+        await prepareChat(page, { chatName: seededChatName, measureFirst: seededMessages[0].mes });
+        await setConfirmMessageDelete(page);
 
         const assistantRow = page.locator(`#chat .mes[mesid="${assistantMessageIndex}"]`);
         await expect(assistantRow).toBeVisible();
+
+        await closePromptDrawer(page);
         await expectReactMessageRowState(page, assistantMessageIndex, true);
         await expectReactMessageActionState(page, assistantMessageIndex, {
             expanded: false,
             availableIncludes: ['extraMesButtonsHint', 'mes_copy', 'mes_edit', 'mes_edit_delete'],
             highFrequencyIncludes: ['extraMesButtonsHint', 'mes_copy', 'mes_edit'],
-            secondaryIncludes: ['mes_translate', 'mes_hide'],
+            secondaryIncludes: ['mes_translate'],
             dangerIncludes: ['mes_edit_delete'],
         });
 
@@ -592,9 +685,13 @@ test.describe('chat message rendering', () => {
             expanded: true,
             availableIncludes: ['extraMesButtonsHint', 'mes_copy', 'mes_edit', 'mes_edit_delete'],
             highFrequencyIncludes: ['extraMesButtonsHint', 'mes_copy', 'mes_edit'],
-            secondaryIncludes: ['mes_translate', 'mes_hide'],
+            secondaryIncludes: ['mes_translate'],
             dangerIncludes: ['mes_edit_delete'],
         });
+
+        await page.locator('#send_textarea_hint').click();
+        await expect(assistantRow.locator('.extraMesButtons')).not.toHaveClass(/\bvisible\b/);
+        await clickControlAtCenter(page, messageActionsButton);
 
         const copyButton = assistantRow.getByRole('button', { name: '复制' });
         await expect(copyButton).toBeVisible();
@@ -631,16 +728,14 @@ test.describe('chat message rendering', () => {
     test('keeps caret position while editing text in a React-owned message row', async ({ page }) => {
         test.skip(!reactMainChatMessageListEnabled, 'caret regression only exists on React-owned rows');
 
-        expect(fs.existsSync(seededChatPath)).toBe(true);
+        expect(fs.existsSync(seededChatPath())).toBe(true);
 
-        const seededMessages = getChatMessages(seededChatPath);
+        const seededMessages = getChatMessages(seededChatPath());
         const assistantMessageIndex = seededMessages.findIndex(message => !message.is_user && !message.is_system);
 
         expect(assistantMessageIndex).toBeGreaterThanOrEqual(0);
 
-        await testSetup.awaitST({ page });
-        await selectCharacterByName(page, characterName);
-        await openChatAndMeasureFirstMessage(page, seededChatName, seededMessages[0].mes);
+        await prepareChat(page, { chatName: seededChatName, measureFirst: seededMessages[0].mes });
 
         const assistantRow = page.locator(`#chat .mes[mesid="${assistantMessageIndex}"]`);
         await expect(assistantRow).toBeVisible();
@@ -663,52 +758,43 @@ test.describe('chat message rendering', () => {
         }, caretPosition);
 
         await page.keyboard.press('Backspace');
-        // Let the scheduled panel refresh (requestAnimationFrame) land.
-        await page.waitForTimeout(250);
-
-        const caretState = await editTextarea.evaluate(element => ({
+        // Inspect the refreshed row, not the browser's synchronous edit.
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        expect(await editTextarea.evaluate(element => ({
             selectionStart: element.selectionStart,
             selectionEnd: element.selectionEnd,
             value: element.value,
             focused: document.activeElement === element,
-        }));
-
-        expect(caretState.focused).toBe(true);
-        expect(caretState.value).toBe(originalValue.slice(0, caretPosition - 1) + originalValue.slice(caretPosition));
-        // Caret must sit where the character was removed, not jump to the end.
-        expect(caretState.selectionStart).toBe(caretPosition - 1);
-        expect(caretState.selectionEnd).toBe(caretPosition - 1);
+        }))).toEqual({
+            focused: true,
+            value: originalValue.slice(0, caretPosition - 1) + originalValue.slice(caretPosition),
+            // Caret must sit where the character was removed, not jump to the end.
+            selectionStart: caretPosition - 1,
+            selectionEnd: caretPosition - 1,
+        });
     });
 
     test('keeps delete mode working on React-owned message rows', async ({ page }) => {
         test.skip(!reactMainChatMessageListEnabled, 'delete-mode regression only exists on React-owned rows');
 
-        expect(fs.existsSync(seededChatPath)).toBe(true);
+        expect(fs.existsSync(seededChatPath())).toBe(true);
 
-        const seededMessages = getChatMessages(seededChatPath);
+        const seededMessages = getChatMessages(seededChatPath());
         const assistantMessageIndex = seededMessages.findIndex(message => !message.is_user && !message.is_system);
 
         expect(assistantMessageIndex).toBeGreaterThanOrEqual(0);
 
         const consoleErrors = createConsoleErrorCollector(page);
 
-        await testSetup.awaitST({ page });
         // Delete-mode selection is independent of background model summaries.
-        await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); getContext().chatCompletionSettings.chat_memory_enabled = false; });
-        await selectCharacterByName(page, characterName);
-        await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
-            const context = getContext();
-            context.powerUserSettings.confirm_message_delete = true;
-        });
-
-        await openChatAndMeasureFirstMessage(page, seededChatName, seededMessages[0].mes);
+        await prepareChat(page, { chatName: seededChatName, measureFirst: seededMessages[0].mes, disableMemory: true, online: true });
+        await setConfirmMessageDelete(page);
 
         const assistantRow = page.locator(`#chat .mes[mesid="${assistantMessageIndex}"]`);
         await expect(assistantRow).toBeVisible();
         await expectReactMessageRowState(page, assistantMessageIndex, true);
 
-        await page.getByRole('button', { name: /^(Chat options|聊天选项)$/ }).click();
+        await openChatOptionsForDeletion(page);
         await page.getByRole('button', { name: '删除消息' }).click();
         await expect(page.locator('#dialogue_del_mes')).toBeVisible();
         await expect(page.locator('#dialogue_del_mes_ok')).toBeDisabled();
@@ -737,7 +823,7 @@ test.describe('chat message rendering', () => {
         });
 
         await page.locator('#dialogue_del_mes_cancel').click();
-        await expect(page.locator('#dialogue_del_mes')).not.toBeVisible();
+        await expect(page.locator('#dialogue_del_mes')).toBeHidden();
         await expect(page.locator('#send_textarea')).toBeFocused();
 
         const exitedDeleteModeState = await readDeleteModeRowState(page, assistantMessageIndex);
@@ -764,10 +850,7 @@ test.describe('chat message rendering', () => {
     test('stale row callbacks target the moved message while save is pending', async ({ page }) => {
         const name = 'Slow Move Message Proof';
         const errors = createConsoleErrorCollector(page);
-        await testSetup.awaitST({ page });
-        await seedLongChatFixture(page, name, buildLongChatFixture(seededChatPath, 20));
-        await selectCharacterByName(page, characterName);
-        await openCharacterChat(page, name);
+        await prepareChat(page, { chatName: name, seed: { name, chat: buildLongChatFixture(seededChatPath(), 20) } });
         await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); window.moveOriginal = getContext().chat[5]; });
         const source = page.locator('#chat .mes[mesid="5"]');
         await source.locator('.mes_edit').evaluate(element => element.click());
@@ -804,10 +887,7 @@ test.describe('chat message rendering', () => {
         const errors = createConsoleErrorCollector(page);
         const pageErrors = [];
         page.on('pageerror', error => pageErrors.push(error.message));
-        await testSetup.awaitST({ page });
-        await seedLongChatFixture(page, name, buildLongChatFixture(seededChatPath, 20));
-        await selectCharacterByName(page, characterName);
-        await openCharacterChat(page, name);
+        await prepareChat(page, { chatName: name, seed: { name, chat: buildLongChatFixture(seededChatPath(), 20) } });
         await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); window.moveOriginal = getContext().chat[5]; });
         const source = page.locator('#chat .mes[mesid="5"]');
         await source.locator('.mes_edit').evaluate(element => element.click());
@@ -817,14 +897,12 @@ test.describe('chat message rendering', () => {
         await expect(moved.locator('.edit_textarea')).toHaveValue('draft follows message');
         expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat[4] === window.moveOriginal)).toBe(true);
         await expect(page.locator('#chat .mes[mesid="5"] .mes_text')).toContainText('message 005');
-        const saved = page.waitForResponse(response => response.url().includes('/api/chats/save') && response.request().method() === 'POST' && response.ok());
+        const saved = page.waitForResponse(response => response.url().includes('/api/chats/save') && response.request().method() === 'POST' && response.ok() && (response.request().postData() ?? '').includes('draft follows message'));
         await moved.locator('.mes_edit_done').evaluate(element => element.click());
         await expect(moved.locator('.mes_text')).toContainText('draft follows message');
         await saved;
         await page.reload();
-        await testSetup.awaitST({ page });
-        await selectCharacterByName(page, characterName);
-        await openCharacterChat(page, name);
+        await reopenPreparedChat(page, name);
         await expect(page.locator('#chat .mes[mesid="4"] .mes_text')).toContainText('draft follows message');
         await expect(page.locator('#chat .mes[mesid="5"] .mes_text')).toContainText('message 005');
         expect(getUnexpectedConsoleErrors(errors)).toEqual([]);
@@ -833,15 +911,11 @@ test.describe('chat message rendering', () => {
 
     test('deletes a message range through the React owner and persists it', async ({ page }) => {
         const chatName = 'Dev Character 001 Bulk Delete Proof';
-        const fixture = buildLongChatFixture(seededChatPath, 20);
+        const fixture = buildLongChatFixture(seededChatPath(), 20);
         const errors = createConsoleErrorCollector(page);
         const pageErrors = [];
         page.on('pageerror', error => pageErrors.push(error.message));
-        await testSetup.awaitST({ page });
-        await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); getContext().chatCompletionSettings.chat_memory_enabled = false; });
-        await seedLongChatFixture(page, chatName, fixture);
-        await selectCharacterByName(page, characterName);
-        await openCharacterChat(page, chatName);
+        await prepareChat(page, { chatName, disableMemory: true, seed: { name: chatName, chat: fixture } });
         const retainedRow = page.locator('#chat .mes[mesid="3"]');
         await page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
@@ -851,14 +925,14 @@ test.describe('chat message rendering', () => {
                 window.bulkDeleteEvents.push({ count });
             });
         });
-        await page.getByRole('button', { name: /Chat options|聊天选项/ }).click();
+        await openChatOptionsForDeletion(page);
         await page.getByRole('button', { name: '删除消息' }).click();
         await expect(page.locator('#chat .mes[mesid="10"] .del_checkbox')).toBeVisible();
         await retainedRow.locator('.mes_edit').evaluate(element => element.click());
         await retainedRow.locator('.edit_textarea').fill('unsaved retained draft');
         await page.locator('#chat .mes[mesid="10"]').evaluate(row => row.click());
         await page.locator('#dialogue_del_mes_ok').click();
-        await expect(page.locator('#dialogue_del_mes')).not.toBeVisible();
+        await expect(page.locator('#dialogue_del_mes')).toBeHidden();
         await expect(page.locator('#chat .mes[mesid="9"]')).toBeVisible();
         await expect(page.locator('#chat .mes[mesid="10"]')).toHaveCount(0);
         await expect(retainedRow.locator('.edit_textarea')).toHaveValue('unsaved retained draft');
@@ -868,9 +942,7 @@ test.describe('chat message rendering', () => {
             return chat.scrollHeight - chat.clientHeight - chat.scrollTop;
         })).toBeLessThanOrEqual(2);
         await page.reload();
-        await testSetup.awaitST({ page });
-        await selectCharacterByName(page, characterName);
-        await openCharacterChat(page, chatName);
+        await reopenPreparedChat(page, chatName);
         await expect(page.locator('#chat .mes[mesid="9"]')).toBeVisible();
         await expect(page.locator('#chat .mes[mesid="10"]')).toHaveCount(0);
         expect(getUnexpectedConsoleErrors(errors)).toEqual([]);
@@ -880,14 +952,8 @@ test.describe('chat message rendering', () => {
     test('does not refresh or scroll a new chat when deletion event switches chats', async ({ page }) => {
         const source = 'Bulk Delete Switch Source';
         const target = 'Bulk Delete Switch Target';
-        const fixture = buildLongChatFixture(seededChatPath, 30);
-        await testSetup.awaitST({ page });
-        await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); getContext().chatCompletionSettings.chat_memory_enabled = false; });
-        await seedLongChatFixture(page, source, fixture);
-        await seedLongChatFixture(page, target, fixture);
-
-        await selectCharacterByName(page, characterName);
-        await openCharacterChat(page, source);
+        const fixture = buildLongChatFixture(seededChatPath(), 30);
+        await prepareChat(page, { chatName: source, disableMemory: true, seed: [{ name: source, chat: fixture }, { name: target, chat: fixture }] });
         await page.evaluate(async targetName => {
             const { getContext } = await import('/scripts/st-context.js');
             const context = getContext();
@@ -906,19 +972,14 @@ test.describe('chat message rendering', () => {
         await expect(page.locator('#chat .mes[mesid="10"] .del_checkbox')).toBeVisible();
         await page.locator('#chat .mes[mesid="10"]').evaluate(row => row.click());
         await page.locator('#dialogue_del_mes_ok').click();
-        await expect(page.locator('#dialogue_del_mes')).not.toBeVisible();
+        await expect(page.locator('#dialogue_del_mes')).toBeHidden();
         await expect(page.locator('#chat .mes[mesid="3"] .edit_textarea')).toHaveValue('new chat draft');
-        await page.waitForTimeout(250);
-        expect(await page.locator('#chat').evaluate(element => element.scrollTop)).toBe(0);
+        await expectChatScrollTopAfterFrames(page);
     });
 
     test('bulk deletion keeps a new message draft created during the deletion event', async ({ page }) => {
         const name = 'Bulk Delete Concurrent Append';
-        await testSetup.awaitST({ page });
-        await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); getContext().chatCompletionSettings.chat_memory_enabled = false; });
-        await seedLongChatFixture(page, name, buildLongChatFixture(seededChatPath, 20));
-        await selectCharacterByName(page, characterName);
-        await openCharacterChat(page, name);
+        await prepareChat(page, { chatName: name, disableMemory: true, seed: { name, chat: buildLongChatFixture(seededChatPath(), 20) } });
         await page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
             const context = getContext();
@@ -935,24 +996,19 @@ test.describe('chat message rendering', () => {
                 await new Promise(resolve => setTimeout(resolve, 100));
             });
         });
-        await page.getByRole('button', { name: /Chat options|聊天选项/ }).click();
+        await openChatOptionsForDeletion(page);
         await page.getByRole('button', { name: '删除消息' }).click();
         await expect(page.locator('#chat .mes[mesid="10"] .del_checkbox')).toBeVisible();
         await page.locator('#chat .mes[mesid="10"]').evaluate(row => row.click());
         await page.locator('#dialogue_del_mes_ok').click();
-        await expect(page.locator('#dialogue_del_mes')).not.toBeVisible();
+        await expect(page.locator('#dialogue_del_mes')).toBeHidden();
         await expect(page.locator('#chat .mes[mesid="10"] .edit_textarea')).toHaveValue('new message draft');
     });
 
     test('bulk deletion does not scroll a reopened instance of the same chat', async ({ page }) => {
         const source = 'Bulk Delete Reopen Source';
         const target = 'Bulk Delete Reopen Target';
-        await testSetup.awaitST({ page });
-        await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); getContext().chatCompletionSettings.chat_memory_enabled = false; });
-        await seedLongChatFixture(page, source, buildLongChatFixture(seededChatPath, 30));
-        await seedLongChatFixture(page, target, buildLongChatFixture(seededChatPath, 30));
-        await selectCharacterByName(page, characterName);
-        await openCharacterChat(page, source);
+        await prepareChat(page, { chatName: source, disableMemory: true, seed: [{ name: source, chat: buildLongChatFixture(seededChatPath(), 30) }, { name: target, chat: buildLongChatFixture(seededChatPath(), 30) }] });
         await page.evaluate(async ({ source, target }) => {
             const { getContext } = await import('/scripts/st-context.js');
             const context = getContext();
@@ -964,59 +1020,50 @@ test.describe('chat message rendering', () => {
                 window.bulkReopenComplete = true;
             });
         }, { source, target });
-        await page.getByRole('button', { name: /Chat options|聊天选项/ }).click();
+        await openChatOptionsForDeletion(page);
         await page.getByRole('button', { name: '删除消息' }).click();
         await expect(page.locator('#chat .mes[mesid="10"] .del_checkbox')).toBeVisible();
         await page.locator('#chat .mes[mesid="10"]').evaluate(row => row.click());
         await page.locator('#dialogue_del_mes_ok').click();
         await expect.poll(() => page.evaluate(() => window.bulkReopenComplete)).toBe(true);
-        await expect(page.locator('#dialogue_del_mes')).not.toBeVisible();
-        await page.waitForTimeout(250);
-        expect(await page.locator('#chat').evaluate(element => element.scrollTop)).toBe(0);
+        await expect(page.locator('#dialogue_del_mes')).toBeHidden();
+        await expectChatScrollTopAfterFrames(page);
     });
 
     test('bulk deletion preserves an expanded long chat window and its draft', async ({ page }) => {
         const name = 'Bulk Delete Long Window';
-        await testSetup.awaitST({ page });
-        await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); getContext().chatCompletionSettings.chat_memory_enabled = false; });
-        await seedLongChatFixture(page, name, buildLongChatFixture(seededChatPath, 130));
-        await selectCharacterByName(page, characterName);
-        await openCharacterChat(page, name);
+        await prepareChat(page, { chatName: name, disableMemory: true, seed: { name, chat: buildLongChatFixture(seededChatPath(), 130) } });
         await page.locator('#show_more_messages').evaluate(element => element.click());
         // With React virtualization the expanded window still only mounts the
         // rows near the current scroll position. Scrolling to the top mounts the
         // newly loaded early rows so the draft/edit proof below is real.
         await page.locator('#chat').evaluate(element => { element.scrollTop = 0; });
         await expect(page.locator('#chat .mes[mesid="3"]')).toBeVisible();
-        await page.getByRole('button', { name: /Chat options|聊天选项/ }).click();
+        await openChatOptionsForDeletion(page);
         await page.getByRole('button', { name: '删除消息' }).click();
         await expect(page.locator('#chat .mes[mesid="120"] .del_checkbox')).toBeVisible();
         await page.locator('#chat .mes[mesid="3"] .mes_edit').evaluate(element => element.click());
         await page.locator('#chat .mes[mesid="3"] .edit_textarea').fill('old message draft');
         await page.locator('#chat .mes[mesid="120"]').evaluate(row => row.click());
         await page.locator('#dialogue_del_mes_ok').click();
-        await expect(page.locator('#dialogue_del_mes')).not.toBeVisible();
+        await expect(page.locator('#dialogue_del_mes')).toBeHidden();
         await expect(page.locator('#chat .mes[mesid="3"] .edit_textarea')).toHaveValue('old message draft');
     });
     test('restores per-chat reading position when switching back to a long chat', async ({ page }) => {
         test.skip(!reactMainChatMessageListEnabled, 'scroll restore is only required behind the React main-chat flag');
 
-        expect(fs.existsSync(seededChatPath)).toBe(true);
-        const longChat = buildLongChatFixture(seededChatPath, 230);
+        expect(fs.existsSync(seededChatPath())).toBe(true);
+        const longChat = buildLongChatFixture(seededChatPath(), 230);
 
-        const seededMessages = getChatMessages(seededChatPath);
+        const seededMessages = getChatMessages(seededChatPath());
         const longMessages = longChat.slice(1);
         const consoleErrors = createConsoleErrorCollector(page);
         const seededVisibleMessageCount = Math.min(seededMessages.length, fixedChatTruncation);
 
-        await testSetup.awaitST({ page });
-        await seedLongChatFixture(page, longChatName, longChat);
-        await selectCharacterByName(page, characterName);
-        await openCharacterChat(page, seededChatName);
+        await prepareChat(page, { chatName: seededChatName, seed: { name: longChatName, chat: longChat } });
         await expect(page.locator('#chat .mes[mesid]')).toHaveCount(seededVisibleMessageCount);
         await openCharacterChat(page, longChatName);
 
-        await expect(page.locator('#chat .mes[mesid]')).toHaveCount(fixedChatTruncation);
         await expectMainChatMessageListHostState(page, fixedChatTruncation);
 
         const anchorMessageId = longMessages.length - Math.ceil(fixedChatTruncation / 2);
@@ -1042,14 +1089,12 @@ test.describe('chat message rendering', () => {
     });
 
     test('keeps long-chat load-more reachable on mobile viewports', async ({ page }) => {
-        expect(fs.existsSync(seededChatPath)).toBe(true);
-        const longChat = buildLongChatFixture(seededChatPath, 330);
+        expect(fs.existsSync(seededChatPath())).toBe(true);
+        const longChat = buildLongChatFixture(seededChatPath(), 330);
         const longMessages = longChat.slice(1);
 
         const consoleErrors = createConsoleErrorCollector(page);
-        await testSetup.awaitST({ page });
-        await seedLongChatFixture(page, mobileLongChatName, longChat);
-        await selectCharacterByName(page, characterName);
+        await prepareChat(page, { online: true, seed: { name: mobileLongChatName, chat: longChat } });
 
         for (const viewport of mobileViewports) {
             await page.setViewportSize({ width: viewport.width, height: viewport.height });
@@ -1065,10 +1110,12 @@ test.describe('chat message rendering', () => {
             await expect(composer, `${viewport.name} composer focus`).toBeFocused();
             await expect(page.locator('#show_more_messages'), `${viewport.name} load more`).toBeVisible();
 
-            const renderedBeforeLoadMore = await page.locator('#chat .mes[mesid]').count();
+            const loadedBeforeLoadMore = await page.evaluate(async () => {
+                const { getMainChatSnapshot } = await import('/react/login/workspace/chat-state.js');
+                return getMainChatSnapshot().window.visibleMessageIds.length;
+            });
             await page.locator('#show_more_messages').evaluate(element => element.click());
-            const expectedRenderedCount = Math.min(renderedBeforeLoadMore + fixedChatTruncation, longMessages.length);
-            await expect(page.locator('#chat .mes[mesid]'), `${viewport.name} rendered messages`).toHaveCount(expectedRenderedCount);
+            const expectedRenderedCount = Math.min(loadedBeforeLoadMore + fixedChatTruncation, longMessages.length);
             await expectMainChatMessageListHostState(page, expectedRenderedCount);
             await expect(page.locator('#jump_to_latest_message'), `${viewport.name} jump to latest removed`).toHaveCount(0);
             await expect(page.locator('#show_more_messages'), `${viewport.name} load more remains`).toBeVisible();

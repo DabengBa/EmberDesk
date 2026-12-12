@@ -10,7 +10,7 @@ test('retired shell controls are not registered when their markup is absent', ()
     assert.doesNotMatch(handlers, /sliderId: '#(?:amount_gen|max_context)'/);
     assert.doesNotMatch(handlers, /sliderLocked|OpenAllWIEntries|CloseAllWIEntries/);
     assert.doesNotMatch(handlers, /doDrawerOpenClick|\.on\('click', '\.drawer-opener'/);
-    const shell = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+    const shell = readFileSync(new URL('../app/lib/workspace-drawer-domain.ts', import.meta.url), 'utf8');
     assert.doesNotMatch(shell, /doDrawerOpenClick/);
     assert.doesNotMatch(shell, /doNavbarIconClick/);
     // The remaining native wheel handler serves current non-React-owned inputs.
@@ -152,8 +152,11 @@ test('inline drawer feature detection tolerates browsers without CSS.supports', 
     assert.equal(supportsFieldSizing({ supports: () => false }), false);
 });
 
-test('inline drawers in the three owned panels are React-controlled', () => {
-    for (const file of ['ai-config/AiConfigPanel.tsx', 'right-nav/RightNavPanel.tsx', 'character-popup/CharacterPopup.tsx']) {
+test('remaining inline drawers are React-controlled and generation parameters stay expanded', () => {
+    const ai = readFileSync(new URL('../app/components/ai-config/AiConfigPanel.tsx', import.meta.url), 'utf8');
+    assert.match(ai, /<section [^>]*aria-labelledby="ai-config-parameters-title"/);
+    assert.doesNotMatch(ai, /inline-drawer-toggle/);
+    for (const file of ['right-nav/RightNavPanel.tsx', 'character-popup/CharacterPopup.tsx']) {
         const source = readFileSync(new URL(`../app/components/${file}`, import.meta.url), 'utf8');
         assert.match(source, /useInlineDrawer/);
         assert.match(source, /aria-expanded/);
@@ -161,7 +164,7 @@ test('inline drawers in the three owned panels are React-controlled', () => {
 });
 
 test('retired inline and counter delegates do not own React controls', () => {
-    const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/components/workspace/workspace-entry.ts', import.meta.url), 'utf8');
     assert.doesNotMatch(source, /\.on\('click', '\.inline-drawer-toggle'/);
     assert.doesNotMatch(source, /\.on\('click', '\.inline-drawer-maximize'/);
     assert.doesNotMatch(source, /\.on\('(?:input|change|keydown|keyup|mouseup blur)', '\.range-block-counter input, \.neo-range-input'/);
@@ -171,19 +174,21 @@ test('retired inline and counter delegates do not own React controls', () => {
 });
 
 test('workspace bootstrap installs drawer service and restores through it', () => {
-    const shell = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+    const shell = readFileSync(new URL('../app/components/main-chat/main-chat-runtime.js', import.meta.url), 'utf8');
     const ross = readFileSync(new URL('../public/scripts/RossAscends-mods.js', import.meta.url), 'utf8');
-    assert.match(shell, /installWorkspaceDrawerService\(createWorkspaceDrawerService\)/);
-    assert.match(shell, /workspaceDrawerService\.open\(/);
+    const entry = readFileSync(new URL('../app/components/workspace/workspace-entry.ts', import.meta.url), 'utf8');
+    assert.match(entry, /installWorkspaceDrawerPorts\(\{ storage: accountStorage, factory: createWorkspaceDrawerService \}\)/);
+    const domain = readFileSync(new URL('../app/lib/workspace-drawer-domain.ts', import.meta.url), 'utf8');
+    assert.match(domain, /drawer\.open\(/);
     assert.match(shell, /workspaceDrawerService\.close\(/);
     assert.match(ross, /drawerService\.initializePins\(/);
     assert.match(ross, /drawerService\.getRestorable\(/);
 });
 
 test('drawer commands have one synchronous owner before workspace bootstrap', () => {
-    const shell = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
-    assert.match(shell, /import \{[^}]*\bcreateWorkspaceDrawerService\b[^}]*\} from '\/react\/login\/workspace\/runtime\.js'/);
-    assert.match(shell, /installWorkspaceDrawerService\(createWorkspaceDrawerService\)/);
+    const shell = readFileSync(new URL('../app/components/main-chat/main-chat-runtime.js', import.meta.url), 'utf8');
+    assert.match(shell, /const workspaceDrawerService = getInstalledWorkspaceDrawerService\(\)/);
+    assert.doesNotMatch(shell, /installWorkspaceDrawerPorts\(/);
     assert.doesNotMatch(shell, /function openWorkspaceChildSlotHostImmediate\(/);
     assert.doesNotMatch(shell, /if \(workspaceDrawerService\) return workspaceDrawerService\.(?:open|close)/);
 });
@@ -195,8 +200,8 @@ test('shell drawer installation is owned by the typed domain module', () => {
     assert.match(domain, /export function notifyWorkspaceDrawerStateChange/);
     assert.match(domain, /emberdesk:workspace-drawer-change/);
 
-    const shell = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
-    assert.match(shell, /import \{[^}]*\binstallWorkspaceDrawerPorts\b[^}]*\} from '\/react\/login\/workspace\/runtime\.js'/);
+    const shell = readFileSync(new URL('../app/components/main-chat/main-chat-runtime.js', import.meta.url), 'utf8');
+    assert.match(shell, /import \{[^}]*\bgetInstalledWorkspaceDrawerService\b[^}]*\} from '\/react\/login\/workspace\/drawer-domain\.js'/);
     assert.doesNotMatch(shell, /const WORKSPACE_DRAWER_CLOSE_GUARDS/);
     assert.doesNotMatch(shell, /let workspaceDrawerService/);
     assert.doesNotMatch(shell, /function notifyWorkspaceDrawerStateChange/);

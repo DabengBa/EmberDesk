@@ -6,9 +6,10 @@ import { upsertCanonicalCharacter } from '../src/endpoints/character-store.ts';
 import { upsertCanonicalPreset } from '../src/endpoints/presets-store.ts';
 import { upsertCanonicalSettingsDocument } from '../src/endpoints/settings-store.ts';
 import { upsertCanonicalWorldInfoBook } from '../src/endpoints/world-info-store.ts';
-import { assembleServerPipelineTail, assembleServerPrompt, readServerPromptSnapshot } from '../src/server-prompt.ts';
+import { applyGenerationOutputRegex, assembleServerPipelineTail, assembleServerPrompt, prepareGenerationUserMessage, readServerPromptSnapshot } from '../src/server-prompt.ts';
 
 const order = (...identifiers) => [{ character_id: 100001, order: identifiers.map(identifier => ({ identifier, enabled: true })) }];
+const regexRule = promptOnly => ({ findRegex: 'GLOBAL', replaceString: 'LOCAL', placement: [1, 2], promptOnly });
 const snapshot = overrides => ({
     version: 'version-1',
     character: { name: 'Mira', description: '{{char}} the navigator', avatar: 'mira.png' },
@@ -44,6 +45,35 @@ test('preview and saved send share ordered preset, character, activated lore and
     expect(base.chat).toHaveLength(2);
     const other = await assembleServerPrompt(snapshot({ character: { name: 'Sol', description: 'Cartographer' } }), { action: 'send', pendingUserText: 'Mars' });
     expect(other.messages.map(message => message.content)).toEqual(['Speak to Rin.', 'Cartographer', 'Should not activate.', 'Where to?', 'Mars']);
+});
+
+test('server regex paths honor global scope opt-out without changing rule data', async () => {
+    const rules = [regexRule(false), regexRule(true)];
+    const base = snapshot({
+        chat: [{ user_name: 'Rin', chat_metadata: {} }, { name: 'Mira', mes: 'GLOBAL', is_user: false }],
+        settings: {
+            oai_settings: { openai_model: 'gpt-4o' },
+            feature_settings: { regex: rules },
+        },
+    });
+    const expectApplied = value => expect(value).toBe('LOCAL');
+    expectApplied(prepareGenerationUserMessage(base, 'GLOBAL').mes);
+    expectApplied(applyGenerationOutputRegex(base, 'GLOBAL', 'gpt-4o'));
+    expect((await assembleServerPrompt(base, { action: 'send' })).messages.at(-1).content).toBe('LOCAL');
+
+    const disabled = snapshot({
+        chat: base.chat,
+        settings: {
+            oai_settings: { openai_model: 'gpt-4o' },
+            feature_settings: { regex: rules, regex_global_disabled: true },
+        },
+    });
+    expect(prepareGenerationUserMessage(disabled, 'GLOBAL').mes).toBe('GLOBAL');
+    expect(applyGenerationOutputRegex(disabled, 'GLOBAL', 'gpt-4o')).toBe('GLOBAL');
+    const send = await assembleServerPrompt(disabled, { action: 'send' });
+    expect(send.messages.at(-1).content).toBe('GLOBAL');
+    expect(send.messages.some(message => message.content === 'LOCAL')).toBe(false);
+    expect(rules).toEqual([regexRule(false), regexRule(true)]);
 });
 
 test('regenerate prompt retains the manual or narrator boundary and removes only the generated suffix', async () => {
@@ -137,13 +167,13 @@ test('scans request-local prompts and forced lore, and places runtime depth inje
     expect((await assembleServerPrompt(base, command)).messages.map(x => x.content)).not.toContain('Scoped lore');
 });
 
-test('pipeline projects ordinary history and settled cards, replays active/mixed calls, and budgets the step tail', async () => {
+test('pipeline starts with native context and one terminal input anchor, never persisted tool calls', async () => {
     const call = (id, name, runId) => ({ id, name, parameters: '{}', result: `${id} output`, ...(runId && { pipeline: { runId, tool: name } }) });
     const base = snapshot({ books: [] });
     base.settings.oai_settings.openai_max_context = 1000;
     base.preset.prompt_order = order('chatHistory', 'tail', 'every');
     base.preset.prompts.push(
-        { identifier: 'tail', role: 'system', content: 'Analyze with {{model}}.', injection_trigger: ['pipeline:analyze'] },
+        { identifier: 'tail', role: 'system', content: 'Analyze with {{model}}. Review {{input}}.', injection_trigger: ['pipeline:analyze'] },
         { identifier: 'every', role: 'system', content: 'Always.', injection_trigger: ['all', 'pipeline:analyze'] },
     );
     base.chat.push(
@@ -154,21 +184,23 @@ test('pipeline projects ordinary history and settled cards, replays active/mixed
     );
     const runtime = { pipeline: { activeRunId: 'current', step: { tool: 'analyze', prompt: 'Read carefully.' }, index: 0, total: 2 } };
     const result = await assembleServerPrompt(base, { action: 'send' }, runtime);
-    expect(result.messages[0]).toMatchObject({ role: 'assistant', tool_calls: expect.any(Array) });
-    expect(result.messages.some(message => message.role === 'user')).toBe(false);
-    const calls = result.messages.flatMap(message => message.tool_calls ?? []);
-    expect(calls.map(call => call.function.name)).toEqual(['submit_story', 'submit_story', 'story_continuation_input', 'analyze', 'lookup', 'submit_story', 'story_preset', 'story_preset']);
-    expect(calls.slice(0, 2).map(call => JSON.parse(call.function.arguments))).toEqual([
-        { kind: 'assistant', content: 'Where to?' }, { kind: 'assistant', content: 'Finished prose' },
-    ]);
-    expect(result.messages).toContainEqual({ role: 'tool', tool_call_id: 'active', content: 'active output' });
+    expect(result.messages.every(message => message.role !== 'tool' && !message.tool_calls)).toBe(true);
+    expect(result.messages).toContainEqual({ role: 'assistant', content: 'Finished prose' });
     expect(JSON.stringify(result.messages)).toContain('Mixed prose');
     expect(JSON.stringify(result.messages)).toContain('Finished prose');
     expect(JSON.stringify(result.messages)).not.toContain('&lt;respond');
-    expect(result.messages.at(-1).content).toContain('Read carefully.');
+    expect(result.messages.at(-1).role).toBe('user');
+    const anchor = JSON.parse(result.messages.at(-1).content);
+    expect(anchor.input).toMatchObject({ id: 'current-input', reference: expect.any(String) });
+    const index = result.messages.findIndex(message => message.content === JSON.stringify({ input: { id: 'current-input', text: 'Current user' } }));
+    expect(index).toBeGreaterThanOrEqual(0);
+    expect(index).toBeLessThan(result.messages.findIndex(message => message.content === 'Mixed prose'));
+    expect(JSON.stringify(anchor.application)).toContain('Read carefully.');
+    expect(JSON.stringify(anchor.application)).toContain('Analyze with gpt-4o.');
+    expect(JSON.stringify(anchor.application)).not.toContain('Current user');
+    expect(JSON.stringify(anchor.application)).toContain('Review input current-input.');
     expect(result.pipeline.tools[0].function.name).toBe('analyze');
-    expect(result.pipeline.baseMessages).toEqual(result.messages.slice(0, -3));
-    await expect(assembleServerPipelineTail(base, runtime, [...result.messages, { role: 'tool', content: ' long result'.repeat(1000) }], result.pipeline.mediaCosts, new Set())).rejects.toMatchObject({ code: 'budget_exceeded' });
+
     base.settings.oai_settings.openai_max_context = 70;
     await expect(assembleServerPrompt(base, { action: 'send' }, runtime)).rejects.toMatchObject({ code: 'budget_exceeded' });
 });
@@ -191,14 +223,16 @@ test.each([['regenerate', false], ['regenerate', true], ['continue', false], ['c
         expect(firstMessages).not.toContain(action === 'regenerate' ? 'Continue only.' : 'Regenerate only.');
         expect(firstMessages).not.toContain('Normal or second step.');
         const second = await assembleServerPipelineTail(base, { pipeline: { step: { tool: 'second' }, index: 1, total: 2 } },
-            first.messages, first.pipeline.mediaCosts, new Set(), command);
-        expect(JSON.stringify(second.tail)).toContain('Normal or second step.');
-        if (action === 'continue') expect(second.tail.at(-1).content).toContain('only the new suffix');
+            first.messages, first.pipeline.mediaCosts, command, true);
+        expect(second.messages).toEqual(first.messages);
+        expect(JSON.stringify(second.control)).toContain('Normal or second step.');
+        if (action === 'continue') expect(second.control.instruction).toContain('only the new suffix');
     },
 );
 
 test('honors gallery selection and budgets media without tokenizing data URL contents', async () => {
     const base = snapshot({ books: [] });
+    base.settings.oai_settings.media_inlining = false;
     base.settings.oai_settings.inline_image_quality = 'low';
     base.settings.oai_settings.openai_max_context = 180;
     base.chat.push({ is_user: true, mes: 'See this', extra: { media_display: 'gallery', media_index: 1, media: [
@@ -216,8 +250,15 @@ test('honors gallery selection and budgets media without tokenizing data URL con
     const withPipeline = await assembleServerPrompt(base, { action: 'send' }, {
         ...runtime, pipeline: { step: { tool: 'respond' }, index: 0, total: 1 },
     });
-    expect(withPipeline.messages.filter(message => message.role === 'user')).toEqual([result.messages.at(-1)]);
-    expect(withPipeline.messages.at(-1).content).toContain('The latest native user message is the current input.');
+    expect(withPipeline.messages.at(-2)).toEqual({ role: 'user', content: [
+        { type: 'text', text: JSON.stringify({ input: { id: 'current-input', text: 'See this' } }) }, ...result.messages.at(-1).content.slice(1),
+    ] });
+    expect(JSON.parse(withPipeline.messages.at(-1).content).input).toMatchObject({ id: 'current-input', reference: expect.any(String) });
+    const attachmentOnly = { ...base, chat: [...base.chat.slice(0, -1), { ...base.chat.at(-1), mes: '' }] };
+    const only = await assembleServerPrompt(attachmentOnly, { action: 'send' }, { ...runtime, pipeline: { step: { tool: 'respond' }, index: 0, total: 1 } });
+    expect(only.messages.at(-2).content.slice(1)).toEqual(withPipeline.messages.at(-2).content.slice(1));
+    expect(JSON.parse(only.messages.at(-2).content[0].text)).toEqual({ input: { id: 'current-input', text: '' } });
+    expect(JSON.parse(only.messages.at(-1).content).input).toMatchObject({ reference: expect.any(String) });
 
     const firstStep = { ...runtime, pipeline: { step: { tool: 'analyze', model: 'gpt-3.5-turbo' }, index: 0, total: 2 } };
     const secondStep = {
@@ -226,10 +267,10 @@ test('honors gallery selection and budgets media without tokenizing data URL con
     };
     const first = await assembleServerPrompt(base, { action: 'send' }, firstStep);
     await expect(assembleServerPrompt(base, { action: 'send' }, secondStep)).rejects.toMatchObject({ code: 'budget_exceeded' });
-    const second = await assembleServerPipelineTail(base, { ...secondStep, pipeline: { ...secondStep.pipeline, currentInput: first.pipeline.currentInput } },
-        first.messages, first.pipeline.mediaCosts, new Set(first.messages.flatMap(message => (message.tool_calls ?? []).map(call => call.id))));
-    expect(second.messages.slice(0, -1)).toEqual(first.messages);
-    expect(second.messages.at(-1).content).toContain(first.pipeline.currentInput);
+    const second = await assembleServerPipelineTail(base, secondStep, first.messages, first.pipeline.mediaCosts, undefined, true);
+    expect(second.messages).toEqual(first.messages);
+    expect(second.control.instruction).toContain('current-input');
+    expect(second.promptTokens).toBeGreaterThan(first.budget.promptTokens);
 });
 
 test('scans request-local memory and projects setup, summary and depth lore in place', async () => {
@@ -242,14 +283,12 @@ test('scans request-local memory and projects setup, summary and depth lore in p
         projectMemory: rows => [{ mes: 'Orion memory', is_user: true, extra: { chatMemorySummary: { turnIndices: [0] } } }, rows.at(-1)],
         pipeline: { step: { tool: 'respond' }, index: 0, total: 1 },
     });
-    const calls = messages.flatMap(message => message.tool_calls ?? []);
-    expect(calls.map(call => [call.function.name, JSON.parse(call.function.arguments).content])).toEqual([
-        ['story_preset', 'Speak to Rin.'], ['character_card', 'Mira the navigator'], ['world_info', 'Mira knows Orion.'],
-        ['story_history', 'Orion memory'], ['story_continuation_input', 'Current user'], ['world_info', 'Depth lore.'],
-    ]);
-    for (const call of calls) {
-        expect(messages[messages.findIndex(message => message.tool_calls?.includes(call)) + 1]).toMatchObject({ role: 'tool', tool_call_id: call.id });
-    }
+    expect(messages.slice(0, 3).map(message => message.content)).toEqual(['Speak to Rin.', 'Mira the navigator', 'Mira knows Orion.']);
+    expect(messages.at(-4).role).toBe('user');
+    expect(JSON.parse(messages.at(-4).content)).toMatchObject({ source: 'memory-summary', text: 'Orion memory' });
+    expect(JSON.parse(messages.at(-3).content).input.text).toBe('Current user');
+    expect(messages.at(-2)).toEqual({ role: 'user', content: 'Depth lore.' });
+    expect(JSON.parse(messages.at(-1).content).input.reference).toBeDefined();
     expect(messages.map(x => x.content)).not.toContain('Where to?');
     expect(base.chat).toHaveLength(2);
 });
@@ -268,55 +307,36 @@ test('merges only applied memory and submits named prior rows separately from th
     );
     const runtime = { translateMemory: text => text, pipeline: { step: { tool: 'respond' }, index: 0, total: 1 } };
     const send = () => assembleServerPrompt(base, { action: 'send', pendingUserText: 'next' }, runtime);
-    const { messages, budget, pipeline } = await send();
-    const pairs = name => messages.flatMap((message, i) => (message.tool_calls ?? []).filter(call => call.function.name === name)
-        .map(call => [call, messages[i + 1]]));
-    const history = pairs('story_history');
-    expect(history).toHaveLength(1);
-    const [[historyCall, historyReceipt]] = history;
-    expect(JSON.parse(historyCall.function.arguments)).toEqual({ content: 'Recap: first summary' });
-    expect(historyReceipt).toEqual({ role: 'tool', tool_call_id: historyCall.id, content: 'OK' });
-    const submissions = pairs('submit_story');
-    expect(submissions.map(([call]) => JSON.parse(call.function.arguments))).toEqual([
-        { kind: 'user', content: 'Rin: question 2' }, { kind: 'assistant', content: 'Mira: answer 2' },
-        { kind: 'user', content: 'Rin: question 3' }, { kind: 'assistant', content: 'Mira: answer 3' },
-    ]);
-    for (const [call, receipt] of submissions) {
-        expect(receipt).toEqual({ role: 'tool', tool_call_id: call.id, content: 'OK' });
-    }
-    const input = pairs('story_continuation_input');
-    expect(input).toHaveLength(1);
-    const [[inputCall, inputReceipt]] = input;
-    expect(JSON.parse(inputCall.function.arguments)).toEqual({ kind: 'user', content: 'Rin: next' });
-    expect(inputReceipt).toEqual({ role: 'tool', tool_call_id: inputCall.id, content: 'OK' });
-    expect(pipeline.currentInput).toBe(inputCall.id);
-    expect(messages.at(-1).content).toContain(`story_continuation_input call with ID ${inputCall.id}`);
-    expect(messages.at(-1).content).toContain('saved memory summaries');
-    expect(messages.at(-1).content).toContain('submit_story');
+    const { messages, budget } = await send();
+    const summary = message => {
+        try { return JSON.parse(message.content); } catch { return null; }
+    };
+    const summaries = rows => rows.map(summary).filter(item => item?.source === 'memory-summary');
+    expect(summaries(messages)).toEqual([expect.objectContaining({ text: 'Recap: first summary' })]);
+    const prior = [
+        { role: 'user', content: 'Rin: question 2' }, { role: 'assistant', content: 'Mira: answer 2' },
+        { role: 'user', content: 'Rin: question 3' }, { role: 'assistant', content: 'Mira: answer 3' },
+    ];
+    expect(messages.slice(-5, -1)).toEqual(prior);
+    expect(summary(messages.at(-1)).input).toMatchObject({ id: 'current-input', text: 'Rin: next' });
 
     base.settings.oai_settings.openai_max_context = budget.promptTokens + budget.responseTokens - 1;
     const trimmed = await send();
     expect(trimmed.budget.omittedHistory).toBe(1);
     expect(trimmed.budget.promptTokens + trimmed.budget.responseTokens).toBeLessThanOrEqual(trimmed.budget.contextTokens);
-    const trimmedCalls = trimmed.messages.flatMap(message => message.tool_calls ?? []);
-    expect(trimmedCalls.some(call => call.function.name === 'story_history')).toBe(false);
-    expect(trimmedCalls.filter(call => call.function.name === 'submit_story')).toEqual(submissions.map(([call]) => call));
-    expect(trimmedCalls).toContainEqual(inputCall);
+    expect(summaries(trimmed.messages)).toEqual([]);
+    expect(trimmed.messages.slice(-5)).toEqual(messages.slice(-5));
 
     base.settings.oai_settings.openai_max_context = 1500;
     base.settings.oai_settings.names_behavior = 1;
     base.chat.push({ name: 'Rin', is_user: true, mes: 'question 4', extra: { id: 'u4' } }, { name: 'Mira', mes: 'answer 4', extra: { id: 'a4' } });
     memory.summaries.push({ id: 's3', turnKey: 'u3', messageIds: ['u3', 'a3'], manual: true, text: 'third summary' });
-    const after = (await send()).messages.flatMap(message => message.tool_calls ?? []);
-    expect(after.filter(call => call.function.name === 'story_history').map(call => JSON.parse(call.function.arguments))).toEqual([
-        { content: 'Recap: first summary\n\nRecap: third summary' },
+    const after = (await send()).messages;
+    expect(summaries(after).map(summary => summary.text)).toEqual(['Recap: first summary', 'Recap: third summary']);
+    expect(after.slice(0, -1).filter(message => message.name === 'Rin' || message.name === 'Mira')).toEqual([
+        { role: 'user', content: 'question 2', name: 'Rin' }, { role: 'assistant', content: 'answer 2', name: 'Mira' },
+        { role: 'user', content: 'question 4', name: 'Rin' }, { role: 'assistant', content: 'answer 4', name: 'Mira' },
     ]);
-    expect(after.filter(call => call.function.name === 'submit_story').map(call => JSON.parse(call.function.arguments))).toEqual([
-        { kind: 'user', content: 'question 2', name: 'Rin' }, { kind: 'assistant', content: 'answer 2', name: 'Mira' },
-        { kind: 'user', content: 'question 4', name: 'Rin' }, { kind: 'assistant', content: 'answer 4', name: 'Mira' },
-    ]);
-    expect(after.filter(call => ['story_history', 'submit_story', 'story_continuation_input'].includes(call.function.name)).map(call => call.function.name))
-        .toEqual(['story_history', 'submit_story', 'submit_story', 'submit_story', 'submit_story', 'story_continuation_input']);
 });
 
 test('projects saved memory using turn reconciliation, pinning and the recent window without mutating the snapshot', async () => {

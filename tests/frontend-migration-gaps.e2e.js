@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
 import { testSetup } from './frontend/frontent-test-utils.js';
+const test = createIsolatedServerTest();
 
 test.setTimeout(90_000);
 
@@ -26,6 +27,10 @@ async function renameCurrentChat(page, name) {
 
 test('same-name drafts stay scoped to avatar through rename', async ({ page }) => {
     await testSetup.awaitST({ page });
+    await page.evaluate(async () => {
+        const { setOnlineStatus } = await import('/react/login/workspace/settings-runtime.js');
+        setOnlineStatus('Valid');
+    });
     const shared = 'Shared migration drafts';
     await selectCharacter(page, 'Dev Character 041');
     await renameCurrentChat(page, shared);
@@ -48,6 +53,10 @@ test('same-name drafts stay scoped to avatar through rename', async ({ page }) =
 
 test('chat shortcuts use message commands and preserve input priority', async ({ page }) => {
     await testSetup.awaitST({ page });
+    await page.evaluate(async () => {
+        const { setOnlineStatus } = await import('/react/login/workspace/settings-runtime.js');
+        setOnlineStatus('Valid');
+    });
     await selectCharacter(page, 'Dev Character 043');
     await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
@@ -94,7 +103,12 @@ test('chat shortcuts use message commands and preserve input priority', async ({
 
 test('Popup bridge keeps async confirm, nested cancel and focus', async ({ page }) => {
     await testSetup.awaitST({ page });
+    await page.evaluate(async () => {
+        const { setOnlineStatus } = await import('/react/login/workspace/settings-runtime.js');
+        setOnlineStatus('Valid');
+    });
     const opener = page.locator('#send_textarea');
+    await expect(opener).toBeVisible();
     await opener.focus();
     await page.evaluate(async () => {
         const { Popup, POPUP_TYPE } = await import('/scripts/popup.js');
@@ -201,8 +215,35 @@ test('Popup crop keeps image selection and confirmed result', async ({ page }) =
         document.getElementById('set_character_world').dataset.chid = String(context.characterId);
         window.lorebookPopup = (await import('/scripts/character-lifecycle-service.js')).openCharacterWorldPopup();
     });
-    await expect(page.locator('dialog[data-react-popup]').getByRole('searchbox')).toBeVisible();
+    const worldBindingPopup = page.locator('dialog[data-react-popup]');
+    await expect(worldBindingPopup.getByRole('searchbox')).toBeVisible();
+    const search = worldBindingPopup.getByRole('searchbox', { name: /^(搜索世界书|Search World Info)$/ });
+    const additional = worldBindingPopup.getByRole('group', { name: /^(附属书|Auxiliary books)$/ });
+    const primary = worldBindingPopup.getByRole('combobox', { name: /^(主世界书|Primary world book)$/ });
+    await expect(primary).toBeVisible();
+    await expect(additional).toBeVisible();
+
+    await search.fill('Dev World 02');
+    await expect(additional.getByRole('checkbox')).toHaveCount(1);
+    const originalPrimary = await primary.inputValue();
+    const nextPrimary = originalPrimary === 'Dev World 02' ? '' : 'Dev World 02';
+    await primary.selectOption(nextPrimary);
+    await expect(primary).toHaveValue(nextPrimary);
+    await expect(primary).toBeEnabled();
+    await search.clear();
+    await primary.selectOption(originalPrimary);
+    await expect(primary).toHaveValue(originalPrimary);
+    await search.fill('Dev World 02');
+    const book = additional.getByRole('checkbox', { name: 'Dev World 02' });
+    await book.check();
+    await expect(book).toBeChecked();
+    await book.uncheck();
+    await expect(book).not.toBeChecked();
     await expect(page.locator('dialog[data-react-popup] .select2-container')).toHaveCount(0);
+    await page.setViewportSize({ width: 320, height: 600 });
+    await expect(search).toBeInViewport();
+    await expect(book).toBeInViewport();
+    await expect(worldBindingPopup.locator('.popup-button-ok')).toBeInViewport();
     await page.keyboard.press('Escape');
     await page.evaluate(() => window.lorebookPopup);
     await expect(page.locator('[data-react-popup-host]')).toHaveCount(0);

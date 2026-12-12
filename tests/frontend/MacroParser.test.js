@@ -1,5 +1,5 @@
-import { test, expect } from '@playwright/test';
-import { testSetup } from './frontent-test-utils.js';
+import { describe, expect, test } from '@jest/globals';
+import { MacroParser } from '../../public/scripts/macros/engine/MacroParser.js';
 
 /** @typedef {import('chevrotain').CstNode} CstNode */
 /** @typedef {import('chevrotain').IRecognitionException} IRecognitionException */
@@ -14,15 +14,14 @@ const DEFAULT_IGNORE_KEYS = [
 
 ];
 
-test.describe('MacroParser', () => {
-    // Currently this test suits runs without ST context. Enable, if ever needed
-    test.beforeEach(testSetup.goST);
+describe('MacroParser', () => {
 
-    test.describe('General Macro', () => {
+
+    describe('General Macro', () => {
         // {{user}}
-        test('should parse a simple macro', async ({ page }) => {
+        test('should parse a simple macro', () => {
             const input = '{{user}}';
-            const macroCst = await runParser(page, input);
+            const macroCst = runParser(input);
 
             const expectedCst = {
                 'Macro.Start': '{{',
@@ -33,9 +32,9 @@ test.describe('MacroParser', () => {
             expect(macroCst).toEqual(expectedCst);
         });
         // {{  user  }}
-        test('should generally handle whitespaces', async ({ page }) => {
+        test('should generally handle whitespaces', () => {
             const input = '{{  user  }}';
-            const macroCst = await runParser(page, input);
+            const macroCst = runParser(input);
 
             const expectedCst = {
                 'Macro.Start': '{{',
@@ -46,11 +45,11 @@ test.describe('MacroParser', () => {
             expect(macroCst).toEqual(expectedCst);
         });
 
-        test.describe('Error Cases (General Macro)', () => {
+        describe('Error Cases (General Macro)', () => {
             // {{}}
-            test('[Error] should throw an error for empty macro', async ({ page }) => {
+            test('[Error] should throw an error for empty macro', () => {
                 const input = '{{}}';
-                const { macroCst, errors } = await runParserAndGetErrors(page, input);
+                const { macroCst, errors } = runParserAndGetErrors(input);
 
                 const expectedErrors = [
                     { name: 'NoViableAltException' },
@@ -62,9 +61,9 @@ test.describe('MacroParser', () => {
                 expect(errors[0].message).toMatch(expectedMessage);
             });
             // {{§%€blah}}
-            test('[Error] should throw an error for invalid identifier', async ({ page }) => {
+            test('[Error] should throw an error for invalid identifier', () => {
                 const input = '{{§%€blah}}';
-                const { macroCst, errors } = await runParserAndGetErrors(page, input);
+                const { macroCst, errors } = runParserAndGetErrors(input);
 
                 const expectedErrors = [
                     { name: 'NoViableAltException' },
@@ -76,9 +75,9 @@ test.describe('MacroParser', () => {
                 expect(errors[0].message).toMatch(expectedMessage);
             });
             // {{user
-            test('[Error] should throw an error for incomplete macro', async ({ page }) => {
+            test('[Error] should throw an error for incomplete macro', () => {
                 const input = '{{user';
-                const { macroCst, errors } = await runParserAndGetErrors(page, input);
+                const { macroCst, errors } = runParserAndGetErrors(input);
 
                 const expectedErrors = [
                     { name: 'MismatchedTokenException', message: 'Expecting token of type --> Macro.End <-- but found --> \'\' <--' },
@@ -89,9 +88,9 @@ test.describe('MacroParser', () => {
             });
 
             // something{{user}}
-            test('[Error] for testing purposes, macros need to start at the beginning of the string', async ({ page }) => {
+            test('[Error] for testing purposes, macros need to start at the beginning of the string', () => {
                 const input = 'something{{user}}';
-                const { macroCst, errors } = await runParserAndGetErrors(page, input);
+                const { macroCst, errors } = runParserAndGetErrors(input);
 
                 const expectedErrors = [
                     { name: 'MismatchedTokenException', message: 'Expecting token of type --> Macro.Start <-- but found --> \'something\' <--' },
@@ -103,11 +102,11 @@ test.describe('MacroParser', () => {
         });
     });
 
-    test.describe('Arguments Handling', () => {
+    describe('Arguments Handling', () => {
         // {{getvar::myvar}}
-        test('should parse macros with double-colon argument', async ({ page }) => {
+        test('should parse macros with double-colon argument', () => {
             const input = '{{getvar::myvar}}';
-            const macroCst = await runParser(page, input, {
+            const macroCst = runParser(input, {
                 flattenKeys: ['arguments.argument'],
             });
             expect(macroCst).toEqual({
@@ -122,9 +121,9 @@ test.describe('MacroParser', () => {
         });
 
         // {{roll:3d20}}
-        test('should parse macros with single colon argument', async ({ page }) => {
+        test('should parse macros with single colon argument', () => {
             const input = '{{roll:3d20}}';
-            const macroCst = await runParser(page, input, {
+            const macroCst = runParser(input, {
                 flattenKeys: ['arguments.argument'],
             });
             expect(macroCst).toEqual({
@@ -139,9 +138,9 @@ test.describe('MacroParser', () => {
         });
 
         // {{setvar::myvar::value}}
-        test('should parse macros with multiple double-colon arguments', async ({ page }) => {
+        test('should parse macros with multiple double-colon arguments', () => {
             const input = '{{setvar::myvar::value}}';
-            const macroCst = await runParser(page, input, {
+            const macroCst = runParser(input, {
                 flattenKeys: ['arguments.argument'],
                 ignoreKeys: ['arguments.Args.DoubleColon'],
             });
@@ -157,9 +156,9 @@ test.describe('MacroParser', () => {
         });
 
         // {{something::  spaced  }}
-        test('should strip spaces around arguments', async ({ page }) => {
+        test('should strip spaces around arguments', () => {
             const input = '{{something::  spaced  }}';
-            const macroCst = await runParser(page, input, {
+            const macroCst = runParser(input, {
                 flattenKeys: ['arguments.argument'],
                 ignoreKeys: ['arguments.separator', 'arguments.Args.DoubleColon'],
             });
@@ -172,9 +171,9 @@ test.describe('MacroParser', () => {
         });
 
         // {{something::with:single:colons}}
-        test('should treat single colons as part of the argument with double-colon separator', async ({ page }) => {
+        test('should treat single colons as part of the argument with double-colon separator', () => {
             const input = '{{something::with:single:colons}}';
-            const macroCst = await runParser(page, input, {
+            const macroCst = runParser(input, {
                 flattenKeys: ['arguments.argument'],
                 ignoreKeys: ['arguments.Args.DoubleColon'],
             });
@@ -190,9 +189,9 @@ test.describe('MacroParser', () => {
         });
 
         // {{legacy:something:else}}
-        test('should treat single colons as part of the argument even with colon separator', async ({ page }) => {
+        test('should treat single colons as part of the argument even with colon separator', () => {
             const input = '{{legacy:something:else}}';
-            const macroCst = await runParser(page, input, {
+            const macroCst = runParser(input, {
                 flattenKeys: ['arguments.argument'],
                 ignoreKeys: ['arguments.separator', 'arguments.Args.Colon'],
             });
@@ -205,9 +204,9 @@ test.describe('MacroParser', () => {
         });
 
         // {{something::}}
-        test('should parse double-colon with an empty argument value', async ({ page }) => {
+        test('should parse double-colon with an empty argument value', () => {
             const input = '{{something::}}';
-            const macroCst = await runParser(page, input, {
+            const macroCst = runParser(input, {
                 flattenKeys: ['arguments.argument'],
             });
 
@@ -224,11 +223,11 @@ test.describe('MacroParser', () => {
 
     });
 
-    test.describe('Legacy Macros', () => {
+    describe('Legacy Macros', () => {
         // {{roll 1d5}}
-        test('should parse legacy roll macro with whitespace separator', async ({ page }) => {
+        test('should parse legacy roll macro with whitespace separator', () => {
             const input = '{{roll 1d5}}';
-            const macroCst = await runParser(page, input, {
+            const macroCst = runParser(input, {
                 flattenKeys: ['arguments.argument'],
             });
 
@@ -241,9 +240,9 @@ test.describe('MacroParser', () => {
         });
 
         // {{roll:2d20}}
-        test('should parse legacy roll macro with explicit colon separator', async ({ page }) => {
+        test('should parse legacy roll macro with explicit colon separator', () => {
             const input = '{{roll:2d20}}';
-            const macroCst = await runParser(page, input, {
+            const macroCst = runParser(input, {
                 flattenKeys: ['arguments.argument'],
             });
 
@@ -259,9 +258,9 @@ test.describe('MacroParser', () => {
         });
 
         // {{roll 20}}
-        test('should parse legacy roll macro with numeric argument', async ({ page }) => {
+        test('should parse legacy roll macro with numeric argument', () => {
             const input = '{{roll 20}}';
-            const macroCst = await runParser(page, input, {
+            const macroCst = runParser(input, {
                 flattenKeys: ['arguments.argument'],
             });
 
@@ -274,9 +273,9 @@ test.describe('MacroParser', () => {
         });
 
         // {{reverse:something}}
-        test('should parse reverse legacy macro with colon argument', async ({ page }) => {
+        test('should parse reverse legacy macro with colon argument', () => {
             const input = '{{reverse:something}}';
-            const macroCst = await runParser(page, input, {
+            const macroCst = runParser(input, {
                 flattenKeys: ['arguments.argument'],
             });
 
@@ -292,9 +291,9 @@ test.describe('MacroParser', () => {
         });
 
         // {{reverse:this contains::double::colons}}
-        test('should parse legacy single colon argument that allows double colons inside the argument', async ({ page }) => {
+        test('should parse legacy single colon argument that allows double colons inside the argument', () => {
             const input = '{{reverse:this contains::double::colons}}';
-            const macroCst = await runParser(page, input, {
+            const macroCst = runParser(input, {
                 flattenKeys: ['arguments.argument'],
             });
 
@@ -311,9 +310,9 @@ test.describe('MacroParser', () => {
 
         // {{//comment-style macro}}
         // TODO: Comment like // is not a valid identifier, needs to be an exception (until we maybe add flags)
-        test('should parse legacy comment macro', async ({ page }) => {
+        test('should parse legacy comment macro', () => {
             const input = '{{//comment-style macro}}';
-            const macroCst = await runParser(page, input, {
+            const macroCst = runParser(input, {
                 flattenKeys: ['arguments.argument'],
             });
 
@@ -326,9 +325,9 @@ test.describe('MacroParser', () => {
         });
 
         // {{datetimeformat HH:mm}}
-        test('should parse legacy datetime format macro', async ({ page }) => {
+        test('should parse legacy datetime format macro', () => {
             const input = '{{datetimeformat HH:mm}}';
-            const macroCst = await runParser(page, input, {
+            const macroCst = runParser(input, {
                 flattenKeys: ['arguments.argument'],
             });
 
@@ -344,9 +343,9 @@ test.describe('MacroParser', () => {
         // pre-processing pipeline instead of the parser. See MacroEngine.e2e tests for coverage.
 
         // {{banned "abannedword"}}
-        test('should parse legacy banned macro with quoted argument', async ({ page }) => {
+        test('should parse legacy banned macro with quoted argument', () => {
             const input = '{{banned "abannedword"}}';
-            const macroCst = await runParser(page, input, {
+            const macroCst = runParser(input, {
                 flattenKeys: ['arguments.argument'],
             });
 
@@ -359,9 +358,9 @@ test.describe('MacroParser', () => {
         });
 
         // {{banned ""}}
-        test('should parse legacy macro with empty quoted argument', async ({ page }) => {
+        test('should parse legacy macro with empty quoted argument', () => {
             const input = '{{banned ""}}';
-            const macroCst = await runParser(page, input, {
+            const macroCst = runParser(input, {
                 flattenKeys: ['arguments.argument'],
             });
 
@@ -374,9 +373,9 @@ test.describe('MacroParser', () => {
         });
 
         // {{setvar::myvar::}}
-        test('should allow legacy setvar with empty value argument', async ({ page }) => {
+        test('should allow legacy setvar with empty value argument', () => {
             const input = '{{setvar::myvar::}}';
-            const macroCst = await runParser(page, input, {
+            const macroCst = runParser(input, {
                 flattenKeys: ['arguments.argument'],
             });
 
@@ -393,11 +392,11 @@ test.describe('MacroParser', () => {
 
     });
 
-    test.describe('Comment Macros', () => {
+    describe('Comment Macros', () => {
         // {{//comment}}
-        test('should parse comment macro without whitespace', async ({ page }) => {
+        test('should parse comment macro without whitespace', () => {
             const input = '{{//comment}}';
-            const macroCst = await runParser(page, input, {
+            const macroCst = runParser(input, {
                 flattenKeys: ['arguments.argument'],
             });
             expect(macroCst).toEqual({
@@ -411,9 +410,9 @@ test.describe('MacroParser', () => {
         });
 
         // {{// comment}}
-        test('should parse comment macro with whitespace', async ({ page }) => {
+        test('should parse comment macro with whitespace', () => {
             const input = '{{// comment}}';
-            const macroCst = await runParser(page, input, {
+            const macroCst = runParser(input, {
                 flattenKeys: ['arguments.argument'],
             });
             expect(macroCst).toEqual({
@@ -428,9 +427,9 @@ test.describe('MacroParser', () => {
 
 
         // {{//!@#$%^&*()_+}}
-        test('should parse comment macro with special characters', async ({ page }) => {
+        test('should parse comment macro with special characters', () => {
             const input = '{{//!@#$%^&*()_+}}';
-            const macroCst = await runParser(page, input, {
+            const macroCst = runParser(input, {
                 flattenKeys: ['arguments.argument'],
             });
             expect(macroCst).toEqual({
@@ -445,9 +444,9 @@ test.describe('MacroParser', () => {
 
 
         // {{//!@flags}}
-        test('should parse comment macro starting with flags', async ({ page }) => {
+        test('should parse comment macro starting with flags', () => {
             const input = '{{//!@flags}}';
-            const macroCst = await runParser(page, input, {
+            const macroCst = runParser(input, {
                 flattenKeys: ['arguments.argument'],
             });
             expect(macroCst).toEqual({
@@ -463,11 +462,11 @@ test.describe('MacroParser', () => {
         // {{// This is a multiline comment.
         // This is the second line
         // }}
-        test('should parse multiline comments', async ({ page }) => {
+        test('should parse multiline comments', () => {
             const input = `{{// This is a multiline comment.
 This is the second line
 }}`;
-            const macroCst = await runParser(page, input, {
+            const macroCst = runParser(input, {
                 flattenKeys: ['arguments.argument'],
             });
             expect(macroCst).toEqual({
@@ -483,11 +482,11 @@ This is the second line
 
     });
 
-    test.describe('Nested Macros', () => {
+    describe('Nested Macros', () => {
         // {{outer::word {{inner}}}}
-        test('should parse nested macros inside arguments', async ({ page }) => {
+        test('should parse nested macros inside arguments', () => {
             const input = '{{outer::word {{inner}}}}';
-            const macroCst = await runParser(page, input, {});
+            const macroCst = runParser(input, {});
             expect(macroCst).toEqual({
                 'Macro.Start': '{{',
                 'Macro.identifier': 'outer',
@@ -507,9 +506,9 @@ This is the second line
         });
 
         // {{outer::word {{inner1}}{{inner2}}}}
-        test('should parse two nested macros next to each other inside an argument', async ({ page }) => {
+        test('should parse two nested macros next to each other inside an argument', () => {
             const input = '{{outer::word {{inner1}}{{inner2}}}}';
-            const macroCst = await runParser(page, input, {});
+            const macroCst = runParser(input, {});
             expect(macroCst).toEqual({
                 'Macro.Start': '{{',
                 'Macro.identifier': 'outer',
@@ -535,20 +534,20 @@ This is the second line
             });
         });
 
-        test.describe('Error Cases (Nested Macros)', () => {
+        describe('Error Cases (Nested Macros)', () => {
             // {{{{macroindentifier}}::value}}
-            test('[Error] should throw when there is a nested macro instead of an identifier', async ({ page }) => {
+            test('[Error] should throw when there is a nested macro instead of an identifier', () => {
                 const input = '{{{{macroindentifier}}::value}}';
-                const { macroCst, errors } = await runParserAndGetErrors(page, input);
+                const { macroCst, errors } = runParserAndGetErrors(input);
 
                 expect(macroCst).toBeUndefined();
                 expect(errors).toHaveLength(1); // error doesn't really matter. Just don't parse it pls.
             });
 
             // {{inside{{macro}}me}}
-            test('[Error] should throw when there is a macro inside an identifier', async ({ page }) => {
+            test('[Error] should throw when there is a macro inside an identifier', () => {
                 const input = '{{inside{{macro}}me}}';
-                const { macroCst, errors } = await runParserAndGetErrors(page, input);
+                const { macroCst, errors } = runParserAndGetErrors(input);
 
                 expect(macroCst).toBeUndefined();
                 expect(errors).toHaveLength(1); // error doesn't really matter. Just don't parse it pls.
@@ -557,11 +556,11 @@ This is the second line
         });
     });
 
-    test.describe('Macro Flags', () => {
+    describe('Macro Flags', () => {
         // {{!user}}
-        test('should parse macro with single flag', async ({ page }) => {
+        test('should parse macro with single flag', () => {
             const input = '{{!user}}';
-            const macroCst = await runParser(page, input);
+            const macroCst = runParser(input);
 
             expect(macroCst).toEqual({
                 'Macro.Start': '{{',
@@ -572,9 +571,9 @@ This is the second line
         });
 
         // {{?delayed}}
-        test('should parse macro with delayed flag', async ({ page }) => {
+        test('should parse macro with delayed flag', () => {
             const input = '{{?delayed}}';
-            const macroCst = await runParser(page, input);
+            const macroCst = runParser(input);
 
             expect(macroCst).toEqual({
                 'Macro.Start': '{{',
@@ -585,9 +584,9 @@ This is the second line
         });
 
         // {{/closing}}
-        test('should parse macro with closing block flag', async ({ page }) => {
+        test('should parse macro with closing block flag', () => {
             const input = '{{/closing}}';
-            const macroCst = await runParser(page, input);
+            const macroCst = runParser(input);
 
             expect(macroCst).toEqual({
                 'Macro.Start': '{{',
@@ -598,9 +597,9 @@ This is the second line
         });
 
         // {{>filtered}}
-        test('should parse macro with filter flag', async ({ page }) => {
+        test('should parse macro with filter flag', () => {
             const input = '{{>filtered}}';
-            const macroCst = await runParser(page, input);
+            const macroCst = runParser(input);
 
             expect(macroCst).toEqual({
                 'Macro.Start': '{{',
@@ -611,9 +610,9 @@ This is the second line
         });
 
         // {{!?user}}
-        test('should parse macro with multiple flags', async ({ page }) => {
+        test('should parse macro with multiple flags', () => {
             const input = '{{!?user}}';
-            const macroCst = await runParser(page, input);
+            const macroCst = runParser(input);
 
             expect(macroCst).toEqual({
                 'Macro.Start': '{{',
@@ -624,9 +623,9 @@ This is the second line
         });
 
         // {{ ! > macro }}
-        test('should parse macro with flags and whitespace', async ({ page }) => {
+        test('should parse macro with flags and whitespace', () => {
             const input = '{{ ! > macro }}';
-            const macroCst = await runParser(page, input);
+            const macroCst = runParser(input);
 
             expect(macroCst).toEqual({
                 'Macro.Start': '{{',
@@ -637,9 +636,9 @@ This is the second line
         });
 
         // {{#legacy}}
-        test('should parse macro with legacy hash flag', async ({ page }) => {
+        test('should parse macro with legacy hash flag', () => {
             const input = '{{#legacy}}';
-            const macroCst = await runParser(page, input);
+            const macroCst = runParser(input);
 
             expect(macroCst).toEqual({
                 'Macro.Start': '{{',
@@ -650,9 +649,9 @@ This is the second line
         });
 
         // {{!setvar::value::test}}
-        test('should parse macro with flag and arguments', async ({ page }) => {
+        test('should parse macro with flag and arguments', () => {
             const input = '{{!setvar::value::test}}';
-            const macroCst = await runParser(page, input, {
+            const macroCst = runParser(input, {
                 flattenKeys: ['arguments.argument'],
             });
 
@@ -669,11 +668,11 @@ This is the second line
         });
     });
 
-    test.describe('Variable Shorthand Syntax', () => {
+    describe('Variable Shorthand Syntax', () => {
         // {{.myvar}} - local variable get
-        test('should parse local variable shorthand', async ({ page }) => {
+        test('should parse local variable shorthand', () => {
             const input = '{{.myvar}}';
-            const macroCst = await runParser(page, input);
+            const macroCst = runParser(input);
 
             expect(macroCst).toEqual({
                 'Macro.Start': '{{',
@@ -686,9 +685,9 @@ This is the second line
         });
 
         // {{$myvar}} - global variable get
-        test('should parse global variable shorthand', async ({ page }) => {
+        test('should parse global variable shorthand', () => {
             const input = '{{$myvar}}';
-            const macroCst = await runParser(page, input);
+            const macroCst = runParser(input);
 
             expect(macroCst).toEqual({
                 'Macro.Start': '{{',
@@ -701,9 +700,9 @@ This is the second line
         });
 
         // {{.my-var}} - variable with hyphen in name
-        test('should parse variable with hyphen in name', async ({ page }) => {
+        test('should parse variable with hyphen in name', () => {
             const input = '{{.my-var}}';
-            const macroCst = await runParser(page, input);
+            const macroCst = runParser(input);
 
             expect(macroCst).toEqual({
                 'Macro.Start': '{{',
@@ -716,9 +715,9 @@ This is the second line
         });
 
         // {{.myvar = value}} - set operator
-        test('should parse variable set shorthand', async ({ page }) => {
+        test('should parse variable set shorthand', () => {
             const input = '{{.myvar = hello}}';
-            const macroCst = await runParser(page, input);
+            const macroCst = runParser(input);
 
             expect(macroCst).toEqual({
                 'Macro.Start': '{{',
@@ -737,9 +736,9 @@ This is the second line
         });
 
         // {{.counter++}} - increment operator
-        test('should parse variable increment shorthand', async ({ page }) => {
+        test('should parse variable increment shorthand', () => {
             const input = '{{.counter++}}';
-            const macroCst = await runParser(page, input);
+            const macroCst = runParser(input);
 
             expect(macroCst).toEqual({
                 'Macro.Start': '{{',
@@ -755,9 +754,9 @@ This is the second line
         });
 
         // {{$counter--}} - decrement operator
-        test('should parse global variable decrement shorthand', async ({ page }) => {
+        test('should parse global variable decrement shorthand', () => {
             const input = '{{$counter--}}';
-            const macroCst = await runParser(page, input);
+            const macroCst = runParser(input);
 
             expect(macroCst).toEqual({
                 'Macro.Start': '{{',
@@ -773,9 +772,9 @@ This is the second line
         });
 
         // {{.myvar += 5}} - add operator
-        test('should parse variable add shorthand', async ({ page }) => {
+        test('should parse variable add shorthand', () => {
             const input = '{{.myvar += 5}}';
-            const macroCst = await runParser(page, input);
+            const macroCst = runParser(input);
 
             expect(macroCst).toEqual({
                 'Macro.Start': '{{',
@@ -794,9 +793,9 @@ This is the second line
         });
 
         // {{.myvar = Hello {{user}}}} - nested macro in value
-        test('should parse nested macro in variable value', async ({ page }) => {
+        test('should parse nested macro in variable value', () => {
             const input = '{{.myvar = Hello {{user}}}}';
-            const macroCst = await runParser(page, input);
+            const macroCst = runParser(input);
 
             expect(macroCst).toEqual({
                 'Macro.Start': '{{',
@@ -820,9 +819,9 @@ This is the second line
         });
 
         // {{ .myvar = spaced }} - whitespace handling
-        test('should parse variable shorthand with whitespace', async ({ page }) => {
+        test('should parse variable shorthand with whitespace', () => {
             const input = '{{ .myvar = spaced }}';
-            const macroCst = await runParser(page, input);
+            const macroCst = runParser(input);
 
             expect(macroCst).toEqual({
                 'Macro.Start': '{{',
@@ -842,18 +841,8 @@ This is the second line
     });
 });
 
-/**
- * Runs the input through the MacroParser and returns the result.
- *
- * @param {import('@playwright/test').Page} page - The Playwright page object.
- * @param {string} input - The input string to be parsed.
- * @param {Object} [options={}] Optional arguments
- * @param {string[]} [options.flattenKeys=[]] Optional array of dot-separated keys to flatten
- * @param {string[]} [options.ignoreKeys=[]] Optional array of dot-separated keys to ignore
- * @returns {Promise<TestableCstNode>} A promise that resolves to the result of the MacroParser.
- */
-async function runParser(page, input, options = {}) {
-    const { cst, errors } = await runParserAndGetErrors(page, input, options);
+function runParser(input, options = {}) {
+    const { cst, errors } = runParserAndGetErrors(input, options);
 
     // Make sure that parser errors get correctly marked as errors during testing, even if the resulting structure might work.
     // If we don't test for errors, the test should fail.
@@ -867,23 +856,16 @@ async function runParser(page, input, options = {}) {
 /**
  * Runs the input through the MacroParser and returns the syntax tree result and any parser errors.
  *
- * Use `runParser` if you don't want to explicitly test against parser errors.
+ * Use `runParser` if parser errors should fail the test.
  *
- * @param {import('@playwright/test').Page} page - The Playwright page object.
  * @param {string} input - The input string to be parsed.
  * @param {Object} [options={}] Optional arguments
  * @param {string[]} [options.flattenKeys=[]] Optional array of dot-separated keys to flatten
  * @param {string[]} [options.ignoreKeys=[]] Optional array of dot-separated keys to ignore
- * @returns {Promise<{cst: TestableCstNode, errors: TestableRecognitionException[]}>} A promise that resolves to the result of the MacroParser and error list.
+ * @returns {{cst: TestableCstNode, errors: TestableRecognitionException[]}} The CST and errors.
  */
-async function runParserAndGetErrors(page, input, options = {}) {
-    const params = { input, options };
-    const { result } = await page.evaluate(async ({ input, options }) => {
-        /** @type {import('../../public/scripts/macros/engine/MacroParser.js')} */
-        const { MacroParser } = await import('./scripts/macros/engine/MacroParser.js');
-        const result = MacroParser.test(input);
-        return { result };
-    }, params);
+function runParserAndGetErrors(input, options = {}) {
+    const result = MacroParser.test(input);
     return { cst: simplifyCstNode(result.cst, input, options), errors: simplifyErrors(result.errors) };
 }
 

@@ -13,23 +13,22 @@ function readRepoFile(relativePath) {
 describe('right navigation panel React surface', () => {
     const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
     const panel = readRepoFile('app/components/right-nav/RightNavPanel.tsx');
-    const script = readRepoFile('public/script.js');
+    const script = readRepoFile('app/lib/characters/library-runtime.js');
     const rossMods = readRepoFile('public/scripts/RossAscends-mods.js');
     const bulkOverlay = readRepoFile('public/scripts/BulkEditOverlay.js');
 
     test('nav shell stays in WorkspaceHost while inner markup is React-owned', () => {
         expect(indexHtml).toContain('id="right-nav-panel"');
         const block = indexHtml.match(/<nav id="right-nav-panel"[^>]*>([\s\S]*?)<\/nav>/)?.[0] ?? '';
-        expect(block).toContain("drawerLegacyClass('right-nav-panel', 'drawer-content fillRight', drawerState)");
+        expect(block).toContain('drawerLegacyClass(\'right-nav-panel\', \'drawer-content fillRight\', drawerState)');
         expect(block).not.toContain('id="form_create"');
         expect(block).not.toContain('id="rm_print_characters_block"');
     });
 
     test('React component preserves contract IDs and data attributes', () => {
         const ids = [
-            'right-nav-panelheader', 'CharListButtonAndHotSwaps',
             'rm_button_characters',
-            'HotSwapWrapper', 'rm_PinAndTabs', 'right-nav-panel-tabs',
+            'rm_PinAndTabs', 'right-nav-panel-tabs',
             'rm_button_selected_ch', 'temporary_chat_status', 'result_info',
             'result_info_text', 'result_info_total_tokens', 'result_info_permanent_tokens',
             'chartokenwarning', 'hideCharPanelAvatarButton',
@@ -52,47 +51,48 @@ describe('right navigation panel React surface', () => {
         for (const id of ids) {
             expect(panel).toContain(`id="${id}"`);
         }
-        // data-for editor_maximize targets and no_favs hotswap label are live.
+        // data-for editor_maximize targets are live.
         expect(panel).toContain('data-for="description_textarea"');
-        expect(panel).toContain('no_favs=');
         // Protected character-list selectors and grid toggle contracts.
         expect(panel).toContain('<WorkspaceCharacterLibraryPanel part="toolbar" />');
         expect(panel).toContain('<WorkspaceCharacterLibraryPanel part="list" />');
     });
 
     test('right navigation is included in the initial workspace panel commit', () => {
+        const entry = readRepoFile('app/components/workspace/workspace-entry.ts');
         expect(indexHtml).toContain('<RightNavPanel {...panels.library} />');
-        expect(script).toContain('onNavigate: runCharacterNavigation');
+        expect(entry).toContain('onNavigate: runCharacterNavigation');
     });
 
     test('React navigation and toolbar use the lifecycle command without native navigation listeners', () => {
         const toolbar = readRepoFile('app/components/character-library/CharacterLibraryToolbar.tsx');
-        const domHandlers = readRepoFile('public/script.js');
+        const domHandlers = script;
+        const entry = readRepoFile('app/components/workspace/workspace-entry.ts');
         for (const [id, action] of [['rm_button_selected_ch', 'current'], ['rm_button_characters', 'characters'], ['rm_button_back', 'back']]) {
             expect(panel).toMatch(new RegExp(`id="${id}"[^\\n]*onClick=\\{\\(\\) => onNavigate\\('${action}'\\)\\}`));
             expect(domHandlers).not.toContain(`getElementById('${id}')?.addEventListener`);
         }
         expect(toolbar).toContain('onClick={bridge.onCreateCharacter}');
-        expect(script).toContain("onCreateCharacter: () => runCharacterNavigation('create')");
-        expect(script).toContain('onNavigate: runCharacterNavigation');
+        expect(script).toContain('onCreateCharacter: () => runCharacterNavigation(\'create\')');
+        expect(entry).toContain('onNavigate: runCharacterNavigation');
     });
 
     test('RossAscends resolves mounted controls at init and uses the live drawer service', () => {
         const initIdx = rossMods.indexOf('export function initRossMods(');
-        const captureIdx = rossMods.indexOf("SelectedCharacterTab = document.getElementById('rm_button_selected_ch')");
-        const bindIdx = rossMods.indexOf("document.getElementById('rm_ch_create_block')?.addEventListener('input'");
+        const captureIdx = rossMods.indexOf('SelectedCharacterTab = document.getElementById(\'rm_button_selected_ch\')');
+        const bindIdx = rossMods.indexOf('document.getElementById(\'rm_ch_create_block\')?.addEventListener(\'input\'');
         expect(initIdx).toBeGreaterThan(-1);
         expect(captureIdx).toBeGreaterThan(initIdx);
         expect(bindIdx).toBeGreaterThan(initIdx);
         expect(rossMods).toContain('drawerService.initializePins({ mobile: isMobile(), width: window.innerWidth })');
-        expect(script).toMatch(/import \{[^}]*\bcreateWorkspaceDrawerService\b[^}]*\} from '\/react\/login\/workspace\/runtime\.js'/);
-        const installIdx = script.indexOf('installWorkspaceDrawerService(createWorkspaceDrawerService);');
+        const entry = readRepoFile('app/components/workspace/workspace-entry.ts');
+        const installIdx = entry.indexOf('installWorkspaceDrawerPorts({ storage: accountStorage, factory: createWorkspaceDrawerService });');
         expect(installIdx).toBeGreaterThan(-1);
-        expect(installIdx).toBeLessThan(script.indexOf('export async function startWorkspaceRuntime('));
-        expect(script).toContain('drawerService: workspaceDrawerService');
+        expect(installIdx).toBeLessThan(entry.indexOf('await installFrontendFrameRuntime()'));
+        expect(readRepoFile('app/compat/workspace-startup-native.ts')).toContain('initRossMods({ ...drawerCommands, openWorkspaceShellPromptManager, openWorkspaceShellWorldInfo, drawerService: getInstalledWorkspaceDrawerService() })');
         const domain = readRepoFile('app/lib/workspace-drawer-domain.ts');
         expect(domain).toContain('const element = document.getElementById(id)');
-        expect(domain).toContain("get pinned() { return element.classList.contains('pinnedOpen'); }");
+        expect(domain).toContain('get pinned() { return element.classList.contains(\'pinnedOpen\'); }');
     });
 
     test('BulkEditOverlay resolves its container lazily', () => {

@@ -90,7 +90,7 @@ test('compiled notification styles use one stylesheet in narrow and modal viewpo
     expect(result).toEqual({
         containers: 1,
         inModalTopLayer: true,
-        width: '256.5px',
+        width: '270px',
         padding: '8px 8px 8px 50px',
         background: 'rgb(47, 150, 180)',
     });

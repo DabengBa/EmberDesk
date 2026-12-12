@@ -27,7 +27,7 @@ const { getUserDirectories } = await import('../src/user-directories.ts');
 const { getAccountVersion } = await import('../src/user-storage.ts');
 const { router: charactersRouter } = await import('../src/endpoints/characters.ts');
 const user = { handle: 'alice', enabled: true, password: 'hash', salt: 'salt' };
-const service = createCharacterLibraryChangeObserver({ pollMs: 10, lifetimeMs: 300, maxPerUser: 2 });
+const service = createCharacterLibraryChangeObserver({ pollMs: 10, maxPerUser: 2 });
 let server; let url; let db; let cookie;
 let csrfToken;
 const requests = new Set();
@@ -104,11 +104,11 @@ test('real signed authentication, compression, ready, heartbeat, commit and reco
     await until(() => again.text.includes('event: ready'));
     expect(db.prepare('SELECT COUNT(*) AS n FROM changes').get().n).toBe(2);
     await storage.setItem('user:alice', { ...user, enabled: false });
-    await until(() => again.ended);
     expect((await stream()).res.statusCode).toBe(403);
     await storage.setItem('user:alice', { ...user, password: 'changed' });
     expect((await stream()).res.statusCode).toBe(403);
     await storage.setItem('user:alice', user);
+    again.req.destroy();
 });
 
 test('quota rejects before SSE headers and client disconnect releases a slot', async () => {

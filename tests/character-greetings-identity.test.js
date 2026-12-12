@@ -2,7 +2,7 @@ import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../app/lib/characters/authoring-runtime.js', import.meta.url), 'utf8');
 const extract = (start, end, context) => {
     const from = source.indexOf(start), to = source.indexOf(end, from);
     expect(from).toBeGreaterThan(-1);
@@ -11,23 +11,13 @@ const extract = (start, end, context) => {
 };
 
 const authoringModuleSource = readFileSync(new URL('../app/lib/characters/authoring-ops.js', import.meta.url), 'utf8');
-const createAuthoringOps = context => {
-    const from = authoringModuleSource.indexOf('export function createAuthoringCharacterOperations(ports)');
+const createAlternateGreetingsEditorFromModule = context => {
+    const from = authoringModuleSource.indexOf('export function createAlternateGreetingsEditor({');
     expect(from).toBeGreaterThan(-1);
-    const to = authoringModuleSource.length;
-    const create = runInNewContext(`(${authoringModuleSource.slice(from, to).replace(/^export /, '')})`, context);
-    return create({
-        ...context,
-        getThisChid: () => context.this_chid,
-        getCharactersList: () => context.characters ?? [],
-        getMenuType: () => context.menu_type,
-        getCreateSave: () => context.create_save ?? {},
-        getChatMetadata: () => context.chat_metadata ?? {},
-        getAuthoringIdentity: () => context.characterWorldDraftIdentity ?? {},
-        getAuthoringMode: () => context.menu_type ?? 'create',
-        getAuthoringSource: () => null,
-        getCharacterCardTarget: () => ({ avatar: undefined, chat: '', session: {} }),
-    });
+    const rest = authoringModuleSource.slice(from);
+    const to = rest.indexOf('\nexport function ', 1);
+    const create = runInNewContext(`(${rest.slice(0, to).replace(/^export /, '')})`, context);
+    return create({ ...context, doc: context.document, getCharactersList: () => context.characters ?? [], getCreateSave: () => context.create_save ?? {}, getMenuType: () => context.menu_type });
 };
 
 test('create mode resets each greeting identity to the minus-one sentinel', () => {
@@ -39,8 +29,10 @@ test('create mode resets each greeting identity to the minus-one sentinel', () =
         document: { querySelectorAll: () => controls, getElementById: id => { if (id === 'set_character_world') throw stop; return null; } },
         $: selector => { if (selector === '.open_alternate_greetings') throw new Error('create greeting identity must not use jQuery'); return chain; },
         formatCreatorNotes: () => '', setCharacterSelectionVisibility: jest.fn(),
+        DOMPurify: { sanitize: value => value }, setMenuType: jest.fn(), selectRightMenuWithAnimation: jest.fn(),
+        writeFavChChecked: jest.fn(),
     };
-    const create = extract('function select_rm_create(', 'function select_rm_characters(', context);
+    const create = extract('function select_rm_create(', 'function updateFavButtonState(', context);
     expect(() => create({ switchMenu: false })).toThrow(stop);
     expect(controls.map(control => control.dataset.chid)).toEqual(['-1', '-1']);
 });
@@ -53,7 +45,7 @@ test('greetings popup reads the current editor identity and preserves the missin
         document: { querySelector: () => control }, menu_type: 'edit', unshallowCharacter,
         toastr: { error }, $: () => { throw new Error('popup greeting identity must not use jQuery'); },
     };
-    const open = createAuthoringOps(context).openAlternateGreetings;
+    const open = createAlternateGreetingsEditorFromModule(context);
     await expect(open()).rejects.toThrow('loaded requested identity');
     expect(unshallowCharacter).toHaveBeenCalledWith('0');
     delete control.dataset.chid;

@@ -1,3 +1,4 @@
+import { loadTsModule } from './helpers/load-ts-module.mjs';
 import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 
@@ -8,7 +9,7 @@ test('branch menu fallback restores visibility without jQuery, including a faile
     const document = { getElementById: () => element };
     const metadata = { main_chat: null };
     let fail = false;
-    const show = new Function('document', 'getComputedStyle', 'getWorkspaceChatMetadata', 'setOptionsMenuBranchVisibility', '$', 'WeakMap', `${code}; return showBranchChatButtons;`)(document, () => ({ display: element.style.display || 'inline-block' }), () => metadata, () => { if (fail) throw Error('mount'); return false; }, () => { throw Error('fallback must not use jQuery'); }, WeakMap);
+    const show = new Function('document', 'getComputedStyle', 'chat_metadata', 'setOptionsMenuBranchVisibility', '$', 'WeakMap', `${code}; return showBranchChatButtons;`)(document, () => ({ display: element.style.display || 'inline-block' }), metadata, () => { if (fail) throw Error('mount'); return false; }, () => { throw Error('fallback must not use jQuery'); }, WeakMap);
     show();
     expect(element.style.display).toBe('none');
     metadata.main_chat = 'parent';
@@ -19,14 +20,20 @@ test('branch menu fallback restores visibility without jQuery, including a faile
     expect(element.style.display).toBe('none');
 });
 
-test('React projection owns branch visibility when mounted', () => {
+test('React projection owns branch visibility when mounted', async () => {
     const source = readFileSync(new URL('../public/scripts/chat-branch.js', import.meta.url), 'utf8');
     const code = source.slice(source.indexOf('const branchButtonDisplays ='), source.indexOf('// Export is used by Timelines')).replace('export ', '');
-    const project = jest.fn(() => true);
+    const owner = await loadTsModule('app/components/options-menu/options-menu-state.ts');
+    const project = jest.fn(show => owner.setOptionsMenuBranchVisibility(show));
+    expect(source).toContain('from \'/react/login/workspace/options-menu-state.js\'');
+    expect(source).not.toContain('requestWorkspaceSetOptionsMenuBranchVisibility');
     const document = { getElementById: () => { throw Error('React owns the menu'); } };
-    const show = new Function('document', 'getWorkspaceChatMetadata', 'setOptionsMenuBranchVisibility', `${code}; return showBranchChatButtons;`)(document, () => ({ main_chat: 'parent' }), project);
+    const show = new Function('document', 'chat_metadata', 'setOptionsMenuBranchVisibility', `${code}; return showBranchChatButtons;`)(document, { main_chat: 'parent' }, project);
     show();
     expect(project).toHaveBeenCalledWith(true);
+    expect(owner.getOptionsMenuBranchVisibilityState().showBackToMain).toBe(true);
+    project(false);
+    expect(owner.getOptionsMenuBranchVisibilityState().showBackToMain).toBe(false);
 });
 
 test('branch fallback overrides stylesheet display none with the default element display', () => {
@@ -35,7 +42,7 @@ test('branch fallback overrides stylesheet display none with the default element
     const button = { style: { display: 'none' }, tagName: 'BUTTON' };
     const probe = { remove: jest.fn() };
     const document = { getElementById: () => button, createElement: () => probe, body: { appendChild: jest.fn() } };
-    const show = new Function('document', 'getComputedStyle', 'getWorkspaceChatMetadata', 'setOptionsMenuBranchVisibility', `${code}; return showBranchChatButtons;`)(document, element => ({ display: element === probe ? 'inline-block' : 'none' }), () => ({ main_chat: 'parent' }), () => false);
+    const show = new Function('document', 'getComputedStyle', 'chat_metadata', 'setOptionsMenuBranchVisibility', `${code}; return showBranchChatButtons;`)(document, element => ({ display: element === probe ? 'inline-block' : 'none' }), { main_chat: 'parent' }, () => false);
     show();
     expect(button.style.display).toBe('inline-block');
     expect(probe.remove).toHaveBeenCalled();

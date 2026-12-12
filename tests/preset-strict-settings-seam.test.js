@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, expect, jest, test } from '@jest/global
 import lodash from 'lodash';
 import { createSettingsWriteOwner } from '../app/lib/settings-write-owner.ts';
 import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-settings-persistence.js';
+import { installWorkspaceUiContexts as installWorkspaceUiContextsOwner } from '../app/lib/workspace-ui-contexts.ts';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 function between(source, start, end) {
@@ -34,7 +35,7 @@ function response(status, body = {}) {
 }
 
 async function fixture() {
-    const shell = read('public/script.js');
+    const shell = read('app/lib/settings/runtime.js');
     const managerSource = read('public/scripts/preset-manager.js');
     const openai = read('public/scripts/openai.js');
     const settings = { preset_settings_openai: 'A', extensions: { regex: ['old'] } };
@@ -75,15 +76,17 @@ async function fixture() {
     const saveStart = shell.indexOf('const runtimeSettingsPersistence = createRuntimeSettingsPersistence({');
     const saveEnd = shell.indexOf('\n}', shell.indexOf('export async function saveSettings(', saveStart)) + 2;
     const saveCode = shell.slice(saveStart, saveEnd);
-    const installCode = between(shell, 'installPresetManagerContext({', '\n        installPromptManagerDomain(');
+
     const shellEnv = {
         createRuntimeSettingsPersistence, runtimeSettingsConflict: owner, installPresetManagerContext: manager.installPresetManagerContext,
+        installWorkspaceUiContextsOwner,
+        installChatRecovery() {}, installOpenAIContext() {}, installPromptManagerDomain() {}, installToolBindingsServiceFactory() {},
         fetchWithCsrfRecovery: fetch, withWorkspaceTabHeader: headers => headers,
         eventSource, event_types, oai_settings: settings, main_api: 'openai', characters: [], this_chid: 0,
         saveSettingsDebounced: jest.fn(), generationCaller: { TempResponseLength: { isCustomized: () => false, restore() {} } },
         currentVersion: '1', deferredStartup: { version: () => '1', ensureVersion: async () => {} }, resolvePersistedCurrentVersion: () => '1',
         accountStorage: { getState: () => ({}) }, active_character: '', amount_gen: 80, max_context: 2048,
-        getWorldInfoSettings: () => ({}), power_user: {}, feature_settings: {}, tags: [], tag_map: {}, background_settings: {}, backgroundSettingsController: { getSettings: () => ({}) },
+        getWorldInfoSettings: () => ({}), power_user: {}, feature_settings: {}, tags: [], tag_map: {}, getBackgroundSettings: () => ({}),
         settingsOwner: { setSettings: jest.fn() },
         beginSettingsSaveSnapshot: () => 'snapshot', finishSettingsSaveSnapshot: () => {},
         compressRequest: async request => request, getRequestHeaders: () => ({}),
@@ -100,7 +103,9 @@ async function fixture() {
         ${saveCode.replace('export async function ', 'async function ')}
         const { settings_revision, ...initial } = buildRuntimeSettingsPayload();
         runtimeSettingsPersistence.initialize(initial, settings_revision);
-        ${installCode}
+        installWorkspaceUiContextsOwner({ installChatRecovery, saveSettings, installPresetManagerContext,
+            installOpenAIContext, installPromptManagerDomain, installToolBindingsServiceFactory,
+            getMainApi: () => main_api, getCharacters: () => characters, getThisChid: () => this_chid });
         return { setReady: value => { settingsReady = value; }, getRevision: runtimeSettingsConflict.getRevision };`)(...Object.values(shellEnv));
     await manager.initPresetManager();
     return { settings, presets, names, owner, requests, events, service, manager: manager.getPresetManager(), shellApi,

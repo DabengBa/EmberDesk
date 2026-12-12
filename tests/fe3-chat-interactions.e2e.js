@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { isolatedWorkerServerTest as test, expect } from './helpers/isolated-e2e-server.js';
 import { testSetup } from './frontend/frontent-test-utils.js';
 
 test.setTimeout(60_000);
@@ -60,14 +60,14 @@ test('dialogue close then reopen keeps the latest mask, including reduced motion
     await testSetup.awaitST({ page });
     const shadow = page.locator('#shadow_popup');
     await page.evaluate(async () => {
-        const script = await import('/script.js');
+        const script = await import('/react/login/workspace/dialogue.js');
         window.fe3Dialogue = script.callPopup('First FE3 confirmation', 'confirm');
     });
     await expect(shadow).toBeVisible();
     await page.evaluate(async () => {
         document.querySelector('#dialogue_popup_cancel').click();
         await window.fe3Dialogue;
-        window.fe3Dialogue = (await import('/script.js')).callPopup('Latest FE3 confirmation', 'confirm');
+        window.fe3Dialogue = (await import('/react/login/workspace/dialogue.js')).callPopup('Latest FE3 confirmation', 'confirm');
     });
     await expect(page.locator('#dialogue_popup_text')).toHaveText('Latest FE3 confirmation');
     await expect(shadow).toHaveCSS('opacity', '1');
@@ -75,7 +75,7 @@ test('dialogue close then reopen keeps the latest mask, including reduced motion
     await page.locator('#dialogue_popup_cancel').click();
     await expect(shadow).toBeHidden();
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.evaluate(async () => { window.fe3Dialogue = (await import('/script.js')).callPopup('Reduced FE3 confirmation', 'confirm'); });
+    await page.evaluate(async () => { window.fe3Dialogue = (await import('/react/login/workspace/dialogue.js')).callPopup('Reduced FE3 confirmation', 'confirm'); });
     await expect(shadow).toHaveCSS('opacity', '1');
     await page.locator('#dialogue_popup_ok').click();
     await expect(shadow).toBeHidden();
@@ -105,6 +105,7 @@ test('CtrlShift scrolling uses native chat geometry without duplicating edit sho
     await page.keyboard.press('Control+Shift+ArrowUp');
     await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('.lastInContext').getBoundingClientRect().top - document.querySelector('#chat').getBoundingClientRect().top))).toBeLessThan(3);
     const composer = page.locator('#send_textarea');
+    await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).setOnlineStatus('Valid'));
     await composer.fill('');
     await composer.press('ArrowUp');
     await expect(page.locator('#curEditTextarea')).toHaveCount(1);
@@ -158,19 +159,19 @@ test('React reasoning mounts safe fragments without losing formatting or scoped 
     const content = page.locator('#chat > .mes[mesid="0"] .mes_reasoning');
     await expect(content.locator('strong')).toHaveText('Legacy thought');
     const result = await content.evaluate(content => {
-            content.querySelectorAll('img').forEach(image => image.dispatchEvent(new Event('error')));
-            const link = content.querySelector('a[target="_blank"]');
-            return {
-                bold: content.querySelector('strong')?.textContent,
-                code: content.querySelector('code')?.textContent,
-                scopedStyle: content.querySelector('style')?.textContent,
-                scopedClass: content.querySelector('span')?.className,
-                scope: content.querySelector('[data-message-style-scope]')?.getAttribute('data-message-style-scope'),
-                linkTarget: link?.target,
-                linkSafe: link?.relList.contains('noopener'),
-                unsafe: Boolean(content.querySelector('script, [onerror], a[href^="javascript:"]')),
-                executed: window.__fe3ReasoningXss === true,
-            };
+        content.querySelectorAll('img').forEach(image => image.dispatchEvent(new Event('error')));
+        const link = content.querySelector('a[target="_blank"]');
+        return {
+            bold: content.querySelector('strong')?.textContent,
+            code: content.querySelector('code')?.textContent,
+            scopedStyle: content.querySelector('style')?.textContent,
+            scopedClass: content.querySelector('span')?.className,
+            scope: content.querySelector('[data-message-style-scope]')?.getAttribute('data-message-style-scope'),
+            linkTarget: link?.target,
+            linkSafe: link?.relList.contains('noopener'),
+            unsafe: Boolean(content.querySelector('script, [onerror], a[href^="javascript:"]')),
+            executed: window.__fe3ReasoningXss === true,
+        };
     });
     expect(result).toMatchObject({ bold: 'Legacy thought', code: 'safe code', linkTarget: '_blank', linkSafe: true, unsafe: false, executed: false });
     expect(result.scope).toBeTruthy();

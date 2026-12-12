@@ -1,4 +1,6 @@
-import { test, expect } from '@playwright/test';
+import { createServer } from 'node:http';
+
+import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
 
 import { testSetup } from './frontend/frontent-test-utils.js';
 
@@ -11,31 +13,113 @@ const mobileViewports = [
     { name: 'wide mobile', width: 768, height: 1024 },
 ];
 
-async function openCharacterLibrary(page) {
-    const panelButton = page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' }).first();
-    await expect(panelButton).toBeVisible({ timeout: 10_000 });
-    await panelButton.click({ timeout: 10_000 });
-    await expect(panelButton).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
-    await expect(page.locator('#right-nav-panel.openDrawer #rm_characters_block')).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator('#rm_print_characters_block .character_select[data-chid]').first()).toBeVisible({ timeout: 10_000 });
-}
+const test = createIsolatedServerTest({ scope: 'test' }).extend({
+    seedProfile: 'small',
+    openAiModel: async ({ page }, use) => {
+        const requests = [];
+        let model;
+        let originalSettings;
+
+        try {
+            await use(async ({ content, streamOpenAi = true, keepOpen = false, finishAfter } = {}) => {
+                model = createServer(async (request, response) => {
+                    if (request.method === 'GET' && request.url === '/v1/models') {
+                        response.writeHead(200, { 'Content-Type': 'application/json' });
+                        response.end(JSON.stringify({ data: [{ id: 'gpt-4o-mini' }] }));
+                        return;
+                    }
+                    if (request.method !== 'POST' || request.url !== '/v1/chat/completions') {
+                        response.writeHead(404).end();
+                        return;
+                    }
+                    let body = '';
+                    for await (const chunk of request) body += chunk;
+                    const data = JSON.parse(body);
+                    requests.push(data);
+                    if (!data.stream) {
+                        response.writeHead(200, { 'Content-Type': 'application/json' });
+                        response.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content } }] }));
+                        return;
+                    }
+                    response.writeHead(200, { 'Content-Type': 'text/event-stream' });
+                    response.write(`data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\n`);
+                    if (!keepOpen) {
+                        await finishAfter;
+                        response.end('data: [DONE]\n\n');
+                    }
+                });
+                await new Promise(resolve => model.listen(0, '127.0.0.1', resolve));
+                const endpoint = `http://127.0.0.1:${model.address().port}/v1`;
+                originalSettings = await page.evaluate(async ({ modelEndpoint, streamEnabled }) => {
+                    const { getContext } = await import('/scripts/st-context.js');
+                    const context = getContext();
+                    const original = {
+                        chatCompletionSource: context.chatCompletionSettings.chat_completion_source,
+                        model: context.chatCompletionSettings.openai_model,
+                        customUrl: context.chatCompletionSettings.custom_url,
+                        streamOpenAi: context.chatCompletionSettings.stream_openai,
+                        replyPipeline: context.chatCompletionSettings.reply_pipeline,
+                        memoryEnabled: context.chatCompletionSettings.chat_memory_enabled,
+                        fallbackProviderModel: context.chatCompletionSettings.fallback_provider_model,
+                    };
+                    context.chatCompletionSettings.chat_completion_source = 'openai';
+                    context.chatCompletionSettings.openai_model = 'gpt-4o-mini';
+                    context.chatCompletionSettings.custom_url = modelEndpoint;
+                    context.chatCompletionSettings.stream_openai = streamEnabled;
+                    context.chatCompletionSettings.fallback_provider_model = '';
+                    context.chatCompletionSettings.reply_pipeline = { enabled: false };
+                    context.chatCompletionSettings.chat_memory_enabled = false;
+                    return original;
+                }, { modelEndpoint: endpoint, streamEnabled: streamOpenAi });
+                await enableOpenAiStreaming(page, { streamOpenAi });
+                await page.evaluate(async () => {
+                    const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
+                    await saveSettings(0, { strict: true });
+                });
+                return requests;
+            });
+        } finally {
+            if (originalSettings) {
+                await page.evaluate(async original => {
+                    const { getContext } = await import('/scripts/st-context.js');
+                    const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
+                    Object.assign(getContext().chatCompletionSettings, {
+                        chat_completion_source: original.chatCompletionSource,
+                        openai_model: original.model,
+                        custom_url: original.customUrl,
+                        stream_openai: original.streamOpenAi,
+                        fallback_provider_model: original.fallbackProviderModel,
+                        reply_pipeline: original.replyPipeline,
+                        chat_memory_enabled: original.memoryEnabled,
+                    });
+                    await saveSettings(0, { strict: true });
+                }, originalSettings).catch(() => {});
+            }
+            if (model) {
+                model.closeAllConnections();
+                await new Promise(resolve => model.close(resolve));
+            }
+        }
+    },
+});
 
 async function selectCharacterByName(page, name, chatName = seededChatName) {
-    await openCharacterLibrary(page);
-    const selectedName = await page.evaluate(async (characterNameToSelect) => {
+    await expect.poll(() => page.evaluate(async characterNameToSelect => {
         const { getContext } = await import('/scripts/st-context.js');
+        return getContext().characters.some(character => character?.name === characterNameToSelect);
+    }, name)).toBe(true);
+    await expect.poll(() => page.evaluate(async characterNameToSelect => {
+        const [{ getContext }, charactersModule] = await Promise.all([
+            import('/scripts/st-context.js'),
+            import('/react/login/workspace/characters.js'),
+        ]);
         const context = getContext();
-        const characterId = context.characters.findIndex(character => character?.name === characterNameToSelect);
-
-        if (characterId < 0) {
-            throw new Error(`Seeded character not found: ${characterNameToSelect}`);
-        }
-
-        await context.selectCharacterById(characterId);
-        return context.characters[characterId].name;
-    }, name);
-
-    expect(selectedName).toBe(name);
+        const targetCharacterId = context.characters.findIndex(character => character?.name === characterNameToSelect);
+        if (targetCharacterId < 0) return false;
+        if (String(charactersModule.this_chid) === String(targetCharacterId)) return true;
+        await context.selectCharacterById(targetCharacterId);
+        return String(charactersModule.this_chid) === String(targetCharacterId);
+    }, name)).toBe(true);
     if (chatName) {
         await page.evaluate(async (nextChatName) => {
             const { getContext } = await import('/scripts/st-context.js');
@@ -43,14 +127,37 @@ async function selectCharacterByName(page, name, chatName = seededChatName) {
             await context.openCharacterChat(nextChatName);
         }, chatName);
     }
+    await expect.poll(() => page.evaluate(async ({ characterNameToSelect, nextChatName }) => {
+        const [{ getContext }, { getComposerSnapshot }, charactersModule] = await Promise.all([
+            import('/scripts/st-context.js'),
+            import('/scripts/main-chat-composer-service.js'),
+            import('/react/login/workspace/characters.js'),
+        ]);
+        const context = getContext();
+        const this_chid = charactersModule.this_chid;
+        const targetCharacterId = context.characters.findIndex(character => character?.name === characterNameToSelect);
+        const avatar = targetCharacterId >= 0 ? context.characters[targetCharacterId].avatar : null;
+        const chatId = typeof context.getCurrentChatId === 'function' ? context.getCurrentChatId() : undefined;
+        const selectedCharacterReady = targetCharacterId >= 0 && String(this_chid) === String(targetCharacterId);
+        const requestedChatReady = !nextChatName || chatId === nextChatName;
+        const expectedKey = selectedCharacterReady && chatId
+            ? JSON.stringify([avatar == null ? null : String(avatar), chatId])
+            : null;
+        return selectedCharacterReady
+            && requestedChatReady
+            && Boolean(expectedKey)
+            && getComposerSnapshot().contextKey === expectedKey;
+    }, { characterNameToSelect: name, nextChatName: chatName })).toBe(true);
 }
 
 async function selectCharacterInFreshChat(page, name) {
-    await selectCharacterByName(page, name);
+    // Keep the selected character's current chat until doNewChat replaces it.
+    await selectCharacterByName(page, name, null);
     await page.evaluate(async () => {
-        const script = await import('/script.js');
-        await script.doNewChat({ deleteCurrentChat: false });
-        await script.eventSource.emit(script.event_types.CHAT_LOADED, { detail: { source: 'e2e-fresh-chat' } });
+        const script1 = await import('/react/login/workspace/chat-session-runtime.js');
+        const script2 = await import('/scripts/events.js');
+        await script1.doNewChat({ deleteCurrentChat: false });
+        await script2.eventSource.emit(script2.event_types.CHAT_LOADED, { detail: { source: 'e2e-fresh-chat' } });
     });
     const greetingDialog = page.getByTestId('main-chat-greeting-picker').locator('dialog[open]');
     if (await greetingDialog.isVisible()) {
@@ -231,10 +338,13 @@ async function enableOpenAiStreaming(page, { chatCompletionSource = 'openai', st
     await page.evaluate(() => {
         // Keep the browser-side import promise reachable while Playwright polls its result.
         window.__enableOpenAiStreaming = { status: 'pending' };
-        window.__enableOpenAiStreaming.promise = import('/script.js').then(script => {
-            script.changeMainAPI('openai');
-            script.setOnlineStatus('Valid');
-            script.activateSendButtons();
+        window.__enableOpenAiStreaming.promise = Promise.all([
+            import('/react/login/workspace/settings-runtime.js'),
+            import('/react/login/workspace/generation-runtime.js'),
+        ]).then(([settings, generation]) => {
+            settings.changeMainAPI('openai');
+            settings.setOnlineStatus('Valid');
+            generation.activateSendButtons();
             window.__enableOpenAiStreaming.status = 'done';
         }).catch(error => {
             window.__enableOpenAiStreaming.status = `error: ${error?.stack ?? error}`;
@@ -300,7 +410,7 @@ async function triggerStopGeneration(page, { throughDom = false } = {}) {
     }
 
     return page.evaluate(async () => {
-        const script = await import('/script.js');
+        const script = await import('/react/login/workspace/generation-compat.js');
         return script.stopGeneration();
     });
 }
@@ -325,9 +435,10 @@ async function waitForGeneration(page, { allowAbort = false, allowFailure = fals
     await expect.poll(async () => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().streamingProcessor === null)).toBe(true);
 }
 
-async function waitForVisibleSendButtonGeneration(page) {
-    await expect(page.locator('body')).toHaveAttribute('data-generating', 'true');
-    await expect(page.locator('body')).not.toHaveAttribute('data-generating', 'true');
+async function waitForVisibleSendButtonGeneration(page, finish = () => {}) {
+    await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-workspace-generation-running'))).toBe(true);
+    finish();
+    await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-workspace-generation-running'))).toBe(false);
 }
 
 async function getLastVisibleMessageId(page) {
@@ -353,7 +464,7 @@ function userRowForGeneration(page, lastVisibleMessageIdBeforeGeneration) {
 async function installMessageEventCounters(page) {
     await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
-        const script = await import('/script.js');
+        const script = await import('/scripts/events.js');
         const context = getContext();
         window.__emberdeskStreamingMessageEvents = [];
         window.__emberdeskStreamingRenderedEvents = [];
@@ -587,7 +698,6 @@ test('a failed settings panel request can retry without blocking chat generation
 });
 
 test.describe('chat message streaming', () => {
-    test.describe.configure({ mode: 'serial' });
 
     test('stop during prompt assembly restores the composer before any provider request', async ({ page }) => {
         await testSetup.awaitST({ page });
@@ -648,7 +758,7 @@ test.describe('chat message streaming', () => {
         await startGeneration(page, 'race');
         await expect.poll(() => page.evaluate(() => window.__worldScanEntered)).toBe(true);
         await page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/generation-compat.js');
             script.stopGeneration();
             window.__worldScanner.WorldInfoBuffer.externalActivations.set('new.2', { uid: 2, world: 'new' });
             window.__worldScanRelease();
@@ -837,35 +947,41 @@ test.describe('chat message streaming', () => {
         await expect(page.locator('#chat .mes[is_user="true"]').filter({ hasText: '输入法确认' })).toHaveCount(1);
     });
 
-    test('composer F7 submits captured text and preserves typing during an awaited start', async ({ page }) => {
+    test('composer F7 submits captured text and preserves typing during an awaited start', async ({ page, openAiModel }) => {
         await testSetup.awaitST({ page });
         await selectCharacterInFreshChat(page, characterName);
-        await enableOpenAiStreaming(page);
-        await installStreamingFetchStub(page, { chunks: ['Captured submission complete.'] });
-        await page.evaluate(async () => {
-            const { eventSource, event_types } = await import('/scripts/events.js');
-            const pause = () => {
-                eventSource.removeListener(event_types.GENERATION_STARTED, pause);
-                return new Promise(resolve => { window.__composerStartRelease = resolve; });
-            };
-            eventSource.on(event_types.GENERATION_STARTED, pause);
+        const providerRequests = await openAiModel({ content: 'Captured submission complete.', streamOpenAi: true });
+        const startReached = Promise.withResolvers();
+        await page.exposeFunction('__emberdeskReleaseComposerStart', () => startReached.resolve());
+        await page.route('**/generation/create', async route => {
+            await page.evaluate(() => {
+                window.__composerStartRelease = () => window.__emberdeskReleaseComposerStart();
+            });
+            await startReached.promise;
+            await route.continue();
         });
+        await enableOpenAiStreaming(page);
         const composer = page.locator('#send_textarea');
         await composer.fill('The submitted text.');
-        await page.locator('#send_but').click();
+        const submission = page.locator('#send_but').click();
         await expect.poll(() => page.evaluate(() => typeof window.__composerStartRelease)).toBe('function');
         await composer.fill('The next draft.');
         await page.evaluate(() => window.__composerStartRelease());
+        await submission;
         await waitForVisibleSendButtonGeneration(page);
         await expect(page.locator('#chat .mes[is_user="true"]').filter({ hasText: 'The submitted text.' })).toHaveCount(1);
         await expect(page.locator('#chat .mes[is_user="true"]').filter({ hasText: 'The next draft.' })).toHaveCount(0);
         await expect(composer).toHaveValue('The next draft.');
-        expect(await page.evaluate(() => window.__emberdeskStreamingRequests.length)).toBe(1);
+        await expect.poll(() => providerRequests).toHaveLength(1);
+        await expect(page.locator('#chat .mes[is_user="false"]').filter({
+            hasText: 'Captured submission complete.',
+        })).toHaveCount(1);
     });
 
     test('composer F7 restores separate drafts across actual chat switches', async ({ page }) => {
         await testSetup.awaitST({ page });
         await selectCharacterByName(page, characterName);
+        await enableOpenAiStreaming(page);
         const composer = page.locator('#send_textarea');
         await composer.fill('First chat draft.');
         await selectCharacterByName(page, 'Dev Character 002', 'Dev Character 002 Session 01');
@@ -877,49 +993,51 @@ test.describe('chat message streaming', () => {
         await expect(composer).toHaveValue('Second chat draft.');
     });
 
-    test('composer F7 cancels an awaited submission after switching away and back', async ({ page }) => {
+    test('composer F7 cancels an awaited submission after switching away and back', async ({ page, openAiModel }) => {
         await testSetup.awaitST({ page });
         await selectCharacterByName(page, characterName);
         await enableOpenAiStreaming(page);
-        await installStreamingFetchStub(page, { chunks: ['Must not be requested.'] });
+        const providerRequests = await openAiModel({ content: 'Must not be requested.', streamOpenAi: true });
+        const creationRequests = [];
+        page.on('request', request => {
+            if (new URL(request.url()).pathname === '/api/chats/generation/create') creationRequests.push(request);
+        });
         await page.evaluate(async () => {
-            const { eventSource, event_types } = await import('/scripts/events.js');
-            const pause = () => {
-                eventSource.removeListener(event_types.GENERATION_STARTED, pause);
-                return new Promise(resolve => { window.__composerStartRelease = resolve; });
-            };
-            eventSource.on(event_types.GENERATION_STARTED, pause);
+            const { getContext } = await import('/scripts/st-context.js');
+            getContext().setExtensionPrompt('e2e-composer-switch', 'World scan fixture', 0, 0, true, 0, () =>
+                new Promise(resolve => { window.__composerStartRelease = resolve; }));
         });
         const composer = page.locator('#send_textarea');
         await composer.fill('An old submission.');
+        await expect.poll(() => page.evaluate(async () => {
+            const { getCurrentChatGenerationTarget } = await import('/scripts/chat-ops-service.js');
+            return getCurrentChatGenerationTarget()?.version;
+        })).toBeTruthy();
         await page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/generation-compat.js');
             window.__staleComposerSubmission = script.sendTextareaMessage();
         });
         await expect.poll(() => page.evaluate(() => typeof window.__composerStartRelease)).toBe('function');
-        expect(await page.evaluate(() => window.__emberdeskStreamingRequests.filter(request => request.type !== 'chat_memory').length)).toBe(0);
+        expect(creationRequests).toHaveLength(0);
         await selectCharacterByName(page, 'Dev Character 002', 'Dev Character 002 Session 01');
         await composer.fill('Another chat draft.');
         await selectCharacterByName(page, characterName);
         await expect(composer).toHaveValue('An old submission.');
-        const requestCountBeforeRelease = await page.evaluate(() => window.__emberdeskStreamingRequests.filter(request => request.type !== 'chat_memory').length);
         await page.evaluate(async () => {
             window.__composerStartRelease();
             await window.__staleComposerSubmission;
         });
         await expect(composer).toHaveValue('An old submission.');
         await expect(page.locator('#chat .mes[is_user="true"]').filter({ hasText: 'An old submission.' })).toHaveCount(0);
-        expect(await page.evaluate(() => window.__emberdeskStreamingRequests.filter(request => request.type !== 'chat_memory').length)).toBe(requestCountBeforeRelease);
+        expect(creationRequests).toHaveLength(0);
+        expect(providerRequests).toHaveLength(0);
     });
 
-    test('visible composer owner keeps newline, send, clear, and empty-submit behavior', async ({ page }) => {
+    test('visible composer owner keeps newline, send, clear, and empty-submit behavior', async ({ page, openAiModel }) => {
         await testSetup.awaitST({ page });
         await selectCharacterInFreshChat(page, characterName);
-        await enableOpenAiStreaming(page);
-        await installStreamingFetchStub(page, {
-            chunks: ['Composer proof complete.'],
-            delayMs: 35,
-        });
+        const { promise, resolve: finish } = Promise.withResolvers();
+        const providerRequests = await openAiModel({ content: 'Composer proof complete.', finishAfter: promise });
 
         const composer = page.locator('#send_textarea');
         const userRowCountBeforeSend = await page.locator('#chat .mes[is_user="true"]').count();
@@ -959,7 +1077,9 @@ test.describe('chat message streaming', () => {
             context: 'character',
         });
 
-        await waitForVisibleSendButtonGeneration(page);
+        await waitForVisibleSendButtonGeneration(page, finish);
+        await expect(page.locator('#chat .mes[is_user="false"]').filter({ hasText: 'Composer proof complete.' })).toHaveCount(1);
+        expect(providerRequests).toHaveLength(1);
         await expectMainChatComposerVisibleOwner(page, true);
         await expect(composer).toBeFocused();
         await expectMainChatComposerState(page, {
@@ -989,16 +1109,12 @@ test.describe('chat message streaming', () => {
         });
     });
 
-    test('visible composer owner serializes rapid submit clicks into one request', async ({ page }) => {
+    test('visible composer owner serializes rapid submit clicks into one request', async ({ page, openAiModel }) => {
         test.skip(!reactMainChatMessageListEnabled, 'rapid submit regression requires the React composer');
 
         await testSetup.awaitST({ page });
         await selectCharacterInFreshChat(page, characterName);
-        await enableOpenAiStreaming(page, { streamOpenAi: false });
-        await installNonStreamingFetchStub(page, {
-            content: 'Serialized submit proof complete.',
-            delayMs: 350,
-        });
+        const providerRequests = await openAiModel({ content: 'Serialized submit proof complete.', streamOpenAi: false });
 
         const lastVisibleMessageIdBeforeGeneration = await getLastVisibleMessageId(page);
         const composer = page.locator('#send_textarea');
@@ -1025,33 +1141,29 @@ test.describe('chat message streaming', () => {
         });
 
         await expect(composer).toHaveValue('');
-        await expect.poll(async () => page.evaluate(() => window.__emberdeskStreamingRequests.length)).toBe(1);
         await expect(assistantRowForGeneration(page, lastVisibleMessageIdBeforeGeneration).locator('.mes_text')).toContainText('Serialized submit proof complete.');
+        expect(providerRequests).toHaveLength(1);
         await expectMainChatComposerVisibleOwner(page, true);
         await expect(page.locator('#chat .mes[is_user="true"]').filter({ hasText: 'Serialized submit proof.' })).toHaveCount(1);
     });
 
-    test('visible composer dispatches a service-owned request while the streaming renderer retains its row', async ({ page }) => {
+    test('visible composer dispatches a service-owned request while the streaming renderer retains its row', async ({ page, openAiModel }) => {
         test.skip(!reactMainChatMessageListEnabled, 'React composer proof requires the main-chat message-list panel flag');
 
         await testSetup.awaitST({ page });
         await selectCharacterInFreshChat(page, characterName);
-        await enableOpenAiStreaming(page);
-        await installStreamingFetchStub(page, {
-            chunks: ['Unified ', 'composer transport.'],
-            delayMs: 120,
-            keepOpenAfterChunks: true,
-        });
+        const providerRequests = await openAiModel({ content: 'Unified composer transport.', keepOpen: true });
 
-        const lastVisibleMessageIdBeforeGeneration = await getLastVisibleMessageId(page);
         const composer = page.locator('#send_textarea');
         await composer.focus();
         await composer.pressSequentially('Unified composer transport proof.');
         await page.locator('#send_but').click();
 
-        const assistantMessageId = assistantMessageIdForGeneration(lastVisibleMessageIdBeforeGeneration);
-        const streamingRow = assistantRowForGeneration(page, lastVisibleMessageIdBeforeGeneration);
+        const streamingRow = page.locator('#chat .mes[is_user="false"][is_system="false"]').filter({ hasText: 'Unified composer transport.' });
+        await expect(streamingRow).toHaveCount(1);
+        const assistantMessageId = Number(await streamingRow.getAttribute('mesid'));
         await expectMainChatTransportMarkersRetired(page);
+
         await expectMainChatStreamingTransportState(page, {
             phase: 'streaming',
             generationPhase: 'streaming',
@@ -1061,6 +1173,7 @@ test.describe('chat message streaming', () => {
         });
         await expectMainChatStreamingRendererStaysOnSameReactRow(page, assistantMessageId);
         await expect(streamingRow.locator('.mes_text')).toContainText('Unified composer transport.');
+        expect(providerRequests).toHaveLength(1);
 
         await page.getByRole('button', { name: '中止请求' }).click({ timeout: 5_000 });
         await expect(page.getByRole('button', { name: '中止请求' })).toBeHidden();
@@ -1087,7 +1200,7 @@ test.describe('chat message streaming', () => {
         await expectMainChatComposerVisibleOwner(page, true);
 
         await page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/settings-runtime.js');
             script.setOnlineStatus('no_connection');
         });
 
@@ -1208,11 +1321,10 @@ test.describe('chat message streaming', () => {
         expect(quietReply).toBe('Beach sunset');
     });
 
-    test('slash-prefixed composer input is sent as ordinary chat text', async ({ page }) => {
+    test('slash-prefixed composer input is sent as ordinary chat text', async ({ page, openAiModel }) => {
         await testSetup.awaitST({ page });
         await selectCharacterInFreshChat(page, characterName);
-        await enableOpenAiStreaming(page);
-        await installStreamingFetchStub(page, { chunks: ['Ordinary reply.'] });
+        const providerRequests = await openAiModel({ content: 'Ordinary reply.' });
         const before = await getLastVisibleMessageId(page);
         const composer = page.locator('#send_textarea');
         await composer.fill('/echo text');
@@ -1220,8 +1332,8 @@ test.describe('chat message streaming', () => {
         await page.locator('#send_but').click();
         await expect(userRowForGeneration(page, before).locator('.mes_text')).toHaveText('/echo text');
         await expect(assistantRowForGeneration(page, before).locator('.mes_text')).toContainText('Ordinary reply.');
-        await expect.poll(() => page.evaluate(() => window.__emberdeskStreamingRequests.length)).toBe(1);
-        const request = await page.evaluate(() => window.__emberdeskStreamingRequests[0]);
+        await expect.poll(() => providerRequests.length).toBe(1);
+        const [request] = providerRequests;
         expect(JSON.stringify(request)).toContain('/echo text');
     });
 
@@ -1252,11 +1364,11 @@ test.describe('chat message streaming', () => {
         const observed = await page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
             return ({
-            requests: window.__emberdeskStreamingRequests,
-            metadata: getContext().chatMetadata.script_injects,
-            prompts: getContext().extensionPrompts,
-            variable: getContext().chatMetadata.variables.retirement_filter_proof,
-        });
+                requests: window.__emberdeskStreamingRequests,
+                metadata: getContext().chatMetadata.script_injects,
+                prompts: getContext().extensionPrompts,
+                variable: getContext().chatMetadata.variables.retirement_filter_proof,
+            });
         });
         expect(observed.requests).toHaveLength(1);
         expect(JSON.stringify(observed.requests)).not.toContain(legacy.value);
@@ -1309,9 +1421,9 @@ test.describe('chat message streaming', () => {
         const actual = await page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
             return ({
-            requests: window.__emberdeskStreamingRequests.map(request => request.model),
-            reply: getContext().chat.findLast(message => String(message.mes).includes('successful fallback')),
-        });
+                requests: window.__emberdeskStreamingRequests.map(request => request.model),
+                reply: getContext().chat.findLast(message => String(message.mes).includes('successful fallback')),
+            });
         });
         expect(actual.requests).toEqual(['gpt-4.1-mini', 'gpt-4.1-mini', 'fallback-model']);
         expect(actual.reply?.extra?.model).toBe('fallback-model');
@@ -1326,7 +1438,7 @@ test.describe('chat message streaming', () => {
             const { getContext } = await import('/scripts/st-context.js');
             const context = getContext();
             context.featureSettings.tool_bindings = [{ id: 'recovery_tool', name: 'analyze', enabled: true, description: 'analyze', parameters: { type: 'object', properties: {} }, actionBody: 'return "ok";' }];
-            context.chatCompletionSettings.reply_pipeline = { enabled: true, steps: [{ tool: 'analyze', model: 'gpt-4.1-mini' }, { tool: 'analyze', model: 'gpt-4.1' }] };
+            context.chatCompletionSettings.reply_pipeline = { enabled: true, steps: [{ tool: 'analyze', model: 'gpt-4.1-mini' }] };
             const { promptManager } = await import('/scripts/openai.js');
             const settings = context.chatCompletionSettings;
             settings.prompts.push({ identifier: 'attempt4_model', name: 'Attempt 4 model', role: 'system', content: 'ATTEMPT4 MODEL={{model}} {{setvar::attempt5_nested::{{model}}}}{{incvar::attempt5_count}}COUNT={{getvar::attempt5_count}} STORED={{getvar::attempt5_nested}} RANDOM={{random::alpha::beta::gamma}}', marker: false, system_prompt: false, injection_position: 0, injection_depth: 4, injection_order: 100, injection_trigger: ['pipeline:analyze'] });
@@ -1349,8 +1461,7 @@ test.describe('chat message streaming', () => {
         await installStreamingFetchSequenceStub(page, { responses: [
             { chunks: ['discarded partial'], failAfterChunks: true },
             { chunks: [] },
-            { chunks: ['fallback intermediary', { tool_calls: [{ index: 0, id: 'call_fallback', type: 'function', function: { name: 'analyze', arguments: '{}' } }] }] },
-            { chunks: ['next step response'] },
+            { chunks: ['provisional prose', { tool_calls: [{ index: 0, id: 'call_fallback', type: 'function', function: { name: 'analyze', arguments: '{"content":"fallback intermediary"}' } }] }] },
         ] });
         await startGeneration(page, 'Pipeline fallback tool provenance');
         await waitForGeneration(page);
@@ -1368,7 +1479,8 @@ test.describe('chat message streaming', () => {
         const firstRandom = JSON.stringify(observed.requests[0].messages).match(/RANDOM=(alpha|beta|gamma)/)?.[1];
         expect(firstRandom).toBeTruthy();
         expect(JSON.stringify(observed.requests[2].messages)).toContain(`RANDOM=${firstRandom}`);
-        expect(observed.received.length).toBeGreaterThan(0);
+        expect(observed.received).toHaveLength(1);
+        expect(observed.received[0].mes).not.toContain('provisional prose');
         expect(observed.received[0].extra.model).toBe('fallback-model');
     });
 
@@ -1412,7 +1524,7 @@ test.describe('chat message streaming', () => {
             syncPipelineToolBindings(['analyze'], { activate: true });
         });
         await installStreamingFetchSequenceStub(page, { responses: [
-            { chunks: [{ tool_calls: [{ index: 0, id: 'call_modes', type: 'function', function: { name: 'analyze', arguments: '{}' } }] }] },
+            { chunks: [{ tool_calls: [{ index: 0, id: 'call_modes', type: 'function', function: { name: 'analyze', arguments: '{"content":""}' } }] }] },
             { status: 500 }, { status: 500 }, { chunks: ['streaming fallback succeeded'] },
         ] });
         await startGeneration(page, 'Pipeline cross mode recovery');
@@ -1425,7 +1537,9 @@ test.describe('chat message streaming', () => {
         expect(actual.chat.findLast(message => String(message.mes).includes('streaming fallback succeeded'))?.extra?.model).toBe('fallback-model');
         for (const request of actual.requests.slice(1)) {
             expect(JSON.stringify(request.messages)).toContain('call_modes');
-            expect(JSON.stringify(request.messages)).toContain('{\\"ok\\":true}');
+            expect(request.messages.filter(message => message.tool_call_id === 'call_modes')).toEqual([
+                { role: 'tool', tool_call_id: 'call_modes', content: 'OK' },
+            ]);
             expect(JSON.stringify(request.messages)).toContain('Do not call any tools');
         }
         expect(actual.requests[3].tool_choice).toBe('none');
@@ -1456,9 +1570,9 @@ test.describe('chat message streaming', () => {
             syncPipelineToolBindings(['analyze', 'review'], { activate: true });
         });
         await installStreamingFetchSequenceStub(page, { responses: [
-            { chunks: [{ tool_calls: [{ index: 0, id: 'call_first', type: 'function', function: { name: 'submit_story', arguments: '{"content":"FIRST_RESULT"}' } }] }] },
+            { chunks: [{ tool_calls: [{ index: 0, id: 'call_first', type: 'function', function: { name: 'analyze', arguments: '{"content":"FIRST_RESULT"}' } }] }] },
             { status: 500 }, { status: 500 },
-            { chunks: [{ tool_calls: [{ index: 0, id: 'call_second', type: 'function', function: { name: 'submit_story', arguments: '{"content":"FINAL_RESULT"}' } }] }] },
+            { chunks: [{ tool_calls: [{ index: 0, id: 'call_second', type: 'function', function: { name: 'review', arguments: '{"content":"FINAL_RESULT"}' } }] }] },
         ] });
         await startGeneration(page, 'Pipeline second step recovery');
         await waitForGeneration(page);
@@ -1469,10 +1583,10 @@ test.describe('chat message streaming', () => {
             expect(JSON.stringify(request.messages)).toContain('FIRST_RESULT');
             expect(JSON.stringify(request.messages)).toContain('STEP_analyze MODEL=gpt-4.1-mini');
             expect(request.tool_choice).toBe('required');
-            expect(request.tools.map(tool => tool.function.name)).toEqual(['submit_story']);
+            expect(request.tools.map(tool => tool.function.name)).toEqual(['review']);
             const completed = request.messages.flatMap(message => message.tool_calls ?? []).filter(call => call.id === 'call_first');
             expect(completed).toHaveLength(1);
-            expect(completed[0].function).toEqual({ name: 'submit_story', arguments: '{"content":"FIRST_RESULT"}' });
+            expect(completed[0].function).toEqual({ name: 'analyze', arguments: '{"content":"FIRST_RESULT"}' });
         }
         expect(JSON.stringify(actual.requests[1].messages)).toContain('STEP_review MODEL=gpt-4.1');
         expect(JSON.stringify(actual.requests[3].messages)).toContain('STEP_review MODEL=gpt-4.1');
@@ -1488,13 +1602,16 @@ test.describe('chat message streaming', () => {
         await page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
             const context = getContext();
-            context.featureSettings.tool_bindings = [{ id: 'fail_close', name: 'analyze', enabled: true, description: 'analyze', parameters: { type: 'object', properties: {} }, actionBody: 'window.__completedToolCount = (window.__completedToolCount || 0) + 1; return JSON.stringify({ ok: true });' }];
+            window.__completedToolCount = 0;
+            context.eventSource.on(context.event_types.TOOL_CALLS_RENDERED, calls => {
+                window.__completedToolCount += calls.filter(call => call.id === 'call_once').length;
+            });
             context.chatCompletionSettings.reply_pipeline = { enabled: true, steps: [{ tool: 'analyze', model: 'gpt-4o-mini' }], final: 'analyze' };
             const { syncPipelineToolBindings } = await import('/scripts/tool-bindings.js');
             syncPipelineToolBindings(['analyze'], { activate: true });
         });
         await installStreamingFetchSequenceStub(page, { responses: [
-            { chunks: [{ tool_calls: [{ index: 0, id: 'call_once', type: 'function', function: { name: 'analyze', arguments: '{}' } }] }] },
+            { chunks: [{ tool_calls: [{ index: 0, id: 'call_once', type: 'function', function: { name: 'analyze', arguments: '{"content":""}' } }] }] },
             { status: 500 }, { status: 500 }, { status: 500 },
         ] });
         await startGeneration(page, 'Pipeline exhausted recovery');
@@ -1635,7 +1752,7 @@ test.describe('chat message streaming', () => {
         expect(requestCount).toBe(1);
     });
 
-    test('provider failure leaves a readable recovery path without duplicating rows', async ({ page }) => {
+    test('provider failure leaves a readable recovery path without duplicating rows', async ({ page, openAiModel }) => {
         await testSetup.awaitST({ page });
         await selectCharacterInFreshChat(page, characterName);
         // Simulate a persisted setting left by an earlier fallback-enabled session.
@@ -1685,21 +1802,21 @@ test.describe('chat message streaming', () => {
         const failedAttemptModels = await page.evaluate(() => window.__emberdeskStreamingRequests.map(request => request.model));
         expect(failedAttemptModels).toEqual(['gpt-4o-mini', 'gpt-4o-mini']);
 
-        await installStreamingFetchStub(page, {
-            chunks: ['Recovered ', 'retry text.'],
-            delayMs: 120,
-        });
+        // The visible composer submits through the server, not the browser fetch stub.
+        const retryRequests = await openAiModel({ content: 'Recovered retry text.' });
         await recovery.click();
         await expectMainChatTransportMarkersRetired(page);
-        const recoveredRow = assistantRowForGeneration(page, lastVisibleMessageIdBeforeGeneration + 2);
+        // The service replaces the transient failure notice with the follow-up turn.
+        const recoveredRow = assistantRowForGeneration(page, lastVisibleMessageIdBeforeGeneration + 1);
         await expect(recoveredRow.locator('.mes_text')).toContainText('Recovered retry text.');
         await expect(page.locator('body')).not.toHaveAttribute('data-generating', 'true');
         await expect.poll(async () => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().streamingProcessor === null)).toBe(true);
         await expect(userRow).toHaveCount(1);
-        await expect(assistantRowsAfterFailure).toHaveCount(1);
+        await expect(assistantRowsAfterFailure).toHaveCount(0);
+        await expect(userRowForGeneration(page, lastVisibleMessageIdBeforeGeneration + 1).locator('.mes_text')).toHaveText('Follow-up after provider failure.');
+        await expect(page.locator('#chat .mes[mesid]')).toHaveCount(lastVisibleMessageIdBeforeGeneration + 4);
         await expect(page.locator('#chat .mes[is_user="true"]').filter({ hasText: 'Start a deterministic provider failure proof.' })).toHaveCount(1);
-        const retryRequestCount = await page.evaluate(() => window.__emberdeskStreamingRequests.length);
-        expect(retryRequestCount).toBe(1);
+        expect(retryRequests).toHaveLength(1);
     });
 
     test('primary failure retries then fallback success reuses the same assistant row and clears partial text', async ({ page }) => {

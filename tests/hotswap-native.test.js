@@ -1,9 +1,16 @@
-import { expect, jest, test } from '@jest/globals';
+import { afterEach, expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { createAuthoringCharacterOperations } from '../app/lib/characters/authoring-ops.js';
 import { createCharacterListEntities } from '../app/lib/characters/character-list-publication.js';
 import { characterToEntity, tagToEntity } from '../app/lib/characters/character-display.js';
+import { installSharedHotswapPorts } from '../app/lib/characters/hotswap-ports.ts';
+import { buildHotswapAvatarList } from '../app/lib/characters/hotswap-operations.js';
+
+const portRestorers = [];
+afterEach(() => {
+    while (portRestorers.length) portRestorers.pop()();
+});
 
 // Component-level proof with actual production functions. DOM and persistence
 // boundaries are isolated; selection uses the rendered element's native event.
@@ -33,9 +40,25 @@ function setup(entities) {
     const document = { querySelectorAll: selector => selector === '#right-nav-panel .hotswap' ? [container] : selector === '#inline_avatar_template .avatar' ? [avatar] : [] };
     const context = { document, default_avatar: 'img/ai4.png', INTERACTABLE_CONTROL_CLASS: 'interactable',
         getThumbnailUrl: (type, file) => `${type}:${file}`, getEntitiesList: () => entities,
-        DOMPurify: { sanitize: value => `clean:${value}` }, selectCharacterById: jest.fn(), setActiveCharacter: jest.fn(), saveSettingsDebounced: jest.fn(), requestWorkspaceSettingsSave: jest.fn() };
-    context.authoringCharacterOperations = createAuthoringCharacterOperations({ ...context });
-    context.buildAvatarList = jest.fn(extract('public/script.js', 'export function buildAvatarList(', '\nasync function getChatResult', context));
+        DOMPurify: { sanitize: value => `clean:${value}` }, selectCharacterById: jest.fn(), setActiveCharacter: jest.fn(), saveSettingsDebounced: jest.fn(), requestSettingsSave: jest.fn() };
+    context.authoringCharacterOperations = createAuthoringCharacterOperations({ ...context, doc: document });
+    context.buildAvatarList = jest.fn(context.authoringCharacterOperations.buildAvatarList);
+    portRestorers.push(installSharedHotswapPorts({
+        getEntitiesList: () => context.getEntitiesList(),
+        buildAvatarList: (...args) => context.buildAvatarList(...args),
+        setActiveCharacter: entityOrKey => {
+            context.selectCharacterById(entityOrKey);
+            context.setActiveCharacter(String(entityOrKey));
+            context.requestSettingsSave();
+        },
+    }));
+    context.buildHotswapAvatarList = buildHotswapAvatarList;
+    context.getHotswapEntitiesList = (...args) => context.getEntitiesList(...args);
+    context.setHotswapActiveCharacter = entityOrKey => {
+        context.selectCharacterById(entityOrKey);
+        context.setActiveCharacter(String(entityOrKey));
+        context.requestSettingsSave();
+    };
     const refresh = extract('public/scripts/RossAscends-mods.js', 'export async function favsToHotswap()', '\n//changes input bar', context);
     return { refresh, context, container, avatar };
 }
@@ -104,5 +127,5 @@ test('rendered hotswap character selects and persists directly', async () => {
     character.listeners.click({ button: 0 });
     expect(s.context.selectCharacterById).toHaveBeenCalledWith(7);
     expect(s.context.setActiveCharacter).toHaveBeenCalledWith('7');
-    expect(s.context.requestWorkspaceSettingsSave).toHaveBeenCalledTimes(1);
+    expect(s.context.requestSettingsSave).toHaveBeenCalledTimes(1);
 });

@@ -131,15 +131,14 @@ describe('app-owned chat compatibility bindings', () => {
     });
 
     test('composition root delegates compatibility behavior to the app owner', () => {
-        const script = read('public/script.js');
-        expect(script).not.toContain('function bindChatCompatibilityActions()');
-        expect(script).not.toContain('function bindChatHistoryDrop()');
-        expect(script).toContain('chatDomain.createChatCompatibilityBindings({');
-        expect(script).toContain('bindChatActions: chatCompatibility.bindChatActions');
-        expect(script).toContain('bindHistoryDrop: chatCompatibility.bindHistoryDrop');
-        expect(read('public/scripts/chat-domain.js')).toContain(
-            'export const createChatCompatibilityBindings = (...args) => runtime.createChatCompatibilityBindings(...args);',
-        );
-        expect(read('app/lib/chat/index.js')).toContain("export * from './compatibility-bindings.js';");
+        const native = read('app/compat/workspace-startup-native.ts');
+        const entry = read('app/components/workspace/workspace-entry.ts');
+        expect(native).toContain('createChatCompatibilityBindings({');
+        expect(native).toContain('getCharacterLibraryPopup: (node: Element) => Popup.util.popups.find');
+        expect(native).toContain('new URL(\'/scripts/workspace-interaction-commands.js\', location.href)');
+        expect(native).toContain('HTMLInputElement, loadEarlierChatMessages, runHistoryRowCommand,');
+        expect(native).toContain('openAlternateGreetings, openCharacterLibrary,');
+        expect(entry).toContain('...getChatPreparationTasks(openWorkspaceShellCharacterLibrary),');
+        expect(read('app/lib/chat/index.js')).toContain('export * from \'./compatibility-bindings.js\';');
     });
 });

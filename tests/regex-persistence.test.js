@@ -14,7 +14,7 @@ function functions(path, start, end, context) {
     const source = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
     const code = source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)))
         .replaceAll('export ', '');
-    return runInNewContext(`(() => { ${code}; return { captureRegexTarget, getScriptsForTarget, saveScriptsByType, authorizeRegexTarget }; })()`, context);
+    return runInNewContext(`(() => { ${code}; return { getRegexScripts, getScriptsByType, captureRegexTarget, getScriptsForTarget, saveScriptsByType, authorizeRegexTarget }; })()`, context);
 }
 
 function setup() {
@@ -25,21 +25,63 @@ function setup() {
     const manager = {
         apiId: 'api', getSelectedPresetName: () => selected,
         getCompletionPresetByName: name => name === 'one' ? preset : undefined,
-        readPresetExtensionField: ({ name }) => name === 'one' ? preset.extensions.regex_scripts : [],
+        readPresetExtensionField: ({ path }) => path === 'regex_scripts' ? preset.extensions.regex_scripts : [],
         writePresetExtensionField: jest.fn(async () => {}),
     };
     const context = {
         SCRIPT_TYPES: { GLOBAL: 0, SCOPED: 1, PRESET: 2 }, SCRIPT_TYPE_UNKNOWN: -1,
         DEFAULT_GET_REGEX_SCRIPTS_OPTIONS: { allowedOnly: false }, characters: [alice, bob], this_chid: 0,
         feature_settings: {}, getPresetManager: () => manager, saveSettingsDebounced: jest.fn(),
-        requestWorkspaceSettingsSave: (...args) => context.saveSettingsDebounced(...args),
-        getWorkspaceCharacters: () => context.characters,
-        getWorkspaceCharacterIndex: () => context.this_chid,
+        requestSettingsSave: (...args) => context.saveSettingsDebounced(...args),
         saveSettingsStrict: jest.fn(async () => {}), withStrictSettingsSaveFailureHandler, writeExtensionField: jest.fn(async () => {}),
         lodash: { set: (obj, [key, id], val) => { obj[key] ??= {}; obj[key][id] = val; } }, console,
     };
+    context.getCurrentPresetAPI = () => manager.apiId;
+    context.getCurrentPresetName = () => manager.getSelectedPresetName();
     const api = functions('public/scripts/extensions/regex/engine.js', 'export function getRegexScripts(', '\n/**\n * Check if character', context);
     return { ...api, context, alice, bob, manager, preset, select: name => { selected = name; } };
+}
+
+function remoteSyncFixture(featureSettings) {
+    let revision = 2;
+    let document;
+    const service = createRuntimeSettingsPersistence({
+        conflict: { hasConflict: () => false },
+        isReady: () => true,
+        schedule: () => {},
+        isResponseCustomized: () => false,
+        restoreResponse: () => {},
+        version: () => '1',
+        ensureVersion: async () => {},
+        persistedCurrentVersion: () => '1',
+        accountStorage: () => ({}),
+        activeCharacter: () => null,
+        amountGen: () => 1,
+        maxContext: () => 1,
+        mainApi: () => 'x',
+        worldInfoSettings: () => ({}),
+        powerUser: () => ({}),
+        featureSettings: () => featureSettings,
+        tags: () => [],
+        tagMap: () => ({}),
+        oaiSettings: () => ({}),
+        background: () => ({}),
+        getRevision: () => revision,
+        setRevision: value => { revision = value; },
+        setDocument: value => { document = value; },
+        beginSnapshot: () => ({}),
+        finishSnapshot: () => {},
+        compress: async request => request,
+        headers: () => ({}),
+        post: async () => ({ ok: true, json: async () => ({ result: 'ok', settings_revision: 3 }) }),
+        applyResolution: () => {},
+        onConflict: () => {},
+        onError: () => {},
+        emitUpdated: async () => {},
+    });
+    const { settings_revision, ...initial } = service.buildRuntimeSettingsPayload();
+    service.initialize(initial, settings_revision);
+    return { service, initial, getRevision: () => revision, getDocument: () => document };
 }
 
 test('captured character survives selection and index changes, and rejects removal', async () => {
@@ -99,6 +141,120 @@ test('global strict failure leaves newer memory intact; legacy remains debounced
     expect(s.context.saveSettingsDebounced).toHaveBeenCalled();
 });
 
+test('allowed client execution honors the global opt-out without changing stored rules', () => {
+    const s = setup();
+    s.context.feature_settings.regex = [{ id: 'g', disabled: false }];
+    s.context.feature_settings.character_allowed_regex = ['alice.png'];
+    s.context.feature_settings.preset_allowed_regex = { api: ['one'] };
+    const ids = scripts => scripts.map(script => script.id).sort();
+
+    expect(s.getScriptsByType(0, { allowedOnly: true })).toEqual([{ id: 'g', disabled: false }]);
+    expect(ids(s.getRegexScripts({ allowedOnly: true }))).toEqual(['a', 'g', 'p']);
+
+    s.context.feature_settings.regex_global_disabled = true;
+    expect(s.getScriptsByType(0, { allowedOnly: true })).toEqual([]);
+    expect(ids(s.getRegexScripts({ allowedOnly: true }))).toEqual(['a', 'p']);
+    expect(ids(s.getRegexScripts())).toEqual(['a', 'g', 'p']);
+    expect(s.context.feature_settings.regex).toEqual([{ id: 'g', disabled: false }]);
+});
+
+test('global authorization persists an explicit opt-out and restores defaults on failure', async () => {
+    const s = setup();
+    s.context.feature_settings.regex = [{ id: 'g', disabled: false }];
+    const target = s.captureRegexTarget(0);
+
+    await s.authorizeRegexTarget(target, false);
+    expect(s.context.feature_settings.regex_global_disabled).toBe(true);
+    expect(s.context.saveSettingsStrict).toHaveBeenCalledTimes(1);
+    expect(s.context.feature_settings.regex).toEqual([{ id: 'g', disabled: false }]);
+
+    await s.authorizeRegexTarget(target, true);
+    expect(Object.hasOwn(s.context.feature_settings, 'regex_global_disabled')).toBe(false);
+    expect(s.context.saveSettingsStrict).toHaveBeenCalledTimes(2);
+
+    s.context.saveSettingsStrict.mockRejectedValueOnce(new Error('offline'));
+    await expect(s.authorizeRegexTarget(target, false)).rejects.toThrow('offline');
+    expect(Object.hasOwn(s.context.feature_settings, 'regex_global_disabled')).toBe(false);
+});
+
+test('failed global authorization does not undo a different current value', async () => {
+    const s = setup();
+    let reject;
+    s.context.saveSettingsStrict.mockImplementationOnce(() => new Promise((_, fail) => { reject = fail; }));
+    const pending = s.authorizeRegexTarget(s.captureRegexTarget(0), true);
+    s.context.feature_settings.regex_global_disabled = true;
+    reject(new Error('offline'));
+    await expect(pending).rejects.toThrow('offline');
+    expect(s.context.feature_settings.regex_global_disabled).toBe(true);
+});
+
+test('global toolbar setter mirrors the persisted scope and refresh contract', async () => {
+    const s = setup();
+    const source = readFileSync(new URL('../public/scripts/extensions/regex/index.js', import.meta.url), 'utf8');
+    const start = source.indexOf('const regexToolbar = {') + 'const regexToolbar = '.length;
+    const end = source.indexOf('\n};', start) + 2;
+    const reloadCurrentChat = jest.fn(async () => {});
+    const context = { ...s.context, captureRegexTarget: s.captureRegexTarget, authorizeRegexTarget: s.authorizeRegexTarget,
+        reloadCurrentChat, t: text => text[0] };
+    const toolbar = runInNewContext(`(${source.slice(start, end)})`, context);
+
+    expect(toolbar.globalAllowed).toBe(true);
+    await toolbar.setGlobalAllowed(false);
+    expect(s.context.feature_settings.regex_global_disabled).toBe(true);
+    expect(toolbar.globalAllowed).toBe(false);
+    expect(reloadCurrentChat).toHaveBeenCalledTimes(1);
+    await toolbar.setGlobalAllowed(true);
+    expect(toolbar.globalAllowed).toBe(true);
+    expect(reloadCurrentChat).toHaveBeenCalledTimes(2);
+
+    reloadCurrentChat.mockImplementationOnce(async () => { throw new Error('refresh failed'); });
+    await expect(toolbar.setGlobalAllowed(false)).rejects.toThrow('refresh failed');
+    expect(toolbar.globalAllowed).toBe(false);
+});
+
+test('remote regex global owner syncs existing tabs without overwriting unsaved local edits', () => {
+    const s = setup();
+    const sync = remoteSyncFixture(s.context.feature_settings);
+    s.context.feature_settings.character_allowed_regex = ['local-unsaved'];
+    s.context.feature_settings.regex = [{ id: 'g', disabled: false }];
+
+    expect(s.getScriptsByType(0, { allowedOnly: true })).toEqual([{ id: 'g', disabled: false }]);
+    expect(sync.service.syncRemoteCanonical({
+        ...sync.initial,
+        feature_settings: { character_allowed_regex: ['remote'], regex: [{ id: 'g', disabled: false }], regex_global_disabled: true },
+    }, 3)).toBe(true);
+
+    expect(s.context.feature_settings).toEqual({ character_allowed_regex: ['local-unsaved'], regex: [{ id: 'g', disabled: false }], regex_global_disabled: true });
+    expect(s.getScriptsByType(0, { allowedOnly: true })).toEqual([]);
+
+    expect(sync.service.syncRemoteCanonical({
+        ...sync.initial,
+        feature_settings: { character_allowed_regex: ['remote'], regex: [{ id: 'g', disabled: false }] },
+    }, 4)).toBe(true);
+    expect(Object.hasOwn(s.context.feature_settings, 'regex_global_disabled')).toBe(false);
+    expect(s.getScriptsByType(0, { allowedOnly: true })).toEqual([{ id: 'g', disabled: false }]);
+});
+
+test('remote sync preserves an unsaved local regex global edit', () => {
+    const s = setup();
+    const sync = remoteSyncFixture(s.context.feature_settings);
+    s.context.feature_settings.regex = [{ id: 'g', disabled: false }];
+
+    sync.service.syncRemoteCanonical({
+        ...sync.initial,
+        feature_settings: { regex: [{ id: 'g', disabled: false }], regex_global_disabled: true },
+    }, 3);
+    expect(s.getScriptsByType(0, { allowedOnly: true })).toEqual([]);
+
+    s.context.feature_settings.regex_global_disabled = false;
+    expect(sync.service.syncRemoteCanonical({
+        ...sync.initial,
+        feature_settings: { regex: [{ id: 'g', disabled: false }] },
+    }, 4)).toBe(true);
+    expect(s.context.feature_settings.regex_global_disabled).toBe(false);
+    expect(s.getScriptsByType(0, { allowedOnly: true })).toEqual([{ id: 'g', disabled: false }]);
+});
+
 function extract(path, start, end, context) {
     const source = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
     const i = source.indexOf(start);
@@ -108,7 +264,7 @@ function extract(path, start, end, context) {
 function settingsSetup(featureSettings = {}) {
     const requests = [];
     const context = {
-        createBackgroundSettingsController,
+        getBackgroundSettings: createBackgroundSettingsController().getSettings,
         settingsOwner: createWorkspaceSettingsOwner(),
         settingsReady: true, generationCaller: { TempResponseLength: { isCustomized: () => false } }, currentVersion: '1',
         deferredStartup: { version: () => '1', ensureVersion: async () => {} }, settings: {},
@@ -126,14 +282,11 @@ function settingsSetup(featureSettings = {}) {
         runtimeSettingsConflict: createRuntimeSettingsConflictGuard(), window: { dispatchEvent: jest.fn() }, Event: class Event {},
     };
     context.createRuntimeSettingsPersistence = createRuntimeSettingsPersistence;
-    const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/settings/runtime.js', import.meta.url), 'utf8');
     const start = source.indexOf('const runtimeSettingsPersistence = createRuntimeSettingsPersistence({');
     const end = source.indexOf('\n}', source.indexOf('export async function saveSettings(', start)) + 2;
-    const controllerStart = source.indexOf('const backgroundSettingsController = createBackgroundSettingsController(document);');
-    expect(controllerStart).toBeGreaterThan(-1);
-    context.document = { getElementById: () => null };
     const { saveSettings: save, buildRuntimeSettingsPayload } = runInNewContext(
-        `(() => { ${source.slice(controllerStart, source.indexOf('\n', controllerStart) + 1)}${source.slice(start, end).replace('export async function', 'async function')};
+        `(() => { ${source.slice(start, end).replace('export async function', 'async function')};
             const { settings_revision, ...initial } = buildRuntimeSettingsPayload();
             runtimeSettingsPersistence.initialize(initial, settings_revision);
             return { saveSettings, buildRuntimeSettingsPayload }; })()`, context,
@@ -406,7 +559,7 @@ test('toolbar propagates strict authorization errors and does not undo a committ
     const end = source.indexOf('\n};', start) + 2;
     const reloadCurrentChat = jest.fn(async () => { throw new Error('refresh failed'); });
     const context = { ...s.context, captureRegexTarget: s.captureRegexTarget, authorizeRegexTarget: s.authorizeRegexTarget,
-        requestReloadCurrentChat: reloadCurrentChat, reloadCurrentChat, t: text => text[0] };
+        reloadCurrentChat, t: text => text[0] };
     const toolbar = runInNewContext(`(${source.slice(start, end)})`, context);
     s.context.saveSettingsStrict.mockRejectedValueOnce(new Error('offline'));
     await expect(toolbar.setScopedAllowed(true)).rejects.toThrow('offline');
@@ -453,7 +606,7 @@ function debugOrderSetup() {
     s.context.feature_settings.regex = [{ id: 'a' }, { id: 'b' }];
     const context = { ...s.context, DEBUG_GROUP_ORDER: [{ key: 'global', type: 0 }, { key: 'scoped', type: 1 }, { key: 'preset', type: 2 }],
         captureRegexTarget: s.captureRegexTarget, getScriptsForTarget: s.getScriptsForTarget,
-        getScriptsByType: type => type === 0 ? s.context.feature_settings.regex : [],
+        getScriptsByType: type => type === 0 ? s.context.feature_settings.regex : [], translate: text => text,
         saveScriptsByType: s.saveScriptsByType, regexListBridge: { refresh: jest.fn() } };
     const save = extract('public/scripts/extensions/regex/index.js', 'async function saveDebugOrder(', '\n/**', context);
     const getGroups = extract('public/scripts/extensions/regex/index.js', 'function getDebugGroups()', '\n/**', context);
@@ -513,7 +666,7 @@ async function integratedPresetSetup() {
         savePreset: (name, body, options) => service.save(name, body, options), writePresetExtensionField: options => write.call(manager, options) };
     const engineContext = { SCRIPT_TYPES: { GLOBAL: 0, SCOPED: 1, PRESET: 2 }, SCRIPT_TYPE_UNKNOWN: -1,
         DEFAULT_GET_REGEX_SCRIPTS_OPTIONS: { allowedOnly: false }, feature_settings: { regex: [{ id: 'r' }] },
-        getWorkspaceCharacters: () => [], getWorkspaceCharacterIndex: () => undefined, requestWorkspaceSettingsSave: jest.fn(),
+        characters: [], this_chid: undefined, requestSettingsSave: jest.fn(),
         getPresetManager: () => manager, saveSettingsStrict: jest.fn(async () => {}), withStrictSettingsSaveFailureHandler, console };
     const engine = functions('public/scripts/extensions/regex/engine.js', 'export function getRegexScripts(', '\n/**\n * Check if character', engineContext);
     return { service, port, settings, presets, names, manager, context, engine, engineContext };
@@ -622,7 +775,7 @@ function integratedMoveSetup(sourceType, { noJQuery = false, missingField = fals
     const writeExtensionField = extract('public/scripts/feature-settings.js', 'export async function writeExtensionField(', '\n/**', characterContext);
     const engineContext = { SCRIPT_TYPES: { GLOBAL: 0, SCOPED: 1, PRESET: 2 }, SCRIPT_TYPE_UNKNOWN: -1,
         DEFAULT_GET_REGEX_SCRIPTS_OPTIONS: { allowedOnly: false }, characters: [character], this_chid: 0,
-        getWorkspaceCharacters: () => engineContext.characters, getWorkspaceCharacterIndex: () => engineContext.this_chid, requestWorkspaceSettingsSave: jest.fn(),
+        requestSettingsSave: jest.fn(),
         feature_settings: featureSettings, getPresetManager: () => null,
         saveSettingsStrict: () => settings.save(0, { strict: true }), withStrictSettingsSaveFailureHandler, writeExtensionField, console };
     const engine = functions('public/scripts/extensions/regex/engine.js', 'export function getRegexScripts(', '\n/**\n * Check if character', engineContext);

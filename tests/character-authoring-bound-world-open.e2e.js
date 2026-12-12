@@ -24,7 +24,7 @@ test('character authoring opens the bound world book directly and disables the a
 
     // The optional world import dialog can appear after the success toast.
     await page.addLocatorHandler(page.locator('dialog[open]').filter({ has: page.locator('#import_opt_world') }), async dialog => {
-        await dialog.getByRole('button', { name: '全部跳过' }).click();
+        await dialog.getByRole('button', { name: '全部跳过' }).press('Enter');
     });
     await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' }).click();
     await page.setInputFiles('#character_import_file', {

@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
+const test = createIsolatedServerTest();
 import { testSetup } from './frontend/frontent-test-utils.js';
 
 async function readCard(page, avatar) {
@@ -65,8 +66,9 @@ test('bulk deletion waits for an in-flight character save', async ({ page }) => 
         await row.click();
         await page.locator('[data-react-authoring-owner="characterAuthoring"] [data-react-authoring-field="description"] textarea').fill('Pending save');
         await held;
-        await library.click();
-        await page.getByRole('button', { name: /批量编辑角色|Bulk edit characters/ }).click();
+        const bulkEdit = page.getByRole('button', { name: /批量编辑角色|Bulk edit characters/ });
+        await page.getByRole('button', { name: /^(角色库|Character Library)$/ }).click();
+        await bulkEdit.click();
         await row.click();
         await page.getByRole('button', { name: /批量删除角色|Bulk delete characters/ }).click();
         await page.locator('dialog[open] .popup-button-ok').click();

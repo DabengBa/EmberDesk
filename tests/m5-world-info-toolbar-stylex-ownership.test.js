@@ -4,23 +4,23 @@ import fs from 'node:fs';
 const read = relative => fs.readFileSync(new URL(`../${relative}`, import.meta.url), 'utf8');
 
 const styleXmock = {
-  keyframes: value => value,
-  firstThatWorks: (...values) => values,
-  props: style => ({ className: `_wi_${style.__name ?? 'root'}` }),
-  create: styles => Object.fromEntries(Object.entries(styles).map(([name, value]) => [name, { ...value, __name: name }])),
+    keyframes: value => value,
+    firstThatWorks: (...values) => values,
+    props: style => ({ className: `_wi_${style.__name ?? 'root'}` }),
+    create: styles => Object.fromEntries(Object.entries(styles).map(([name, value]) => [name, { ...value, __name: name }])),
 };
 jest.unstable_mockModule('@stylexjs/stylex', () => styleXmock);
 
 jest.unstable_mockModule('@/styles/world-info-workbench.styles', () => ({
-  worldInfoNativeToolbarStyles: Object.fromEntries(
-    ['toolbar', 'group', 'worldGroup', 'filterGroup', 'createButton', 'search', 'sort', 'moreWrapper', 'dropdown', 'menuItem', 'menuIcon', 'menuDivider'].map(name => [name, { __name: name }]),
-  ),
-  worldInfoNativePopupStyles: Object.fromEntries(
-    ['root', 'entryList', 'conflictDetails'].map(name => [name, { __name: name }]),
-  ),
-  worldInfoNativeEditorStyles: Object.fromEntries(
-    ['workbench', 'entry', 'card', 'toggle', 'accordion', 'actions', 'form', 'modal', 'bottom'].map(name => [name, { __name: name }]),
-  ),
+    worldInfoNativeToolbarStyles: Object.fromEntries(
+        ['toolbar', 'group', 'worldGroup', 'filterGroup', 'createButton', 'search', 'sort', 'moreWrapper', 'dropdown', 'menuItem', 'menuIcon', 'menuDivider'].map(name => [name, { __name: name }]),
+    ),
+    worldInfoNativePopupStyles: Object.fromEntries(
+        ['root', 'entryList', 'conflictDetails'].map(name => [name, { __name: name }]),
+    ),
+    worldInfoNativeEditorStyles: Object.fromEntries(
+        ['workbench', 'entry', 'card', 'toggle', 'accordion', 'actions', 'form', 'modal', 'bottom'].map(name => [name, { __name: name }]),
+    ),
 }), { virtual: true });
 
 
@@ -66,10 +66,10 @@ class FakeElement {
 test('native toolbar presentation is compiled StyleX applied only to supplied template nodes', () => {
     const styleSource = read('app/styles/world-info-workbench.styles.ts');
     expect(styleSource).toContain('export const worldInfoNativeToolbarStyles = stylex.create({');
-    expect(styleSource).toContain("':is(#world_toolbar)'");
-    expect(styleSource).toContain("':is(#world_more_menu_dropdown)'");
-    expect(styleSource).toContain("':is(#world_more_menu_dropdown .options-menu)'");
-    expect(styleSource).toContain("':is(#world_more_menu_dropdown .options-content-hr)'");
+    expect(styleSource).toContain('\':is(#world_toolbar)\'');
+    expect(styleSource).toContain('\':is(#world_more_menu_dropdown)\'');
+    expect(styleSource).toContain('\':is(#world_more_menu_dropdown .options-menu)\'');
+    expect(styleSource).toContain('\':is(#world_more_menu_dropdown .options-content-hr)\'');
     const toolbarStyleSource = styleSource.slice(
         styleSource.indexOf('export const worldInfoNativeToolbarStyles'),
         styleSource.indexOf('export const worldInfoWorkbenchStyles'),
@@ -79,11 +79,9 @@ test('native toolbar presentation is compiled StyleX applied only to supplied te
     const presentationSource = read('app/compat/world-info-native-presentation.ts');
     expect(presentationSource).toContain('stylex.props(worldInfoNativeToolbarStyles.toolbar).className');
     expect(presentationSource).toContain('export function applyWorldInfoNativeToolbarPresentation');
-    expect(presentationSource).toContain("dropdown?.querySelectorAll('.options-menu')");
-    const scriptSource = read('public/script.js');
-    expect(scriptSource).toContain("applyWorldInfoNativeToolbarPresentation,");
-    expect(scriptSource).toContain('applyWorldInfoNativeEditorPresentation');
-    const replay = scriptSource.match(/function _replayWorldInfoSettings\(\) \{([\s\S]*?)\n\}/)?.[1] ?? '';
+    expect(presentationSource).toContain('dropdown?.querySelectorAll(\'.options-menu\')');
+    const startupSource = read('app/compat/workspace-startup-native.ts');
+    const replay = startupSource.slice(startupSource.indexOf('registerPanelHook(\'world-info-body\','), startupSource.indexOf('initRossMods({'));
     expect(replay).toContain('applyWorldInfoNativeToolbarPresentation(');
     expect(replay).toContain('initWorldInfo();');
     expect(replay).toContain('rehydrateWorldInfoPanel({ resetEmptyEditor: false });');
@@ -91,10 +89,10 @@ test('native toolbar presentation is compiled StyleX applied only to supplied te
     expect(replay).not.toContain('MutationObserver');
 
     expect(fs.existsSync(new URL('../public/css/world-info.css', import.meta.url))).toBe(false);
-    expect(styleSource).toContain("':is(#world_more_menu_dropdown .options-menu[aria-disabled=\"true\"])'");
-    expect(styleSource).toContain("pointerEvents: 'none'");
-    expect(styleSource).toContain("':is(#world_popup)'");
-    expect(styleSource).toContain("':is(#world_popup_entries_list)'");
+    expect(styleSource).toContain('\':is(#world_more_menu_dropdown .options-menu[aria-disabled="true"])\'');
+    expect(styleSource).toContain('pointerEvents: \'none\'');
+    expect(styleSource).toContain('\':is(#world_popup)\'');
+    expect(styleSource).toContain('\':is(#world_popup_entries_list)\'');
 });
 
 test('presentation application is idempotent and preserves native template identity', async () => {

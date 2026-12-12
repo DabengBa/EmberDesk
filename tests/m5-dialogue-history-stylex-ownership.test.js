@@ -17,13 +17,13 @@ describe('M5 dialogue/history stylesheet ownership', () => {
         expect(styles).toMatch(/shell:\s*\{[\s\S]*boxShadow: '0px 0px 20px black'/);
         expect(styles).toMatch(/list:\s*\{[\s\S]*:is\(#select_chat_div hr\)': \{ margin: 0 \}/);
         expect(styles).toMatch(/host:\s*\{[\s\S]*minHeight: 0/);
-        expect(styles).toMatch(/headerChild:\s*\{[\s\S]*\[TOUCH_OR_NARROW\]: 1/);
-        expect(styles).toMatch(/touchTitle:\s*\{[\s\S]*overflowWrap: 'anywhere'/);
+        expect(styles).toMatch(/toolbar:\s*\{[^}]*flexWrap: 'wrap'/);
+        expect(styles).toMatch(/titleText:\s*\{[^}]*textOverflow: 'ellipsis'/);
         expect(host).toContain('stylex.props(m3SelectChatStyles.shadow)');
         expect(host).toContain('stylex.props(m3SelectChatStyles.shell');
         expect(host).toContain('stylex.props(m3SelectChatStyles.host)');
         expect(popup).toContain('stylex.props(m3SelectChatStyles.list');
-        expect(popup).toContain('xstyle={[m3SelectChatStyles.headerChild, m3SelectChatStyles.touchControl]}');
-        expect(popup).toContain('xstyle={[m3SelectChatStyles.headerChild, m3SelectChatStyles.touchControl, m3SelectChatStyles.touchClose]}');
+        expect(popup).toContain('xstyle={[m3SelectChatStyles.miniButton, m3SelectChatStyles.touchControl]}');
+        expect(popup).toContain('xstyle={[m3SelectChatStyles.touchControl, m3SelectChatStyles.ghostButton]}');
     });
 });

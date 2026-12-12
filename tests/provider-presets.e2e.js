@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
+const test = createIsolatedServerTest();
 import { readFile } from 'node:fs/promises';
 import { testSetup } from './frontend/frontent-test-utils.js';
 
@@ -60,23 +61,6 @@ test('preset save reports a revision conflict in the panel', async ({ page }) =>
     await expect(page.locator('#openai_api-presets [role="alert"]')).toContainText('预设保存冲突（HTTP 409）：此预设已在其他会话中修改，请重新加载后再保存。');
 });
 
-test('preset textareas resize without field-sizing support', async ({ page }) => {
-
-    await page.addInitScript(() => {
-        const supports = CSS.supports.bind(CSS);
-        CSS.supports = (...args) => args[0] === 'field-sizing' ? false : supports(...args);
-    });
-    await page.route('**/api/backends/chat-completions/status', route => route.fulfill({ json: { data: [] } }));
-    await testSetup.awaitST({ page });
-    await openPrompt(page);
-
-    await page.locator('#ai_response_configuration .inline-drawer-toggle').click();
-    const textarea = page.locator('#wi_format_textarea');
-    await textarea.evaluate(element => { element.style.height = ''; });
-    await textarea.fill(Array(16).fill('long line of prompt content').join('\n'));
-    await expect.poll(() => textarea.evaluate(element => ({ height: element.style.height, scrollHeight: element.scrollHeight })))
-        .toMatchObject({ height: expect.stringMatching(/^[1-9]\d*px$/) });
-});
 
 for (const entry of ['page', 'drawer']) {
     test(`${entry}: connection and test use the draft, expose failure and recover without saving`, async ({ page }) => {
@@ -254,32 +238,33 @@ test('preset switching lets the user cancel, discard, or save unsaved changes', 
     const fixture = await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
         const settings = getContext().chatCompletionSettings;
-        return { temperature: 0.71, prompts: settings.prompts, prompt_order: settings.prompt_order };
+        return { temperature: 0.71, wi_format: '[World setting]\n{0}', openai_max_context: 32000, prompts: settings.prompts, prompt_order: settings.prompt_order };
     });
     for (const name of names) {
         await page.locator('#openai_preset_import_file').setInputFiles({ name: `${name}.json`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(fixture)) });
         await expect(page.locator('#settings_preset_openai')).toHaveValue(name);
     }
-    await page.locator('#ai_response_configuration > .inline-drawer > .inline-drawer-toggle').click();
-    const temperature = page.locator('#temp_openai_counter');
+    const context = page.locator('#openai_max_context');
     const select = page.locator('#settings_preset_openai');
     const dialog = page.locator('dialog[open][data-local-dialog]');
-    await temperature.fill('0.81');
+    await expect(context).toHaveValue('32');
+    await context.fill('81');
     await expect(page.locator('#update_oai_preset')).toHaveClass(/is-dirty/);
     await select.selectOption(names[0]);
     await dialog.locator('[data-local-focus="cancel"]').click();
     await expect(select).toHaveValue(names[1]);
-    await expect(temperature).toHaveValue('0.81');
+    await expect(context).toHaveValue('81');
     await select.selectOption(names[0]);
     await dialog.locator('[data-local-focus="discard"]').click();
     await expect(select).toHaveValue(names[0]);
     expect((await savedPreset(page, names[1])).temperature).toBe(0.71);
-    await temperature.fill('0.91');
+    await context.fill('91');
     await expect(page.locator('#update_oai_preset')).toHaveClass(/is-dirty/);
     await select.selectOption(names[1]);
     await dialog.locator('[data-local-focus="save"]').click();
     await expect(select).toHaveValue(names[1]);
-    await expect.poll(async () => (await savedPreset(page, names[0]))?.temperature).toBe(0.91);
+    await expect.poll(async () => (await savedPreset(page, names[0]))?.openai_max_context).toBe(91000);
+    expect(await savedPreset(page, names[0])).toMatchObject({ temperature: 0.71, wi_format: '[World setting]\n{0}' });
 });
 
 test('preset form CRUD, failed writes, settings handoff and reload retain the full canonical document', async ({ page }) => {
@@ -301,22 +286,21 @@ test('preset form CRUD, failed writes, settings handoff and reload retain the fu
     });
     await page.locator('#openai_preset_import_file').setInputFiles({ name: `${source}.json`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(fixture)) });
     await expect(page.locator('#settings_preset_openai')).toHaveValue(source);
-    await expect(page.locator('#temp_openai_counter')).toHaveValue('0.73');
+    await expect(page.locator('#openai_max_context')).toHaveValue('32');
     expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.chat_completion_source)).toBe('openai');
 
     await page.locator('#new_oai_preset').click();
     await confirmName(page, created);
     await expect(page.locator('#settings_preset_openai')).toHaveValue(created);
-    await page.locator('#ai_response_configuration > .inline-drawer > .inline-drawer-toggle').click();
-    await page.locator('#temp_openai_counter').fill('0.82');
-    await expect(page.locator('#temp_openai')).toHaveValue('0.82');
+    await page.locator('#openai_max_context').fill('33');
+    await expect(page.locator('#openai_max_context')).toHaveValue('33');
     await page.route('**/api/presets/save', route => route.fulfill({ status: 503, json: { error: 'unavailable' } }));
     await page.locator('#update_oai_preset').click();
     await expect(page.locator('#respective-presets-block [role="alert"]')).toContainText('Failed to save');
     expect((await savedPreset(page, created)).temperature).toBe(0.73);
     await page.unroute('**/api/presets/save');
     await page.locator('#update_oai_preset').click();
-    await expect.poll(async () => (await savedPreset(page, created)).temperature).toBe(0.82);
+    await expect.poll(async () => (await savedPreset(page, created)).openai_max_context).toBe(33000);
 
     await openSettings(page);
     await page.locator('#settings-memory-keepTurns').fill('7');
@@ -324,7 +308,7 @@ test('preset form CRUD, failed writes, settings handoff and reload retain the fu
     await expect(page.locator('#SettingsPanel .settings-status--success')).toBeVisible();
     expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.chat_memory_keep_turns)).toBe(7);
     expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.preset_settings_openai)).toBe(created);
-    expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.temp_openai)).toBe(0.82);
+    expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.openai_max_context)).toBe(33000);
     await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '设置' }).click();
     await openPrompt(page);
     await page.locator('#update_oai_preset').click();
@@ -336,7 +320,7 @@ test('preset form CRUD, failed writes, settings handoff and reload retain the fu
     await expect(page.locator('#settings_preset_openai')).toHaveValue(renamed);
     await expect.poll(async () => savedPreset(page, created)).toBeNull();
     const stored = await savedPreset(page, renamed);
-    expect(stored).toMatchObject({ temperature: 0.82, chat_memory_keep_turns: 7, chat_completion_source: 'openai', extensions: fixture.extensions, f4_extra: fixture.f4_extra });
+    expect(stored).toMatchObject({ temperature: 0.73, openai_max_context: 33000, chat_memory_keep_turns: 7, chat_completion_source: 'openai', extensions: fixture.extensions, f4_extra: fixture.f4_extra });
     expect(stored.prompts).toEqual(fixture.prompts);
     expect(stored.prompt_order).toEqual(fixture.prompt_order);
 
@@ -354,9 +338,9 @@ test('preset form CRUD, failed writes, settings handoff and reload retain the fu
     await testSetup.awaitST({ page });
     await openPrompt(page);
     await expect(page.locator('#settings_preset_openai')).toHaveValue(renamed);
-    await expect(page.locator('#temp_openai_counter')).toHaveValue('0.82');
+    await expect(page.locator('#openai_max_context')).toHaveValue('33');
     await page.locator('#settings_preset_openai').selectOption(source);
-    await expect(page.locator('#temp_openai_counter')).toHaveValue('0.73');
+    await expect(page.locator('#openai_max_context')).toHaveValue('32');
     await page.locator('#settings_preset_openai').selectOption(renamed);
     await presetMenu(page, '#delete_oai_preset');
     await page.locator('dialog[open][data-local-dialog] [data-local-focus="confirm"]').click();

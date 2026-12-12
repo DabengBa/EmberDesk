@@ -13,7 +13,6 @@ function readRepoFile(relativePath) {
 describe('API connections drawer retirement', () => {
     const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
     const workspace = readRepoFile('app/workspace-panels.tsx');
-    const script = readRepoFile('public/script.js');
     const settingsSurface = readRepoFile('app/components/settings/SettingsSurface.tsx');
 
     test('the rm_api_block drawer shell and React host component are gone', () => {
@@ -22,8 +21,6 @@ describe('API connections drawer retirement', () => {
         expect(indexHtml).not.toContain('id="api_connection_form"');
         expect(fs.existsSync(path.join(projectRoot, 'app', 'components', 'api', 'ApiConnectionsPanel.tsx'))).toBe(false);
         expect(workspace).not.toContain('ApiConnectionsPanel');
-        expect(script).not.toContain('mountApiConnectionsPanel');
-        expect(script).not.toContain('rm_api_block');
     });
 
     test('provider controls live only on the React Providers settings tab', () => {
@@ -57,11 +54,12 @@ describe('API connections drawer retirement', () => {
     test('provider actions route through the runtime command port', () => {
         const providerSource = readRepoFile('public/scripts/react-runtime-provider.js');
         const portSource = readRepoFile('app/compat/runtime-port.ts');
+        const runtimeSource = readRepoFile('app/lib/settings/runtime.js');
 
-        expect(script).toContain('connectProvider: input => connectProviderConnection(input)');
-        expect(script).toContain('testProviderConnection: input => testProviderConnection(input)');
-        expect(providerSource).toContain("'connectProvider'");
-        expect(providerSource).toContain("'testProviderConnection'");
+        expect(runtimeSource).toContain('connectProvider: input => connectProviderConnection(input)');
+        expect(runtimeSource).toContain('testProviderConnection: input => testProviderConnection(input)');
+        expect(providerSource).toContain('\'connectProvider\'');
+        expect(providerSource).toContain('\'testProviderConnection\'');
         expect(providerSource).toContain('ONLINE_STATUS_CHANGED');
         expect(portSource).toContain('connectProvider(input: ProviderConnectionInput): Promise<ProviderConnectionResult>');
         expect(portSource).toContain('testProviderConnection(input: ProviderConnectionInput): Promise<ProviderConnectionResult>');

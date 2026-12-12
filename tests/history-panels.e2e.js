@@ -1,7 +1,16 @@
-import { test, expect } from '@playwright/test';
+import { createIsolatedServerTest, isolatedWorkerServerTest as test, expect } from './helpers/isolated-e2e-server.js';
+const isolatedTest = createIsolatedServerTest({ scope: 'test' });
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { testSetup } from './frontend/frontent-test-utils.js';
+
+function readHistorySnapshot(page) {
+    return page.evaluate(async () => {
+        const { getHistoryPanelRuntime } = await import('/react/login/workspace/chat.js');
+        const { items, open, searchQuery } = getHistoryPanelRuntime().controller.getSnapshot();
+        return { firstFileName: items[0]?.fileName, open, searchQuery };
+    });
+}
 
 async function openCharacterHistory(page, characterName = 'Dev Character 001') {
     await testSetup.awaitST({ page });
@@ -10,10 +19,31 @@ async function openCharacterHistory(page, characterName = 'Dev Character 001') {
         const context = getContext();
         await context.selectCharacterById(context.characters.findIndex(character => character.name === name));
     }, characterName);
+    await page.evaluate(async () => {
+        const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
+        closeWorkspaceChildSlotHost('left-nav-panel', { force: true });
+        closeWorkspaceChildSlotHost('SettingsPanel', { force: true });
+    });
+    await expect(page.locator('#left-nav-panel')).toBeHidden();
+    await expect(page.locator('#SettingsPanel')).toBeHidden();
     await page.locator('#options_button').click();
     await page.locator('#option_select_chat').click();
     await expect(page.locator('#select_chat_div .select_chat_block').first()).toBeVisible();
 }
+
+test('chat history shows one character identity and keeps backups in the toolbar', async ({ page }) => {
+    await openCharacterHistory(page);
+    await expect(page.locator('#select_chat_div .select_chat_block img')).toHaveCount(0);
+    await expect(page.locator('#ChatHistoryCharName')).toContainText('Dev Character 001');
+    const search = await page.locator('#select_chat_search').boundingBox();
+    const backups = await page.locator('[data-chat-backups-toggle]').boundingBox();
+    expect(Math.abs(search.y + search.height / 2 - backups.y - backups.height / 2)).toBeLessThan(2);
+    const row = page.locator('#select_chat_div .select_chat_block').first();
+    const more = row.locator('.select-chat-more-trigger');
+    await expect(more).toHaveCSS('opacity', '0.2');
+    await row.hover();
+    await expect(more).toHaveCSS('opacity', '1');
+});
 
 test('workspace history refreshes the open backup browser when history reopens', async ({ page }) => {
     let backupName = 'First backup.jsonl';
@@ -62,7 +92,7 @@ for (const action of ['search', 'close', 'close and reopen']) {
             await held;
             if (action === 'search') {
                 await page.locator('#select_chat_search').fill('current search');
-                await expect.poll(() => page.evaluate(() => globalThis.__emberDeskSelectChatListBridge.controller.getSnapshot().items[0]?.fileName)).toBe('current result');
+                await expect.poll(async () => (await readHistorySnapshot(page)).firstFileName).toBe('current result');
             } else {
                 await page.locator('#select_chat_cross').click();
                 await expect(page.locator('#shadow_select_chat_popup')).toBeHidden();
@@ -76,28 +106,26 @@ for (const action of ['search', 'close', 'close and reopen']) {
             await page.evaluate(() => window.__historyCompatTest);
             if (action === 'close') {
                 await expect(page.locator('#shadow_select_chat_popup')).toBeHidden();
-                expect(await page.evaluate(() => globalThis.__emberDeskSelectChatListBridge.controller.getSnapshot().open)).toBe(false);
+                expect((await readHistorySnapshot(page)).open).toBe(false);
                 return;
             }
             await expect(page.locator('#select_chat_div .select_chat_block[file_name="current result"]')).toBeVisible();
             await expect(page.locator('#select_chat_div .select_chat_block[file_name="stale compat"]')).toHaveCount(0);
-            expect(await page.evaluate(() => globalThis.__emberDeskSelectChatListBridge.controller.getSnapshot().searchQuery)).toBe(action === 'search' ? 'current search' : '');
+            expect((await readHistorySnapshot(page)).searchQuery).toBe(action === 'search' ? 'current search' : '');
         } finally {
             release();
         }
     });
 }
 
-test('attachment picker merges files through user and programmatic native menu clicks', async ({ page }) => {
+test('attachment picker merges files through user and programmatic composer clicks', async ({ page }) => {
     await testSetup.awaitST({ page });
     const first = fileURLToPath(new URL('./package.json', import.meta.url));
     const second = fileURLToPath(new URL('./history-panels.e2e.js', import.meta.url));
-    await page.locator('#options_button').click();
     let chooser = page.waitForEvent('filechooser');
-    await page.locator('#attachFile').click();
+    await page.locator('#leftSendForm #attachFile').click();
     await (await chooser).setFiles(first);
     await expect(page.locator('#file_form .file_name')).toHaveText('package.json');
-    await page.locator('#options_button').click();
     chooser = page.waitForEvent('filechooser');
     await page.evaluate(() => document.querySelector('#attachFile').click());
     await (await chooser).setFiles([first, second]);
@@ -140,11 +168,10 @@ test('public history highlights a requested row after the list has been scrolled
     })).toBe(true);
 });
 
-test('history rows render the selected character thumbnail lazily', async ({ page }) => {
+test('history title renders the selected character thumbnail once', async ({ page }) => {
     await openCharacterHistory(page);
-    const avatar = page.locator('#select_chat_div .select_chat_block .avatar img').first();
-    await expect(avatar).toHaveAttribute('loading', 'lazy');
-    await expect(avatar).toHaveAttribute('decoding', 'async');
+    const avatar = page.locator('#selectChatPopupHeaderText img');
+    await expect(avatar).toBeVisible();
     const identity = await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
         const context = getContext();
@@ -170,7 +197,7 @@ test('public history display renders and highlights a requested row', async ({ p
     await expect.poll(() => page.locator('#select_chat_div .select_chat_block_wrapper').first().evaluate(row => row.className)).toContain('flash');
 });
 
-test('options returns from a branch to its parent with user and programmatic native clicks', async ({ page }) => {
+isolatedTest('options returns from a branch to its parent with user and programmatic native clicks', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
@@ -199,7 +226,7 @@ test('options returns from a branch to its parent with user and programmatic nat
     }
 });
 
-test('history renames a chat through the real endpoint and retains the new name after reload', async ({ page }) => {
+isolatedTest('history renames a chat through the real endpoint and retains the new name after reload', async ({ page }) => {
 
     await testSetup.awaitST({ page });
     await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); getContext().chatCompletionSettings.chat_memory_enabled = false; });
@@ -226,7 +253,7 @@ test('history renames a chat through the real endpoint and retains the new name 
     await expect.poll(() => page.locator('.select_chat_block').evaluateAll((rows, previous) => rows.some(row => row.getAttribute('file_name') === previous), oldName)).toBe(false);
 });
 
-test('history row delete deletes the selected chat through the real endpoint', async ({ page }) => {
+isolatedTest('history row delete deletes the selected chat through the real endpoint', async ({ page }) => {
     await testSetup.awaitST({ page });
     await expect.poll(async () => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatId)).not.toBe('Dev Character 004 Session 04');
     await openCharacterHistory(page, 'Dev Character 004');
@@ -251,12 +278,15 @@ test('history row delete deletes the selected chat through the real endpoint', a
     expect(response.ok()).toBe(true);
     expect(response.request().postDataJSON().chatfile).toBe(`${name}.jsonl`);
     await result;
-    await expect(page.locator('#shadow_select_chat_popup')).toBeVisible();
+    // Reopen is scheduled 2s after the loader hides (chat-history-commands
+    // schedule port); allow that delay plus one history reload under load,
+    // matching the sibling delete-reopen test below.
+    await expect(page.locator('#shadow_select_chat_popup')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('#select_chat_div .select_chat_block').filter({ has: page.locator(`.PastChat_cross[file_name="${name}"]`) })).toHaveCount(0);
     await expect(page.locator('#shadow_popup')).toBeHidden();
 });
 
-test('history row deletion waits for the real delete response before resolving and reopening history', async ({ page }) => {
+isolatedTest('history row deletion waits for the real delete response before resolving and reopening history', async ({ page }) => {
     await openCharacterHistory(page, 'Dev Character 003');
 
     const name = await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatId);
@@ -308,7 +338,7 @@ test('history row deletion waits for the real delete response before resolving a
     await expect.poll(() => page.locator('#select_chat_div .select_chat_block').evaluateAll((rows, target) => rows.some(row => row.getAttribute('file_name') === target), name), { message: JSON.stringify(traffic) }).toBe(false);
 });
 
-test('history row delete retains the rendered row when refreshing history fails', async ({ page }) => {
+isolatedTest('history row delete retains the rendered row when refreshing history fails', async ({ page }) => {
     await openCharacterHistory(page, 'Dev Character 003');
     const name = await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatId);
     await expect(page.locator('#select_chat_div .select_chat_block[highlight="true"]')).toHaveAttribute('file_name', name);
@@ -348,13 +378,15 @@ test('workspace panel preparation failure leaves an in-workspace reload action',
     await page.reload();
     await expect.poll(() => requests).toBeGreaterThan(0);
     await expect(page.locator('#workspace-startup').getByRole('alert')).toBeVisible();
+    const reload = page.locator('#workspace-startup').getByRole('button');
+    await expect(reload).toBeVisible();
     await page.unroute('**/scripts/workspace-panels-react-bridge.js');
-    await page.reload();
+    await reload.click();
     await testSetup.awaitST({ page });
     await expect(page.locator('#workspace-startup')).toHaveCount(0);
 });
 
-test('history imports a supported JSON chat through the real endpoint', async ({ page }) => {
+isolatedTest('history imports a supported JSON chat through the real endpoint', async ({ page }) => {
     await openCharacterHistory(page, 'Dev Character 002');
     const response = page.waitForResponse(r => r.url().includes('/api/chats/import') && r.request().method() === 'POST');
     await page.locator('#chat_import_file').setInputFiles({
@@ -429,7 +461,7 @@ test('history import network rejection reports failures and continues independen
     expect(errors).toEqual([]);
 });
 
-test('history import retries a committed upload with the same operation id', async ({ page }) => {
+isolatedTest('history import retries a committed upload with the same operation id', async ({ page }) => {
     await openCharacterHistory(page, 'Dev Character 002');
     const ids = [];
     await page.route('**/api/chats/import', async route => {
@@ -627,7 +659,7 @@ test('history backdrop interaction preserves current close behavior', async ({ p
 test('the compatibility confirmation presents content and Escape cancels', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { callPopup } = await import('/script.js');
+        const { callPopup } = await import('/react/login/workspace/dialogue.js');
 
         window.__fallbackResult = 'pending';
         callPopup('<b id="fallback-proof">Fallback</b>', 'confirm').then(value => { window.__fallbackResult = value; });
@@ -663,7 +695,7 @@ test('the exported context dialogue adapter resolves confirmation and input thro
 test('dialogue input receives focus and Escape cancels', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { callPopup } = await import('/script.js');
+        const { callPopup } = await import('/react/login/workspace/dialogue.js');
         window.__escapeResult = 'pending';
         callPopup('Type a value', 'input', 'initial').then(value => { window.__escapeResult = value; });
     });
@@ -678,7 +710,7 @@ test('character export popup dismisses on Escape and outside pointer', async ({ 
     await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' }).click();
     await page.locator('#emberdesk-react-character-search').fill('Dev Character 001');
     await page.locator('#rm_print_characters_block .character_select').filter({ hasText: 'Dev Character 001' }).first().click();
-    const trigger = page.locator('[data-react-authoring-owner="characterAuthoring"] [data-character-export-trigger]');
+    const trigger = page.locator('#right-nav-panel-tabs [data-character-export-trigger]');
     const popup = page.locator('#export_format_popup');
     await trigger.click();
     await expect(popup).toBeVisible();
@@ -701,7 +733,7 @@ test('character JSON export produces an actual download', async ({ page }) => {
     await row.click();
     const authoring = page.locator('[data-react-authoring-owner="characterAuthoring"]');
     await expect(authoring).toBeVisible();
-    await authoring.locator('[data-character-export-trigger]').click();
+    await page.locator('#right-nav-panel-tabs [data-character-export-trigger]').click();
     const popup = page.locator('#export_format_popup');
     await expect(popup).toBeVisible();
     const downloadPromise = page.waitForEvent('download');
@@ -724,7 +756,7 @@ test('character export reports an HTTP failure without starting a download', asy
     await page.route('**/api/characters/export', route => route.fulfill({ status: 503, body: 'unavailable' }));
     let downloads = 0;
     page.on('download', () => { downloads++; });
-    await authoring.locator('[data-character-export-trigger]').click();
+    await page.locator('#right-nav-panel-tabs [data-character-export-trigger]').click();
     const response = page.waitForResponse(r => r.url().includes('/api/characters/export') && r.request().method() === 'POST');
     await page.locator('#export_format_popup .export_format[data-format="json"]').click();
     expect((await response).status()).toBe(503);
@@ -732,19 +764,13 @@ test('character export reports an HTTP failure without starting a download', asy
     expect(downloads).toBe(0);
 });
 
-test('history import opens a native file picker and imports an exported JSONL chat', async ({ page }) => {
-    await testSetup.awaitST({ page });
-    await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const context = getContext();
-        await context.selectCharacterById(context.characters.findIndex(character => character.name === 'Dev Character 001'));
-    });
-    await page.locator('#options_button').click();
-    await page.locator('#option_select_chat').click();
+isolatedTest('history import opens a native file picker and imports an exported JSONL chat', async ({ page }) => {
+    await openCharacterHistory(page);
     const row = page.locator('#select_chat_div .select_chat_block').first();
     await expect(row).toBeVisible();
     const downloadPromise = page.waitForEvent('download');
-    await row.locator('.exportRawChatButton').click();
+    await row.locator('.select-chat-more-trigger').click();
+    await page.locator('.select-chat-more-menu .exportRawChatButton').click();
     const download = await downloadPromise;
     const contents = await readFile(await download.path());
     const chooserPromise = page.waitForEvent('filechooser');
@@ -757,19 +783,22 @@ test('history import opens a native file picker and imports an exported JSONL ch
 });
 
 test('history JSONL export produces an actual download', async ({ page }) => {
-    await testSetup.awaitST({ page });
-    await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const context = getContext();
-        await context.selectCharacterById(context.characters.findIndex(character => character.name === 'Dev Character 001'));
-    });
-    await page.locator('#options_button').click();
-    await page.locator('#option_select_chat').click();
+    await openCharacterHistory(page);
     const row = page.locator('#select_chat_div .select_chat_block').first();
     await expect(row).toBeVisible();
     const fileName = await row.getAttribute('file_name');
+    const more = row.locator('.select-chat-more-trigger');
+    await more.click();
+    const menu = page.locator('.select-chat-more-menu');
+    await expect(menu.getByRole('button')).toHaveCount(3);
+    await expect(menu.locator('[data-format="jsonl"]')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(more).toBeFocused();
+    await expect(page.locator('#shadow_select_chat_popup')).toBeVisible();
+    await more.click();
     const downloadPromise = page.waitForEvent('download');
-    await row.locator('.exportRawChatButton').click();
+    await menu.locator('.exportRawChatButton').click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe(`${fileName}.jsonl`);
     expect(await download.failure()).toBeNull();
@@ -778,7 +807,7 @@ test('history JSONL export produces an actual download', async ({ page }) => {
     expect(() => JSON.parse(content.trim().split('\n')[0])).not.toThrow();
 });
 
-test('history delete confirms and reopens after a delete request', async ({ page }) => {
+isolatedTest('history delete confirms and reopens after a delete request', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
@@ -807,13 +836,13 @@ test('history delete confirms and reopens after a delete request', async ({ page
 test('dialogue content preserves HTML and DOM inputs across a close and reopen', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { callPopup } = await import('/script.js');
+        const { callPopup } = await import('/react/login/workspace/dialogue.js');
         window.__dialogueResults = [];
         callPopup('<strong id="dialogue-html-proof">HTML</strong>', 'confirm').then(value => window.__dialogueResults.push(value));
     });
     await expect(page.locator('#dialogue-html-proof')).toHaveText('HTML');
     await page.evaluate(async () => {
-        const { callPopup } = await import('/script.js');
+        const { callPopup } = await import('/react/login/workspace/dialogue.js');
         document.querySelector('#dialogue_popup_cancel').click();
         const node = document.createElement('button');
         node.id = 'dialogue-node-proof';
@@ -829,7 +858,7 @@ test('dialogue content preserves HTML and DOM inputs across a close and reopen',
     await page.waitForTimeout(700);
     await expect(page.locator('#shadow_popup')).toBeVisible();
     await page.evaluate(async () => {
-        const { callPopup } = await import('/script.js');
+        const { callPopup } = await import('/react/login/workspace/dialogue.js');
         document.querySelector('#dialogue_popup_ok').click();
         const node = document.createElement('span');
         node.id = 'dialogue-reopen-proof';
@@ -847,7 +876,7 @@ test('dialogue content preserves HTML and DOM inputs across a close and reopen',
 test('programmatic native dialogue buttons resolve the mounted controller', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { callPopup } = await import('/script.js');
+        const { callPopup } = await import('/react/login/workspace/dialogue.js');
         window.__syntheticDialogueResult = 'pending';
         callPopup('Confirm', 'confirm').then(value => { window.__syntheticDialogueResult = value; });
     });
@@ -856,7 +885,7 @@ test('programmatic native dialogue buttons resolve the mounted controller', asyn
     await expect.poll(() => page.evaluate(() => window.__syntheticDialogueResult)).toBe(true);
 
     await page.evaluate(async () => {
-        const { callPopup } = await import('/script.js');
+        const { callPopup } = await import('/react/login/workspace/dialogue.js');
         window.__syntheticDialogueResult = 'pending';
         callPopup('Confirm', 'confirm').then(value => { window.__syntheticDialogueResult = value; });
     });
@@ -869,7 +898,7 @@ test('legacy popup commands resolve typed input and cancel results', async ({ pa
     await testSetup.awaitST({ page });
 
     await page.evaluate(async () => {
-        const { callPopup } = await import('/script.js');
+        const { callPopup } = await import('/react/login/workspace/dialogue.js');
         window.__dialogueTestResult = 'pending';
         callPopup('Type a value', 'input', 'initial').then(value => { window.__dialogueTestResult = value; });
     });
@@ -878,7 +907,7 @@ test('legacy popup commands resolve typed input and cancel results', async ({ pa
     await page.locator('#dialogue_popup_ok').click();
     await expect.poll(() => page.evaluate(() => window.__dialogueTestResult)).toBe('edited');
     await page.evaluate(async () => {
-        const { callPopup } = await import('/script.js');
+        const { callPopup } = await import('/react/login/workspace/dialogue.js');
         window.__dialogueTestResult = 'pending';
         callPopup('Confirm', 'confirm').then(value => { window.__dialogueTestResult = value; });
     });
@@ -905,7 +934,7 @@ test('history search owns its input and recovers from no matches', async ({ page
     await expect(firstRow).toBeVisible();
     const fileName = await firstRow.getAttribute('file_name');
     await page.evaluate(async name => {
-        const { displayPastChats } = await import('/script.js');
+        const { displayPastChats } = await import('/react/login/workspace/chat-history-runtime.js');
         await displayPastChats([name]);
     }, fileName);
     await expect(firstRow.locator('..')).toHaveClass(/\bflash\b/);
@@ -913,7 +942,7 @@ test('history search owns its input and recovers from no matches', async ({ page
     await expect(page.locator('#shadow_select_chat_popup')).toBeHidden();
 });
 
-test('history new chat action creates a chat and closes the popup', async ({ page }) => {
+isolatedTest('history new chat action creates a chat and closes the popup', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
@@ -929,7 +958,7 @@ test('history new chat action creates a chat and closes the popup', async ({ pag
     await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatId)).not.toBe(before);
 });
 
-test('history programmatic native new chat command starts a chat', async ({ page }) => {
+isolatedTest('history programmatic native new chat command starts a chat', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');

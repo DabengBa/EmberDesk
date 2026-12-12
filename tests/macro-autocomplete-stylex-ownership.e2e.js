@@ -47,7 +47,7 @@ test('real macro autocomplete uses the compiled StyleX owner without macros.css'
     const item = page.locator('.autoComplete > .item.macro-ac-item[data-name="stylexproof"]').first();
     await expect(item).toBeVisible();
     await expect(item).toHaveCSS('display', 'flex');
-    await expect(item.locator('.stopgap')).toHaveCSS('flex-basis', '6px');
+    await expect(item.locator('.stopgap')).toHaveCSS('flex-basis', '7.5px');
     await expect(item.locator('.stopgap')).toHaveCSS('display', 'block');
 
     const compiledClasses = await item.evaluate(element => ({
@@ -64,7 +64,7 @@ test('real macro autocomplete uses the compiled StyleX owner without macros.css'
     await textarea.press('Control+Space');
     const details = page.locator('.autoComplete-details .macro-ac-details').last();
     await expect(details).toBeVisible();
-    await expect(details).toHaveCSS('padding', '6px');
+    await expect(details).toHaveCSS('padding', '7.5px');
     await expect(details.locator('.macro-details-header')).toHaveCSS('display', 'flex');
     const currentArg = details.locator('.macro-arg-item.current');
     await expect(currentArg).toHaveCount(1);

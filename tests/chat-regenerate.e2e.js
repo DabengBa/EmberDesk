@@ -1,15 +1,46 @@
 import { createServer } from 'node:http';
-import { test as base, expect } from '@playwright/test';
+import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
+const base = createIsolatedServerTest();
 
 import { testSetup } from './frontend/frontent-test-utils.js';
 
 const characterName = 'Dev Character 001';
 const seededChatName = 'Dev Character 001 Session 01';
 
+// The mock-provider cases share one canonical settings document in this file.
+base.describe.configure({ mode: 'default' });
+
+async function snapshotCanonicalSettings(page) {
+    return page.evaluate(async () => {
+        const { getContext } = await import('/scripts/st-context.js');
+        const { chatCompletionSettings, featureSettings } = getContext();
+        return structuredClone({
+            completion: Object.fromEntries(['chat_completion_source', 'openai_model', 'stream_openai', 'n', 'send_if_empty',
+                'custom_url', 'reply_pipeline', 'fallback_provider_model'].map(key => [key, chatCompletionSettings[key]])),
+            toolBindings: featureSettings.tool_bindings,
+        });
+    });
+}
+
+async function restoreCanonicalSettings(page, original) {
+    if (!original) return;
+    await page.evaluate(async originalSettings => {
+        const { getContext } = await import('/scripts/st-context.js');
+        const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
+        const { chatCompletionSettings, featureSettings } = getContext();
+        Object.assign(chatCompletionSettings, originalSettings.completion);
+        if (originalSettings.toolBindings === undefined) delete featureSettings.tool_bindings;
+        else featureSettings.tool_bindings = originalSettings.toolBindings;
+        await saveSettings(0, { strict: true });
+    }, original);
+}
+
 const test = base.extend({
     characterModel: async ({ page }, use) => {
         const requests = [];
         let model;
+        let originalSettings = null;
+
 
         try {
             await use(async (responses, { streamOpenAi = false, temporary = false } = {}) => {
@@ -49,20 +80,29 @@ const test = base.extend({
                 await new Promise(resolve => model.listen(0, '127.0.0.1', resolve));
                 await testSetup.awaitST({ page });
                 if (!temporary) await selectCharacterInFreshChat(page, characterName);
+                if (!temporary) originalSettings = await snapshotCanonicalSettings(page);
                 await enableOpenAi(page, { streamOpenAi });
-                await page.evaluate(async endpoint => {
+                await page.evaluate(async ({ endpoint, temporary }) => {
                     const { getContext } = await import('/scripts/st-context.js');
                     Object.assign(getContext().chatCompletionSettings, {
                         custom_url: endpoint, reply_pipeline: { enabled: false },
                     });
-                }, `http://127.0.0.1:${model.address().port}/v1`);
+                    if (!temporary) {
+                        const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
+                        await saveSettings(0, { strict: true });
+                    }
+                }, { endpoint: `http://127.0.0.1:${model.address().port}/v1`, temporary });
                 if (!temporary) await page.getByRole('button', { name: '取消并关闭' }).click();
                 return requests;
             });
         } finally {
-            if (model) {
-                model.closeAllConnections();
-                await new Promise(resolve => model.close(resolve));
+            try {
+                await restoreCanonicalSettings(page, originalSettings);
+            } finally {
+                if (model) {
+                    model.closeAllConnections();
+                    await new Promise(resolve => model.close(resolve));
+                }
             }
         }
     },
@@ -99,9 +139,10 @@ async function selectCharacterInFreshChat(page, name) {
         await context.openCharacterChat(nextChatName);
     }, seededChatName);
     await page.evaluate(async () => {
-        const script = await import('/script.js');
-        await script.doNewChat({ deleteCurrentChat: false });
-        await script.eventSource.emit(script.event_types.CHAT_LOADED, { detail: { source: 'e2e-fresh-chat' } });
+        const script1 = await import('/react/login/workspace/chat-session-runtime.js');
+        const script2 = await import('/scripts/events.js');
+        await script1.doNewChat({ deleteCurrentChat: false });
+        await script2.eventSource.emit(script2.event_types.CHAT_LOADED, { detail: { source: 'e2e-fresh-chat' } });
     });
 }
 
@@ -118,10 +159,11 @@ async function enableOpenAi(page, { streamOpenAi = false } = {}) {
         context.chatCompletionSettings.send_if_empty = '';
     }, { streamEnabled: streamOpenAi });
     await page.evaluate(async () => {
-        const script = await import('/script.js');
-        script.changeMainAPI('openai');
-        script.setOnlineStatus('Valid');
-        script.activateSendButtons();
+        const script1 = await import('/react/login/workspace/settings-runtime.js');
+        const script2 = await import('/react/login/workspace/generation-runtime.js');
+        script1.changeMainAPI('openai');
+        script1.setOnlineStatus('Valid');
+        script2.activateSendButtons();
     });
 }
 
@@ -199,6 +241,7 @@ test('reply viewport opens a long HTML reply at its start after iframe resize', 
 });
 
 test('reply viewport stays at the new regex card when an earlier card expands', async ({ page, characterModel }) => {
+
     const earlierCard = [
         '```html', '<!DOCTYPE html><html><body>',
         '<div id="card-start">EARLIER CARD</div><div id="grow" style="height:120px"></div><input>',
@@ -240,6 +283,7 @@ test('reply viewport stays at the new regex card when an earlier card expands', 
     await page.locator('#send_but').click();
     await expect(latestFrame.contentFrame().locator('#card-start')).toHaveText('NEW CARD');
     await waitForRegenerateSettled(page);
+
     await expect.poll(() => latestFrame.evaluate(el => el.offsetHeight)).toBeGreaterThan(1900);
     await earlierFrame.contentFrame().locator('#grow').evaluate(el => { el.style.height = '2000px'; });
     await expect.poll(() => earlierFrame.evaluate(el => el.offsetHeight)).toBeGreaterThan(1900);
@@ -261,7 +305,7 @@ test('reply viewport stays at the new regex card when an earlier card expands', 
 });
 
 test.describe('reply viewport regressions', () => {
-    test.describe.configure({ mode: 'serial' });
+
 
     test('reply viewport stays at the new tall-source regex card when both earlier and latest frames shrink then expand', async ({ page, characterModel }) => {
         const filler = Array.from({ length: 120 }, (_, i) => `/* source filler line ${i + 1} */`).join('\n');
@@ -420,6 +464,10 @@ test('reply viewport preserves history while pending and jumps explicitly to the
         release.resolve();
         await expect(chat.getByText('The new reply is ready.', { exact: true })).toBeAttached();
         await waitForRegenerateSettled(page);
+        await expect.poll(() => page.evaluate(async () => {
+            const { getCurrentChatGenerationTarget } = await import('/scripts/chat-ops-service.js');
+            return getCurrentChatGenerationTarget()?.version;
+        })).toBeTruthy();
         expect(Math.abs(await chat.evaluate(el => el.scrollTop) - historyPosition)).toBeLessThanOrEqual(5);
         const jump = page.locator('#chat_show_new_reply');
         await expect(jump).toBeVisible();
@@ -508,7 +556,7 @@ test('non-stream feedback retries a failed reply without duplicating the submitt
     await page.locator('#send_textarea').fill('retry this question');
     await page.locator('#send_but').click();
     const chat = page.locator('#chat');
-    const failure = page.locator('#toast-container .toast-error').filter({ hasText: 'generation_failed' });
+    const failure = chat.getByRole('status').filter({ hasText: /回复失败|Reply failed/ });
     await expect(failure).toBeVisible();
     await chat.getByRole('button', { name: '重试', exact: true }).click();
     await expect(failure).toHaveCount(0, { timeout: 1500 });
@@ -607,7 +655,7 @@ test('non-stream feedback can stop attachment preparation without losing the dra
 async function waitForRegenerateSettled(page) {
     await expect.poll(async () => page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
-        const script = await import('/script.js');
+        const script = await import('/react/login/workspace/generation-runtime.js');
         return script.isGenerating() === false
             && getContext().streamingProcessor === null;
     }), { timeout: 30_000 }).toBe(true);
@@ -781,7 +829,9 @@ test('temporary assistant regenerates with a browser action and cancels visibly 
     const send = await startCharacterRun(page, 'send', () => page.locator('#send_but').click());
     await expectRunStatus(page, send, 'completed');
     await expect.poll(() => lastMessageText(page)).toContain('INITIAL_TEMPORARY_REPLY');
-    expect(requests[1].messages).toContainEqual(expect.objectContaining({ role: 'tool', content: 'browser:browser input' }));
+    const browserReceipt = requests[1].messages.find(message => message.role === 'tool');
+    expect(browserReceipt).toBeDefined();
+    expect(JSON.parse(browserReceipt.content)).toMatchObject({ result: 'browser:browser input' });
     await composer.fill('untouched draft');
     const regenerated = await regenerateCharacter(page);
     await expectRunStatus(page, regenerated, 'completed');
@@ -789,7 +839,9 @@ test('temporary assistant regenerates with a browser action and cancels visibly 
     const regeneratedReply = await lastMessageText(page);
     expect(JSON.stringify(requests[2].messages)).toContain('TEMPORARY_ATTACHMENT');
     expect(JSON.stringify(requests[2].messages)).not.toContain('INITIAL_TEMPORARY_REPLY');
-    expect(requests[3].messages).toContainEqual(expect.objectContaining({ role: 'tool', content: '{"ok":false,"error":"controlled action failure"}' }));
+    const failedReceipt = requests[3].messages.find(message => message.role === 'tool');
+    expect(failedReceipt).toBeDefined();
+    expect(JSON.parse(JSON.parse(failedReceipt.content).result)).toEqual({ ok: false, error: 'controlled action failure' });
 
     const stepRoute = '**/generation/*/step';
     await page.route(stepRoute, route => route.fulfill({ status: 503, json: { error: 'controlled_step_reply_failure' } }));
@@ -857,7 +909,6 @@ test('navigating away from a running temporary assistant cancels the shared run'
 });
 
 test.describe('chat regenerate', () => {
-    test.describe.configure({ mode: 'serial' });
 
     test('replaces the whole generated turn and never touches the composer or the user message', async ({ page, characterModel }) => {
         const requests = await characterModel([
@@ -936,7 +987,7 @@ test.describe('chat regenerate', () => {
 
         await sendCharacterMessage(page, 'first question', 'FIRST_REPLY');
         await page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/chat-session-runtime.js');
             await script.sendMessageAsUser('second question');
         });
 
@@ -1124,17 +1175,22 @@ test.describe('chat regenerate', () => {
             if (attempts === 1) res.end('data: [DONE]\n\n');
         });
         await new Promise(resolve => model.listen(0, '127.0.0.1', resolve));
+        let originalSettings = null;
         try {
             await testSetup.awaitST({ page });
             await selectCharacterInFreshChat(page, characterName);
             await enableOpenAi(page, { streamOpenAi: true });
+            originalSettings = await snapshotCanonicalSettings(page);
             const chatName = await page.evaluate(async endpoint => {
                 const { getContext } = await import('/scripts/st-context.js');
                 const context = getContext();
                 Object.assign(context.chatCompletionSettings, { custom_url: endpoint, reply_pipeline: { enabled: false } });
-                const script = await import('/script.js');
+                const script1 = await import('/scripts/request-context.js');
+                const script2 = await import('/react/login/workspace/settings-runtime.js');
+                const script3 = await import('/react/login/workspace/prompt-runtime.js');
+                const script4 = await import('/scripts/events.js');
                 const book = await fetch('/api/worldinfo/edit', {
-                    method: 'POST', headers: script.getRequestHeaders(), body: JSON.stringify({ name: 'Runtime handoff', data: { entries: {
+                    method: 'POST', headers: script1.getRequestHeaders(), body: JSON.stringify({ name: 'Runtime handoff', data: { entries: {
                         1: { uid: 1, key: ['no match'], content: 'Original world marker', order: 100, position: 0 },
                         2: { uid: 2, key: ['runtime-scan-key'], content: 'Browser scan lore marker', order: 90, position: 0 },
                         3: { uid: 3, key: ['excluded-scan-key'], content: 'Filtered lore marker', order: 80, position: 0 },
@@ -1148,12 +1204,12 @@ test.describe('chat regenerate', () => {
                 // The UI commits this setting on a debounce; persist it with the endpoint fixture now.
                 const { world_info } = await import('/scripts/world-info-state.js');
                 world_info.globalSelect = selected;
-                await script.saveSettings(0, { strict: true });
+                await script2.saveSettings(0, { strict: true });
                 const { setComposerValue } = await import('/scripts/main-chat-composer-service.js');
                 setComposerValue('first question');
-                script.setExtensionPrompt('handoff-scan', 'runtime-scan-key', 0, 0, true, 0, async () => true);
-                script.setExtensionPrompt('handoff-filtered', 'excluded-scan-key', 0, 0, true, 0, async () => false);
-                await script.eventSource.emit(script.event_types.WORLDINFO_FORCE_ACTIVATE, [
+                script3.setExtensionPrompt('handoff-scan', 'runtime-scan-key', 0, 0, true, 0, async () => true);
+                script3.setExtensionPrompt('handoff-filtered', 'excluded-scan-key', 0, 0, true, 0, async () => false);
+                await script4.eventSource.emit(script4.event_types.WORLDINFO_FORCE_ACTIVATE, [
                     { world: 'Runtime handoff', uid: 1, content: 'Browser temporary lore marker', order: 100, position: 0 },
                 ]);
                 return context.characters[context.characterId].chat;
@@ -1171,7 +1227,7 @@ test.describe('chat regenerate', () => {
             expect(previewPrompt).toContain('Browser scan lore marker');
             expect(previewPrompt).not.toMatch(/Original world marker|Filtered lore marker/);
             await page.keyboard.press('Escape');
-            await page.evaluate(async () => (await import('/script.js')).sendTextareaMessage());
+            await page.evaluate(async () => (await import('/react/login/workspace/generation-compat.js')).sendTextareaMessage());
             await expect.poll(() => lastMessageText(page)).toBe('OLD_REPLY');
             expect(JSON.stringify(JSON.parse(firstPrompt).messages)).toBe(previewPrompt);
             expect(firstPrompt).toContain('Managed browser attachment marker');
@@ -1183,7 +1239,7 @@ test.describe('chat regenerate', () => {
                 return getContext().chat.find(row => row.is_user)?.extra?.files;
             }))
                 .toEqual([expect.objectContaining({ name: 'read-me.txt' })]);
-            await page.evaluate(async () => (await import('/script.js')).regenerateLastReply());
+            await page.evaluate(async () => (await import('/react/login/workspace/generation-runtime.js')).regenerateLastReply());
             await expect(page.getByText('PARTIAL_NEW_', { exact: true })).toBeVisible();
             await expect(page.locator('#chat').getByText('OLD_REPLY', { exact: true })).toHaveCount(0);
             await expect(page.locator('#mes_stop')).toBeVisible();
@@ -1213,6 +1269,7 @@ test.describe('chat regenerate', () => {
             expect((await chatSnapshot(page)).filter(row => row.mes === 'OLD_REPLY')).toHaveLength(1);
             expect(attempts).toBe(2);
         } finally {
+            await restoreCanonicalSettings(page, originalSettings);
             model.closeAllConnections();
             await new Promise(resolve => model.close(resolve));
         }
@@ -1263,7 +1320,7 @@ test.describe('chat regenerate', () => {
         await selectCharacterInFreshChat(page, characterName);
         await enableOpenAi(page);
         await page.getByRole('button', { name: '取消并关闭' }).click();
-        await page.evaluate(async () => (await import('/script.js')).saveSettings(0, { strict: true }));
+        await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).saveSettings(0, { strict: true }));
         const events = [];
         await page.route('**/api/settings/save', async route => {
             const response = await route.fetch();
@@ -1294,7 +1351,7 @@ test.describe('chat regenerate', () => {
         await page.evaluate(async () => {
             const { getOpenAIPresetService } = await import('/scripts/openai.js');
             const { setComposerValue } = await import('/scripts/main-chat-composer-service.js');
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/generation-compat.js');
             getOpenAIPresetService().setField('openai_max_tokens', 900);
             setComposerValue('Use the new settings immediately');
             await script.sendTextareaMessage();
@@ -1323,10 +1380,12 @@ test.describe('chat regenerate', () => {
             res.end(`data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, id: `call-${name}`, function: { name, arguments: JSON.stringify({ content: `output-${name}`, ...(name === 'last_step' ? { options: ['Next <place>'] } : {}) }) } }] } }] })}\n\ndata: [DONE]\n\n`);
         });
         await new Promise(resolve => model.listen(0, '127.0.0.1', resolve));
+        let originalSettings = null;
         try {
             await testSetup.awaitST({ page });
             await selectCharacterInFreshChat(page, characterName);
             await enableOpenAi(page, { streamOpenAi: true });
+            originalSettings = await snapshotCanonicalSettings(page);
             const chatName = await page.evaluate(async endpoint => {
                 const { getContext } = await import('/scripts/st-context.js');
                 const context = getContext();
@@ -1334,7 +1393,7 @@ test.describe('chat regenerate', () => {
                 const { feature_settings } = await import('/scripts/feature-settings.js');
                 feature_settings.tool_bindings = [{ name: 'custom_step', enabled: true,
                     actionBody: 'localStorage.setItem("pipeline-runs", String(Number(localStorage.getItem("pipeline-runs")) + 1)); return "browser:" + args.content;' }];
-                const script = await import('/script.js');
+                const script = await import('/react/login/workspace/settings-runtime.js');
                 await script.saveSettings(0, { strict: true });
                 return context.characters[context.characterId].chat;
             }, `http://127.0.0.1:${model.address().port}/v1`);
@@ -1343,7 +1402,7 @@ test.describe('chat regenerate', () => {
             await page.route(events, route => route.abort());
             await page.evaluate(async () => {
                 (await import('/scripts/main-chat-composer-service.js')).setComposerValue('pipeline question');
-                await (await import('/script.js')).sendTextareaMessage();
+                await (await import('/react/login/workspace/generation-compat.js')).sendTextareaMessage();
             });
             await expect.poll(() => rounds.length).toBe(1);
             expect(await page.evaluate(() => localStorage.getItem('pipeline-runs'))).toBeNull();
@@ -1361,8 +1420,9 @@ test.describe('chat regenerate', () => {
             await reopenChat();
             const liveCard = page.locator('#chat [data-pipeline-run]');
             const summary = liveCard.locator(':scope > summary');
-            await summary.click({ timeout: 5000 });
-            await expect(liveCard.locator('[data-pipeline-step="custom_step"] [data-tool-invocation-name]')).toBeVisible();
+            await expect(summary).toBeVisible();
+            await expect(summary).toHaveText('Tool calls: custom_step');
+            await expect(liveCard.locator('[data-pipeline-step="custom_step"] [data-tool-invocation-name]')).toHaveText('custom_step');
             expect(await page.evaluate(async () => {
                 const { getContext } = await import('/scripts/st-context.js');
                 return getContext().chat.some(row => row.extra?.reply_pipeline_run);
@@ -1378,10 +1438,13 @@ test.describe('chat regenerate', () => {
             await expect(page.locator('#send_textarea')).toHaveValue('Next <place>');
             expect(await page.evaluate(() => localStorage.getItem('pipeline-runs'))).toBe('1');
             expect(rounds).toHaveLength(2);
-            expect(rounds[1].messages).toContainEqual(expect.objectContaining({ role: 'tool', content: 'browser:output-custom_step' }));
+            const receipt = rounds[1].messages.find(message => message.role === 'tool');
+            expect(receipt).toBeDefined();
+            expect(JSON.parse(receipt.content)).toMatchObject({ result: 'browser:output-custom_step' });
             expect((await chatSnapshot(page)).filter(row => row.mes.includes('output-last_step'))).toHaveLength(1);
         } finally {
             finishLastStep.resolve();
+            await restoreCanonicalSettings(page, originalSettings);
             model.closeAllConnections();
             await new Promise(resolve => model.close(resolve));
         }
@@ -1562,38 +1625,38 @@ test.describe('chat regenerate', () => {
         await sendCharacterMessage(page, 'first question', 'REPLY');
 
         const canRegenerate = () => page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/generation-runtime.js');
             return script.canRegenerateLastReply();
         });
         expect(await canRegenerate()).toBe(true);
 
         // Message edit mode disables it.
         await page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/chat-state.js');
             script.setEditedMessageId(0);
         });
         expect(await canRegenerate()).toBe(false);
         await page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/chat-state.js');
             script.setEditedMessageId(undefined);
         });
         expect(await canRegenerate()).toBe(true);
 
         // A disconnected provider disables it.
         await page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/settings-runtime.js');
             script.setOnlineStatus('no_connection');
         });
         expect(await canRegenerate()).toBe(false);
         await page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/settings-runtime.js');
             script.setOnlineStatus('Valid');
         });
         expect(await canRegenerate()).toBe(true);
 
         // No active chat (nothing selected, empty history) disables it.
         await page.evaluate(async () => {
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/chat-session-runtime.js');
             await script.closeCurrentChat();
             const { getContext } = await import('/scripts/st-context.js');
             getContext().chatCompletionSettings.send_if_empty = 'UNAVAILABLE_MUST_NOT_SEND';
@@ -1610,7 +1673,6 @@ test.describe('chat regenerate', () => {
 });
 
 test.describe('phase 1 recovery and stability', () => {
-    test.describe.configure({ mode: 'serial' });
 
     test('reloading chat after a new reply keeps historical HTML card iframes mounted without reload', async ({ page, characterModel }) => {
         const earlierCard = [

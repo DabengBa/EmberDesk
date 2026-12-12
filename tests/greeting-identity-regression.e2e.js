@@ -1,5 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
+const test = createIsolatedServerTest();
 import { testSetup } from './frontend/frontent-test-utils.js';
+import { selectCharacterFromLibrary } from './helpers/character-selection.js';
 
 test('new regex-transformed greeting retains its authored identity without guessing legacy chats', async ({ page }) => {
     await testSetup.awaitST({ page });
@@ -14,18 +16,16 @@ test('new regex-transformed greeting retains its authored identity without guess
     await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' }).click();
     await page.setInputFiles('#character_import_file', { name: 'identity.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(card)) });
     await expect(page.locator('.toast-success')).toContainText(name);
-    await page.waitForFunction(async characterName => {
+    await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
-        return getContext().characters.some(character => character.name === characterName);
-    }, name);
-    const avatar = await page.evaluate(async characterName => {
+        getContext().featureSettings.regex = [{ id: 'identity-regex', scriptName: 'identity', findRegex: 'IDENTITY_MAIN', replaceString: 'TRANSFORMED_MAIN', trimStrings: [], placement: [2], disabled: false, markdownOnly: false, promptOnly: false, runOnEdit: false, substituteRegex: 0, minDepth: null, maxDepth: null }];
+    });
+    await selectCharacterFromLibrary(page, name);
+    const avatar = await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
-        const context = getContext();
-        context.featureSettings.regex = [{ id: 'identity-regex', scriptName: 'identity', findRegex: 'IDENTITY_MAIN', replaceString: 'TRANSFORMED_MAIN', trimStrings: [], placement: [2], disabled: false, markdownOnly: false, promptOnly: false, runOnEdit: false, substituteRegex: 0, minDepth: null, maxDepth: null }];
-        const id = context.characters.findIndex(character => character.name === characterName);
-        await context.selectCharacterById(id);
-        return context.characters[id].avatar;
-    }, name);
+        const { characters, characterId } = getContext();
+        return characters[characterId].avatar;
+    });
     const legacy = `${name} legacy`;
     await testSetup.saveCharacterChat({ page, characterName: name, avatarUrl: avatar, fileName: legacy, chat: [
         { user_name: 'User', character_name: name, chat_metadata: {} },
@@ -35,7 +35,7 @@ test('new regex-transformed greeting retains its authored identity without guess
     const picker = page.getByTestId('main-chat-greeting-picker');
     await expect(picker).toContainText('— / 2');
 
-    await page.evaluate(async () => (await import('/script.js')).doNewChat());
+    await page.evaluate(async () => (await import('/react/login/workspace/chat-session-runtime.js')).doNewChat());
     const dialog = page.getByRole('dialog', { name: /选择开场白|Choose a greeting/ });
     await expect(dialog).toBeVisible();
     await expect(page.locator('#chat')).toContainText('TRANSFORMED_MAIN');

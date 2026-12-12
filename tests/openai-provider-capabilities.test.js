@@ -194,24 +194,18 @@ describe('OpenAI provider capability helpers', () => {
         expect(resolveVerbosity(settings({ verbosity: 'high' }))).toBe('high');
     });
 
-    test('keeps media support split by type and gated by main api and setting', () => {
+    test('inlines supported media by model even with an old disabled preset value', () => {
         const geminiViaOpenAi = settings({ openai_model: 'gemini-2.5-pro' });
         expect(isImageInliningSupportedForSettings(geminiViaOpenAi, { mainApi: 'openai' })).toBe(true);
         expect(isVideoInliningSupportedForSettings(geminiViaOpenAi, { mainApi: 'openai' })).toBe(false);
         expect(isAudioInliningSupportedForSettings(geminiViaOpenAi, { mainApi: 'openai' })).toBe(true);
 
-        expect(isImageInliningSupportedForSettings(settings({ media_inlining: false }), { mainApi: 'openai' })).toBe(false);
+        expect(isImageInliningSupportedForSettings(settings({ media_inlining: false }), { mainApi: 'openai' })).toBe(true);
         expect(isImageInliningSupportedForSettings(settings(), { mainApi: 'kobold' })).toBe(false);
-        expect(isAudioInliningSupportedForSettings(settings({ openai_model: 'gpt-4o-mini-audio' }), { mainApi: 'openai' })).toBe(true);
+        expect(isAudioInliningSupportedForSettings(settings({ openai_model: 'gpt-4o-mini-audio', media_inlining: false }), { mainApi: 'openai' })).toBe(true);
         expect(isVideoInliningSupportedForSettings(settings({ openai_model: 'gpt-5.2' }), { mainApi: 'openai' })).toBe(false);
     });
 
-    test('keeps descriptor capabilities independent from the media inlining toggle', () => {
-        const descriptor = resolveChatCompletionModel(settings({ media_inlining: false }), { mainApi: 'openai' });
-
-        expect(descriptor.capabilities.vision).toBe(true);
-        expect(isImageInliningSupportedForSettings(settings({ media_inlining: false }), { mainApi: 'openai' })).toBe(false);
-    });
 
     test('excludes OpenAI image models blocked by the current vision rule', () => {
         for (const openai_model of ['gpt-4-turbo-preview', 'o1-mini', 'o3-mini']) {
