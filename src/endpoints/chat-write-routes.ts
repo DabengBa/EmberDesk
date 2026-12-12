@@ -64,23 +64,14 @@ export function registerChatSaveRoute(context: ChatRouteContext): void {
                             });
                         },
                     });
-                    if (!result.ok) {
-                        if (!result.authorityCommitted) {
-                            if (result.reason === 'conflict' || result.reason === 'operation_mismatch') return response.status(409).send({ error: result.reason === 'conflict' ? 'chat_conflict' : 'chat_operation_mismatch' });
-                            return sendCanonicalChatWriteRejected(response, result);
-                        }
-                        publishWorkspaceEvent(handle ?? 'default-user', {
-                            type: 'chat.updated',
-                            avatar: String(request.body.avatar_url),
-                            chat: String(request.body.file_name),
-                            version: result.version ?? null,
-                            action: 'save',
-                            sourceTabId: getRequestSourceTabId(request),
-                        });
-                        return response.send({ ok: true, version: result.version });
+                    if (!result.ok && !result.authorityCommitted) {
+                        if (result.reason === 'conflict' || result.reason === 'operation_mismatch') return response.status(409).send({ error: result.reason === 'conflict' ? 'chat_conflict' : 'chat_operation_mismatch' });
+                        return sendCanonicalChatWriteRejected(response, result);
                     }
-                    applyInteractionPerfChatTimestamp(chatFilePath);
-                    syncCanonicalChatStatsAfterCharacterChatMutation(handle, request.user.directories, request.body.avatar_url, 'chat save');
+                    if (result.ok) {
+                        applyInteractionPerfChatTimestamp(chatFilePath);
+                        syncCanonicalChatStatsAfterCharacterChatMutation(handle, request.user.directories, request.body.avatar_url, 'chat save');
+                    }
                     publishWorkspaceEvent(handle ?? 'default-user', {
                         type: 'chat.updated',
                         avatar: String(request.body.avatar_url),
@@ -174,24 +165,14 @@ export function registerChatRenameRoute(context: ChatRouteContext): void {
                 const userHandle = request.user.profile?.handle ?? 'default-user';
                 const previousChat = String(request.body.original_file).replace(/\.jsonl$/, '');
                 const sourceTabId = getRequestSourceTabId(request);
-                if (!result.ok) {
-                    if (!result.authorityCommitted) {
-                        if (result.reason === 'conflict' || result.reason === 'operation_mismatch') return response.status(409).send({ error: result.reason === 'conflict' ? 'chat_conflict' : 'chat_operation_mismatch' });
-                        return response.status(400).send({ error: true });
-                    }
-                    publishWorkspaceEvent(userHandle, {
-                        type: 'chat.updated',
-                        avatar: String(request.body.avatar_url),
-                        chat: sanitizedFileName,
-                        previousChat,
-                        version: result.version ?? null,
-                        action: 'rename',
-                        sourceTabId,
-                    });
-                    return response.send({ ok: true, sanitizedFileName, version: result.version });
+                if (!result.ok && !result.authorityCommitted) {
+                    if (result.reason === 'conflict' || result.reason === 'operation_mismatch') return response.status(409).send({ error: result.reason === 'conflict' ? 'chat_conflict' : 'chat_operation_mismatch' });
+                    return response.status(400).send({ error: true });
                 }
-                console.info('Successfully renamed canonical chat file.');
-                syncCanonicalChatStatsAfterCharacterChatMutation(request.user.profile?.handle ?? null, request.user.directories, request.body.avatar_url, 'chat rename');
+                if (result.ok) {
+                    console.info('Successfully renamed canonical chat file.');
+                    syncCanonicalChatStatsAfterCharacterChatMutation(request.user.profile?.handle ?? null, request.user.directories, request.body.avatar_url, 'chat rename');
+                }
                 publishWorkspaceEvent(userHandle, {
                     type: 'chat.updated',
                     avatar: String(request.body.avatar_url),
@@ -267,22 +248,13 @@ export function registerChatDeleteRoute(context: ChatRouteContext): void {
                 const userHandle = request.user.profile?.handle ?? 'default-user';
                 const deletedChat = chatFileName.replace(/\.jsonl$/, '');
                 const sourceTabId = getRequestSourceTabId(request);
-                if (!result.ok) {
-                    if (!result.authorityCommitted) {
-                        if (result.reason === 'conflict' || result.reason === 'operation_mismatch') return response.status(409).send({ error: result.reason === 'conflict' ? 'chat_conflict' : 'chat_operation_mismatch' });
-                        return response.sendStatus(400);
-                    }
-                    publishWorkspaceEvent(userHandle, {
-                        type: 'chat.updated',
-                        avatar: String(request.body.avatar_url),
-                        chat: deletedChat,
-                        version: null,
-                        action: 'delete',
-                        sourceTabId,
-                    });
-                    return response.send({ ok: true });
+                if (!result.ok && !result.authorityCommitted) {
+                    if (result.reason === 'conflict' || result.reason === 'operation_mismatch') return response.status(409).send({ error: result.reason === 'conflict' ? 'chat_conflict' : 'chat_operation_mismatch' });
+                    return response.sendStatus(400);
                 }
-                syncCanonicalChatStatsAfterCharacterChatMutation(request.user.profile?.handle ?? null, request.user.directories, request.body.avatar_url, 'chat delete');
+                if (result.ok) {
+                    syncCanonicalChatStatsAfterCharacterChatMutation(request.user.profile?.handle ?? null, request.user.directories, request.body.avatar_url, 'chat delete');
+                }
                 publishWorkspaceEvent(userHandle, {
                     type: 'chat.updated',
                     avatar: String(request.body.avatar_url),

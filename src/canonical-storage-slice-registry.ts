@@ -120,8 +120,42 @@ function assertSliceDescriptor(descriptor: unknown): asserts descriptor is Slice
     }
 }
 
-function createSharedMigrationReadiness(db: DatabaseSync) {
-    return getCanonicalMigrationStatus(db);
+function createSliceChecks({ key, auditScope, flags, listOpenRepairs, openRepairCode }: {
+    key: BuiltinSliceKey;
+    auditScope: string;
+    flags: ReturnType<typeof createSliceFlagCapabilities>;
+    listOpenRepairs: Slice['listOpenRepairs'];
+    openRepairCode: string;
+}) {
+    return {
+        key,
+        ...flags,
+        auditScope,
+        listOpenRepairs,
+        getMigrationReadiness(db: DatabaseSync) {
+            return getCanonicalMigrationStatus(db);
+        },
+        getRollbackBlockers({
+            db,
+            featureFlags = null,
+            phase = 'writes',
+            persistedAuditStatus = null,
+            allowProtocolPending = false,
+        }: RollbackOptions = {}) {
+            return buildCanonicalSliceRollbackBlockers({
+                db,
+                sliceKey: key,
+                featureFlags: flags.getFeatureFlags(featureFlags),
+                phase,
+                persistedAuditStatus: persistedAuditStatus
+                    ?? getPersistedCanonicalAuditStatus(db as DatabaseSync, { scope: auditScope }),
+                listOpenRepairs,
+                openRepairCode,
+                includeChatStatsPhase: key === 'characters',
+                ...(key === 'world_info' ? { allowProtocolPending, protocolRepairPrefix: WORLD_PROJECTION_INTENT_PREFIX } : {}),
+            });
+        },
+    };
 }
 
 function createSliceFlagCapabilities({
@@ -158,33 +192,13 @@ function createCharacterSlice() {
 
     });
     return {
-        key: 'characters',
-        ...flags,
-        auditScope: CHARACTER_AUDIT_SCOPE,
-        listOpenRepairs(db: DatabaseSync) {
-            return listOpenProjectionRepairs(db);
-        },
-        getMigrationReadiness(db: DatabaseSync) {
-            return createSharedMigrationReadiness(db);
-        },
-        getRollbackBlockers({
-            db,
-            featureFlags = null,
-            phase = 'writes',
-            persistedAuditStatus = null,
-        }: RollbackOptions = {}) {
-            return buildCanonicalSliceRollbackBlockers({
-                db,
-                sliceKey: 'characters',
-                featureFlags: flags.getFeatureFlags(featureFlags),
-                phase,
-                persistedAuditStatus: persistedAuditStatus
-                    ?? getPersistedCanonicalAuditStatus(db as DatabaseSync, { scope: CHARACTER_AUDIT_SCOPE }),
-                listOpenRepairs: listOpenProjectionRepairs,
-                openRepairCode: 'open_projection_repairs',
-                includeChatStatsPhase: true,
-            });
-        },
+        ...createSliceChecks({
+            key: 'characters',
+            flags,
+            auditScope: CHARACTER_AUDIT_SCOPE,
+            listOpenRepairs: listOpenProjectionRepairs,
+            openRepairCode: 'open_projection_repairs',
+        }),
         getBackupManagedPaths(directories?: Directories) {
             return [
                 directories?.characters ?? null,
@@ -197,36 +211,13 @@ function createCharacterSlice() {
 function createWorldInfoSlice() {
     const flags = createSliceFlagCapabilities({ flagKey: 'worldInfo' });
     return {
-        key: 'world_info',
-        ...flags,
-        auditScope: WORLD_INFO_AUDIT_SCOPE,
-        listOpenRepairs(db: DatabaseSync) {
-            return listOpenWorldInfoProjectionRepairs(db);
-        },
-        getMigrationReadiness(db: DatabaseSync) {
-            return createSharedMigrationReadiness(db);
-        },
-        getRollbackBlockers({
-            db,
-            featureFlags = null,
-            phase = 'writes',
-            persistedAuditStatus = null,
-            allowProtocolPending = false,
-        }: RollbackOptions = {}) {
-            return buildCanonicalSliceRollbackBlockers({
-                db,
-                sliceKey: 'world_info',
-                featureFlags: flags.getFeatureFlags(featureFlags),
-                phase,
-                persistedAuditStatus: persistedAuditStatus
-                    ?? getPersistedCanonicalAuditStatus(db as DatabaseSync, { scope: WORLD_INFO_AUDIT_SCOPE }),
-                listOpenRepairs: listOpenWorldInfoProjectionRepairs,
-                openRepairCode: 'open_world_info_projection_repairs',
-                allowProtocolPending,
-                protocolRepairPrefix: WORLD_PROJECTION_INTENT_PREFIX,
-                includeChatStatsPhase: false,
-            });
-        },
+        ...createSliceChecks({
+            key: 'world_info',
+            flags,
+            auditScope: WORLD_INFO_AUDIT_SCOPE,
+            listOpenRepairs: listOpenWorldInfoProjectionRepairs,
+            openRepairCode: 'open_world_info_projection_repairs',
+        }),
         getBackupManagedPaths(directories?: Directories) {
             return [
                 directories?.worlds ?? null,
@@ -238,34 +229,13 @@ function createWorldInfoSlice() {
 function createSettingsSlice() {
     const flags = createSliceFlagCapabilities({ flagKey: 'settings' });
     return {
-        key: 'settings',
-        ...flags,
-
-        auditScope: SETTINGS_AUDIT_SCOPE,
-        listOpenRepairs(db: DatabaseSync) {
-            return listOpenSettingsProjectionRepairs(db);
-        },
-        getMigrationReadiness(db: DatabaseSync) {
-            return createSharedMigrationReadiness(db);
-        },
-        getRollbackBlockers({
-            db,
-            featureFlags = null,
-            phase = 'writes',
-            persistedAuditStatus = null,
-        }: RollbackOptions = {}) {
-            return buildCanonicalSliceRollbackBlockers({
-                db,
-                sliceKey: 'settings',
-                featureFlags: flags.getFeatureFlags(featureFlags),
-                phase,
-                persistedAuditStatus: persistedAuditStatus
-                    ?? getPersistedCanonicalAuditStatus(db as DatabaseSync, { scope: SETTINGS_AUDIT_SCOPE }),
-                listOpenRepairs: listOpenSettingsProjectionRepairs,
-                openRepairCode: 'open_settings_projection_repairs',
-                includeChatStatsPhase: false,
-            });
-        },
+        ...createSliceChecks({
+            key: 'settings',
+            flags,
+            auditScope: SETTINGS_AUDIT_SCOPE,
+            listOpenRepairs: listOpenSettingsProjectionRepairs,
+            openRepairCode: 'open_settings_projection_repairs',
+        }),
         getBackupManagedPaths() {
             // settings.json is not a runtime artifact anymore: backups and
             // restores run through canonical snapshots/exports, so there are
@@ -278,35 +248,14 @@ function createSettingsSlice() {
 function createPresetsSlice() {
     const flags = createSliceFlagCapabilities({ flagKey: 'presets' });
     return {
-        key: 'presets',
-        ...flags,
-
-        auditScope: PRESETS_AUDIT_SCOPE,
-        // Presets never had a projection era: no repair table, nothing open.
-        listOpenRepairs() {
-            return [];
-        },
-        getMigrationReadiness(db: DatabaseSync) {
-            return createSharedMigrationReadiness(db);
-        },
-        getRollbackBlockers({
-            db,
-            featureFlags = null,
-            phase = 'writes',
-            persistedAuditStatus = null,
-        }: RollbackOptions = {}) {
-            return buildCanonicalSliceRollbackBlockers({
-                db,
-                sliceKey: 'presets',
-                featureFlags: flags.getFeatureFlags(featureFlags),
-                phase,
-                persistedAuditStatus: persistedAuditStatus
-                    ?? getPersistedCanonicalAuditStatus(db as DatabaseSync, { scope: PRESETS_AUDIT_SCOPE }),
-                listOpenRepairs: () => [],
-                openRepairCode: 'open_preset_repairs',
-                includeChatStatsPhase: false,
-            });
-        },
+        ...createSliceChecks({
+            key: 'presets',
+            flags,
+            auditScope: PRESETS_AUDIT_SCOPE,
+            // Presets never had a projection era or repair table.
+            listOpenRepairs: () => [],
+            openRepairCode: 'open_preset_repairs',
+        }),
         getBackupManagedPaths() {
             // Preset files are a one-shot migration input only; backups run
             // through canonical payloads, so there are no managed paths.
@@ -318,33 +267,13 @@ function createPresetsSlice() {
 function createSecretsSlice() {
     const flags = createSliceFlagCapabilities({ flagKey: 'secrets' });
     return {
-        key: 'secrets',
-        ...flags,
-        auditScope: CANONICAL_SECRETS_AUDIT_SCOPE,
-        listOpenRepairs(db: DatabaseSync) {
-            return listOpenSecretProjectionRepairs(db);
-        },
-        getMigrationReadiness(db: DatabaseSync) {
-            return createSharedMigrationReadiness(db);
-        },
-        getRollbackBlockers({
-            db,
-            featureFlags = null,
-            phase = 'writes',
-            persistedAuditStatus = null,
-        }: RollbackOptions = {}) {
-            return buildCanonicalSliceRollbackBlockers({
-                db,
-                sliceKey: 'secrets',
-                featureFlags: flags.getFeatureFlags(featureFlags),
-                phase,
-                persistedAuditStatus: persistedAuditStatus
-                    ?? getPersistedCanonicalAuditStatus(db as DatabaseSync, { scope: CANONICAL_SECRETS_AUDIT_SCOPE }),
-                listOpenRepairs: listOpenSecretProjectionRepairs,
-                openRepairCode: 'open_secret_projection_repairs',
-                includeChatStatsPhase: false,
-            });
-        },
+        ...createSliceChecks({
+            key: 'secrets',
+            flags,
+            auditScope: CANONICAL_SECRETS_AUDIT_SCOPE,
+            listOpenRepairs: listOpenSecretProjectionRepairs,
+            openRepairCode: 'open_secret_projection_repairs',
+        }),
         getBackupManagedPaths(directories?: Directories) {
             if (!directories?.root) {
                 return [];
@@ -360,33 +289,13 @@ function createManagedMediaSlice() {
 
     });
     return {
-        key: 'managed_media',
-        ...flags,
-        auditScope: MANAGED_MEDIA_AUDIT_SCOPE,
-        listOpenRepairs(db: DatabaseSync) {
-            return listOpenCanonicalManagedMediaRepairs(db);
-        },
-        getMigrationReadiness(db: DatabaseSync) {
-            return createSharedMigrationReadiness(db);
-        },
-        getRollbackBlockers({
-            db,
-            featureFlags = null,
-            phase = 'writes',
-            persistedAuditStatus = null,
-        }: RollbackOptions = {}) {
-            return buildCanonicalSliceRollbackBlockers({
-                db,
-                sliceKey: 'managed_media',
-                featureFlags: flags.getFeatureFlags(featureFlags),
-                phase,
-                persistedAuditStatus: persistedAuditStatus
-                    ?? getPersistedCanonicalAuditStatus(db as DatabaseSync, { scope: MANAGED_MEDIA_AUDIT_SCOPE }),
-                listOpenRepairs: listOpenCanonicalManagedMediaRepairs,
-                openRepairCode: 'open_managed_media_repairs',
-                includeChatStatsPhase: false,
-            });
-        },
+        ...createSliceChecks({
+            key: 'managed_media',
+            flags,
+            auditScope: MANAGED_MEDIA_AUDIT_SCOPE,
+            listOpenRepairs: listOpenCanonicalManagedMediaRepairs,
+            openRepairCode: 'open_managed_media_repairs',
+        }),
         getBackupManagedPaths(directories?: Directories) {
             return [
                 directories?.backgrounds ?? null,
@@ -403,34 +312,14 @@ function createManagedMediaSlice() {
 function createChatsSlice() {
     const flags = createSliceFlagCapabilities({ flagKey: 'chats' });
     return {
-        key: 'chats',
-        ...flags,
-        auditScope: CANONICAL_CHAT_AUDIT_SCOPE,
+        ...createSliceChecks({
+            key: 'chats',
+            flags,
+            auditScope: CANONICAL_CHAT_AUDIT_SCOPE,
+            listOpenRepairs: listOpenCanonicalChatProjectionRepairs,
+            openRepairCode: 'open_chat_projection_repairs',
+        }),
         authorityMode: 'canonical',
-        listOpenRepairs(db: DatabaseSync) {
-            return listOpenCanonicalChatProjectionRepairs(db);
-        },
-        getMigrationReadiness(db: DatabaseSync) {
-            return createSharedMigrationReadiness(db);
-        },
-        getRollbackBlockers({
-            db,
-            featureFlags = null,
-            phase = 'writes',
-            persistedAuditStatus = null,
-        }: RollbackOptions = {}) {
-            return buildCanonicalSliceRollbackBlockers({
-                db,
-                sliceKey: 'chats',
-                featureFlags: flags.getFeatureFlags(featureFlags),
-                phase,
-                persistedAuditStatus: persistedAuditStatus
-                    ?? getPersistedCanonicalAuditStatus(db as DatabaseSync, { scope: CANONICAL_CHAT_AUDIT_SCOPE }),
-                listOpenRepairs: listOpenCanonicalChatProjectionRepairs,
-                openRepairCode: 'open_chat_projection_repairs',
-                includeChatStatsPhase: false,
-            });
-        },
         getBackupManagedPaths(directories?: Directories) {
             return [
                 directories?.chats ?? null,

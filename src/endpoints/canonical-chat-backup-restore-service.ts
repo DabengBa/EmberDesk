@@ -562,6 +562,22 @@ export async function restoreCanonicalChatBackup({
     const manifestVersion = Number(backup?.manifestVersion ?? null);
     let commitState = 'not_committed';
     let claimed = false;
+
+    function recordFailure(reasonCode: string, details: object) {
+        writeRestoreStatus(db, {
+            restoreId,
+            manifestVersion: backup.manifestVersion,
+            backupCreatedAtMs: backup.createdAtMs,
+            status: 'failed',
+            commitState,
+            reasonCode,
+            details,
+            nowMs,
+            finishedAtMs: nowMs,
+        });
+        return { ok: false, status: 'failed', reasonCode, restoreId, commitState };
+    }
+
     try {
         const claimResult = writeRestoreStatus(db, {
             restoreId,
@@ -716,24 +732,7 @@ export async function restoreCanonicalChatBackup({
                 reason: 'audit_stale_after_chat_restore_projection_failure',
                 source: 'canonical_chat_backup_restore',
             });
-            writeRestoreStatus(db, {
-                restoreId,
-                manifestVersion: backup.manifestVersion,
-                backupCreatedAtMs: backup.createdAtMs,
-                status: 'failed',
-                commitState,
-                reasonCode: 'restore_projection_failed',
-                details: { projectionFailures },
-                nowMs,
-                finishedAtMs: nowMs,
-            });
-            return {
-                ok: false,
-                status: 'failed',
-                reasonCode: 'restore_projection_failed',
-                restoreId,
-                commitState,
-            };
+            return recordFailure('restore_projection_failed', { projectionFailures });
         }
         // JS's default empty options object omits the required fields from inference.
         const audit = await (auditCanonicalChatShadowImport as (options: { handle: string; directories: Directories; db: DatabaseSync; auditedAtMs: number; projection: string }) => ReturnType<typeof auditCanonicalChatShadowImport>)({
@@ -744,27 +743,10 @@ export async function restoreCanonicalChatBackup({
             projection: getCanonicalStorageSlice('chats').getProjectionMode(),
         });
         if (!audit.ok) {
-            writeRestoreStatus(db, {
-                restoreId,
-                manifestVersion: backup.manifestVersion,
-                backupCreatedAtMs: backup.createdAtMs,
-                status: 'failed',
-                commitState,
-                reasonCode: 'restore_audit_failed',
-                details: {
-                    reason: audit.reason,
-                    entryCount: audit.entries.length,
-                },
-                nowMs,
-                finishedAtMs: nowMs,
+            return recordFailure('restore_audit_failed', {
+                reason: audit.reason,
+                entryCount: audit.entries.length,
             });
-            return {
-                ok: false,
-                status: 'failed',
-                reasonCode: 'restore_audit_failed',
-                restoreId,
-                commitState,
-            };
         }
         writeRestoreStatus(db, {
             restoreId,
@@ -787,19 +769,7 @@ export async function restoreCanonicalChatBackup({
         let journalWritten = true;
         try {
             if (!claimed) throw error;
-            writeRestoreStatus(db, {
-                restoreId,
-                manifestVersion: backup.manifestVersion,
-                backupCreatedAtMs: backup.createdAtMs,
-                status: 'failed',
-                commitState,
-                reasonCode: 'restore_failed',
-                details: {
-                    message: String((error as ErrorView)?.message ?? error ?? ''),
-                },
-                nowMs,
-                finishedAtMs: nowMs,
-            });
+            recordFailure('restore_failed', { message: String((error as ErrorView)?.message ?? error ?? '') });
         } catch {
             journalWritten = false;
         }
