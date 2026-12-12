@@ -10,7 +10,7 @@ export function createChatHistoryCommands({
     openHistory, closeHistory, closeOptionsMenu, getTarget,
     hasCharacter, isSending, getAnimationDuration, getUserName,
     delChat, openCharacterChat, renameChat, saveChatConditional, suspendCurrentChatSaveForDelete, displayPastChats,
-    renderTemplateAsync, doNewChat, createNewChatPath, continueLastReply, canRegenerateLastReply,
+    renderTemplateAsync, renderTemplateFragment, doNewChat, createNewChatPath, continueLastReply, canRegenerateLastReply,
     openMessageDelete, regenerateLastReply, closeCurrentChat, newAssistantChat,
     openChatMemoryPanel, openWireLogPanel, backToMainChat, openFileAttachmentPicker, importCharacterChat,
 }) {
@@ -85,7 +85,7 @@ export function createChatHistoryCommands({
         const isCurrent = captureCurrentTarget();
         let renamed = false;
         const popupText = document.createElement('div');
-        popupText.innerHTML = await renderTemplateAsync('chatRename');
+        popupText.append(await renderTemplateFragment('chatRename'));
         const errorText = document.createElement('p');
         errorText.setAttribute('role', 'alert');
         errorText.className = 'chat-rename-error';

@@ -34,14 +34,14 @@ beforeEach(() => {
         setCharacterId: id => { state.this_chid = id; order.push(['id', id]); },
         setCharacterName: name => order.push(['name', name]), cancelTtsPlay: () => order.push('tts'),
         getChat: jest.fn(async () => { order.push('chat'); expect(state.this_chid).toBe('1'); expect(state.chat_metadata).toEqual({}); }),
-        closeWorkspaceChildSlotHost: jest.fn(), renderTemplateAsync: jest.fn(async () => 'Confirm'),
+        closeWorkspaceChildSlotHost: jest.fn(), renderTemplateFragment: jest.fn(async () => ({ nodeType: 11, textContent: 'Confirm' })),
         callGenericPopup: jest.fn(async () => true), getCharacters: jest.fn(async () => order.push('refresh')),
     };
     registerCharacterLifecycleShellContext(shell);
     emit.mockReset().mockImplementation(async (...args) => { order.push(['event', ...args]); });
     globalThis.toastr = { warning: jest.fn(), error: jest.fn(), success: jest.fn(), info: jest.fn() };
     globalThis.window = { matchMedia: () => ({ matches: true }) };
-    globalThis.document = { createElement: () => ({ innerHTML: '' }) };
+    globalThis.document = { createElement: () => ({ append: jest.fn() }) };
     globalThis.$ = value => value;
     globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ path: 'copy.png' }) }));
 });
@@ -79,7 +79,7 @@ test.each(['present', 'deleted', 'unset'])('current navigation selects or falls 
         select_rm_create: jest.fn(() => order.push(['editor', state.selected_button])),
         setMenuType: jest.fn(), queueReactCharacterAuthoringRemount: jest.fn(),
         setTemporaryChatStatus: jest.fn(), updateFavButtonState: jest.fn(),
-        timestampToMoment: () => ({ toISOString: () => '' }), formatCreatorNotes: () => '',
+        timestampToMoment: () => ({ toISOString: () => '' }), renderCreatorNotesFragment: () => '',
         getThumbnailUrl: () => '', setWorldInfoButtonClass: jest.fn(), checkEmbeddedWorld: jest.fn(),
         getCharacterSource: () => null, saveSettingsDebounced: jest.fn(),
     });
@@ -151,14 +151,16 @@ test('cancelled or missing duplication never sends a request', async () => {
 
 test('duplication confirmation uses a native popup element and preserves cancellation', async () => {
     const oldDocument = globalThis.document, oldDollar = globalThis.$;
-    const host = { innerHTML: '' };
+    const host = { append: jest.fn() };
     globalThis.document = { createElement: jest.fn(() => host) };
     globalThis.$ = () => { throw new Error('duplication confirmation must not use jQuery'); };
-    shell.renderTemplateAsync.mockResolvedValue('<div>Confirm</div>');
+    const confirmation = { nodeType: 11, textContent: 'Confirm' };
+    shell.renderTemplateFragment.mockResolvedValue(confirmation);
     shell.callGenericPopup.mockResolvedValue(false);
     try {
         expect(await duplicateCharacter()).toBe('');
-        expect(host.innerHTML).toBe('<div>Confirm</div>');
+        expect(shell.renderTemplateFragment).toHaveBeenCalledWith('duplicateConfirm');
+        expect(host.append.mock.calls[0][0]).toBe(confirmation);
         expect(shell.callGenericPopup).toHaveBeenCalledWith(host, 1);
         expect(fetch).not.toHaveBeenCalled();
         expect(emit).not.toHaveBeenCalled();
@@ -179,7 +181,7 @@ test('selecting a character refreshes the React-owned active row and authoring m
     Object.assign(shell, {
         setTemporaryChatStatus: jest.fn(), select_rm_create: jest.fn(),
         updateFavButtonState: jest.fn(), timestampToMoment: () => ({ toISOString: () => 'iso-date' }),
-        formatCreatorNotes: jest.fn(notes => `<p>${notes}</p>`), getThumbnailUrl: () => '/alice.png',
+        renderCreatorNotesFragment: jest.fn(textContent => ({ nodeType: 11, textContent })), getThumbnailUrl: () => '/alice.png',
         setWorldInfoButtonClass: jest.fn(), checkEmbeddedWorld: jest.fn(),
         getCharacterSource: () => 'local', saveSettingsDebounced: jest.fn(),
         syncReactCharacterLibraryToolbarState: jest.fn(() => {
@@ -205,7 +207,7 @@ test('selecting a character refreshes the React-owned active row and authoring m
     const legacyHeading = { textContent: '' };
     elements.rm_button_selected_ch = { querySelectorAll: () => [legacyHeading] };
     elements.avatar_load_preview = { setAttribute(name, value) { this[name] = value; } };
-    elements.creator_notes_spoiler = { innerHTML: 'old notes' };
+    elements.creator_notes_spoiler = { replaceChildren: jest.fn() };
     elements.character_world = { value: 'previous', dispatchEvent: jest.fn() };
     elements.name_div = { classList: { add: jest.fn(), remove: jest.fn() } };
     elements.form_create = { setAttribute: jest.fn() };
@@ -248,8 +250,9 @@ test('selecting a character refreshes the React-owned active row and authoring m
     expect(String(elements.depth_prompt_depth.value)).toBe('0');
     expect(elements.create_date_pole.value).toBe('iso-date');
     expect(elements.character_json_data.value).toBe('{"a":1}');
-    expect(elements.creator_notes_spoiler.innerHTML).toBe('<p>Notes</p>');
-    expect(shell.formatCreatorNotes).toHaveBeenCalledWith('Notes', 'alice.png');
+    const replaced = elements.creator_notes_spoiler.replaceChildren.mock.calls;
+    expect(replaced.at(-1)[0]).toBe(shell.renderCreatorNotesFragment.mock.results.at(-1).value);
+    expect(shell.renderCreatorNotesFragment).toHaveBeenCalledWith('Notes', 'alice.png');
     expect(elements.character_world.value).toBe('Lore');
     expect(elements.character_world.dispatchEvent).not.toHaveBeenCalled();
     expect(elements.delete_button.style.display).toBe('flex');
@@ -269,8 +272,8 @@ test('selecting a character refreshes the React-owned active row and authoring m
     select_selected_character('0', { switchMenu: false });
     expect(elements.character_world.value).toBe('');
     expect(elements.character_world.dispatchEvent).not.toHaveBeenCalled();
-    expect(shell.formatCreatorNotes).toHaveBeenLastCalledWith('Legacy notes', 'alice.png');
-    expect(elements.creator_notes_spoiler.innerHTML).toBe('<p>Legacy notes</p>');
+    expect(shell.renderCreatorNotesFragment).toHaveBeenLastCalledWith('Legacy notes', 'alice.png');
+    expect(replaced.at(-1)[0]).toBe(shell.renderCreatorNotesFragment.mock.results.at(-1).value);
     expect(elements.character_source.setAttribute).toHaveBeenCalledWith('disabled', 'disabled');
     expect(world.dataset.chid).toBe('0');
     expect(greetingControls.map(control => control.dataset.chid)).toEqual(['0', '0']);

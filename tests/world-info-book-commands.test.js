@@ -13,7 +13,7 @@ test('chat lorebook picker updates metadata and every button without jQuery', as
     const fragment = { querySelector: selector => selector === 'select' ? select : name };
     const toggles = [jest.fn(), jest.fn()];
     globalThis.document = {
-        createElement(tag) { return tag === 'template' ? { content: fragment } : {}; },
+        createElement() { return {}; },
         querySelectorAll() { return toggles.map(toggle => ({ classList: { toggle } })); },
     };
     state.setWorldNames(['A', 'B']);
@@ -21,7 +21,7 @@ test('chat lorebook picker updates metadata and every button without jQuery', as
     try {
         const commands = createWorldInfoBookCommands({
             chat_metadata: metadata, METADATA_KEY: 'world', getCurrentChatId: () => 'Chat',
-            renderTemplateAsync: async () => '<div>template</div>',
+            renderTemplateFragment: async () => fragment,
             callGenericPopup: popup, POPUP_TYPE: { TEXT: 1 }, saveMetadata: save,
         });
         await commands.assignLorebookToChat({ shiftKey: false, altKey: false });

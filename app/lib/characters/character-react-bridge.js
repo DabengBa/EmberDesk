@@ -49,7 +49,7 @@ const MIRROR_FIELDS = {
 
 export function createCharacterAuthoringMirror(ports) {
     const {
-        document, Event, menuType, createSave, saveDebounced, formatCreatorNotes, getSourceAvatar = () => '',
+        document, Event, menuType, createSave, saveDebounced, renderCreatorNotesFragment, getSourceAvatar = () => '',
         updateFavButtonState = () => {}, onFavorite = () => {},
     } = ports;
     let writeDepth = 0;
@@ -78,7 +78,7 @@ export function createCharacterAuthoringMirror(ports) {
         }
         if (id === 'creator_notes_textarea') {
             const spoiler = document.getElementById('creator_notes_spoiler');
-            if (spoiler) spoiler.innerHTML = formatCreatorNotes(value, getSourceAvatar());
+            if (spoiler) spoiler.replaceChildren(renderCreatorNotesFragment(value, getSourceAvatar()));
         }
     }
 

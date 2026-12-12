@@ -56,9 +56,9 @@ import {
 import { entitiesFilter } from '/scripts/filters.js';
 import { t } from '/scripts/i18n.js';
 import { characterGroupOverlay } from '/scripts/BulkEditOverlay.js';
-import { formatCreatorNotes } from '/scripts/chats.js';
+import { formatCreatorNotes, renderCreatorNotesFragment } from '/scripts/chats.js';
 import { POPUP_RESULT, POPUP_TYPE, Popup, callGenericPopup } from '/scripts/popup.js';
-import { renderTemplateAsync } from '/scripts/templates.js';
+import { renderTemplateAsync, renderTemplateFragment } from '/scripts/templates.js';
 import { showWorldInfoCascadeDialog } from '/scripts/world-cascade-dialog.js';
 import {
     chat,
@@ -170,6 +170,7 @@ export function installCharacterLifecycle() {
         deleteTagKey: (...args) => deleteTagKey(...args),
         delay: (...args) => delay(...args),
         ensureImageFormatSupported: (...args) => ensureImageFormatSupported(...args),
+        renderCreatorNotesFragment,
         formatCreatorNotes: (...args) => formatCreatorNotes(...args),
         saveCharacterDebounced: () => saveCharacterDebounced(),
         getCharaFilename: (...args) => getCharaFilename(...args),
@@ -183,6 +184,7 @@ export function installCharacterLifecycle() {
         getChat: (...args) => getChat(...args),
         persistMainChatMessageListScrollSnapshotBeforeClear: (...args) => persistMainChatMessageListScrollSnapshotBeforeClear(...args),
         closeWorkspaceChildSlotHost: (...args) => closeWorkspaceChildSlotHost(...args),
+        renderTemplateFragment,
         renderTemplateAsync: (...args) => renderTemplateAsync(...args),
         deleteCharacter: (...args) => deleteCharacter(...args),
         stopGeneration: (...args) => stopGeneration(...args),

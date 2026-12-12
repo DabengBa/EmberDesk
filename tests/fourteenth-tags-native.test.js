@@ -3,7 +3,7 @@ import { expect, jest, test } from '@jest/globals';
 const save = jest.fn();
 const show = jest.fn();
 jest.unstable_mockModule('../public/scripts/openai.js', () => ({ main_api: 'openai' }));
-jest.unstable_mockModule('../public/scripts/templates.js', () => ({ renderTemplateAsync: async () => '<button id="resetSelectedSamplers"></button>' }));
+jest.unstable_mockModule('../public/scripts/templates.js', () => ({ renderTemplateFragment: async () => ({ id: 'sampler-template' }) }));
 jest.unstable_mockModule('../public/scripts/popup.js', () => ({ Popup: class { constructor(...args) { show(...args); } show() { return Promise.resolve(); } }, POPUP_TYPE: { TEXT: 'text' } }));
 
 const { installSharedSettingsSave, resetSharedSettingsSave } = await import('/react/login/workspace/settings.js');
@@ -28,7 +28,7 @@ test('sampler popup binds once, shows native content and resets without jQuery',
         await new Promise(resolve => setImmediate(resolve));
         expect(show).toHaveBeenCalledTimes(1);
         expect(show.mock.calls[0][0].id).toBe('sampler_view_list');
-        expect(show.mock.calls[0][0].children[0].id).toBe('apiSamplersList');
+        expect(show.mock.calls[0][0].children.map(child => child.id)).toEqual(['sampler-template', 'apiSamplersList']);
         expect(priority.style.display).toBe('none');
         save.mockClear();
         reset.dispatchEvent(new Event('click'));

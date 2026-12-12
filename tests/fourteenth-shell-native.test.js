@@ -24,7 +24,7 @@ test('textarea autofit preserves native chat scroll while updating height', () =
 
 
 test('character authoring inputs update create state and respect edit mirror writes natively', () => {
-    let spoiler = {};
+    let spoiler = { replaceChildren: jest.fn() };
     const draft = {};
     let mode = 'create';
     const save = jest.fn();
@@ -38,12 +38,12 @@ test('character authoring inputs update create state and respect edit mirror wri
         getDraft: () => draft,
         getAvatar: () => undefined,
         save,
-        formatCreatorNotes: notes => notes,
+        renderCreatorNotesFragment: notes => notes,
     });
     input('depth_prompt_depth', '17');
     input('creator_notes_textarea', 'notes');
     expect(draft).toEqual({ depth_prompt_depth: 17, creator_notes: 'notes' });
-    expect(spoiler.innerHTML).toBe('notes');
+    expect(spoiler.replaceChildren).toHaveBeenCalledWith('notes');
     mode = 'edit';
     setInputValue('#depth_prompt_depth', '18');
     expect(field.dispatchEvent).toHaveBeenCalledTimes(1);

@@ -1,6 +1,63 @@
 import { expect, test } from '@playwright/test';
 import { testSetup } from './frontend/frontent-test-utils.js';
 
+test('popup markup keeps form focus and heading without executable markup', async ({ page }) => {
+    await testSetup.awaitST({ page });
+    const opener = page.locator('[data-react-workspace-shell-chrome] nav button').first();
+    await opener.focus();
+    await page.evaluate(async () => {
+        const { Popup, POPUP_TYPE } = await import('/scripts/popup.js');
+        const popup = new Popup('<h3>Form</h3><input autofocus aria-label="Alias"><script type="text/plain">unused</script>', POPUP_TYPE.CONFIRM);
+        void popup.show();
+    });
+    const dialog = page.getByRole('dialog', { name: 'Form', exact: true });
+    await expect(dialog.getByLabel('Alias')).toBeFocused();
+    expect(await dialog.locator('script').count()).toBe(0);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+});
+
+test('deferred panel retries and localizes before invoking its hook', async ({ page }) => {
+    await testSetup.awaitST({ page });
+    let attempts = 0;
+    await page.route('**/panels/localization-test.html', route => route.fulfill(++attempts === 1
+        ? { status: 503 } : { body: '<span data-i18n="Reset">Reset</span>' }));
+    await page.evaluate(async () => {
+        const { registerPanelHook, ensurePanel } = await import('/scripts/deferred-panels.js');
+        const panel = document.createElement('div');
+        panel.dataset.deferredPanel = 'localization-test';
+        document.body.append(panel);
+        registerPanelHook('localization-test', node => { node.dataset.hookText = node.textContent; });
+        await ensurePanel('localization-test');
+    });
+    await page.locator('[data-deferred-retry="localization-test"]').dispatchEvent('click');
+    await expect(page.locator('[data-deferred-panel="localization-test"]')).toHaveAttribute('data-hook-text', '重置');
+    expect(attempts).toBe(2);
+});
+
+test('localized template fragments retain dynamic labels and selectable options', async ({ page }) => {
+    await testSetup.awaitST({ page });
+    const result = await page.evaluate(async () => {
+        const { renderTemplateFragment } = await import('/scripts/templates.js');
+        const book = await renderTemplateFragment('chatLorebook');
+        book.querySelector('.chat_name').textContent = 'Alice';
+        const tags = await renderTemplateFragment('deleteTag', { otherTags: [{ id: 'tag1', name: 'A & B' }] });
+        const sampler = await renderTemplateFragment('samplerSelector');
+        const imported = await renderTemplateFragment('charTagImport', { charName: 'Alice <3' });
+        return {
+            title: book.querySelector('h4').textContent.trim(),
+            option: tags.querySelector('#merge_tag_select option[value="tag1"]').textContent,
+            reset: sampler.querySelector('#resetSelectedSamplers span').textContent,
+            character: imported.querySelector('h3').textContent,
+        };
+    });
+    expect(result.title).toContain('Ta 的聊天世界书 Alice');
+    expect(result.option).toBe('A & B');
+    expect(result.reset).toBe('重置');
+    expect(result.character).toContain('Alice <3');
+});
+
 test('popup layout and buttons keep their behavior without popup.css', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {

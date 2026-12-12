@@ -241,21 +241,21 @@ async function getMissingTranslations() {
 
 /**
  * Applies localization to a given root element or HTML string.
- * @param {Document|string} root The root element or HTML string to apply localization to
- * @returns {Document|string} Translated root, in the same format as the input (Document or HTML string)
+ * @param {Document|DocumentFragment|Element|string} root The root element or HTML string to apply localization to
+ * @returns {Document|DocumentFragment|Element|string} Translated root, in the same format as the input (Document or HTML string)
  */
 export function applyLocale(root = document) {
     if (!localeData) {
         return root;
     }
 
-    const parsedRoot = root instanceof Document ? root : new DOMParser().parseFromString(root, 'text/html');
+    const parsedRoot = typeof root === 'string' ? new DOMParser().parseFromString(root, 'text/html') : root;
 
     //find all the elements with `data-i18n` attribute
     parsedRoot.querySelectorAll('[data-i18n]').forEach(translateElement);
 
     if (root !== document) {
-        return parsedRoot.body.innerHTML;
+        return typeof root === 'string' || root instanceof Document ? parsedRoot.body.innerHTML : root;
     }
 
     // React surfaces subscribe to this event to re-render programmatic strings,

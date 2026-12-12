@@ -2,7 +2,7 @@ import { main_api } from './openai.js';
 import { requestSettingsSave } from '/react/login/workspace/settings.js';
 //import { getEventSourceStream } from './sse-stream.js';
 //import { getSortableDelay, onlyUnique } from './utils.js';
-import { renderTemplateAsync } from './templates.js';
+import { renderTemplateFragment } from './templates.js';
 import { Popup, POPUP_TYPE } from './popup.js';
 
 const forcedOnColoring = 'color: #89db35;';
@@ -22,7 +22,7 @@ async function showSamplerSelectPopup() {
     const html = document.createElement('div');
     html.id = 'sampler_view_list';
     html.className = 'flex-container flexFlowColumn';
-    html.innerHTML = await renderTemplateAsync('samplerSelector');
+    html.append(await renderTemplateFragment('samplerSelector'));
 
     const listContainer = document.createElement('div');
     listContainer.id = 'apiSamplersList';

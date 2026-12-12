@@ -1,6 +1,24 @@
 import { expect, test } from '@playwright/test';
 import { testSetup } from './frontend/frontent-test-utils.js';
 
+test('editing creator notes replaces formatted contents and clears an empty draft', async ({ page }) => {
+    await testSetup.awaitST({ page });
+    const result = await page.evaluate(async () => {
+        const { getCharacterAuthoringMirror } = await import('/scripts/character-lifecycle-service.js');
+        const shell = (await import('/scripts/character-lifecycle-shell-context.js')).requireCharacterLifecycleShellContext();
+        shell.select_rm_create();
+        const host = document.getElementById('creator_notes_spoiler');
+        const mirror = getCharacterAuthoringMirror();
+        const edit = text => mirror.handleInput('creator_notes_textarea', text);
+        edit('**First**');
+        edit('**Second** [Link](https://example.org/)');
+        const markup = [...host.querySelectorAll('strong, a')].map(node => node.textContent);
+        edit('');
+        return { markup, empty: !host.hasChildNodes() };
+    });
+    expect(result).toEqual({ markup: ['Second', 'Link'], empty: true });
+});
+
 test('create notes sink removes post-sanitization HTML while preserving isolated styles', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {

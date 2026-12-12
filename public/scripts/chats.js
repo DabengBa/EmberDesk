@@ -809,6 +809,13 @@ export function formatCreatorNotes(text, avatarId) {
     return html;
 }
 
+export function renderCreatorNotesFragment(text, avatarId) {
+    // Preserve scoped styles, including a leading stylesheet, after CSS decoding.
+    return DOMPurify.sanitize(formatCreatorNotes(text ?? '', avatarId), {
+        ADD_TAGS: ['style'], FORCE_BODY: true, RETURN_DOM_FRAGMENT: true,
+    }) ?? document.createDocumentFragment();
+}
+
 async function openGlobalStylesPreferenceDialog() {
     const entityId = getCurrentEntityId();
     const preference = new StylesPreference(entityId);

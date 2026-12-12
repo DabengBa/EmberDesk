@@ -42,17 +42,17 @@ test('authoring mirror input routes draft writes without arming the edit save du
     const listeners = [];
     const element = { value: '', dispatchEvent: jest.fn(event => listeners.forEach(listener => listener(event))) };
     element.addEventListener = (type, listener) => { if (type === 'input') listeners.push(listener); };
-    const formatCreatorNotes = jest.fn(() => 'notes');
+    const renderCreatorNotesFragment = jest.fn(() => 'notes');
     const mirror = createCharacterAuthoringMirror({
         document: {
             querySelector: () => element,
-            getElementById: id => id === 'creator_notes_spoiler' ? { innerHTML: '' } : null,
+            getElementById: id => id === 'creator_notes_spoiler' ? { replaceChildren: jest.fn() } : null,
         },
         Event: class { constructor(type, init) { this.type = type; this.bubbles = init.bubbles; } },
         menuType: () => 'create',
         createSave: () => createSave,
         saveDebounced: () => saved.push('edit'),
-        formatCreatorNotes,
+        renderCreatorNotesFragment,
         getSourceAvatar: () => 'alice.png',
     });
     element.addEventListener('input', event => {
@@ -71,7 +71,7 @@ test('authoring mirror input routes draft writes without arming the edit save du
     mirror.setMenuType('edit');
     mirror.handleInput('creator_notes_textarea', 'desc');
     expect(saved).toEqual(['edit']);
-    expect(formatCreatorNotes).toHaveBeenCalledWith('desc', 'alice.png');
+    expect(renderCreatorNotesFragment).toHaveBeenCalledWith('desc', 'alice.png');
     mirror.setInputValue('#creator_notes_textarea', 'mirrored');
     expect(saved).toEqual(['edit']);
 });
