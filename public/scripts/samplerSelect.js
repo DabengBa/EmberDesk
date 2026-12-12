@@ -27,8 +27,7 @@ async function showSamplerSelectPopup() {
     const listContainer = document.createElement('div');
     listContainer.id = 'apiSamplersList';
     listContainer.className = 'flex-container flexNoGap';
-    const APISamplers = await listSamplers(main_api);
-    listContainer.innerHTML = APISamplers.toString();
+    listContainer.append(...await listSamplers(main_api));
     html.append(listContainer);
 
     const showPromise = new Popup(html, POPUP_TYPE.TEXT, null, { wide: true, large: true, allowVerticalScrolling: true }).show();
@@ -206,7 +205,7 @@ async function listSamplers(main_api, arrayOnly = false) {
     const samplersActivatedManually = [];
     const prioritizeManualSamplerSelect = false;
 
-    const samplersListHTML = availableSamplers.reduce((html, sampler) => {
+    return availableSamplers.map(sampler => {
         let customColor;
         let { relatedDOMElement, displayname } = getRelatedDOMElement(sampler);
 
@@ -227,18 +226,19 @@ async function listSamplers(main_api, arrayOnly = false) {
             return finalState;
         };
 
-        console.log(sampler, relatedDOMElement?.id, isInDefaultState, shouldBeChecked());
-
-        if (displayname === undefined) displayname = sampler;
-
-        return html + `
-        <label class="sampler_view_list_item wide50p flex-container">
-            <input type="checkbox" name="${sampler}_checkbox" ${shouldBeChecked() ? 'checked' : ''}>
-            <small class="sampler_name" style="${customColor}">${displayname}</small>
-        </label>`;
-    }, '');
-
-    return samplersListHTML;
+        const label = document.createElement('label');
+        label.className = 'sampler_view_list_item wide50p flex-container';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.name = `${sampler}_checkbox`;
+        checkbox.defaultChecked = shouldBeChecked();
+        const name = document.createElement('small');
+        name.className = 'sampler_name';
+        if (customColor) name.style.cssText = customColor;
+        name.textContent = displayname ?? sampler;
+        label.append(checkbox, name);
+        return label;
+    });
 }
 
 // Goal 3: make "sampler is hidden/disabled" status persistent (save settings)
@@ -267,9 +267,9 @@ export async function validateDisabledSamplers(redraw = false) {
     }
 
     if (redraw) {
-        let samplersHTML = await listSamplers(main_api);
+        const options = await listSamplers(main_api);
         const list = document.getElementById('apiSamplersList');
-        if (list) list.innerHTML = samplersHTML.toString();
+        if (list) list.replaceChildren(...options);
         setSamplerListListeners();
     }
 
