@@ -174,6 +174,7 @@ export function MainChatMessageListWorkspacePanel({
             return turnSummary ? (
                 <TurnSummaryCard
                     key={`summary:${turnSummary.turnKey}`}
+                    collapsedMessageId={message.id}
                     summary={turnSummary}
                     expanded={false}
                     turnCard={turnCardByEntryId.get(`summary:${turnSummary.turnKey}`)}

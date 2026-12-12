@@ -31,11 +31,13 @@ const stopActivationKeyPropagation = (event: KeyboardEvent<HTMLElement>) => {
  * mutates the canonical chat.
  */
 export function TurnSummaryCard({
+    collapsedMessageId,
     summary,
     expanded,
     turnCard,
     onToggle,
 }: {
+    collapsedMessageId?: string;
     summary: MainChatTurnSummaryRecord;
     expanded: boolean;
     turnCard?: { turnId: string; position: 'single' | 'start' | 'middle' | 'end' };
@@ -47,6 +49,7 @@ export function TurnSummaryCard({
         <div
             {...mergeSx(`turn-summary-row${expanded ? ' turn-summary-row-expanded' : ''}`, styles.row)}
             data-turn-summary={summary.turnKey}
+            data-collapsed-message-id={collapsedMessageId}
             data-turn-card={turnCard?.turnId}
             data-turn-card-position={turnCard?.position}
             data-main-chat-message-row-owner="react"
