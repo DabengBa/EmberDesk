@@ -920,7 +920,8 @@ describe('React workspace panels bridge helpers', () => {
         // produced outside the projection.
         expect(panelBlock).toContain('key={message.uid || message.id}');
         expect(panelBlock).toContain('isLast={message.id === messageIds.at(-1)}');
-        expect(panelBlock).not.toMatch(/\bHTMLElement\b|\bquerySelector(?:All)?\b|\bmessageNodes\b|innerHTML/);
+        expect(panelBlock).not.toMatch(/\bmessageNodes\b|innerHTML/);
+        expect(panelBlock).not.toContain('data-virtual-spacer');
         expect(rowSource).toContain('className="mes');
         expect(rowSource).toContain('mesid: message.id');
         expect(rowSource).toContain('\'mes_text inline_media\' : \'mes_text\'');

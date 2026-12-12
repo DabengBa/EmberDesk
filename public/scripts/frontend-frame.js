@@ -21,6 +21,7 @@ export const FRONTEND_FRAME_COLLAPSE_MODES = Object.freeze(['all', 'none']);
 export const DEFAULT_FRONTEND_FRAME_SETTINGS = Object.freeze({
     enabled: true,
     depth: 0,
+    auto_turns: 5,
     depth_ignore_hidden: true,
     collapse_code_block: 'none',
 
@@ -32,7 +33,7 @@ export const DEFAULT_FRONTEND_FRAME_SETTINGS = Object.freeze({
  * path shallow-assigns `power_user`, so stored partial/garbage values must be
  * rebuilt against defaults here.
  * @param {unknown} value Stored value
- * @returns {{enabled:boolean,depth:number,depth_ignore_hidden:boolean,collapse_code_block:string,skip_highlight:boolean}}
+ * @returns {{enabled:boolean,depth:number,auto_turns:number,depth_ignore_hidden:boolean,collapse_code_block:string,skip_highlight:boolean}}
  */
 export function normalizeFrontendFramesSettings(value) {
     const defaults = DEFAULT_FRONTEND_FRAME_SETTINGS;
@@ -43,6 +44,8 @@ export function normalizeFrontendFramesSettings(value) {
     const boolOr = (key) => typeof input[key] === 'boolean' ? input[key] : defaults[key];
     return {
         enabled: boolOr('enabled'),
+        auto_turns: typeof input.auto_turns === 'number' && Number.isInteger(input.auto_turns) && input.auto_turns > 0
+            ? input.auto_turns : defaults.auto_turns,
         depth: Number.isInteger(input.depth) && /** @type {number} */ (input.depth) >= 0 ? /** @type {number} */ (input.depth) : defaults.depth,
         depth_ignore_hidden: boolOr('depth_ignore_hidden'),
         collapse_code_block: FRONTEND_FRAME_COLLAPSE_MODES.includes(/** @type {string} */ (input.collapse_code_block))
@@ -124,6 +127,7 @@ export function computeDepthEligible({ messageId, renderedIds, isSystemById = {}
 /**
  * @typedef {object} FrontendFrameContext
  * @property {object} [settings] Raw or normalized `power_user.frontend_frames`
+ * @property {boolean} [deferred] Show a toggle rather than executing historical HTML
  * @property {boolean} [eligible] Pre-mount depth eligibility (default true)
  * @property {string|number} [messageId] Owning message id
  * @property {string} [frameIdSeed] Stable identity across message index changes
@@ -470,17 +474,45 @@ function decoratePlainCodeBlock(pre, expandKey, translate, presentationClasses) 
  * @param {string} frameId
  * @param {FrontendFrameContext['emit']} emit
  */
-function mountFrontendSlot(pre, frameId, emit, presentationClasses) {
+function mountFrontendSlot(pre, frameId, emit, presentationClasses, deferred, translate) {
     const slot = document.createElement('div');
     slot.className = FRONTEND_FRAME_SLOT_CLASS;
     appendPresentationClass(slot, presentationClasses?.slot);
     slot.setAttribute(FRONTEND_FRAME_SLOT_ATTR, frameId);
 
+    const source = document.createElement('template');
+    pre.replaceWith(slot);
+    source.content.appendChild(pre);
+    slot.appendChild(source);
+    const open = () => renderFrontendFrame(slot, pre, frameId, emit, presentationClasses);
+    if (!deferred) {
+        open();
+        return;
+    }
+
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.dataset.htmlToggle = '';
+    appendPresentationClass(toggle, presentationClasses?.codeToggle);
+    const label = expanded => {
+        toggle.textContent = expanded ? translate('Collapse HTML') : translate('Expand HTML');
+        toggle.setAttribute('aria-expanded', String(expanded));
+    };
+    label(false);
+    toggle.addEventListener('click', () => {
+        const frame = slot.querySelector('iframe');
+        if (frame) frame.remove();
+        else open();
+        label(!frame);
+    });
+    slot.prepend(toggle);
+}
+
+function renderFrontendFrame(slot, pre, frameId, emit, presentationClasses) {
     const iframe = document.createElement('iframe');
     iframe.className = FRONTEND_FRAME_IFRAME_CLASS;
     appendPresentationClass(iframe, presentationClasses?.iframe);
     iframe.title = frameId;
-    iframe.setAttribute('loading', 'lazy');
     // Do not mint an app-origin blob URL for untrusted executable documents.
     iframe.setAttribute('sandbox', 'allow-scripts');
     const rawSource = pre.textContent ?? '';
@@ -498,12 +530,8 @@ function mountFrontendSlot(pre, frameId, emit, presentationClasses) {
     iframe.srcdoc = withCardHelpers(rawSource);
     iframe.addEventListener('load', () => emit?.(FRONTEND_FRAME_EVENTS.ended, frameId));
 
-    const source = document.createElement('template');
-    pre.replaceWith(slot);
-    source.content.appendChild(pre);
-    slot.appendChild(source);
     emit?.(FRONTEND_FRAME_EVENTS.started, frameId);
-    slot.prepend(iframe);
+    slot.appendChild(iframe);
     if (iframe.contentWindow) {
         mountedCardWindows.set(iframe.contentWindow, iframe);
         if (!listeningForCardHeight) {
@@ -549,10 +577,16 @@ export function mountFrontendFrames(mesTextEl, ctx = {}) {
         });
     }
 
+    // A row changes policy when a new turn arrives or the saved limit changes.
+    // Rescans within the same policy leave live documents and user toggles alone.
+    const deferred = ctx.deferred === true;
+    for (const slot of mesTextEl.querySelectorAll(`.${FRONTEND_FRAME_SLOT_CLASS}`)) {
+        if (Boolean(slot.querySelector('[data-html-toggle]')) !== deferred) unmountFrontendSlot(slot);
+    }
     const blocks = findFrontendBlocks(mesTextEl);
     blocks.forEach((pre, index) => {
         const frameId = `ed-frame--${frameIdSeed}--${index}`;
-        mountFrontendSlot(pre, frameId, ctx.emit, presentationClasses);
+        mountFrontendSlot(pre, frameId, ctx.emit, presentationClasses, deferred, translate);
     });
     return blocks.length;
 }

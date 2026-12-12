@@ -262,11 +262,12 @@ describe('settings React route flag', () => {
             // Frontend Frames fields merged in from the retired user-settings drawer.
             'power_user.frontend_frames.enabled',
             'power_user.frontend_frames.depth',
+            'power_user.frontend_frames.auto_turns',
             'power_user.frontend_frames.depth_ignore_hidden',
             'power_user.frontend_frames.collapse_code_block',
             'power_user.frontend_frames.skip_highlight',
         ]));
-        expect(helperModule.settingsCoverage.reactOwned.providers).toHaveLength(14);
+        expect(helperModule.settingsCoverage.reactOwned.providers).toHaveLength(15);
         // The interface tab is retired; UI keys are stripped from saved payloads.
         expect(helperModule.settingsCoverage.reactOwned.userInterface).toBeUndefined();
         // The advanced tab is retired entirely; no react-owned advanced paths.
@@ -807,7 +808,7 @@ describe('settings React route flag', () => {
         const savedUnchanged = helperModule.buildSettingsSavePayload(fixture, defaults);
         expect(savedUnchanged.power_user.frontend_frames.allow_streaming).toBeUndefined();
         expect(Object.keys(savedUnchanged.power_user.frontend_frames).sort()).toEqual([
-            'collapse_code_block', 'depth', 'depth_ignore_hidden', 'enabled', 'skip_highlight',
+            'auto_turns', 'collapse_code_block', 'depth', 'depth_ignore_hidden', 'enabled', 'skip_highlight',
         ]);
 
         const edited = structuredClone(defaults);

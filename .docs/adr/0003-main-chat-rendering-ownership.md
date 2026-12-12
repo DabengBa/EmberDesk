@@ -1,5 +1,5 @@
 ---
-description: "Main-chat rows keep DOM identity via WeakMap UIDs (preserved across reloads) and self-managed innerHTML, supporting windowed/virtualized long-chat rendering with pre-mount FrameHeightCache and context-aware streaming isolation while preserving regex-to-HTML cards and context processing."
+description: "Main-chat rows and their HTML documents keep stable DOM identity within the loaded history page."
 kind: adr
 topic: main-chat-rendering-ownership
 id: "ADR-0003"
@@ -23,7 +23,7 @@ Render identity is split from storage addressing: a `WeakMap` maps message objec
 
 Context-keyed projection reuse compares message reference, chat id, chat length, depth/macro/context epoch, `formatEpoch`, UI state, and external-media policy, while isolating the active streaming row into a fine-grained subscription so token deltas do not re-serialize or re-format unchanged historical rows. Full conversation context processing (macros, depth-scoped regex) and regex-to-HTML rendering remain supported.
 
-Long-chat rendering permits virtualization or windowing (`@tanstack/react-virtual` or a windowed container) paired with a pre-mount `FrameHeightCache` (keyed by message UID and frame index), a `ResizeObserver` on `iframe.contentDocument`, and an active-tail overscan window so distant historical rows can be virtualized without scroll collapse while regex-transformed HTML cards display reliably; selectors relax `#chat > .mes[mesid]` direct-child coupling to `#chat .mes[mesid]`. `frameIdSeed` derives frame identity from the UID while `EmberDeskFrame`'s exposed `messageId` keeps index semantics for user scripts.
+Long-chat loading is explicit. The current page remains mounted in document order; scroll position does not select which rows or HTML documents exist. Placeholder heights are unreliable for multi-part HTML loaded asynchronously, and replacing placeholders during a scroll can move the reader in either direction. Lightweight summaries and opt-in old HTML control rendering cost instead. Browsers anchor normal reading; an explicit history prepend preserves the visible row once across the commit. Active reply following defers native anchoring to the reply viewport. Frame heights are cached by message UID and block index before mount; commands and the frame API still use positional message IDs.
 
 ## Rejected
 
@@ -35,4 +35,4 @@ Long-chat rendering permits virtualization or windowing (`@tanstack/react-virtua
 
 ## Constraint
 
-Unchanged mounted rows MUST NOT have their DOM subtree or `innerHTML`/`srcdoc` rewritten on unrelated UI changes, chat reloads, or streaming updates. Conversation context processing (macros, depth-scoped regex) and regex-to-HTML card display MUST remain supported. Main-chat virtualization MUST preserve regex-to-HTML card display and MUST apply cached frame heights before mount to prevent scroll collapse; if any virtualization path breaks regex HTML card display, virtualization MUST be constrained or disabled for affected rows rather than dropping regex HTML support. Inline HTML remains inside the same-origin trust model with existing `EmberDeskFrame` API semantics.
+Unchanged mounted rows MUST NOT have their DOM subtree or `innerHTML`/`srcdoc` rewritten on unrelated UI changes, chat reloads, or streaming updates. Conversation context processing (macros, depth-scoped regex) and regex-to-HTML card display MUST remain supported. The chat window MUST NOT mount or evict rows or HTML cards in response to scrolling. Preserve the existing sanitized message body, opaque-origin frame sandbox, and frame API.

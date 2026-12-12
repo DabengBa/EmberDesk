@@ -60,7 +60,7 @@ function buildLongRegexChat() {
 test.describe('phase 3 virtualization and lazy panels', () => {
     test.describe.configure({ mode: 'serial' });
 
-    test('long chat virtualizes direct rows while keeping dynamic regex HTML cards intact across scroll cycles', async ({ page }) => {
+    test('long chat keeps direct rows mounted while keeping dynamic regex HTML cards intact across scroll cycles', async ({ page }) => {
         const chatName = `Phase3 Virtual ${Date.now()}`;
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
@@ -124,28 +124,20 @@ test.describe('phase 3 virtualization and lazy panels', () => {
         const lateFrame = lateRow.locator('iframe.ed-frontend-frame__iframe');
         await expect(lateFrame.contentFrame().locator('#late-card-content')).toHaveText('LATE REGEX HTML CARD', { timeout: 15_000 });
 
-        // Scroll explicitly to bottom first so virtualization mounts only the tail slice + top spacer.
-        await chat.evaluate(el => { el.scrollTop = el.scrollHeight; });
-        await expect.poll(() => chat.locator(':scope > .mes').count()).toBeLessThan(59);
-        await expect(chat.locator('[data-virtual-spacer="top"]')).toBeVisible();
-
-        // Scroll up to the early dynamic regex HTML card (#4) and verify it mounts & grows cleanly.
-        await chat.evaluate(el => { el.scrollTop = 0; });
+        await expect(chat.locator(':scope > .mes')).toHaveCount(59);
+        await expect(chat.locator('[data-virtual-spacer]')).toHaveCount(0);
         const earlyRow = chat.locator(':scope > .mes[mesid="4"]');
+        await expect(earlyRow.locator('iframe')).toHaveCount(0);
+        await earlyRow.locator('button[data-html-toggle]').click();
         const earlyFrame = earlyRow.locator('iframe.ed-frontend-frame__iframe');
         await expect(earlyFrame.contentFrame().locator('#early-card-content')).toHaveText('EARLY REGEX HTML CARD', { timeout: 15_000 });
         await expect.poll(() => earlyFrame.evaluate(el => el.offsetHeight), { timeout: 10_000 }).toBeGreaterThanOrEqual(850);
-        // Tail safety zone remains mounted via middle spacer while scrolled to the top.
-        await expect(lateRow).toBeAttached();
-        await expect(chat.locator('[data-virtual-spacer="middle"]')).toBeAttached();
-
-        // Scroll back to bottom (unmounting earlyRow #4), verify lateRow still intact.
+        await earlyFrame.contentFrame().locator('body').evaluate(body => { body.dataset.state = 'kept'; });
         await chat.evaluate(el => { el.scrollTop = el.scrollHeight; });
-        await expect(earlyRow).toHaveCount(0);
+        await expect(earlyRow).toBeAttached();
         await expect(lateFrame.contentFrame().locator('#late-card-content')).toHaveText('LATE REGEX HTML CARD');
-
-        // Scroll back to top: cached height applies immediately on remount without collapse!
         await chat.evaluate(el => { el.scrollTop = 0; });
+        await expect(earlyFrame.contentFrame().locator('body')).toHaveAttribute('data-state', 'kept');
         await expect(earlyFrame).toBeVisible({ timeout: 10_000 });
         expect(await earlyFrame.evaluate(el => el.offsetHeight)).toBeGreaterThanOrEqual(850);
         await expect(earlyFrame.contentFrame().locator('#early-card-content')).toHaveText('EARLY REGEX HTML CARD', { timeout: 15_000 });
@@ -171,18 +163,18 @@ test.describe('phase 3 virtualization and lazy panels', () => {
         const chat = page.locator('#chat');
         await expect(chat.locator(':scope > .mes[mesid="79"] table')).toBeVisible();
         await chat.evaluate(el => { el.scrollTop = el.scrollHeight; });
-        await expect(chat.locator('[data-virtual-spacer="top"]')).toBeAttached();
+        await expect(chat.locator('[data-virtual-spacer]')).toHaveCount(0);
 
         const result = await chat.evaluate(async el => {
             const rows = () => Array.from(el.querySelectorAll(':scope > .mes[mesid]'));
             const settle = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
             const sampleY = el.getBoundingClientRect().top + el.clientHeight / 2;
             await settle();
-            const initiallyMounted = new Set(rows().map(row => row.getAttribute('mesid')));
+            const initiallyMounted = rows();
             const newCards = new Set();
             let worst = { drift: 0, id: null };
-            // Move in small steps, sampling the same row across each virtual window update.
-            for (let i = 0; i < 120 && newCards.size < 8; i++) {
+            // Move in small steps, sampling the same row across animation frames.
+            for (let i = 0; i < 240 && newCards.size < 8; i++) {
                 const anchor = rows().find(row => {
                     const rect = row.getBoundingClientRect();
                     return rect.top <= sampleY && rect.bottom > sampleY;
@@ -197,13 +189,36 @@ test.describe('phase 3 virtualization and lazy panels', () => {
                 if (Math.abs(drift) > Math.abs(worst.drift)) worst = { drift, id: anchor.getAttribute('mesid') };
                 for (const row of rows()) {
                     const id = row.getAttribute('mesid');
-                    if (!initiallyMounted.has(id) && row.querySelector('table')) newCards.add(id);
+                    if (!initiallyMounted.includes(row)) throw new Error('Replaced a message while scrolling');
+                    if (row === anchor && row.querySelector('table')) newCards.add(id);
                 }
             }
             return { ...worst, measuredCards: newCards.size };
         });
         expect(result.measuredCards).toBeGreaterThanOrEqual(6);
         expect(Math.abs(result.drift), `unexpected movement on message ${result.id}`).toBeLessThanOrEqual(3);
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.evaluate(async () => {
+            const { setWorkspaceDrawer } = await import('/react/login/workspace/drawer-state.js');
+            for (const id of ['left-nav-panel', 'right-nav-panel']) setWorkspaceDrawer(id, { open: false, pinned: false });
+        });
+        await expect.poll(() => chat.evaluate(el => {
+            const rect = el.getBoundingClientRect();
+            return el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 4));
+        })).toBe(true);
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+        const bounds = await chat.boundingBox();
+        const x = Math.round(bounds.x + bounds.width / 2);
+        const y = Math.round(bounds.y + bounds.height / 4);
+        const touchBefore = await chat.evaluate(el => el.scrollTop);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        for (const delta of [60, 120, 180, 240, 300]) {
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + delta }] });
+        }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await expect.poll(() => chat.evaluate(el => el.scrollTop)).toBeLessThan(touchBefore);
+        await expect(chat.locator(':scope > .mes[mesid="79"]')).toHaveCount(1);
     });
 
     test('paging up over two tall HTML frames per reply stays anchored above collapsed history', async ({ page }) => {
@@ -229,41 +244,42 @@ test.describe('phase 3 virtualization and lazy panels', () => {
         await page.goto(`/c/${avatarUrl}/${encodeURIComponent(chatName)}`);
         const chat = page.locator('#chat');
         await expect(chat.locator('[mesid="63"] iframe')).toHaveCount(2);
+        await expect(chat.locator('iframe')).toHaveCount(10);
+        await expect(chat.locator('[mesid="53"] button[data-html-toggle]')).toHaveCount(2);
+        await expect.poll(() => chat.locator('iframe').evaluateAll(nodes => nodes.every(node => node.offsetHeight >= 2400))).toBe(true);
         await expect.poll(() => page.evaluate(async () => (await import('/react/login/workspace/chat-state.js')).getMainChatSnapshot().turnSummaries.length)).toBe(20);
         await chat.evaluate(el => { el.scrollTop = el.scrollHeight; });
-        await expect(chat.locator('[data-virtual-spacer="top"]')).toBeAttached();
-        const result = await chat.evaluate(async el => {
-            const settle = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-            await settle();
-            el.scrollTop = el.scrollHeight;
-            await settle();
-            const y = el.getBoundingClientRect().top + el.clientHeight / 8;
-            let worst = 0;
-
-            for (let i = 0; i < 180; i++) {
-                const anchor = [...el.querySelectorAll(':scope > .mes, :scope > [data-turn-summary]')].find(row => {
-                    const rect = row.getBoundingClientRect();
-                    return rect.top <= y && rect.bottom > y;
-                });
-                if (!anchor) throw new Error(`No visible anchor on step ${i} at ${el.scrollTop}`);
-                if (anchor.dataset.turnSummary) return worst;
-                const section = [...anchor.querySelectorAll('iframe')].find(frame => {
-                    const rect = frame.getBoundingClientRect();
-                    return rect.top <= y && rect.bottom > y;
-                }) ?? anchor;
-                const before = section.getBoundingClientRect().top;
-                const step = Math.min(el.scrollTop, Math.floor(el.clientHeight * 0.75));
-                el.scrollTop -= step;
-                await settle();
-                await settle();
-                if (!section.isConnected) throw new Error(`Lost section of message ${anchor.getAttribute('mesid')} on step ${i}`);
-                const drift = section.getBoundingClientRect().top - before - step;
-                worst = Math.max(worst, Math.abs(drift));
-            }
-            throw new Error('Did not reach the summary cards');
+        await expect(chat.locator('[data-virtual-spacer]')).toHaveCount(0);
+        const bounds = await chat.boundingBox();
+        // Wheel over the chat gutter so this tests the outer scroller, not a card's own scroll area.
+        await page.mouse.move(bounds.x + 8, bounds.y + bounds.height / 2);
+        const step = Math.floor(bounds.height * 0.72);
+        await chat.evaluate(el => {
+            const originalNodes = [...el.querySelectorAll(':scope > .mes, :scope > [data-turn-summary], iframe')];
+            window.chatReadingSample = () => ({ top: el.scrollTop, stable: originalNodes.every(node => node.isConnected) });
         });
-        expect(result).toBeLessThanOrEqual(3);
-        await expect(chat.locator(`[data-turn-summary="${summaries.at(-1).turnKey}"]`)).toBeInViewport();
+        const boundary = chat.locator(`[data-turn-summary="${summaries.at(-1).turnKey}"]`);
+        for (let i = 0; i < 80; i++) {
+            if (await boundary.evaluate(row => row.getBoundingClientRect().bottom > row.parentElement.getBoundingClientRect().top)) break;
+            const samples = page.evaluate(async () => {
+                const result = [window.chatReadingSample()];
+                for (let i = 0; i < 7; i++) {
+                    await new Promise(requestAnimationFrame);
+                    result.push(window.chatReadingSample());
+                }
+                return result;
+            });
+            await page.mouse.wheel(0, -step);
+            const positions = await samples;
+            expect(positions.every(sample => sample.stable)).toBe(true);
+            for (const [j, sample] of positions.entries()) {
+                if (j) expect(sample.top).toBeLessThanOrEqual(positions[j - 1].top + 1);
+            }
+            expect(positions[0].top - positions.at(-1).top).toBeLessThanOrEqual(step + 2);
+        }
+        await expect(boundary).toBeInViewport();
+        await page.mouse.wheel(0, step);
+        await expect.poll(() => page.evaluate(() => window.chatReadingSample().stable)).toBe(true);
     });
 
     test('lazy-loaded panels open and render cleanly on demand', async ({ page }) => {

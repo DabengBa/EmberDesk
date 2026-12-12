@@ -103,7 +103,8 @@ describe('chat workspace structure', () => {
 
         expect(panelBlock).toContain('<MainChatMessageRow');
         expect(panelBlock).not.toContain('createPortal');
-        expect(panelBlock).not.toMatch(/\bHTMLElement\b|\bquerySelector(?:All)?\b|\bmessageNodes\b/);
+        expect(panelBlock).not.toMatch(/\bmessageNodes\b/);
+        expect(panelBlock).not.toContain('data-virtual-spacer');
         expect(rowSource).toContain('className="mes');
         expect(rowSource).toContain('mesid: message.id');
         expect(rowSource).toContain('\'mes_text inline_media\' : \'mes_text\'');

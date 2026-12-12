@@ -109,10 +109,6 @@ function applyToastrPosition() {
     fixToastrForDialogs();
 }
 
-function applyChatWidth() {
-    document.documentElement.style.setProperty('--sheldWidth', '50vw');
-}
-
 function applyFontScale() {
     document.documentElement.style.setProperty('--fontScale', '1');
 }
@@ -123,7 +119,6 @@ export function registerDebugFunction() { }
 
 export function applyPowerUserSettings() {
     applyFontScale();
-    applyChatWidth();
     applyChatDisplay();
     switchReducedMotion();
     switchFixedInterfaceClasses();

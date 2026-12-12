@@ -10,6 +10,7 @@ async function ensureCsrf(page) {
         const data = await response.json().catch(() => ({}));
         return data?.token ?? data?.data?.token ?? null;
     });
+
     expect(csrf).toBeTruthy();
     return csrf;
 }
@@ -246,6 +247,19 @@ test.describe('React settings sole-owner page', () => {
         restored.oai_settings.openai_model = before.settings.oai_settings.openai_model;
         restored.oai_settings.fallback_provider_model = before.settings.oai_settings.fallback_provider_model;
         expect((await saveSettingsDocument(page, restored, latest.settingsRevision)).status).toBeLessThan(400);
+    });
+
+    test('persists the recent HTML turn limit', async ({ page }) => {
+        await testSetup.awaitST({ page });
+        await openSettings(page);
+        const input = page.locator('#settings-rendering-frontendFramesAutoTurns');
+        await expect(input).toHaveValue('5');
+        await input.fill('3');
+        await input.blur();
+        await page.locator('button[type="submit"]').click();
+        await expect.poll(async () => (await getSettingsPayload(page)).settings.power_user.frontend_frames?.auto_turns).toBe(3);
+        await page.reload();
+        await expect(input).toHaveValue('3');
     });
 
     test('preserves a concurrent edit to the same rendering setting', async ({ page }) => {

@@ -1,18 +1,42 @@
-import { Fragment, useCallback, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { Component, Fragment, type ReactNode, useCallback, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { MainChatCommands } from '../../compat/workspace-commands';
 import { getMainChatStore, type MainChatSnapshot } from '../../stores/chat-store';
 import { MainChatMessageRow } from './MainChatMessageRow';
 import { MainChatReplyViewport } from './MainChatReplyViewport';
-import { MainChatVirtualScrollAnchor } from './MainChatVirtualScrollAnchor';
 import { MainChatGreetingPicker } from './MainChatGreetingPicker';
 import { useMainChatHotkeys } from './useMainChatHotkeys';
-import { useMainChatVirtualWindow } from './useMainChatVirtualWindow';
 import { TurnSummaryCard } from './TurnSummaryCard';
 import { projectChatTurnCards } from '../../../public/scripts/chat-turn-card-projection.js';
 import * as stylex from '@stylexjs/stylex';
 import { m3ChatStyles } from '../../styles/m3-chat.styles';
 
 const EMPTY_TURN_SUMMARIES: NonNullable<MainChatSnapshot['turnSummaries']> = [];
+
+type PageProps = { chatId: MainChatSnapshot['chatId']; firstId?: string; children: ReactNode };
+type ReadingPosition = { row: HTMLElement; top: number } | null;
+
+// At scrollTop=0 the browser does not anchor a prepend. Only measure when
+// an explicit history request extends this page, never on scroll or resize.
+class HistoryPage extends Component<PageProps, object, ReadingPosition> {
+    getSnapshotBeforeUpdate(previous: PageProps): ReadingPosition {
+        if (this.props.chatId !== previous.chatId || !(Number(this.props.firstId) < Number(previous.firstId))) return null;
+        const chat = document.getElementById('chat');
+        if (!chat || chat.hasAttribute('data-reply-viewport-following')) return null;
+        const top = chat.getBoundingClientRect().top;
+        for (const row of chat.querySelectorAll<HTMLElement>(':scope > .mes, :scope > [data-turn-summary]')) {
+            const rect = row.getBoundingClientRect();
+            if (rect.bottom > top) return { row, top: rect.top };
+        }
+        return null;
+    }
+
+    componentDidUpdate(_previous: PageProps, _state: object, position: ReadingPosition) {
+        if (!position?.row.parentElement) return;
+        position.row.parentElement.scrollTop += position.row.getBoundingClientRect().top - position.top;
+    }
+
+    render() { return this.props.children; }
+}
 
 export function MainChatMessageListWorkspacePanel({
     commands,
@@ -136,36 +160,6 @@ export function MainChatMessageListWorkspacePanel({
             return next;
         });
     }, []);
-    const collapsedNoopIndices = useMemo(() => {
-        const set = new Set<number>();
-        for (let i = 0; i < messages.length; i += 1) {
-            const id = messages[i].id;
-            if (collapsedMessageIds.has(id) && !turnSummaryByAnchor.has(id)) {
-                set.add(i);
-            }
-        }
-        return set;
-    }, [messages, collapsedMessageIds, turnSummaryByAnchor]);
-    const pinnedIndices = useMemo(() => {
-        const set = new Set<number>();
-        for (let i = 0; i < messages.length; i += 1) {
-            const message = messages[i];
-            if (
-                (replyViewport && (message.id === replyViewport.questionId || message.id === replyViewport.replyId))
-                || message.id === snapshot.streaming.activeMessageId
-                || message.editing
-            ) {
-                set.add(i);
-            }
-        }
-        return set;
-    }, [messages, replyViewport, snapshot.streaming.activeMessageId]);
-    const virtualWindow = useMainChatVirtualWindow({
-        chatId: snapshot.chatId,
-        messages,
-        collapsedNoopIndices,
-        pinnedIndices,
-    });
     const renderMessageItem = (message: (typeof messages)[number]) => {
         const turnSummary = turnSummaryByAnchor.get(message.id);
         if (collapsedMessageIds.has(message.id)) {
@@ -201,14 +195,8 @@ export function MainChatMessageListWorkspacePanel({
             </Fragment>
         );
     };
-    const [primarySegment, tailSegment] = virtualWindow.segments;
     return (
-        <MainChatVirtualScrollAnchor
-            chatId={snapshot.chatId}
-            firstMessageId={messages[0]?.id}
-            messageCount={messages.length}
-            virtualStart={virtualWindow.virtualized ? primarySegment?.start : undefined}
-        >
+        <HistoryPage chatId={snapshot.chatId} firstId={messages[0]?.id}>
             {snapshot.window.showMoreVisible ? (
                 <button
                     type="button"
@@ -225,28 +213,7 @@ export function MainChatMessageListWorkspacePanel({
                 </button>
             ) : null}
             <MainChatGreetingPicker key={mainChatStoreSnapshot.greetings.chatId} greetings={mainChatStoreSnapshot.greetings} commands={commands} />
-            {virtualWindow.topSpacerHeight > 0 ? (
-                <div
-                    {...stylex.props(m3ChatStyles.virtualSpacer)}
-                    data-virtual-spacer="top"
-                    aria-hidden="true"
-                    style={{ height: `${virtualWindow.topSpacerHeight}px` }}
-                />
-            ) : null}
-            {primarySegment
-                ? messages.slice(primarySegment.start, primarySegment.end + 1).map(renderMessageItem)
-                : null}
-            {virtualWindow.middleSpacerHeight > 0 ? (
-                <div
-                    {...stylex.props(m3ChatStyles.virtualSpacer)}
-                    data-virtual-spacer="middle"
-                    aria-hidden="true"
-                    style={{ height: `${virtualWindow.middleSpacerHeight}px` }}
-                />
-            ) : null}
-            {tailSegment
-                ? messages.slice(tailSegment.start, tailSegment.end + 1).map(renderMessageItem)
-                : null}
+            {messages.map(renderMessageItem)}
             {replyViewport && (
                 <MainChatReplyViewport
                     key={replyViewport.requestId}
@@ -257,6 +224,6 @@ export function MainChatMessageListWorkspacePanel({
                     finished={replyViewport.finished}
                 />
             )}
-        </MainChatVirtualScrollAnchor>
+        </HistoryPage>
     );
 }

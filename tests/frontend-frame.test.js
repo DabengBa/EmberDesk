@@ -71,6 +71,7 @@ describe('normalizeFrontendFramesSettings', () => {
             skip_highlight: false,
         });
         expect(normalized).toEqual({
+            auto_turns: 5,
             enabled: false,
             depth: 3,
             depth_ignore_hidden: false,
@@ -85,6 +86,7 @@ describe('normalizeFrontendFramesSettings', () => {
         // normalization: there is no streaming preview left to enable.
         expect(normalizeFrontendFramesSettings({ allow_streaming: true })).not.toHaveProperty('allow_streaming');
         expect(Object.keys(normalizeFrontendFramesSettings({ allow_streaming: true })).sort()).toEqual([
+            'auto_turns',
             'collapse_code_block',
             'depth',
             'depth_ignore_hidden',
@@ -92,6 +94,12 @@ describe('normalizeFrontendFramesSettings', () => {
             'skip_highlight',
 
         ]);
+    });
+
+    test('auto rendering defaults to five turns independently of depth', () => {
+        expect(normalizeFrontendFramesSettings({ depth: 1 }).auto_turns).toBe(5);
+        expect(normalizeFrontendFramesSettings({ auto_turns: 2 }).auto_turns).toBe(2);
+        expect(normalizeFrontendFramesSettings({ auto_turns: -2 }).auto_turns).toBe(5);
     });
 
     test('rejects invalid collapse modes and depths', () => {

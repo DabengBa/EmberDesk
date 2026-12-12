@@ -86,6 +86,7 @@ const settingsSchema = z.object({
     }),
     rendering: z.object({
         frontendFramesEnabled: z.boolean(),
+        frontendFramesAutoTurns: z.number().int().min(1),
         frontendFramesDepth: z.number().int().min(0),
         frontendFramesDepthIgnoreHidden: z.boolean(),
         frontendFramesCollapseCodeBlock: z.enum(['all', 'none']),
@@ -1105,6 +1106,17 @@ export function SettingsSurface({
                                         label={t('Enable Frontend Frames')}
                                         description={t('Runs scripts embedded in cards.')}
                                         variant="toggle"
+                                        disabled={isBusy}
+                                        onValueChange={clearTransientState}
+                                    />
+                                    <SettingField
+                                        form={settingsForm}
+                                        name="rendering.frontendFramesAutoTurns"
+                                        label={t('Auto-render HTML (recent turns)')}
+                                        layout="inline-number"
+                                        variant="number"
+                                        min={1}
+                                        step={1}
                                         disabled={isBusy}
                                         onValueChange={clearTransientState}
                                     />
