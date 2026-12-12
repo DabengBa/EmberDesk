@@ -95,6 +95,11 @@ function StaticHtml({ html, className }: { html: string; className?: string }) {
                 ADD_TAGS: ['style'],
                 ADD_ATTR: ['target'],
             });
+            if (!fragment) {
+                element.replaceChildren();
+                delete last.__edHtml;
+                return;
+            }
             for (const anchor of fragment.querySelectorAll<HTMLAnchorElement>('a[target]')) {
                 if (anchor.getAttribute('target')?.toLowerCase() === '_blank') {
                     anchor.relList.add('noopener');
