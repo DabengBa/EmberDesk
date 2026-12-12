@@ -1544,7 +1544,7 @@ let colorPickerScript;
 
 async function onViewTagsListClick() {
     const activation = getDeclarativePopupPanelsActivation();
-    colorPickerScript ??= loadFileToDocument('/lib/toolcool-color-picker.js', 'js')
+    colorPickerScript ??= loadFileToDocument('/scripts/tag-color-picker.js', 'js')
         .catch(error => { colorPickerScript = undefined; throw error; });
     try {
         await colorPickerScript;
@@ -1562,8 +1562,7 @@ async function onViewTagsListClick() {
     let cleanup = () => {};
     try {
         const popup = new Popup(html, POPUP_TYPE.TEXT, null, { allowVerticalScrolling: true, wide: true, large: true });
-        // Publish after the popup is connected: the color picker emits a change
-        // when connected, before React's effects subscribe to user edits.
+
         cleanup = workspacePanels.publishTagManagementProps(tagManagementHost, { runtime: createTagManagementRuntime() }, () => { void popup.completeCancelled(); });
         await popup.show();
     } finally {

@@ -45,7 +45,7 @@ async function persistedTags(page) {
 test('manages global tags, assigns them to characters, filters and persists a merge', async ({ page }, testInfo) => {
     const pickerAssets = [];
     page.on('request', request => {
-        if (new URL(request.url()).pathname === '/lib/toolcool-color-picker.js') pickerAssets.push(request);
+        if (new URL(request.url()).pathname === '/scripts/tag-color-picker.js') pickerAssets.push(request);
     });
     const suffix = crypto.randomUUID().slice(0, 8);
     const sourceName = `Source ${suffix}`;
@@ -66,15 +66,37 @@ test('manages global tags, assigns them to characters, filters and persists a me
         });
     }, { timeout: 10_000 }).toEqual([['', ''], ['', '']]);
     const sourceRow = page.locator(`#tag_view_list [data-tag-id="${sourceId}"]`);
-    const sourceColor = sourceRow.locator('toolcool-color-picker.tag-color');
+    const sourceColor = sourceRow.locator('tag-color-picker.tag-color');
     await sourceColor.getByRole('button', { name: 'Select Color' }).click();
     await sourceColor.locator('input[data-type="hex"]').fill('336699');
     await expect.poll(async () => (await persistedTags(page)).tags.find(tag => tag.id === sourceId)?.color,
         { timeout: 15_000 }).toBe('rgba(51, 102, 153, 0.5)');
+    const alpha = sourceColor.getByRole('slider');
+    await alpha.fill('25');
+    await page.screenshot({ path: testInfo.outputPath('picker-desktop.png') });
+    const foreground = sourceRow.locator('.tag-color2');
+    await foreground.getByRole('button', { name: 'Select Color' }).click();
+    await foreground.locator('input[data-type="hex"]').fill('#abcdef');
+    await foreground.getByRole('slider').fill('75');
+    await expect.poll(async () => {
+        const tag = (await persistedTags(page)).tags.find(tag => tag.id === sourceId);
+        return [tag.color, tag.color2];
+    }, { timeout: 15_000 }).toEqual(['rgba(51, 102, 153, 0.25)', 'rgba(171, 205, 239, 0.75)']);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await sourceColor.getByRole('button', { name: 'Select Color' }).click();
+    await expect(alpha).toHaveValue('25');
+    await expect(sourceColor.locator('input[type="color"]')).toHaveValue('#336699');
+    await page.screenshot({ path: testInfo.outputPath('picker-mobile.png') });
+    await page.locator('.popup-content:has(#tag_view_list)').dispatchEvent('scroll');
+    await expect(alpha).toBeHidden({ timeout: 1500 });
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await sourceRow.locator('.tag_view_color_picker[data-value="color2"] .link_icon').click();
     await sourceRow.locator('.tag_view_color_picker[data-value="color"] .link_icon').click();
     await expect(sourceRow.locator('.tag_view_color_picker[data-value="color"] .link_icon')).toHaveCount(0);
-    await expect.poll(async () => (await persistedTags(page)).tags.find(tag => tag.id === sourceId)?.color,
-        { timeout: 15_000 }).toBe('');
+    await expect.poll(async () => {
+        const tag = (await persistedTags(page)).tags.find(tag => tag.id === sourceId);
+        return [tag.color, tag.color2];
+    }, { timeout: 15_000 }).toEqual(['', '']);
     await page.locator('#tag_view_list').screenshot({ path: testInfo.outputPath('manager-desktop.png') });
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.locator('#tag_view_list')).toBeVisible();

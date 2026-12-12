@@ -13,7 +13,7 @@ declare global {
   namespace React {
     namespace JSX {
       interface IntrinsicElements {
-        'toolcool-color-picker': React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement>;
+        'tag-color-picker': React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement>;
       }
     }
     interface HTMLAttributes<T> {

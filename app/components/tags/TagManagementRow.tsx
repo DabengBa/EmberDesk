@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEventHandler, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEventHandler, type ReactNode } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../compat/i18n.js';
 import { tagSurfaceStyles as s } from '../../styles/tags.styles';
@@ -63,21 +63,7 @@ function TagColorPicker({ field, value, onChange }: {
 }) {
     const pickerRef = useRef<HTMLElement | null>(null);
     const defaultColor = field === 'color' ? DEFAULT_TAG_BACKGROUND : defaultTagTextColor();
-    const onChangeRef = useRef(onChange);
-    const synchronizing = useRef(false);
-    useLayoutEffect(() => { onChangeRef.current = onChange; }, [onChange]);
 
-    useLayoutEffect(() => {
-        const picker = pickerRef.current;
-        const color = value || defaultColor;
-        if (!picker || picker.getAttribute('color') === color) return;
-        synchronizing.current = true;
-        try {
-            picker.setAttribute('color', color);
-        } finally {
-            synchronizing.current = false;
-        }
-    }, [value, defaultColor]);
 
     useEffect(() => {
         const picker = pickerRef.current;
@@ -85,18 +71,18 @@ function TagColorPicker({ field, value, onChange }: {
             return;
         }
         const handleChange = (event: Event) => {
-            if (synchronizing.current) return;
-            const rgba = (event as CustomEvent<{ rgba?: string }>).detail?.rgba ?? '';
-            onChangeRef.current(rgba === defaultColor ? '' : rgba);
+            const rgba = (event as CustomEvent<{ rgba: string }>).detail?.rgba;
+            if (rgba) onChange(rgba === defaultColor ? '' : rgba);
         };
         picker.addEventListener('change', handleChange);
         return () => picker.removeEventListener('change', handleChange);
-    }, [defaultColor]);
+    }, [defaultColor, onChange]);
 
     return (
         <>
-            <toolcool-color-picker
+            <tag-color-picker
                 ref={pickerRef}
+                color={value || defaultColor}
                 className={field === 'color' ? 'tag-color' : 'tag-color2'}
                 data-default-color={defaultColor}
             />
