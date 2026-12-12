@@ -25,7 +25,7 @@ export class MainChatVirtualScrollAnchor extends Component<VirtualScrollAnchorPr
         if (!chat || chat.scrollTop <= 0 || chat.hasAttribute('data-reply-viewport-following')) return null;
         const viewportTop = chat.getBoundingClientRect().top + chat.clientTop;
         const viewportBottom = viewportTop + chat.clientHeight;
-        for (const row of chat.querySelectorAll<HTMLElement>(':scope > .mes[mesid]')) {
+        for (const row of chat.querySelectorAll<HTMLElement>(':scope > .mes[mesid], :scope > [data-turn-summary]')) {
             const rect = row.getBoundingClientRect();
             if (rect.bottom > viewportTop && rect.top < viewportBottom) return { chat, row, top: rect.top };
         }

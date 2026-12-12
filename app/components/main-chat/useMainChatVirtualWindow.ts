@@ -199,6 +199,7 @@ export function useMainChatVirtualWindow({
     }, [messages]);
 
     const heightsRef = useRef<Map<string, number>>(new Map());
+    const mountedHeights = useRef(new WeakMap<HTMLElement, number>());
     const lastChatIdRef = useRef<string | null | undefined>(chatId);
     if (lastChatIdRef.current !== chatId) {
         heightsRef.current.clear();
@@ -251,31 +252,45 @@ export function useMainChatVirtualWindow({
             return;
         }
 
-        const measureMountedRows = (compensateAboveAnchor: boolean) => {
-            const rows = chat.querySelectorAll<HTMLElement>(':scope > .mes[mesid]');
-            const firstVisible = latestWindowRef.current?.firstVisibleIndex ?? 0;
+        const rows = chat.querySelectorAll<HTMLElement>(':scope > .mes[mesid], :scope > [data-collapsed-message-id]');
+        const measureMountedRows = () => {
+            const viewportTop = chat.getBoundingClientRect().top + chat.clientTop;
+            const viewportBottom = viewportTop + chat.clientHeight;
             let anchorDelta = 0;
 
             for (const row of rows) {
-                const mesId = row.getAttribute('mesid');
+                const mesId = row.dataset.collapsedMessageId ?? row.getAttribute('mesid');
                 if (!mesId) continue;
                 const index = indexByMessageId.get(mesId);
                 if (index === undefined) continue;
                 const key = keys[index];
                 if (!key) continue;
-                const measured = Math.max(0, Math.ceil(row.getBoundingClientRect().height));
+                const rect = row.getBoundingClientRect();
+                const measured = rect.height;
                 if (measured <= 0) continue;
-                const prev = heightsRef.current.get(key) ?? DEFAULT_ESTIMATED_ROW_HEIGHT_PX;
-                if (prev !== measured) {
-                    if (compensateAboveAnchor && index < firstVisible) {
-                        anchorDelta += measured - prev;
+                // New nodes have already been anchored during the React commit.
+                const prev = mountedHeights.current.get(row);
+
+                // The first frame can grow while the reader is in the second.
+                const frames = row.querySelectorAll<HTMLIFrameElement>('iframe.ed-frontend-frame__iframe');
+                const anchor = frames.length ? viewportBottom : viewportTop;
+                const above = prev !== undefined && rect.top + prev <= anchor + anchorDelta;
+                if (above) anchorDelta += measured - prev;
+                for (const frame of frames) {
+                    const bounds = frame.getBoundingClientRect();
+                    const previousHeight = mountedHeights.current.get(frame);
+                    if (!above && prev !== undefined && previousHeight !== undefined
+                        && bounds.top + previousHeight <= viewportBottom + anchorDelta) {
+                        anchorDelta += bounds.height - previousHeight;
                     }
-                    heightsRef.current.set(key, measured);
+                    mountedHeights.current.set(frame, bounds.height);
                 }
+                mountedHeights.current.set(row, measured);
+                heightsRef.current.set(key, measured);
             }
 
             if (
-                compensateAboveAnchor
+                latestWindowRef.current?.virtualized
                 && anchorDelta !== 0
                 && chat.scrollTop > 0
                 && !chat.hasAttribute('data-reply-viewport-following')
@@ -284,11 +299,12 @@ export function useMainChatVirtualWindow({
             }
         };
 
+        measureMountedRows();
         scrollMetricsRef.current = {
             scrollTop: chat.scrollTop,
             viewportHeight: chat.clientHeight,
         };
-        measureMountedRows(false);
+
         syncWindowIfChanged();
 
         let rafId: number | null = null;
@@ -314,18 +330,19 @@ export function useMainChatVirtualWindow({
 
         const resizeObserver = typeof ResizeObserver === 'function'
             ? new ResizeObserver(() => {
+                measureMountedRows();
                 scrollMetricsRef.current = {
                     scrollTop: chat.scrollTop,
                     viewportHeight: chat.clientHeight,
                 };
-                measureMountedRows(latestWindowRef.current?.virtualized ?? false);
+
                 scheduleCommit();
             })
             : null;
 
         if (resizeObserver) {
             resizeObserver.observe(chat);
-            for (const row of chat.querySelectorAll<HTMLElement>(':scope > .mes[mesid]')) {
+            for (const row of rows) {
                 resizeObserver.observe(row);
             }
         }

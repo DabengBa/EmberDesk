@@ -206,6 +206,66 @@ test.describe('phase 3 virtualization and lazy panels', () => {
         expect(Math.abs(result.drift), `unexpected movement on message ${result.id}`).toBeLessThanOrEqual(3);
     });
 
+    test('paging up over two tall HTML frames per reply stays anchored above collapsed history', async ({ page }) => {
+        const chatName = `Mixed history ${Date.now()}`;
+
+        const card = ['```html', '<html><body style="margin:0"><div style="height:2400px">Long section</div></body></html>', '```'].join('\n');
+        const messages = Array.from({ length: 64 }, (_, i) => ({
+            name: i % 2 ? characterName : 'User', is_user: i % 2 === 0,
+            extra: { id: `mixed-${i}` },
+            send_date: new Date(Date.UTC(2026, 5, 7, 10, i)).toISOString(),
+            mes: i % 2 ? (i < 40 ? `Past reply ${i}` : `${card}\n\nSecond section\n\n${card}`) : `Request ${i}`,
+        }));
+        await testSetup.awaitST({ page });
+        const summaries = await page.evaluate(async chat => {
+            const { partitionChatTurns, computeTurnHash } = await import('/scripts/chat-memory-core.js');
+            return partitionChatTurns(chat).turns.slice(0, 20).map((turn, i) => ({
+                id: `summary-${i}`, turnKey: turn.key, turnIndex: i, messageIds: turn.messageIds,
+                contentHash: computeTurnHash(chat, turn), status: 'active', text: `Summary ${i}`,
+            }));
+        }, messages);
+        const chat_metadata = { integrity: 'mixed-history', chat_memory: { disabled: false, keepTurns: 12, summaries } };
+        await testSetup.saveCharacterChat({ page, characterName, avatarUrl, fileName: chatName, chat: [{ chat_metadata }, ...messages] });
+        await page.goto(`/c/${avatarUrl}/${encodeURIComponent(chatName)}`);
+        const chat = page.locator('#chat');
+        await expect(chat.locator('[mesid="63"] iframe')).toHaveCount(2);
+        await expect.poll(() => page.evaluate(async () => (await import('/react/login/workspace/chat-state.js')).getMainChatSnapshot().turnSummaries.length)).toBe(20);
+        await chat.evaluate(el => { el.scrollTop = el.scrollHeight; });
+        await expect(chat.locator('[data-virtual-spacer="top"]')).toBeAttached();
+        const result = await chat.evaluate(async el => {
+            const settle = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+            await settle();
+            el.scrollTop = el.scrollHeight;
+            await settle();
+            const y = el.getBoundingClientRect().top + el.clientHeight / 8;
+            let worst = 0;
+
+            for (let i = 0; i < 180; i++) {
+                const anchor = [...el.querySelectorAll(':scope > .mes, :scope > [data-turn-summary]')].find(row => {
+                    const rect = row.getBoundingClientRect();
+                    return rect.top <= y && rect.bottom > y;
+                });
+                if (!anchor) throw new Error(`No visible anchor on step ${i} at ${el.scrollTop}`);
+                if (anchor.dataset.turnSummary) return worst;
+                const section = [...anchor.querySelectorAll('iframe')].find(frame => {
+                    const rect = frame.getBoundingClientRect();
+                    return rect.top <= y && rect.bottom > y;
+                }) ?? anchor;
+                const before = section.getBoundingClientRect().top;
+                const step = Math.min(el.scrollTop, Math.floor(el.clientHeight * 0.75));
+                el.scrollTop -= step;
+                await settle();
+                await settle();
+                if (!section.isConnected) throw new Error(`Lost section of message ${anchor.getAttribute('mesid')} on step ${i}`);
+                const drift = section.getBoundingClientRect().top - before - step;
+                worst = Math.max(worst, Math.abs(drift));
+            }
+            throw new Error('Did not reach the summary cards');
+        });
+        expect(result).toBeLessThanOrEqual(3);
+        await expect(chat.locator(`[data-turn-summary="${summaries.at(-1).turnKey}"]`)).toBeInViewport();
+    });
+
     test('lazy-loaded panels open and render cleanly on demand', async ({ page }) => {
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
