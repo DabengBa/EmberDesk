@@ -9,7 +9,7 @@ related: [page.chat_workspace, feature.next_workspace_shell, feature.character_l
 
 ## ID 解释
 
-`feature.prompt_panel` represents the left-side AI response configuration drawer: chat-completion preset selection and actions, sampling and template settings, and prompt ordering, toggling, and per-prompt field editing. It does not cover provider or model inputs, which live in [Settings](page.settings).
+`feature.prompt_panel` represents the left-side AI response configuration drawer: chat-completion preset selection and actions, generation settings, and prompt ordering, toggling, and per-prompt field editing. It does not cover provider or model inputs, which live in [Settings](page.settings).
 
 Pipeline step editors accept a free-form model name with available provider model suggestions; an empty field inherits the preset model. This is a per-step override within the existing provider, not a provider or credential switch.
 
@@ -19,8 +19,8 @@ Give power users direct in-workspace control over what is sent to the LLM: which
 
 ## User-Visible Contract
 
-- The `提示词` entry in the workspace frame opens the left drawer inside [Chat Workspace](page.chat_workspace). Its header carries only the title `预设设置档`; below it the content is grouped into `预设`, `提示词管理`, `生成参数`, and a low-frequency `高级` section.
-- The panel provides the preset selector, actions to save, create, rename, import, export, delete, and restore presets, context and max-response fields, a streaming toggle, a reasoning-effort control, and an `高级` section with sampling sliders, feature toggles, character-name behavior, continue/postfix settings, and template fields. Controls reflect the current configuration; the panel is not a second source of preset data.
+- The `提示词` entry in the workspace frame opens the left drawer inside [Chat Workspace](page.chat_workspace). Its header carries only the title `预设设置档`; below it the content is grouped into `预设`, `提示词管理`, and `生成参数`.
+- Removing the advanced editor does not reset settings from existing presets: sampling, formatting and templates still apply wherever the runtime supports them. Media inlining follows the selected model's capability, even if an older preset disabled it.
 - In `提示词管理`, the ordered prompt entries show a drag handle, an enabled checkbox, name, role/marker/injection badges, and token count. Dragging with mouse or touch inserts the entry before or after another row; a highlighted line shows the destination, and releasing commits the order. Dragging near the scrolling edges scrolls the list. Escape, a cancelled gesture, or release outside the list leaves the order unchanged. Keyboard users can focus the handle and move one position with Up/Down. Assistive technology sees the visible names of the content editor and drag handle. The same order, enabled state, and editor state survive a move.
 - Expanding a non-marker entry exposes name, role (system/user/assistant), content, injection position (relative or `@ 深度` absolute), injection depth and order (absolute only), system-prompt and forbid-overrides checkboxes, and generation-type triggers (none checked means all types), plus a delete action. With a runnable [Reply Pipeline](feature.reply_pipeline), the trigger row gains one `管线 <tool>` checkbox per step so the prompt injects only during that step's round. A maximize control opens a viewport-sized content editor; Escape or the backdrop closes it, and save writes back. `新建提示词` appends an editable entry. `查看 Prompt` opens the [Prompt Inspector](feature.prompt_inspector), a modal preview of the next send. Built-in marker entries such as `worldInfo`, `charDescription`, and `chatHistory` are placeholders injected at generation time and cannot be edited inline. The retired Chat Examples entry and its separator template are absent; older presets drop them while preserving custom prompts.
 - Reordering, toggling, and editing normally save automatically and survive reload. A runtime-settings conflict pauses saving in the affected tab; follow the recovery warning in [Settings](page.settings) rather than assuming those changes persisted. Use the preset save or save-as action to store a reusable, portable preset; import and export are explicit file operations that can include or omit connection settings, but stored keys are never exported.
@@ -35,7 +35,7 @@ Give power users direct in-workspace control over what is sent to the LLM: which
 - `feature.prompt_panel`: the overall left-drawer prompt preset surface.
 - `feature.prompt_panel.preset_select`: choosing the active chat-completion preset.
 - `feature.prompt_panel.preset_save`: saving, saving-as, renaming, importing, exporting, or deleting a preset.
-- `feature.prompt_panel.settings_fields`: context size, max response, streaming, reasoning effort, sampling, and template fields bound through `settingsToUpdate`.
+- `feature.prompt_panel.settings_fields`: context size, max response, streaming, and reasoning effort.
 - `feature.prompt_panel.entry_toggle`: enabling or disabling a prompt entry.
 - `feature.prompt_panel.entry_reorder`: dragging a prompt entry to a new position, or moving it with the focused handle's Up/Down keys.
 - `feature.prompt_panel.entry_edit`: editing a custom prompt's name, role, content, and injection metadata.

@@ -13,7 +13,20 @@ const workspaceEntries = {
     'workspace/chat-media-presentation': '/app/compat/workspace-chat-media-presentation.ts',
     'workspace/font-icon-picker-presentation': '/app/compat/font-icon-picker-presentation.ts',
 
-    'workspace/runtime': '/app/compat/workspace-runtime.ts',
+    'workspace/drawer-domain': '/app/lib/workspace-drawer-domain.ts',
+    'workspace/drawer-state': '/app/lib/workspace-drawer-state.ts',
+    'workspace/route-bridge': '/app/lib/workspace-route-bridge.ts',
+    'workspace/startup-profile': '/app/lib/workspace-startup-profile.js',
+    'workspace/realtime': '/app/lib/workspace-realtime-coordinator.js',
+    'workspace/world-info-panel': '/app/compat/world-info-panel-props.ts',
+    'workspace/dialogue': '/app/compat/workspace-dialogue.ts',
+    'workspace/character-authoring-panel': '/app/compat/character-authoring-panel-props.ts',
+    'workspace/character-library-panel': '/app/compat/character-library-panel-props.ts',
+    'workspace/main-chat': '/app/compat/workspace-main-chat.ts',
+    'workspace/auxiliary-panels': '/app/compat/auxiliary-panels.ts',
+    'workspace/startup-native': '/app/compat/workspace-startup-native.ts',
+    'workspace/motion': '/app/lib/workspace-motion.ts',
+    'workspace/popup-panels': '/app/compat/workspace-popup-panels.ts',
     'workspace/generation-compat': '/app/compat/workspace-generation-compat.js',
     'workspace/settings': '/app/compat/workspace-settings.ts',
     'workspace/characters': '/app/compat/workspace-characters.ts',
@@ -22,15 +35,30 @@ const workspaceEntries = {
     'workspace/chat-ops': '/app/lib/chat/chat-ops-service.js',
     'workspace/chat-render-model': '/app/lib/chat/chat-render-model.js',
     'workspace/chat-state': '/app/stores/chat-store.ts',
+    'workspace/options-menu-state': '/app/components/options-menu/options-menu-state.ts',
     'workspace/main-chat/chat-message-commands': '/app/components/main-chat/chat-message-commands.js',
     'workspace/main-chat/chat-message-reasoning-commands': '/app/components/main-chat/chat-message-reasoning-commands.js',
     'workspace/generation-service': '/app/lib/generation/service.ts',
     'workspace/generation-attempt': '/app/lib/generation/attempt-executor.ts',
     'workspace/prompt-runtime': '/app/compat/workspace-prompt-runtime.ts',
+    'workspace/settings-runtime': '/app/lib/settings/runtime.js',
+    'workspace/world-info-owner': '/app/lib/characters/world-info-runtime.js',
+    'workspace/character-library-runtime': '/app/lib/characters/library-runtime.js',
+    'workspace/character-authoring-runtime': '/app/lib/characters/authoring-runtime.js',
+    'workspace/character-lifecycle-ports': '/app/lib/characters/lifecycle-ports.js',
+    'workspace/chat-session-runtime': '/app/lib/chat/session-runtime.js',
+    'workspace/chat-history-runtime': '/app/lib/chat/history-runtime.js',
+    'workspace/main-chat-runtime': '/app/components/main-chat/main-chat-runtime.js',
+    'workspace/generation-runtime': '/app/lib/generation/runtime.js',
+    'workspace/connectivity-runtime': '/app/lib/workspace-connectivity-runtime.js',
+    'workspace/perf-hooks': '/app/lib/workspace-perf-hooks.js',
+    'workspace/route-owners': '/app/lib/workspace-route-owners.js',
+    'workspace/toast-lifecycle': '/app/lib/workspace-toast-lifecycle.js',
 };
 
 function nativeWorkspaceEntries(): Plugin {
     const nativeServicePaths = new Set([
+        'app/compat/workspace-prompt-runtime.ts',
         'app/compat/workspace-action-loader.js',
         'app/compat/workspace-notifications.js',
         'app/compat/workspace-macro-autocomplete.js',
@@ -43,19 +71,42 @@ function nativeWorkspaceEntries(): Plugin {
         'app/lib/generation/response-data.js',
         'app/lib/macros/substitute.js',
         'app/lib/characters/character-lifecycle-service.js',
+        'app/lib/settings/runtime.js',
+        'app/lib/characters/world-info-runtime.js',
+        'app/lib/characters/library-runtime.js',
+        'app/lib/characters/authoring-runtime.js',
+        'app/lib/characters/lifecycle-ports.js',
+        'app/lib/chat/session-runtime.js',
+        'app/lib/chat/history-runtime.js',
+        'app/components/main-chat/main-chat-runtime.js',
+        'app/lib/generation/runtime.js',
+        'app/lib/workspace-connectivity-runtime.js',
+        'app/lib/workspace-perf-hooks.js',
+        'app/lib/workspace-route-owners.js',
+        'app/lib/workspace-toast-lifecycle.js',
     ].map(file => normalizePath(path.resolve(process.cwd(), file))));
     const devEntries = new Map(Object.entries(workspaceEntries).map(([name, source]) => [`/react/login/${name}.js`, source]));
     return {
         name: 'native-workspace-entries',
         enforce: 'pre',
         configureServer(server) {
-            // Resolve these entries locally before the existing backend asset proxy.
-            server.middlewares.use((req, _res, next) => {
-                const url = req.url ?? '';
-                const pathname = url.split('?')[0];
+            // Re-export the canonical module so relative imports and browser entry URLs share state.
+            server.middlewares.use(async (req, res, next) => {
+                const pathname = (req.url ?? '').split('?')[0];
                 const source = devEntries.get(pathname);
-                if (source) req.url = source + url.slice(pathname.length);
-                next();
+                if (!source) return next();
+                try {
+                    // Match Vite's versioned static imports after HMR as well as on a cold start.
+                    const module = await server.environments.client.moduleGraph.getModuleByUrl(source);
+                    const timestamp = module?.lastHMRTimestamp;
+                    const target = JSON.stringify(timestamp ? `${source}?t=${timestamp}` : source);
+                    res.setHeader('Content-Type', 'text/javascript');
+                    res.setHeader('Cache-Control', 'no-cache');
+                    const defaultExport = pathname === '/react/login/workspace/notifications.js' ? `export { default } from ${target};\n` : '';
+                    res.end(`export * from ${target};\n${defaultExport}`);
+                } catch (error) {
+                    next(error);
+                }
             });
         },
         resolveId(source, importer) {

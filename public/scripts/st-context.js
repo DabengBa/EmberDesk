@@ -1,6 +1,6 @@
 import { getGenerationShellContext } from './generation-shell-context.js';
 import { getCharacterLifecycleShellContext } from './character-lifecycle-shell-context.js';
-import { callPopup } from './workspace-interaction-commands.js';
+import { callPopup } from '/react/login/workspace/dialogue.js';
 import {
     getCharacters,
     getOneCharacter,
@@ -13,14 +13,17 @@ import {
     default_user_avatar,
     getThumbnailUrl,
     getCharacterSource as getCharacterSourceFromCard,
+    getCurrentChatId,
 } from '/react/login/workspace/characters.js';
 import {
     main_api,
     online_status,
+    requestSettingsSave as saveSettingsDebounced,
 } from '/react/login/workspace/settings.js';
 import {
     chat,
     chat_metadata,
+    updateChatMetadata,
 } from '/react/login/workspace/chat-state.js';
 import {
     extractMessageFromData,
@@ -50,6 +53,7 @@ import {
     deleteMessage,
     openCharacterChat,
     printMessages,
+    reloadCurrentChat,
     renameChat,
     saveChatConditional,
     saveMetadata,
@@ -67,15 +71,10 @@ import {
     writeExtensionField,
     writeExtensionFieldBulk,
 } from './feature-settings.js';
+
 import {
     extension_prompts,
     streamingProcessor,
-    getWorkspaceCurrentChatId as getCurrentChatId,
-    requestWorkspaceSettingsSave as saveSettingsDebounced,
-    requestReloadCurrentChat as reloadCurrentChat,
-    requestWorkspaceUpdateChatMetadata as updateChatMetadata,
-} from '/react/login/workspace/runtime.js';
-import {
     Generate,
     generateQuietPrompt,
     generateRaw,

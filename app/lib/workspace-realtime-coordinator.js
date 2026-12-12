@@ -29,13 +29,6 @@ export function createWorkspaceRealtimeCoordinator(ports) {
             }
             if (event.type === 'chat.updated') {
                 void syncChat(event);
-                return;
-            }
-            if (event.type === 'character.updated') {
-                const button = ports.getSelectedButton();
-                if (!ports.isSending() && !ports.isChatSaving() && button !== 'create' && button !== 'character_edit') {
-                    void ports.refreshCharacters().catch(() => {});
-                }
             }
         },
     });

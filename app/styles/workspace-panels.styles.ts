@@ -80,11 +80,29 @@ export const mobileShellStyles = stylex.create({
         flex: 1,
         minHeight: 0,
         [webkitScrollbar]: {
-            width: '8px',
+            width: '5px',
+            backgroundColor: 'transparent',
         },
         scrollbarWidth: 'thin',
+        scrollbarColor: 'transparent transparent',
+        [`${webkitScrollbar}-thumb`]: {
+            backgroundColor: 'transparent',
+            borderRadius: '999px',
+        },
+        [`${webkitScrollbar}-track`]: {
+            backgroundColor: 'transparent',
+        },
+        ':is(:hover, :focus-within)::-webkit-scrollbar-thumb': {
+            backgroundColor: 'rgb(255 244 230 / 14%)',
+        },
+        '::-webkit-scrollbar-thumb:active': {
+            backgroundColor: 'rgb(255 244 230 / 14%)',
+        },
     },
     dragHandle: {
+        opacity: 0.46,
+        fontSize: '0.8em',
+        alignSelf: 'center',
         [mobileScreen]: { display: 'none !important' },
     },
 });
@@ -102,7 +120,7 @@ export const drawerChromeStyles = stylex.create({
         justifyContent: 'space-between',
         gap: '10px',
         padding: '2px 4px 8px',
-        borderBottom: '1px solid color-mix(in srgb, var(--SmartThemeBorderColor) 52%, transparent)',
+
         marginBottom: '8px',
         flexShrink: 0,
     },
@@ -155,7 +173,9 @@ export const panelHeaderStyles = stylex.create({
         overflow: 'hidden',
         gap: '5px',
         width: '100%',
-        padding: '4px 4px 6px',
+        height: 'var(--topBarBlockSize)',
+        padding: '0 6px',
+        '@media (min-width: 1001px)': { marginTop: '-6px' },
         borderBottom: '1px solid color-mix(in srgb, var(--SmartThemeBorderColor) 52%, transparent)',
         flexShrink: 0,
     },
@@ -165,6 +185,7 @@ export const panelHeaderStyles = stylex.create({
         gap: '6px',
         minWidth: 0,
         fontWeight: 600,
+        letterSpacing: '0.03em',
     },
     heading: {
         margin: 0,
@@ -476,7 +497,7 @@ export const workspaceShellStyles = stylex.create({
             position: 'fixed',
             top: 0,
             right: 0,
-            left: 'calc(100% - var(--sheldWidth) / 2 + var(--sheldWidth) + 1px)',
+            left: 'auto',
             margin: 0,
             boxShadow: 'none',
             overflow: 'hidden',
@@ -494,13 +515,13 @@ export const workspaceShellStyles = stylex.create({
                 '@starting-style': { height: 0 },
             },
         },
-        backgroundColor: 'var(--SmartThemeBlurTintColor)',
+        backgroundColor: '#1A1816',
         color: 'var(--SmartThemeBodyColor)',
         borderRadius: '10px',
         padding: '5px',
         borderWidth: '1px',
         borderStyle: 'solid',
-        borderColor: 'var(--SmartThemeBorderColor)',
+        borderColor: 'rgb(255 244 230 / 6%)',
 
         backdropFilter: 'blur(calc(var(--SmartThemeBlurStrength)))',
         WebkitBackdropFilter: 'blur(calc(var(--SmartThemeBlurStrength)))',
@@ -522,11 +543,21 @@ export const workspaceShellStyles = stylex.create({
         },
     },
     rightNavPanel: {
+        '@media (min-width: 1001px)': {
+            ':is(#right-nav-panel)': {
+                width: 'min(420px, calc((100vw - var(--sheldWidth)) / 2))',
+                top: 0,
+                left: 'auto',
+                right: 0,
+                margin: 0,
+            },
+        },
         [mobileScreen]: {
             height: 'calc(100dvh - 45px)',
             [legacyDynamicViewportFallback]: {
                 height: 'calc(100vh - 45px)',
             },
+
             minWidth: '100dvw !important',
             width: '100dvw !important',
             maxWidth: '100dvw !important',
@@ -543,6 +574,17 @@ export const workspaceShellStyles = stylex.create({
             WebkitBackdropFilter: 'blur(calc(var(--SmartThemeBlurStrength) * 2))',
         },
     },
+    leftNavGeometry: {
+        '@media (min-width: 1001px)': {
+            ':is(#left-nav-panel)': {
+                width: 'min(420px, calc((100vw - var(--sheldWidth)) / 2))',
+                top: 0,
+                left: 0,
+                right: 'auto',
+                margin: 0,
+            },
+        },
+    },
     chrome: {
         display: 'grid',
         gridTemplateColumns: 'minmax(0, 1fr) auto',
@@ -552,13 +594,18 @@ export const workspaceShellStyles = stylex.create({
         padding: '0 10px',
         borderWidth: '1px',
         borderStyle: 'solid',
-        borderColor: 'color-mix(in srgb, var(--SmartThemeBorderColor) 78%, transparent)',
-        borderRadius: '0 0 9px 9px',
-        backgroundImage: 'linear-gradient(90deg, color-mix(in srgb, var(--SmartThemeQuoteColor) 13%, transparent), transparent 32%)',
-        backgroundColor: 'color-mix(in srgb, var(--SmartThemeBlurTintColor) 90%, var(--black70a) 10%)',
-        boxShadow: '0 4px 24px color-mix(in srgb, var(--black70a) 72%, transparent)',
-        backdropFilter: 'blur(var(--SmartThemeBlurStrength))',
-        WebkitBackdropFilter: 'blur(var(--SmartThemeBlurStrength))',
+        borderColor: 'rgb(255 244 230 / 7%)',
+        borderBottomColor: 'rgb(255 244 230 / 5%)',
+        borderRadius: '0 0 10px 10px',
+        backgroundColor: { default: '#141312', '@supports (backdrop-filter: blur(12px))': 'rgba(20, 19, 18, 0.78)' },
+        boxShadow: 'inset 0 1px 0 rgb(255 245 232 / 9%), 0 4px 18px rgb(0 0 0 / 32%)',
+        backdropFilter: 'blur(12px) saturate(115%)',
+        WebkitBackdropFilter: 'blur(12px) saturate(115%)',
+        [mobileScreen]: {
+            backgroundColor: '#141312',
+            backdropFilter: 'none',
+            WebkitBackdropFilter: 'none',
+        },
         containerType: 'inline-size',
         pointerEvents: 'auto',
     },
@@ -571,12 +618,13 @@ export const workspaceShellStyles = stylex.create({
             [narrowScreen]: '2px',
         },
         overflow: 'hidden',
+        backgroundImage: 'radial-gradient(ellipse at left center, rgb(200 138 59 / 6%), transparent 68%)',
     },
     title: {
         flex: '1 1 auto',
         minWidth: 0,
         overflow: 'hidden',
-        color: 'var(--SmartThemeBodyColor)',
+        color: 'rgb(234 228 220 / 90%)',
         fontSize: 'calc(var(--mainFontSize) * 1.02)',
         fontWeight: 700,
         lineHeight: 1.25,
@@ -584,16 +632,19 @@ export const workspaceShellStyles = stylex.create({
         whiteSpace: 'nowrap',
     },
     nav: {
+        position: 'relative',
+        isolation: 'isolate',
         display: 'flex',
         flex: '0 0 auto',
         alignItems: 'center',
         gap: '2px',
-        padding: '1px',
+        padding: '4px',
         borderWidth: '1px',
         borderStyle: 'solid',
-        borderColor: 'color-mix(in srgb, var(--SmartThemeBorderColor) 62%, transparent)',
+        borderColor: 'rgb(255 244 230 / 8%)',
         borderRadius: '10px',
-        backgroundColor: 'color-mix(in srgb, var(--SmartThemeBlurTintColor) 68%, var(--black70a) 32%)',
+        backgroundColor: '#141312',
+        boxShadow: 'inset 0 1px 2px rgb(0 0 0 / 40%), 0 1px 0 rgb(255 245 232 / 4%)',
     },
     navButton: {
         display: 'inline-flex',
@@ -601,38 +652,35 @@ export const workspaceShellStyles = stylex.create({
         justifyContent: 'center',
         minWidth: 0,
         flex: '0 0 auto',
-        minHeight: '36px',
+        minHeight: '30px',
         gap: '5px',
         borderWidth: '1px',
         borderStyle: 'solid',
         borderColor: {
             default: 'transparent',
-            ':hover': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 46%, var(--SmartThemeBorderColor) 54%)',
-            ':focus-visible': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 46%, var(--SmartThemeBorderColor) 54%)',
+            ':hover': 'rgb(255 244 230 / 8%)',
+            ':focus-visible': '#c88a3b',
         },
         borderRadius: '5px',
         padding: '3px 7px',
         backgroundColor: {
             default: 'transparent',
-            ':hover': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 13%, var(--SmartThemeBlurTintColor) 87%)',
-            ':focus-visible': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 13%, var(--SmartThemeBlurTintColor) 87%)',
+            ':hover': 'rgb(255 244 230 / 8%)',
         },
-        color: 'var(--SmartThemeBodyColor)',
+        color: 'rgb(234 228 220 / 60%)',
         fontFamily: 'inherit',
         fontSize: 'calc(var(--mainFontSize) * 0.83)',
         lineHeight: 1.2,
         cursor: 'pointer',
-        outline: {
-            ':focus-visible': '2px solid var(--interactable-outline-color)',
-        },
-        outlineOffset: {
-            ':focus-visible': '2px',
+        boxShadow: { ':focus-visible': '0 0 0 2px rgb(200 138 59 / 16%)' },
+        [motionOk]: {
+            transition: 'transform 150ms cubic-bezier(.2, 0, 0, 1)',
+            ':active': { transform: 'scale(.98)' },
         },
     },
     navButtonActive: {
-        borderColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 72%, var(--SmartThemeBorderColor) 28%)',
-        backgroundColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 20%, var(--SmartThemeBlurTintColor) 80%)',
-        boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--SmartThemeQuoteColor) 34%, transparent)',
+        color: 'rgb(234 228 220 / 90%)',
+        borderBottomColor: 'rgb(200 138 59 / 70%)',
     },
     navButtonLabel: {
         [shellChromeNarrow]: {
@@ -706,9 +754,14 @@ export const workspaceShellStyles = stylex.create({
 });
 
 export const authoringStyles = stylex.create({
-    /* Declarative host sits inside #rm_ch_create_block; the drawer body scrolls. */
+    /* Declarative host sits inside #rm_ch_create_block. The drawer body still
+       scrolls, but the host now receives the body height so the long-text
+       fields can shrink into the space that is left on the page. The legacy
+       drawer scripts write an inline display onto #rm_ch_create_block, so the
+       flex column that carries the height is declared in workspace-effects.css
+       together with the panel shell wrappers that carry no StyleX owner. */
     declarativeHost: {
-        flex: '1 0 auto',
+        flex: '1 1 0',
         minHeight: 0,
         maxWidth: '100%',
         display: 'flex',
@@ -717,6 +770,8 @@ export const authoringStyles = stylex.create({
     panel: {
         display: 'flex',
         flexDirection: 'column',
+        flex: '1 1 0',
+        minHeight: 'min-content',
         gap: '8px',
         padding: '8px',
         borderWidth: '1px',
@@ -745,6 +800,8 @@ export const authoringStyles = stylex.create({
     fields: {
         display: 'flex',
         flexDirection: 'column',
+        flex: '1 1 0',
+        minHeight: 'min-content',
         gap: '8px',
     },
     field: {
@@ -752,6 +809,16 @@ export const authoringStyles = stylex.create({
         flexDirection: 'column',
         gap: '4px',
         flexGrow: 1,
+    },
+    /* Description and first message share whatever height the fixed sections
+       leave, down to a readable floor; the drawer scrolls past that. */
+    sectionFit: {
+        flex: '1 1 0',
+        minHeight: 'min-content',
+    },
+    fieldFit: {
+        flex: '1 1 0',
+        minHeight: 'min-content',
     },
     fieldLabel: {
         display: 'flex',
@@ -823,6 +890,7 @@ export const authoringStyles = stylex.create({
         fontSize: 'calc(var(--mainFontSize) * 0.88)',
     },
     fieldExpandButton: {
+        opacity: { default: 0.5, ':hover': 1, ':focus-visible': 1 },
         alignSelf: 'center',
         padding: '2px 5px',
         lineHeight: 1,
@@ -914,6 +982,9 @@ export const authoringStyles = stylex.create({
         borderRadius: '999px',
         backgroundColor: 'color-mix(in srgb, var(--SmartThemeBodyColor) 45%, transparent)',
     },
+    footerDotSuccess: {
+        backgroundColor: '#5C9A6E',
+    },
     footerDotBusy: {
         backgroundColor: 'var(--SmartThemeQuoteColor)',
         boxShadow: '0 0 4px color-mix(in srgb, var(--SmartThemeQuoteColor) 70%, transparent)',
@@ -967,7 +1038,7 @@ export const authoringStyles = stylex.create({
         outlineOffset: { ':focus-visible': '-1px' },
     },
     actionMenuItemDanger: {
-        color: 'var(--SmartThemeEmColor)',
+        color: '#D05A5A',
         borderTopWidth: '1px',
         borderTopStyle: 'solid',
         borderTopColor: 'color-mix(in srgb, var(--SmartThemeBorderColor) 52%, transparent)',
@@ -1001,8 +1072,14 @@ export const authoringStyles = stylex.create({
     worldBooks: {
         display: 'grid',
         gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-        gap: '4px 8px',
+        gap: '12px',
         alignItems: 'start',
+    },
+    worldBookBlock: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '10px',
+        minWidth: 0,
     },
     worldLabel: {
         display: 'flex',
@@ -1013,14 +1090,21 @@ export const authoringStyles = stylex.create({
     worldSelect: {
         width: '100%',
         minWidth: 0,
-        height: 'calc(var(--mainFontSize) * 1.9)',
+        height: 'calc(var(--mainFontSize) * 2.2)',
+        margin: 0,
+        textOverflow: 'ellipsis',
+    },
+    auxBookSelect: {
+        width: '100%',
+        minWidth: 0,
+        height: 'calc(var(--mainFontSize) * 2.2)',
         margin: 0,
         textOverflow: 'ellipsis',
     },
     fieldInputRow: {
         display: 'flex',
         alignItems: 'center',
-        gap: '6px',
+        gap: '8px',
         minWidth: 0,
         flex: '1 1 auto',
     },
@@ -1032,7 +1116,7 @@ export const authoringStyles = stylex.create({
     fieldRowAction: {
         flex: '0 0 auto',
         margin: 0,
-        height: 'calc(var(--mainFontSize) * 1.9)',
+        height: 'calc(var(--mainFontSize) * 2.2)',
         padding: '3px 7px',
     },
     worldWarning: {
@@ -1179,11 +1263,49 @@ export const authoringStyles = stylex.create({
         overflowY: 'auto',
         maxHeight: '38vh',
     },
+    textareaFit: {
+        flex: '1 1 0',
+        minHeight: '72px',
+        resize: 'none',
+        overflowY: 'auto',
+    },
+    authoringTextarea: {
+        padding: '8px 10px',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: {
+            default: 'rgba(255, 244, 230, .08)',
+            ':focus': '#C88A3B',
+            ':focus-visible': '#C88A3B',
+        },
+        borderRadius: '5px',
+        backgroundColor: '#141312',
+        boxShadow: {
+            default: 'inset 0 2px 8px rgb(0 0 0 / 22%)',
+            ':focus': 'inset 0 2px 8px rgb(0 0 0 / 22%), 0 0 0 2px rgb(200 138 59 / 32%)',
+            ':focus-visible': 'inset 0 2px 8px rgb(0 0 0 / 22%), 0 0 0 2px rgb(200 138 59 / 32%)',
+        },
+        color: 'var(--SmartThemeBodyColor)',
+        lineHeight: 1.55,
+        transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
+    },
     secondaryText: {
         color: 'color-mix(in srgb, var(--SmartThemeBodyColor) 66%, transparent)',
     },
     textareaPreview: {
         maxHeight: 'min(50vh, 400px)',
+    },
+    textareaPreviewExpanded: {
+        maxHeight: 'min(75vh, 600px)',
+        backgroundColor: {
+            default: 'color-mix(in srgb, black 22%, var(--SmartThemeBlurTintColor))',
+            ':hover': 'color-mix(in srgb, black 16%, var(--SmartThemeBlurTintColor))',
+        },
+        boxShadow: {
+            default: 'inset 0 2px 8px rgb(0 0 0 / 22%)',
+            ':hover': 'inset 0 1px 5px rgb(0 0 0 / 16%)',
+        },
+        transition: 'background-color 0.15s ease, box-shadow 0.15s ease',
     },
     modalOverlay: {
         position: 'fixed',
@@ -1251,6 +1373,9 @@ export const authoringStyles = stylex.create({
         maxHeight: '88vh',
         gap: '10px',
     },
+    replaceHead: {
+        justifyContent: 'space-between',
+    },
     replaceBody: {
         display: 'flex',
         flexDirection: 'column',
@@ -1260,7 +1385,7 @@ export const authoringStyles = stylex.create({
     },
     replaceFieldRow: {
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))',
         gap: '8px',
     },
     replaceField: {
@@ -1270,10 +1395,60 @@ export const authoringStyles = stylex.create({
         minWidth: 0,
     },
     replaceQueryInput: {
-        resize: 'vertical',
-        minHeight: '2.6em',
+        fieldSizing: 'content',
+        resize: 'none',
+        display: 'block',
+        flex: '1 1 auto',
+        minWidth: 0,
+        minHeight: '32px',
         maxHeight: '10em',
         width: '100%',
+        margin: 0,
+        padding: '5px 8px',
+        font: 'inherit',
+        lineHeight: 1.4,
+        color: '#EAE4DC',
+        outline: 'none',
+        boxShadow: 'none',
+    },
+    replaceInputShell: {
+        display: 'flex',
+        alignItems: 'flex-start',
+        backgroundColor: '#141312',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: { default: 'rgb(255 244 230 / 8%)', ':focus-within': '#c88a3b' },
+        borderRadius: '5px',
+        boxShadow: { default: 'inset 0 1px 3px rgb(0 0 0 / 40%), inset 0 -1px rgb(255 244 230 / 4%)', ':focus-within': '0 0 0 2px rgb(200 138 59 / 16%)' },
+    },
+    replaceInputInner: {
+        borderWidth: 0,
+        borderStyle: 'none',
+        backgroundColor: 'transparent',
+    },
+    replaceOptions: {
+        display: 'flex',
+        flexShrink: 0,
+        gap: '2px',
+        padding: '3px',
+    },
+    replaceOption: {
+        width: '26px',
+        height: '26px',
+        padding: 0,
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'transparent',
+        borderRadius: '5px',
+        backgroundColor: { default: 'transparent', ':hover': 'rgb(234 228 220 / 8%)' },
+        color: 'rgb(234 228 220 / 62%)',
+        fontSize: '12px',
+        cursor: 'pointer',
+    },
+    replaceOptionActive: {
+        backgroundColor: 'rgb(200 138 59 / 18%)',
+        color: '#ecc58e',
+        borderColor: 'rgb(200 138 59 / 35%)',
     },
     replaceChecksRow: {
         display: 'flex',
@@ -1282,7 +1457,7 @@ export const authoringStyles = stylex.create({
         alignItems: 'center',
     },
     replaceChecksNested: {
-        paddingLeft: '22px',
+        padding: '6px 0 2px 22px',
     },
     replaceCheck: {
         display: 'inline-flex',
@@ -1302,6 +1477,23 @@ export const authoringStyles = stylex.create({
         borderStyle: 'solid',
         borderColor: 'color-mix(in srgb, var(--SmartThemeBorderColor) 45%, transparent)',
         borderRadius: '8px',
+    },
+    replaceScopeRow: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+        minHeight: '23px',
+    },
+    replaceScopeBadge: {
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'rgb(255 244 230 / 7%)',
+        borderRadius: '5px',
+        padding: '2px 6px',
+        backgroundColor: { default: 'rgb(255 244 230 / 4%)', ':hover': 'rgb(255 244 230 / 8%)' },
+        color: 'rgb(234 228 220 / 67%)',
+        fontSize: 'calc(var(--mainFontSize) * 0.75)',
+        cursor: 'pointer',
     },
     replacePreviewBlock: {
         display: 'flex',
@@ -1340,14 +1532,44 @@ export const authoringStyles = stylex.create({
     },
     replaceMatchPath: {
         fontSize: 'calc(var(--mainFontSize) * 0.78)',
+        display: 'flex',
+        alignItems: 'baseline',
+        justifyContent: 'space-between',
+        gap: '10px',
+        flex: '1 1 auto',
+        minWidth: 0,
+        whiteSpace: 'normal',
         overflowWrap: 'anywhere',
+    },
+    replaceMatchLabelText: {
+        minWidth: 0,
+        overflowWrap: 'anywhere',
+    },
+    replaceMatchCount: {
+        flexShrink: 0,
+        marginLeft: 'auto',
+        color: 'color-mix(in srgb, var(--SmartThemeBodyColor) 72%, var(--SmartThemeBlurTintColor))',
     },
     replaceMatchSample: {
         marginLeft: '22px',
         fontSize: 'calc(var(--mainFontSize) * 0.76)',
-        fontFamily: 'var(--monoFontFamily, monospace)',
         overflowWrap: 'anywhere',
-        color: 'color-mix(in srgb, var(--SmartThemeBodyColor) 68%, transparent)',
+        whiteSpace: 'pre-wrap',
+        color: 'rgb(234 228 220 / 90%)',
+    },
+    replaceMatchDel: {
+        borderRadius: '3px',
+        padding: '0 2px',
+        color: '#e8a197',
+        backgroundColor: 'rgb(166 75 61 / 28%)',
+        textDecorationColor: 'currentColor',
+    },
+    replaceMatchIns: {
+        borderRadius: '3px',
+        padding: '0 2px',
+        color: '#a8d2af',
+        backgroundColor: 'rgb(92 154 110 / 24%)',
+        textDecoration: 'none',
     },
     replaceWarningText: {
         color: 'var(--warning)',
@@ -1377,6 +1599,16 @@ export const authoringStyles = stylex.create({
         gap: '6px',
         justifyContent: 'flex-end',
         alignItems: 'center',
+        flexWrap: 'wrap',
+    },
+
+    replaceSuccessRow: {
+        display: 'flex',
+        alignItems: 'baseline',
+        gap: '6px',
+    },
+    replaceSuccessIcon: {
+        color: '#5C9A6E',
     },
     heroRow: {
         display: 'flex',
@@ -1442,25 +1674,72 @@ export const authoringStyles = stylex.create({
         minWidth: 0,
         display: 'flex',
         flexDirection: 'column',
-        gap: '6px',
+        gap: '5px',
+    },
+    heroNameRow: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+        minWidth: 0,
+    },
+    heroNameField: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '4px',
+        flex: '1 1 auto',
+        minWidth: 0,
     },
     heroNameInput: {
         fontSize: 'calc(var(--mainFontSize) * 1.12)',
         fontWeight: 700,
     },
+    heroSaveStatus: {
+        marginInlineStart: 'auto',
+        fontSize: '11px',
+        fontVariantNumeric: 'tabular-nums',
+        minWidth: 0,
+    },
+    heroStatusSeparator: {
+        flexShrink: 0,
+        color: 'rgb(234 228 220 / 38%)',
+    },
+    heroTokenChip: {
+        flexShrink: 0,
+        gap: '3px',
+        padding: 0,
+        backgroundColor: 'transparent',
+        borderWidth: 0,
+        fontFamily: 'var(--monoFontFamily, monospace)',
+        fontSize: '11px',
+        fontVariantNumeric: 'tabular-nums',
+    },
+    heroTokenValue: {
+        minWidth: '9ch',
+    },
+    heroTokenPending: {
+        display: 'inline-block',
+        animationName: { default: null, [motionOk]: pulse },
+        animationDuration: { default: null, [motionOk]: '1.2s' },
+        animationTimingFunction: { default: null, [motionOk]: 'ease-in-out' },
+        animationIterationCount: { default: null, [motionOk]: 'infinite' },
+        animationDirection: { default: null, [motionOk]: 'alternate' },
+    },
     heroMetaRow: {
         display: 'flex',
         alignItems: 'center',
         flexWrap: 'wrap',
-        gap: '6px',
+        gap: '5px',
     },
-    favToggle: {
+    heroMetaToggle: {
         display: 'inline-flex',
         alignItems: 'center',
-        gap: '5px',
+        justifyContent: 'center',
+        gap: '4px',
         margin: 0,
-        padding: '3px 9px',
-        borderRadius: '999px',
+        minWidth: 'calc(var(--mainFontSize) * 1.9)',
+        height: 'calc(var(--mainFontSize) * 1.9)',
+        padding: '0 7px',
+        borderRadius: '5px',
         borderWidth: '1px',
         borderStyle: 'solid',
         borderColor: {
@@ -1468,11 +1747,13 @@ export const authoringStyles = stylex.create({
             ':hover': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 55%, transparent)',
         },
         backgroundColor: {
-            default: 'transparent',
+            default: '#211f1d',
             ':hover': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 12%, transparent)',
         },
         color: 'color-mix(in srgb, var(--SmartThemeBodyColor) 62%, transparent)',
-        fontSize: 'calc(var(--mainFontSize) * 0.84)',
+        fontFamily: 'var(--monoFontFamily, monospace)',
+        fontSize: 'calc(var(--mainFontSize) * 0.8)',
+        fontVariantNumeric: 'tabular-nums',
         cursor: 'pointer',
         transition: 'border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease',
         outlineWidth: { ':focus-visible': '1px' },
@@ -1480,7 +1761,7 @@ export const authoringStyles = stylex.create({
         outlineColor: { ':focus-visible': 'var(--interactable-outline-color)' },
         outlineOffset: { ':focus-visible': '2px' },
     },
-    favToggleActive: {
+    heroMetaToggleActive: {
         color: 'var(--SmartThemeQuoteColor)',
         borderColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 55%, transparent)',
         backgroundColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 14%, transparent)',
@@ -1574,14 +1855,12 @@ export const authoringStyles = stylex.create({
         padding: '1px 8px',
         fontSize: 'calc(var(--mainFontSize) * 0.76)',
         fontWeight: 600,
-        borderWidth: '1px',
-        borderStyle: 'solid',
-        borderColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 45%, transparent)',
-        color: 'var(--SmartThemeQuoteColor)',
+        borderWidth: 0,
+        color: 'rgb(234 228 220 / 55%)',
         whiteSpace: 'nowrap',
         backgroundColor: {
-            default: 'transparent',
-            ':hover': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 18%, transparent)',
+            default: 'rgb(255 244 230 / 5%)',
+            ':hover': 'rgb(255 244 230 / 10%)',
         },
         cursor: 'pointer',
     },
@@ -1631,6 +1910,9 @@ export const characterLibraryStyles = stylex.create({
         overflowX: 'clip',
     },
     toolbarAction: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
         margin: 0,
         minHeight: 'calc(var(--mainFontSize) * 1.9)',
         whiteSpace: 'nowrap',

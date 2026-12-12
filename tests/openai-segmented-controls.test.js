@@ -17,8 +17,10 @@ describe('OpenAI segmented controls', () => {
         const panel = read('app/components/ai-config/AiConfigPanel.tsx');
         const source = read('public/scripts/openai.js');
         expect(panel).toContain('useSyncExternalStore(presetService.subscribe');
-        expect(panel).toContain("radio('reasoning_effort', 'high')");
-        expect(panel).toContain("radio('verbosity', 'high')");
+        expect(panel).toContain("radio('reasoning_effort', option)");
+        expect(panel).toContain('onChange: () => set(field, option)');
+        expect(panel).not.toContain("radio('verbosity'");
+        expect(source).toContain("verbosity: ['#openai_verbosity', 'verbosity'");
         expect(source).not.toContain("$(document).on('change', '.segmented-control");
         expect(source).toContain('refreshOpenAIPresetService();');
     });

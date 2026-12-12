@@ -12,6 +12,12 @@ const testPassword = process.env.PLAYWRIGHT_PASSWORD ?? 'playwright';
 const chromeExecutablePath = process.env.PLAYWRIGHT_CHROME_EXECUTABLE || undefined;
 const shouldReuseExistingServer = !process.env.CI
     && process.env.PLAYWRIGHT_REUSE_SERVER !== '0';
+
+// Each worker can boot its own server and browser. More workers contend for CPU.
+const configuredWorkers = Number(process.env.PLAYWRIGHT_WORKERS);
+const workers = Number.isInteger(configuredWorkers) && configuredWorkers > 0
+    ? configuredWorkers
+    : 4;
 const webServerCommand = [
     process.env.PLAYWRIGHT_SKIP_REACT_BUILD === '1' ? null : 'pnpm run build:react',
     `node scripts/seed-dev-environment.mjs --data-root "${dataRoot}" --config "${configPath}" --user-handle "${testUser}" --user-password "${testPassword}"`,
@@ -31,11 +37,12 @@ export default defineConfig({
     },
     use: {
         baseURL,
+
         channel: chromeExecutablePath ? undefined : 'chrome',
         launchOptions: chromeExecutablePath ? { executablePath: chromeExecutablePath } : undefined,
         video: 'only-on-failure',
         screenshot: 'only-on-failure',
     },
-    workers: 4,
+    workers,
     fullyParallel: true,
 });

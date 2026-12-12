@@ -15,8 +15,10 @@ import type { WireLogResponse, WireRecord } from './wire-log-store.ts';
 
 type RecorderOptions = { storeRoot?: string; enabled?: boolean; captureBody?: boolean; maxFileBytes?: number;
     retentionDays?: number; redact?: string[]; onError?: (message: string, error: unknown) => void };
-type BeginArgs = { url: string; headers: Record<string, unknown>; body: unknown; context?: unknown; chatId?: string };
-type ResponseDetails = { status?: number; statusText?: string; headers?: Record<string, unknown>; body?: unknown; durationMs?: number };
+type BeginArgs = { url: string; headers: Record<string, unknown>; body: unknown; context?: unknown; chatId?: string;
+    shape?: Pick<WireRecord['request'], 'skeleton' | 'bytes' | 'messageCount' | 'toolCount'> };
+type ResponseDetails = { status?: number; statusText?: string; headers?: Record<string, unknown>; body?: unknown; durationMs?: number;
+    bytes?: number; usage?: WireLogResponse['usage'] };
 
 /**
  * Reads the provider's token accounting out of a response body. Only an
@@ -131,7 +133,7 @@ export function createWireLogRecorder({
      * @param {string} [args.chatId] Active chat id, when the endpoint knows it
      * @returns {{record: object, stream: Function, complete: Function, completeStream: Function, fail: Function}|null}
      */
-    function begin({ url, headers, body, context = {}, chatId }: BeginArgs) {
+    function begin({ url, headers, body, context = {}, chatId, shape }: BeginArgs) {
         let record: WireRecord;
         try {
             record = createWireRecord({
@@ -149,6 +151,7 @@ export function createWireLogRecorder({
                 record.request.messageCount = Array.isArray(requestBody?.messages) ? requestBody.messages.length : 0;
                 record.request.toolCount = Array.isArray(requestBody?.tools) ? requestBody.tools.length : 0;
             }
+            if (shape) Object.assign(record.request, shape);
         } catch (error) {
             onError('wire log record creation failed', error);
             return null;
@@ -189,7 +192,7 @@ export function createWireLogRecorder({
          * @returns {object} Non-stream response projection
          */
         function buildNonStreamResponse(details: ResponseDetails = {}): WireLogResponse {
-            const { status, statusText = '', headers = {}, durationMs } = details;
+            const { status, statusText = '', headers = {}, durationMs, bytes, usage } = details;
             const hasBody = Object.hasOwn(details, 'body');
             const responseBody = hasBody ? details.body : null;
             const serializedBytes = hasBody ? truncateBody(responseBody, Number.POSITIVE_INFINITY).bytes : 0;
@@ -200,8 +203,8 @@ export function createWireLogRecorder({
                 headers: redactResponseHeaders(headers, options.redact),
                 streamed: false,
                 body: truncated.value,
-                usage: extractUsage(responseBody),
-                bytes: serializedBytes,
+                usage: usage ?? extractUsage(responseBody),
+                bytes: bytes ?? serializedBytes,
                 truncated: truncated.truncated,
                 durationMs: Number.isFinite(durationMs) ? durationMs : Math.round(performance.now() - startedAt),
                 ttftMs: null,
@@ -218,9 +221,9 @@ export function createWireLogRecorder({
          * @param {unknown} [args.body] Parsed response body
          * @param {number} [args.durationMs] Observed duration
          */
-        function complete({ status, statusText = '', headers = {}, body: responseBody = null, durationMs }: ResponseDetails) {
+        function complete(details: ResponseDetails) {
             try {
-                settle('completed', buildNonStreamResponse({ status, statusText, headers, body: responseBody, durationMs }));
+                settle('completed', buildNonStreamResponse(details));
             } catch (error) {
                 onError('wire log completion failed', error);
             }
@@ -236,13 +239,14 @@ export function createWireLogRecorder({
          * @param {Record<string, unknown>} [args.headers] Response headers
          * @returns {{onChunk: (chunk: Buffer|string) => void}}
          */
-        function stream({ status, statusText = '', headers = {} }: ResponseDetails) {
-            const assembler = options.captureBody ? createSseAssembler() : null;
+        function stream({ status, statusText = '', headers = {} }: ResponseDetails, captureBody = options.captureBody) {
+            const assembler = options.captureBody && captureBody ? createSseAssembler() : null;
             const chunks: Buffer[] = [];
             let capturedBytes = 0;
             let bytes = 0;
             let count = 0;
             let ttftMs: number | null = null;
+            let usage: WireLogResponse['usage'] = null;
             const responseMeta = {
                 status: Number.isFinite(status) ? status : null,
                 statusText: String(statusText ?? ''),
@@ -294,7 +298,7 @@ export function createWireLogRecorder({
                         ? { kind: 'sse', raw: rawTruncated.value, rawTruncated: rawTruncated.truncated, assembled }
                         : null,
                     // A provider that never sends a usage event leaves this null.
-                    usage: assembled?.usage ?? null,
+                    usage: usage ?? assembled?.usage ?? null,
                     bytes,
                     durationMs: Math.round(performance.now() - startedAt),
                     ttftMs,
@@ -318,7 +322,7 @@ export function createWireLogRecorder({
                 }
             }
 
-            return { onChunk, finishStream };
+            return { onChunk, finishStream, onUsage(value: WireLogResponse['usage']) { if (value) usage = value; } };
         }
 
         /**

@@ -6,4 +6,17 @@ export type RegexDebugGroup = { key: string; label: string; type?: RegexScriptTy
 export type RegexDebugResult = { steps: { label: string; html: string; id?: string }[]; final: string; finalHtml?: string };
 export type RegexDebuggerHandle = { refresh(): void };
 export type RegexPresetController = { list(): { presets: { id: string; name: string }[]; selected: string }; select(id: string): unknown; create(): unknown; update(): unknown; apply(): unknown; delete(): unknown; subscribe?(listener: () => void): () => void };
-export type RegexToolbar = { openEditor(type: RegexScriptType): unknown; openDebugger(): unknown; importFiles(files: File[]): unknown; setScopedAllowed(value: boolean): unknown; setPresetAllowed(value: boolean): unknown; scopedAllowed: boolean; presetAllowed: boolean; onError(message: string): void };
+export type RegexToolbar = {
+    openEditor(type: RegexScriptType): unknown;
+    openDebugger(): unknown;
+    importFiles(files: File[]): unknown;
+    setGlobalAllowed(value: boolean): unknown;
+    setScopedAllowed(value: boolean): unknown;
+    setPresetAllowed(value: boolean): unknown;
+    globalAllowed: boolean;
+    scopedAllowed: boolean;
+    presetAllowed: boolean;
+    presetName?: string;
+    characterName?: string;
+    onError(message: string): void;
+};

@@ -1,6 +1,9 @@
 import { lodash } from '../lib.js';
-import { getWorkspaceChat, requestAddOneMessage, requestSetSendButtonState, system_avatar, systemUserName } from '/react/login/workspace/runtime.js';
+import { chat } from '/react/login/workspace/chat-state.js';
+import { system_avatar, systemUserName } from './constants.js';
+import { setSending } from '/react/login/workspace/generation-compat.js';
 import { t } from './i18n.js';
+import { addOneMessage } from './message-service.js';
 import { getMessageTimeStamp } from './RossAscends-mods.js';
 
 
@@ -129,9 +132,9 @@ export function getSystemMessageByType(type, text, extra = {}) {
  */
 export function sendSystemMessage(type, text, extra = {}) {
     const newMessage = getSystemMessageByType(type, text, extra);
-    getWorkspaceChat().push(newMessage);
-    requestAddOneMessage(newMessage);
-    requestSetSendButtonState(false);
+    chat.push(newMessage);
+    addOneMessage(newMessage);
+    setSending(false);
 }
 
 document.addEventListener('click', function (e) {

@@ -1,118 +1,84 @@
-import { useEffect, useRef, useState } from 'react';
-import { ContractButton } from '../contract/ContractButton';
+import { useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
-
-import { WorkspacePanelChrome } from '../panels/WorkspacePanelChrome';
-import { drawerChromeStyles } from '@/styles/workspace-panels.styles';
 import { translate, useTranslated } from '@/compat/i18n.js';
+import { aiConfigControlStyles } from '../ai-config/ai-config-controls.styles';
+import { FieldSwitch } from '../fields/FieldSwitch';
+import { SlidingHighlight } from '../controls/SlidingHighlight';
 import { RegexBulkControls, RegexRuleGroup, useRegexList } from './RegexRuleList';
-import { regexSettingsStyles } from './regex-settings.styles';
+import { regexSettingsStyles as sx } from './regex-settings.styles';
 import type { RegexListBridge } from './regex-list-types';
 import type { RegexPresetController, RegexToolbar } from './regex-types';
 import { RegexPresetControls } from './RegexPresetControls';
-import { ToolBindingsPanel, type ToolBindingsBridge } from './ToolBindingsPanel';
+import { ToolBindingsPanel, ToolBindingsToolbar, type ToolBindingsBridge } from './ToolBindingsPanel';
 
-/**
- * Regex drawer. Two tabs: the legacy regex workbench (markup kept mounted at
- * all times because extensions/regex/index.js binds handlers directly to
- * these ids) and the user-level tool-bindings list managed by
- * public/scripts/tool-bindings.js.
- */
+const scopes = [
+    { type: 0, id: 'global_scripts_block', list: 'saved_regex_scripts', create: 'open_regex_editor', toggle: 'regex_global_toggle', title: 'Global Scripts', allowed: 'globalAllowed', setAllowed: 'setGlobalAllowed', newTitle: 'New global regex script' },
+    { type: 2, id: 'preset_scripts_block', list: 'saved_preset_scripts', create: 'open_preset_editor', toggle: 'regex_preset_toggle', title: 'Preset Scripts', allowed: 'presetAllowed', setAllowed: 'setPresetAllowed', binding: 'presetName', newTitle: 'New preset regex script' },
+    { type: 1, id: 'scoped_scripts_block', list: 'saved_scoped_scripts', create: 'open_scoped_editor', toggle: 'regex_scoped_toggle', title: 'Character Scripts', allowed: 'scopedAllowed', setAllowed: 'setScopedAllowed', binding: 'characterName', newTitle: 'New character regex script' },
+] as const;
+
+/** Keep both tabs mounted so existing DOM hooks and list state survive tab changes. */
 export function RegexSettingsPanel({ list: listBridge, bridge, toolbar, presets, toolBindings }: { list?: RegexListBridge; bridge?: RegexListBridge; toolbar?: RegexToolbar; presets?: RegexPresetController; toolBindings?: ToolBindingsBridge }) {
     useTranslated('');
     const [tab, setTab] = useState<'regex' | 'tools'>('regex');
+    const [scopePending, setScopePending] = useState(false);
     const list = useRegexList((listBridge ?? bridge)!);
     const fileInput = useRef<HTMLInputElement>(null);
-    const [scopedAllowed, setScopedAllowed] = useState(toolbar?.scopedAllowed ?? false);
-    const [presetAllowed, setPresetAllowed] = useState(toolbar?.presetAllowed ?? false);
-    useEffect(() => { setScopedAllowed(toolbar?.scopedAllowed ?? false); }, [toolbar?.scopedAllowed]);
-    useEffect(() => { setPresetAllowed(toolbar?.presetAllowed ?? false); }, [toolbar?.presetAllowed]);
-    function dispatch(action: () => unknown) { Promise.resolve().then(action).catch(error => toolbar?.onError(error instanceof Error ? error.message : String(error))); }
-    function authorize(kind: 'scoped' | 'preset', value: boolean) {
-        const setter = kind === 'scoped' ? setScopedAllowed : setPresetAllowed;
-        const action = kind === 'scoped' ? toolbar?.setScopedAllowed : toolbar?.setPresetAllowed;
-        setter(value);
-        (async () => action?.(value))().catch(error => { setter((kind === 'scoped' ? toolbar?.scopedAllowed : toolbar?.presetAllowed) ?? false); toolbar?.onError(error instanceof Error ? error.message : String(error)); });
+    const onError = (error: unknown) => toolbar?.onError(error instanceof Error ? error.message : String(error));
+    function dispatch(action: () => unknown) { Promise.resolve().then(action).catch(onError); }
+    async function authorize(action: (typeof scopes)[number]['setAllowed'], value: boolean) {
+        if (!toolbar || scopePending) return;
+        setScopePending(true);
+        try { await toolbar[action](value); }
+        catch (error) { onError(error); }
+        finally { setScopePending(false); }
     }
-    const sx = stylex.props(
-        regexSettingsStyles.buttons,
-        regexSettingsStyles.containers,
-        regexSettingsStyles.blocks,
-        regexSettingsStyles.toggles,
-    ).className ?? '';
-    return (
-<div className={`regex_settings ${sx}`}>
-    <WorkspacePanelChrome title={translate('Regex')} icon="fa-solid fa-code" grabberId="RegexPanelheader">
-        <div>
-            <div className={`wpc-tabs ${stylex.props(drawerChromeStyles.tabs).className ?? ''}`} role="tablist" aria-label={translate('Regex panel sections')}>
-                <button type="button" role="tab" aria-selected={tab === 'regex'} className={`wpc-tab${tab === 'regex' ? ' wpc-tab-active' : ''} ${stylex.props(drawerChromeStyles.tab, tab === 'regex' && drawerChromeStyles.tabActive).className ?? ''}`} onClick={() => setTab('regex')}>{translate('Regex')}</button>
-                <button type="button" role="tab" aria-selected={tab === 'tools'} className={`wpc-tab${tab === 'tools' ? ' wpc-tab-active' : ''} ${stylex.props(drawerChromeStyles.tab, tab === 'tools' && drawerChromeStyles.tabActive).className ?? ''}`} onClick={() => setTab('tools')}>{translate('Tool bindings')}</button>
+
+    return <div className={`regex_settings ${stylex.props(sx.panel).className ?? ''}`}>
+        <div {...stylex.props(sx.toolbar, tab === 'tools' && sx.toolsToolbar)}>
+            <div className={`wpc-tabs ${stylex.props(aiConfigControlStyles.segmentedControl, sx.tabs, tab === 'tools' && sx.toolsTabs).className ?? ''}`} role="tablist" aria-label={translate('Regex panel sections')}>
+                <SlidingHighlight selected='button[aria-selected="true"]' />
+                {(['regex', 'tools'] as const).map(value => <button key={value} type="button" role="tab" aria-selected={tab === value} aria-controls={value === 'regex' ? 'regex_tab_content' : 'tool_bindings_tab_content'}
+                    className={`wpc-tab${tab === value ? ' wpc-tab-active' : ''} ${stylex.props(aiConfigControlStyles.segmentedOption, tab === value && aiConfigControlStyles.segmentedOptionSelected, tab === 'tools' && sx.toolsTabOption).className ?? ''}`}
+                    onClick={() => setTab(value)}>{translate(value === 'regex' ? 'Regex' : 'Tool bindings')}</button>)}
             </div>
-            <div id="regex_tab_content" className={tab === 'regex' ? '' : 'displayNone'}>
-            <div className="flex-container">
-                <ContractButton id="open_regex_editor" className="menu_button menu_button_icon" label="+ Global" labelKey="ext_regex_new_global_script" nativeTitle title={translate("New global regex script")} onClick={() => dispatch(() => toolbar?.openEditor(0))} icon={<i className="fa-solid fa-pen-to-square" aria-hidden="true" />} />
-                <ContractButton id="open_preset_editor" className="menu_button menu_button_icon" label="+ Preset" labelKey="ext_regex_new_preset_script" nativeTitle title={translate("New preset regex script")} onClick={() => dispatch(() => toolbar?.openEditor(2))} icon={<i className="fa-solid fa-sliders" aria-hidden="true" />} />
-                <ContractButton id="open_scoped_editor" className="menu_button menu_button_icon" label="+ Scoped" labelKey="ext_regex_new_scoped_script" nativeTitle title={translate("New scoped regex script")} onClick={() => dispatch(() => toolbar?.openEditor(1))} icon={<i className="fa-solid fa-address-card" aria-hidden="true" />} />
-                <ContractButton id="import_regex" className="menu_button menu_button_icon" label="Import" labelKey="ext_regex_import_script" onClick={() => fileInput.current?.click()} icon={<i className="fa-solid fa-file-import" aria-hidden="true" />} />
-                <input type="file" id="import_regex_file" hidden accept="*.json" multiple ref={fileInput} onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ''; if (files.length) dispatch(() => toolbar?.importFiles(files)); }} />
-                <label htmlFor="regex_bulk_edit" className="menu_button menu_button_icon">
-                    <input id="regex_bulk_edit" type="checkbox" className="sr-only" checked={list.bulk} disabled={list.pending} onChange={event => list.setBulk(event.target.checked)} />
-                    <i className="fa-solid fa-edit" />
-                    <small >{translate('Bulk Edit')}</small>
-                </label>
-                <ContractButton id="open_regex_debugger" className="menu_button menu_button_icon" label="Debugger" labelKey="ext_regex_debugger" nativeTitle title={translate("Advanced Regex Debugger")} onClick={() => dispatch(() => toolbar?.openDebugger())} icon={<i className="fa-solid fa-bug-slash" aria-hidden="true" />} />
-            </div>
-            <RegexBulkControls list={list} />
-            <hr />
-            <div id="regex_presets_block">
-                <div className="flex-container alignItemsBaseline">
-                    <strong className="flex1" >{translate('Regex Presets')}</strong>
+            <div hidden={tab !== 'regex'}>
+                <div {...stylex.props(sx.actions)}>
+                    <button type="button" id="regex_bulk_edit" aria-pressed={list.bulk} {...stylex.props(sx.button, list.bulk && sx.pressed)} disabled={list.pending} onClick={() => list.setBulk(!list.bulk)}>{translate('Bulk Edit')}</button>
+                    <button type="button" id="import_regex" {...stylex.props(sx.button)} onClick={() => fileInput.current?.click()}>{translate('Import')}</button>
+                    <button type="button" id="open_regex_debugger" {...stylex.props(sx.button)} onClick={() => dispatch(() => toolbar?.openDebugger())}>{translate('Debugger', 'ext_regex_debugger')}</button>
+                    <input type="file" id="import_regex_file" hidden accept="*.json" multiple ref={fileInput} onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ''; if (files.length) dispatch(() => toolbar?.importFiles(files)); }} />
                 </div>
-                <small >{translate('Save and switch between groups of enabled regex scripts.')}</small>
-                <RegexPresetControls controller={presets} onError={message => toolbar?.onError(message)} />
             </div>
-            <hr />
-            <div id="global_scripts_block">
-                <div>
-                    <strong >{translate('Global Scripts')}</strong>
-                </div>
-                <small >{translate('Available for all characters. Saved to local settings.')}</small>
-                <div id="saved_regex_scripts" no-scripts-text="No scripts found" data-i18n="[no-scripts-text]No scripts found" className="flex-container regex-script-container flexFlowColumn"><RegexRuleGroup list={list} type={0} /></div>
-            </div>
-            <hr />
-            <div id="preset_scripts_block">
-                <div className="flex-container alignItemsBaseline">
-                    <strong className="flex1" >{translate('Preset Scripts')}</strong>
-                    <label id="toggle_preset_regex" className="checkbox flex-container" htmlFor="regex_preset_toggle">
-                        <input type="checkbox" id="regex_preset_toggle" className="enable_scoped" checked={presetAllowed} onChange={event => authorize('preset', event.target.checked)} />
-                        <span className="sr-only">{translate("Toggle preset regex scripts")}</span>
-                        <span className="regex-toggle-on fa-solid fa-toggle-on fa-lg" data-i18n="[title]ext_regex_disallow_preset" title={translate("Disallow using preset regex")}></span>
-                        <span className="regex-toggle-off fa-solid fa-toggle-off fa-lg" data-i18n="[title]ext_regex_allow_preset" title={translate("Allow using preset regex")}></span>
-                    </label>
-                </div>
-                <small >{translate('Only available for this preset. Saved to the preset data.')}</small>
-                <div id="saved_preset_scripts" no-scripts-text="No scripts found" data-i18n="[no-scripts-text]No scripts found" className="flex-container regex-script-container flexFlowColumn"><RegexRuleGroup list={list} type={2} /></div>
-            </div>
-            <hr />
-            <div id="scoped_scripts_block">
-                <div className="flex-container alignItemsBaseline">
-                    <strong className="flex1" >{translate('Scoped Scripts')}</strong>
-                    <label id="toggle_scoped_regex" className="checkbox flex-container" htmlFor="regex_scoped_toggle">
-                        <input type="checkbox" id="regex_scoped_toggle" className="enable_scoped" checked={scopedAllowed} onChange={event => authorize('scoped', event.target.checked)} />
-                        <span className="sr-only">{translate("Toggle scoped regex scripts")}</span>
-                        <span className="regex-toggle-on fa-solid fa-toggle-on fa-lg" data-i18n="[title]ext_regex_disallow_scoped" title={translate("Disallow using scoped regex")}></span>
-                        <span className="regex-toggle-off fa-solid fa-toggle-off fa-lg" data-i18n="[title]ext_regex_allow_scoped" title={translate("Allow using scoped regex")}></span>
-                    </label>
-                </div>
-                <small >{translate('Only available for this character. Saved to the card data.')}</small>
-                <div id="saved_scoped_scripts" no-scripts-text="No scripts found" data-i18n="[no-scripts-text]No scripts found" className="flex-container regex-script-container flexFlowColumn"><RegexRuleGroup list={list} type={1} /></div>
-            </div>
-            </div>
-            <div id="tool_bindings_tab_content" className={tab === 'tools' ? '' : 'displayNone'}>
-                {toolBindings && <ToolBindingsPanel bridge={toolBindings} />}
-            </div>
+            {toolBindings && <div hidden={tab !== 'tools'} {...stylex.props(sx.toolsActions)}><ToolBindingsToolbar bridge={toolBindings} /></div>}
         </div>
-    </WorkspacePanelChrome>
-</div>
-    );
+        <div id="regex_tab_content" role="tabpanel" aria-label={translate('Regex')} hidden={tab !== 'regex'}>
+            <RegexBulkControls list={list} />
+            <RegexPresetControls controller={presets} onError={message => toolbar?.onError(message)} />
+            {scopes.map(scope => {
+                const name = translate(scope.title);
+                const binding = 'binding' in scope ? toolbar?.[scope.binding] : undefined;
+                const available = list.snapshot.groups.some(group => group.type === scope.type && group.available);
+                const allowed = toolbar?.[scope.allowed] ?? (scope.type === 0);
+                return <section id={scope.id} key={scope.type} aria-labelledby={`${scope.id}_title`} {...stylex.props(sx.group)}>
+                    <div {...stylex.props(sx.groupHeader)}>
+                        <div {...stylex.props(sx.scopeLabel)}>
+                            <strong id={`${scope.id}_title`} {...stylex.props(sx.scopeName)}>{name}</strong>
+                            {binding && <span title={binding} {...stylex.props(sx.binding)}>· {binding}</span>}
+                        </div>
+                        <div {...stylex.props(sx.actions)}>
+                            <button type="button" id={scope.create} title={translate(scope.newTitle)} aria-label={translate(scope.newTitle)} {...stylex.props(sx.button, sx.create)} disabled={!available} onClick={() => dispatch(() => toolbar?.openEditor(scope.type))}>
+                                <i className="fa-solid fa-plus" aria-hidden="true" />{translate('New script', 'regex_scope_new')}
+                            </button>
+                            <FieldSwitch attrs={{ id: scope.toggle }} ariaLabel={name} checked={allowed} disabled={!toolbar || !available || scopePending || list.pending} onToggle={value => void authorize(scope.setAllowed, value)} />
+                        </div>
+                    </div>
+                    <div id={scope.list} className={`regex-script-container ${stylex.props(sx.rules, !allowed && sx.inactiveRules).className ?? ''}`}><RegexRuleGroup list={list} type={scope.type} /></div>
+                </section>;
+            })}
+        </div>
+        <div id="tool_bindings_tab_content" role="tabpanel" aria-label={translate('Tool bindings')} hidden={tab !== 'tools'}>
+            {toolBindings && <ToolBindingsPanel bridge={toolBindings} />}
+        </div>
+    </div>;
 }

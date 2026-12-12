@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
+const test = createIsolatedServerTest({ scope: 'test' });
 
 import { testSetup } from './frontend/frontent-test-utils.js';
 
@@ -34,7 +35,7 @@ async function createTag(page, name) {
 
 async function persistedTags(page) {
     return page.evaluate(async () => {
-        const { getRequestHeaders } = await import('/script.js');
+        const { getRequestHeaders } = await import('/scripts/request-context.js');
         const response = await fetch('/api/settings/get', { method: 'POST', headers: getRequestHeaders(), body: '{}' });
         if (!response.ok) throw new Error(`Settings read failed: ${response.status}`);
         return JSON.parse((await response.json()).settings);
@@ -217,7 +218,10 @@ test('updates current chat message tag attributes after bulk add and remove', as
     await openManager(page);
     await createTag(page, name);
     await page.keyboard.press('Escape');
-    await page.getByRole('searchbox', { name: /Search characters|搜索角色/ }).fill('Dev Character 001');
+    await expect(page.locator('#tag_view_list')).toBeHidden();
+    const search = page.getByRole('searchbox', { name: /Search characters|搜索角色/ });
+    await search.fill('Dev Character 001');
+    await expect(search).toHaveValue('Dev Character 001');
     const first = page.locator('#rm_print_characters_block .character_select').filter({ hasText: 'Dev Character 001' }).first();
     await expect(first).toBeVisible();
     await page.getByRole('button', { name: /^(Bulk edit characters|批量编辑角色)$/ }).click();

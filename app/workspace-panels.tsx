@@ -1,5 +1,5 @@
 import { Fragment, StrictMode, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from 'react';
-import { flushSync } from 'react-dom';
+
 import { createWorkspacePortalMount, type WorkspacePortalMount } from './compat/workspace-portals';
 
 import {
@@ -21,6 +21,7 @@ import {
     subscribeWorkspacePanelDock,
 } from './stores/workspace-panel-store.js';
 import { getWorkspaceDrawer, useWorkspaceDrawerState } from './lib/workspace-drawer-state';
+import { getWorkspaceChildSlotHostId } from './lib/workspace-drawer-domain';
 export { mountLocalDialog } from './components/local-dialogs/LocalDialog';
 export { createPopupRuntime } from './components/local-dialogs/PopupRuntime';
 
@@ -41,7 +42,7 @@ import { ChatComposer, type ChatComposerProps } from './components/composer/Chat
 
 import type { CharacterWorldInfoEditorProps } from './components/character-world-info/CharacterWorldInfoEditor';
 
-export { createWorkspaceDrawerService, updateCharacterSearchSort } from './lib/workspace-drawer-service';
+
 export { createHistoryPanelController, createHistoryDisplayCommand, createExportPopupController, createExportPopupDismissal, projectHistoryChats, mergeAttachmentFiles } from './lib/history-panel-service';
 export { SelectChatPopup } from './components/select-chat/SelectChatPopup';
 export function mountFixtureSelectChatPopup(container: HTMLElement, props: React.ComponentProps<typeof SelectChatPopup>): WorkspacePortalMount {
@@ -58,8 +59,7 @@ export function mountFixtureSelectChatPopup(container: HTMLElement, props: React
 }
 
 import { WorkspacePromptPanel } from './components/workspace/WorkspacePromptPanel';
-export { createPresetService } from './lib/preset-service';
-export { connectProvider, testProviderConnection } from './lib/provider-connection-service';
+
 import type { PresetService } from './lib/preset-service';
 import type { PromptPanelBridge } from './components/prompt-panel/PromptPanel';
 
@@ -69,11 +69,13 @@ import type { PromptPanelBridge } from './components/prompt-panel/PromptPanel';
 import { SelectChatPopup } from './components/select-chat/SelectChatPopup';
 
 import { OptionsMenu, type OptionsMenuRuntime } from './components/options-menu/OptionsMenu';
+import { getOptionsMenuAvailability, optionsMenuCloseRef, subscribeOptionsMenuAvailability, type OptionsMenuAvailability } from './components/options-menu/options-menu-state';
 
 
 import * as stylex from '@stylexjs/stylex';
 import { characterOverlayStyles } from './styles/character-contract.styles';
 import { workspaceShellStyles } from './styles/workspace-panels.styles.js';
+import { SlidingHighlight } from './components/controls/SlidingHighlight';
 import { Theme } from '@astryxdesign/core';
 import { emberDeskTheme } from './lib/theme-tokens';
 import '@astryxdesign/core/astryx.css';
@@ -341,6 +343,7 @@ export function ReactWorkspaceShellChrome({
                 <div {...stylex.props(workspaceShellStyles.title)}>{contextTitle}</div>
             </section>
             <nav {...stylex.props(workspaceShellStyles.nav)} aria-label={translate('Workspace navigation')}>
+                <SlidingHighlight selected='button[aria-pressed="true"]' preferred={dockSnapshot.activePanelKind ? `button[data-workspace-shell-panel-entry="${dockSnapshot.activePanelKind}"][aria-pressed="true"]` : undefined} />
                 {workspaceShellNavigationEntries.map(sourceEntry => {
                     const entry = { ...sourceEntry, label: translate(sourceEntry.label) };
                     const isPanelEntryActive = Boolean(entry.panelKind && dockSnapshot.activePanelKind === entry.panelKind);
@@ -352,6 +355,10 @@ export function ReactWorkspaceShellChrome({
                         ? drawerState.get(drawerId) ?? getWorkspaceDrawer(drawerId)
                         : null;
                     const isPinned = Boolean(drawer?.pinned);
+                    const hostId = entry.slotKey && getWorkspaceChildSlotHostId(entry.slotKey);
+                    const isHostOpen = (entry.slotKey === 'characterLibrary' || entry.slotKey === 'promptManager')
+                        && hostId && (drawerState.get(hostId) ?? getWorkspaceDrawer(hostId))?.open;
+                    const isNavActive = Boolean(isPanelEntryActive || drawer?.open || isHostOpen);
                     const panelActionLabel = entry.panelKind
                         ? `${isPanelEntryActive && dockSnapshot.activePanelStatus !== 'error' && !isPinned ? 'Close' : 'Open'} ${entry.label}`
                         : entry.label;
@@ -359,7 +366,7 @@ export function ReactWorkspaceShellChrome({
                         <Fragment key={entry.command}>
                             <button
                                 type="button"
-                                {...stylex.props(workspaceShellStyles.navButton, isPanelEntryActive ? workspaceShellStyles.navButtonActive : null)}
+                                {...stylex.props(workspaceShellStyles.navButton, isNavActive ? workspaceShellStyles.navButtonActive : null)}
                                 aria-label={panelActionLabel}
                                 title={panelActionLabel}
                                 aria-pressed={entry.panelKind ? isPanelEntryActive : undefined}
@@ -485,9 +492,9 @@ export function unmountSmallPanel(container: HTMLElement) {
     root?.unmount();
 }
 
-export { createPromptManagerDomain } from './lib/prompt-manager';
-export { createPromptPanelService } from './lib/prompt-panel-service';
-export { createToolBindingsService } from './lib/tool-bindings-service';
+
+
+
 
 
 /**
@@ -519,80 +526,41 @@ export function mountPromptPanel(container: HTMLElement, bridge: PromptPanelBrid
 }
 
 
-export { importHistoryFiles, exportCharacter, createHistoryRenameCommand, deleteHistoryChat, exportHistoryChat, runHistoryMenuAction } from './lib/history-panel-service';
-export { createChatRecoveryDrafts, createPendingChatRecovery, restoreChatRecoveryDraft, createConditionalHistoryDelete, createIndexedDbDeleteAtomic } from './lib/chat-recovery-drafts';
+
 
 
 let optionsMenuPortal: WorkspacePortalMount | null = null;
 let optionsMenuContainer: HTMLElement | null = null;
-let optionsMenuState = { showBackToMain: false, canRegenerate: false, canContinue: false };
-const optionsMenuListeners = new Set<() => void>();
-const subscribeOptionsMenu = (listener: () => void) => {
-    optionsMenuListeners.add(listener);
-    return () => { optionsMenuListeners.delete(listener); };
-};
-const getOptionsMenuState = () => optionsMenuState;
-let optionsMenuCommand: ((id: string) => void) | undefined;
-let optionsMenuRuntime: OptionsMenuRuntime | undefined;
-const optionsMenuCloseRef: { current: (() => void) | null } = { current: null };
+
 
 export function WorkspaceOptionsMenu({ onCommand, getRuntime }: {
     onCommand(id: string): void;
     getRuntime(): OptionsMenuRuntime | undefined;
 }) {
-    const state = useSyncExternalStore(subscribeOptionsMenu, getOptionsMenuState);
+    const state = useSyncExternalStore(subscribeOptionsMenuAvailability, getOptionsMenuAvailability);
     const [runtime, setRuntime] = useState<OptionsMenuRuntime>();
     useEffect(() => { setRuntime(getRuntime()); }, [getRuntime]);
     return <OptionsMenu {...state} onCommand={onCommand} runtime={runtime} closeRef={optionsMenuCloseRef} />;
 }
 
-function renderOptionsMenu() {
-    if (!optionsMenuContainer?.isConnected) {
-        return;
-    }
-    optionsMenuPortal ??= createWorkspacePortalMount(optionsMenuContainer);
-    optionsMenuPortal.render(
-        <StrictMode>
-            <Theme theme={emberDeskTheme} mode="dark">
-                <OptionsMenu {...optionsMenuState} onCommand={optionsMenuCommand} runtime={optionsMenuRuntime} closeRef={optionsMenuCloseRef} />
-            </Theme>
-        </StrictMode>,
-        true,
-    );
-}
-
-export function mountOptionsMenu(container: HTMLElement, state?: Partial<typeof optionsMenuState>, onCommand?: (id: string) => void, runtime?: OptionsMenuRuntime) {
+export function mountOptionsMenu(container: HTMLElement, state?: Partial<OptionsMenuAvailability>, onCommand?: (id: string) => void, runtime?: OptionsMenuRuntime) {
     attachGlobalCompatibilityBridge();
     if (optionsMenuContainer !== container) {
         optionsMenuPortal?.unmount();
         optionsMenuPortal = null;
     }
     optionsMenuContainer = container;
-    optionsMenuCommand = onCommand;
-    optionsMenuRuntime = runtime;
-    optionsMenuState = { ...optionsMenuState, ...state };
-    renderOptionsMenu();
-}
-
-export function closeOptionsMenu() {
-    optionsMenuCloseRef.current?.();
-}
-
-export function updateOptionsMenuState(patch: Partial<typeof optionsMenuState>): boolean {
-    if (!optionsMenuContainer?.isConnected && optionsMenuListeners.size === 0) {
-        return false;
-    }
-    const keys = Object.keys(patch) as (keyof typeof optionsMenuState)[];
-    if (keys.every(key => patch[key] === optionsMenuState[key])) return true;
-    optionsMenuState = { ...optionsMenuState, ...patch };
-    optionsMenuListeners.forEach(listener => listener());
-    renderOptionsMenu();
-    return true;
+    if (!container.isConnected) return;
+    optionsMenuPortal ??= createWorkspacePortalMount(container);
+    optionsMenuPortal.render(
+        <StrictMode>
+            <Theme theme={emberDeskTheme} mode="dark">
+                <OptionsMenu {...state} onCommand={onCommand} runtime={runtime} closeRef={optionsMenuCloseRef} />
+            </Theme>
+        </StrictMode>,
+        true,
+    );
 }
 
 
-export function openDialoguePresentation(controller: ReturnType<typeof import('./lib/dialogue-service').createDialoguePresentationController>, content: unknown) {
-    flushSync(() => controller.open(content));
-}
-
-export { createDialogueController, createDialoguePresentationController, getWorkspaceBulkDeleteController } from './lib/dialogue-service';
+export { getWorkspaceBulkDeleteController } from './lib/dialogue-service';

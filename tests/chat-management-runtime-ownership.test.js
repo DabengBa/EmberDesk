@@ -2,7 +2,6 @@ import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 
 const serviceSource = readFileSync(new URL('../app/lib/chat/chat-ops-service.js', import.meta.url), 'utf8');
-const scriptSource = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
 
 function sliceFunction(source, name) {
     const start = source.indexOf(`export async function ${name}(`);
@@ -31,27 +30,9 @@ function compile(name, env) {
     return new Function(...Object.keys(env), 't', `${code}; return ${name};`)(...Object.values(env), tag);
 }
 
-test('chat management runtime lives in the chat ops service while script.js only adapts it', () => {
+test('chat management runtime lives in the chat ops service', () => {
     for (const name of ['doNewChat', 'closeCurrentChat', 'updateRemoteChatName']) {
         expect(serviceSource).toContain(`export async function ${name}(`);
-    }
-    expect(scriptSource).not.toContain('chat_file_for_del');
-    expect(scriptSource).not.toContain('Failed to save extension field');
-    const shellStart = scriptSource.indexOf('registerChatOpsShellContext({');
-    const shell = scriptSource.slice(shellStart, scriptSource.indexOf('\n});', shellStart));
-    expect(shell).toContain('get menu_type() { return menu_type; }');
-    expect(shell).toContain('getCurrentChatDetails: (...args) => getCurrentChatDetails(...args)');
-    expect(shell).toContain('syncWorkspaceSessionFromRuntime: (...args) => syncWorkspaceSessionFromRuntime(...args)');
-    expect(shell).not.toContain('updateRemoteChatName: (...args) => updateRemoteChatName(...args)');
-    for (const [name, call] of [
-        ['doNewChat', 'return await doNewChatService(options);'],
-        ['closeCurrentChat', 'return await closeCurrentChatService();'],
-        ['updateRemoteChatName', 'return await updateRemoteChatNameService(characterId, newName);'],
-    ]) {
-        const start = scriptSource.indexOf(`export async function ${name}(`);
-        expect(start).toBeGreaterThanOrEqual(0);
-        const body = scriptSource.slice(start, scriptSource.indexOf('\n}', start) + 2);
-        expect(body).toContain(call);
     }
 });
 

@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
+const test = createIsolatedServerTest();
 
 import { testSetup } from './frontend/frontent-test-utils.js';
 
@@ -115,7 +116,7 @@ test.describe('character library bulk mode', () => {
             await expect(authoring).toBeVisible({ timeout: 15_000 });
         }
 
-        const exportTrigger = authoring.locator('[data-character-export-trigger]');
+        const exportTrigger = page.locator('#right-nav-panel-tabs [data-character-export-trigger]');
         await exportTrigger.click();
         const popup = page.locator('#export_format_popup');
         await expect(popup).toBeVisible({ timeout: 10_000 });

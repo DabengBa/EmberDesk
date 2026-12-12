@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 
 export const chatBackupsStyles = stylex.create({
     list: {
+        flexBasis: '100%',
         display: 'flex',
         flexDirection: 'column',
         gap: 5,

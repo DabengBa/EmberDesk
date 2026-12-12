@@ -7,7 +7,7 @@ describe('merged message-rendering settings (former user-settings drawer)', () =
         const helpers = readRepoFile('app/lib/settings-helpers.js');
         const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
         const powerUser = readRepoFile('public/scripts/power-user.js');
-        const script = readRepoFile('public/script.js');
+        const settingsRuntime = readRepoFile('app/lib/settings/runtime.js');
 
         // Every former drawer control is now a React-bound form field on the
         // providers tab, mapped to power_user.frontend_frames.* in the doc.
@@ -38,21 +38,25 @@ describe('merged message-rendering settings (former user-settings drawer)', () =
         expect(indexHtml).not.toContain('id="user-settings-block"');
         expect(indexHtml).not.toContain('id="user-settings-button"');
         expect(powerUser).not.toContain('mountPowerUserPanel');
-        expect(powerUser).not.toContain("$('#frontend_frames_");
-        expect(script).not.toContain('mountPowerUserPanel');
-        expect(script).not.toContain('USNavOpened');
-        expect(script).not.toContain('openWorkspaceDrawer');
+        expect(powerUser).not.toContain('$(\'#frontend_frames_');
+        expect(settingsRuntime).not.toContain('mountPowerUserPanel');
+        expect(settingsRuntime).not.toContain('USNavOpened');
+        expect(settingsRuntime).not.toContain('openWorkspaceDrawer');
 
         // In-memory normalization stays: consumers read
         // power_user.frontend_frames without a settings-form round-trip.
         expect(powerUser).toContain('normalizeFrontendFramesSettings');
         expect(powerUser).toContain('DEFAULT_FRONTEND_FRAME_SETTINGS');
 
+        expect(powerUser).toContain('import { chat } from \'/react/login/workspace/chat-state.js\';');
+        expect(powerUser).toContain('const firstMessage = chat[0];');
+        expect(powerUser).not.toMatch(/getWorkspaceChat\s*\(/);
+
         // The streaming preview is retired, so its toggle and stored key are gone
         // from every settings surface — no inert option is offered. The helper may
         // only mention the key to strip it from a saved document.
         expect(helpers).not.toContain('frontendFramesAllowStreaming');
-        expect(helpers).not.toContain("settingsPath: 'power_user.frontend_frames.allow_streaming'");
+        expect(helpers).not.toContain('settingsPath: \'power_user.frontend_frames.allow_streaming\'');
         for (const retired of ['allow_streaming', 'frontendFramesAllowStreaming', 'Render while streaming']) {
             expect(surface).not.toContain(retired);
         }

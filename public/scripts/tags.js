@@ -15,7 +15,7 @@ import { renderTemplateAsync } from './templates.js';
 import { t, translate } from './i18n.js';
 import { accountStorage } from './util/AccountStorage.js';
 import { loadWorkspacePanelsModule } from './workspace-panels-react-bridge.js';
-import { getDeclarativePopupPanelsActivation, isDeclarativePopupPanelsActivationCurrent } from '/react/login/workspace/runtime.js';
+import { getDeclarativePopupPanelsActivation, isDeclarativePopupPanelsActivationCurrent } from '/react/login/workspace/popup-panels.js';
 import { createCharacterTagsService } from './character-tags-service.js';
 
 export {
@@ -42,11 +42,9 @@ export {
 };
 
 
-
 const CHARACTER_FILTER_SELECTOR = '#rm_characters_block .rm_tag_filter';
 const TAG_TEMPLATE = globalThis.document?.querySelector('#tag_template .tag');
 const FOLDER_TEMPLATE = globalThis.document?.querySelector('#bogus_folder_template .bogus_folder_select');
-
 
 
 /**
@@ -524,32 +522,27 @@ function getTagBlock(tag, entities, hidden = 0, isUseless = false) {
 }
 
 /**
- * Common logic for applying actionable tag filters (Favorites).
- * Persists state to storage for all filter contexts.
+ * Toggles the favorites filter between all characters and favorites only.
  * @param {FilterHelper} filterHelper - Instance of FilterHelper class
- * @param {object} tag - The actionable tag object
- * @param {string} filterType - The filter type constant
- * @param {string} storageKey - The storage key base for persistence
  */
-function applyActionableTagFilter(filterHelper, tag, filterType, storageKey) {
-    const states = Object.keys(FILTER_STATES);
-    const current = filterHelper.getFilterData(filterType) || DEFAULT_FILTER_STATE;
-    const state = states[(states.indexOf(current) + 1) % states.length];
+function filterByFav(filterHelper) {
+    const current = filterHelper.getFilterData(FILTER_TYPES.FAV);
+    const state = isFilterState(current, FILTER_STATES.SELECTED) ? DEFAULT_FILTER_STATE : FILTER_STATES.SELECTED.key;
 
     // Persist to storage for all contexts
     const storagePrefix = getFilterStorageKey(filterHelper);
     if (storagePrefix) {
-        const contextStorageKey = `${storagePrefix}_${storageKey}`;
+        const contextStorageKey = `${storagePrefix}_${ACTIONABLE_FILTER_STORAGE_KEYS.FAV}`;
         accountStorage.setItem(contextStorageKey, state);
     }
 
     // Also update global state for main character list (backward compatibility)
     if (isMainCharacterList(filterHelper)) {
-        tag.filter_state = state;
+        ACTIONABLE_TAGS.FAV.filter_state = state;
     }
 
     // Update the filter helper for the current context
-    filterHelper.setFilterData(filterType, state);
+    filterHelper.setFilterData(FILTER_TYPES.FAV, state);
 }
 
 /**
@@ -582,13 +575,6 @@ function determineTagFilterState(filterHelper, tag, isFilterActionable) {
     return DEFAULT_FILTER_STATE;
 }
 
-/**
- * Applies the favorite filter to the character list.
- * @param {FilterHelper} filterHelper Instance of FilterHelper class.
- */
-function filterByFav(filterHelper) {
-    applyActionableTagFilter.call(this, filterHelper, ACTIONABLE_TAGS.FAV, FILTER_TYPES.FAV, ACTIONABLE_FILTER_STORAGE_KEYS.FAV);
-}
 
 function loadTagsSettings(settings) {
     tags = settings.tags !== undefined ? settings.tags : DEFAULT_TAGS;
@@ -1457,7 +1443,7 @@ function loadFilterStatesForContext(filterHelper, storagePrefix) {
     // Load actionable tag states (Favorites)
     const favState = readState(`${storagePrefix}_${ACTIONABLE_FILTER_STORAGE_KEYS.FAV}`);
     if (favState) {
-        filterHelper.setFilterData(FILTER_TYPES.FAV, favState, true);
+        filterHelper.setFilterData(FILTER_TYPES.FAV, favState === FILTER_STATES.SELECTED.key ? favState : DEFAULT_FILTER_STATE, true);
     }
 
     // Load regular tag filter states
@@ -1692,7 +1678,6 @@ function getMessageTagAttributes(avatarSrc) {
     }
     return attributes;
 }
-
 
 
 /**

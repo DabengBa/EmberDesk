@@ -1,22 +1,12 @@
 import toastr from './notifications.js';
 import { DOMPurify, Bowser } from '../lib.js';
-import { runDialoguePopupCommand, runDeleteMessageCommand, runHistoryRowCommand } from './workspace-interaction-commands.js';
+import { getWorkspaceBulkDeleteController, runDialoguePopupCommand } from '/react/login/workspace/dialogue.js';
+import { runHistoryRowCommand } from './workspace-interaction-commands.js';
 
-import {
-    requestWorkspaceSettingsSave,
-    substituteWorkspaceParams,
-    getWorkspaceMainApi,
-    getWorkspaceOnlineStatus,
-    isWorkspaceSendPress,
-    getWorkspaceMenuType,
-    getWorkspaceMaxContext,
-    requestWorkspaceSetActiveCharacter,
-    getWorkspaceEntitiesList,
-    buildWorkspaceAvatarList,
-    requestWorkspaceOpenChildSlotHost,
-    requestWorkspaceOpenPromptManager,
-    requestWorkspaceOpenWorldInfo,
-} from '/react/login/workspace/runtime.js';
+import { online_status, requestSettingsSave } from '/react/login/workspace/settings.js';
+import { menu_type, getHotswapEntitiesList, buildHotswapAvatarList, setHotswapActiveCharacter } from '/react/login/workspace/characters.js';
+import { is_send_press } from '/react/login/workspace/generation-compat.js';
+import { substituteParams as substituteWorkspaceParams } from '/react/login/workspace/prompt-runtime.js';
 import { main_api as mainApiBinding, max_context as maxContextBinding } from './openai.js';
 
 import { eventSource, event_types } from './events.js';
@@ -41,19 +31,11 @@ import { scrollChatTo } from './chat-ui-motion.js';
 import { selectCharacterById } from './character-lifecycle-service.js';
 
 
-const setActiveCharacter = (...args) => requestWorkspaceSetActiveCharacter(...args);
-const getEntitiesList = (...args) => getWorkspaceEntitiesList(...args);
-const buildAvatarList = (...args) => buildWorkspaceAvatarList(...args);
+const setActiveCharacter = (...args) => setHotswapActiveCharacter(...args);
+const getEntitiesList = (...args) => getHotswapEntitiesList(...args);
+const buildAvatarList = (...args) => buildHotswapAvatarList(...args);
 const substituteParams = (...args) => substituteWorkspaceParams(...args);
-const openWorkspaceChildSlotHost = (...args) => requestWorkspaceOpenChildSlotHost(...args);
-const openWorkspaceShellPromptManager = (...args) => requestWorkspaceOpenPromptManager(...args);
-const openWorkspaceShellWorldInfo = (...args) => requestWorkspaceOpenWorldInfo(...args);
 
-
-// Populated in initRossMods: drawer/panel markup is React-mounted after module eval.
-// The settings drawer opener is injected by script.js — importing it here would
-// add a new script.js reverse import (composition-root contract forbids that).
-var injectedOpenWorkspaceShellSettings = null;
 
 var SelectedCharacterTab = null;
 
@@ -190,7 +172,7 @@ export async function RA_CountCharTokens() {
             permanent_tokens += isPermanent ? Number(counter.textContent) : 0;
         } else {
             // We substitute macro for existing characters, but not for the character being created
-            const valueToCount = getWorkspaceMenuType() === 'create' ? value : substituteParams(value);
+            const valueToCount = menu_type === 'create' ? value : substituteParams(value);
             const tokens = await getTokenCountAsync(valueToCount);
 
             if (counterNonceLocal !== counterNonce) {
@@ -216,8 +198,9 @@ export async function RA_CountCharTokens() {
     if (warning) warning.style.display = showWarning ? '' : 'none';
 }
 export async function favsToHotswap() {
-    const entities = getEntitiesList({ doFilter: false });
     const containers = document.querySelectorAll('#right-nav-panel .hotswap');
+    if (!containers.length) return;
+    const entities = getEntitiesList({ doFilter: false });
 
     // Hard limit is required because even if all hotswaps don't fit the screen, their images would still be loaded
     // 25 is roughly calculated as the maximum number of favs that can fit an ultrawide monitor with the default theme
@@ -240,7 +223,7 @@ export async function favsToHotswap() {
                 const characterId = character.getAttribute('data-chid') ?? undefined;
                 void selectCharacterById(Number(characterId));
                 setActiveCharacter(characterId);
-                requestWorkspaceSettingsSave();
+                requestSettingsSave();
             });
         }
     }
@@ -248,12 +231,12 @@ export async function favsToHotswap() {
 
 //changes input bar and send button display depending on connection status
 function RA_checkOnlineStatus() {
-    const online_status = getWorkspaceOnlineStatus();
+    const legacySendButton = document.querySelector('#send_but:not(#emberdesk-react-composer-host #send_but)');
     if (online_status == 'no_connection') {
         const send_textarea = document.getElementById('send_textarea');
         if (send_textarea?.hasAttribute('no_connection_text')) send_textarea.setAttribute('placeholder', send_textarea.getAttribute('no_connection_text'));
         document.getElementById('send_form')?.classList.add('no-connection');
-        document.getElementById('send_but')?.classList.add('displayNone');
+        legacySendButton?.classList.add('displayNone');
         connection_made = false;
     } else {
         if (online_status !== undefined && online_status !== 'no_connection') {
@@ -263,8 +246,8 @@ function RA_checkOnlineStatus() {
             connection_made = true;
             retry_delay = 100;
 
-            if (!isWorkspaceSendPress()) {
-                document.getElementById('send_but')?.classList.remove('displayNone');
+            if (!is_send_press) {
+                legacySendButton?.classList.remove('displayNone');
             }
         }
     }
@@ -272,7 +255,6 @@ function RA_checkOnlineStatus() {
 //Auto-connect to API (when set to kobold, API URL exists, and auto_connect is true)
 
 function RA_autoconnect(_PrevApi) {
-    const online_status = getWorkspaceOnlineStatus();
     // secrets.js or script.js not loaded
     if (SECRET_KEYS === undefined || online_status === undefined) {
         setTimeout(RA_autoconnect, 100);
@@ -297,7 +279,7 @@ function RA_autoconnect(_PrevApi) {
     }
 }
 
-function OpenNavPanels(drawerService) {
+function OpenNavPanels(drawerService, { openWorkspaceShellSettings, openWorkspaceShellPromptManager, openWorkspaceShellWorldInfo }) {
     // Below 1000px the mobile stylesheet renders open drawers as full-screen
     // overlays — auto-opening one would cover the whole workspace even on a
     // narrow desktop window, so the auto-open only applies on wide viewports.
@@ -313,7 +295,7 @@ function OpenNavPanels(drawerService) {
         }
 
         if (restorable.has('right-nav-panel')) {
-            void openWorkspaceChildSlotHost('right-nav-panel', { preserveOpenDrawers: true }).catch(restoreFailed('right-nav-panel'));
+            void drawerService.open('right-nav-panel', { preserveOpenDrawers: true }).catch(restoreFailed('right-nav-panel'));
         }
 
         if (restorable.has('WorldInfo')) {
@@ -322,11 +304,11 @@ function OpenNavPanels(drawerService) {
         }
 
         if (restorable.has('RegexPanel')) {
-            void openWorkspaceChildSlotHost('RegexPanel', { preserveOpenDrawers: true }).catch(restoreFailed('RegexPanel'));
+            void drawerService.open('RegexPanel', { preserveOpenDrawers: true }).catch(restoreFailed('RegexPanel'));
         }
 
         if (restorable.has('SettingsPanel')) {
-            void injectedOpenWorkspaceShellSettings?.({ preserveOpenDrawers: true })?.catch(restoreFailed('SettingsPanel'));
+            void openWorkspaceShellSettings({ preserveOpenDrawers: true }).catch(restoreFailed('SettingsPanel'));
         }
     }
 }
@@ -545,9 +527,7 @@ export function dragElement(element) {
 
 // ---------------------------------------------------
 
-export function initRossMods({ openWorkspaceShellSettings = null, drawerService } = {}) {
-    injectedOpenWorkspaceShellSettings = openWorkspaceShellSettings;
-
+export function initRossMods({ drawerService, ...drawerCommands } = {}) {
     SelectedCharacterTab = document.getElementById('rm_button_selected_ch');
 
 
@@ -572,7 +552,7 @@ export function initRossMods({ openWorkspaceShellSettings = null, drawerService 
     // Restore persisted drawers synchronously: accountStorage and drawer hosts
     // are ready by now, and landing before APP_READY removes the old 300ms
     // race window where a nav click could interleave with the restore.
-    OpenNavPanels(drawerService);
+    OpenNavPanels(drawerService, drawerCommands);
 
 
     subscribeComposerValue(saveUserInputDebounced);
@@ -650,7 +630,7 @@ export function initRossMods({ openWorkspaceShellSettings = null, drawerService 
 
             const cancelDelete = /** @type {HTMLButtonElement | null} */ (document.getElementById('dialogue_del_mes_cancel'));
             if (isVisible(cancelDelete)) {
-                if (!cancelDelete.disabled) runDeleteMessageCommand('cancel');
+                if (!cancelDelete.disabled) getWorkspaceBulkDeleteController().finish();
                 return;
             }
 

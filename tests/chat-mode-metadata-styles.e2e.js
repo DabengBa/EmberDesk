@@ -39,23 +39,25 @@ async function openActionMenu(page, row) {
 
 test('message action and timestamp styles follow live body modes', async ({ page }) => {
     await testSetup.awaitST({ page });
+    const chatName = `Chat Mode Styles ${test.info().title.replace(/\W+/g, ' ')}`;
     await testSetup.saveCharacterChat({
         page,
         characterName,
         avatarUrl: `${chatFolder}.png`,
-        fileName: `Chat Mode Styles ${test.info().title.replace(/\W+/g, ' ')}`,
+        fileName: chatName,
         chat: buildModeChat(),
     });
 
-    await page.evaluate(async name => {
+    await page.evaluate(async ({ name, chatName }) => {
         const { getContext } = await import('/scripts/st-context.js');
         const context = getContext();
         const index = context.characters.findIndex(character => character?.name === name);
         if (index < 0) throw new Error(`Seeded character not found: ${name}`);
         await context.selectCharacterById(index);
-    }, characterName);
+        await context.openCharacterChat(chatName);
+    }, { name: characterName, chatName });
 
-    const assistant = page.locator('#chat .mes[data-main-chat-message-row-owner="react"][is_user="false"]').last();
+    const assistant = page.locator('#chat .mes[data-main-chat-message-row-owner="react"][is_user="false"][is_system="false"]');
     await expect(assistant).toBeVisible({ timeout: 15_000 });
     await openActionMenu(page, assistant);
 
@@ -79,21 +81,18 @@ test('message action and timestamp styles follow live body modes', async ({ page
 
     await setModes('translate');
     expect(await display(group)).toBe('flex');
-    expect(await display(button('.mes_translate'))).toBe('block');
+    expect(await display(button('.mes_translate'))).toBe('flex');
 
     await setModes('sd');
     expect(await display(group)).toBe('flex');
-    expect(await display(button('.sd_message_gen'))).toBe('block');
+    expect(await display(button('.sd_message_gen'))).toBe('flex');
 
     await setModes('tts');
     expect(await display(group)).toBe('flex');
-    expect(await display(button('.mes_narrate'))).toBe('block');
+    expect(await display(button('.mes_narrate'))).toBe('flex');
 
     const system = page.locator('#chat .mes[data-main-chat-message-row-owner="react"][is_system="true"]').last();
-    await page.evaluate(() => {
-        const assistant = document.querySelector('#chat .mes[data-main-chat-message-row-owner="react"][is_user="false"]');
-        assistant?.setAttribute('is_system', 'true');
-    });
+    await page.keyboard.press('Escape');
     await expect(system).toHaveCount(1);
     await openActionMenu(page, system);
     expect(await display(system.locator('.mes_narrate'))).toBe('none');

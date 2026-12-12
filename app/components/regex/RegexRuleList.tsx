@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { useCollapsible } from '@astryxdesign/core';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { translate } from '@/compat/i18n.js';
 import { ContractButton } from '../contract/ContractButton';
@@ -7,11 +8,11 @@ import type { RegexListAction, RegexListBridge, RegexListGroup, RegexRuleRef, Re
 import { regexListStyles } from './regex-list.styles';
 
 const refKey = (ref: RegexRuleRef) => JSON.stringify([ref.groupKey, ref.id]);
-const scopeName = (type: RegexScriptType) => type === 0 ? 'Global' : type === 2 ? 'Preset' : 'Scoped';
+const scopeName = (type: RegexScriptType) => type === 0 ? 'Global Scripts' : type === 2 ? 'Preset Scripts' : 'Character Scripts';
 const targets: { type: RegexScriptType; label: string; icon: string }[] = [
     { type: 0, label: 'Move to global scripts', icon: 'globe' },
     { type: 2, label: 'Move to preset scripts', icon: 'sliders' },
-    { type: 1, label: 'Move to scoped scripts', icon: 'address-card' },
+    { type: 1, label: 'Move to character scripts', icon: 'address-card' },
 ];
 const icon = (name: string) => <i className={`fa-solid fa-${name}`} aria-hidden="true" />;
 const listClass = stylex.props(
@@ -144,23 +145,23 @@ export function RegexRuleGroup({ list, type }: { list: List; type: RegexScriptTy
 }
 
 function RegexRuleRow({ list, group, rule, index }: { list: List; group: RegexListGroup; rule: RegexListGroup['rules'][number]; index: number }) {
-    const [open, setOpen] = useState(false);
+    const { isOpen, setIsOpen, triggerProps, regionProps } = useCollapsible({ isCollapsible: { defaultIsOpen: false } });
     const menu = useRef<HTMLDivElement>(null);
     const trigger = useRef<HTMLSpanElement>(null);
-    const menuId = useId();
+
     const ref = { groupKey: group.key, id: rule.id };
     const label = rule.scriptName;
     useEffect(() => {
-        if (!open) return;
-        const outside = (event: MouseEvent) => { if (event.target instanceof Node && !menu.current?.contains(event.target)) setOpen(false); };
+        if (!isOpen) return;
+        const outside = (event: MouseEvent) => { if (event.target instanceof Node && !menu.current?.contains(event.target)) setIsOpen(false); };
         const escape = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') { event.stopPropagation(); setOpen(false); trigger.current?.querySelector('button')?.focus(); }
+            if (event.key === 'Escape') { event.stopPropagation(); setIsOpen(false); trigger.current?.querySelector('button')?.focus(); }
         };
         document.addEventListener('click', outside);
         document.addEventListener('keydown', escape);
         return () => { document.removeEventListener('click', outside); document.removeEventListener('keydown', escape); };
-    }, [open]);
-    const command = (action: RegexListAction) => { setOpen(false); void list.execute(action); };
+    }, [isOpen, setIsOpen]);
+    const command = (action: RegexListAction) => { setIsOpen(false); void list.execute(action); };
     return <div className={`regex-script-label regex-react-row${rule.disabled ? ' regex-react-disabled' : ''} ${listClass}`} onDragOver={event => { if (!list.pending) event.preventDefault(); }} onDrop={event => {
         event.preventDefault();
         const payload = event.dataTransfer.getData('application/x-ember-regex');
@@ -177,11 +178,13 @@ function RegexRuleRow({ list, group, rule, index }: { list: List; group: RegexLi
             <ContractIconButton label={`${translate('Move')} ${label} ${translate('down')}`} nativeTitle title="Move down" icon={icon('arrow-down')} disabled={list.pending || index === group.rules.length - 1} onClick={() => list.reorder(group, index, index + 1)} />
             <ContractIconButton label={`${translate(rule.disabled ? 'Enable' : 'Disable')} ${label}`} nativeTitle title={rule.disabled ? 'Enable script' : 'Disable script'} icon={icon(rule.disabled ? 'toggle-off' : 'toggle-on')} disabled={list.pending} onClick={() => command({ kind: 'enable', refs: [ref], enabled: rule.disabled, authorize: true })} />
             <div className="regex-react-menu" ref={menu}>
-                <span ref={trigger}><ContractIconButton label={`${translate('More options for')} ${label}`} nativeTitle title="Show more options" icon={icon('ellipsis')} disabled={list.pending} onClick={() => setOpen(value => !value)} {...{ 'aria-expanded': open, 'aria-controls': menuId }} /></span>
-                {open && <div id={menuId} className="regex-react-menu-items">
-                    {targets.filter(target => target.type !== group.type).map(target => <ContractButton key={target.type} label={target.label} icon={icon(target.icon)} disabled={list.pending || !list.snapshot.groups.find(item => item.type === target.type)?.available} onClick={() => command({ kind: 'move', refs: [ref], toType: target.type })} />)}
-                    <ContractButton label="Export" icon={icon('file-export')} disabled={list.pending} onClick={() => command({ kind: 'export', refs: [ref] })} />
-                </div>}
+                <span ref={trigger}><ContractIconButton label={`${translate('More options for')} ${label}`} nativeTitle title="Show more options" icon={icon('ellipsis')} disabled={list.pending} {...triggerProps} /></span>
+                <div {...regionProps} className="regex-react-menu-items" hidden={!isOpen}>
+                    {isOpen && <>
+                        {targets.filter(target => target.type !== group.type).map(target => <ContractButton key={target.type} variant="ghost" label={target.label} icon={icon(target.icon)} disabled={list.pending || !list.snapshot.groups.find(item => item.type === target.type)?.available} onClick={() => command({ kind: 'move', refs: [ref], toType: target.type })} />)}
+                        <ContractButton variant="ghost" label="Export" icon={icon('file-export')} disabled={list.pending} onClick={() => command({ kind: 'export', refs: [ref] })} />
+                    </>}
+                </div>
             </div>
             <ContractIconButton label={`${translate('Edit')} ${label}`} nativeTitle title="Edit script" icon={icon('pencil')} disabled={list.pending} onClick={() => command({ kind: 'edit', refs: [ref] })} />
             <ContractIconButton label={`${translate('Delete')} ${label}`} nativeTitle title="Delete script" icon={icon('trash')} disabled={list.pending} onClick={() => command({ kind: 'delete', refs: [ref] })} />

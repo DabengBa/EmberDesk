@@ -186,6 +186,7 @@ export function createLegacyDialogueRuntime(ports: {
 
     return {
         callPopup,
+        replaceDialogueContent,
         confirmDialoguePopup() { closePopup('confirm'); },
         cancelDialoguePopup() { closePopup('cancel'); },
         runDialoguePopupCommand(command: string) {

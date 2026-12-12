@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { isolatedWorkerServerTest as test, expect } from './helpers/isolated-e2e-server.js';
 import { testSetup } from './frontend/frontent-test-utils.js';
 
 test('overlapping runtime fields are resolved in Settings against the values shown', async ({ page, context }) => {
@@ -53,7 +53,7 @@ test('overlapping runtime fields are resolved in Settings against the values sho
 function saveModels(page, model, fallback, maxResponse) {
     return page.evaluate(async ({ model, fallback, maxResponse }) => {
         const { getContext } = await import('/scripts/st-context.js');
-        const { saveSettings } = await import('/script.js');
+        const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
         const settings = getContext().chatCompletionSettings;
         settings.openai_model = model;
         settings.fallback_provider_model = fallback;
@@ -71,7 +71,7 @@ test('two open workspaces save different settings without overwriting each other
 
     await other.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
-        const { saveSettings } = await import('/script.js');
+        const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
         const settings = getContext().chatCompletionSettings;
         settings.fallback_provider_model = 'model-from-second-window';
         await saveSettings(0, { strict: true });
@@ -162,7 +162,7 @@ async function holdFirstSettingsResponse(page) {
 async function startRuntimeSave(page, model, key = '__settingsSave') {
     await page.evaluate(async ({ model, key }) => {
         const { getContext } = await import('/scripts/st-context.js');
-        const script = await import('/script.js');
+        const script = await import('/react/login/workspace/settings-runtime.js');
         getContext().chatCompletionSettings.openai_model = model;
         window[key] = script.saveSettings(0, { strict: true }).then(() => 'saved', error => error.message);
     }, { model, key });
@@ -188,7 +188,7 @@ test('a Settings form save preserves an already pending runtime edit', async ({ 
     });
     await panel.locator('button[type="submit"]').click();
     await expect(panel.locator('.settings-status--success')).toBeVisible();
-    await page.evaluate(async () => (await import('/script.js')).saveSettings(0, { strict: true }));
+    await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).saveSettings(0, { strict: true }));
     expect(await readStoredSettings(page)).toMatchObject({ openai_model: 'pending-runtime', fallback_provider_model: 'from-form' });
 });
 
@@ -222,7 +222,7 @@ test('a delayed runtime change is not overwritten by an earlier Settings respons
         const { getContext } = await import('/scripts/st-context.js');
         const context = getContext();
         context.chatCompletionSettings.openai_model = value;
-        const script = await import('/script.js');
+        const script = await import('/react/login/workspace/settings-runtime.js');
         script.saveSettingsDebounced();
     }, changed);
     release();

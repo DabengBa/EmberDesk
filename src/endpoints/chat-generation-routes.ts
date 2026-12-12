@@ -9,6 +9,7 @@ import { canonicalSqliteManager, withCanonicalTransaction } from '../canonical-s
 import { MEDIA_EXTENSIONS } from '../constants.ts';
 import { createServerGenerationService, ServerGenerationExecutionError, type GenerationChat, type GenerationEvent } from '../server-generation-service.ts';
 import { ChatGenerationBusyError } from '../server-generation-lock.ts';
+import { createWireLogRecorder, normalizeWireLogOptions } from '../wire-log-recorder.ts';
 
 import { applyGenerationOutputRegex, DEFAULT_GENERATION_USER_NAME, prepareGenerationUserMessage, readServerPromptSnapshot, ServerPromptError, type ServerPromptCommand, type ServerPromptRuntime, type ServerPromptSnapshot } from '../server-prompt.ts';
 import { prepareServerGeneration, previewServerGeneration, runGenerationRound, runServerPipeline } from '../server-generation-pipeline.ts';
@@ -135,7 +136,7 @@ function promptRuntime(db: DatabaseSync, directories: Directories, locale: strin
     };
 }
 
-type GenerationPrompt = { snapshot: ServerPromptSnapshot; directories: Directories; handle: string; locale: string; worldRuntime: WorldRuntime };
+type GenerationPrompt = { snapshot: ServerPromptSnapshot; directories: Directories; handle: string; locale: string; worldRuntime: WorldRuntime; chatName?: string };
 const service = createServerGenerationService<GenerationPrompt>({
     async execute({ chat, prompt, ...ports }) {
         const db = canonicalSqliteManager.open({ handle: prompt.handle, directories: prompt.directories, featureFlags: { enabled: true } });
@@ -147,9 +148,15 @@ const service = createServerGenerationService<GenerationPrompt>({
             const prepared = await prepareServerGeneration(snapshot, command, runtime);
             const { messages, connection } = prepared.prompt;
             const apiKey = readSecret(prompt.directories, SECRET_KEYS.OPENAI) || undefined;
-            const pipeline = prepared.pipeline ? await runServerPipeline({ prepared, snapshot, runtime, apiKey, ...ports }) : null;
+            const wireOptions = normalizeWireLogOptions(record(snapshot.settings.feature_settings).wire_log ?? record(snapshot.settings.extension_settings).wire_log);
+            const recorder = createWireLogRecorder({ ...wireOptions, captureBody: !prepared.pipeline && wireOptions.captureBody,
+                storeRoot: path.join(prompt.directories.root, 'wire-logs') });
+            const pipeline = prepared.pipeline ? await runServerPipeline({ prepared, snapshot, runtime, apiKey, recorder, ...ports }) : null;
             const text = pipeline?.text ?? await runGenerationRound({ ...connection, messages, maxTokens: connection.responseTokens,
-                apiKey, signal: ports.signal, emit: ports.emit }, snapshot, () => ports.emit('', true));
+                apiKey, signal: ports.signal, emit: ports.emit,
+                diagnostics: { recorder, mode: 'standard', context: { type: chat.kind === 'send' ? 'normal' : chat.kind,
+                    source: 'openai', chatId: ports.run.chatId || undefined, chatName: prompt.chatName, charName: string(snapshot.character.name),
+                    regenerate: chat.kind === 'regenerate' } } }, snapshot, () => ports.emit('', true));
             const original = record(chat.original);
             const output = applyGenerationOutputRegex(snapshot, text, connection.model);
             if (chat.kind === 'continue') {
@@ -273,7 +280,7 @@ export function registerChatGenerationRoutes(context: ChatRouteContext) {
             capturePrompt(txn: DatabaseSync, generation: GenerationChat) {
                 const source = sendSnapshot ?? readServerPromptSnapshot(txn, { ...chat, userId: handle });
                 const snapshot = { ...source, chat: generation.payload, version: generation.version };
-                return { snapshot, directories, handle, locale: string(locale), worldRuntime: parseWorldRuntime(worldInfo, scanPrompts) };
+                return { snapshot, directories, handle, locale: string(locale), worldRuntime: parseWorldRuntime(worldInfo, scanPrompts), chatName };
             },
             projection: {
                 projection: getChatsProjectionMode(),

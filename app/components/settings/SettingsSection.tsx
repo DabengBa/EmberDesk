@@ -3,16 +3,21 @@ import * as stylex from '@stylexjs/stylex';
 import { settingsStyles } from '@/styles/settings-surface.styles';
 
 type SettingsSectionProps = {
+    id?: string;
     title: string;
+    status?: ReactNode;
     description?: string;
     children: ReactNode;
 };
 
-export function SettingsSection({ title, description, children }: SettingsSectionProps) {
+export function SettingsSection({ id, title, status, description, children }: SettingsSectionProps) {
     return (
-        <section {...stylex.props(settingsStyles.section)}>
+        <section id={id} {...stylex.props(settingsStyles.section)}>
             <header {...stylex.props(settingsStyles.sectionHeader)}>
-                <h2 {...stylex.props(settingsStyles.sectionTitle)}>{title}</h2>
+                <div {...stylex.props(settingsStyles.headingRow)}>
+                    <h2 tabIndex={id ? -1 : undefined} {...stylex.props(settingsStyles.sectionTitle)}>{title}</h2>
+                    {status}
+                </div>
                 {description && <p {...stylex.props(settingsStyles.mutedText, settingsStyles.sectionDescription)}>{description}</p>}
             </header>
             <div {...stylex.props(settingsStyles.grid)}>{children}</div>

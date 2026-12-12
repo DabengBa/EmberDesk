@@ -8,7 +8,7 @@ import {
 } from '../lib.js';
 
 import { getContext } from './feature-settings.js';
-import { getWorkspaceCharacterIndex, getWorkspaceCharacters, requestProcessDroppedFiles } from '/react/login/workspace/runtime.js';
+import { characters, this_chid } from '/react/login/workspace/characters.js';
 import { applyFontIconPickerPresentation } from '/react/login/workspace/font-icon-picker-presentation.js';
 import { getRequestHeaders } from './request-context.js';
 import { isMobile } from './RossAscends-mods.js';
@@ -19,6 +19,7 @@ import { Popup, POPUP_RESULT, POPUP_TYPE } from './popup.js';
 import { getTagsList } from './tags.js';
 import { getCurrentLocale, t, translate } from './i18n.js';
 import { importWorldInfo } from './world-info.js';
+import { requestExternalCharacterImport } from './external-character-import.js';
 export { getStringHash, setValueByPath, escapeRegex } from './util/primitives.js';
 
 export const shiftUpByOne = (e, i, a) => a[i] = e + 1;
@@ -2487,7 +2488,7 @@ export function findChar({ name = null, allowAvatar = true, insensitive = true, 
     const matches = (char) => !name || (allowAvatar && char.avatar === name) || (insensitive ? equalsIgnoreCaseAndAccents(char.name, name) : char.name === name);
 
     // Filter characters by tags if provided
-    const allCharacters = getWorkspaceCharacters();
+    const allCharacters = characters;
     let filteredCharacters = allCharacters;
     if (filteredByTags) {
         filteredCharacters = allCharacters.filter(char => {
@@ -2496,7 +2497,7 @@ export function findChar({ name = null, allowAvatar = true, insensitive = true, 
         });
     }
 
-    const currentChar = allCharacters?.[getWorkspaceCharacterIndex()];
+    const currentChar = allCharacters[this_chid];
     const currentChars = filteredCharacters.filter(char => currentChar?.avatar === char.avatar);
 
     // If we have a current char and prefer it, return that if it matches
@@ -2537,7 +2538,7 @@ export function findChar({ name = null, allowAvatar = true, insensitive = true, 
  */
 export function getCharIndex(char) {
     if (!char) throw new Error('Character is undefined');
-    const index = getWorkspaceCharacters().findIndex(c => c.avatar === char.avatar);
+    const index = characters.findIndex(c => c.avatar === char.avatar);
     if (index === -1) throw new Error(`Character not found: ${char.avatar}`);
     return index;
 }
@@ -2705,7 +2706,7 @@ export async function importFromExternalUrl(url, { preserveFileName = null, show
 
     switch (customContentType) {
         case 'character':
-            return (await requestProcessDroppedFiles([file], extraData)).length ? 'character' : 'failed';
+            return await requestExternalCharacterImport(file, extraData);
         case 'lorebook': {
             const { status } = await importWorldInfo(file);
             if (status === 'success') return 'lorebook';

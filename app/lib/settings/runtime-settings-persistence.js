@@ -64,6 +64,18 @@ export function createRuntimeSettingsPersistence(ports) {
         if (!canonical || !Number.isSafeInteger(revision) || revision <= canonical.revision || ports.conflict.hasConflict()) {
             return false;
         }
+        // Mirror only the regex global switch; other feature settings stay local-owned.
+        const liveSettings = ports.featureSettings();
+        const previousSettings = settingsValue(canonical.document, ['feature_settings', 'regex_global_disabled']);
+        const nextSettings = settingsValue(document, ['feature_settings', 'regex_global_disabled']);
+        if (liveSettings && !equal(liveSettings.regex_global_disabled, nextSettings)) {
+            const current = liveSettings.regex_global_disabled;
+            // Only reflect the remote value when this tab has no unsaved edit.
+            if (equal(current, previousSettings)) {
+                if (nextSettings === undefined) delete liveSettings.regex_global_disabled;
+                else liveSettings.regex_global_disabled = structuredClone(nextSettings);
+            }
+        }
         publish(document, revision);
         return true;
     }

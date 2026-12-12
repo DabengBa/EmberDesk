@@ -46,11 +46,11 @@ test('regex React surfaces own their debugger, import target, list and settings 
 
     const settings = read('../app/components/regex/RegexSettingsPanel.tsx');
     const settingsStyles = readStyles('../app/components/regex/regex-settings.styles.ts');
-    for (const hook of ['regex_settings', 'regex-script-container', 'scoped_scripts_block', 'preset_scripts_block', 'regex_scoped_toggle', 'regex_preset_toggle', 'enable_scoped', 'regex-toggle-on', 'regex-toggle-off', 'regex_bulk_edit']) {
+    for (const hook of ['regex_settings', 'regex-script-container', 'scoped_scripts_block', 'preset_scripts_block', 'regex_scoped_toggle', 'regex_preset_toggle', 'regex_global_toggle', 'regex_bulk_edit']) {
         expect(settings).toContain(hook);
     }
-    expect(settingsStyles).toContain('#preset_scripts_block:not(:has(#regex_preset_toggle:checked))');
-    expect(settingsStyles).toContain('.enable_scoped:checked ~ .regex-toggle-on');
+    expect(settings).toContain('<FieldSwitch');
+    expect(settingsStyles).toContain('groupHeader:');
 
     const editor = read('../app/components/regex/RegexEditor.tsx');
     const editorStyles = readStyles('../app/components/regex/regex-editor.styles.ts');

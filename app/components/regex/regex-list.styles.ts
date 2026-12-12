@@ -32,7 +32,7 @@ export const regexListStyles = stylex.create({
     },
     menu: {
         ':is(.regex-react-row) :is(.regex-react-menu)': { position: 'relative' },
-        ':is(.regex-react-row) :is(.regex-react-menu-items)': {
+        ':is(.regex-react-row) :is(.regex-react-menu-items:not([hidden]))': {
             position: 'absolute',
             right: 0,
             zIndex: 5,

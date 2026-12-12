@@ -29,7 +29,7 @@ describe('settings write owner', () => {
         expect(owner.rebaseForm({ ...ports, rebaseProvider: () => null })).toBeNull();
     });
     test('shell exposes the same settings owner without reading boot state', () => {
-        const shell = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+        const shell = readFileSync(new URL('../app/lib/settings/runtime.js', import.meta.url), 'utf8');
         expect(shell).toContain('const runtimeSettingsConflict = createSettingsWriteOwner();');
         expect(shell).toContain('settingsWriteOwner: runtimeSettingsConflict');
         const owner = createSettingsWriteOwner();

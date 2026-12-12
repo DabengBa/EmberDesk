@@ -29,7 +29,7 @@ function providerScope(extra = {}) {
 
 test('provider owns the original defaults and live generation settings', () => {
     const source = readFileSync(new URL('../public/scripts/openai.js', import.meta.url), 'utf8');
-    const root = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+    const root = readFileSync(new URL('../app/lib/settings/runtime.js', import.meta.url), 'utf8');
     const start = source.indexOf('export let amount_gen');
     const end = source.indexOf('export function installOpenAIContext', start);
     expect(start).toBeGreaterThan(-1);
@@ -41,20 +41,21 @@ test('provider owns the original defaults and live generation settings', () => {
     scope.api.setMainApi('openai');
     expect([scope.api.amount, scope.api.context, scope.api.api]).toEqual([13, 4096, 'openai']);
     expect(owner.getMainApi()).toBe('openai');
-    expect(root).toContain('export { amount_gen, max_context, main_api };');
+    expect(root).toMatch(/import \{[\s\S]*?amount_gen,[\s\S]*?max_context,[\s\S]*?main_api,[\s\S]*?\} from '\/scripts\/openai\.js';/);
     expect(changeMainApi.toString()).toContain('ports.setMainApi(selectedVal)');
     expect(createGenerationParamsController.toString()).toContain('ports.setAmountGen(preset.genamt)');
     expect(createGenerationParamsController.toString()).toContain('ports.setMaxContext(preset.max_length)');
 
 });
 
-test('provider initialization leaves textarea sizing to React and does not bind retired Azure inputs', () => {
+test('provider initialization does not bind retired preset textareas or Azure inputs', () => {
     const source = readFileSync(new URL('../public/scripts/openai.js', import.meta.url), 'utf8');
     const initialization = source.slice(source.indexOf('export function initOpenAI()'));
     expect(/\$\(['"]#azure_(?:base_url|deployment_name|api_version)['"]\)/.test(initialization)).toBe(false);
     expect(initialization).not.toContain("'#openai_settings .autoSetHeight'");
     const panel = readFileSync(new URL('../app/components/ai-config/AiConfigPanel.tsx', import.meta.url), 'utf8');
-    expect(panel).toContain('autoHeightText');
+    expect(panel).not.toContain('<textarea');
+    expect(panel).not.toContain('autoHeightText');
     expect(initialization).toContain("deleteSecret('api_key_openai_fallback')");
 });
 

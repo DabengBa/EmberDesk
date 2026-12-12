@@ -8,6 +8,9 @@ test.beforeEach(async ({ page }) => {
 
 test('real workspace loader closes without UI and transit scripts', async ({ page }) => {
     const result = await page.evaluate(async () => {
+        const { setOnlineStatus } = await import('/react/login/workspace/settings-runtime.js');
+        setOnlineStatus('Valid');
+        await new Promise(resolve => requestAnimationFrame(resolve));
         const trigger = document.querySelector('#send_textarea');
         trigger.focus();
         const { showActionLoader } = await import('/scripts/action-loader.js');

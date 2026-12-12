@@ -101,7 +101,7 @@ describe('i18n locale resources', () => {
             'Save settings': '保存设置',
             'Sign in': '登录',
             'Please enter a username': '请输入用户名',
-            'Settings sections': '设置分区',
+            'Settings sections': '设置分组',
             'Switching the language reloads the page.': '切换语言会重新加载页面。',
             'Collapse ordinary code blocks': '折叠普通代码块',
             'Ordinary code blocks': '普通代码块',
@@ -189,7 +189,7 @@ describe('mixed-language regressions', () => {
         expect(surface).toContain('value={uiLocale}');
         expect(surface).toContain('onChange={event => setUiLocale(event.target.value)}');
         expect(surface).toContain('uiLocaleOptions.map');
-        expect(surface).toContain("t('Switching the language reloads the page.')");
+        expect(surface).toContain("t('Reloads on change')");
     });
 
     test('standalone react pages do not import the legacy shell', () => {
@@ -206,7 +206,7 @@ describe('mixed-language regressions', () => {
         // render time, so switching locale re-renders it without the observer
         // writing textContent over React's children.
         const composer = read('app/components/composer/ChatComposer.tsx');
-        expect(composer).toContain("translate('Send requires an API connection.')");
+        expect(composer).toContain("translate('Connect an API to send messages')");
         expect(composer).not.toContain('data-react-i18n-children=""');
 
         // Mounted before initLocales, so the menu must re-render on i18n:applied.

@@ -58,37 +58,40 @@ export const characterShellStyles = stylex.create({
         display: 'flex', alignItems: 'center', gap: '5px', overflow: 'hidden', width: '100%',
     },
     pinAndTabs: {
-        display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px', paddingRight: '5px',
+        display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px',
     },
+    libraryTitle: { flex: 1, whiteSpace: 'nowrap' },
     selectedCharacter: {
-        flex: 1, overflow: 'hidden', opacity: { default: 0.5, ':hover': 1 }, padding: '1px',
+        display: 'flex', alignItems: 'center', gap: '4px', minWidth: 0, overflow: 'hidden',
+        opacity: { default: 0.65, ':hover': 1 }, padding: '1px',
     },
     selectedCharacterHeading: {
         cursor: 'pointer', textOverflow: 'ellipsis', overflow: 'hidden', textAlign: 'left',
         whiteSpace: 'nowrap', margin: 0, fontSize: 'calc(var(--mainFontSize) * 1.25)',
         display: { ':empty': 'none' },
+        ':is(#right-nav-panel:has(#rm_characters_block:not([style*="display: none"])) h2)': {
+            fontSize: 0,
+            '::before': { content: '"↗"', fontSize: 'var(--mainFontSize)' },
+        },
     },
     charactersBlock: {
         display: 'flex',
         overflowY: 'hidden',
         flexDirection: 'column',
         height: '100%',
+        minHeight: 0,
     },
     /* The toolbar is React-owned; the ancestor still carries legacy id/class hooks. */
     toolbarBackground: {
         ':is(#rm_characters_block:has(.emberdesk-react-character-library-toolbar))': {
-            background:
-                'linear-gradient(180deg, color-mix(in srgb, var(--SmartThemeBlurTintColor) 94%, var(--SmartThemeQuoteColor) 6%), color-mix(in srgb, var(--SmartThemeBlurTintColor) 98%, transparent))',
+            background: 'transparent',
         },
     },
-    /* Authoring drawer geometry follows the native `.openDrawer` class. */
-    authoringHost: {
-        ':is(#emberdesk-react-right-nav-host:has([data-react-authoring-owner]))': {
-            display: 'flex',
-            flexDirection: 'column',
-            flex: 1,
-            minHeight: 0,
-        },
+    rightNavHost: {
+        display: 'flex',
+        flexDirection: 'column',
+        flex: 1,
+        minHeight: 0,
     },
     authoringPanelHost: {
         flex: '1 1 100%',
@@ -114,13 +117,11 @@ export const characterShellStyles = stylex.create({
         },
     },
     charListFixedTop: {
-        position: 'sticky',
-        top: 0,
+        flexShrink: 0,
         zIndex: 3,
         padding: '5px 6px 7px',
         borderBottom: '1px solid color-mix(in srgb, var(--SmartThemeBorderColor) 52%, transparent)',
-        backgroundImage: 'linear-gradient(180deg, color-mix(in srgb, var(--SmartThemeBlurTintColor) 96%, var(--SmartThemeQuoteColor) 4%), color-mix(in srgb, var(--SmartThemeBlurTintColor) 88%, transparent))',
-        boxShadow: '0 8px 18px color-mix(in srgb, black 18%, transparent)',
+        backgroundColor: '#1A1816',
     },
     buttonBar: {
         display: 'grid',
@@ -217,6 +218,7 @@ export const characterShellStyles = stylex.create({
         fontWeight: 600,
         lineHeight: 1,
         whiteSpace: 'nowrap',
+        fontVariantNumeric: 'tabular-nums',
     },
     searchForm: {
         display: 'flex',
@@ -261,17 +263,11 @@ export const characterShellStyles = stylex.create({
     bogusDrilldown: {
         height: 'calc(var(--mainFontSize) * 2 - 2px)',
     },
-    listPagination: {
-        display: 'flex',
-        alignItems: 'center',
-        minHeight: 'calc(var(--mainFontSize) * 2.1)',
-        paddingBottom: '5px',
-    },
     list: {
         overflowY: 'auto',
-        flexGrow: 1,
+        flex: '1 1 0',
         display: 'flex',
-        height: '100%',
+        minHeight: 0,
         padding: '6px 6px 14px',
         scrollbarGutter: 'stable',
         scrollbarWidth: 'thin',
@@ -280,9 +276,9 @@ export const characterShellStyles = stylex.create({
         },
     },
     temporaryChatStatus: {
-        display: 'inline-flex',
+        display: { default: 'inline-flex', ':is([hidden])': 'none' },
         width: 'fit-content',
-        marginTop: '2px',
+        whiteSpace: 'nowrap',
         padding: '1px 6px',
         borderWidth: '1px',
         borderStyle: 'solid',
@@ -641,8 +637,9 @@ export const characterListStyles = stylex.create({
         height: 'max-content',
     },
     rowActive: {
-        backgroundColor: 'color-mix(in srgb, var(--active) 12%, transparent)',
-        borderColor: 'color-mix(in srgb, var(--active) 42%, transparent)',
+        backgroundColor: 'rgb(200 138 59 / 9%)',
+        borderColor: 'transparent',
+        boxShadow: 'inset 2px 0 #C88A3B',
     },
     rowSelected: {
         backgroundColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 16%, transparent)',
@@ -681,26 +678,15 @@ export const characterListStyles = stylex.create({
         outline: '2px solid var(--golden)',
     },
     rowAvatarActive: {
-        outline: '2px solid var(--active)',
+        outline: 'none',
     },
+    rowAvatarInset: { flexShrink: 0, padding: '4px' },
+    rowAvatarImage: { width: '24px', height: '36px', objectFit: 'cover', borderRadius: '5px' },
     favoriteIcon: {
-        filter: 'drop-shadow(1px 1px 2px black)',
-        color: 'var(--golden)',
+        color: '#C88A3B',
         fontSize: 'calc(var(--mainFontSize) * 0.8)',
-        position: 'absolute',
-        right: '-3px',
-        bottom: '-3px',
-        display: 'none',
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: 'calc(var(--mainFontSize) * 1.15)',
-        height: 'calc(var(--mainFontSize) * 1.15)',
-        borderRadius: '50%',
-        backgroundColor: 'var(--SmartThemeBlurTintColor)',
-        zIndex: 1,
-    },
-    favoriteIconVisible: {
-        display: 'flex',
+        flex: '0 0 auto',
+        marginInlineStart: '4px',
     },
     rowNameContainer: {
         lineHeight: 'calc(var(--mainFontSize) * 1.33)',
@@ -785,13 +771,26 @@ export const characterListStyles = stylex.create({
     },
     listScrollbar: {
         scrollbarWidth: 'thin',
+        scrollbarColor: 'transparent transparent',
         [webkitScrollbar]: {
-            width: '8px',
+            width: '5px',
+            backgroundColor: 'transparent',
+        },
+        [`${webkitScrollbar}-thumb`]: {
+            backgroundColor: 'transparent',
+            borderRadius: '999px',
+        },
+        [`${webkitScrollbar}-track`]: {
+            backgroundColor: 'transparent',
+        },
+        ':is(:hover, :focus-within)::-webkit-scrollbar-thumb': {
+            backgroundColor: 'rgb(255 244 230 / 14%)',
+        },
+        '::-webkit-scrollbar-thumb:active': {
+            backgroundColor: 'rgb(255 244 230 / 14%)',
         },
     },
-    rowHiddenText: {
-        display: 'inline',
-    },
+
     entityBadge: {
         flex: '0 0 auto',
         alignSelf: 'baseline',

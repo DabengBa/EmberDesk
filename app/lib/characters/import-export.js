@@ -29,7 +29,7 @@ export function createCharacterImportExportOperations(ports) {
         getThumbnailUrl,
         select_rm_info,
         resetCharacterSearch,
-            } = ports;
+    } = ports;
 
     /**
      * Imports supported files dropped into the app window.
@@ -288,6 +288,22 @@ export function createCharacterImportExportOperations(ports) {
         }
     }
 
+    /**
+     * Imports a downloaded external character file and returns the status used
+     * by the shared external-content facade.
+     * @param {File} file Downloaded character file
+     * @param {Map<File, string>} [extraData] Preserved-name data for the import
+     * @returns {Promise<'character' | 'failed'>} External-import result
+     */
+    async function importExternalCharacterFile(file, extraData = new Map(), processFiles = processDroppedFiles) {
+        const ownerData = new Map();
+        if (extraData && typeof extraData.forEach === 'function') {
+            extraData.forEach((value, key) => ownerData.set(key, value));
+        }
+        const avatarFileNames = await processFiles([file], ownerData);
+        return avatarFileNames.length ? 'character' : 'failed';
+    }
+
     return {
         processDroppedFiles,
         importCharactersTags,
@@ -297,5 +313,6 @@ export function createCharacterImportExportOperations(ports) {
         openCharacterFilePicker,
         importSelectedCharacterFiles,
         importFromURL,
+        importExternalCharacterFile,
     };
 }

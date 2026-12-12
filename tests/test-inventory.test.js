@@ -61,6 +61,20 @@ describe('test inventory helpers', () => {
         expect(result.resources.network).toBe(true);
     });
 
+    test.each([
+        './helpers/isolated-e2e-server.js',
+        '../helpers/isolated-character-library-test.js',
+        './macro-test.js',
+    ])('routes Playwright fixtures from %s outside the Jest lanes', fixture => {
+        const result = classifyTestSource({
+            relativePath: 'tests/fixture-flow.test.js',
+            source: `import { expect } from '${fixture}';`,
+        });
+        expect(result.runner).toBe('playwright');
+        expect(result.layer).toBe('e2e');
+        expect(result.resources.browser).toBe(true);
+    });
+
     test('does not use a filename suffix as the layer signal', () => {
         const result = classifyTestSource({
             relativePath: 'tests/renamed.test.js',

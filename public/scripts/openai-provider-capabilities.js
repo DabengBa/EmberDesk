@@ -129,9 +129,6 @@ export function resolveReasoningEffort(settings = {}, model = null) {
     }
 }
 
-function mediaInliningCanRun(settings = {}, { mainApi = 'openai' } = {}) {
-    return mainApi === 'openai' && Boolean(settings.media_inlining);
-}
 
 function providerMediaCapabilitiesCanRun({ mainApi = 'openai' } = {}) {
     return mainApi === 'openai';
@@ -168,26 +165,14 @@ function isAudioModelSupportedForSettings(settings = {}, { mainApi = 'openai' } 
 }
 
 export function isImageInliningSupportedForSettings(settings = {}, { mainApi = 'openai' } = {}) {
-    if (!mediaInliningCanRun(settings, { mainApi })) {
-        return false;
-    }
-
     return isImageModelSupportedForSettings(settings, { mainApi });
 }
 
-export function isVideoInliningSupportedForSettings(settings = {}, { mainApi = 'openai' } = {}) {
-    if (!mediaInliningCanRun(settings, { mainApi })) {
-        return false;
-    }
-
+export function isVideoInliningSupportedForSettings() {
     return isVideoModelSupportedForSettings();
 }
 
 export function isAudioInliningSupportedForSettings(settings = {}, { mainApi = 'openai' } = {}) {
-    if (!mediaInliningCanRun(settings, { mainApi })) {
-        return false;
-    }
-
     return isAudioModelSupportedForSettings(settings, { mainApi });
 }
 

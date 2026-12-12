@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
+const test = createIsolatedServerTest();
 import { testSetup } from './frontend/frontent-test-utils.js';
 
 test.setTimeout(120_000);

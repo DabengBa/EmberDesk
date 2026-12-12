@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { isolatedWorkerServerTest as test, expect } from './helpers/isolated-e2e-server.js';
 import { testSetup } from './frontend/frontent-test-utils.js';
 
 // Serial: the suite shares the isolated user settings store (feature_settings.regex)
@@ -10,15 +10,18 @@ async function openRegex(page) {
     const wiRestorePending = await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
         return (
-        window.innerWidth > 1000
+            window.innerWidth > 1000
         && getContext()?.accountStorage?.getItem('WINavOpened') === 'true'
-    );
+        );
     });
     if (wiRestorePending) {
         await expect(page.locator('#WorldInfo.openDrawer')).toBeVisible({ timeout: 15_000 });
     }
-    await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '正则' }).click();
-    await expect(page.locator('#RegexPanel')).toBeVisible();
+    const drawer = page.locator('#RegexPanel');
+    if (!(await drawer.getAttribute('class'))?.split(/\s+/).includes('openDrawer')) {
+        await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '正则' }).click();
+    }
+    await expect(drawer).toHaveClass(/\bopenDrawer\b/);
     if (wiRestorePending) {
         await expect(page.locator('#WorldInfo.openDrawer')).toHaveCount(0);
     }
@@ -38,14 +41,12 @@ async function importRules(page, rules, target) {
     await expect(page.locator(`#regex_import_target_${target}`)).toBeVisible();
     await page.locator(`#regex_import_target_${target}`).check();
     await page.locator('dialog[open] .popup-button-ok').click();
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    await reopenRegex(page);
 }
 
 async function reopenRegex(page) {
-    await testSetup.awaitST({ page });
-    if (!await page.locator('#RegexPanel').isVisible().catch(() => false)) {
-        await openRegex(page);
-    }
-    await expect(page.locator('#RegexPanel')).toBeVisible();
+    await openRegex(page);
 }
 
 function rule(scriptName, extra = {}) {
@@ -57,6 +58,83 @@ const row = (page, name) => globalRows(page).filter({ hasText: name });
 // Row action buttons carry translated titles in the real app; icon classes are
 // the stable contract (toggle-on = enabled rule, toggle-off = disabled rule).
 const action = (target, icon) => target.locator(`button:has(.fa-${icon})`);
+
+test('opening the regex and tool editors keeps the workspace still', async ({ page }) => {
+    await page.setViewportSize({ width: 2536, height: 1281 });
+    await openRegex(page);
+    const drawer = page.locator('#RegexPanel');
+    for (const [tab, selector] of [['正则', '#open_regex_editor'], ['工具绑定', '#open_tool_binding_editor']]) {
+        await drawer.getByRole('tab', { name: tab, exact: true }).click();
+        await page.evaluate(() => {
+            const top = document.querySelector('#chat').getBoundingClientRect().top;
+            const scroll = window.scrollY;
+            let movement = 0;
+            let minDialogTop = Infinity;
+            let maxDialogTop = -Infinity;
+            const sample = () => {
+                movement = Math.max(movement, Math.abs(window.scrollY - scroll),
+                    Math.abs(document.querySelector('#chat').getBoundingClientRect().top - top));
+                const dialog = document.querySelector('dialog[open]');
+                if (dialog) {
+                    const y = dialog.getBoundingClientRect().top;
+                    minDialogTop = Math.min(minDialogTop, y);
+                    maxDialogTop = Math.max(maxDialogTop, y);
+                }
+            };
+            let frame;
+            const tick = () => { sample(); frame = requestAnimationFrame(tick); };
+            frame = requestAnimationFrame(tick);
+            document.addEventListener('focusin', sample);
+            window.stopPopupMotionProbe = () => {
+                sample();
+                cancelAnimationFrame(frame);
+                document.removeEventListener('focusin', sample);
+                return { movement, dialogTravel: maxDialogTop - minDialogTop };
+            };
+        });
+        await drawer.locator(selector).click();
+        const dialog = page.locator('dialog[open]');
+        await expect(dialog.locator('.popup-button-ok')).toBeFocused();
+        await expect(page.locator('dialog[open]:not([opening])')).toBeVisible();
+        const { movement, dialogTravel } = await page.evaluate(() => window.stopPopupMotionProbe());
+        expect.soft(movement, tab).toBeLessThanOrEqual(1);
+        expect.soft(dialogTravel, tab).toBeLessThanOrEqual(9); // 8px entrance animation.
+        await page.keyboard.press('Escape');
+        await expect(dialog).toHaveCount(0);
+        await expect(drawer.locator(selector)).toBeFocused();
+    }
+});
+
+for (const { width, sideBySide } of [{ width: 1440, sideBySide: true }, { width: 390, sideBySide: false }]) {
+    test(`regex editor fits its fields, options and footer at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await openRegex(page);
+        await page.locator('#open_regex_editor').click();
+        const dialog = page.locator('dialog[open]');
+        const editor = dialog.locator('.regex_editor');
+        await expect(editor).toBeVisible();
+        expect((await dialog.boundingBox()).width > 700).toBe(sideBySide);
+        const bounds = await editor.boundingBox();
+        const pattern = await editor.locator('#find_regex').boundingBox();
+        expect(pattern.width).toBeGreaterThan(bounds.width - 4);
+        const groups = editor.locator('.regex-editor-option-group');
+        const [source, timing] = await Promise.all([groups.nth(0).boundingBox(), groups.nth(1).boundingBox()]);
+        expect(timing.x > source.x + source.width).toBe(sideBySide);
+        expect(timing.y > source.y + source.height).toBe(!sideBySide);
+        expect(await editor.evaluate(el => el.scrollWidth)).toBeLessThanOrEqual(Math.ceil(bounds.width));
+        await expect(dialog.locator('.popup-button-ok')).toBeInViewport();
+        await dialog.locator('.popup-button-cancel').click();
+        await expect(dialog).toHaveCount(0);
+    });
+}
+
+test('regex editor Test Mode button keeps its transparent background', async ({ page }) => {
+    await openRegex(page);
+    await page.locator('#open_regex_editor').press('Enter');
+    const toggle = page.locator('dialog[open] #regex_test_mode_toggle');
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+});
 
 test.describe('regex rule list', () => {
     test.beforeEach(async ({ page }) => {
@@ -71,7 +149,9 @@ test.describe('regex rule list', () => {
     test.afterEach(async ({ page }) => {
         // Remove the fixture rules through the React-owned bulk delete so the
         // shared settings store stays clean for the next test.
-        await page.locator('#regex_bulk_edit').check();
+        await reopenRegex(page);
+        const bulkEdit = page.locator('#regex_bulk_edit');
+        if (await bulkEdit.getAttribute('aria-pressed') === 'false') await bulkEdit.click();
         await page.locator('#bulk_select_all_toggle').click();
         await page.locator('#bulk_delete_regex').click();
         const dialog = page.locator('dialog[open]');
@@ -106,6 +186,14 @@ test.describe('regex rule list', () => {
     });
 
     test('debugger saves global order without a selected character', async ({ page }) => {
+        const drawer = page.locator('#RegexPanel');
+        const noBlur = await page.locator('body').evaluate(body => body.classList.contains('no-blur'));
+        try {
+            await page.locator('body').evaluate(body => body.classList.remove('no-blur'));
+            await expect(drawer).toHaveCSS('backdrop-filter', 'blur(16px)');
+        } finally {
+            await page.locator('body').evaluate((body, value) => body.classList.toggle('no-blur', value), noBlur);
+        }
         await page.locator('#open_regex_debugger').click();
         await expect(page.locator('#regex_debugger_popup')).toBeVisible();
         await page.locator('#regex_debugger_save_order').click();
@@ -138,8 +226,8 @@ test.describe('regex rule list', () => {
         await expect.poll(async () => page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
             return (
-            getContext().featureSettings.regex.map(script => script.scriptName).filter(name => name.startsWith('React list'))
-        );
+                getContext().featureSettings.regex.map(script => script.scriptName).filter(name => name.startsWith('React list'))
+            );
         })).toEqual(['React list beta', 'React list alpha']);
         await page.reload();
         await reopenRegex(page);
@@ -176,7 +264,7 @@ test.describe('regex rule list', () => {
                 const context = getContext();
                 const next = structuredClone(context.characters);
                 next[context.characterId].description += ' [refresh fixture]';
-                const { publishCharacterLibrarySnapshot } = await import('/script.js');
+                const { publishCharacterLibrarySnapshot } = await import('/react/login/workspace/character-library-runtime.js');
                 await publishCharacterLibrarySnapshot(next);
             });
             await action(scopedRow, 'toggle-off').click();
@@ -208,7 +296,7 @@ test.describe('regex rule list', () => {
     });
 
     test('bulk selection owns enable and delete without authorization', async ({ page }) => {
-        await page.locator('#regex_bulk_edit').check();
+        await page.locator('#regex_bulk_edit').click();
         await row(page, 'React list beta').locator('.regex-react-select').check();
         await page.locator('#bulk_enable_regex').click();
         await expect(row(page, 'React list beta')).not.toHaveClass(/regex-react-disabled/);

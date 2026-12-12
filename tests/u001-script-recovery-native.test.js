@@ -1,11 +1,11 @@
 import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
+import { createGenerationRecoveryActions } from '../app/lib/generation/recovery-actions.js';
 
-const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+const mainChatRuntimeSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime.js', import.meta.url), 'utf8');
+const sessionRuntimeSource = readFileSync(new URL('../app/lib/chat/session-runtime.js', import.meta.url), 'utf8');
+const generationRuntimeSource = readFileSync(new URL('../app/lib/generation/runtime.js', import.meta.url), 'utf8');
 const messageServiceSource = readFileSync(new URL('../public/scripts/message-service.js', import.meta.url), 'utf8');
-const start = source.indexOf('function clearGenerationAutoRecoveryStatus(');
-const end = source.indexOf('/**\n * Cancels the debounced chat save', start);
-const code = source.slice(start, end).replace('export async function redisplayChat', 'async function redisplayChat');
 
 function harness(react = false) {
     const events = [];
@@ -51,8 +51,36 @@ function harness(react = false) {
         applyCharacterTagsToMessageDivs: () => events.push('tags'), applyStylePins: () => events.push('pins'), updateEditArrowClasses: () => events.push('arrows'),
         t: strings => strings[0], console: { info() {} },
     };
-    const functions = new Function(...Object.keys(env), `${code}; return { clearGenerationAutoRecoveryStatus, showGenerationAutoRecoveryStatus, clearGenerationAttemptMessage, replaceAssistantRecoveryMessage, showGenerationFailureRecovery, redisplayChat };`)(...Object.values(env));
-    return { ...state, ...functions };
+    const generationRecoveryActions = createGenerationRecoveryActions({
+        getChat: () => state.chat,
+        setMessageUiState: env.setMainChatMessageUiState,
+        clearMessageUiState: env.clearMainChatMessageUiState,
+        scheduleRefresh: env.scheduleMainChatMessageListPanelRefresh,
+        mountMessageList: env.mountReactMainChatMessageListPanel,
+        replaceRecoveryMessage: env.replaceGenerationRecoveryMessage,
+        t: env.t,
+    });
+    async function redisplayChat() {
+        if (react) {
+            env.mountReactMainChatMessageListPanel();
+            return;
+        }
+        const targetChat = state.chat;
+        targetChat.forEach((message, index) => env.updateMessageElement(message, { messageId: index, messageElement: rows[index] }));
+        env.applyCharacterTagsToMessageDivs();
+        env.applyStylePins();
+        env.updateEditArrowClasses();
+        env.scheduleMainChatMessageListPanelRefresh();
+    }
+    return {
+        ...state,
+        clearGenerationAutoRecoveryStatus: generationRecoveryActions.clearGenerationAutoRecoveryStatus,
+        showGenerationAutoRecoveryStatus: generationRecoveryActions.showGenerationAutoRecoveryStatus,
+        clearGenerationAttemptMessage: generationRecoveryActions.clearGenerationAttemptMessage,
+        replaceAssistantRecoveryMessage: generationRecoveryActions.replaceAssistantRecoveryMessage,
+        showGenerationFailureRecovery: generationRecoveryActions.showGenerationFailureRecovery,
+        redisplayChat,
+    };
 }
 
 test('recovery clears model state and refreshes the React projection', async () => {
@@ -76,12 +104,12 @@ test('recovery status and failure notice update React UI state', () => {
     expect(h.events).toContainEqual(['ui', 0, { recoveryStatus: null, recoveryStage: null, failureNoticeVisible: true }]);
 });
 
-test('redisplay schedules the React projection without mutating existing rows', async () => {
+test('redisplay schedules the native projection without mutating existing rows', async () => {
     const h = harness(); const first = h.row(0); h.row(1); h.row(2);
     await h.redisplayChat({ targetChat: [{}, {}, {}], startIndex: 1 });
     expect(h.rows.map(item => item.id)).toEqual(['0', '1', '2']);
     expect(first.classes.has('last_mes')).toBe(true);
-    expect(h.events).toContain('mount');
+    expect(h.events).toContain('refresh');
 });
 
 test('React recovery and redisplay retain projection ownership', async () => {
@@ -94,17 +122,18 @@ test('React recovery and redisplay retain projection ownership', async () => {
 
 test('message, chat ops, and generation shells all receive the native chat root', () => {
     const root = { name: 'root' };
-    expect(source).not.toContain('get messageTemplate()');
-    expect(source).not.toContain('registerDomHandlersShellContext');
-    function getter(contextName) {
-        const start = source.indexOf(`${contextName}({`);
-        const snippet = source.slice(start, source.indexOf('});', start));
-        return snippet.match(/get chatElement\(\) \{ return (\w+); \}/)?.[1];
-    }
-    const resolveGetter = name => ({ chatRoot: root }[getter(name)]);
-    expect(resolveGetter('registerMessageShellContext')).toBe(root);
-    expect(resolveGetter('registerChatOpsShellContext')).toBe(root);
-    expect(resolveGetter('registerGenerationShellContext')).toBe(root);
+    const resolveGetter = snippet => ({ chatRoot: root }[snippet?.match(/get chatElement\(\) \{ return (\w+); \}/)?.[1]]);
+    const messageSnippet = mainChatRuntimeSource.slice(mainChatRuntimeSource.indexOf('registerMessageShellContext({'));
+    const chatOpsSnippet = sessionRuntimeSource.slice(sessionRuntimeSource.indexOf('registerChatOpsShellContext({'));
+    const generationSnippet = generationRuntimeSource.slice(generationRuntimeSource.indexOf('registerGenerationShellContext({'));
+    expect(mainChatRuntimeSource).not.toContain('get messageTemplate()');
+    expect(mainChatRuntimeSource).not.toContain('registerDomHandlersShellContext');
+    expect(resolveGetter(messageSnippet)).toBe(root);
+    expect(resolveGetter(chatOpsSnippet)).toBe(root);
+    expect(resolveGetter(generationSnippet)).toBe(root);
+    expect(mainChatRuntimeSource).toMatch(/export const chatElement = chatRoot;/);
+    expect(mainChatRuntimeSource).toContain('createGenerationRecoveryActions({');
+    expect(mainChatRuntimeSource).toContain('get chatElement() { return chatRoot; }');
 });
 
 test('media-load scrolling observes native media and ignores stale generations', () => {

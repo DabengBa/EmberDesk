@@ -7,7 +7,9 @@ test('right navigation header presentation is owned by its React StyleX nodes', 
     const panel = read('app/components/right-nav/RightNavPanel.tsx');
     const styles = read('app/styles/character-contract.styles.ts');
     for (const selector of ['#right-nav-panel-tabs', '#rm_PinAndTabs', '#rm_button_selected_ch']) {
-        expect(css).not.toContain(selector);
+        for (const line of css.split('\n').filter(line => line.includes(selector))) {
+            expect(line).toMatch(/^#right-nav-panel\[data-menu-type='character_edit'\] /);
+        }
     }
     for (const name of ['headerTabs', 'pinAndTabs', 'selectedCharacter', 'selectedCharacterHeading']) {
         expect(panel).toContain(`characterShellStyles.${name}`);

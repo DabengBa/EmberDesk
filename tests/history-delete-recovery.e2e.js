@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
+const test = createIsolatedServerTest();
 import { testSetup } from './frontend/frontent-test-utils.js';
 
 async function prepare(page, message = 'U004 pending deletion recovery proof') {
@@ -31,7 +32,7 @@ async function remove(page, name) {
 
 async function containsMessage(page, chat, message) {
     return page.evaluate(async ({ chat, message }) => {
-        const { getRequestHeaders } = await import('/script.js');
+        const { getRequestHeaders } = await import('/scripts/request-context.js');
         const response = await fetch('/api/chats/get', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ ch_name: chat.characterName, file_name: chat.name, avatar_url: chat.avatar }) });
         if (!response.ok) return false;
         const messages = await response.json();
@@ -41,7 +42,7 @@ async function containsMessage(page, chat, message) {
 
 async function readChat(page, chat) {
     return page.evaluate(async chat => {
-        const { getRequestHeaders } = await import('/script.js');
+        const { getRequestHeaders } = await import('/scripts/request-context.js');
         const response = await fetch('/api/chats/get', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ ch_name: chat.characterName, file_name: chat.name, avatar_url: chat.avatar }) });
         return { status: response.status, body: await response.json() };
     }, chat);
@@ -116,7 +117,7 @@ test('an unconfirmed deletion retains the unsaved edit in recovery rather than s
     expect(draft).toBeTruthy();
     // Allow the actual debounced save to fire; verify the entire original chat,
     // not merely absence of one string or a failed GET.
-    await page.waitForTimeout(await page.evaluate(async () => (await import('/script.js')).DEFAULT_SAVE_EDIT_TIMEOUT + 300));
+    await page.waitForTimeout(await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).DEFAULT_SAVE_EDIT_TIMEOUT + 300));
     expect(await readChat(page, chat)).toEqual(original);
     await page.reload();
     await testSetup.awaitST({ page });
@@ -129,8 +130,9 @@ test('an unconfirmed deletion retains the unsaved edit in recovery rather than s
     await page.locator('#option_select_chat').click();
     const section = page.getByTestId('chat-recovery-drafts');
     await expect(section).toContainText(chat.name);
+    await expect(section).not.toContainText(draft.identity.avatar);
     const response = page.waitForResponse(result => result.url().endsWith('/api/chats/save') && result.request().postDataJSON().operationId === draft.id);
-    await section.getByRole('button', { name: /restore.*new/i }).first().click();
+    await section.getByRole('button', { name: /restore.*new|恢复为新会话|恢复为新聊天/i }).first().click();
     const restored = await response;
     expect(restored.status()).toBe(200);
     expect(restored.request().postDataJSON()).toMatchObject({ create: true, file_name: `Recovered-${draft.id}` });

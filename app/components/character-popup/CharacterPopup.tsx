@@ -1,12 +1,14 @@
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, MouseEvent } from 'react';
 import { ContractButton } from '../contract/ContractButton';
 import { ContractIconButton } from '../contract/ContractIconButton';
 
 import { translate, useTranslated } from '@/compat/i18n.js';
 import { useInlineDrawer } from '../../lib/workspace-drawer-service';
 import { characterPopupStyles as styles } from './character-popup.styles';
+import { animation_duration, animation_easing } from '../../lib/workspace-motion';
+import { transitionOpacity } from '../../../public/scripts/chat-ui-motion.js';
 
 function mergeSx(
     legacyClass: string,
@@ -23,10 +25,24 @@ function mergeSx(
  * React owns the close and confirm events. Field IDs,
  * form="form_create" associations, and data-macros attributes are preserved.
  */
-export function CharacterPopup({ onClose, onConfirm, onFieldInput }: { onFieldInput?: (id: string, value: string) => void; onClose: () => void; onConfirm: () => void }) {
+export function CharacterPopup({ onFieldInput }: { onFieldInput?: (id: string, value: string) => void }) {
     const prompts = useInlineDrawer();
     const metadata = useInlineDrawer();
     useTranslated('');
+    function onClose(event: MouseEvent<HTMLButtonElement>) {
+        const popup = event.currentTarget.closest<HTMLElement>('#character_popup');
+        if (!popup) return;
+        transitionOpacity(popup, {
+            opacity: 0,
+            duration: animation_duration,
+            easing: animation_easing,
+            complete() { popup.style.display = 'none'; },
+        });
+    }
+    function onConfirm(event: MouseEvent<HTMLButtonElement>) {
+        const popup = event.currentTarget.closest<HTMLElement>('#character_popup');
+        if (popup) popup.style.display = 'none';
+    }
     return (
         <>
             <div id="character_popup_text" {...stylex.props(styles.headerRow)}>
@@ -45,7 +61,7 @@ export function CharacterPopup({ onClose, onConfirm, onFieldInput }: { onFieldIn
                     </h4>
                     <div className={`inline-drawer-icon fa-solid ${prompts.open ? 'fa-circle-chevron-up up' : 'fa-circle-chevron-down down'}`}></div>
                 </div>
-                <div ref={prompts.content} className={`inline-drawer-content${prompts.open ? ' openInlineDrawer' : ''}`}>
+                <div ref={prompts.content} hidden={!prompts.open} className={`inline-drawer-content${prompts.open ? ' openInlineDrawer' : ''}`}>
                     <small >{translate("Insert {{original}} into either box to include the respective default prompt from system settings.")}</small>
                     <div>
                         <h4 className="flex-container alignItemsBaseline">
@@ -78,7 +94,7 @@ export function CharacterPopup({ onClose, onConfirm, onFieldInput }: { onFieldIn
                     </h4>
                     <div className={`inline-drawer-icon fa-solid ${metadata.open ? 'fa-circle-chevron-up up' : 'fa-circle-chevron-down down'}`}></div>
                 </div>
-                <div ref={metadata.content} className={`inline-drawer-content${metadata.open ? ' openInlineDrawer' : ''}`}>
+                <div ref={metadata.content} hidden={!metadata.open} className={`inline-drawer-content${metadata.open ? ' openInlineDrawer' : ''}`}>
                     <small >{translate('Everything here is optional')}</small>
                     <div className="flex-container flexnowrap">
                         <div className="flex1">

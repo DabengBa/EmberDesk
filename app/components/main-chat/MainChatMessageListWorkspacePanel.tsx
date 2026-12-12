@@ -3,6 +3,7 @@ import type { MainChatCommands } from '../../compat/workspace-commands';
 import { getMainChatStore, type MainChatSnapshot } from '../../stores/chat-store';
 import { MainChatMessageRow } from './MainChatMessageRow';
 import { MainChatReplyViewport } from './MainChatReplyViewport';
+import { MainChatVirtualScrollAnchor } from './MainChatVirtualScrollAnchor';
 import { MainChatGreetingPicker } from './MainChatGreetingPicker';
 import { useMainChatHotkeys } from './useMainChatHotkeys';
 import { useMainChatVirtualWindow } from './useMainChatVirtualWindow';
@@ -201,7 +202,12 @@ export function MainChatMessageListWorkspacePanel({
     };
     const [primarySegment, tailSegment] = virtualWindow.segments;
     return (
-        <>
+        <MainChatVirtualScrollAnchor
+            chatId={snapshot.chatId}
+            firstMessageId={messages[0]?.id}
+            messageCount={messages.length}
+            virtualStart={virtualWindow.virtualized ? primarySegment?.start : undefined}
+        >
             {snapshot.window.showMoreVisible ? (
                 <button
                     type="button"
@@ -250,6 +256,6 @@ export function MainChatMessageListWorkspacePanel({
                     finished={replyViewport.finished}
                 />
             )}
-        </>
+        </MainChatVirtualScrollAnchor>
     );
 }

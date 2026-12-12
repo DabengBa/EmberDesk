@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
+const test = createIsolatedServerTest();
 
 import { testSetup } from './frontend/frontent-test-utils.js';
 
@@ -31,10 +32,11 @@ async function prepareOpenAiProvider(page) {
         context.chatCompletionSettings.n = 1;
     });
     await page.evaluate(async () => {
-        const script = await import('/script.js');
-        script.changeMainAPI('openai');
-        script.setOnlineStatus('Valid');
-        script.activateSendButtons();
+        const script1 = await import('/react/login/workspace/settings-runtime.js');
+        const script2 = await import('/react/login/workspace/generation-runtime.js');
+        script1.changeMainAPI('openai');
+        script1.setOnlineStatus('Valid');
+        script2.activateSendButtons();
     });
 }
 
@@ -189,7 +191,8 @@ test.describe('tool bindings', () => {
         await expect(copy).toHaveCount(1);
         await respond.click();
         await expect(page.locator('#send_textarea')).toHaveValue('Pick the path');
-        await page.locator('#send_textarea').fill('');
+        await page.evaluate(async () => (await import('/scripts/main-chat-composer-service.js')).setComposerValue(''));
+        await expect(page.locator('#send_textarea')).toHaveValue('');
         await page.evaluate(() => document.querySelector('#tool-chip-test-host [data-respond-option]').click());
         await expect(page.locator('#send_textarea')).toHaveValue('Pick the path');
         await copy.click();
@@ -197,40 +200,84 @@ test.describe('tool bindings', () => {
         await expect.poll(() => page.evaluate(() => window.__toolChipCopies)).toEqual(['Copy this', 'Copy this']);
     });
 
-    test('force call switch has the visible accessible name', async ({ page }) => {
+    test('force call switch and add tool share the tab toolbar', async ({ page }) => {
         await testSetup.awaitST({ page });
         await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '正则' }).first().click();
-        await page.locator('#RegexPanel .wpc-tab').filter({ hasText: '工具绑定' }).click();
-        const visibleText = (await page.locator('#RegexPanel label[for="tool_choice_required"] + span').textContent())?.trim();
-        expect(visibleText).toBeTruthy();
-        const checkbox = page.locator('#tool_choice_required');
-        await expect(checkbox).toHaveAccessibleName(visibleText);
-        const checked = await checkbox.isChecked();
-        await checkbox.focus();
-        await expect(checkbox).toBeFocused();
-        await checkbox.press('Space');
-        await expect(checkbox).toBeChecked({ checked: !checked });
-        await checkbox.press('Space');
-        await expect(checkbox).toBeChecked({ checked });
+        const drawer = page.locator('#RegexPanel');
+        const tabs = drawer.getByRole('tablist');
+        await tabs.getByRole('tab', { name: '工具绑定' }).click();
+        const toggle = drawer.getByRole('switch', { name: '强制调用' });
+        const add = drawer.getByRole('button', { name: '添加工具', exact: true });
+        await expect(toggle).toBeVisible();
+        await expect(drawer.locator('input#tool_choice_required')).toHaveCount(0);
+        await expect(add).toHaveCSS('text-decoration-line', 'none');
+        const [tabBox, toggleBox, addBox] = await Promise.all([tabs.boundingBox(), toggle.boundingBox(), add.boundingBox()]);
+        expect(toggleBox.x).toBeGreaterThan(tabBox.x + tabBox.width);
+        expect(addBox.x - toggleBox.x - toggleBox.width).toBeCloseTo(12, 0);
+        expect(Math.abs(tabBox.y + tabBox.height / 2 - addBox.y - addBox.height / 2)).toBeLessThan(1);
+        const checked = await toggle.isChecked();
+        await toggle.focus();
+        await expect(toggle).toBeFocused();
+        await toggle.press('Space');
+        await expect(toggle).toBeChecked({ checked: !checked });
+        await toggle.press('Space');
+        await expect(toggle).toBeChecked({ checked });
+        await tabs.getByRole('tab', { name: '正则' }).click();
+        await expect(add).toBeHidden();
+        await tabs.getByRole('tab', { name: '工具绑定' }).click();
+        await page.setViewportSize({ width: 320, height: 700 });
+        const [narrowTabs, narrowAdd] = await Promise.all([tabs.boundingBox(), add.boundingBox()]);
+        expect(narrowAdd.x).toBeGreaterThan(narrowTabs.x + narrowTabs.width);
+        expect(Math.abs(narrowTabs.y + narrowTabs.height / 2 - narrowAdd.y - narrowAdd.height / 2)).toBeLessThan(1);
+        expect(narrowAdd.x + narrowAdd.width).toBeLessThanOrEqual(320);
+
     });
 
     test('tools tab editor creates a persisted, registered binding', async ({ page }) => {
-        await testSetup.awaitST({ page });
+        async function openToolsTab() {
+            await testSetup.awaitST({ page });
+            const drawer = page.locator('#RegexPanel');
+            if (!(await drawer.getAttribute('class'))?.split(/\s+/).includes('openDrawer')) {
+                await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '正则' }).first().click();
+            }
+            await expect(drawer).toHaveClass(/\bopenDrawer\b/);
+            await drawer.getByRole('tab', { name: '工具绑定' }).click();
+        }
 
-        // Open the regex drawer through the shell nav and switch to the tools tab.
-        const navButton = page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '正则' }).first();
-        await navButton.click({ timeout: 10_000 });
-        await expect(page.locator('#RegexPanel.openDrawer')).toBeVisible({ timeout: 10_000 });
-        await expect(page.locator('#RegexPanel #open_regex_editor')).toBeVisible({ timeout: 10_000 });
-
-        await page.locator('#RegexPanel .wpc-tab').filter({ hasText: '工具绑定' }).click();
+        await openToolsTab();
         await expect(page.locator('#RegexPanel #tool_bindings_tab_content')).toBeVisible();
         await expect(page.locator('#RegexPanel #regex_tab_content')).toBeHidden();
 
-        // The delegated click handler lives in the deferred tool-bindings init.
         await expect(page.locator('#RegexPanel')).toHaveAttribute('data-tool-bindings-init', 'true', { timeout: 15_000 });
-        await page.locator('#open_tool_binding_editor').click();
-        await expect(page.locator('#tool_binding_editor_template')).toBeVisible({ timeout: 10_000 });
+        const emptySlot = page.getByRole('button', { name: '暂无工具绑定，点击添加' });
+        await expect(emptySlot).toHaveCSS('border-top-style', 'dashed');
+        const [slotBox, panelBox] = await Promise.all([emptySlot.boundingBox(), page.locator('#tool_bindings_tab_content').boundingBox()]);
+        expect(slotBox.width).toBeCloseTo(panelBox.width, 0);
+        await emptySlot.press('Enter');
+        const editor = page.locator('#tool_binding_editor_template');
+        await expect(editor).toBeVisible({ timeout: 10_000 });
+        const dialog = page.locator('dialog').filter({ has: editor });
+        const desktopViewport = page.viewportSize();
+        for (const viewport of [desktopViewport, { width: 390, height: 700 }]) {
+            await page.setViewportSize(viewport);
+            const layout = await editor.evaluate(element => {
+                const editor = element.getBoundingClientRect();
+                const fields = [...element.querySelectorAll('input[type="text"], textarea')].map(field => field.getBoundingClientRect());
+                return { width: editor.width, fields: fields.map(field => ({ x: field.left - editor.left, width: field.width })) };
+            });
+            expect(layout.fields).toHaveLength(6);
+            for (const field of layout.fields) {
+                expect(field.width).toBeGreaterThanOrEqual(layout.width - 2);
+                expect(Math.abs(field.x)).toBeLessThan(2);
+            }
+            const [save, cancel] = await Promise.all([dialog.locator('.popup-button-ok').boundingBox(), dialog.locator('.popup-button-cancel').boundingBox()]);
+            // Viewport coordinates may differ from CSS pixels by subpixel rounding.
+            expect(save.height).toBeGreaterThanOrEqual(36 - 0.01);
+            expect(Math.abs(save.y - cancel.y)).toBeLessThan(2);
+        }
+        await expect(editor.locator('#tb_name')).toHaveCSS('border-top-style', 'solid');
+        await expect(editor.locator('#tb_action_body')).toHaveCSS('resize', 'vertical');
+        await page.setViewportSize(desktopViewport);
         await page.locator('.popup-button-ok').click();
         await expect(page.locator('#tb_name')).toBeFocused();
         await expect(page.locator('#tb_name_error')).toBeVisible();
@@ -248,6 +295,7 @@ test.describe('tool bindings', () => {
         // The new binding renders in the list, persists in feature_settings,
         // and is registered with ToolManager.
         await expect(page.locator('#saved_tool_bindings')).toContainText('e2e_ui_tool');
+        await expect(emptySlot).toHaveCount(0);
         const stored = await page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
             return getContext().featureSettings.tool_bindings.map(binding => binding.name);
@@ -268,35 +316,43 @@ test.describe('tool bindings', () => {
         await page.locator('.popup-button-cancel').click();
         await expect(page.locator('#tool_binding_editor_template')).toHaveCount(0);
 
-        const row = page.locator('#saved_tool_bindings .tool-binding-label').filter({ hasText: 'e2e_ui_tool' });
-        await row.locator('.tool-binding-edit').click();
+        const row = page.locator('#saved_tool_bindings [data-tool-binding-row]').filter({ hasText: 'e2e_ui_tool' });
+        const edit = row.locator('[data-tool-binding-edit]');
+        const remove = row.locator('[data-tool-binding-delete]');
+        await edit.click();
         await page.locator('#tb_display_name').fill('Cancelled edit');
         await page.locator('.popup-button-cancel').click();
         await expect(row).not.toContainText('Cancelled edit');
-        await row.locator('.tool-binding-edit').click();
+        await edit.click();
         await page.locator('#tb_display_name').fill('Edited tool');
         await page.locator('.popup-button-ok').click();
         await expect(row).toContainText('Edited tool');
-        const enabled = row.locator('.tool-binding-enabled');
+        const name = row.locator('[data-tool-binding-name]');
+        const enabled = row.getByRole('switch', { name: /Edited tool/ });
+        await page.mouse.move(0, 0);
+        for (const viewport of [desktopViewport, { width: 390, height: 700 }]) {
+            await page.setViewportSize(viewport);
+            await expect.poll(async () => {
+                const [nameBox, ...actionBoxes] = await Promise.all([name, enabled, edit, remove].map(locator => locator.boundingBox()));
+                const centerY = box => box.y + box.height / 2;
+                return Math.max(...actionBoxes.map(box => Math.abs(centerY(nameBox) - centerY(box))));
+            }).toBeLessThan(2);
+            await expect(row.locator('input[type="checkbox"]')).toHaveCount(0);
+            await expect(edit).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        }
+        await page.setViewportSize(desktopViewport);
         await expect(enabled).toBeChecked();
-        await expect(row.locator('.tool-binding-toggle-on')).toBeVisible();
-        await expect(row.locator('.tool-binding-toggle-off')).toBeHidden();
-        await expect(row.locator('.tool-binding-name')).toHaveCSS('opacity', '1');
-        // The per-binding toggle must be keyboard-operable, not just clickable
-        // through its decorative icon.
-        await row.locator('.tool-binding-edit').focus();
+        await expect(name).toHaveCSS('opacity', '1');
+        await edit.focus();
         await page.keyboard.press('Shift+Tab');
         await expect(enabled).toBeFocused();
-        await expect(enabled).toHaveAccessibleName(/Edited tool/);
-        await expect.poll(() => enabled.locator('..').evaluate(label => getComputedStyle(label).outlineStyle)).not.toBe('none');
+        await expect(enabled).toHaveCSS('outline-style', 'solid');
         await enabled.press('Space');
         await expect(enabled).not.toBeChecked();
-        await expect(row.locator('.tool-binding-toggle-on')).toBeHidden();
-        await expect(row.locator('.tool-binding-toggle-off')).toBeVisible();
-        await expect(row.locator('.tool-binding-name')).toHaveCSS('opacity', '0.55');
+        await expect(name).toHaveCSS('opacity', '0.55');
         await enabled.press('Space');
         await expect(enabled).toBeChecked();
-        await row.locator('.tool-binding-toggle-on').click();
+        await enabled.click();
         await expect(enabled).not.toBeChecked();
         await expect.poll(() => page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
@@ -306,7 +362,7 @@ test.describe('tool bindings', () => {
             const { getContext } = await import('/scripts/st-context.js');
             return getContext().ToolManager.tools.map(tool => tool.toFunctionOpenAI().function.name);
         })).not.toContain('e2e_ui_tool');
-        await row.locator('.tool-binding-toggle-off').click();
+        await enabled.click();
         await expect(enabled).toBeChecked();
         await expect.poll(() => page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
@@ -318,21 +374,19 @@ test.describe('tool bindings', () => {
         })).toContain('e2e_ui_tool');
 
         // Verify the UI edit survives a real settings write and boot registration.
-        await page.evaluate(async () => (await import('/script.js')).saveSettings());
+        await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).saveSettings());
         await page.reload();
-        await testSetup.awaitST({ page });
-        await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '正则' }).first().click();
-        await page.locator('#RegexPanel .wpc-tab').filter({ hasText: '工具绑定' }).click();
+        await openToolsTab();
         await expect(row).toContainText('Edited tool');
         await expect(enabled).toBeChecked();
         await expect.poll(() => page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
             return getContext().ToolManager.tools.map(tool => tool.toFunctionOpenAI().function.name);
         })).toContain('e2e_ui_tool');
-        await row.locator('.tool-binding-delete').click();
+        await remove.click();
         await page.locator('.popup-button-cancel').click();
         await expect(row).toHaveCount(1);
-        await row.locator('.tool-binding-delete').click();
+        await remove.click();
         await page.locator('.popup-button-ok').click();
         await expect(row).toHaveCount(0);
         await expect.poll(() => page.evaluate(async () => {
@@ -352,7 +406,7 @@ test.describe('tool bindings', () => {
         // SETTINGS_LOADED wiring performs registration exactly as at boot.
         await page.evaluate(async (binding) => {
             const { getContext } = await import('/scripts/st-context.js');
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/settings-runtime.js');
             const context = getContext();
             context.featureSettings.tool_bindings = [binding];
             context.chatCompletionSettings.reply_pipeline = { enabled: true, steps: [] };
@@ -405,8 +459,8 @@ test.describe('tool bindings', () => {
         // The final assistant reply is rendered into the chat.
         await expect(page.locator('#chat').last()).toContainText('FINAL_ANSWER_TEXT', { timeout: 15_000 });
         const userTurn = page.locator('#chat .mes[is_user="true"]').filter({ hasText: 'tool binding e2e message' }).last();
+        await expect(userTurn).toHaveAttribute('data-turn-card', /.+/);
         const turnId = await userTurn.getAttribute('data-turn-card');
-        expect(turnId).toBeTruthy();
         const turnCard = page.locator(`#chat .mes[data-turn-card="${turnId}"]`);
         const turnMembers = await turnCard.evaluateAll(rows => rows.map(row => ({
             id: row.getAttribute('mesid'),
@@ -478,9 +532,9 @@ test.describe('tool bindings', () => {
 
         // Deleting the reply leaves the original user/tool rows in their turn
         // card, with the tool body still visible and no moved/duplicated HTML.
-        const replyId = await page.locator('#chat .mes[data-turn-card]').filter({ hasText: 'FINAL_ANSWER_TEXT' }).last()
-            .getAttribute('mesid');
-        expect(replyId).toBeTruthy();
+        const replyRow = page.locator('#chat .mes[data-turn-card]').filter({ hasText: 'FINAL_ANSWER_TEXT' }).last();
+        await expect(replyRow).toHaveAttribute('mesid', /^\d+$/);
+        const replyId = await replyRow.getAttribute('mesid');
         await page.evaluate(async (id) => {
             const { getContext } = await import('/scripts/st-context.js');
             const context = getContext();
@@ -501,7 +555,7 @@ test.describe('tool bindings', () => {
         // Flip the required flag — the next request must force a tool call.
         await page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/settings-runtime.js');
             getContext().featureSettings.tool_choice_required = true;
             await script.saveSettings();
         });
@@ -525,7 +579,7 @@ test.describe('tool bindings', () => {
             const context = getContext();
             context.featureSettings.tool_bindings = [binding];
             context.chatCompletionSettings.reply_pipeline = { enabled: true, steps: [{ tool: binding.name }] };
-            await (await import('/script.js')).saveSettings();
+            await (await import('/react/login/workspace/settings-runtime.js')).saveSettings();
         }, toolBinding);
         await page.reload();
         await testSetup.awaitST({ page });
@@ -533,7 +587,7 @@ test.describe('tool bindings', () => {
         const toggle = page.locator('#completion_prompt_manager .prompt-panel-pipeline-head input[type="checkbox"]');
         await expect(toggle).toBeChecked();
         await toggle.uncheck();
-        await page.evaluate(async () => (await import('/script.js')).saveSettings());
+        await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).saveSettings());
         await page.reload();
         await testSetup.awaitST({ page });
         await prepareOpenAiProvider(page);
@@ -555,7 +609,7 @@ test.describe('tool bindings', () => {
 
         await page.evaluate(async (binding) => {
             const { getContext } = await import('/scripts/st-context.js');
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/settings-runtime.js');
             const context = getContext();
             context.featureSettings.tool_bindings = [{ ...binding, enabled: false }];
             await script.saveSettings();
@@ -614,7 +668,7 @@ test.describe('tool bindings', () => {
 
         await page.evaluate(async (bindings) => {
             const { getContext } = await import('/scripts/st-context.js');
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/settings-runtime.js');
             const { promptManager } = await import('/scripts/openai.js');
             const context = getContext();
             context.featureSettings.tool_bindings = bindings;
@@ -821,7 +875,7 @@ test.describe('tool bindings', () => {
         const pipelineTurnId = await pipelineUser.getAttribute('data-turn-card');
         const pipelineTurnRows = page.locator(`#chat > .mes[data-turn-card="${pipelineTurnId}"]`);
         await expect(pipelineTurnRows).toHaveCount(2);
-        expect(await replyRow.getAttribute('data-turn-card')).toBe(pipelineTurnId);
+        await expect(replyRow).toHaveAttribute('data-turn-card', pipelineTurnId);
         expect(await pipelineTurnRows.evaluateAll(rows => rows.every(row => row.parentElement?.id === 'chat'))).toBe(true);
 
         // Option chips stay live inside the reply and remain clickable.
@@ -925,7 +979,7 @@ test.describe('tool bindings', () => {
 
         await page.evaluate(async (bindings) => {
             const { getContext } = await import('/scripts/st-context.js');
-            const script = await import('/script.js');
+            const script = await import('/react/login/workspace/settings-runtime.js');
             const context = getContext();
             context.featureSettings.tool_bindings = bindings;
             context.chatCompletionSettings.reply_pipeline = {
@@ -988,13 +1042,13 @@ test.describe('tool bindings', () => {
         const lastRunCard = await page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
             return getContext().chat
-            .filter(message => Array.isArray(message?.extra?.tool_invocations)
+                .filter(message => Array.isArray(message?.extra?.tool_invocations)
                 && typeof message?.extra?.reply_pipeline_run === 'string')
-            .slice(-1)
-            .map(message => ({
-                display: message.extra.reply_pipeline_display,
-                stepDisplays: message.extra.tool_invocations.map(invocation => invocation.pipeline?.display),
-            }));
+                .slice(-1)
+                .map(message => ({
+                    display: message.extra.reply_pipeline_display,
+                    stepDisplays: message.extra.tool_invocations.map(invocation => invocation.pipeline?.display),
+                }));
         });
         expect(lastRunCard).toEqual([{ display: 'summary', stepDisplays: ['summary', 'summary'] }]);
         await expect(page.locator('#chat .mes:has([data-tool-invocation])').last()).not.toHaveClass(/replyPipelineHidden/);
@@ -1016,7 +1070,8 @@ test.describe('reply pipeline step editor', () => {
         });
         const chooser = page.locator('#settings_preset_openai');
         const row = page.locator('.prompt-panel-pipeline .prompt-panel-item').first();
-        await expect(row.locator('.prompt-panel-item-name-text')).toHaveText('preset_alpha');
+        const title = row.locator('.prompt-panel-item-name-text');
+        await expect(title).toHaveText(/· preset_alpha$/);
         const input = row.locator('.prompt-panel-pipeline-tool');
         if (!await input.isVisible()) await row.locator('.prompt-panel-item-name').click();
         await input.fill('uncommitted_alpha');
@@ -1024,16 +1079,16 @@ test.describe('reply pipeline step editor', () => {
         // A programmatic chooser action dispatches the real change handler
         // without blurring the focused draft first.
         await chooser.selectOption({ label: 'AutoBind B' }, { force: true });
-        await expect.poll(async () => (await row.locator('.prompt-panel-item-name-text').textContent()) === 'preset_beta' || await page.locator('.popup-button-cancel').isVisible()).toBe(true);
+        await expect.poll(async () => /· preset_beta$/.test(await title.textContent()) || await page.locator('.popup-button-cancel').isVisible()).toBe(true);
         if (await page.locator('.popup-button-cancel').isVisible()) await page.locator('.popup-button-cancel').click();
-        await expect(row.locator('.prompt-panel-item-name-text')).toHaveText('preset_beta');
+        await expect(title).toHaveText(/· preset_beta$/);
         await expect(input).toHaveValue('preset_beta');
         expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.reply_pipeline.steps[0].model)).toBe('model-beta');
         await chooser.selectOption({ label: 'AutoBind A' }, { force: true });
-        await expect(row.locator('.prompt-panel-item-name-text')).toHaveText('preset_alpha');
+        await expect(title).toHaveText(/· preset_alpha$/);
         expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.reply_pipeline.steps[0].model)).toBe('model-alpha');
         await chooser.selectOption({ label: 'AutoBind B' }, { force: true });
-        await expect(row.locator('.prompt-panel-item-name-text')).toHaveText('preset_beta');
+        await expect(title).toHaveText(/· preset_beta$/);
         await page.evaluate(previous => {
             const bridge = window.__emberDeskPromptPanelBridge;
             const current = bridge.getState();
@@ -1055,7 +1110,7 @@ test.describe('reply pipeline step editor', () => {
             return getContext().featureSettings.tool_bindings.some(binding => binding.name.startsWith('beta_'));
         })).toBe(false);
         await input.press('Enter');
-        await expect(row.locator('.prompt-panel-item-name-text')).toHaveText('beta_edited');
+        await expect(title).toHaveText(/· beta_edited$/);
     });
 
     test('auto binding commits once and repairs preset apply and cold reload', async ({ page }) => {
@@ -1098,14 +1153,14 @@ test.describe('reply pipeline step editor', () => {
             context.featureSettings.tool_bindings = [];
             const { eventSource, event_types } = await import('/scripts/events.js');
             await eventSource.emit(event_types.OAI_PRESET_CHANGED_AFTER);
-            const { saveSettings } = await import('/script.js');
+            const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
             await saveSettings();
         });
         expect((await inspect()).names).toEqual(['auto_reply']);
         await page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
             getContext().featureSettings.tool_bindings = [];
-            const { saveSettings } = await import('/script.js');
+            const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
             await saveSettings();
         });
         await page.reload();
@@ -1134,8 +1189,8 @@ test.describe('reply pipeline step editor', () => {
 
         const rows = page.locator('#completion_prompt_manager .prompt-panel-pipeline .prompt-panel-item');
         await expect(rows).toHaveCount(2);
-        await expect(rows.nth(0).locator('.prompt-panel-item-name-text')).toHaveText('analyze');
-        await expect(rows.nth(1).locator('.prompt-panel-item-name-text')).toHaveText('respond');
+        await expect(rows.nth(0).locator('.prompt-panel-item-name-text')).toHaveText(/· analyze$/);
+        await expect(rows.nth(1).locator('.prompt-panel-item-name-text')).toHaveText(/· respond$/);
         await expect(rows.nth(1)).toContainText('最终');
 
         // Collapsed rows expand to the same field editor as prompt entries.
@@ -1167,7 +1222,7 @@ test.describe('reply pipeline step editor', () => {
         stored = await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.reply_pipeline);
         expect(stored.steps.map(step => step.tool)).toEqual(['respond', 'analyze', 'temp']);
         expect(stored.steps.map(step => step.model ?? '')).toEqual(['model-respond', 'model-analyze', '']);
-        await page.evaluate(async () => { const { saveSettings } = await import('/script.js'); await saveSettings(); });
+        await page.evaluate(async () => { const { saveSettings } = await import('/react/login/workspace/settings-runtime.js'); await saveSettings(); });
         await page.reload();
         await testSetup.awaitST({ page });
         await expect(rows).toHaveCount(3);
@@ -1207,7 +1262,7 @@ test.describe('reply pipeline step editor', () => {
         await row.locator('.prompt-panel-item-name').click();
         const model = row.getByRole('combobox', { name: 'Step model' });
         await model.fill('custom/model-v1');
-        await page.evaluate(async () => { const { saveSettings } = await import('/script.js'); await saveSettings(); });
+        await page.evaluate(async () => { const { saveSettings } = await import('/react/login/workspace/settings-runtime.js'); await saveSettings(); });
         await page.reload();
         await testSetup.awaitST({ page });
         const step = await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.reply_pipeline.steps[0]);

@@ -1,20 +1,15 @@
 import toastr from './notifications.js';
 import { DOMPurify } from '../lib.js';
 
-import {
-    getWorkspaceChat,
-    getWorkspaceGeneratingApi,
-    getWorkspaceGeneratingModel,
-    getWorkspaceMainApi,
-    requestAddOneMessage,
-    requestSaveChatConditional,
-    system_avatar,
-    systemUserName,
-} from '/react/login/workspace/runtime.js';
+import { chat } from '/react/login/workspace/chat-state.js';
+import { main_api } from '/react/login/workspace/settings.js';
+import { getGeneratingApi, getGeneratingModel } from '/react/login/workspace/generation-compat.js';
+import { system_avatar, systemUserName } from './constants.js';
+import { saveChatConditional } from '/react/login/workspace/chat-ops.js';
 import { eventSource, event_types } from './events.js';
 import { feature_settings } from './feature-settings.js';
 import { getRegexedString, regex_placement } from './extensions/regex/engine.js';
-import { updateMessageBlock } from './message-service.js';
+import { addOneMessage, updateMessageBlock } from './message-service.js';
 import { chat_completion_sources, getChatCompletionModel, model_list, oai_settings } from './openai.js';
 import { Popup } from './popup.js';
 import { hasEnabledToolBindings } from './tool-bindings-core.js';
@@ -562,7 +557,7 @@ export class ToolManager {
         settings = settings ?? oai_settings;
         model = model ?? getChatCompletionModel(settings);
 
-        if (getWorkspaceMainApi() !== 'openai' || (!settings.reply_pipeline?.enabled && !getPipelineRunState())
+        if (main_api !== 'openai' || (!settings.reply_pipeline?.enabled && !getPipelineRunState())
             || !hasEnabledToolBindings(feature_settings.tool_bindings)) {
             return false;
         }
@@ -1022,8 +1017,8 @@ export class ToolManager {
             extra: {
                 isSmallSys: true,
                 tool_invocations: invocations,
-                api: getWorkspaceGeneratingApi(),
-                model: pipelineMeta ? null : getWorkspaceGeneratingModel(),
+                api: getGeneratingApi(),
+                model: pipelineMeta ? null : getGeneratingModel(),
                 ...(pipelineMeta ? {
                     reply_pipeline_run: pipelineMeta.runId ?? null,
                     reply_pipeline_step: invocations.at(-1)?.pipeline?.stepId ?? null,
@@ -1042,8 +1037,8 @@ export class ToolManager {
      * @param {ToolInvocation[]} invocations Successful tool invocations
      */
     static async saveFunctionToolInvocations(invocations, { ownsRun = () => true } = {}) {
-        const targetChat = getWorkspaceChat();
-        const isCurrent = () => getWorkspaceChat() === targetChat && ownsRun();
+        const targetChat = chat;
+        const isCurrent = () => chat === targetChat && ownsRun();
         if (!Array.isArray(invocations) || invocations.length === 0 || !isCurrent()) {
             return;
         }
@@ -1064,17 +1059,17 @@ export class ToolManager {
                 updateMessageBlock(index, message);
                 await eventSource.emit(event_types.TOOL_CALLS_RENDERED, invocations);
                 if (!isCurrent()) return;
-                await requestSaveChatConditional(isCurrent);
+                await saveChatConditional(isCurrent);
                 return;
             }
         }
 
         const message = ToolManager.createToolInvocationMessage(invocations);
         targetChat.push(message);
-        requestAddOneMessage(message);
+        addOneMessage(message);
         await eventSource.emit(event_types.TOOL_CALLS_RENDERED, invocations);
         if (!isCurrent()) return;
-        await requestSaveChatConditional(isCurrent);
+        await saveChatConditional(isCurrent);
     }
 
     /**

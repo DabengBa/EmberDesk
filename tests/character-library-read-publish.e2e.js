@@ -6,18 +6,19 @@ const test = isolatedCharacterLibraryTest({ lazy: false });
 test('refresh retains the active avatar when the array order changes', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const app = await import('/script.js');
+        const app1 = await import('/react/login/workspace/character-lifecycle-ports.js');
+        const app2 = await import('/react/login/workspace/character-lifecycle.js');
         const shell = (await import('/scripts/character-lifecycle-shell-context.js')).requireCharacterLifecycleShellContext();
         const characters = shell.state.characters;
         const avatar = characters[0].avatar;
-        app.setCharacterId(0);
+        app1.setCharacterId(0);
         const originalFetch = window.fetch;
         const payload = structuredClone(characters).reverse();
         window.fetch = (input, init) => input === '/api/characters/all'
             ? Promise.resolve(new Response(JSON.stringify(payload), { status: 200 }))
             : originalFetch(input, init);
         try {
-            await app.getCharacters();
+            await app2.getCharacters();
             return { avatar, selected: characters[shell.state.this_chid]?.avatar, index: shell.state.this_chid };
         } finally {
             window.fetch = originalFetch;
@@ -30,18 +31,24 @@ test('refresh retains the active avatar when the array order changes', async ({ 
 test('a deletion while a refresh is in flight is projected on publication', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const app = await import('/script.js');
+        const app = await import('/react/login/workspace/character-lifecycle.js');
         const shell = (await import('/scripts/character-lifecycle-shell-context.js')).requireCharacterLifecycleShellContext();
         const characters = shell.state.characters;
         const original = structuredClone(characters);
         const avatar = original[0].avatar;
         const originalFetch = window.fetch;
         let release;
+        let requestStarted;
+        const started = new Promise(resolve => { requestStarted = resolve; });
         window.fetch = (input, init) => input === '/api/characters/all'
-            ? new Promise(resolve => { release = () => resolve(new Response(JSON.stringify(original), { status: 200 })); })
+            ? new Promise(resolve => {
+                release = () => resolve(new Response(JSON.stringify(original), { status: 200 }));
+                requestStarted();
+            })
             : originalFetch(input, init);
         try {
             const refresh = app.getCharacters();
+            await Promise.race([started, refresh.then(() => { throw new Error('Refresh completed without requesting characters'); })]);
             await shell.removeCharacterFromUI([avatar]);
             const absentBefore = !characters.some(character => character.avatar === avatar);
             release();
@@ -58,7 +65,7 @@ test('overflow shows the established warning and keeps the current array', async
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
-        const app = await import('/script.js');
+        const app = await import('/react/login/workspace/character-lifecycle.js');
         const reference = getContext().characters;
         const originalFetch = window.fetch;
         window.fetch = (input, init) => input === '/api/characters/all'
@@ -79,11 +86,12 @@ test('the existing character refresh retains its observable read and publication
     await testSetup.awaitST({ page });
     expect((await eventsResponse).status()).toBe(204);
     await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' }).first().click();
+
     await expect(page.locator('#right-nav-panel.openDrawer #rm_characters_block')).toBeVisible();
 
     const result = await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
-        const app = await import('/script.js');
+        const app = await import('/react/login/workspace/character-lifecycle.js');
         const context = getContext();
         const reference = context.characters;
         const originalFetch = window.fetch;
@@ -133,8 +141,10 @@ test('standalone read does not consume pending deletion or publish; publication 
     await testSetup.awaitST({ page });
     expect((await eventsResponse).status()).toBe(204);
     await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' }).first().click();
+    await page.getByRole('searchbox', { name: /搜索角色|Search characters/ }).fill('U008 published character');
+
     const result = await page.evaluate(async () => {
-        const app = await import('/script.js');
+        const app = await import('/react/login/workspace/character-library-runtime.js');
         const shell = (await import('/scripts/character-lifecycle-shell-context.js')).requireCharacterLifecycleShellContext();
         const characters = shell.state.characters;
         const original = structuredClone(characters);
@@ -161,13 +171,14 @@ test('standalone read does not consume pending deletion or publish; publication 
         }
     });
     expect(result).toEqual({ readCount: 47, unchanged: true, absent: true, count: 47, name: 'U008 published character' });
+
     await expect(page.locator('#rm_print_characters_block')).toContainText('U008 published character');
 });
 
 test('a pending delete added while standalone read is in flight is applied at publication', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const app = await import('/script.js');
+        const app = await import('/react/login/workspace/character-library-runtime.js');
         const shell = (await import('/scripts/character-lifecycle-shell-context.js')).requireCharacterLifecycleShellContext();
         const characters = shell.state.characters;
         const original = structuredClone(characters);
@@ -196,7 +207,7 @@ test('a pending delete added while standalone read is in flight is applied at pu
 test('the duplicate caller returns only after the new character is published', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const app = await import('/script.js');
+        const app = await import('/react/login/workspace/character-library-runtime.js');
         const shell = (await import('/scripts/character-lifecycle-shell-context.js')).requireCharacterLifecycleShellContext();
         const source = shell.state.characters[0].avatar;
         const avatar = await app.duplicateCharacter({ avatar: source, silent: true });

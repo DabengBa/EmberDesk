@@ -48,7 +48,9 @@ function sumDurations(values) {
 
 export function classifyTestSource({ relativePath, source }) {
     const normalizedPath = normalizePath(relativePath);
+    // Shared fixtures re-export Playwright without a direct package import in the spec.
     const usesPlaywright = /^import\s+[^\n;]*\sfrom\s+['"]@playwright\/test['"]/m.test(source)
+        || /^import\s+\{[^}]*\}\s+from\s+['"]\.{1,2}\/(?:helpers\/isolated-(?:e2e-server|character-library-test)|macro-test)\.js['"]/m.test(source)
         || /^import\s+['"]@playwright\/test['"]/m.test(source)
         || /^(?:const|let|var)\s+[^\n;]*=\s*require\(['"]@playwright\/test['"]\)/m.test(source);
     const behaviorSource = stripCommentsAndStringLiterals(source);

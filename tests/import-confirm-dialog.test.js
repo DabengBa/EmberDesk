@@ -13,6 +13,16 @@ function read(relativePath) {
 }
 
 describe('unified character import confirmation dialog', () => {
+    test('uses the prompt-runtime markdown renderer and preserves substitution', () => {
+        const source = read('public/scripts/import-confirm-dialog.js');
+        const importLine = source.split('\n').find(line => line.includes('from \'/react/login/workspace/prompt-runtime.js\''));
+
+        expect(importLine).toContain('renderWorkspaceMarkdown');
+        expect(importLine).toContain('substituteParams as substituteWorkspaceParams');
+        expect(source).not.toContain('from \'/react/login/workspace/runtime.js\'');
+        expect(source).toContain('renderWorkspaceMarkdown(substituteWorkspaceParams(text))');
+    });
+
     test('Import All selects every option and submits the dialog', () => {
         const source = read('public/scripts/import-confirm-dialog.js');
         const importAllButtonStart = source.indexOf('text: t`Import All`');
@@ -49,13 +59,13 @@ describe('unified character import confirmation dialog', () => {
         expect(styles).toContain(':focus-within');
         expect(styles).toContain('color-mix(in srgb, var(--SmartThemeBorderColor) 65%, transparent)');
         expect(styles).toContain('var(--warning)');
-        expect(source).toContain("document.querySelectorAll('.import-opt-item input[type=checkbox]')");
+        expect(source).toContain('document.querySelectorAll(\'.import-opt-item input[type=checkbox]\')');
         expect(source).toContain('escapeHtml(r.name)');
         expect(source).toContain('escapeHtml(tag)');
         expect(source).toContain('escapeHtml(w.worldBookName)');
         const popupStyles = read('app/components/local-dialogs/popup-layout.styles.ts');
-        expect(popupStyles).toContain("'@media (max-width: 480px)'");
-        expect(popupStyles).toContain("':is(.popup-controls)'");
-        expect(popupStyles).toContain("flexWrap: 'wrap'");
+        expect(popupStyles).toContain('\'@media (max-width: 480px)\'');
+        expect(popupStyles).toContain('\':is(.popup-controls)\'');
+        expect(popupStyles).toContain('flexWrap: \'wrap\'');
     });
 });

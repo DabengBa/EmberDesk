@@ -26,8 +26,14 @@ const avatar = n => `dev-character-${String(n).padStart(3, '0')}.png`;
 const name = n => `Dev Character ${String(n).padStart(3, '0')}`;
 
 async function clickCharacter(page, n) {
-    await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' }).first().click();
-    await page.locator('#emberdesk-react-character-search').fill(name(n));
+    const search = page.locator('#emberdesk-react-character-search');
+    // The library nav is a toggle. Clicking it while the panel is already open
+    // hides the panel and leaves the search input detached from the visible UI.
+    if (!(await search.isVisible())) {
+        await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' }).first().click();
+    }
+    await expect(search).toBeVisible();
+    await search.fill(name(n));
     await page.locator('#rm_print_characters_block .character_select').filter({ hasText: name(n) }).first().click();
 }
 
@@ -171,7 +177,7 @@ test('a reordered refresh during B chat loading keeps B chat and editor aligned'
 test('U013 ordinary detail loading writes the response and reports success', async ({ page }) => {
     const result = await page.evaluate(async target => {
         const { getContext } = await import('/scripts/st-context.js');
-        const app = await import('/script.js');
+        const app = await import('/react/login/workspace/character-lifecycle.js');
         const chars = getContext().characters;
         const before = chars.find(c => c.avatar === target);
         const beforeShallow = before?.shallow;
@@ -187,13 +193,13 @@ test('U013 replaced still-shallow target discards old detail and reports failure
     const gate = await hold(page, '/api/characters/get', request => request.postDataJSON().avatar_url === target);
     try {
         await page.evaluate(async target => {
-            const app = await import('/script.js');
+            const app = await import('/react/login/workspace/character-lifecycle.js');
             window.u013Detail = app.getOneCharacter(target);
         }, target);
         await gate.wait();
         const published = await page.evaluate(async target => {
             const { getContext } = await import('/scripts/st-context.js');
-            const app = await import('/script.js');
+            const app = await import('/react/login/workspace/character-library-runtime.js');
             const chars = getContext().characters;
             const before = chars.find(c => c.avatar === target);
             const snapshot = structuredClone(chars);
@@ -308,7 +314,7 @@ test('U012 standalone publication uses completed B rather than an old A argument
     const before = await completeB(page);
     await page.evaluate(async oldAvatar => {
         const { getContext } = await import('/scripts/st-context.js');
-        const app = await import('/script.js');
+        const app = await import('/react/login/workspace/character-library-runtime.js');
         const snapshot = structuredClone(getContext().characters).filter(c => c.avatar !== oldAvatar).reverse();
         window.u012Publish = app.publishCharacterLibrarySnapshot(snapshot, { previousAvatar: oldAvatar });
     }, avatar(1));
@@ -323,7 +329,7 @@ test('U012 missing current B still warns and reloads even when old A remains', a
     await completeB(page);
     await page.evaluate(async ({ a, b }) => {
         const { getContext } = await import('/scripts/st-context.js');
-        const app = await import('/script.js');
+        const app = await import('/react/login/workspace/character-library-runtime.js');
         const snapshot = structuredClone(getContext().characters).filter(c => c.avatar !== b).reverse();
         window.u012Missing = app.publishCharacterLibrarySnapshot(snapshot, { previousAvatar: a });
     }, { a: avatar(1), b: avatar(2) });
@@ -389,7 +395,7 @@ test('U014 observe selected shallow replacement while detail responses are in fl
         await expect.poll(() => pending.length).toBe(1);
         const published = await page.evaluate(async ({ target, trigger }) => {
             const { getContext } = await import('/scripts/st-context.js');
-            const app = await import('/script.js');
+            const app = await import('/react/login/workspace/character-library-runtime.js');
             const chars = getContext().characters;
             const before = chars.find(c => c.avatar === target);
             const snapshot = structuredClone(chars);

@@ -8,7 +8,7 @@ import { isolatedCharacterLibraryTest, expect } from './isolated-character-libra
 const test = isolatedCharacterLibraryTest({ lazy: true });
 
 async function serverState(isolatedServer, workerIndex) {
-    const roots = (await fs.readdir(os.tmpdir())).filter(name => name.startsWith('character-library-e2e-'));
+    const roots = (await fs.readdir(os.tmpdir())).filter(name => name.startsWith('emberdesk-isolated-e2e-'));
     if (roots.length !== 1) throw new Error(`Expected one isolated root, got ${roots.length}`);
     const root = path.join(os.tmpdir(), roots[0]);
     const processes = execFileSync('ps', ['-eo', 'pid=,args='], { encoding: 'utf8' });

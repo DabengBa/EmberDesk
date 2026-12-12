@@ -46,9 +46,9 @@ test('U016 remote deletion cannot change a bulk target or reset folder filtering
         await page.evaluate(async () => {
             const { tags, tag_map } = await import('/scripts/tags.js');
             const { FILTER_TYPES } = await import('/scripts/filters.js');
-            const { entitiesFilter } = await import('/script.js');
+            const { entitiesFilter } = await import('/scripts/filters.js');
             const { power_user } = await import('/scripts/power-user.js');
-            const { printCharacters } = await import('/script.js');
+            const { printCharacters } = await import('/react/login/workspace/character-library-runtime.js');
             tags.push({ id: 'u016-folder', name: 'U016 Folder', folder_type: 'CLOSED' });
             for (let number = 1; number <= 48; number++) {
                 tag_map[`dev-character-${String(number).padStart(3, '0')}.png`] = ['u016-folder'];
@@ -58,12 +58,15 @@ test('U016 remote deletion cannot change a bulk target or reset folder filtering
             await printCharacters(false);
         });
         await page.getByRole('button', { name: /批量编辑角色|Bulk edit characters/ }).click();
-        const row = page.locator('#rm_print_characters_block .character_select').filter({ hasText: 'Dev Character 047' });
+        const list = page.locator('#rm_print_characters_block');
+        await list.evaluate(element => { element.scrollTop = element.scrollHeight; });
+        const row = list.locator('.character_select').filter({ hasText: 'Dev Character 047' });
         await expect(row.locator('.bulk_select_checkbox')).toHaveCount(1);
         await row.click();
         await expect(row).toHaveAttribute('aria-checked', 'true');
         const selected = () => page.evaluate(async () => {
-            const { characterGroupOverlay, characters } = await import('/script.js');
+            const { characterGroupOverlay } = await import('/scripts/BulkEditOverlay.js');
+            const { characters } = await import('/react/login/workspace/characters.js');
             return characterGroupOverlay.selectedCharacters.map(id => characters[id]?.avatar);
         });
         expect(await selected()).toEqual(['dev-character-047.png']);
@@ -104,12 +107,14 @@ test('U016 remote deletion cannot change a bulk target or reset folder filtering
             const { getContext } = await import('/scripts/st-context.js');
             return getContext().characters.find(c => c.avatar === 'dev-character-045.png')?.name;
         }), { timeout: 15_000 }).toBe('ZZZ U016');
-        const visibleNames = await page.locator('#rm_print_characters_block .character_select .ch_name').allTextContents();
-        expect(visibleNames[0]).toContain('Dev Character 001');
-        expect(visibleNames.at(-1)).toContain('ZZZ U016');
-        expect(visibleNames).toHaveLength(46);
+        const names = list.locator('.character_select .ch_name');
+        await list.evaluate(element => { element.scrollTop = 0; });
+        await expect(names.first()).toHaveText('Dev Character 001');
+        await list.evaluate(element => { element.scrollTop = element.scrollHeight; });
+        await expect(names.last()).toHaveText('ZZZ U016');
+        await expect(list.locator('.character-library-react-panel__row').last()).toHaveAttribute('data-index', '45');
         const selectedFolders = await page.evaluate(async () => {
-            const { entitiesFilter } = await import('/script.js');
+            const { entitiesFilter } = await import('/scripts/filters.js');
             const { FILTER_TYPES } = await import('/scripts/filters.js');
             return entitiesFilter.getFilterData(FILTER_TYPES.TAG).selected;
         });
@@ -165,7 +170,7 @@ test('U016 tag confirmation keeps its target after the tag popup closes', async 
         });
         await expect.poll(() => page.evaluate(() => window.u016TagInvalidations), { timeout: 12_000 }).toBeGreaterThan(before);
         // Exercise the real close handler even while the native confirmation is open.
-        await page.evaluate(async () => (await import('/script.js')).characterGroupOverlay.bulkTagPopupHandler.hide());
+        await page.evaluate(async () => (await import('/scripts/BulkEditOverlay.js')).characterGroupOverlay.bulkTagPopupHandler.hide());
         await expect(page.locator('#bulk_tag_shadow_popup')).toHaveCount(0);
         await page.waitForTimeout(2500);
         expect(await page.evaluate(async () => {
@@ -213,8 +218,9 @@ test('real reconnect, trailing invalidation, failed read recovery and quiet poll
         await expect.poll(() => page.evaluate(() => window.u015Events.filter(x => x === 'ready').length)).toBeGreaterThan(0);
         await cdp.send('Network.enable');
         await cdp.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-        // Existing EventSource streams can survive the offline toggle until
-        // the server rotates the stream. Wait for the real disconnection.
+        // Offline prevents new requests, but Chromium can keep the existing
+        // stream open. Interrupt it without waiting for the server's rotation.
+        await cdp.send('Page.stopLoading');
         await expect.poll(() => page.evaluate(() => window.u015Events.includes('error')), { timeout: 75_000 }).toBe(true);
         const readies = await page.evaluate(() => window.u015Events.filter(x => x === 'ready').length);
         await edit(other, 2, 'description', 'U015 disconnected update');
@@ -281,16 +287,17 @@ test('automatic updates preserve tag and folder selection and re-sort matching r
         await testSetup.awaitST({ page: other });
         await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' }).first().click();
         await page.evaluate(async () => {
-            const app = await import('/script.js');
+            const app1 = await import('/scripts/filters.js');
+            const app2 = await import('/react/login/workspace/character-library-runtime.js');
             const { tags, tag_map } = await import('/scripts/tags.js');
             const { FILTER_TYPES } = await import('/scripts/filters.js');
             const { power_user } = await import('/scripts/power-user.js');
             tags.push({ id: 'u015-folder', name: 'U015 Folder', folder_type: 'CLOSED' });
             tag_map['dev-character-005.png'] = ['u015-folder'];
             tag_map['dev-character-006.png'] = ['u015-folder'];
-            app.entitiesFilter.setFilterData(FILTER_TYPES.TAG, { selected: ['u015-folder'], excluded: [] }, true);
+            app1.entitiesFilter.setFilterData(FILTER_TYPES.TAG, { selected: ['u015-folder'], excluded: [] }, true);
             Object.assign(power_user, { sort_field: 'name', sort_order: 'asc', sort_rule: 'string' });
-            await app.printCharacters(false);
+            await app2.printCharacters(false);
         });
         const rows = page.locator('#rm_print_characters_block .character_select');
         await expect(rows).toHaveCount(2);
@@ -301,7 +308,7 @@ test('automatic updates preserve tag and folder selection and re-sort matching r
         await expect(rows.nth(1)).toContainText('Dev Character 005');
         await expect(rows).toHaveCount(2);
         const selected = await page.evaluate(async () => {
-            const { entitiesFilter } = await import('/script.js');
+            const { entitiesFilter } = await import('/scripts/filters.js');
             const { FILTER_TYPES } = await import('/scripts/filters.js');
             return entitiesFilter.getFilterData(FILTER_TYPES.TAG).selected;
         });
@@ -387,7 +394,7 @@ test('background overflow stays silent while explicit refresh warns and waits', 
         await expect.poll(() => requests, { timeout: 12_000 }).toBeGreaterThanOrEqual(2);
         await expect(page.locator('dialog[open]')).toHaveCount(0);
         await page.evaluate(async () => {
-            const { getCharacters } = await import('/script.js');
+            const { getCharacters } = await import('/react/login/workspace/character-lifecycle.js');
             window.u015ExplicitDone = false;
             window.u015Explicit = getCharacters().then(() => { window.u015ExplicitDone = true; });
         });
@@ -414,12 +421,12 @@ test('unfiltered role changes are re-sorted by the current name order', async ({
         await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' }).first().click();
         await page.evaluate(async () => {
             const { power_user } = await import('/scripts/power-user.js');
-            const app = await import('/script.js');
+            const app = await import('/react/login/workspace/character-library-runtime.js');
             Object.assign(power_user, { sort_field: 'name', sort_order: 'asc', sort_rule: 'string' });
             await app.printCharacters(false);
         });
         const order = () => page.evaluate(async () => {
-            const { getEntitiesList } = await import('/script.js');
+            const { getEntitiesList } = await import('/react/login/workspace/character-library-runtime.js');
             return getEntitiesList({ doFilter: true, doSort: true })
                 .filter(row => row.type === 'character' && ['dev-character-007.png', 'dev-character-008.png'].includes(row.item.avatar))
                 .map(row => row.item.avatar);

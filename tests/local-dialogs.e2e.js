@@ -196,6 +196,8 @@ test('Enter confirms multiple text fields with the visible default select value'
         ], actions: [{ id: 'save', label: 'Save', required: ['select'] }] });
     });
     await expect(page.locator('[data-local-focus="select"]')).toHaveValue('a');
+    await expect.soft(page.locator('[data-local-focus="select"]')).toHaveCSS('background-color', 'rgb(20, 19, 18)');
+    await expect.soft(page.locator('[data-local-focus="second"]')).toHaveCSS('background-color', 'rgb(20, 19, 18)');
     await expect(page.locator('[data-local-focus="save"]')).toBeEnabled();
     await page.locator('[data-local-focus="first"]').press('Enter');
     await expect(page.locator('[data-local-dialog-host]')).toHaveCount(0);

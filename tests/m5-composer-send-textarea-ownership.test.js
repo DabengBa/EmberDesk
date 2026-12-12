@@ -27,7 +27,7 @@ describe('composer send and textarea StyleX ownership', () => {
         expect(host).toContain("mergeSx('no-connection', composerStyles.mobileForm, composerStyles.shell)");
         expect(component).toMatch(/id="options_button"[\s\S]*?className="interactable"/);
         expect(component).toMatch(/id="mes_stop"[\s\S]*?className="mes_stop"/);
-        expect(component).toMatch(/id="send_but"[\s\S]*?className="interactable displayNone"/);
+        expect(component).toMatch(/id="send_but"[\s\S]*?className="interactable"\s+style=\{isDisconnected \? \{ display: 'none' \} : undefined\}/);
         expect(styles).toContain("':is(#send_form.no-connection)'");
         expect(styles).toContain("':is(#send_form.composer-send-blocked)'");
         expect(styles).toContain("':is(#send_form:has(#send_textarea:focus-visible))'");

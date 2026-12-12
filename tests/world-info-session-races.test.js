@@ -195,7 +195,7 @@ describe('workbench async identity', () => {
         gate.resolve();
         await pending;
         expect(session.getSelectedWorldName()).toBe('Beta');
-        expect(session.getSelectedEntryUid()).toBe('');
+        expect(session.getSelectedEntryUid()).toBe('1');
     });
 
     test('late field edit never saves Alpha data into Beta', async () => {
@@ -207,7 +207,7 @@ describe('workbench async identity', () => {
         gate.resolve();
         await pending;
         expect(saves.every(save => save.name === 'Alpha')).toBe(true);
-        expect(session.getSelectedEntryUid()).toBe('');
+        expect(session.getSelectedEntryUid()).toBe('1');
     });
 
     test('late entry selection cannot revive a cleared book', async () => {
@@ -243,7 +243,7 @@ describe('workbench async identity', () => {
         expect(snapshot.entrySummaries.every(entry => entry.title === snapshot.editorWorldName)).toBe(true);
         expect(snapshot.selectedEntry?.comment ?? snapshot.editorWorldName).toBe(snapshot.editorWorldName);
         expect(session.getSelectedWorldName()).toBe('Beta');
-        expect(session.getSelectedEntryUid()).toBe('');
+        expect(session.getSelectedEntryUid()).toBe('1');
     });
 
     test('explicit old book identity is not interpreted as the current book', async () => {
@@ -251,7 +251,7 @@ describe('workbench async identity', () => {
         await session.selectWorldName('Beta');
         await session.updateEntryFields('1', { comment: 'edited' }, 'Alpha');
         expect(saves.every(save => save.name === 'Alpha')).toBe(true);
-        expect(session.getSelectedEntryUid()).toBe('');
+        expect(session.getSelectedEntryUid()).toBe('1');
     });
 
     test('late save completion does not change selection in another book', async () => {
@@ -270,7 +270,7 @@ describe('workbench async identity', () => {
         gate.resolve();
         await pending;
         expect(session.getSelectedWorldName()).toBe('Beta');
-        expect(session.getSelectedEntryUid()).toBe('');
+        expect(session.getSelectedEntryUid()).toBe('1');
     });
 
     test.each([

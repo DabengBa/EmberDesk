@@ -24,7 +24,29 @@ describe('main chat message row i18n parity', () => {
     const templateSpecs = [...template.matchAll(/data-i18n="([^"]+)"/g)].map(m => m[1]);
 
     test('message template exposes data-i18n specs', () => {
-        expect(templateSpecs.length).toBeGreaterThanOrEqual(25);
+        expect(templateSpecs).toEqual(expect.arrayContaining([
+            '[title]Message Actions;[aria-label]Message Actions',
+            '[title]Translate message;[aria-label]Translate message',
+            '[title]Generate Image;[aria-label]Generate Image',
+            '[title]Narrate;[aria-label]Narrate',
+            '[title]Create Branch;[aria-label]Create branch',
+            '[title]Copy;[aria-label]Copy',
+            '[title]Edit;[aria-label]Edit',
+            '[title]Confirm;[aria-label]Confirm',
+            '[title]Copy this message;[aria-label]Copy this message',
+            '[title]Add a reasoning block;[aria-label]Add a reasoning block',
+            '[title]Delete this message;[aria-label]Delete this message',
+            '[title]Move message up;[aria-label]Move message up',
+            '[title]Move message down;[aria-label]Move message down',
+            '[title]Cancel;[aria-label]Cancel',
+            'Thought for some time',
+            '[title]Confirm Edit;[aria-label]Confirm Edit',
+            '[title]Remove reasoning;[aria-label]Remove reasoning',
+            '[title]Cancel edit;[aria-label]Cancel edit',
+            '[title]Collapse all reasoning blocks;[aria-label]Collapse all reasoning blocks',
+            '[title]Copy reasoning;[aria-label]Copy reasoning',
+            '[title]Edit reasoning;[aria-label]Edit reasoning',
+        ]));
     });
 
     test.each(templateSpecs.map(spec => [spec]))('React row preserves spec: %s', (spec) => {

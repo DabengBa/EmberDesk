@@ -57,6 +57,11 @@ afterEach(() => {
 });
 
 describe('script.js composition-root reverse-import contract', () => {
+    test('retired singleton and runtime entry are absent', () => {
+        expect(fs.existsSync(path.join(repoRoot, 'public/script.js'))).toBe(false);
+        expect(fs.existsSync(path.join(repoRoot, 'app/compat/workspace-runtime.ts'))).toBe(false);
+        expect(read('app/components/workspace/workspace-entry.ts')).not.toMatch(/(?:from\s*|import\s*\()['"](?:[^'"]*\/)?script\.js(?:[?#][^'"]*)?['"]/);
+    });
     test('first-party public/scripts modules cannot add new script.js reverse imports', () => {
         const actual = collectFirstPartyScriptJsImports();
         const allowlist = [...FIRST_PARTY_SCRIPT_JS_IMPORT_CONTRACT]
@@ -205,8 +210,8 @@ describe('native-ready entry DOM contracts', () => {
     });
 
     test.each(['confirm', 'cancel'])('dialogue hide %s retains its class and display contract', kind => {
-        const source = read('public/script.js');
-        const start = source.indexOf('hide: kind => {', source.indexOf('async function mountDialoguePopupControls()'));
+        const source = read('app/compat/workspace-dialogue.ts');
+        const start = source.indexOf('hide: kind => {');
         const end = source.indexOf('schedule: callback =>', start);
         expect(start).toBeGreaterThanOrEqual(0);
         expect(end).toBeGreaterThan(start);
@@ -224,15 +229,36 @@ describe('native-ready entry DOM contracts', () => {
 
 describe('workspace bootstrap contract', () => {
     test('commits React panel props before startup bindings and reveals workspace', () => {
-        const source = read('public/script.js');
+        const entry = read('app/components/workspace/workspace-entry.ts');
 
-        expect(source).not.toContain('async function bootstrapWorkspace()');
-        expect(source).toContain('export async function startWorkspaceRuntime(commitPanels, revealWorkspace)');
-        expect(source).toContain('await prepareWorkspaceRuntime({');
-        expect(source).toContain('commitPanels: panels => commitPanels(getWorkspacePanelProps(panels))');
-        expect(source).toContain('await initializeWorkspace({');
-        expect(source).toContain('export { getRequestHeaders } from \'./scripts/request-context.js\';');
-        expect(source).not.toContain('installPublicBrowserApi');
-        expect(source).not.toContain('firstLoadInit');
+        expect(entry).toContain('prepare: () => prepareWorkspaceRuntime({');
+        expect(entry).toMatch(/commitPanels: \(\) => \{[\s\S]*?commitPanels\(\{/);
+        expect(entry).toContain('dialogue: createWorkspaceDialogueProps()');
+        expect(entry).toContain('return initializeWorkspace({');
+        expect(entry).toContain('...nativeInitializationTasks, loadCsrfToken');
+        const native = read('app/compat/workspace-startup-native.ts');
+        expect(entry).toContain('installAuxiliaryPanels();');
+        expect(native).toContain('!getChatMemoryView()');
+
+        expect(native).toContain('import(/* @vite-ignore */ secretsPath)');
+        expect(native).toContain('initSecrets, readSecretState, initSystemMessages, initTokenizers, initPresetManager,');
+        expect(native).toContain('initChatUtilities(mergeAttachmentFiles)');
+        expect(native).toContain('initOpenAI()');
+        expect(entry).toContain('lateFeatureInit: initLateNativeFeatures');
+        expect(entry).toContain('bindDismissal: bindWorkspaceDismissal');
+
     });
+});
+test('React initialization installs native UI contexts through the app startup owner', () => {
+    const entry = fs.readFileSync(new URL('../app/components/workspace/workspace-entry.ts', import.meta.url), 'utf8');
+    const nativeStartup = fs.readFileSync(new URL('../app/compat/workspace-startup-native.ts', import.meta.url), 'utf8');
+    expect(entry).toContain('loadSettings: () => getInstalledWorkspaceSettingsLifecycle().getSettings()');
+    expect(entry).toContain('installContexts: () => installUiContexts(refreshMainChatPresentation)');
+    expect(entry).toContain('mountChat: refreshMainChatPresentation');
+    expect(entry).toContain('scheduleChatPresentation: scheduleMainChatMessageListPanelRefresh');
+    expect(entry).toMatch(/import \{[^}]*scheduleMainChatMessageListPanelRefresh[^}]*\} from '\.\.\/\.\.\/compat\/workspace-main-chat';/);
+    expect(entry).not.toContain('createWorkspaceInitializationBindings');
+    expect(nativeStartup).toContain('saveSettings: (loopCounter?: number, options?: unknown) => getInstalledWorkspaceSettingsLifecycle().saveSettings(loopCounter, options)');
+    expect(nativeStartup).toContain('installWorkspaceUiContexts({');
+    expect(nativeStartup).toContain('createPromptManagerDomain, createToolBindingsService,');
 });

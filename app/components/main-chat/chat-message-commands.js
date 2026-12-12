@@ -120,14 +120,6 @@ export function createChatMessageCommands(deps) {
         return true;
     }
 
-    // Compatibility callers can mutate non-text message fields without replacing a React row.
-    function updateMessage(messageId, update) {
-        const message = messageAt(messageId);
-        if (!message) return false;
-        update(message);
-        deps.refresh();
-        return true;
-    }
 
     async function updateMessageFields(messageId, update) {
         const id = Number(messageId), message = messageAt(id), chatId = deps.getChatId();
@@ -176,7 +168,7 @@ export function createChatMessageCommands(deps) {
 
     return {
         startMessageEdit, updateMessageEdit, commitMessageEdit, cancelMessageEdit,
-        copyMessage, duplicateMessage, deleteMessage, deleteRange, moveMessage, updateMessage,
+        copyMessage, duplicateMessage, deleteMessage, deleteRange, moveMessage,
         updateMessageFields, deleteMatching, deleteFrom,
         ...createChatMessageReasoningCommands({ ...deps, commitMessageEdit, cancelMessageEdit }),
     };

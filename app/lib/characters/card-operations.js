@@ -12,9 +12,7 @@ export function createCharacterCardOperations(ports) {
     const {
         toastr,
         t,
-        console: consoleRef = console,
-        fetch,
-        getRequestHeaders,
+
         document: doc = document,
         escapeHtml,
         POPUP_RESULT,
@@ -22,12 +20,7 @@ export function createCharacterCardOperations(ports) {
         replaceCharacterCard,
         importFromExternalUrl,
         openCharacterChat,
-        closeCharacterExportPopup,
-        getOptionsMenuModuleRef,
         getCardTarget,
-        getThisChid,
-        getCharactersList,
-        getSelectedAvatar,
         processDroppedFiles,
     } = ports;
 
@@ -75,12 +68,26 @@ export function createCharacterCardOperations(ports) {
         }
     }
 
-    async function runCharacterExportCommand(format, { avatar, presaved } = {}) {
+    return {
+        cancelCharacterReplacementFile,
+        chooseCharacterReplacement,
+        replaceCharacterFromFile,
+        isReplacementFileTargetPending: () => replacementFileTarget !== undefined,
+    };
+}
+
+export function createCharacterExportCommand(ports) {
+    const {
+        toastr, t, console: consoleRef = console, fetch, getRequestHeaders,
+        document: doc = document, closeCharacterExportPopup, exportCharacter, getSelectedAvatar,
+    } = ports;
+
+    return async function runCharacterExportCommand(format, { avatar, presaved } = {}) {
         if (!avatar || getSelectedAvatar() !== avatar) {
             closeCharacterExportPopup({ restoreFocus: false });
             return;
         }
-        return getOptionsMenuModuleRef().exportCharacter(format, {
+        return exportCharacter(format, {
             close: closeCharacterExportPopup,
             save: presaved ? async () => {} : ports.createOrEditCharacter,
             request: async format => {
@@ -109,13 +116,5 @@ export function createCharacterCardOperations(ports) {
                 toastr.error(t`Could not download file`, t`Export and Download`);
             },
         });
-    }
-
-    return {
-        cancelCharacterReplacementFile,
-        chooseCharacterReplacement,
-        replaceCharacterFromFile,
-        runCharacterExportCommand,
-        isReplacementFileTargetPending: () => replacementFileTarget !== undefined,
     };
 }

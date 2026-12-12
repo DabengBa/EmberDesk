@@ -3,8 +3,8 @@ import { readRepoFile } from './helpers/frontend-structure-contract.js';
 
 describe('locale remediation wiring', () => {
     test.each([
-        ['Regenerate reply', '重新生成回复'],
-        ['Continue reply', '续写回复'],
+        ['Regenerate reply', '重新生成'],
+        ['Continue reply', '续写'],
         ['Wire Log', '链路日志'],
         ['Send requires an API connection.', '发送消息需要先连接 API。'],
     ])('workspace copy %s has a Chinese translation', (key, translation) => {
@@ -16,7 +16,7 @@ describe('locale remediation wiring', () => {
         const zh = JSON.parse(readRepoFile('public/locales/zh-cn.json'));
         const labels = [...source.matchAll(/label=(?:"([^"]+)"|\{translate\('([^']+)'\)\})/g)]
             .map(match => match[1] ?? match[2]);
-        expect(labels).toHaveLength(11);
+        expect(labels).toHaveLength(10);
         for (const label of labels) {
             expect(zh[label]).toMatch(/[\u4e00-\u9fff]/);
         }
@@ -41,7 +41,7 @@ describe('locale remediation wiring', () => {
     });
     test('raw regex accessibility text is translated', () => {
         expect(readRepoFile('app/components/regex/RegexSettingsPanel.tsx')).toContain('<RegexPresetControls');
-        expect(readRepoFile('app/components/regex/RegexPresetControls.tsx')).toContain('aria-label={translate(\'Regex presets\')}');
+        expect(readRepoFile('app/components/regex/RegexPresetControls.tsx')).toContain("{translate('Regex Presets')}");
         expect(readRepoFile('app/components/regex/RegexDebugger.tsx')).toContain('aria-label={translate(\'Render mode\')}');
     });
     test('wire status and counts are localized without changing protocol values', () => {

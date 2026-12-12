@@ -11,7 +11,7 @@ test('workspace route exit closes owned popups and leaves unrelated dialogs alon
 
     await page.evaluate(async () => {
         const { POPUP_TYPE, Popup } = await import('/scripts/popup.js');
-        const { getWorkspacePopupPanels, openWorkspacePopupPanel } = await import('/react/login/workspace/runtime.js');
+        const { getWorkspacePopupPanels, openWorkspacePopupPanel } = await import('/react/login/workspace/popup-panels.js');
         const state = {
             closeCalls: [],
             releases: [],
@@ -77,7 +77,7 @@ test('late tag-manager open after leaving and re-entering the workspace does not
     await testSetup.awaitST({ page });
     await page.evaluate(() => { history.pushState({}, '', '/'); window.dispatchEvent(new PopStateEvent('popstate')); });
     await expect.poll(() => page.evaluate(async () => {
-        const runtime = await import('/react/login/workspace/runtime.js');
+        const runtime = await import('/react/login/workspace/popup-panels.js');
         return runtime.isDeclarativePopupPanelsActivationCurrent(runtime.getDeclarativePopupPanelsActivation());
     })).toBe(true);
     await page.evaluate(async () => {
@@ -95,7 +95,7 @@ test('late tag-manager open after leaving and re-entering the workspace does not
         window.dispatchEvent(new PopStateEvent('popstate'));
     }, '/');
     await expect.poll(() => page.evaluate(async () => {
-        const runtime = await import('/react/login/workspace/runtime.js');
+        const runtime = await import('/react/login/workspace/popup-panels.js');
         return runtime.isDeclarativePopupPanelsActivationCurrent(runtime.getDeclarativePopupPanelsActivation());
     })).toBe(true);
     releaseRequest();

@@ -1,10 +1,12 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { testSetup } from './frontent-test-utils.js';
+import { test, evaluation } from './macro-test.js';
 
 test.describe('MacroEngine', () => {
     test.beforeEach(testSetup.awaitST);
 
     test.describe('Basic evaluation', () => {
+        test.use(evaluation);
         test('should return input unchanged when there are no macros', async ({ page }) => {
             const input = 'Hello world, no macros here.';
             const output = await evaluateWithEngine(page, input);
@@ -25,6 +27,7 @@ test.describe('MacroEngine', () => {
     });
 
     test.describe('Unnamed arguments', () => {
+        test.use(evaluation);
         test('should handle normal double-colon separated unnamed argument', async ({ page }) => {
             const input = 'Reversed: {{reverse::abc}}!';
             const output = await evaluateWithEngine(page, input);
@@ -72,6 +75,7 @@ test.describe('MacroEngine', () => {
     });
 
     test.describe('Nested macros', () => {
+        test.use(evaluation);
         test('should resolve nested macros inside arguments inside-out', async ({ page }) => {
             const input = 'Result: {{setvar::test::0}}{{reverse::{{addvar::test::100}}{{getvar::test}}}}{{setvar::test::0}}';
             const output = await evaluateWithEngine(page, input);
@@ -87,6 +91,7 @@ test.describe('MacroEngine', () => {
     });
 
     test.describe('Unknown macros', () => {
+        test.use(evaluation);
         test('should keep unknown macro syntax but resolve nested macros inside it', async ({ page }) => {
             const input = 'Test: {{unknown::{{newline}}}}';
             const output = await evaluateWithEngine(page, input);
@@ -101,6 +106,7 @@ test.describe('MacroEngine', () => {
     });
 
     test.describe('Comment macro', () => {
+        test.use(evaluation);
         test('should remove single-line comments with simple body', async ({ page }) => {
             const input = 'Hello{{// comment}}World';
             const output = await evaluateWithEngine(page, input);
@@ -127,6 +133,7 @@ test.describe('MacroEngine', () => {
     });
 
     test.describe('Trim macro', () => {
+        test.use(evaluation);
         test('should trim content inside scoped trim macro', async ({ page }) => {
             const input = '{{trim}}  hello world  {{/trim}}';
             const output = await evaluateWithEngine(page, input);
@@ -159,6 +166,7 @@ test.describe('MacroEngine', () => {
     });
 
     test.describe('Legacy compatibility', () => {
+        test.use(evaluation);
         test('should strip trim macro and surrounding newlines (legacy behavior)', async ({ page }) => {
             const input = 'foo\n\n{{trim}}\n\nbar';
             const output = await evaluateWithEngine(page, input);
@@ -217,6 +225,7 @@ test.describe('MacroEngine', () => {
     });
 
     test.describe('Bracket handling around macros', () => {
+        test.use(evaluation);
         test('should allow single opening brace inside macro arguments', async ({ page }) => {
             const input = 'Test§ {{reverse::my { test}}';
             const { output, hasMacroWarnings, hasMacroErrors } = await evaluateWithEngineAndCaptureMacroLogs(page, input);
@@ -657,8 +666,8 @@ test.describe('MacroEngine', () => {
                 const { MacroRegistry, MacroCategory } = await import('/scripts/macros/engine/MacroRegistry.js');
                 /** @type {import('../../public/scripts/utils.js')} */
                 const { getStringHash } = await import('/scripts/utils.js');
-                /** @type {import('../../public/script.js')} */
-                const { chat_metadata } = await import('/script.js');
+                /** @type {import('../../app/stores/chat-store.ts')} */
+                const { chat_metadata } = await import('/react/login/workspace/chat-state.js');
                 /** @type {import('../../public/lib.js')} */
                 const { seedrandom } = await import('/lib.js');
 
@@ -688,8 +697,8 @@ test.describe('MacroEngine', () => {
         test.beforeEach(async ({ page }) => {
             // Set consistent chat ID hash for all tests
             await page.evaluate(async (hash) => {
-                /** @type {import('../../public/script.js')} */
-                const { chat_metadata } = await import('/script.js');
+                /** @type {import('../../app/stores/chat-store.ts')} */
+                const { chat_metadata } = await import('/react/login/workspace/chat-state.js');
                 chat_metadata.chat_id_hash = hash;
             }, TEST_CHAT_ID_HASH);
         });
@@ -884,6 +893,7 @@ test.describe('MacroEngine', () => {
     });
 
     test.describe('Random sample macro', () => {
+        test.use(evaluation);
         const options = ['A', 'B', 'C', 'D', 'E', 'F'];
 
         test('should pick N distinct items joined with commas', async ({ page }) => {
@@ -925,6 +935,7 @@ test.describe('MacroEngine', () => {
     });
 
     test.describe('Dynamic macros', () => {
+        test.use(evaluation);
         test.describe('String value dynamic macros', () => {
             test('should resolve dynamic macro with string value', async ({ page }) => {
                 const output = await page.evaluate(async () => {
@@ -1898,6 +1909,7 @@ test.describe('MacroEngine', () => {
     });
 
     test.describe('{{if}} conditional macro', () => {
+        test.use(evaluation);
         test.describe('with literal values', () => {
             test('should return content when condition is truthy string', async ({ page }) => {
                 const input = '{{if::hello::shown}}';
@@ -2194,6 +2206,7 @@ test.describe('MacroEngine', () => {
     });
 
     test.describe('scoped content auto-trim', () => {
+        test.use(evaluation);
         test('should auto-trim scoped content by default', async ({ page }) => {
             const input = '{{setvar::myvar}}\n  content with whitespace  \n{{/setvar}}[{{getvar::myvar}}]';
             const output = await evaluateWithEngine(page, input);
@@ -2528,6 +2541,7 @@ test.describe('MacroEngine', () => {
     });
 
     test.describe('Variable Shorthand Syntax', () => {
+        test.use(evaluation);
         // {{.myvar}} - get local variable
         test('should get local variable with . shorthand', async ({ page }) => {
             const output = await evaluateWithEngineAndVariables(page, '{{.myvar}}', { local: { myvar: 'hello' } });
@@ -2895,6 +2909,7 @@ test.describe('MacroEngine', () => {
     });
 
     test.describe('Variable Shorthand Lazy Evaluation', () => {
+        test.use(evaluation);
         // Tests to verify that fallback value expressions are only evaluated when needed.
         // This is important for performance and because some macros are stateful.
 
@@ -2977,6 +2992,7 @@ test.describe('MacroEngine', () => {
     });
 
     test.describe('Variable Shorthand Edge Cases', () => {
+        test.use(evaluation);
         // Operators requiring a value but value is empty
         test('should handle = operator with empty value', async ({ page }) => {
             const output = await evaluateWithEngineAndVariables(page, '{{.myvar = }}[{{.myvar}}]', { local: {} });
@@ -3044,6 +3060,7 @@ test.describe('MacroEngine', () => {
     });
 
     test.describe('Variable Shorthand in {{if}} Macro', () => {
+        test.use(evaluation);
         // {{if .myvar}}...{{/if}} - truthy local variable
         test('should evaluate truthy local variable in if condition', async ({ page }) => {
             const output = await evaluateWithEngineAndVariables(page, '{{if .flag}}Yes{{/if}}', { local: { flag: '1' } });
@@ -3120,6 +3137,7 @@ test.describe('MacroEngine', () => {
     const getUniqueVariableId = () => `dt_${Date.now()}_${Math.random().toString(36).slice(2)}`;
 
     test.describe('Delayed Argument Resolution ({{if}} branch isolation)', () => {
+        test.use(evaluation);
         // Core feature: setvar in non-chosen branch should NOT execute
         test('should NOT execute setvar in false branch', async ({ page }) => {
             const id = getUniqueVariableId();
@@ -3305,6 +3323,7 @@ test.describe('MacroEngine', () => {
     });
 
     test.describe('Variable Macros (hasvar, deletevar)', () => {
+        test.use(evaluation);
         // {{hasvar::name}} - check if local variable exists
         test('should return true when local variable exists', async ({ page }) => {
             const output = await evaluateWithEngineAndVariables(page, '{{hasvar::myvar}}', { local: { myvar: 'value' } });

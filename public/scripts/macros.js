@@ -1,5 +1,6 @@
 import { Handlebars } from '../lib.js';
-import { getWorkspaceChat, substituteWorkspaceParams } from '/react/login/workspace/runtime.js';
+import { chat } from '/react/login/workspace/chat-state.js';
+import { substituteParams as substituteWorkspaceParams } from '/react/login/workspace/prompt-runtime.js';
 import { uuidv4 } from './utils.js';
 import { initRegisterMacros, macros as macroSystem } from './macros/macro-system.js';
 
@@ -234,9 +235,8 @@ export class MacrosParser {
  * @returns {number|null} The message id, or null if none was found
  */
 export function getLastMessageId({ filter = null } = {}) {
-    const currentChat = getWorkspaceChat();
-    for (let i = currentChat?.length - 1; i >= 0; i--) {
-        let message = currentChat[i];
+    for (let i = chat?.length - 1; i >= 0; i--) {
+        let message = chat[i];
 
         // Check if no filter is provided, or if the message passes the filter
         if (!filter || filter(message)) {

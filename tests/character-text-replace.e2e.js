@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
+const test = createIsolatedServerTest({ scope: 'test' });
 import { readFile } from 'node:fs/promises';
 
 import { testSetup } from './frontend/frontent-test-utils.js';
@@ -10,16 +11,31 @@ const chatFileName = 'Dev Character 001 Session 04';
 const markerBefore = 'AlphaMarker';
 const markerAfter = 'BetaMarker';
 
-// Every case rewrites the same seeded card's description, so they cannot run
-// concurrently inside this file.
-test.describe.configure({ mode: 'serial' });
-
 async function openCharacterLibrary(page) {
+    await page.evaluate(async () => {
+        const { getContext } = await import('/scripts/st-context.js');
+        getContext().chatCompletionSettings.chat_memory_enabled = false;
+    });
     const panelButton = page.locator('[data-react-workspace-shell-chrome] nav button[data-workspace-shell-panel-entry="characterLibrary"]');
     await panelButton.click({ timeout: 10_000 });
     await expect(panelButton).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
     await expect(page.locator('#right-nav-panel.openDrawer #rm_characters_block')).toBeVisible({ timeout: 10_000 });
 }
+
+async function openCharacterAuthoring(page) {
+    await openCharacterLibrary(page);
+    await page.getByRole('searchbox', { name: /Search characters|搜索角色/ }).fill(characterName);
+    const characterRow = page.locator('#rm_print_characters_block .character_select').filter({ hasText: characterName }).first();
+    await expect(characterRow).toBeVisible({ timeout: 15_000 });
+    await characterRow.click();
+    const description = page.locator('[data-react-authoring-owner="characterAuthoring"] [data-react-authoring-field="description"] textarea');
+    await expect(description).toBeVisible({ timeout: 15_000 });
+    return description;
+}
+
+test.beforeEach(async ({ page }) => {
+    await testSetup.awaitST({ page });
+});
 
 async function fetchWithCsrf(page, url, body) {
     return await page.evaluate(async ({ targetUrl, requestBody }) => {
@@ -42,14 +58,12 @@ async function fetchWithCsrf(page, url, body) {
         } catch {
             json = null;
         }
-        return { ok: response.ok, status: response.status, text, json };
+        return { ok: response.ok, status: response.status, text, json, headers: Object.fromEntries(response.headers.entries()) };
     }, { targetUrl: url, requestBody: body });
 }
 
 test.describe('character text replace', () => {
     test('previews and applies replacements across card fields and the current chat', async ({ page }) => {
-        await testSetup.awaitST({ page });
-
         // Seed the current chat session's message text plus reasoning through
         // the canonical write path. The integrity slug is preserved so a later
         // non-forced client save (the reload after apply) doesn't mismatch.
@@ -58,35 +72,37 @@ test.describe('character text replace', () => {
             file_name: chatFileName,
             avatar_url: avatarUrl,
         });
-        const integrity = existingChat.json?.[0]?.chat_metadata?.integrity ?? crypto.randomUUID();
+        const chatVersion = existingChat.headers['x-chat-version'] ?? existingChat.headers['X-Chat-Version'];
+        const seededChat = [
+            { chat_metadata: {}, user_name: 'unused', character_name: 'unused' },
+            // A user message first: a chat that only contains the first
+            // assistant message is treated as "untouched" and regenerated
+            // from first_mes on the next character save, wiping the seed.
+            {
+                name: 'User',
+                is_user: true,
+                is_system: false,
+                mes: `${markerBefore} asks a question.`,
+                send_date: new Date().toISOString(),
+                extra: {},
+            },
+            {
+                name: characterName,
+                is_user: false,
+                is_system: false,
+                mes: `${markerBefore} speaks plainly.`,
+                send_date: new Date().toISOString(),
+                extra: { reasoning: `${markerBefore} considers it.` },
+            },
+        ];
+        if (chatVersion) seededChat[0].chat_metadata.integrity = chatVersion;
 
         await testSetup.saveCharacterChat({
             page,
             characterName: avatarUrl.replace(/\.png$/i, ''),
             avatarUrl,
             fileName: chatFileName,
-            chat: [
-                { chat_metadata: { integrity }, user_name: 'unused', character_name: 'unused' },
-                // A user message first: a chat that only contains the first
-                // assistant message is treated as "untouched" and regenerated
-                // from first_mes on the next character save, wiping the seed.
-                {
-                    name: 'User',
-                    is_user: true,
-                    is_system: false,
-                    mes: `${markerBefore} asks a question.`,
-                    send_date: new Date().toISOString(),
-                    extra: {},
-                },
-                {
-                    name: characterName,
-                    is_user: false,
-                    is_system: false,
-                    mes: `${markerBefore} speaks plainly.`,
-                    send_date: new Date().toISOString(),
-                    extra: { reasoning: `${markerBefore} considers it.` },
-                },
-            ],
+            chat: seededChat,
         });
 
         // Reload so the open session is re-read from canonical — selecting the
@@ -95,19 +111,10 @@ test.describe('character text replace', () => {
         await page.reload();
         await testSetup.awaitST({ page });
 
-        await openCharacterLibrary(page);
-        await page.getByRole('searchbox', { name: /Search characters|搜索角色/ }).fill(characterName);
-        const characterRow = page.locator('#rm_print_characters_block .character_select').filter({ hasText: characterName }).first();
-        await expect(characterRow).toBeVisible({ timeout: 15_000 });
-        await characterRow.click();
-
-        const authoring = page.locator('[data-react-authoring-owner="characterAuthoring"]');
-        await expect(authoring).toBeVisible({ timeout: 15_000 });
-
         // Seed the card text through the UI itself so the React draft and the
         // canonical card stay in sync — an out-of-band edit would be clobbered
         // by the panel's persist-before-action save.
-        const descriptionField = authoring.locator('[data-react-authoring-field="description"] textarea');
+        const descriptionField = await openCharacterAuthoring(page);
 
         const savedCard = page.waitForResponse(response =>
             response.url().includes('/api/characters/edit') && response.ok(),
@@ -116,35 +123,52 @@ test.describe('character text replace', () => {
         await expect(descriptionField).toHaveValue(`${markerBefore} lives here.`);
         await savedCard;
 
-        const trigger = authoring.getByRole('button', { name: '查找替换', exact: true });
+        const trigger = page.locator('#right-nav-panel-tabs').getByRole('button', { name: '查找替换', exact: true });
         await trigger.click();
         const dialog = page.locator('dialog[aria-label="查找替换"]');
         await expect(dialog).toBeVisible({ timeout: 10_000 });
 
         await expect(dialog.getByRole('checkbox', { name: '角色字段' })).toBeChecked();
-        await expect(dialog.getByRole('checkbox', { name: '世界书', exact: true })).not.toBeChecked();
-        await expect(dialog.getByRole('checkbox', { name: '当前聊天' })).not.toBeChecked();
+        await expect(dialog.getByRole('checkbox', { name: '世界书', exact: true })).toBeChecked();
+        await expect(dialog.getByRole('checkbox', { name: '当前聊天' })).toBeChecked();
+        const cardFields = dialog.getByRole('button', { name: '全部 12 项' });
+        await expect(cardFields).toHaveAttribute('aria-expanded', 'false');
+        await expect(dialog.getByRole('checkbox', { name: '说明', exact: true })).toBeHidden();
+        await cardFields.click();
+        await expect(dialog.getByRole('checkbox', { name: '说明', exact: true })).toBeChecked();
+        await cardFields.click();
 
-        await dialog.getByPlaceholder('要查找的文本').fill(markerBefore);
+        const query = dialog.getByPlaceholder('要查找的文本');
+        const singleLineHeight = (await query.boundingBox()).height;
+        await query.fill(`${markerBefore}\nSecond line`);
+        await expect.poll(async () => (await query.boundingBox()).height).toBeGreaterThan(singleLineHeight);
+        const regexToggle = dialog.getByRole('button', { name: '正则', exact: true });
+        await regexToggle.focus();
+        await regexToggle.press('Space');
+        await expect(regexToggle).toHaveAttribute('aria-pressed', 'true');
+        await regexToggle.press('Space');
+        await expect(regexToggle).toHaveAttribute('aria-pressed', 'false');
+        await query.fill(markerBefore);
         await dialog.getByPlaceholder('替换文本（可为空）').fill(markerAfter);
-        await dialog.getByRole('checkbox', { name: '当前聊天' }).check();
+
 
         await dialog.getByRole('button', { name: '预览', exact: true }).click();
         await expect(dialog.getByText('角色字段', { exact: true }).last()).toBeVisible({ timeout: 10_000 });
         await expect(dialog.getByText(/^当前聊天 · /)).toBeVisible();
-        await expect(dialog.getByText(/「AlphaMarker」/).first()).toBeVisible();
+        await expect(dialog.locator('del').first()).toHaveText('AlphaMarker');
+        await expect(dialog.locator('ins').first()).toHaveText('BetaMarker');
+        await expect(dialog.locator('code')).toHaveCount(0);
 
-        const descriptionMatch = dialog.getByRole('checkbox', { name: /data\.description/ });
+        const descriptionMatch = dialog.getByRole('checkbox', { name: /^说明.*1 处$/ });
         const applyButton = dialog.getByRole('button', { name: /^应用 \d+ 处替换$/ });
         const originalCount = Number((await applyButton.innerText()).match(/\d+/)?.[0]);
         await descriptionMatch.uncheck();
         await expect(applyButton).toHaveText(`应用 ${originalCount - 1} 处替换`);
         await descriptionMatch.check();
 
-        await dialog.getByRole('button', { name: /^应用 .* 处替换$/ }).click();
-        await dialog.getByRole('button', { name: /^确认 .* 处替换$/ }).click();
-        await expect(dialog.getByText('✓ 角色卡已更新')).toBeVisible({ timeout: 15_000 });
-        await expect(dialog.getByText('✓ 当前聊天已更新')).toBeVisible();
+        await applyButton.click();
+        await expect(dialog.getByText('角色卡已更新 · 1 处', { exact: true })).toBeVisible({ timeout: 15_000 });
+        await expect(dialog.getByText('当前聊天已更新 · 3 处', { exact: true })).toBeVisible();
 
         let chatSaves = 0;
         await page.route('**/api/chats/save', async route => { chatSaves++; await route.continue(); });
@@ -200,25 +224,19 @@ test.describe('character text replace', () => {
 });
 
 test('export stops on failed presave and advances the version after a successful presave', async ({ page }) => {
-    await testSetup.awaitST({ page });
-    await openCharacterLibrary(page);
-    await page.getByRole('searchbox', { name: /Search characters|搜索角色/ }).fill(characterName);
-    await page.locator('#rm_print_characters_block .character_select').filter({ hasText: characterName }).first().click();
-    const authoring = page.locator('[data-react-authoring-owner="characterAuthoring"]');
-    const description = authoring.locator('[data-react-authoring-field="description"] textarea');
-    await expect(description).toBeVisible();
+    const description = await openCharacterAuthoring(page);
     const now = Date.now();
     await page.clock.install({ time: now });
     await page.clock.pauseAt(now + 1000);
     await description.fill('Export presave draft');
     await page.route('**/api/characters/edit', route => route.fulfill({ status: 500 }));
     const failed = page.waitForResponse(response => response.url().endsWith('/api/characters/edit'));
-    await authoring.locator('[data-character-export-trigger]').click();
+    await page.locator('#right-nav-panel-tabs [data-character-export-trigger]').click();
     expect((await failed).status()).toBe(500);
     await expect(page.locator('#export_format_popup')).toBeHidden();
     await page.unroute('**/api/characters/edit');
     const saved = page.waitForResponse(response => response.url().endsWith('/api/characters/edit'));
-    await authoring.locator('[data-character-export-trigger]').click();
+    await page.locator('#right-nav-panel-tabs [data-character-export-trigger]').click();
     expect((await saved).status()).toBe(200);
     await expect(page.locator('#export_format_popup')).toBeVisible();
     const extraWrites = [];
@@ -239,39 +257,34 @@ test('export stops on failed presave and advances the version after a successful
     expect((await nextSave).status()).toBe(200);
     const stored = await fetchWithCsrf(page, '/api/characters/get', { avatar_url: avatarUrl });
     expect(stored.json.data.description).toBe('Edit after export');
-    await authoring.locator('[data-character-export-trigger]').click();
+    await page.locator('#right-nav-panel-tabs [data-character-export-trigger]').click();
     await expect(page.locator('#export_format_popup')).toBeVisible();
     const secondDownload = page.waitForEvent('download');
     await page.locator('#export_format_popup .export_format[data-format="json"]').click();
     const secondExport = JSON.parse(await readFile(await (await secondDownload).path(), 'utf8'));
     expect(secondExport.data.description).toBe('Edit after export');
-    await authoring.getByRole('button', { name: '查找替换', exact: true }).click();
+    await page.locator('#right-nav-panel-tabs').getByRole('button', { name: '查找替换', exact: true }).click();
     const dialog = page.locator('dialog[aria-label="查找替换"]');
+    await dialog.getByRole('checkbox', { name: '当前聊天', exact: true }).uncheck();
     await dialog.getByPlaceholder('要查找的文本').fill('Edit after export');
     await dialog.getByPlaceholder('替换文本（可为空）').fill('Export verified');
     const previewSave = page.waitForResponse(response => response.url().endsWith('/api/characters/text-replace/preview'));
     await dialog.getByRole('button', { name: '预览', exact: true }).click();
     expect((await previewSave).status()).toBe(200);
-    await expect(dialog.getByText(/「Edit after export」/).first()).toBeVisible();
+    await expect(dialog.locator('del').filter({ hasText: /^Edit after export$/ }).first()).toBeVisible();
 });
 
 test('autosave succeeds after cancelling card replacement that saved a pending edit', async ({ page }) => {
-    await testSetup.awaitST({ page });
-    await openCharacterLibrary(page);
-    await page.getByRole('searchbox', { name: /Search characters|搜索角色/ }).fill(characterName);
-    await page.locator('#rm_print_characters_block .character_select').filter({ hasText: characterName }).first().click();
-    const authoring = page.locator('[data-react-authoring-owner="characterAuthoring"]');
-    const description = authoring.locator('[data-react-authoring-field="description"] textarea');
-    await expect(description).toBeVisible();
+    const description = await openCharacterAuthoring(page);
     const now = Date.now();
     await page.clock.install({ time: now });
     await page.clock.pauseAt(now + 1000);
 
     const waitForEdit = () => page.waitForResponse(response => new URL(response.url()).pathname === '/api/characters/edit');
     await description.fill('Saved before opening card replacement');
-    await authoring.locator('button[aria-haspopup="menu"][title]').click();
+    await page.locator('#right-nav-panel-tabs button[aria-haspopup="menu"][title]').click();
     const presave = waitForEdit();
-    await authoring.getByRole('menuitem', { name: /Replace \/ Update|替换 \/ 更新/ }).click();
+    await page.getByRole('menuitem', { name: /Replace \/ Update|替换 \/ 更新/ }).click();
     expect((await presave).status()).toBe(200);
     const dialog = page.locator('dialog[open]').filter({ hasText: /Replace Character|替换角色/ });
     await dialog.locator('.popup-button-cancel').click();
@@ -284,12 +297,7 @@ test('autosave succeeds after cancelling card replacement that saved a pending e
 });
 
 test('a committed projection failure advances the version without losing newer edits', async ({ page }) => {
-    await testSetup.awaitST({ page });
-    await openCharacterLibrary(page);
-    await page.getByRole('searchbox', { name: /Search characters|搜索角色/ }).fill(characterName);
-    await page.locator('#rm_print_characters_block .character_select').filter({ hasText: characterName }).first().click();
-    const description = page.locator('[data-react-authoring-field="description"] textarea');
-    await expect(description).toBeVisible();
+    const description = await openCharacterAuthoring(page);
     const now = Date.now();
     await page.clock.install({ time: now });
     await page.clock.pauseAt(now + 1000);
@@ -322,13 +330,7 @@ test('a committed projection failure advances the version without losing newer e
 });
 
 test('preview waits for in-flight autosave and uses its committed version', async ({ page }) => {
-    await testSetup.awaitST({ page });
-    await openCharacterLibrary(page);
-    await page.getByRole('searchbox', { name: /Search characters|搜索角色/ }).fill(characterName);
-    await page.locator('#rm_print_characters_block .character_select').filter({ hasText: characterName }).first().click();
-    const authoring = page.locator('[data-react-authoring-owner="characterAuthoring"]');
-    const description = authoring.locator('[data-react-authoring-field="description"] textarea');
-    await expect(description).toBeVisible();
+    const description = await openCharacterAuthoring(page);
     const now = Date.now();
     await page.clock.install({ time: now });
     await page.clock.pauseAt(now + 1000);
@@ -344,36 +346,33 @@ test('preview waits for in-flight autosave and uses its committed version', asyn
         else secondRequest = route.request();
         await route.continue();
     });
-    await authoring.evaluate(element => {
+    await description.evaluate(element => {
         element.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true }));
-        [...element.querySelectorAll('button')].find(button => button.textContent.trim() === '查找替换')?.click();
+        document.querySelector('#right-nav-panel-tabs button[aria-label="查找替换"]')?.click();
     });
     await ready;
     const dialog = page.locator('dialog[aria-label="查找替换"]');
     await expect(dialog).toBeVisible();
+    await dialog.getByRole('checkbox', { name: '当前聊天', exact: true }).uncheck();
     await dialog.getByPlaceholder('要查找的文本').fill('InFlightPreview');
     await dialog.getByPlaceholder('替换文本（可为空）').fill('Replaced');
     await dialog.getByRole('button', { name: '预览', exact: true }).click();
     const secondSave = page.waitForResponse(response => response.request() === secondRequest);
     release();
     expect((await secondSave).status()).toBe(200);
-    await expect(dialog.getByText(/「InFlightPreview」/).first()).toBeVisible();
+    await expect(dialog.locator('del').filter({ hasText: /^InFlightPreview$/ }).first()).toBeVisible();
     expect(edits).toBe(2);
 });
 
 test('a failed preview still advances the saved draft for retry', async ({ page }) => {
-    await testSetup.awaitST({ page });
-    await openCharacterLibrary(page);
-    await page.getByRole('searchbox', { name: /Search characters|搜索角色/ }).fill(characterName);
-    await page.locator('#rm_print_characters_block .character_select').filter({ hasText: characterName }).first().click();
-    const description = page.locator('[data-react-authoring-field="description"] textarea');
-    await expect(description).toBeVisible();
+    const description = await openCharacterAuthoring(page);
     const now = Date.now();
     await page.clock.install({ time: now });
     await page.clock.pauseAt(now + 1000);
     await description.fill('RetryPreview draft');
     await page.getByRole('button', { name: '查找替换', exact: true }).click();
     const dialog = page.locator('dialog[aria-label="查找替换"]');
+    await dialog.getByRole('checkbox', { name: '当前聊天', exact: true }).uncheck();
     await dialog.getByPlaceholder('要查找的文本').fill('RetryPreview');
     await dialog.getByPlaceholder('替换文本（可为空）').fill('RetrySuccess');
     await page.route('**/api/characters/text-replace/preview', route => route.fulfill({ status: 500 }));
@@ -384,63 +383,51 @@ test('a failed preview still advances the saved draft for retry', async ({ page 
     const retrySave = page.waitForResponse(response => response.url().endsWith('/api/characters/text-replace/preview'));
     await dialog.getByRole('button', { name: '预览', exact: true }).click();
     expect((await retrySave).status()).toBe(200);
-    await expect(dialog.getByText(/「RetryPreview」/).first()).toBeVisible();
+    await expect(dialog.locator('del').filter({ hasText: /^RetryPreview$/ }).first()).toBeVisible();
 });
 
 test('preview advances the draft version before apply and subsequent editing', async ({ page }) => {
-    await testSetup.awaitST({ page });
-    await openCharacterLibrary(page);
-    await page.getByRole('searchbox', { name: /Search characters|搜索角色/ }).fill(characterName);
-    await page.locator('#rm_print_characters_block .character_select').filter({ hasText: characterName }).first().click();
-    const authoring = page.locator('[data-react-authoring-owner="characterAuthoring"]');
-    const description = authoring.locator('[data-react-authoring-field="description"] textarea');
-    await expect(description).toBeVisible();
+    const description = await openCharacterAuthoring(page);
     const now = Date.now();
     await page.clock.install({ time: now });
     await page.clock.pauseAt(now + 1000);
     await description.fill('VersionPreviewBefore draft');
-    await authoring.getByRole('button', { name: '查找替换', exact: true }).click();
+    await page.locator('#right-nav-panel-tabs').getByRole('button', { name: '查找替换', exact: true }).click();
     const dialog = page.locator('dialog[aria-label="查找替换"]');
+    await dialog.getByRole('checkbox', { name: '当前聊天', exact: true }).uncheck();
     await dialog.getByPlaceholder('要查找的文本').fill('VersionPreviewBefore');
     await dialog.getByPlaceholder('替换文本（可为空）').fill('VersionPreviewAfter');
     await dialog.getByRole('button', { name: '预览', exact: true }).click();
-    await expect(dialog.getByText(/「VersionPreviewBefore」/).first()).toBeVisible();
+    await expect(dialog.locator('del').filter({ hasText: /^VersionPreviewBefore$/ }).first()).toBeVisible();
     const applySave = page.waitForResponse(response => response.url().endsWith('/api/characters/text-replace/apply'));
     await dialog.getByRole('button', { name: /^应用 .* 处替换$/ }).click();
-    await dialog.getByRole('button', { name: /^确认 .* 处替换$/ }).click();
     expect((await applySave).status()).toBe(200);
-    await expect(dialog.getByText('✓ 角色卡已更新')).toBeVisible();
+    await expect(dialog.getByText(/角色卡已更新/)).toBeVisible();
+    await page.clock.resume();
     await dialog.getByRole('button', { name: '完成', exact: true }).click();
     await expect(description).toHaveValue('VersionPreviewAfter draft');
     const nextSave = page.waitForResponse(response => response.url().endsWith('/api/characters/edit'));
     await description.fill('Normal edit after replacement');
-    await page.clock.runFor(1000);
     expect((await nextSave).status()).toBe(200);
     const card = await fetchWithCsrf(page, '/api/characters/get', { avatar_url: avatarUrl });
     expect(card.json?.data?.description).toBe('Normal edit after replacement');
 });
 
 test('a pending autosave cannot overwrite an applied replacement while the dialog is open', async ({ page }) => {
-    await testSetup.awaitST({ page });
-    await openCharacterLibrary(page);
-    await page.getByRole('searchbox', { name: /Search characters|搜索角色/ }).fill(characterName);
-    await page.locator('#rm_print_characters_block .character_select').filter({ hasText: characterName }).first().click();
-    const authoring = page.locator('[data-react-authoring-owner="characterAuthoring"]');
-    const description = authoring.locator('[data-react-authoring-field="description"] textarea');
-    await expect(description).toBeVisible();
+    const description = await openCharacterAuthoring(page);
     const now = Date.now();
     await page.clock.install({ time: now });
     await page.clock.pauseAt(now + 1000);
     await description.fill('TimerRaceBefore draft');
-    await authoring.getByRole('button', { name: '查找替换', exact: true }).click();
+    await page.locator('#right-nav-panel-tabs').getByRole('button', { name: '查找替换', exact: true }).click();
     const dialog = page.locator('dialog[aria-label="查找替换"]');
+    await dialog.getByRole('checkbox', { name: '当前聊天', exact: true }).uncheck();
     await dialog.getByPlaceholder('要查找的文本').fill('TimerRaceBefore');
     await dialog.getByPlaceholder('替换文本（可为空）').fill('TimerRaceAfter');
     await dialog.getByRole('button', { name: '预览', exact: true }).click();
-    await expect(dialog.getByText(/「TimerRaceBefore」/).first()).toBeVisible();
+    await expect(dialog.locator('del').filter({ hasText: /^TimerRaceBefore$/ }).first()).toBeVisible();
     await dialog.getByRole('button', { name: /^应用 .* 处替换$/ }).click();
-    await dialog.getByRole('button', { name: /^确认 .* 处替换$/ }).click();
-    await expect(dialog.getByText('✓ 角色卡已更新')).toBeVisible();
+    await expect(dialog.getByText(/角色卡已更新/)).toBeVisible();
 
     // Keyboard navigation must not reach the stale authoring controls behind
     // the result dialog, including Export, before canonical refresh on close.
@@ -467,29 +454,22 @@ test('a pending autosave cannot overwrite an applied replacement while the dialo
     expect(lateSaves).toBe(0);
     await dialog.getByRole('button', { name: '完成', exact: true }).click();
     await expect(description).toHaveValue('TimerRaceAfter draft');
-    const exportButton = authoring.locator('[data-character-export-trigger]');
+    const exportButton = page.locator('#right-nav-panel-tabs [data-character-export-trigger]');
     await exportButton.focus();
     await expect(exportButton).toBeFocused();
 });
 
 test('a failed canonical refresh keeps the dialog open so closing can be retried', async ({ page }) => {
-    await testSetup.awaitST({ page });
-    await openCharacterLibrary(page);
-    await page.getByRole('searchbox', { name: /Search characters|搜索角色/ }).fill(characterName);
-    await page.locator('#rm_print_characters_block .character_select').filter({ hasText: characterName }).first().click();
-    const authoring = page.locator('[data-react-authoring-owner="characterAuthoring"]');
-    const description = authoring.locator('[data-react-authoring-field="description"] textarea');
-    await expect(description).toBeVisible();
+    const description = await openCharacterAuthoring(page);
     await description.fill('RefreshFailBefore draft');
-    await authoring.getByRole('button', { name: '查找替换', exact: true }).click();
+    await page.locator('#right-nav-panel-tabs').getByRole('button', { name: '查找替换', exact: true }).click();
     const dialog = page.locator('dialog[aria-label="查找替换"]');
     await dialog.getByPlaceholder('要查找的文本').fill('RefreshFailBefore');
     await dialog.getByPlaceholder('替换文本（可为空）').fill('RefreshFailAfter');
     await dialog.getByRole('button', { name: '预览', exact: true }).click();
-    await expect(dialog.getByText(/「RefreshFailBefore」/).first()).toBeVisible();
+    await expect(dialog.locator('del').filter({ hasText: /^RefreshFailBefore$/ }).first()).toBeVisible();
     await dialog.getByRole('button', { name: /^应用 .* 处替换$/ }).click();
-    await dialog.getByRole('button', { name: /^确认 .* 处替换$/ }).click();
-    await expect(dialog.getByText('✓ 角色卡已更新')).toBeVisible();
+    await expect(dialog.getByText(/角色卡已更新/)).toBeVisible();
 
     // The write itself committed; only the post-apply read of the canonical
     // card fails. The dialog must stay open instead of closing on a draft that
@@ -514,33 +494,24 @@ test('a failed canonical refresh keeps the dialog open so closing can be retried
 });
 
 test('an unknown apply result does not release the protected draft', async ({ page }) => {
-    await testSetup.awaitST({ page });
-    await openCharacterLibrary(page);
-    await page.getByRole('searchbox', { name: /Search characters|搜索角色/ }).fill(characterName);
-    await page.locator('#rm_print_characters_block .character_select').filter({ hasText: characterName }).first().click();
-    const description = page.locator('[data-react-authoring-field="description"] textarea');
+    const description = await openCharacterAuthoring(page);
     await description.fill('UnknownBefore draft');
     await page.getByRole('button', { name: '查找替换', exact: true }).click();
     const dialog = page.locator('dialog[aria-label="查找替换"]');
     await dialog.getByPlaceholder('要查找的文本').fill('UnknownBefore');
     await dialog.getByPlaceholder('替换文本（可为空）').fill('UnknownAfter');
     await dialog.getByRole('button', { name: '预览', exact: true }).click();
-    await expect(dialog.getByText(/「UnknownBefore」/).first()).toBeVisible();
+    await expect(dialog.locator('del').filter({ hasText: /^UnknownBefore$/ }).first()).toBeVisible();
     await page.route('**/api/characters/text-replace/apply', route => route.abort());
     await page.route('**/api/character-replace-coordination/intents/status', route => route.fulfill({ status: 503 }));
     await dialog.getByRole('button', { name: /^应用 .* 处替换$/ }).click();
-    await dialog.getByRole('button', { name: /^确认 .* 处替换$/ }).click();
     await dialog.getByRole('button', { name: '检查替换状态', exact: true }).click();
     await expect(dialog.getByRole('button', { name: '检查替换状态', exact: true })).toBeEnabled();
     await expect(dialog.getByRole('button', { name: /^应用 .* 处替换$/ })).toHaveCount(0);
 });
 
 test('pending chat and metadata are saved before the replacement request', async ({ page }) => {
-    await testSetup.awaitST({ page });
-    await openCharacterLibrary(page);
-    await page.getByRole('searchbox', { name: /Search characters|搜索角色/ }).fill(characterName);
-    await page.locator('#rm_print_characters_block .character_select').filter({ hasText: characterName }).first().click();
-    const description = page.locator('[data-react-authoring-field="description"] textarea');
+    const description = await openCharacterAuthoring(page);
     await description.fill('FlushBefore draft');
     await page.getByRole('button', { name: '查找替换', exact: true }).click();
     const dialog = page.locator('dialog[aria-label="查找替换"]');
@@ -548,7 +519,7 @@ test('pending chat and metadata are saved before the replacement request', async
     await dialog.getByPlaceholder('替换文本（可为空）').fill('FlushAfter');
     await dialog.getByRole('checkbox', { name: '当前聊天' }).check();
     await dialog.getByRole('button', { name: '预览', exact: true }).click();
-    await expect(dialog.getByText(/「FlushBefore」/).first()).toBeVisible();
+    await expect(dialog.locator('del').filter({ hasText: /^FlushBefore$/ }).first()).toBeVisible();
     const clockStart = Date.now();
     await page.clock.install({ time: clockStart });
     await page.clock.pauseAt(clockStart + 1000);
@@ -564,7 +535,6 @@ test('pending chat and metadata are saved before the replacement request', async
     await page.clock.resume();
     const applyResponse = page.waitForResponse(response => response.url().includes('/api/characters/text-replace/apply'));
     await dialog.getByRole('button', { name: /^应用 .* 处替换$/ }).click();
-    await dialog.getByRole('button', { name: /^确认 .* 处替换$/ }).click();
     const response = await applyResponse;
     expect(response.status()).toBe(409);
     expect(await response.json()).toMatchObject({ reason: 'preview_stale' });
@@ -575,24 +545,19 @@ test('pending chat and metadata are saved before the replacement request', async
 });
 
 test('a lost apply response cannot let the old draft overwrite a committed replacement', async ({ page }) => {
-    await testSetup.awaitST({ page });
-    await openCharacterLibrary(page);
-    await page.getByRole('searchbox', { name: /Search characters|搜索角色/ }).fill(characterName);
-    await page.locator('#rm_print_characters_block .character_select').filter({ hasText: characterName }).first().click();
-    const description = page.locator('[data-react-authoring-field="description"] textarea');
+    const description = await openCharacterAuthoring(page);
     await description.fill('LostBefore draft');
     await page.getByRole('button', { name: '查找替换', exact: true }).click();
     const dialog = page.locator('dialog[aria-label="查找替换"]');
     await dialog.getByPlaceholder('要查找的文本').fill('LostBefore');
     await dialog.getByPlaceholder('替换文本（可为空）').fill('LostAfter');
     await dialog.getByRole('button', { name: '预览', exact: true }).click();
-    await expect(dialog.getByText(/「LostBefore」/).first()).toBeVisible();
+    await expect(dialog.locator('del').filter({ hasText: /^LostBefore$/ }).first()).toBeVisible();
     await page.route('**/api/characters/text-replace/apply', async route => {
         await route.fetch();
         await route.abort();
     });
     await dialog.getByRole('button', { name: /^应用 .* 处替换$/ }).click();
-    await dialog.getByRole('button', { name: /^确认 .* 处替换$/ }).click();
     await dialog.getByRole('button', { name: '检查替换状态', exact: true }).click();
     await dialog.getByRole('button', { name: '完成', exact: true }).click();
     await expect(description).toHaveValue('LostAfter draft');
@@ -600,11 +565,8 @@ test('a lost apply response cannot let the old draft overwrite a committed repla
 });
 
 test('does not send apply when the coordination intent cannot become ready', async ({ page }) => {
-    await testSetup.awaitST({ page });
-    await openCharacterLibrary(page);
-    await page.getByRole('searchbox', { name: /Search characters|搜索角色/ }).fill(characterName);
-    await page.locator('#rm_print_characters_block .character_select').filter({ hasText: characterName }).first().click();
-    await page.locator('[data-react-authoring-field="description"] textarea').fill('ReadyBefore draft');
+    const description = await openCharacterAuthoring(page);
+    await description.fill('ReadyBefore draft');
     await page.getByRole('button', { name: '查找替换', exact: true }).click();
     const dialog = page.locator('dialog[aria-label="查找替换"]');
     await dialog.getByPlaceholder('要查找的文本').fill('ReadyBefore');
@@ -614,101 +576,85 @@ test('does not send apply when the coordination intent cannot become ready', asy
     await page.route('**/api/characters/text-replace/apply', route => { applies++; return route.continue(); });
     await page.route('**/api/character-replace-coordination/intents/ready', route => route.fulfill({ status: 503 }));
     await dialog.getByRole('button', { name: '应用 1 处替换' }).click();
-    expect(applies).toBe(0);
-    await dialog.getByRole('button', { name: '确认 1 处替换' }).click();
     await expect(dialog.getByText('无法准备替换，未替换任何内容。')).toBeVisible();
     expect(applies).toBe(0);
 });
 
 for (const lostResponse of [false, true]) {
-test(`reports partial replacement ${lostResponse ? 'after checking the original intent' : 'from the apply response'} and retries only remaining areas`, async ({ page }) => {
-    await testSetup.awaitST({ page });
-    const book = 'Replace Partial Book';
-    const oldBook = { entries: { 0: { uid: 0, key: ['PartialBefore'], content: 'PartialBefore entry' } } };
-    expect((await fetchWithCsrf(page, '/api/worldinfo/edit', { name: book, data: oldBook })).status).toBe(200);
-    const current = await fetchWithCsrf(page, '/api/characters/get', { avatar_url: avatarUrl });
-    expect((await fetchWithCsrf(page, '/api/characters/merge-attributes', {
-        avatar: avatarUrl, expected_card_json: current.json.canonical_card_version,
-        data: { extensions: { world: book } },
-    })).status).toBe(200);
-    await page.reload();
-    await testSetup.awaitST({ page });
-    await openCharacterLibrary(page);
-    await page.getByRole('searchbox', { name: /Search characters|搜索角色/ }).fill(characterName);
-    await page.locator('#rm_print_characters_block .character_select').filter({ hasText: characterName }).first().click();
-    const description = page.locator('[data-react-authoring-field="description"] textarea');
-    await description.fill('PartialBefore draft');
-    await page.getByRole('button', { name: '查找替换', exact: true }).click();
-    const dialog = page.locator('dialog[aria-label="查找替换"]');
-    await dialog.getByPlaceholder('要查找的文本').fill('PartialBefore');
-    await dialog.getByPlaceholder('替换文本（可为空）').fill('PartialAfter');
-    await dialog.getByRole('checkbox', { name: '世界书', exact: true }).check();
-    await dialog.getByRole('checkbox', { name: '当前聊天' }).check();
-    await dialog.getByRole('button', { name: '预览', exact: true }).click();
-    await expect(dialog.getByText(`世界书 · ${book}`)).toBeVisible();
-    let applies = 0;
-    await page.route('**/api/characters/text-replace/apply', async route => {
-        const areas = route.request().postDataJSON().areas;
-        if (++applies === 1) {
-            expect(areas).toMatchObject({ card: true, worldBook: true, chats: 'current' });
-            const request = route.request();
-            const written = await page.request.post('/api/worldinfo/edit', {
-                headers: { 'x-csrf-token': request.headers()['x-csrf-token'] },
-                data: { name: book, data: { entries: { 0: { uid: 0, key: ['PartialAfter'], content: 'PartialAfter entry' } } } },
-            });
-            expect(written.ok()).toBe(true);
-            if (lostResponse) {
-                const sessionId = request.headers()['x-emberdesk-write-session'];
-                const intentId = request.headers()['x-emberdesk-replace-intent'];
-                await page.route('**/api/character-replace-coordination/intents/status', status => {
-                    expect(status.request().postDataJSON()).toEqual({ sessionId, intentId });
-                    return status.fulfill({ json: { intent: { status: 'finished', outcome: 'unknown_partial',
-                        result: { areas: { worldBook: 'committed', card: 'not_committed', chat: 'not_attempted' } },
-                    } } });
+    test(`reports partial replacement ${lostResponse ? 'after checking the original intent' : 'from the apply response'} and retries only remaining areas`, async ({ page }) => {
+        const book = 'Replace Partial Book';
+        const oldBook = { entries: { 0: { uid: 0, key: ['PartialBefore'], content: 'PartialBefore entry' } } };
+        expect((await fetchWithCsrf(page, '/api/worldinfo/edit', { name: book, data: oldBook })).status).toBe(200);
+        const current = await fetchWithCsrf(page, '/api/characters/get', { avatar_url: avatarUrl });
+        expect((await fetchWithCsrf(page, '/api/characters/merge-attributes', {
+            avatar: avatarUrl, expected_card_json: current.json.canonical_card_version,
+            data: { extensions: { world: book } },
+        })).status).toBe(200);
+        await page.reload();
+        await testSetup.awaitST({ page });
+        const description = await openCharacterAuthoring(page);
+        await description.fill('PartialBefore draft');
+        await page.getByRole('button', { name: '查找替换', exact: true }).click();
+        const dialog = page.locator('dialog[aria-label="查找替换"]');
+        await dialog.getByPlaceholder('要查找的文本').fill('PartialBefore');
+        await dialog.getByPlaceholder('替换文本（可为空）').fill('PartialAfter');
+        await dialog.getByRole('button', { name: '预览', exact: true }).click();
+        await expect(dialog.getByText(`世界书 · ${book}`)).toBeVisible();
+        let applies = 0;
+        await page.route('**/api/characters/text-replace/apply', async route => {
+            const areas = route.request().postDataJSON().areas;
+            if (++applies === 1) {
+                expect(areas).toMatchObject({ card: true, worldBook: true, chats: 'current' });
+                const request = route.request();
+                const written = await page.request.post('/api/worldinfo/edit', {
+                    headers: { 'x-csrf-token': request.headers()['x-csrf-token'] },
+                    data: { name: book, data: { entries: { 0: { uid: 0, key: ['PartialAfter'], content: 'PartialAfter entry' } } } },
                 });
-                return route.abort();
+                expect(written.ok()).toBe(true);
+                if (lostResponse) {
+                    const sessionId = request.headers()['x-emberdesk-write-session'];
+                    const intentId = request.headers()['x-emberdesk-replace-intent'];
+                    await page.route('**/api/character-replace-coordination/intents/status', status => {
+                        expect(status.request().postDataJSON()).toEqual({ sessionId, intentId });
+                        return status.fulfill({ json: { intent: { status: 'finished', outcome: 'unknown_partial',
+                            result: { areas: { worldBook: 'committed', card: 'not_committed', chat: 'not_attempted' } },
+                        } } });
+                    });
+                    return route.abort();
+                }
+                await route.fulfill({ status: 409, json: {
+                    ok: false, reason: 'character_card_conflict', partial: true,
+                    applied: { worldBook: true, card: false, chat: false }, areas: { card: { status: 'failed' }, chats: { status: 'skipped' } },
+                } });
+            } else {
+                expect(areas).toMatchObject({ card: true, worldBook: false });
+                await route.continue();
             }
-            await route.fulfill({ status: 409, json: {
-                ok: false, reason: 'character_card_conflict', partial: true,
-                applied: { worldBook: true, card: false, chat: false }, areas: { card: { status: 'failed' }, chats: { status: 'skipped' } },
-            } });
-        } else {
-            expect(areas).toMatchObject({ card: true, worldBook: false });
-            await route.continue();
-        }
+        });
+        await dialog.getByRole('button', { name: /^应用 .* 处替换$/ }).click();
+        if (lostResponse) await dialog.getByRole('button', { name: '检查替换状态' }).click();
+        await expect(dialog.getByText(/世界书已更新/)).toBeVisible();
+        await expect(dialog.getByText(/角色卡写入失败/)).toBeVisible();
+        await expect(dialog.getByText('当前聊天未执行替换')).toBeVisible();
+        const refresh = page.waitForResponse(response => response.url().endsWith('/api/worldinfo/get') && response.request().postDataJSON().name === book);
+        await dialog.getByRole('button', { name: '查看剩余范围' }).click();
+        expect((await (await refresh).json()).entries[0].content).toBe('PartialAfter entry');
+        await expect(dialog.getByRole('checkbox', { name: '世界书 ✓' })).toBeDisabled();
+        const preview = page.waitForRequest(request => request.url().endsWith('/api/characters/text-replace/preview'));
+        await dialog.getByRole('button', { name: '预览', exact: true }).click();
+        expect((await preview).postDataJSON().areas).toMatchObject({ card: true, worldBook: false });
+        await dialog.getByRole('button', { name: '应用 1 处替换' }).click();
+        await dialog.getByRole('button', { name: '完成', exact: true }).click();
+        await expect(description).toHaveValue('PartialAfter draft');
+        expect(applies).toBe(2);
     });
-    await dialog.getByRole('button', { name: /^应用 .* 处替换$/ }).click();
-    await dialog.getByRole('button', { name: /^确认 .* 处替换$/ }).click();
-    if (lostResponse) await dialog.getByRole('button', { name: '检查替换状态' }).click();
-    await expect(dialog.getByText('✓ 世界书已更新')).toBeVisible();
-    await expect(dialog.getByText(/角色卡写入失败/)).toBeVisible();
-    await expect(dialog.getByText('当前聊天未执行替换')).toBeVisible();
-    const refresh = page.waitForResponse(response => response.url().endsWith('/api/worldinfo/get') && response.request().postDataJSON().name === book);
-    await dialog.getByRole('button', { name: '查看剩余范围' }).click();
-    expect((await (await refresh).json()).entries[0].content).toBe('PartialAfter entry');
-    await expect(dialog.getByRole('checkbox', { name: '世界书 ✓' })).toBeDisabled();
-    const preview = page.waitForRequest(request => request.url().endsWith('/api/characters/text-replace/preview'));
-    await dialog.getByRole('button', { name: '预览', exact: true }).click();
-    expect((await preview).postDataJSON().areas).toMatchObject({ card: true, worldBook: false });
-    await dialog.getByRole('button', { name: '应用 1 处替换' }).click();
-    await dialog.getByRole('button', { name: '确认 1 处替换' }).click();
-    await dialog.getByRole('button', { name: '完成', exact: true }).click();
-    await expect(description).toHaveValue('PartialAfter draft');
-    expect(applies).toBe(2);
-});
 }
 
 
 test('cancelling the dialog keeps the unsaved draft', async ({ page }) => {
-    await testSetup.awaitST({ page });
-    await openCharacterLibrary(page);
-    await page.getByRole('searchbox', { name: /Search characters|搜索角色/ }).fill(characterName);
-    await page.locator('#rm_print_characters_block .character_select').filter({ hasText: characterName }).first().click();
-    const authoring = page.locator('[data-react-authoring-owner="characterAuthoring"]');
-    const description = authoring.locator('[data-react-authoring-field="description"] textarea');
-    await expect(description).toBeVisible();
+    const description = await openCharacterAuthoring(page);
     await description.fill('CancelDraft draft');
-    await authoring.getByRole('button', { name: '查找替换', exact: true }).click();
+    await page.locator('#right-nav-panel-tabs').getByRole('button', { name: '查找替换', exact: true }).click();
     const dialog = page.locator('dialog[aria-label="查找替换"]');
     await expect(dialog).toBeVisible();
     // Autosave is paused while the dialog is open; cancelling must not drop the
@@ -723,12 +669,7 @@ test('cancelling the dialog keeps the unsaved draft', async ({ page }) => {
 });
 
 test('a concurrent card edit rejects the tool presave and keeps the draft', async ({ page }) => {
-    await testSetup.awaitST({ page });
-    await openCharacterLibrary(page);
-    await page.getByRole('searchbox', { name: /Search characters|搜索角色/ }).fill(characterName);
-    await page.locator('#rm_print_characters_block .character_select').filter({ hasText: characterName }).first().click();
-    const description = page.locator('[data-react-authoring-field="description"] textarea');
-    await expect(description).toBeVisible();
+    const description = await openCharacterAuthoring(page);
     const now = Date.now();
     await page.clock.install({ time: now });
     await page.clock.pauseAt(now + 1000);
@@ -741,6 +682,7 @@ test('a concurrent card edit rejects the tool presave and keeps the draft', asyn
     expect(external.status).toBe(200);
     await page.getByRole('button', { name: '查找替换', exact: true }).click();
     const dialog = page.locator('dialog[aria-label="查找替换"]');
+    await dialog.getByRole('checkbox', { name: '当前聊天', exact: true }).uncheck();
     await dialog.getByPlaceholder('要查找的文本').fill('Local');
     const conflict = page.waitForResponse(response => response.url().endsWith('/api/characters/edit'));
     await dialog.getByRole('button', { name: '预览', exact: true }).click();

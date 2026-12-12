@@ -25,7 +25,7 @@ describe('reasoning message owner', () => {
         const fragment = { querySelectorAll: () => [anchor] };
         const sanitize = jest.fn(() => fragment);
         mock('../public/lib.js', () => ({ moment: {}, DOMPurify: { sanitize } }));
-        mock('../public/script.js', () => ({ chat: [], main_api: '', messageFormatting: jest.fn(), saveChatDebounced: jest.fn(), substituteParams: x => x, updateMessageBlock: jest.fn() }));
+
         mock('../public/scripts/message-service.js', () => ({ messageFormatting: jest.fn(), updateMessageBlock: update }));
 
         mock('../public/scripts/events.js', () => ({ eventSource: { on: (name, handler) => events.set(name, handler) }, event_types: { MESSAGE_RECEIVED: 'received', MESSAGE_UPDATED: 'updated', GENERATION_STOPPED: 'stopped', GENERATION_ENDED: 'ended', CHAT_CHANGED: 'changed' } }));

@@ -1,9 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import {
-    getWorkspaceRuntimeStateStore,
-    type WorkspaceRuntimeState,
-} from '../lib/workspace-runtime-commands';
+
 
 export interface WorkspaceRouteTarget {
     readonly characterAvatar: string | null;
@@ -185,13 +182,4 @@ export function installWorkspaceRouteTargetHandler(handler: WorkspaceRouteTarget
 
 export async function applyWorkspaceRouteTarget(target: WorkspaceRouteTarget): Promise<void> {
     await installedTargetHandler?.(target);
-}
-
-export function useWorkspaceRuntimeState<T>(selector: (state: WorkspaceRuntimeState) => T): T {
-    const store = getWorkspaceRuntimeStateStore();
-    return useSyncExternalStore(
-        store.subscribe,
-        () => selector(store.getState()),
-        () => selector(store.getState()),
-    );
 }

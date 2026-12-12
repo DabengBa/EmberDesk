@@ -8,6 +8,7 @@ import {
 import * as stylex from '@stylexjs/stylex';
 import { characterListStyles, tagStyles } from '@/styles/character-contract.styles';
 import { translate, useTranslated } from '@/compat/i18n.js';
+import { libraryRefinementStyles } from './character-library.styles';
 interface CharacterLibraryCharacterRowProps {
     model: CharacterLibraryCharacterRowModel;
     selected?: boolean;
@@ -35,8 +36,9 @@ export function CharacterLibraryCharacterRow({
             characterListStyles.row,
             characterListStyles.rowShell,
             model.isActive && characterListStyles.rowActive,
-            model.isFav && characterListStyles.rowFavorite,
             selected && characterListStyles.rowSelected,
+            libraryRefinementStyles.row,
+            model.isActive && libraryRefinementStyles.currentRow,
         ).className,
     ].filter(Boolean).join(' ');
 
@@ -97,6 +99,7 @@ export function CharacterLibraryCharacterRow({
                 type="button"
                 className="interactable"
                 aria-pressed={selected}
+                aria-current={model.isActive ? 'true' : undefined}
                 style={{
                     display: 'flex',
                     flexDirection: 'row',
@@ -114,14 +117,14 @@ export function CharacterLibraryCharacterRow({
                     cursor: 'inherit',
                 }}
             >
-                <div className={`avatar ${stylex.props(model.isFav && characterListStyles.rowAvatarFavorite, model.isActive && characterListStyles.rowAvatarActive).className ?? ''}`} title={`[Character] ${model.name}\nFile: ${model.avatar}`}>
-                    <img src={model.avatarUrl} alt={model.name} loading="lazy" decoding="async" />
-                    <i className={`ch_fav_icon fa-solid fa-star ${stylex.props(characterListStyles.favoriteIcon, model.isFav && characterListStyles.favoriteIconVisible).className ?? ''}`} aria-hidden="true" />
+                <div className={`avatar ${stylex.props(characterListStyles.rowAvatarInset, model.isActive && characterListStyles.rowAvatarActive).className ?? ''}`} title={`[Character] ${model.name}\nFile: ${model.avatar}`}>
+                    <img {...stylex.props(characterListStyles.rowAvatarImage)} src={model.avatarUrl} alt={model.name} loading="lazy" decoding="async" />
                 </div>
                 <div className={`flex-container wide100pLess70px character_select_container ${stylex.props(characterListStyles.rowContent, characterListStyles.rowContentGrid).className ?? ''}`}>
                     <div className={`wide100p character_name_block ${stylex.props(characterListStyles.nameBlock, characterListStyles.rowNameContainer).className ?? ''}`}>
                         <small className={`entity_type_badge character_type_badge ${stylex.props(characterListStyles.entityBadge, characterListStyles.characterTypeBadge).className ?? ''}`} >{translate('Character')}</small>
-                        <span className={`ch_name ${stylex.props(characterListStyles.name, characterListStyles.rowName, selected && characterListStyles.rowSelectedName, model.isFav && characterListStyles.rowFavoriteName).className ?? ''}`} title={`[Character] ${model.name}`}>{model.name}</span>
+                        <span className={`ch_name ${stylex.props(characterListStyles.name, characterListStyles.rowName, selected && characterListStyles.rowSelectedName).className ?? ''}`} title={`[Character] ${model.name}`}>{model.name}</span>
+                        {model.isFav && <i className={`ch_fav_icon fa-solid fa-star ${stylex.props(characterListStyles.favoriteIcon).className ?? ''}`} role="img" aria-label={translate('Favorite')} />}
                         <small className={`ch_additional_info ch_add_placeholder ${stylex.props(characterListStyles.namePlaceholder, characterListStyles.nameLastChild).className ?? ''}`}>+++</small>
                         {model.auxFieldValue
                             ? <small className={`ch_additional_info character_version ${stylex.props(characterListStyles.additionalInfo, characterListStyles.versionVisible, characterListStyles.nameLastChild).className ?? ''}`}>{model.auxFieldValue}</small>

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { jest } from '@jest/globals';
 import { createChatImportOperation } from '../public/scripts/chat-import-protocol.js';
 
-const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../app/lib/chat/session-runtime.js', import.meta.url), 'utf8');
 const code = source.match(/export (async function importCharacterChat\([\s\S]*?\n}\n)/)[1];
 const zh = JSON.parse(readFileSync(new URL('../public/locales/zh-cn.json', import.meta.url), 'utf8'));
 

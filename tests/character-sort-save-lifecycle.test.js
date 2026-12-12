@@ -7,7 +7,7 @@ import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-se
 import { createBackgroundSettingsController, createWorkspaceSettingsOwner } from '/react/login/workspace/settings.js';
 
 function setup() {
-    const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/settings/runtime.js', import.meta.url), 'utf8');
     const start = source.indexOf('export async function saveSettings(loopCounter = 0)');
     const end = source.indexOf('\n}', start) + 2;
     const listeners = new Set();
@@ -15,7 +15,7 @@ function setup() {
     const requests = [];
     const power_user = { sort_field: 'name', sort_order: 'asc', sort_rule: 'string' };
     const context = {
-        createBackgroundSettingsController,
+        getBackgroundSettings: createBackgroundSettingsController().getSettings,
         settingsOwner: createWorkspaceSettingsOwner(),
         settingsReady: true, generationCaller: { TempResponseLength: { isCustomized: () => false } }, currentVersion: '1',
         deferredStartup: { version: () => '1', ensureVersion: async () => {} }, settings: {},
@@ -33,12 +33,9 @@ function setup() {
         runtimeSettingsConflict: createRuntimeSettingsConflictGuard(), window: { dispatchEvent: jest.fn() }, Event: class Event {},
     };
     const helperStart = source.indexOf('const runtimeSettingsPersistence = createRuntimeSettingsPersistence({');
-    const controllerStart = source.indexOf('const backgroundSettingsController = createBackgroundSettingsController(document);');
-    expect(controllerStart).toBeGreaterThan(-1);
     context.createRuntimeSettingsPersistence = createRuntimeSettingsPersistence;
-    context.document = { getElementById: () => null };
     const { saveSettings, buildRuntimeSettingsPayload } = runInNewContext(
-        `(() => { ${source.slice(controllerStart, source.indexOf('\n', controllerStart) + 1)}${source.slice(helperStart, end).replace('export async function', 'async function')};
+        `(() => { ${source.slice(helperStart, end).replace('export async function', 'async function')};
             const { settings_revision, ...initial } = buildRuntimeSettingsPayload();
             runtimeSettingsPersistence.initialize(initial, settings_revision);
             return { saveSettings, buildRuntimeSettingsPayload }; })()`, context,

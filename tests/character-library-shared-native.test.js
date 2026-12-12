@@ -1,10 +1,13 @@
 import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { createAlternateGreetingsEditor } from '../app/lib/characters/authoring-ops.js';
 import { createCharacterListPublication } from '../app/lib/characters/character-list-publication.js';
+import { installCharacterLibrarySearch } from '../app/lib/characters/character-library-owner.js';
 
-const source = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
-function extract(start, end, context) {
+const librarySource = readFileSync(new URL('../app/lib/characters/library-runtime.js', import.meta.url), 'utf8');
+const authoringSource = readFileSync(new URL('../app/lib/characters/authoring-runtime.js', import.meta.url), 'utf8');
+function extractFrom(source, start, end, context) {
     const from = source.indexOf(start), to = source.indexOf(end, from);
     expect(from).toBeGreaterThanOrEqual(0); expect(to).toBeGreaterThan(from);
     return runInNewContext(`(${source.slice(from, to).replace(/\/\*\*[\s\S]*?\*\/\s*$/, '')})`, context);
@@ -18,7 +21,7 @@ test('React bulk toggle follows the live list class without jQuery', () => {
         openCharacterFilePicker: jest.fn(), openExternalCharacterImport: jest.fn(),
         openCharacterLibraryExternalImportDialog: jest.fn(),
         $: () => { throw new Error('bulk toggle must not use jQuery'); } };
-    const bridge = extract('function getReactCharacterLibraryPanelBridge()', 'function getCharacterLibraryEntityTags(', context)();
+    const bridge = extractFrom(librarySource, 'function getReactCharacterLibraryPanelBridge()', 'function getCharacterLibraryEntityTags(', context)();
     bridge.toggleBulkEdit(); expect(overlay.selectState).toHaveBeenCalledTimes(1);
     active = true; bridge.toggleBulkEdit(); expect(overlay.browseState).toHaveBeenCalledTimes(1);
     list = null; bridge.toggleBulkEdit(); expect(overlay.selectState).toHaveBeenCalledTimes(2);
@@ -36,7 +39,7 @@ test('React external-import command opens the declarative dialog state without l
         openCharacterLibraryExternalImportDialog: openDialog,
         $: () => { throw new Error('external import must not use jQuery'); },
     };
-    const bridge = extract('function getReactCharacterLibraryPanelBridge()', 'function getCharacterLibraryEntityTags(', context)();
+    const bridge = extractFrom(librarySource, 'function getReactCharacterLibraryPanelBridge()', 'function getCharacterLibraryEntityTags(', context)();
 
     bridge.openExternalCharacterImport();
     expect(openDialog).toHaveBeenCalledTimes(1);
@@ -49,8 +52,9 @@ test('real favorite mirror updates selected and draft states without jQuery or i
     const button = { classList: { toggle: (name, ...args) => (args.length ? args[0] : !classes.has(name)) ? classes.add(name) : classes.delete(name) } };
     const change = jest.fn(); checkbox.addEventListener('change', change);
     const context = { fav_ch_checked: false, document: { getElementById: id => id === 'fav_checkbox' ? checkbox : id === 'favorite_button' ? button : null },
+        writeFavChChecked: value => { context.fav_ch_checked = value; },
         $: () => { throw new Error('favorite mirror must not use jQuery'); } };
-    const update = extract('function updateFavButtonState(', 'export async function setCharacterSettingsOverrides()', context);
+    const update = extractFrom(authoringSource, 'function updateFavButtonState(', 'export async function setCharacterSettingsOverrides()', context);
     update(true); expect(context.fav_ch_checked).toBe(true); expect(checkbox.checked).toBe(true);
     expect(classes.has('fav_on')).toBe(true); expect(classes.has('fav_off')).toBe(false);
     update(false); expect(context.fav_ch_checked).toBe(false); expect(checkbox.checked).toBe(false);
@@ -64,14 +68,15 @@ test('created character navigation scrolls and highlights its React row without 
     let timer; const list = { scrollTop: 0, getBoundingClientRect: () => ({ top: 60 }) };
     const row = { parentElement: list, getBoundingClientRect: () => ({ top: 180 }) };
     const hit = { parentElement: row }, flash = jest.fn(), request = jest.fn();
-    const context = { document: { querySelector: () => hit, querySelectorAll: () => [hit] },
+    const context = { document: { querySelector: () => hit, querySelectorAll: () => [hit] }, characters: [],
         $: () => { throw new Error('created character highlight must not use jQuery'); },
         toastr: { success: jest.fn(), warning: jest.fn(), error: jest.fn() }, t: x => x.join(''),
-        selectRightMenuWithAnimation: jest.fn(), clearTimeout: jest.fn(), setTimeout: fn => { timer = fn; return 1; }, importFlashTimeout: null,
+        selectRightMenuWithAnimation: jest.fn(), clearTimeout: jest.fn(), setTimeout: fn => { timer = fn; return 1; },
+        writeImportFlashTimeout: jest.fn(), importFlashTimeout: null,
         getEntitiesList: () => [{ item: { avatar: 'alice.png' } }], accountStorage: { getItem: () => '10' }, per_page_default: 10,
-        createCharacterListEntitySnapshot: x => x, currentCharacterListEntitySnapshot: null, requestCharacterListPage: request,
+        createCharacterListEntitySnapshot: x => x, currentCharacterListEntitySnapshot: null, writeCurrentCharacterListEntitySnapshot: jest.fn(), requestCharacterListPage: request,
         waitUntilCondition: async fn => fn(), flashHighlight: flash, console };
-    const info = extract('function select_rm_info(', 'function select_rm_create(', context);
+    const info = extractFrom(authoringSource, 'function select_rm_info(', 'function select_rm_create(', context);
     info('char_create', 'alice.png'); timer(); await Promise.resolve();
     expect(request).toHaveBeenCalledWith(1); expect(list.scrollTop).toBe(120); expect(flash).toHaveBeenCalledWith(row, 5000);
 });
@@ -83,9 +88,10 @@ test('create mode restores authoring mirrors and presentation without jQuery or 
     const context = { document: { getElementById: id => elements[id] ?? null, querySelectorAll: () => [] },
         $: () => { throw new Error('create mirrors must not use jQuery'); }, selected_button: '',
         create_save: { name: 'Alice', description: undefined, world: 'W', creator_notes: 'notes', tags: ['a', 'b'], depth_prompt_depth: 0 },
-        default_avatar: 'default.png', formatCreatorNotes: notes => `<b>${notes}</b>`, DOMPurify: { sanitize: html => html }, setCharacterSelectionVisibility: jest.fn(),
+        default_avatar: 'default.png', formatCreatorNotes: notes => `<b>${notes}</b>`, DOMPurify: { sanitize: html => html },
+        setMenuType: jest.fn(), selectRightMenuWithAnimation: jest.fn(), writeFavChChecked: jest.fn(), setCharacterSelectionVisibility: jest.fn(),
         setWorldInfoButtonClass: jest.fn(), updateFavButtonState: jest.fn(), checkEmbeddedWorld: jest.fn() };
-    extract('function select_rm_create(', 'function select_rm_characters(', context)({ switchMenu: false });
+    extractFrom(authoringSource, 'function select_rm_create(', 'function updateFavButtonState(', context)({ switchMenu: false });
     expect(elements.character_name_pole.value).toBe('Alice'); expect(elements.description_textarea.value).toBe('');
     expect(elements.tags_textarea.value).toBe('a,b'); expect(elements.depth_prompt_depth.value).toBe('0');
     expect(elements.character_world.value).toBe('W'); expect(elements.creator_notes_spoiler.innerHTML).toBe('<b>notes</b>');
@@ -108,8 +114,9 @@ test('React search bridge feeds the actual input handler and debounce without jQ
         debounce: fn => value => { pending = () => fn(value); }, entitiesFilter: filter, FILTER_TYPES: { SEARCH: 'search' },
         updateCharacterLibraryToolbarStateOwner: owner, syncReactCharacterLibraryToolbarState: sync,
         eventSource: { on: jest.fn() }, event_types: { APP_READY: 'ready' } };
-    extract('function initCharacterSearch()', 'async function measureCharacterSearchForPerf(', context)();
-    const bridge = extract('function getReactCharacterLibraryPanelBridge()', 'function getCharacterLibraryEntityTags(', context)();
+    installCharacterLibrarySearch({ document: context.document, scope: context.globalThis, debounce: context.debounce,
+        applyFilter: value => filter.setFilterData('search', value) });
+    const bridge = extractFrom(librarySource, 'function getReactCharacterLibraryPanelBridge()', 'function getCharacterLibraryEntityTags(', context)();
     bridge.applySearchQuery('alice'); expect(owner).toHaveBeenCalledWith({ searchQuery: 'alice' });
     expect(input.attributes['aria-busy']).toBe('true'); expect(status.hidden).toBe(false); expect(sync).toHaveBeenCalledTimes(1);
     expect(filter.setFilterData).not.toHaveBeenCalled(); pending(); expect(filter.setFilterData).toHaveBeenCalledWith('search', 'alice');
@@ -125,13 +132,14 @@ test('React list and toolbar snapshots read the live bulk class without jQuery',
         document: { getElementById: id => id === 'rm_print_characters_block' ? list : null, querySelector: () => null },
         $: () => { throw new Error('bulk class read must not use jQuery'); },
         characterGroupOverlay: { selectedCharacters: [1] }, enrichCharacterLibraryPageEntities: x => x,
+        currentCharacterListEntitySnapshot: null,
         CHARACTER_LIST_PAGE_SIZE_OPTIONS: [10], getCharacterListPaginationRangeLabel: () => '',
         entitiesFilter: { hasAnyFilter: () => false }, this_chid: 0,
         getCharacterLibraryToolbarSearchQuery: () => '', getCharacterLibraryToolbarSortValue: () => '',
         getCharacterLibrarySortOptions: () => [], createCharacterTagFilterViewState: () => ({}),
     };
-    const panel = extract('function createCharacterLibraryPanelStateSnapshot(', 'function createCharacterLibraryToolbarStateSnapshot()', context);
-    const toolbar = extract('function createCharacterLibraryToolbarStateSnapshot()', 'function publishCharacterLibraryState(', context);
+    const panel = extractFrom(librarySource, 'function createCharacterLibraryPanelStateSnapshot(', 'function createCharacterLibraryToolbarStateSnapshot()', context);
+    const toolbar = extractFrom(librarySource, 'function createCharacterLibraryToolbarStateSnapshot()', 'function publishCharacterLibraryState(', context);
     const args = { listElement: list, pageEntities: [], renderPlan: {}, currentPage: 1, pageSize: 10 };
     expect(panel(args).bulkMode).toBe(false); expect(toolbar().isBulkEdit).toBe(false);
     active = true;
@@ -145,7 +153,7 @@ test('authoring popup draft reads the world mirror, fallbacks and greetings with
     const context = { document: { getElementById: () => field }, $: () => { throw new Error('world mirror must not use jQuery'); },
         getCurrentCharacterAuthoringMode: () => 'edit', getCurrentCharacterAuthoringSource: () => ({ data: { alternate_greetings: ['hi'], extensions: { world: 'Fallback' } } }),
         create_save: { alternate_greetings: [], world: 'Draft' } };
-    const sync = extract('function syncAuthoringDraftFromPopups(', 'async function reopenCharacterAuthoringAfterLegacyPopup(', context);
+    const sync = extractFrom(authoringSource, 'function syncAuthoringDraftFromPopups(', 'async function reopenCharacterAuthoringAfterLegacyPopup(', context);
     const draft = {}; sync(draft);
     expect(draft.characterWorld).toBe('World A'); expect(draft.alternateGreetings).toEqual(['hi']);
     field.value = ''; sync(draft); expect(draft.characterWorld).toBe('Fallback');
@@ -159,8 +167,9 @@ test('create mode restores the world mirror without emitting events', () => {
     const context = { document: { getElementById: id => id === 'character_world' ? field : null, querySelectorAll: () => [] },
         $: selector => { if (selector === '#character_world') throw new Error('world restore must not use jQuery'); return chain; },
         selected_button: '', create_save: { world: 'Story' }, default_avatar: '', formatCreatorNotes: () => '',
+        setMenuType: jest.fn(), selectRightMenuWithAnimation: jest.fn(), writeFavChChecked: jest.fn(),
         setWorldInfoButtonClass: jest.fn(), updateFavButtonState: jest.fn(), checkEmbeddedWorld: jest.fn(), setCharacterSelectionVisibility: jest.fn() };
-    const create = extract('function select_rm_create(', 'function select_rm_characters(', context);
+    const create = extractFrom(authoringSource, 'function select_rm_create(', 'function updateFavButtonState(', context);
     create({ switchMenu: false });
     expect(field.value).toBe('Story'); expect(event).not.toHaveBeenCalled();
     context.create_save.world = undefined; create({ switchMenu: false }); expect(field.value).toBe('');
@@ -207,26 +216,13 @@ test('greetings popup edits a draft, reorders and commits without jQuery', async
         $: () => { throw new Error('greetings popup must not use jQuery'); }, menu_type: 'create', create_save, characters: {}, Popup,
         POPUP_TYPE: { TEXT: 1, CONFIRM: 2 }, POPUP_RESULT: { AFFIRMATIVE: 1 }, t: strings => strings.join(''), callGenericPopup: jest.fn() };
     context.unshallowCharacter = jest.fn(async () => {}); context.createOrEditCharacter = jest.fn(async () => {});
-    const authoringModuleSource2 = readFileSync(new URL('../app/lib/characters/authoring-ops.js', import.meta.url), 'utf8');
-    const fromOps = authoringModuleSource2.indexOf('export function createAuthoringCharacterOperations(ports)');
-    const toOps = authoringModuleSource2.length;
-    const createOps = runInNewContext(`(${authoringModuleSource2.slice(fromOps, toOps).replace(/^export /, '')})`, context);
-    const ops = createOps({
+    const openAlternateGreetings = createAlternateGreetingsEditor({
         ...context,
-        getThisChid: () => context.this_chid,
         getCharactersList: () => context.characters ?? [],
         getMenuType: () => context.menu_type,
         getCreateSave: () => context.create_save ?? {},
-        getChatMetadata: () => context.chat_metadata ?? {},
-        getAuthoringIdentity: () => context.characterWorldDraftIdentity ?? {},
-        getAuthoringMode: () => context.menu_type ?? 'create',
-        getAuthoringSource: () => null,
-        getCharacterCardTarget: () => ({ avatar: undefined, chat: '', session: {} }),
     });
-    context.updateAlternateGreetingsHintVisibility = ops.updateAlternateGreetingsHintVisibility;
-    context.addAlternateGreeting = ops.addAlternateGreeting;
-    context.openAlternateGreetings = ops.openAlternateGreetings;
-    await ops.openAlternateGreetings();
+    await openAlternateGreetings();
     const list = root.parts['.alternate_greetings_list'];
     expect(list.children).toHaveLength(2); expect(root.parts['.alternate_grettings_hint'].style.display).toBe('none');
     const first = list.children[0], second = list.children[1];
@@ -241,7 +237,7 @@ test('greetings popup edits a draft, reorders and commits without jQuery', async
     instance.result = 1; await instance.options.onClose(instance);
     expect(create_save.alternate_greetings).toEqual(['second', 'edited', '']);
 
-    await ops.openAlternateGreetings();
+    await openAlternateGreetings();
     root.parts['.alternate_greetings_list'].children[0].parts['.alternate_greeting_text'].value = 'cancelled';
     root.parts['.alternate_greetings_list'].children[0].parts['.alternate_greeting_text'].dispatchEvent(new Event('input'));
     instance.result = 0; await instance.options.onClose(instance);
@@ -250,7 +246,7 @@ test('greetings popup edits a draft, reorders and commits without jQuery', async
     context.menu_type = 'edit'; context.characters['17'] = { data: { alternate_greetings: ['A', 'B'] } };
     context.document.querySelector = selector => selector === '.open_alternate_greetings' ? { dataset: { chid: '17' } } : selector === '#alternate_greetings_template .alternate_grettings' ? { cloneNode: makeRoot } : selector === '#alternate_greeting_form_template .alternate_greeting' ? { cloneNode: makeRow } : null;
     context.callGenericPopup.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
-    await ops.openAlternateGreetings(); expect(context.unshallowCharacter).toHaveBeenCalledWith('17');
+    await openAlternateGreetings(); expect(context.unshallowCharacter).toHaveBeenCalledWith('17');
     const deleteButton = root.parts['.alternate_greetings_list'].children[0].parts['.delete_alternate_greeting'];
     deleteButton.dispatchEvent(new Event('click', { cancelable: true })); await new Promise(resolve => setImmediate(resolve));
     expect(context.characters['17'].data.alternate_greetings).toEqual(['A', 'B']);

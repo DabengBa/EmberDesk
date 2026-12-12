@@ -28,12 +28,10 @@ export function PresetSaveButton({ bridge, onSave, disabled }: { bridge: PromptP
             onClick={onSave}
             disabled={disabled}
             className={`menu_button preset-save-button${dirty ? ' is-dirty' : ''}${saveStyle ? ` ${saveStyle}` : ''}`}
-            title={dirty
-                            ? translate('The current configuration has unsaved changes; click to write them into the selected preset')
-                            : translate('Save the current configuration into the selected preset')}
+            title={dirty ? translate('Save changes') : translate('Save')}
             aria-label={dirty ? translate('Save changes to preset') : translate('Save to preset')}
         >
-            <i className="fa-solid fa-floppy-disk" aria-hidden="true" /> {dirty ? translate('Save changes') : translate('Save')}
+            <i className="fa-solid fa-floppy-disk" aria-hidden="true" />
         </button>
     );
 }

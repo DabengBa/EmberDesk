@@ -44,6 +44,7 @@ const startedAt = performance.now();
 const environment = {
     ...process.env,
     EMBERDESK_TEST_LANE: 'e2e',
+    NODE_COMPILE_CACHE: path.join(runRoot, 'node-compile-cache'),
     PLAYWRIGHT_DATA_ROOT: dataRoot,
     PLAYWRIGHT_CONFIG_PATH: configPath,
     PLAYWRIGHT_PORT: process.env.PLAYWRIGHT_PORT ?? String(await getAvailablePort()),

@@ -19,12 +19,11 @@ describe('chat composer React surface', () => {
     const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
     const composer = readRepoFile('app/components/composer/ChatComposer.tsx');
     const workspace = readRepoFile('app/workspace-panels.tsx');
-    const script = readRepoFile('public/script.js');
 
     test('send_form shell is preserved while owned inner markup is replaced by React host', () => {
         const block = extractSendFormBlock(indexHtml);
         expect(block).toContain('id="send_form"');
-        expect(block).toContain("mergeSx('no-connection', composerStyles.mobileForm, composerStyles.shell)");
+        expect(block).toContain('mergeSx(\'no-connection\', composerStyles.mobileForm, composerStyles.shell)');
         // Owned inner markup must be gone from the shell.
         expect(block).not.toContain('id="send_textarea"');
         expect(block).not.toContain('id="nonQRFormItems"');
@@ -62,16 +61,11 @@ describe('chat composer React surface', () => {
 
     test('mount runs before native workspace startup and options popper is lazy', () => {
         expect(indexHtml).toContain('<ChatComposer {...panels.composer} />');
-        expect(script).toContain('submit: sendTextareaMessage');
-        expect(script).toContain('stop: stopGeneration');
         const entry = readRepoFile('app/components/workspace/workspace-entry.ts');
-        const domHandlersSource = readRepoFile('public/script.js');
-        expect(entry).toContain('await startWorkspaceRuntime(commitPanels, revealWorkspace)');
-        expect(domHandlersSource).not.toContain('userInputGenerateMutex');
-        expect(script).not.toContain('bindMainChatReactComposerCommandPort');
+        expect(entry).toContain("composer: { composer, submit: sendTextareaMessage, stop: stopGeneration, attachFile: () => { void runOptionsMenuCommand('attachFile'); } }");
+        expect(entry).toMatch(/prepareWorkspaceRuntime\(\{\s*commitPanels: \(\) => \{[\s\S]*?\.\.\.preparationTasks,/);
         // The Options portal creates its Popper on first open, not at module evaluation.
         const options = readRepoFile('app/components/options-menu/OptionsMenu.tsx');
-        expect(options).toContain("popper ??= runtime.createPopper(button, menu, { placement: 'top-start' });");
-        expect(script).not.toContain('function getOptionsPopper()');
+        expect(options).toContain("popper ??= runtime.createPopper(button, menu, { placement: 'top-start',");
     });
 });

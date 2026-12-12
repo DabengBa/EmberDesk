@@ -6,7 +6,7 @@ const syncReactCharacterLibraryToolbarState = () => requireCharacterLifecycleShe
 function isReactCharacterLibraryOwner() {
     return document.getElementById('rm_print_characters_block')?.dataset.reactCharacterLibraryOwner === 'react';
 }
-import { BulkEditOverlay, BulkEditOverlayState, CharacterContextMenu } from './BulkEditOverlay.js';
+import { BulkEditOverlayState, CharacterContextMenu } from './BulkEditOverlay.js';
 import { event_types, eventSource } from './events.js';
 
 let is_bulk_edit = false;

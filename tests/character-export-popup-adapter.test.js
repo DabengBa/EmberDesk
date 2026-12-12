@@ -15,7 +15,11 @@ test('compiled character adapter preserves lazy positioning, focus, and export t
     const panel = { querySelector: () => visible, querySelectorAll: () => [] };
     const document = {
         getElementById: id => mounted ? (id === 'export_button' ? button : popup) : null,
-        querySelector: selector => selector.startsWith('[data-react') ? panel : first,
+        querySelector: selector => {
+            if (selector.startsWith('[data-react')) return panel;
+            if (selector === '#right-nav-panel-tabs button[data-character-export-trigger]') return visible;
+            return first;
+        },
         contains: element => element === visible || element === button,
     };
     const poppers = [];

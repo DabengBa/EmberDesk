@@ -874,7 +874,27 @@ async function invokeMainChatScenario(page, scenarioName, avatar, profileName, s
             throw new Error('Workspace context is unavailable on the app page.');
         }
 
-        const script = await import('/script.js');
+        const { getGenerationShellContext } = await import('/scripts/generation-shell-context.js');
+        const { loadEarlierChatMessages } = await import('/scripts/chat-ops-service.js');
+        const { changeMainApi, getWorkspaceSettingsOwner } = await import('/react/login/workspace/settings.js');
+        const { syncWorkspaceSessionOnlineStatus } = await import('/react/login/workspace/route-bridge.js');
+        const { validateDisabledSamplers } = await import('/scripts/samplerSelect.js');
+        const { setupChatCompletionPromptManager } = await import('/scripts/openai.js');
+        const { forceCharacterEditorTokenize } = await import('/scripts/power-user.js');
+        const { eventSource, event_types } = await import('/scripts/events.js');
+        const applyOnlineStatus = (value) => {
+            const nextStatus = String(value ?? 'no_connection');
+            const previousStatus = settingsOwnerRef.getOnlineStatus();
+            settingsOwnerRef.setOnlineStatus(nextStatus);
+            syncWorkspaceSessionOnlineStatus(nextStatus);
+
+            void shellContext.mountReactMainChatMessageListPanel();
+            if (previousStatus !== nextStatus) {
+                void eventSource.emitAndWait(event_types.ONLINE_STATUS_CHANGED, nextStatus);
+            }
+        };
+        const settingsOwnerRef = getWorkspaceSettingsOwner();
+        const shellContext = getGenerationShellContext();
         const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
         const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         const waitForCondition = async (predicate, timeoutMs = 120000) => {
@@ -1065,9 +1085,19 @@ async function invokeMainChatScenario(page, scenarioName, avatar, profileName, s
             context.chatCompletionSettings.stream_openai = true;
             context.chatCompletionSettings.n = 1;
             context.chatCompletionSettings.send_if_empty = '';
-            script.changeMainAPI('openai');
-            script.setOnlineStatus('Valid');
-            script.activateSendButtons();
+            const settingsOwner = getWorkspaceSettingsOwner();
+            changeMainApi({
+                document: window.document,
+                getMainApi: () => settingsOwner.getMainApi(),
+                setMainApi: value => settingsOwner.setMainApi(value),
+                setOnlineStatus: value => applyOnlineStatus(value),
+                validateDisabledSamplers: () => validateDisabledSamplers(),
+                setupChatCompletionPromptManager: () => setupChatCompletionPromptManager(),
+                forceCharacterEditorTokenize: () => forceCharacterEditorTokenize(),
+                oaiSettings: context.chatCompletionSettings,
+            }, 'openai');
+            applyOnlineStatus('Valid');
+            getGenerationShellContext().activateSendButtons();
         };
         const assertGenerationFieldsAreStrings = () => {
             const latestContext = getContext();
@@ -1081,7 +1111,7 @@ async function invokeMainChatScenario(page, scenarioName, avatar, profileName, s
                 characterScenario: typeof activeCharacter?.scenario,
             };
             try {
-                script.getCharacterCardFields();
+                getGenerationShellContext().getCharacterCardFields();
             } catch (error) {
                 throw new Error(`Main-chat perf generation field check failed: ${JSON.stringify(types)}: ${error?.message ?? error}`);
             }
@@ -1127,7 +1157,7 @@ async function invokeMainChatScenario(page, scenarioName, avatar, profileName, s
         if (targetScenario === 'main_chat_send_local_echo') {
             await openMainChat();
             const startedAt = performance.now();
-            const message = await script.sendMessageAsUser(`Perf local echo ${Date.now()}.`, '', null, false);
+            const message = await getGenerationShellContext().sendMessageAsUser(`Perf local echo ${Date.now()}.`, '', null, false);
             const localEcho = await waitForCondition(() => {
                 const lastRow = document.querySelector('#chat > .mes[is_user="true"][mesid]:last-of-type .mes_text');
                 return lastRow?.textContent?.includes(message.mes) ? lastRow : null;
@@ -1222,7 +1252,7 @@ async function invokeMainChatScenario(page, scenarioName, avatar, profileName, s
                 throw new Error('Long-chat load-more button is unavailable.');
             }
             const startedAt = performance.now();
-            await script.showMoreMessages();
+            await loadEarlierChatMessages();
             await waitForCondition(() => {
                 const currentStats = rowStats();
                 return currentStats.firstMesid < beforeStats.firstMesid ? currentStats : null;
@@ -1681,7 +1711,6 @@ async function cloneDirectory(source, target) {
 
 function renderMarkdownReport(report) {
     const scenarioLines = report.scenarios.map(scenario => {
-
         const extraLines = scenario.scenario === 'character_delete_refresh_ui'
             ? [
                 `- Delete flow median: ${scenario.comparison.sqliteOn.deleteFlowMs.median ?? 'n/a'} ms`,

@@ -10,7 +10,8 @@ function setup({
     deleteGeneration = 0,
     deleteInProgress = false,
     listElement = true,
-} = {}) {
+}
+= {}) {
     const state = {
         saveCharactersPage: 0,
         isCharacterDeleteReconcileInProgress: deleteInProgress,
@@ -69,6 +70,24 @@ function setup({
     const publication = createCharacterListPublication(dependencies);
     return { publication, dependencies, state, calls, element };
 }
+
+test('entity snapshots and render plans read the current character collection', async () => {
+    let characters = [{ avatar: 'old.png' }];
+    const filter = { clearFuzzySearchCaches() {}, hasAnyFilter: () => false };
+    const entities = createCharacterListEntities({
+        get characters() { return characters; }, tags: [], entitiesFilter: filter,
+        isBogusFolder: () => false, compareTagsForSort: () => 0,
+        filterByTagState: value => value, sortEntitiesList() {},
+        characterToEntity: item => ({ type: 'character', item }), tagToEntity: item => item,
+    });
+    const { dependencies } = setup();
+    Object.defineProperty(dependencies, 'characters', { get: () => characters });
+    const publication = createCharacterListPublication(dependencies);
+    characters = [{ avatar: 'new.png' }, { avatar: 'other.png' }, { avatar: 'third.png' }];
+    expect(entities.getEntitiesList().map(entity => entity.item.avatar)).toEqual(['new.png', 'other.png', 'third.png']);
+    await publication.printCharacters();
+    expect(dependencies.createPageRenderPlan).toHaveBeenCalledWith(expect.objectContaining({ totalCharacters: 3 }));
+});
 
 test('publishes a canonical full refresh through the paginated state owner', async () => {
     const { publication, dependencies, state, calls, element } = setup();

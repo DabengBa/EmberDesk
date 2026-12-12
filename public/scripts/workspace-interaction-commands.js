@@ -7,6 +7,4 @@ export function installWorkspaceInteractionCommands(value) {
 
 export function runHistoryRowCommand(...args) { return commands.runHistoryRowCommand(...args); }
 
-export function runDialoguePopupCommand(...args) { return commands.runDialoguePopupCommand(...args); }
-export function runDeleteMessageCommand(...args) { return commands.runDeleteMessageCommand(...args); }
-export function callPopup(...args) { return commands.callPopup(...args); }
+export function runOptionsMenuCommand(id) { return commands.runOptionsMenuCommand(id); }

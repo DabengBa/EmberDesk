@@ -1,5 +1,5 @@
 import { jest } from '@jest/globals';
-import { publishQuietToLoud } from '../public/scripts/generation-publication.js';
+import { publishQuietToLoud } from '../app/lib/chat/generation-publication.js';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
 function deferred() {

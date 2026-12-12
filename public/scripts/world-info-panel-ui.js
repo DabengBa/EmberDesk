@@ -96,7 +96,7 @@ export function createWorldInfoPanelUi({ characters, checkEmbeddedWorld, openWor
             });
 
             if (!worldInfoImportDragDropHandler) {
-                worldInfoImportDragDropHandler = new DragAndDropHandler('#world_popup', async (files) => {
+                worldInfoImportDragDropHandler = new DragAndDropHandler('#wi-holder', async (files) => {
                     await importWorldInfoFiles(files);
                 });
             }

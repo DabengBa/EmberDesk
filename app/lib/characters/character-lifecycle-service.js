@@ -10,6 +10,15 @@ import { escapeHtml, waitUntilCondition } from '../../../public/scripts/utils.js
 import { debounce_timeout } from '../../../public/scripts/constants.js';
 import { buildCascadeSectionHtml, showDeleteConfirmWithCascade } from '../../../public/scripts/world-cascade-dialog.js';
 import { beginWorkspaceSessionScope, isWorkspaceAbortError } from '../../../public/scripts/workspace-session-scope.js';
+import { createWorkspaceShellPanelResult, getInstalledWorkspaceDrawerService, workspaceChildSlotHostIds } from '../workspace-drawer-domain.ts';
+import { animation_duration, animation_easing } from '../workspace-motion.ts';
+import { createAlternateGreetingsEditor, createCharacterAuthoringMirror } from './authoring-ops.js';
+import { createCharacterImportExportOperations } from './import-export.js';
+import { createCharacterCardOperations } from './card-operations.js';
+
+import { installExternalCharacterImportProcessor } from '../../../public/scripts/external-character-import.js';
+import { replaceCharacterCard } from '../../../public/scripts/character-card-replacement.js';
+
 
 let emitCharacterEvent = () => {};
 
@@ -28,8 +37,12 @@ function getCharacterReadPorts() {
     return characterReadPorts;
 }
 
-export async function getCharacters(...args) {
+export function getCharacters(...args) {
     return getCharacterReadPorts().refreshCharacters(...args);
+}
+
+export function startCharacterRealtime() {
+    return getCharacterReadPorts().startRealtime();
 }
 
 export async function getOneCharacter(avatarUrl) {
@@ -163,6 +176,29 @@ function shell() {
     return requireCharacterLifecycleShellContext();
 }
 
+export function toggleCharacterFormFavorite() {
+    const { state, updateFavButtonState, updateCharacterRow, saveCharacterDebounced } = shell();
+    const favorite = !state.fav_ch_checked;
+    updateFavButtonState(favorite);
+    if (state.menu_type !== 'create') {
+        updateCharacterRow(state.this_chid, { fav: favorite });
+        saveCharacterDebounced();
+    }
+}
+
+let authoringMirror;
+
+export function getCharacterAuthoringMirror() {
+    return authoringMirror ??= createCharacterAuthoringMirror({
+        document,
+        getMode: () => shell().state.menu_type,
+        getDraft: () => shell().state.create_save,
+        getAvatar: () => shell().state.characters[shell().state.this_chid]?.avatar,
+        save: () => shell().saveCharacterDebounced(),
+        formatCreatorNotes: (...args) => shell().formatCreatorNotes(...args),
+    });
+}
+
 const state = new Proxy({}, {
     get: (_, key) => shell().state[key],
     set: (_, key, value) => {
@@ -189,6 +225,70 @@ const Popup = new Proxy(function () {}, {
 const POPUP_RESULT = new Proxy({}, { get: (_, key) => shell().POPUP_RESULT[key] });
 const POPUP_TYPE = new Proxy({}, { get: (_, key) => shell().POPUP_TYPE[key] });
 const t = (...args) => shell().t(...args);
+
+let characterFiles;
+
+export function installCharacterFileOperations({ importFromExternalUrl, importTags, tag_import_setting, scanImportedCharacter, showUnifiedImportConfirm, applyImportChoices, buildSkipAllChoices }) {
+    if (characterFiles) return characterFiles;
+
+    const imports = createCharacterImportExportOperations({
+        toastr, t, fetch, getRequestHeaders,
+        scanImportedCharacter, showUnifiedImportConfirm, applyImportChoices, buildSkipAllChoices,
+        importTags, tag_import_setting, getCharacters,
+        getCharactersList: () => state.characters,
+        getThisChid: () => state.this_chid,
+        getName1: () => shell().getUserName(),
+        getIsSendPress: () => state.is_send_press,
+        getThumbnailUrl: (...args) => shell().getThumbnailUrl(...args),
+        select_rm_info: (...args) => shell().select_rm_info(...args),
+        resetCharacterSearch: () => shell().resetCharacterSearch(),
+    });
+    const replacement = createCharacterCardOperations({
+        toastr, t, escapeHtml, POPUP_RESULT, Popup, replaceCharacterCard, importFromExternalUrl,
+        openCharacterChat: (...args) => shell().openCharacterChat(...args),
+        getCardTarget: getCharacterCardTarget,
+        processDroppedFiles: imports.processDroppedFiles,
+    });
+    installExternalCharacterImportProcessor(imports.importExternalCharacterFile);
+    return characterFiles = {
+        processDroppedFiles: imports.processDroppedFiles,
+        importFromURL: imports.importFromURL,
+        openCharacterFilePicker: imports.openCharacterFilePicker,
+        importSelectedCharacterFiles: imports.importSelectedCharacterFiles,
+        chooseCharacterReplacement: replacement.chooseCharacterReplacement,
+        replaceCharacterFromFile: replacement.replaceCharacterFromFile,
+    };
+}
+
+export function getCharacterFileOperations() {
+    if (!characterFiles) throw new Error('Character file operations are not installed.');
+    return characterFiles;
+}
+
+export function getCharacterCardTarget() {
+    return shell().getCharacterCardTarget();
+}
+
+export function getCharacterPreparationCommands() {
+    const { importFromURL, processDroppedFiles, chooseCharacterReplacement } = getCharacterFileOperations();
+    return {
+        importFromURL, processDroppedFiles, chooseCharacterReplacement,
+        confirmCharacterDeletion, duplicateCharacter, openCharacterWorldPopup, renameCharacter,
+        getCharacterCardTarget,
+        getCharacterSource: () => shell().getCharacterSource(),
+        setCharacterSettingsOverrides: () => shell().setCharacterSettingsOverrides(),
+        saveCharacterDebounced: () => shell().saveCharacterDebounced(),
+    };
+}
+
+export const openAlternateGreetings = createAlternateGreetingsEditor({
+    toastr, t, Popup, POPUP_TYPE, POPUP_RESULT, callGenericPopup,
+    document: { querySelector: selector => document.querySelector(selector) },
+    unshallowCharacter, createOrEditCharacter,
+    getCharactersList: () => state.characters,
+    getCreateSave: () => state.create_save,
+    getMenuType: () => state.menu_type,
+});
 
 const clearChat = (...args) => shell().clearChat(...args);
 const closeCurrentChatForDelete = (...args) => shell().closeCurrentChatForDelete(...args);
@@ -230,6 +330,65 @@ const setMenuType = (...args) => shell().setMenuType(...args);
 const setTemporaryChatStatus = (...args) => shell().setTemporaryChatStatus(...args);
 const timestampToMoment = (...args) => shell().timestampToMoment(...args);
 const updateFavButtonState = (...args) => shell().updateFavButtonState(...args);
+
+async function openCharacterDrawer() {
+    const drawer = getInstalledWorkspaceDrawerService();
+    if (!drawer) throw new Error('Workspace drawer service is not installed');
+    await drawer.open(workspaceChildSlotHostIds.characterLibrary);
+}
+
+export function setLegacyCharacterShellVisibility(selector, visible) {
+    const element = document.querySelector(selector);
+    if (element instanceof HTMLElement) element.style.display = visible ? '' : 'none';
+}
+
+function showWorkspaceChildSlotContent(selectedMenuId, { animate = false } = {}) {
+    const id = String(selectedMenuId ?? '').replace('#', '');
+    setLegacyCharacterShellVisibility('#result_info', false);
+    setLegacyCharacterShellVisibility('#rm_button_selected_ch h2', id !== 'rm_ch_create_block');
+    for (const menu of document.querySelectorAll('#right-nav-panel .right_menu')) {
+        if (!(menu instanceof HTMLElement)) continue;
+        const selected = id === menu.id;
+        menu.style.display = selected ? (id === 'rm_characters_block' ? 'flex' : 'block') : 'none';
+        if (!animate) {
+            if (selected) menu.style.opacity = '1';
+            continue;
+        }
+        menu.style.transition = selected ? `opacity ${animation_duration}ms ${animation_easing}` : 'none';
+        menu.style.opacity = '0';
+        if (selected) requestAnimationFrame(() => {
+            if (menu.isConnected && menu.style.display !== 'none') menu.style.opacity = '1';
+        });
+    }
+}
+
+export function selectRightMenuWithAnimation(selectedMenuId) {
+    showWorkspaceChildSlotContent(selectedMenuId, { animate: true });
+}
+
+export async function openWorkspaceShellCharacterLibrary() {
+    await openCharacterDrawer();
+    if (state.menu_type !== 'characters') {
+        state.selected_button = 'characters';
+        setMenuType('characters');
+        showWorkspaceChildSlotContent('rm_characters_block');
+    }
+    return createWorkspaceShellPanelResult('characterLibrary', true);
+}
+
+export async function openWorkspaceShellCharacterAuthoring() {
+    await openCharacterDrawer();
+    const hasSelectedCharacter = state.this_chid !== undefined && state.characters[state.this_chid];
+    state.selected_button = hasSelectedCharacter ? 'character_edit' : 'create';
+    setMenuType(state.selected_button);
+    if (hasSelectedCharacter) {
+        select_selected_character(state.this_chid, { switchMenu: false });
+    } else {
+        select_rm_create({ switchMenu: false });
+    }
+    showWorkspaceChildSlotContent('rm_ch_create_block');
+    return createWorkspaceShellPanelResult('characterAuthoring', await shell().publishCharacterAuthoring());
+}
 
 /** @param {'characters' | 'back' | 'create' | 'current'} action */
 export function runCharacterNavigation(action) {
@@ -529,8 +688,8 @@ export async function saveCharacterAuthoringFromPayload(saveModel = {}) {
             const message = fetchResult.status === 409
                 ? t`This character changed elsewhere. Your draft has been kept; copy your changes before reloading.`
                 : mode === 'create'
-                ? t`Failed to create character`
-                : t`Something went wrong while saving the character, or the image file provided was in an invalid format. Double check that the image is not a webp.`;
+                    ? t`Failed to create character`
+                    : t`Something went wrong while saving the character, or the image file provided was in an invalid format. Double check that the image is not a webp.`;
             toastr.error(message);
             throw new Error(`Character authoring ${mode} failed with status ${fetchResult.status}`);
         }
@@ -1021,7 +1180,7 @@ export function select_selected_character(chid, { switchMenu = true } = {}) {
     const worldControl = document.getElementById('set_character_world');
     if (worldControl && chid !== undefined) worldControl.dataset.chid = String(chid);
     setWorldInfoButtonClass(chid);
-    checkEmbeddedWorld(chid);
+    checkEmbeddedWorld(chid, { prompt: switchMenu });
 
     const nameContainer = document.getElementById('name_div');
     nameContainer?.classList.remove('displayBlock');
@@ -1235,8 +1394,6 @@ export async function createOrEditCharacter(e, replacementAvatar) {
                 await getCharacters();
 
                 select_rm_info('char_create', avatarId, oldSelectedChar);
-
-
             } catch (error) {
                 console.error('Error creating character', error);
                 toastr.error(t`Failed to create character`);

@@ -53,7 +53,7 @@ describe('world info card rendering', () => {
     test('switching books clears search through the command that restores the saved sort', () => {
         const source = read('public/scripts/world-info.js');
         const selection = source.slice(source.indexOf('export async function selectWorldInfoEditorName('), source.indexOf('export async function selectWorldInfoEditorIndex('));
-        expect(selection).toContain("applyWorldInfoSearchQuery('')");
+        expect(selection).toContain('applyWorldInfoSearchQuery(\'\')');
     });
     test('selection-dependent confirmation commands check their original selection after awaiting', () => {
         const source = read('public/scripts/world-info-editor-ui.js');
@@ -140,8 +140,8 @@ describe('world info card rendering', () => {
             const source = read(file);
             expect(source).not.toContain('.select2(');
             expect(source).not.toContain('change.select2');
-            expect(source).not.toContain("$('#world_info')");
-            expect(source).not.toContain("$('#world_editor_select')");
+            expect(source).not.toContain('$(\'#world_info\')');
+            expect(source).not.toContain('$(\'#world_editor_select\')');
         }
     });
 
@@ -155,9 +155,9 @@ describe('world info card rendering', () => {
 
     test('React global selector uses translated controls instead of Select2 language callbacks', () => {
         const source = read('app/components/panels/WorldInfoGlobalSelector.tsx');
-        expect(source).toContain("translate('Select global World Info')");
-        expect(source).toContain("translate('Clear all')");
-        expect(source).toContain("translate('No matching World Info.')");
+        expect(source).toContain('translate(\'Select global World Info\')');
+        expect(source).toContain('translate(\'Clear all\')');
+        expect(source).toContain('translate(\'No matching World Info.\')');
         expect(read('public/scripts/world-info-panel-ui.js')).not.toContain('getWorldInfoSelect2Language');
     });
 
@@ -202,10 +202,10 @@ describe('world info card rendering', () => {
             source.indexOf('async function deleteCurrentWorldInfo'),
         );
 
-        expect(deleteSource).toContain("initialFocus: 'cancel'");
-        expect(deleteSource).toContain("id: 'cancel', label: t`Cancel`");
-        expect(deleteSource).toContain("id: 'delete', label: t`Delete`, variant: 'destructive'");
-        expect(deleteSource).toContain("id: 'all', label: t`Delete ${worldInfos.length} linked world book(s)`, variant: 'destructive'");
+        expect(deleteSource).toContain('initialFocus: \'cancel\'');
+        expect(deleteSource).toContain('id: \'cancel\', label: t`Cancel`');
+        expect(deleteSource).toContain('id: \'delete\', label: t`Delete`, variant: \'destructive\'');
+        expect(deleteSource).toContain('id: \'all\', label: t`Delete ${worldInfos.length} linked world book(s)`, variant: \'destructive\'');
         expect(deleteSource).toContain('This action is irreversible!');
     });
 
@@ -215,18 +215,19 @@ describe('world info card rendering', () => {
         const panel = read('app/components/panels/WorldInfoPanel.tsx');
 
         expect(styles).toMatch(/export const worldInfoDrawerGeometryStyles = stylex\.create\(\{/);
-        expect(styles).toContain("':is(.openDrawer)'");
-        expect(styles).toContain("':is(.wi-more-menu-open)'");
-        expect(styles).toContain("zIndex: '4010'");
-        expect(styles).toContain("width: stylex.firstThatWorks('100dvw !important', '100vw !important')");
-        expect(styles).toContain("maxHeight: 'calc(100dvh - var(--topBarBlockSize))'");
-        expect(styles).toContain("'calc(100vh - var(--topBarBlockSize)) !important'");
-        expect(styles).toContain("'calc(100dvh - var(--topBarBlockSize)) !important'");
-        expect(styles).toContain("const legacyDynamicViewportFallback = '@supports not (height: 1dvh)'");
-        expect(styles).toContain("height: 'calc(100dvh - var(--topBarBlockSize) - 54px)'");
-        expect(styles).toContain("overflowY: 'auto'");
+        expect(styles).toContain('\':is(.openDrawer)\'');
+        expect(styles).toContain('\':is(.wi-more-menu-open)\'');
+        expect(styles).toContain('zIndex: \'4010\'');
+        expect(styles).toContain('width: stylex.firstThatWorks(\'100dvw !important\', \'100vw !important\')');
+        expect(styles).toContain('maxHeight: \'calc(100dvh - var(--topBarBlockSize))\'');
+        expect(styles).toContain('\'calc(100vh - var(--topBarBlockSize)) !important\'');
+        expect(styles).toContain('\'calc(100dvh - var(--topBarBlockSize)) !important\'');
+        expect(styles).toContain('const legacyDynamicViewportFallback = \'@supports not (height: 1dvh)\'');
+        expect(styles).toContain('height: \'calc(100dvh - var(--topBarBlockSize) - 54px)\'');
+        expect(styles).toContain('overflowY: \'auto\'');
         expect(host).toContain('worldInfoDrawerGeometryStyles.drawer');
-        expect(panel).toMatch(/mergeSx\('margin5 wi-workbench', worldInfoDrawerGeometryStyles\.holder\)/);
+        expect(panel).toContain('const holder = stylex.props(worldInfoDrawerGeometryStyles.holder, dragDropStyles.target);');
+        expect(panel).toContain('id="wi-holder" {...holder} className={`margin5 wi-workbench ${holder.className ?? \'\'}`}');
     });
 
     test('world info drawer keeps the remaining top menu drawers in the top bar', () => {
@@ -259,7 +260,7 @@ describe('world info card rendering', () => {
         expect(read('app/world-info-workbench.tsx')).toContain('const enabled = enabledOverride ?? !entry.disabled;');
         expect(source).not.toContain('light.addClass(\'wi-status-enabled-constant\');');
         expect(source).not.toContain('light.addClass(\'wi-status-enabled-keyword\');');
-        expect(styles).toContain("':is(.wi-card-active-toggle.wi-status-enabled .wi-card-active-toggle-track)'");
+        expect(styles).toContain('\':is(.wi-card-active-toggle.wi-status-enabled .wi-card-active-toggle-track)\'');
         expect(styles).not.toContain('wi-status-enabled-constant');
         expect(styles).not.toContain('wi-status-enabled-keyword');
     });
@@ -276,16 +277,16 @@ describe('world info card rendering', () => {
         expect(indexHtml).toContain('wi-content-editor-title');
         expect(indexHtml).toContain('wi-content-editor-meta');
         expect(indexHtml).not.toContain('data-i18n="Content" className="mdhotkey_location"');
-        expect(styles).toContain("':is(.wi-content-grid)'");
-        expect(styles).toContain("':is(.wi-content-open)'");
-        expect(styles).toContain("':is(.wi-content-editor-modal)'");
-        expect(styles).toContain("':is(body.wi-content-editor-open)'");
-        expect(styles).toContain("flex: '1 1 100% !important'");
-        expect(styles).toContain(`':is(.wi-content-editor-panel textarea[name="content"])'`);
-        expect(styles).toContain(`':is(.world_entry_form_horizontal[name="WIEntryBottomControls"])'`);
-        expect(styles).toContain("borderTop: '1px solid color-mix(in oklch, var(--SmartThemeBorderColor), transparent 48%)'");
+        expect(styles).toContain('\':is(.wi-content-grid)\'');
+        expect(styles).toContain('\':is(.wi-content-open)\'');
+        expect(styles).toContain('\':is(.wi-content-editor-modal)\'');
+        expect(styles).toContain('\':is(body.wi-content-editor-open)\'');
+        expect(styles).toContain('flex: \'1 1 100% !important\'');
+        expect(styles).toContain('\':is(.wi-content-editor-panel textarea[name="content"])\'');
+        expect(styles).toContain('\':is(.world_entry_form_horizontal[name="WIEntryBottomControls"])\'');
+        expect(styles).toContain('borderTop: \'1px solid color-mix(in oklch, var(--SmartThemeBorderColor), transparent 48%)\'');
         expect(styles).not.toContain('grid-template-columns: minmax(0, 1fr) minmax(150px, 0.38fr);');
-        expect(styles).not.toContain("border: '1px solid var(--SmartThemeBorderColor)'");
+        expect(styles).not.toContain('border: \'1px solid var(--SmartThemeBorderColor)\'');
     });
 
     test('content remains editable in the React workbench', () => {
@@ -318,22 +319,24 @@ describe('world info card rendering', () => {
     });
 
     test('react world info host becomes sole visible owner and hides legacy workbench children', () => {
-        const script = read('public/script.js');
+        const script = read('app/lib/characters/world-info-runtime.js');
+        const presenter = read('public/scripts/world-info.js');
+        const owner = read('app/lib/characters/world-info-owner.js');
         const styles = read('app/styles/world-info-workbench.styles.ts');
         const bridge = read('public/scripts/workspace-panels-react-bridge.js');
 
         expect(bridge).not.toContain('groupAuthoring');
         expect(bridge).toContain('worldInfo: true');
-        expect(script).toContain('function hideLegacyWorldInfoWorkbench(hidden');
-        expect(script).toContain("workbench.dataset.worldInfoVisibleOwner = hidden ? 'react' : 'legacy'");
-        expect(script).toContain('legacyWorldInfoHiddenByReact');
-        expect(script).toContain("setAttribute('inert'");
-        expect(script).toContain('// Sole-owner: React host owns the workbench; legacy editor stays hidden/inert.');
+        expect(owner).toContain('function hideLegacyWorkbench(hidden');
+        expect(owner).toContain('workbench.dataset.worldInfoVisibleOwner = hidden ? \'react\' : \'legacy\'');
+        expect(owner).toContain('legacyWorldInfoHiddenByReact');
+        expect(owner).toContain('setAttribute(\'inert\'');
+        expect(presenter).toContain('// Sole-owner: React host owns the workbench; legacy editor stays hidden/inert.');
         expect(script).not.toContain('revealGlobalPanel');
         expect(script).not.toContain('setWorldInfoActivationRulesVisible');
-        expect(script).toContain("const workbench = document.getElementById('wi-holder')");
-        expect(script).toContain('hideLegacyWorldInfoWorkbench(true)');
-        expect(styles).toContain("':is(.wi-workbench.wi-workbench-react-owned)'");
+        expect(owner).toContain('const workbench = document.getElementById(\'wi-holder\')');
+        expect(presenter).toContain('hideLegacyWorkbench(true)');
+        expect(styles).toContain('\':is(.wi-workbench.wi-workbench-react-owned)\'');
         expect(styles).toContain('[data-legacy-world-info-hidden-by-react="true"]');
         expect(styles).not.toContain('#WorldInfo.openDrawer #wi-holder.wi-workbench-react-owned');
     });

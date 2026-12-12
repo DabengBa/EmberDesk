@@ -117,6 +117,24 @@ test.each(['old-chat', 'draft-chat'])('recent-chat merge rebases the legacy edit
     expect(body.get('json_data')).toBe(cardJson);
 });
 
+test.each(['create', 'edit'])('the authoring favorite command writes through the current %s form', mode => {
+    state.menu_type = mode;
+    state.fav_ch_checked = false;
+    shell.updateCharacterRow = jest.fn();
+    shell.saveCharacterDebounced = jest.fn();
+    shell.updateFavButtonState.mockImplementation(value => { state.fav_ch_checked = value; });
+
+    lifecycle.toggleCharacterFormFavorite();
+    expect(shell.updateFavButtonState).toHaveBeenCalledWith(true);
+    if (mode === 'edit') {
+        expect(shell.updateCharacterRow).toHaveBeenCalledWith('0', { fav: true });
+        expect(shell.saveCharacterDebounced).toHaveBeenCalledTimes(1);
+    } else {
+        expect(shell.updateCharacterRow).not.toHaveBeenCalled();
+        expect(shell.saveCharacterDebounced).not.toHaveBeenCalled();
+    }
+});
+
 test('acknowledged favorite is carried into the next legacy full write', async () => {
     const favoriteVersion = JSON.stringify({ fav: true, data: { extensions: { fav: true } } });
     shell.updateFavButtonState.mockImplementation(value => { state.fav_ch_checked = value; });

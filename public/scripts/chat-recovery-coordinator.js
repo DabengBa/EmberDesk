@@ -3,8 +3,21 @@ import { eventSource, event_types } from './events.js';
 import toastr from './notifications.js';
 import { getRequestHeaders } from './request-context.js';
 import { getCurrentUserHandle } from './user.js';
+import { createChatRecoveryDrafts, createPendingChatRecovery, createConditionalHistoryDelete, createIndexedDbDeleteAtomic } from '/react/login/workspace/chat.js';
 
-export function createChatRecoveryCoordinator({ snapshot, getSelectedCharacter, getChatSessionVersion, shouldPreserveCharacterChatTarget, withCurrentChatDeleteVersion, leaveTemporary, replaceCurrentChat }) {
+let workspaceRecoveryCoordinator;
+
+export function configureWorkspaceChatRecovery(ports) {
+    workspaceRecoveryCoordinator ??= createChatRecoveryCoordinator(ports);
+    return workspaceRecoveryCoordinator;
+}
+
+export function installChatRecovery() {
+    if (!workspaceRecoveryCoordinator) throw new Error('Workspace chat recovery has not been configured');
+    workspaceRecoveryCoordinator.initialize();
+}
+
+function createChatRecoveryCoordinator({ snapshot, getSelectedCharacter, getChatSessionVersion, shouldPreserveCharacterChatTarget, withCurrentChatDeleteVersion, suspendCurrentChatSaveForDelete, leaveTemporary, replaceCurrentChat }) {
     let chatRecoveryDrafts;
     let pendingChatRecovery;
     let conditionalHistoryDelete;
@@ -33,14 +46,15 @@ export function createChatRecoveryCoordinator({ snapshot, getSelectedCharacter, 
             || shouldPreserveCharacterChatTarget(identity.avatar, identity.chat);
     }
 
-    function installChatRecovery(workspace) {
+    function initialize() {
+        if (pendingChatRecovery) return;
         const storage = localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
-        chatRecoveryDrafts = workspace.createChatRecoveryDrafts({ storage, newId: () => crypto.randomUUID(), now: () => Date.now() });
-        const atomic = workspace.createIndexedDbDeleteAtomic('EmberDesk_ChatRecovery', 'keyvaluepairs', async () => {
+        chatRecoveryDrafts = createChatRecoveryDrafts({ storage, newId: () => crypto.randomUUID(), now: () => Date.now() });
+        const atomic = createIndexedDbDeleteAtomic('EmberDesk_ChatRecovery', 'keyvaluepairs', async () => {
             await storage.ready();
             if (storage.driver() !== localforage.INDEXEDDB) throw new Error('IndexedDB recovery storage is unavailable');
         });
-        conditionalHistoryDelete = workspace.createConditionalHistoryDelete({
+        conditionalHistoryDelete = createConditionalHistoryDelete({
             storage,
             atomic,
             newId: () => crypto.randomUUID(),
@@ -65,7 +79,7 @@ export function createChatRecoveryCoordinator({ snapshot, getSelectedCharacter, 
             },
         });
         const changed = () => window.dispatchEvent(new Event('emberdesk:recovery-drafts-changed'));
-        pendingChatRecovery = workspace.createPendingChatRecovery({
+        pendingChatRecovery = createPendingChatRecovery({
             account: getCurrentUserHandle,
             snapshot,
             create: async (identity, snapshot, account) => {
@@ -141,36 +155,41 @@ export function createChatRecoveryCoordinator({ snapshot, getSelectedCharacter, 
         const session = getChatSessionVersion();
         const isCurrent = () => account === getCurrentUserHandle() && getChatSessionVersion() === session
             && getSelectedCharacter()?.avatar === avatar && getSelectedCharacter()?.chat === name;
-        // A persisted replay can belong to an earlier loaded session, even if the
-        // same file name is now selected. Never clear that newer session on replay.
-        const earlierSession = current && await conditionalHistoryDelete.hasPending(account, identity) && !pendingChatRecovery.isActive(identity);
-        if (current) {
-            if (!isCurrent()) {
-                throw new Error('The selected chat changed before recovery could be saved');
-            }
-            await beginChatRecovery(identity);
-            if (!isCurrent()) throw new Error('The selected chat changed before deletion');
-        }
-        const operationId = await deleteHistoryChatConditional(identity, current);
-        {
-            // choose another chat if current was deleted
-            if (current && !earlierSession && isCurrent()) {
-                await replaceCurrentChat(isCurrent);
-            } else if (current && earlierSession) {
-                await pendingChatRecovery.checkpoint();
-                toastr.warning('The earlier deletion was confirmed. The current session was kept; switch chats or reload to refresh it. A recovery copy is available.', 'Chat deletion', { timeOut: 0 });
-            }
+        const releaseSaveSuspension = current ? suspendCurrentChatSaveForDelete?.(identity) : undefined;
+        try {
+            // A persisted replay can belong to an earlier loaded session, even if the
+            // same file name is now selected. Never clear that newer session on replay.
+            const earlierSession = current && await conditionalHistoryDelete.hasPending(account, identity) && !pendingChatRecovery.isActive(identity);
             if (current) {
-                if (account !== getCurrentUserHandle()) throw new Error('Account changed');
-                await conditionalHistoryDelete.confirm(account, identity, operationId);
-                window.dispatchEvent(new Event('emberdesk:recovery-drafts-changed'));
+                if (!isCurrent()) {
+                    throw new Error('The selected chat changed before recovery could be saved');
+                }
+                await beginChatRecovery(identity);
+                if (!isCurrent()) throw new Error('The selected chat changed before deletion');
             }
-            await eventSource.emit(event_types.CHAT_DELETED, name);
+            const operationId = await deleteHistoryChatConditional(identity, current);
+            {
+                // choose another chat if current was deleted
+                if (current && !earlierSession && isCurrent()) {
+                    await replaceCurrentChat(isCurrent);
+                } else if (current && earlierSession) {
+                    await pendingChatRecovery.checkpoint();
+                    toastr.warning('The earlier deletion was confirmed. The current session was kept; switch chats or reload to refresh it. A recovery copy is available.', 'Chat deletion', { timeOut: 0 });
+                }
+                if (current) {
+                    if (account !== getCurrentUserHandle()) throw new Error('Account changed');
+                    await conditionalHistoryDelete.confirm(account, identity, operationId);
+                    window.dispatchEvent(new Event('emberdesk:recovery-drafts-changed'));
+                }
+                await eventSource.emit(event_types.CHAT_DELETED, name);
+            }
+        } finally {
+            releaseSaveSuspension?.(false);
         }
     }
 
     return {
-        captureChatSaveRecovery, preserveChatSaveConflict, installChatRecovery, beforeClearRecovery, beginChatRecovery,
+        captureChatSaveRecovery, preserveChatSaveConflict, initialize, beforeClearRecovery, beginChatRecovery,
         deleteHistoryChatConditional, delChat,
         get drafts() { return chatRecoveryDrafts; },
         get conditionalDelete() { return conditionalHistoryDelete; },

@@ -55,9 +55,11 @@ test('typed slot lifecycle closes through the installed service and clears defer
 });
 
 test('shell delegates child slot routing and pin validation to the typed owner', () => {
-    const shell = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
-    assert.match(shell, /createWorkspaceChildSlotOwner/);
-    assert.match(shell, /createWorkspaceShellPanelResult/);
-    assert.doesNotMatch(shell, /function getWorkspaceChildSlotHostId\(/);
-    assert.doesNotMatch(shell, /function deactivateWorkspaceChildSlotByKind\(/);
+    const domain = readFileSync(new URL('../app/lib/workspace-drawer-domain.ts', import.meta.url), 'utf8');
+    const entry = readFileSync(new URL('../app/components/workspace/workspace-entry.ts', import.meta.url), 'utf8');
+    assert.match(entry, /installWorkspaceChildSlotOwner\(createWorkspaceChildSlotOwner\(/);
+    assert.doesNotMatch(entry, /function getWorkspaceChildSlotHostId\(/);
+    assert.doesNotMatch(entry, /function deactivateWorkspaceChildSlotByKind\(/);
+    assert.match(domain, /createWorkspaceShellPanelResult/);
+    assert.match(domain, /function getWorkspaceChildSlotHostId\(/);
 });

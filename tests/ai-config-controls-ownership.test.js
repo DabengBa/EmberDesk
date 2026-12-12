@@ -16,7 +16,7 @@ describe('AI config control ownership', () => {
         const panel = read('app/components/ai-config/AiConfigPanel.tsx');
         expect(panel).toContain('aiConfigControlStyles.sectionHeader');
         expect(panel).toContain('aiConfigControlStyles.rangePair');
-        expect(panel).toContain('aiConfigControlStyles.featuresGrid');
+
         expect(read('app/styles/workspace-effects.css')).not.toMatch(/^\s*\.(?:config-section-header|features-grid|range-block-pair)\b/m);
     });
 
@@ -27,7 +27,7 @@ describe('AI config control ownership', () => {
         expect(read('app/styles/workspace-effects.css')).not.toMatch(/\.ai-config-section\s*[+{]|#advanced-ai-config-block\s*\{/);
     });
 
-    test('segmented controls and switch visuals are owned by React StyleX', () => {
+    test('segmented controls use StyleX and native checkboxes share workspace styling', () => {
         const panel = read('app/components/ai-config/AiConfigPanel.tsx');
         const styles = read('app/components/ai-config/ai-config-controls.styles.ts');
         const css = read('app/styles/workspace-effects.css');
@@ -37,9 +37,9 @@ describe('AI config control ownership', () => {
         expect(panel).toContain('aiConfigControlStyles.segmentedControl');
         expect(panel).toContain('aiConfigControlStyles.segmentedOption');
         expect(panel).toContain('aiConfigControlStyles.switchRow');
-        expect(panel).toContain('aiConfigControlStyles.switchTrack');
-        expect(panel).toContain('aiConfigControlStyles.switchThumb');
-        expect(panel).toContain('features-grid');
+        expect(panel).toContain('className="workspace-module-toggle"');
+        expect(read('app/components/prompt-panel/PromptPanel.tsx')).toContain('className="workspace-module-toggle"');
+
 
         for (const selector of [
             '.segmented-control',
@@ -59,17 +59,18 @@ describe('AI config control ownership', () => {
             'htmlFor="stream_toggle"',
             'id="stream_toggle"',
             'name="reasoning_effort_ui"',
-            'name="verbosity_ui"',
+
             'data-sync-select="openai_reasoning_effort"',
-            'data-sync-select="openai_verbosity"',
+
             'id="openai_reasoning_effort"',
-            'id="openai_verbosity"',
+
             'aria-hidden="true"',
         ]) {
             expect(panel).toContain(marker);
         }
-        expect(panel).toContain("radio('reasoning_effort', 'high')");
-        expect(panel).toContain("radio('verbosity', 'high')");
+        expect(panel).toContain("const reasoningOptions = ['auto', 'low', 'medium', 'high']");
+        expect(panel).toContain('reasoningOptions.map(option =>');
+
     });
 
     test('preset action menu visuals are owned by React StyleX with native hooks preserved', () => {

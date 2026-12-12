@@ -587,7 +587,6 @@ function registerReasoningMacros() {
 }
 
 
-
 /**
  * Removes reasoning from a string if auto-parsing is enabled.
  * @param {string} str Input string
@@ -742,7 +741,6 @@ function registerReasoningAppEvents() {
  * Initializes reasoning settings and event handlers.
  */
 export function initReasoning() {
-
     registerReasoningMacros();
     registerReasoningAppEvents();
 }

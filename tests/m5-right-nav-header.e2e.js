@@ -14,7 +14,7 @@ test('right nav header retains layout and selected character heading presentatio
     await heading.evaluate(element => { element.textContent = 'Selected character'; });
     await expect(heading).toBeVisible();
     await expect(heading).toHaveCSS('text-overflow', 'ellipsis');
-    await expect(selected).toHaveCSS('opacity', '0.5');
+    await expect(selected).toHaveCSS('opacity', '0.65');
     await selected.hover();
     await expect(selected).toHaveCSS('opacity', '1');
 });

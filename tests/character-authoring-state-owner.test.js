@@ -6,29 +6,49 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const storePath = path.join(repoRoot, 'app', 'stores', 'characters-store.ts');
-const selectionPath = path.join(repoRoot, 'app', 'lib', 'characters', 'character-selection.ts');
 const compatPath = path.join(repoRoot, 'app', 'compat', 'workspace-characters.ts');
-const scriptPath = path.join(repoRoot, 'public', 'script.js');
+const lifecyclePortsPath = path.join(repoRoot, 'app', 'lib', 'characters', 'lifecycle-ports.js');
+
+// The compat entry is TypeScript with browser-graph collaborators. Resolve
+// every relative specifier against its real location, stub the collaborators
+// these owner-state probes never exercise, and materialize a .ts copy so type
+// stripping applies (data: URLs are always parsed as plain JavaScript).
+function loadCompatSource() {
+    const compatDir = path.dirname(compatPath);
+    return fs.readFileSync(compatPath, 'utf8')
+        .replace(/(from\s+|import\s+)['"](\.[^'"]+)['"]/g, (_, prefix, spec) => {
+            const base = path.resolve(compatDir, spec);
+            const found = [base, `${base}.ts`, `${base}.tsx`, `${base}.js`]
+                .find(candidate => fs.existsSync(candidate));
+            return `${prefix}${JSON.stringify(`file://${found ?? base}`)}`;
+        })
+        .replace(/from '\/lib\.js'/, `from 'data:text/javascript,${encodeURIComponent('export const Popper = { createPopper: () => ({ destroy() {} }) };')}'`)
+        .replace(/import \{ getCurrentChatId as selectChatId \} from ['"]file:\/\/[^'"]+['"];?/, 'const selectChatId = () => undefined;')
+        .replace(/import \{ createCharacterExportPopupAdapter \} from ['"]file:\/\/[^'"]+['"];?/, 'const createCharacterExportPopupAdapter = () => { throw new Error(\'not under test\'); };')
+        .replace(/import \{ createExportPopupController \} from ['"]file:\/\/[^'"]+['"];?/, 'const createExportPopupController = () => { throw new Error(\'not under test\'); };')
+        .replace(/import \{ getWorkspaceShellChromeState \} from ['"]file:\/\/[^'"]+['"];?/, 'const getWorkspaceShellChromeState = () => { throw new Error(\'not under test\'); };')
+        .replace(/^export\s*\{[^}]*\}\s*from\s*['"]file:\/\/[^'"]+['"];\n/gm, '');
+}
 
 function runProbe(source) {
-    const compatSource = fs.readFileSync(compatPath, 'utf8')
-        .replace(/from '\.\.\/stores\/characters-store'/, `from 'file://${storePath}'`)
-        .replace(/from '\.\.\/lib\/characters\/character-selection'/, `from 'file://${selectionPath}'`)
-        .replace(/from '(\.\.\/lib\/characters\/[^']+)'/g, (_, spec) => spec.includes('/lib/characters/')
-            ? `from 'file://${path.join(repoRoot, 'app', spec.slice(3))}'`
-            : spec);
-    const cleanedSource = compatSource.replace(/^export \{[^\n]*\} from 'file:\/\/[^']+';\n/gm, '');
-    const script = `
-        const compat = await import('data:text/javascript,' + encodeURIComponent(${JSON.stringify(cleanedSource)}));
-        const { getCharactersOwner, resetCharactersOwner, resetCharactersStore } = compat;
-        ${source}
-    `;
-    return JSON.parse(execFileSync(
-        process.execPath,
-        ['--experimental-strip-types', '--input-type=module', '--eval', script],
-        { cwd: repoRoot, encoding: 'utf8' },
-    ));
+    fs.mkdirSync(path.join(repoRoot, '.tmp'), { recursive: true });
+    const probeDir = fs.mkdtempSync(path.join(repoRoot, '.tmp', 'owner-probe-'));
+    const probePath = path.join(probeDir, 'compat-under-test.ts');
+    fs.writeFileSync(probePath, loadCompatSource());
+    try {
+        const script = `
+            const compat = await import(${JSON.stringify(`file://${probePath}`)});
+            const { getCharactersOwner, resetCharactersOwner, resetCharactersStore } = compat;
+            ${source}
+        `;
+        return JSON.parse(execFileSync(
+            process.execPath,
+            ['--experimental-strip-types', '--input-type=module', '--eval', script],
+            { cwd: repoRoot, encoding: 'utf8' },
+        ));
+    } finally {
+        fs.rmSync(probeDir, { recursive: true, force: true });
+    }
 }
 
 test('owns menu, draft object and unique session identity with live compat exports', () => {
@@ -71,19 +91,19 @@ test('owns menu, draft object and unique session identity with live compat expor
     expect(result.afterEdit).toEqual({ menu: 'character_edit', identityChanged: true });
 });
 
-test('classic composition root has no parallel authoring state or identity writer', () => {
-    const source = fs.readFileSync(scriptPath, 'utf8');
-    expect(source).not.toMatch(/^export let (menu_type|create_save) = /m);
-    expect(source).not.toMatch(/^let characterWorldDraftIdentity = /m);
-    expect(source).toMatch(/export \{ characters, this_chid, name2, menu_type, create_save \} from '\/react\/login\/workspace\/characters\.js';/);
-    expect(source).toMatch(/export \{[\s\S]*?menu_type[\s\S]*?create_save[\s\S]*?\} from '\/react\/login\/workspace\/characters\.js';/);
-    expect(source).toMatch(/const authoringOwner = getAuthoringOwner\(\);/);
-    expect(source).toMatch(/export function setMenuType\(value\) \{[\s\S]*?authoringOwner\.setMenuType\(value\);[\s\S]*?\}/);
-    expect(source).toMatch(/export function setCharacterId\(value\) \{[\s\S]*?if \(previousId !== this_chid\) authoringOwner\.invalidateAuthoringDraft\(\);[\s\S]*?\}/);
+test('compat entry is the single owner of authoring state and identity', () => {
+    const compat = fs.readFileSync(compatPath, 'utf8');
+    const lifecycle = fs.readFileSync(lifecyclePortsPath, 'utf8');
+    expect(compat).toMatch(/^export let menu_type = authoringOwner\.getMenuType\(\);/m);
+    expect(compat).toMatch(/^export let create_save = authoringOwner\.getCreateSave\(\);/m);
+    expect(compat).not.toMatch(/^let characterWorldDraftIdentity = /m);
+    expect(compat).toMatch(/const authoringOwner = getAuthoringOwner\(\);/);
+    expect(lifecycle).toMatch(/export function setMenuType\(value\) \{[\s\S]*?authoringOwner\.setMenuType\(value\);[\s\S]*?\}/);
+    expect(lifecycle).toMatch(/export function setCharacterId\(value\) \{[\s\S]*?if \(previousId !== this_chid\) authoringOwner\.invalidateAuthoringDraft\(\);[\s\S]*?\}/);
 });
 
 test('shell menu adapter writes the DOM attribute synchronously', () => {
-    const source = fs.readFileSync(scriptPath, 'utf8');
+    const source = fs.readFileSync(lifecyclePortsPath, 'utf8');
     const setMenuType = source.match(/export function setMenuType\(value\) \{[\s\S]*?\n\}/)?.[0] ?? '';
     expect(setMenuType).toContain('authoringOwner.setMenuType(value)');
     expect(setMenuType).toContain("document.getElementById('right-nav-panel').dataset.menuType = menu_type;");

@@ -1,13 +1,11 @@
 import type { WorldInfoCommands } from './workspace-commands';
 import type { WorldInfoWorkspacePanelState } from '../world-info-workbench';
-import type { RuntimePort } from './runtime-port';
 
 export const WORLD_INFO_PANEL_PROPS_EVENT = 'emberdesk:world-info-panel-props';
 
 export interface WorldInfoPanelProps {
     state: WorldInfoWorkspacePanelState;
     commands: WorldInfoCommands;
-    runtime: RuntimePort;
 }
 
 type WorldInfoPanelScope = typeof globalThis & {

@@ -7,24 +7,24 @@ const read = relativePath => fs.readFileSync(path.join(root, relativePath), 'utf
 
 describe('F11 React-owned panel compatibility bridges', () => {
     test('uses native DOM visibility writes for the character shell compatibility nodes', () => {
-        const source = read('public/script.js');
+        const source = read('app/lib/characters/character-lifecycle-service.js');
 
         expect(source).toContain('setLegacyCharacterShellVisibility');
-        expect(source).not.toContain("$('#result_info').toggle(");
-        expect(source).not.toContain("$('#rm_button_selected_ch h2').toggle(");
+        expect(source).not.toContain('$(\'#result_info\').toggle(');
+        expect(source).not.toContain('$(\'#rm_button_selected_ch h2\').toggle(');
         expect(source).not.toContain('$(menu).css(');
         expect(source).not.toContain('$(menu).transition(');
     });
 
     test('uses native input events for the React character search bridge', () => {
-        const source = read('public/script.js');
-        const init = source.slice(source.indexOf('function initCharacterSearch()'), source.indexOf('async function measureCharacterSearchForPerf('));
+        const source = read('app/lib/characters/library-runtime.js');
+        const init = read('app/lib/characters/character-library-owner.js');
 
         expect(source).toContain('input.dispatchEvent(new Event(\'input\', { bubbles: true }))');
-        expect(source).not.toContain("$('#emberdesk-react-character-search').val(normalizedQuery).trigger('input')");
-        expect(read('public/script.js')).not.toContain("$('#emberdesk-react-character-search').val('').trigger('input')");
-        expect(init).not.toContain("getElementById('character_search_bar')");
-        expect(init).not.toContain("getElementById('rm_button_search')");
-        expect(init).not.toContain("getElementById('form_character_search_form')");
+        expect(source).not.toContain('$(\'#emberdesk-react-character-search\').val(normalizedQuery).trigger(\'input\')');
+        expect(read('app/lib/characters/library-runtime.js')).not.toContain('$(\'#emberdesk-react-character-search\').val(\'\').trigger(\'input\')');
+        expect(init).not.toContain('getElementById(\'character_search_bar\')');
+        expect(init).not.toContain('getElementById(\'rm_button_search\')');
+        expect(init).not.toContain('getElementById(\'form_character_search_form\')');
     });
 });

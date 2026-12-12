@@ -33,8 +33,12 @@ test('character authoring manages many tags in a scoped panel', async ({ page })
     await page.locator('#character_import_file').setInputFiles({
         name: 'tag-manager.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(card)),
     });
-    await page.getByRole('button', { name: /全部导入|Import all/ }).click();
-    const importedCharacter = page.locator('.character_select').filter({ hasText: name });
+    const importAll = page.locator('dialog[open]').getByRole('button', { name: /全部导入|Import all/ });
+    await expect(importAll).toBeVisible();
+    await importAll.press('Enter');
+    await expect(importAll).not.toBeVisible();
+    await page.locator('#emberdesk-react-character-search').fill(name);
+    const importedCharacter = page.locator('#rm_print_characters_block .character_select').filter({ hasText: name });
     await expect(importedCharacter).toBeVisible();
     const avatar = await page.evaluate(async characterName => {
         const { getContext } = await import('/scripts/st-context.js');

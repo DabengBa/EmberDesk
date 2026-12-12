@@ -303,7 +303,7 @@ describe('chat message actions controller', () => {
             'mes_reasoning_copy',
             'mes_translate',
             'mes_narrate',
-            'mes_hide',
+
         ]));
         expect(MESSAGE_ACTION_TIERS.danger).toEqual(expect.arrayContaining([
             'mes_edit_delete',

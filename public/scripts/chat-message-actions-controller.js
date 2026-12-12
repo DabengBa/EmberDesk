@@ -2,7 +2,7 @@ import { cancelOpacity, transitionOpacity } from './chat-ui-motion.js';
 
 export const MESSAGE_ACTION_TIERS = Object.freeze({
     highFrequency: ['extraMesButtonsHint', 'mes_copy', 'mes_edit'],
-    secondary: ['mes_reasoning_copy', 'mes_translate', 'mes_narrate', 'mes_hide'],
+    secondary: ['mes_reasoning_copy', 'mes_translate', 'mes_narrate'],
     danger: ['mes_edit_delete', 'mes_reasoning_delete'],
 });
 

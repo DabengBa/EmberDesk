@@ -1,17 +1,13 @@
-import { expect, test } from '@playwright/test';
+import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
+const test = createIsolatedServerTest();
+import { gunzipSync } from 'node:zlib';
 import { testSetup } from './frontend/frontent-test-utils.js';
 
 test.setTimeout(60_000);
 
 async function openWorldInfo(page) {
     await testSetup.awaitST({ page });
-    const restoring = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
-        return window.innerWidth > 1000
-            && getContext()?.accountStorage?.getItem('WINavOpened') === 'true';
-    });
-    if (restoring) await expect(page.locator('#WorldInfo.openDrawer')).toBeVisible({ timeout: 15_000 });
-    else await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '世界书' }).click();
+    if (!await page.locator('#WorldInfo.openDrawer').isVisible()) await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '世界书' }).click();
     await expect(page.locator('#world_info')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('#world_editor_select')).toHaveCount(1);
 }
@@ -23,7 +19,15 @@ async function openPicker(page) {
 }
 
 const editor = page => page.locator('[data-world-info-react-control="world-select"]');
-const savedSettings = page => page.waitForResponse(response => response.url().endsWith('/api/settings/save') && response.request().method() === 'POST');
+const savedSettings = (page, selection) => page.waitForResponse(response => {
+    const request = response.request();
+    if (!response.ok() || !response.url().endsWith('/api/settings/save') || request.method() !== 'POST') return false;
+    const body = request.postDataBuffer();
+    if (!body) return false;
+    const settings = JSON.parse(request.headers()['content-encoding'] === 'gzip' ? gunzipSync(body) : body);
+    const saved = settings.world_info_settings?.world_info?.globalSelect;
+    return Array.isArray(saved) && saved.length === selection.length && selection.every(name => saved.includes(name));
+});
 const longName = 'Selector Long ' + '世界书标题'.repeat(12);
 const fixtureBooks = ['Selector Created', 'Selector Renamed', 'Selector Imported', '1', longName];
 
@@ -38,6 +42,25 @@ test.describe('World Info global selector', () => {
         await expect(page.locator('#world_info input[type="search"]')).toBeVisible();
         expect(assets).toEqual([]);
         expect(await page.evaluate(() => typeof window.jQuery?.fn?.select2)).toBe('undefined');
+    });
+
+    test('global row is compact with a localized trigger and scan depth on the same line', async ({ page }) => {
+        await openWorldInfo(page);
+        const summary = page.locator('#world_info summary');
+        await expect(summary).toContainText(/全局启用 ·\s*\d+ 本/);
+
+        const row = page.locator('[data-world-info-react-global="summary"]');
+        const selector = page.locator('#world_info');
+        const depth = page.locator('[data-world-info-react-field="scan-depth"]');
+        const rowBox = await row.boundingBox();
+        const selectorBox = await selector.boundingBox();
+        const depthBox = await depth.boundingBox();
+
+        expect(Math.round(rowBox.height)).toBe(38);
+        expect(Math.round(selectorBox.height)).toBe(38);
+        expect(depthBox.y).toBeGreaterThanOrEqual(selectorBox.y);
+        expect(depthBox.y + depthBox.height).toBeLessThanOrEqual(selectorBox.y + selectorBox.height + 1);
+        expect(depthBox.x).toBeGreaterThanOrEqual(selectorBox.x + selectorBox.width - 1);
     });
 
     test.afterEach(async ({ page }) => {
@@ -72,7 +95,7 @@ test.describe('World Info global selector', () => {
         await expect(first).toBeChecked();
         await expect(editor(page)).toHaveValue('Dev World 12');
         await search.fill('Dev World 02');
-        const persist = savedSettings(page);
+        const persist = savedSettings(page, ['Dev World 01', 'Dev World 02']);
         await selector.getByRole('checkbox', { name: 'Dev World 02', exact: true }).check();
         await persist;
         await expect(selector.locator('.wi-global-chip')).toHaveCount(2);
@@ -83,12 +106,13 @@ test.describe('World Info global selector', () => {
         await expect(selector.locator('.wi-global-chip')).toHaveCount(2);
         await page.reload();
         await openWorldInfo(page);
+        await openPicker(page);
         await expect(selector.locator('.wi-global-chip')).toHaveCount(2);
         await selector.locator('.wi-global-chip').filter({ hasText: 'Dev World 01' }).locator('.wi-global-chip-remove').click();
         await expect(selector.locator('.wi-global-chip')).toHaveCount(1);
         await openPicker(page);
         await expect(selector.getByRole('checkbox', { name: 'Dev World 01', exact: true })).not.toBeChecked();
-        const clearSaved = savedSettings(page);
+        const clearSaved = savedSettings(page, []);
         await selector.locator('.wi-global-clear').click();
         await clearSaved;
         await expect(selector.locator('.wi-global-chip')).toHaveCount(0);
@@ -101,6 +125,10 @@ test.describe('World Info global selector', () => {
     test('settings replay and explicit mirror change share the session; failed refresh preserves it and empty refresh is visible', async ({ page }) => {
         await openWorldInfo(page);
         await editor(page).selectOption('Dev World 12');
+        await page.evaluate(async () => {
+            const { settingsLifecycle } = await import('/react/login/workspace/settings-runtime.js');
+            await settingsLifecycle.flushSettings();
+        });
         const loads = [];
         page.on('request', request => {
             if (request.url().endsWith('/api/worldinfo/get') || request.url().endsWith('/api/settings/save')) loads.push(request.url());
@@ -127,7 +155,7 @@ test.describe('World Info global selector', () => {
         await expect(page.locator('#world_info .wi-global-chip-open')).toHaveText('Dev World 01');
         const mirror = page.locator('#world_editor_select');
         const initialMirror = await mirror.elementHandle();
-        await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '世界书' }).click();
+        await page.evaluate(async () => (await import('/react/login/workspace/main-chat-runtime.js')).closeWorkspaceChildSlotHost('WorldInfo', { force: true }));
         await expect(page.locator('#WorldInfo')).toHaveClass(/closedDrawer/);
         await openWorldInfo(page);
         await expect(mirror).toHaveValue('Dev World 02');
@@ -177,6 +205,7 @@ test.describe('World Info global selector', () => {
         await page.evaluate(async () => (await import('/scripts/world-info.js')).updateWorldInfoList());
         await expect(selector.locator('.wi-global-chip-open')).toHaveText('Selector Renamed');
         await expect(page.locator('#world_editor_select')).toHaveValue('Selector Renamed');
+        await page.locator('[data-world-info-react-menu-trigger="book-actions"]').click();
         await page.locator('[data-world-info-react-action="delete"]').click();
         await page.locator('dialog[data-local-dialog] [data-local-focus="delete"]').press('Enter');
         await expect(selector.locator('.wi-global-chip')).toHaveCount(0);
@@ -203,6 +232,7 @@ test.describe('World Info global selector', () => {
             wi.setWorldInfoGlobalActiveNames(['1', name]);
         }, longName);
         const selector = page.locator('#world_info');
+        await openPicker(page);
         await expect(selector.locator('.wi-global-chip')).toHaveCount(2);
         await selector.locator('.wi-global-chip-open').filter({ hasText: /^1$/ }).click();
         await expect(editor(page)).toHaveValue('1');

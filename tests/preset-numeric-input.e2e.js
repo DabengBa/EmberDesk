@@ -41,69 +41,43 @@ async function openControls(page) {
     if (!await page.locator('#settings_preset_openai').isVisible()) {
         await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '提示词' }).click();
     }
-    await page.locator('#ai_response_configuration > .inline-drawer > .inline-drawer-toggle').click();
+    await expect(page.locator('#settings_preset_openai')).toBeVisible();
 }
 
-test('numeric preset counters permit sequential decimal, negative and cleared editing', async ({ page }) => {
+test('numeric preset inputs permit sequential decimal and cleared editing', async ({ page }) => {
     await openControls(page);
-    const temp = page.locator('#temp_openai_counter');
-    await temp.click();
-    await temp.press('ControlOrMeta+A');
-    await temp.pressSequentially('0.73');
-    await expect(temp).toHaveValue('0.73');
-    await expect(page.locator('#temp_openai')).toHaveValue('0.73');
-    await temp.press('ControlOrMeta+A');
-    await temp.press('Backspace');
-    await expect(temp).toHaveValue('');
-    await temp.pressSequentially('1.25');
-    await expect(temp).toHaveValue('1.25');
-    const penalty = page.locator('#freq_pen_openai');
-    await penalty.click();
-    await penalty.press('ControlOrMeta+A');
-    await penalty.pressSequentially('-0.45');
-    await expect(penalty).toHaveValue('-0.45');
-    await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.freq_pen_openai)).toBe(-0.45);
     const context = page.locator('#openai_max_context');
     await context.click();
     await context.press('ControlOrMeta+A');
-    await context.pressSequentially('32');
-    await expect(context).toHaveValue('32');
-    await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.openai_max_context)).toBe(32000);
+    await context.pressSequentially('32.5');
+    await expect(context).toHaveValue('32.5');
+    await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.openai_max_context)).toBe(32500);
     await context.press('ControlOrMeta+A');
     await context.press('Backspace');
     await context.blur();
     await expect(context).toHaveValue('');
     await expect(context).toHaveAttribute('aria-invalid', 'true');
-    await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.openai_max_context)).toBe(32000);
+    await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.openai_max_context)).toBe(32500);
     await context.click();
     await context.press('ControlOrMeta+A');
     await context.pressSequentially('0.5');
     await expect(context).toHaveValue('0.5');
     await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.openai_max_context)).toBe(500);
-    await page.locator('#temp_openai').fill('0.5');
-    await expect(temp).toHaveValue('0.5');
     await page.evaluate(async () => {
         const { getOpenAIPresetService } = await import('/scripts/openai.js');
         const service = getOpenAIPresetService();
         await service.save('Numeric typing fixture', { temperature: 0.91 });
         await service.select('Numeric typing fixture');
     });
-    await expect(temp).toHaveValue('0.91');
+    await expect(context).toHaveValue('0.5');
+    expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.temp_openai)).toBe(0.91);
 });
 
 test('numeric controls expose native bounds and keyboard stepping', async ({ page }) => {
     await openControls(page);
-    const temp = page.locator('#temp_openai_counter');
-    await expect(temp).toHaveRole('spinbutton');
-    await expect(temp).toHaveAttribute('min', '0');
-    await expect(temp).toHaveAttribute('max', '2');
-    await expect(temp).toHaveAttribute('step', '0.01');
     for (const [id, min, max, step] of [
         ['openai_max_context', '0.5', null, '0.5'],
         ['openai_max_tokens', '0.1', '128', '0.1'],
-        ['top_p_openai_counter', '0', '1', '0.01'],
-        ['freq_pen_openai', '-2', '2', '0.01'],
-        ['pres_pen_openai', '-2', '2', '0.01'],
     ]) {
         const input = page.locator(`#${id}`);
         await expect(input).toHaveRole('spinbutton');
@@ -111,76 +85,55 @@ test('numeric controls expose native bounds and keyboard stepping', async ({ pag
         if (max !== null) await expect(input).toHaveAttribute('max', max);
         await expect(input).toHaveAttribute('step', step);
     }
-    await temp.fill('0.5');
-    await temp.press('ArrowUp');
-    await expect(temp).toHaveValue('0.51');
-    await temp.press('ArrowDown');
-    await expect(temp).toHaveValue('0.5');
-    await expect(page.locator('#openai_max_context')).toHaveAttribute('step', '0.5');
+    const context = page.locator('#openai_max_context');
+    await context.fill('0.5');
+    await context.press('ArrowUp');
+    await expect(context).toHaveValue('1');
+    await context.press('ArrowDown');
+    await expect(context).toHaveValue('0.5');
 });
 
-test('React inline drawer responds once to keyboard and mouse with the compatibility event', async ({ page }) => {
-    await openControls(page);
-    const header = page.locator('#ai_response_configuration > .inline-drawer > .inline-drawer-toggle');
-    const content = page.locator('#ai_response_configuration > .inline-drawer > .inline-drawer-content');
-    await expect(header).toHaveAttribute('aria-expanded', 'true');
-    await content.evaluate(element => {
-        window.inlineDrawerEvents = 0;
-        element.parentElement.addEventListener('inline-drawer-toggle', () => window.inlineDrawerEvents++);
-    });
-    await header.focus();
-    await page.keyboard.press('Enter');
-    await expect(header).toHaveAttribute('aria-expanded', 'false');
-    await expect(content).not.toBeVisible();
-    await page.keyboard.press('Space');
-    await expect(header).toHaveAttribute('aria-expanded', 'true');
-    await expect(content).toBeVisible();
-    await header.click();
-    await expect(header).toHaveAttribute('aria-expanded', 'false');
-    expect(await page.evaluate(() => window.inlineDrawerEvents)).toBe(3);
-});
 
 test('focused numeric wheel emits once and clears a corrected invalid draft', async ({ page }) => {
     await openControls(page);
-    const temp = page.locator('#temp_openai_counter');
-    await temp.fill('3');
-    await temp.blur();
-    await expect(temp).toHaveAttribute('aria-invalid', 'true');
+    const tokens = page.locator('#openai_max_tokens');
+    await tokens.fill('128.1');
+    await tokens.blur();
+    await expect(tokens).toHaveAttribute('aria-invalid', 'true');
     // A wheel step from the out-of-range draft clamps to the valid maximum.
-    await temp.evaluate(element => {
+    await tokens.evaluate(element => {
         window.wheelInputEvents = 0;
         element.addEventListener('input', () => window.wheelInputEvents++);
     });
-    await temp.focus();
-    await temp.hover();
+    await tokens.focus();
+    await tokens.hover();
     await page.mouse.wheel(0, 100);
-    await expect(temp).toHaveValue('2');
-    await expect(temp).not.toHaveAttribute('aria-invalid', 'true');
-    await expect(page.locator('#temp_openai_counter-error')).toHaveCount(0);
-    await expect(page.locator('#temp_openai')).toHaveValue('2');
-    await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.temp_openai)).toBe(2);
+    await expect(tokens).toHaveValue('128');
+    await expect(tokens).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#openai_max_tokens-error')).toHaveCount(0);
+    await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.openai_max_tokens)).toBe(128000);
     expect(await page.evaluate(() => window.wheelInputEvents)).toBe(1);
 });
 
 test('invalid numeric draft remains visible and reports an error without changing live value', async ({ page }) => {
     await openControls(page);
-    const temp = page.locator('#temp_openai_counter');
-    await temp.fill('0.5');
-    await temp.fill('3');
-    await temp.blur();
-    await expect(temp).toHaveValue('3');
-    await expect(temp).toHaveAttribute('aria-invalid', 'true');
-    await expect(page.locator(`#${await temp.getAttribute('aria-describedby')}`)).toBeVisible();
-    await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.temp_openai)).toBe(0.5);
-    await temp.fill('0.6');
-    await expect(temp).not.toHaveAttribute('aria-invalid', 'true');
-    await temp.press('ControlOrMeta+A');
-    await temp.pressSequentially('-');
-    await temp.blur();
-    await expect(temp).toHaveAttribute('aria-invalid', 'true');
-    await expect(page.locator(`#${await temp.getAttribute('aria-describedby')}`)).toBeVisible();
-    await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.temp_openai)).toBe(0.6);
+    const context = page.locator('#openai_max_context');
+    await context.fill('32');
+    await context.fill('0.25');
+    await context.blur();
+    await expect(context).toHaveValue('0.25');
+    await expect(context).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator(`#${await context.getAttribute('aria-describedby')}`)).toBeVisible();
+    await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.openai_max_context)).toBe(32000);
+    await context.fill('0.5');
+    await expect(context).not.toHaveAttribute('aria-invalid', 'true');
+    await context.press('ControlOrMeta+A');
+    await context.pressSequentially('-');
+    await context.blur();
+    await expect(context).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator(`#${await context.getAttribute('aria-describedby')}`)).toBeVisible();
+    await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.openai_max_context)).toBe(500);
     await page.locator('#update_oai_preset').click();
-    await expect(temp).toHaveAttribute('aria-invalid', 'true');
-    await expect(page.locator(`#${await temp.getAttribute('aria-describedby')}`)).toBeVisible();
+    await expect(context).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator(`#${await context.getAttribute('aria-describedby')}`)).toBeVisible();
 });

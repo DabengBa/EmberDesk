@@ -4,29 +4,24 @@ import { testSetup } from './frontend/frontent-test-utils.js';
 async function openWorkspaceForSnapshotTest(page) {
     // Let startup initialize the real formatter. Once the fixture takes over,
     // ignore native refreshes so they cannot replace the synthetic snapshot.
-    await page.route(url => url.pathname === '/script.js', async route => {
-        const response = await route.fetch();
-        const source = await response.text();
-        const entry = 'async function mountReactMainChatMessageListPanel() {';
-        expect(source).toContain(entry);
-        await route.fulfill({ response, body: source.replace(entry, `${entry}
-    if (globalThis.__fixtureOwnsChatSnapshot) return;`) });
-    });
     await testSetup.awaitST({ page });
-    await page.evaluate(() => { window.__fixtureOwnsChatSnapshot = true; });
+    await page.evaluate(async () => {
+        const { installMainChatPresentationRefresh } = await import('/react/login/workspace/main-chat.js');
+        installMainChatPresentationRefresh(() => {});
+    });
 }
 
 test('rich message fragments reject executable HTML while preserving unchanged mounted children', async ({ page }) => {
     await openWorkspaceForSnapshotTest(page);
     await page.evaluate(async () => {
-        const { publishWorkspaceMainChat } = await import('/react/login/workspace/runtime.js');
+        const { publishWorkspaceMainChat } = await import('/react/login/workspace/main-chat.js');
         window.renderSafetyRow = (name, messageHtml) => publishWorkspaceMainChat({ mainChatSnapshot: { orderedMessageIds: ['998'], messagesById: { '998': {
-                id: '998', name, content: 'test', render: {
-                    messageHtml,
-                    mediaHtml: '<img class="mes_img" src="x" onerror="window.__unsafe=1"><a href="javascript:window.__unsafe=2">bad</a>',
-                    fileHtml: '<div class="mes_file_name">notes.txt</div>',
-                },
-            } } } }, {});
+            id: '998', name, content: 'test', render: {
+                messageHtml,
+                mediaHtml: '<img class="mes_img" src="x" onerror="window.__unsafe=1"><a href="javascript:window.__unsafe=2">bad</a>',
+                fileHtml: '<div class="mes_file_name">notes.txt</div>',
+            },
+        } } } }, {});
 
         window.renderSafetyRow('first', '<div data-message-style-scope="x"><style>.safe {color:rgb(1, 2, 3)}</style><b class="safe">formatted</b><img src="x" onerror="window.__unsafe=3"><button class="menu_button">Action</button><a href="https://example.com" target="_blank" rel="noopener">link</a></div>');
     });
@@ -61,7 +56,7 @@ test('real formatter and attachment output survives every mounted rich-body bran
     const expected = await page.evaluate(async () => {
         const { messageFormatting } = await import('/scripts/message-service.js');
         const { buildChatMessageRichBodyRender } = await import('/scripts/chat-message-render-service.js');
-        const { publishWorkspaceMainChat } = await import('/react/login/workspace/runtime.js');
+        const { publishWorkspaceMainChat } = await import('/react/login/workspace/main-chat.js');
         const message = {
             name: 'System', is_system: true, is_user: false,
             mes: '<style>.probe{color:rgb(1,2,3);background-image:url(https://row-policy.invalid/blocked)}</style><div class="probe">formatted</div><button class="menu_button">system action</button><a href="https://example.com">link</a><details open><summary>details</summary><em>content</em></details><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="2"></circle></svg><div data-example="custom" style="color:rgb(7,8,9)">inline</div>',
@@ -78,8 +73,8 @@ test('real formatter and attachment output survives every mounted rich-body bran
         };
         const render = buildChatMessageRichBodyRender(message, { messageId: 999, formatMessage: messageFormatting });
         publishWorkspaceMainChat({ mainChatSnapshot: { orderedMessageIds: ['999'], messagesById: { '999': {
-                id: '999', name: message.name, content: message.mes, render,
-            } } } }, {});
+            id: '999', name: message.name, content: message.mes, render,
+        } } } }, {});
         // The former innerHTML assignment parsed these already-formatted strings directly.
         // Template parsing remains inert, so comparison does not issue extra requests.
         return Object.fromEntries(['messageHtml', 'reasoningHtml', 'mediaHtml', 'fileHtml', 'biasHtml'].map(key => {
@@ -137,7 +132,7 @@ test('mounted rows preserve character CSS authorization and gallery controls', a
         const { messageFormatting } = await import('/scripts/message-service.js');
         const { buildChatMessageRichBodyRender } = await import('/scripts/chat-message-render-service.js');
         const { getMessageShellContext, registerMessageShellContext } = await import('/scripts/message-shell-context.js');
-        const { publishWorkspaceMainChat } = await import('/react/login/workspace/runtime.js');
+        const { publishWorkspaceMainChat } = await import('/react/login/workspace/main-chat.js');
         const original = getMessageShellContext();
         const messagesById = {};
         try {

@@ -20,7 +20,7 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const DEFAULT_MAX_FILE_BYTES = 2 * 1024 * 1024;
 
 export type WireLogContext = {
-    type?: string; model?: string; source?: string; chatId?: string; charName?: string;
+    type?: string; model?: string; source?: string; chatId?: string; chatName?: string; charName?: string;
     pipelineRun?: string; pipelineStep?: string; regenerate?: boolean;
 };
 
@@ -33,11 +33,14 @@ export type WireLogResponse = {
 export type WireRecord = {
     id: string; ts: number; status: string;
     request: { url: string; method: string; headers: Record<string, string>; body: unknown;
-        bytes: number; truncated: boolean; messageCount: number; toolCount: number };
+        bytes: number; truncated: boolean; messageCount: number; toolCount: number; skeleton?: WireMessageShape[] };
     response: WireLogResponse | null;
     error: { message: string; code: string | null } | null;
     context: WireLogContext;
 };
+
+export type WireMessageShape = { role: string; call: boolean; receipt: boolean; messageExtensions: boolean; origin?: number;
+    calls: { name: string; origin: number; extensions: boolean; signature: boolean }[] };
 
 type RecordInput = { url: string; headers: Record<string, unknown>; body: unknown;
     context?: unknown; redact?: string[]; maxFileBytes?: number };
@@ -194,7 +197,7 @@ export function sanitizeContext(context: unknown): WireLogContext {
     /** @type {WireLogContext} */
     const result: WireLogContext = {};
     const source = context as Record<string, unknown>;
-    const stringFields = ['type', 'model', 'source', 'chatId', 'charName', 'pipelineRun', 'pipelineStep'] as const;
+    const stringFields = ['type', 'model', 'source', 'chatId', 'chatName', 'charName', 'pipelineRun', 'pipelineStep'] as const;
     for (const field of stringFields) {
         const value = source[field];
         if (typeof value === 'string' && value) {
@@ -368,7 +371,7 @@ export async function listRecords(storeRoot: string, { date, status, type, chatI
             if (type && record.context?.type !== type) {
                 continue;
             }
-            if (chatFilter && record.context?.chatId !== chatFilter) {
+            if (chatFilter && record.context?.chatId !== chatFilter && record.context?.chatName !== chatFilter) {
                 continue;
             }
             entries.push(toListItem(record));

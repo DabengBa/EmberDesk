@@ -23,5 +23,10 @@ export const popupControlStyles = stylex.create({
             minWidth: 44,
             minHeight: 44,
         },
+        ':is(.popup:has(.img_enlarged.zoomed) .popup-button-close)': {
+            top: '10px',
+            right: '10px',
+            zIndex: 3,
+        },
     },
 });

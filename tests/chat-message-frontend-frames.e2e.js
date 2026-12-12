@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
+const test = createIsolatedServerTest({ scope: 'test' });
 
 import { testSetup } from './frontend/frontent-test-utils.js';
 
@@ -22,7 +23,8 @@ const FRAME_DOCUMENT_ONE = [
         } catch (error) {
             result.textContent = error.name + ': ' + error.message;
         }
-    });</script>`,
+    });
+    document.querySelector('#copy').dataset.copyReady = '1';</script>`,
     '</body>',
     '</html>',
 ].join('\n');
@@ -92,14 +94,31 @@ async function closeCharacterAuthoringAfterSelection(page) {
     if (!await authoringPanel.isVisible()) {
         return;
     }
-    const activePanelButton = page.locator('[data-react-workspace-shell-chrome] nav button[aria-pressed="true"]').first();
-    await expect(activePanelButton).toBeVisible();
-    await activePanelButton.click();
+    await page.evaluate(async () => {
+        const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
+        closeWorkspaceChildSlotHost('right-nav-panel', { force: true });
+    });
     await expect(authoringPanel).toBeHidden();
 }
 
+async function closePromptDrawer(page) {
+    await page.evaluate(async () => {
+        const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
+        closeWorkspaceChildSlotHost('left-nav-panel', { force: true });
+    });
+}
+
 async function selectCharacterByName(page, name) {
-    await openCharacterLibrary(page);
+    // Fast path: once the character list is loaded, select directly instead
+    // of driving the library drawer; fall back only if it has not arrived.
+    try {
+        await page.waitForFunction(async (characterNameToSelect) => {
+            const { getContext } = await import('/scripts/st-context.js');
+            return getContext().characters.some(character => character?.name === characterNameToSelect);
+        }, name, { timeout: 10_000 });
+    } catch {
+        await openCharacterLibrary(page);
+    }
     const selectedName = await page.evaluate(async (characterNameToSelect) => {
         const { getContext } = await import('/scripts/st-context.js');
         const context = getContext();
@@ -119,13 +138,29 @@ async function selectCharacterByName(page, name) {
     await closeCharacterAuthoringAfterSelection(page);
 }
 
-async function openFrontendChat(page) {
+async function prepareFrontendChat(page, openOptions = {}) {
+    await selectCharacterByName(page, characterName);
+    await openFrontendChat(page, openOptions);
+    await expect(page.locator('.ed-frontend-frame')).toHaveCount(2, { timeout: 15_000 });
+}
+
+async function expectNoStreamingFrame(page) {
+    await expect(page.locator('#chat .mes.last_mes .mes_text iframe')).toHaveCount(0);
+    await expect(page.locator('.ed-frontend-stream')).toHaveCount(0);
+}
+
+
+async function openFrontendChat(page, { closeDrawer = false } = {}) {
     const name = frontendChatName();
-    await page.evaluate(async (chatToOpen) => {
+    await page.evaluate(async ({ chatToOpen, shouldCloseDrawer }) => {
         const { getContext } = await import('/scripts/st-context.js');
         const context = getContext();
         await context.openCharacterChat(chatToOpen);
-    }, name);
+        if (shouldCloseDrawer) {
+            const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
+            closeWorkspaceChildSlotHost('left-nav-panel', { force: true });
+        }
+    }, { chatToOpen: name, shouldCloseDrawer: closeDrawer });
     await page.waitForFunction(async (chatName) => {
         const { getContext } = await import('/scripts/st-context.js');
         const context = getContext();
@@ -157,9 +192,7 @@ test.describe('chat message frontend frames', () => {
     });
 
     test('renders complete HTML documents as live isolated frames', async ({ page }) => {
-        await testSetup.awaitST({ page });
-        await selectCharacterByName(page, characterName);
-        await openFrontendChat(page);
+        await prepareFrontendChat(page);
 
         const slots = page.locator('.ed-frontend-frame');
         await expect(slots).toHaveCount(2, { timeout: 15_000 });
@@ -182,8 +215,7 @@ test.describe('chat message frontend frames', () => {
     });
 
     test('reaches the end of a tall card by scrolling the main chat', async ({ page }) => {
-        await selectCharacterByName(page, characterName);
-        await openFrontendChat(page);
+        await prepareFrontendChat(page);
 
         const iframe = page.locator('.mes[mesid="3"] iframe.ed-frontend-frame__iframe');
         const card = iframe.contentFrame();
@@ -205,11 +237,12 @@ test.describe('chat message frontend frames', () => {
     });
 
     test('copies text from an isolated message card', async ({ page, context }) => {
-        await selectCharacterByName(page, characterName);
-        await openFrontendChat(page);
+        await prepareFrontendChat(page, { closeDrawer: true });
 
         const frame = page.locator('.mes[mesid="1"] iframe.ed-frontend-frame__iframe');
         const card = frame.contentFrame();
+        await expect(card.locator('#copy')).toBeVisible();
+        await expect(card.locator('#copy')).toHaveAttribute('data-copy-ready', '1');
         await card.getByRole('button', { name: 'Copy card text' }).click();
         await expect(card.locator('#copy-result')).toHaveText('Copied');
 
@@ -269,10 +302,7 @@ test.describe('chat message frontend frames', () => {
     });
 
     test('honours the render-depth window without re-executing older frames', async ({ page }) => {
-        await testSetup.awaitST({ page });
-        await selectCharacterByName(page, characterName);
-        await openFrontendChat(page);
-        await expect(page.locator('.ed-frontend-frame')).toHaveCount(2, { timeout: 15_000 });
+        await prepareFrontendChat(page);
 
         await setFrontendFramesSettings(page, { depth: 1 });
 
@@ -287,10 +317,7 @@ test.describe('chat message frontend frames', () => {
     });
 
     test('enabled=false unmounts all frames and restores code blocks', async ({ page }) => {
-        await testSetup.awaitST({ page });
-        await selectCharacterByName(page, characterName);
-        await openFrontendChat(page);
-        await expect(page.locator('.ed-frontend-frame')).toHaveCount(2, { timeout: 15_000 });
+        await prepareFrontendChat(page);
 
         await setFrontendFramesSettings(page, { enabled: false });
 
@@ -303,10 +330,7 @@ test.describe('chat message frontend frames', () => {
     });
 
     test('removes frames when their message is deleted', async ({ page }) => {
-        await testSetup.awaitST({ page });
-        await selectCharacterByName(page, characterName);
-        await openFrontendChat(page);
-        await expect(page.locator('.ed-frontend-frame')).toHaveCount(2, { timeout: 15_000 });
+        await prepareFrontendChat(page);
 
         await page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
@@ -321,9 +345,7 @@ test.describe('chat message frontend frames', () => {
     });
 
     test('deleting an earlier message keeps surviving frames mounted and sized', async ({ page }) => {
-        await testSetup.awaitST({ page });
-        await selectCharacterByName(page, characterName);
-        await openFrontendChat(page);
+        await prepareFrontendChat(page);
         await expect(page.locator('.ed-frontend-frame iframe')).toHaveCount(2, { timeout: 15_000 });
         await expect(page.locator('.ed-frontend-frame iframe[style*="height"]')).toHaveCount(2);
 
@@ -332,6 +354,7 @@ test.describe('chat message frontend frames', () => {
         // are uid-stable and StaticHtml skips same-string innerHTML writes.
         const before = await page.evaluate(() => {
             window.__e2eSrcdocSets = 0;
+
             const proto = HTMLIFrameElement.prototype;
             const descriptor = Object.getOwnPropertyDescriptor(proto, 'srcdoc');
             Object.defineProperty(proto, 'srcdoc', {
@@ -340,7 +363,8 @@ test.describe('chat message frontend frames', () => {
                 get: descriptor.get,
                 set(value) {
                     window.__e2eSrcdocSets += 1;
-                    return descriptor.set.call(this, value);
+
+                    descriptor.set.call(this, value);
                 },
             });
             const frames = [...document.querySelectorAll('.mes .ed-frontend-frame iframe')];
@@ -369,6 +393,7 @@ test.describe('chat message frontend frames', () => {
             const frames = [...document.querySelectorAll('.mes .ed-frontend-frame iframe')];
             return {
                 srcdocSets: window.__e2eSrcdocSets,
+
                 frameMarks: frames.map(frame => frame.__e2eMark ?? 'RECREATED'),
                 heights: frames.map(frame => getComputedStyle(frame).height),
                 mesTextMarks: [...document.querySelectorAll('#chat .mes .mes_text')]
@@ -407,10 +432,11 @@ async function enableOpenAiStreaming(page) {
         context.chatCompletionSettings.send_if_empty = '';
     });
     await page.evaluate(async () => {
-        const script = await import('/script.js');
-        script.changeMainAPI('openai');
-        script.setOnlineStatus('Valid');
-        script.activateSendButtons();
+        const script1 = await import('/react/login/workspace/settings-runtime.js');
+        const script2 = await import('/react/login/workspace/generation-runtime.js');
+        script1.changeMainAPI('openai');
+        script1.setOnlineStatus('Valid');
+        script2.activateSendButtons();
     });
 }
 
@@ -482,11 +508,17 @@ async function startFreshGeneratingChat(page) {
     await testSetup.awaitST({ page });
     await selectCharacterByName(page, characterName);
     await page.evaluate(async () => {
-        const script = await import('/script.js');
-        await script.doNewChat({ deleteCurrentChat: false });
-        await script.eventSource.emit(script.event_types.CHAT_LOADED, { detail: { source: 'e2e-fresh-chat' } });
+        const { getContext } = await import('/scripts/st-context.js');
+        const context = getContext();
+        const { doNewChat } = await import('/scripts/chat-ops-service.js');
+        await doNewChat({ deleteCurrentChat: false });
+        await context.eventSource.emit(context.eventTypes.CHAT_LOADED, { detail: { source: 'e2e-fresh-chat' } });
     });
+    await page.getByTestId('main-chat-greeting-picker').getByRole('button', { name: '取消并关闭' }).click();
     await enableOpenAiStreaming(page);
+    // Starting a fresh chat may open the prompt drawer. Close it through the
+    // actual drawer command before generation, not with a forced stop click.
+    await closePromptDrawer(page);
 }
 
 async function settleGeneration(page) {
@@ -528,18 +560,17 @@ test.describe('chat message frontend frames — streaming', () => {
 
             // Fence still open mid-stream: source visible, no frame anywhere.
             await expect(streamingCardSource(page)).toBeVisible({ timeout: 15_000 });
-            await expect(page.locator('#chat .mes.last_mes .mes_text iframe')).toHaveCount(0);
-            await expect(page.locator('.ed-frontend-stream')).toHaveCount(0);
+            await expectNoStreamingFrame(page);
 
             // Fence now closed but the row is still receiving tokens: the
             // source stays visible and no frame may exist.
             await expect(page.locator('#chat .mes.last_mes .mes_text')).toContainText('After two.', { timeout: 15_000 });
             await expect(streamingCardSource(page)).toBeVisible();
-            await expect(page.locator('#chat .mes.last_mes .mes_text iframe')).toHaveCount(0);
-            await expect(page.locator('.ed-frontend-stream')).toHaveCount(0);
+            await expectNoStreamingFrame(page);
+            // Keep the stream open past the old delayed preview window.
             await page.waitForTimeout(600);
             await expect(streamingCardSource(page)).toBeVisible();
-            await expect(page.locator('#chat .mes.last_mes .mes_text iframe')).toHaveCount(0);
+            await expectNoStreamingFrame(page);
 
             // Abort finalizes the row: finished cards replace the source blocks.
             await stopAndFinalize(page);
@@ -559,8 +590,7 @@ test.describe('chat message frontend frames — streaming', () => {
         await startGeneration(page, 'render a frame');
 
         await expect(streamingCardSource(page)).toBeVisible({ timeout: 15_000 });
-        await expect(page.locator('#chat .mes.last_mes .mes_text iframe')).toHaveCount(0);
-        await expect(page.locator('.ed-frontend-stream')).toHaveCount(0);
+        await expectNoStreamingFrame(page);
 
         await page.evaluate(() => window.__edFinishStream());
         await settleGeneration(page);

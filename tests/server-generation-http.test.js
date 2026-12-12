@@ -75,8 +75,9 @@ beforeAll(async () => {
             res.end(JSON.stringify({ choices: [{ message: { content: '  Canonical summary  ' } }] }));
             return;
         }
-        const hasStoryInput = text => completion.messages.some(message => message.tool_calls?.some(call =>
-            call.function.name === 'story_continuation_input' && JSON.parse(call.function.arguments).content === text));
+        const hasStoryInput = text => completion.messages.some(message => {
+            try { return message.role === 'user' && JSON.parse(message.content).input?.text === text; } catch { return false; }
+        });
         const hasUser = text => completion.messages.some(message => message.role === 'user' && message.content === text);
         const forcedName = completion.tool_choice === 'required' ? completion.tools?.[0]?.function?.name : undefined;
         if (hasUser('Recover plain reply') && ++plainAttempts === 1) {
@@ -96,6 +97,15 @@ beforeAll(async () => {
             res.writeHead(503).end();
             return;
         }
+        if (forcedName === 'custom' && hasStoryInput('TEMPORARY_FILE_CONTENT\n\nRegenerate this question')) {
+            res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ choices: [{ message: {
+                role: 'assistant', content: null, reasoning_content: 'json private reasoning', tool_calls: [{
+                    id: 'call-custom', type: 'function', function: { name: 'custom', arguments: '{"content":"from custom"}' },
+                    extra_content: { google: { thought_signature: 'json-private-signature' } },
+                }],
+            } }] }));
+            return;
+        }
         res.writeHead(200, { 'content-type': 'text/event-stream' });
         if (hasUser('Recover plain reply') && completion.model !== 'gpt-4o-mini') {
             res.end('data: [DONE]\n\n');
@@ -107,7 +117,13 @@ beforeAll(async () => {
                 res.end('data: {"choices":[{"delta":{"content":"Not a tool call"}}]}\n\ndata: [DONE]\n\n');
                 return;
             }
-            res.end(`data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, id: `call-${name}`, function: { name, arguments: JSON.stringify({ content: `from ${name}` }) } }] } }] })}\n\ndata: [DONE]\n\n`);
+            const call = { id: `call-${name}`, type: 'function', function: { name, arguments: JSON.stringify({ content: `from ${name}` }) } };
+            if (name === 'first' && hasStoryInput('Pipeline input')) {
+                res.write(`data: ${JSON.stringify({ choices: [{ delta: { reasoning_content: 'private ', tool_calls: [{ index: 0, ...call }] } }] })}\n\n`);
+                res.end(`data: ${JSON.stringify({ choices: [{ delta: { reasoning_content: 'reasoning', tool_calls: [{ index: 0, extra_content: { google: { thought_signature: 'private-signature' } } }] } }] })}\n\ndata: [DONE]\n\n`);
+                return;
+            }
+            res.end(`data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, ...call }] } }] })}\n\ndata: [DONE]\n\n`);
             return;
         }
         if (completion.tool_choice === 'none' && hasStoryInput('Pipeline closing input')) {
@@ -324,7 +340,7 @@ test('temporary regenerate and continue execute the custom pipeline without pers
         expect(pending).toMatchObject({ name: 'custom', args: { content: 'from custom' } });
         expect(calls[offset]).toMatchObject({ messages: preview.messages, tool_choice: preview.toolChoice });
         const wire = JSON.stringify(preview.messages);
-        for (const text of ['Previous answer', 'Regenerate this question', 'Retain narration', 'TEMPORARY_FILE_CONTENT', 'The current user input is the story_continuation_input call']) expect(wire).toContain(text);
+        for (const text of ['Previous answer', 'Regenerate this question', 'Retain narration', 'TEMPORARY_FILE_CONTENT', 'current-input']) expect(wire).toContain(text);
         expect(wire).not.toContain('REMOVE_OLD_');
         const step = { stepId: pending.id, result: 'BROWSER RESULT' };
         expect((await call(`/generation/${id}/step`, step, 'bob')).status).toBe(404);
@@ -332,8 +348,11 @@ test('temporary regenerate and continue execute the custom pipeline without pers
         expect((await call(`/generation/${id}/step`, step)).status).toBe(409);
         expect(await (await call(`/generation/${id}/events`)).text()).toMatch(/"status":"completed"[^\n]+from last/);
         expect(calls[offset + 1].tool_choice).toEqual(second.toolChoice);
-        expect(calls[offset + 1].messages.at(-1)).toEqual(second.messages.at(-1));
-        expect(calls[offset + 1].messages).toContainEqual(expect.objectContaining({ role: 'tool', content: 'BROWSER RESULT' }));
+        const replay = calls[offset + 1].messages;
+        expect(replay.slice(0, -2)).toEqual(second.messages);
+        expect(replay.at(-2)).toMatchObject({ reasoning_content: 'json private reasoning',
+            tool_calls: [{ extra_content: { google: { thought_signature: 'json-private-signature' } } }] });
+        expect(JSON.parse(replay.at(-1).content)).toEqual({ result: 'BROWSER RESULT', application: second.previewPipeline.control });
 
         const continued = await call('/generation/create', { ...command, action: 'continue', requestId: 'temp-continue' });
         expect(continued.status).toBe(202);
@@ -697,10 +716,10 @@ test('default pipeline completes without a browser; custom step resumes once fro
     const db = canonicalSqliteManager.open({ handle: 'alice', directories: user.directories, featureFlags: { enabled: true } });
     const saved = db.prepare('SELECT revision, payload_json FROM settings_documents WHERE user_id = ?').get('alice');
     const initial = JSON.parse(saved.payload_json);
-    const setPipeline = (steps, bindings) => {
+    const setPipeline = (steps, bindings, enforceMode) => {
         const { revision } = db.prepare('SELECT revision FROM settings_documents WHERE user_id = ?').get('alice');
         upsertCanonicalSettingsDocument(db, { userId: 'alice', expectedRevision: revision, payload: {
-            ...initial, oai_settings: { ...initial.oai_settings, fallback_provider_model: 'gpt-4o-mini', reply_pipeline: { enabled: true, steps: steps.map(tool => ({ tool })) } },
+            ...initial, oai_settings: { ...initial.oai_settings, fallback_provider_model: 'gpt-4o-mini', reply_pipeline: { enabled: true, enforce_mode: enforceMode, steps: steps.map(tool => ({ tool })) } },
             feature_settings: { tool_bindings: bindings },
         } });
     };
@@ -732,31 +751,21 @@ test('default pipeline completes without a browser; custom step resumes once fro
         expect(await (await call(`/generation/${run.id}/events`)).text()).toContain('"status":"completed"');
         expect(calls[offset].messages).toEqual(preview.messages);
         const [firstWire, secondWire] = calls.slice(offset, offset + 2);
-        expect(firstWire.messages[0]).toMatchObject({ role: 'assistant', tool_calls: expect.any(Array) });
-        expect(firstWire.messages.some(message => message.role === 'user')).toBe(false);
-        const wireCalls = firstWire.messages.flatMap(message => message.tool_calls ?? [])
-            .filter(call => ['story_history', 'story_continuation_input', 'submit_story'].includes(call.function.name));
-        expect(wireCalls.map(({ function: fn }) => [fn.name, JSON.parse(fn.arguments)])).toEqual([
-            ['story_history', { content: 'Recap: earlier voyage\n\nRecap: reached port' }],
-            ['submit_story', { kind: 'user', content: 'voyage question 3' }],
-            ['submit_story', { kind: 'assistant', content: 'voyage answer 3' }],
-            ['submit_story', { kind: 'user', content: 'voyage question 4' }],
-            ['submit_story', { kind: 'assistant', content: 'voyage answer 4' }],
-            ['story_continuation_input', { kind: 'user', content: 'Pipeline input' }],
-        ]);
-        for (const synthetic of wireCalls) {
-            const index = firstWire.messages.findIndex(message => message.tool_calls?.includes(synthetic));
-            expect(firstWire.messages[index + 1]).toEqual({ role: 'tool', tool_call_id: synthetic.id, content: 'OK' });
-        }
-        const current = wireCalls.at(-1);
-        expect(firstWire.messages.at(-1).content).toContain(current.id);
+        expect(firstWire.messages.every(message => !message.tool_calls && message.role !== 'tool')).toBe(true);
+        expect(firstWire.messages.at(-1).role).toBe('user');
+        expect(JSON.parse(firstWire.messages.at(-1).content).input).toMatchObject({ id: 'current-input', text: 'Pipeline input' });
+        const context = firstWire.messages.map(message => message.content).join('\n');
+        for (const text of ['Recap: earlier voyage', 'Recap: reached port', 'voyage question 3', 'voyage answer 3', 'voyage question 4', 'voyage answer 4']) expect(context).toContain(text);
         expect(firstWire.tools.map(tool => tool.function.name)).toEqual(['first']);
         expect(secondWire.tools.map(tool => tool.function.name)).toEqual(['last']);
         expect(secondWire.messages.slice(0, firstWire.messages.length)).toEqual(firstWire.messages);
-        const [actualCall, actualReceipt, nextStep] = secondWire.messages.slice(firstWire.messages.length);
+        const [actualCall, actualReceipt] = secondWire.messages.slice(firstWire.messages.length);
         expect(actualCall.tool_calls[0].function.name).toBe('first');
-        expect(actualReceipt).toEqual({ role: 'tool', tool_call_id: actualCall.tool_calls[0].id, content: 'OK' });
-        expect(nextStep.content).toContain(current.id);
+        expect(actualCall).toMatchObject({ reasoning_content: 'private reasoning',
+            tool_calls: [{ extra_content: { google: { thought_signature: 'private-signature' } } }] });
+        expect(secondWire.messages.length - firstWire.messages.length).toBe(2);
+        expect(actualReceipt).toMatchObject({ role: 'tool', tool_call_id: actualCall.tool_calls[0].id });
+        expect(JSON.parse(actualReceipt.content)).toMatchObject({ result: 'OK', application: { instruction: expect.stringContaining('current-input') } });
         expect(preview.previewPipeline).toMatchObject({ round: 0, total: 2, step: { tool: 'first' } });
         const secondPreview = await (await call('/generation/preview', { ...target, action: 'send', round: 1 })).json();
         expect(secondPreview.previewPipeline).toMatchObject({ round: 1, step: { tool: 'last' } });
@@ -780,12 +789,12 @@ test('default pipeline completes without a browser; custom step resumes once fro
         run = await continued.json();
         expect(await (await call(`/generation/${run.id}/events`)).text()).toContain('"status":"completed"');
         expect(calls.slice(-2).map(wire => [wire.tool_choice, wire.tools[0].function.name])).toEqual([['required', 'first'], ['required', 'last']]);
-        for (const wire of calls.slice(-2)) expect(wire.messages.some(message => message.role === 'system' && message.content.includes('without repeating'))).toBe(true);
+        for (const wire of calls.slice(-2)) expect(wire.messages.at(-1).content.includes('only the new suffix')).toBe(true);
         const reply = (await (await call('/get', target)).json()).at(-1);
         expect(reply).toMatchObject({ name: initialReply.name, send_date: initialReply.send_date, extra: { tool_invocations: expect.any(Array) } });
         expect(reply.extra.tool_invocations).toHaveLength(4);
         const next = await (await call('/generation/preview', { ...target, action: 'continue' })).json();
-        const story = next.messages.flatMap(message => message.tool_calls ?? []).map(call => JSON.parse(call.function.arguments).content);
+        const story = next.messages.filter(message => message.role === 'assistant').map(message => message.content);
         expect(story).toContainEqual(expect.stringMatching(/^\s*from last\s*from last$/));
 
         const regenerateOffset = calls.length;
@@ -816,6 +825,14 @@ test('default pipeline completes without a browser; custom step resumes once fro
         expect(await (await call(`/generation/${run.id}/events`)).text()).toContain('"status":"completed"');
         expect(calls.slice(proseOffset).map(wire => wire.model)).toEqual(['gpt-4o', 'gpt-4o', 'gpt-4o-mini']);
 
+        const autoOffset = calls.length;
+        setPipeline(['first'], [], 'auto');
+        const auto = await open('pipeline-auto-prose', 'Auto returned prose');
+        expect(auto.preview.toolChoice).toBe('auto');
+        expect(await (await call(`/generation/${run.id}/events`)).text()).toContain('"status":"failed"');
+        expect(calls.slice(autoOffset).map(wire => [wire.tool_choice, wire.tools[0].function.name])).toEqual(Array(3).fill(['auto', 'first']));
+        expect((await (await call('/get', auto.target)).json()).at(-1)).toMatchObject({ is_user: true, mes: 'Auto returned prose' });
+
         setPipeline(['custom', 'last'], [{ name: 'custom', enabled: true, actionBody: 'return args.content.toUpperCase();' }]);
         const custom = await open('custom-pipeline');
         let pending;
@@ -838,7 +855,8 @@ test('default pipeline completes without a browser; custom step resumes once fro
         const customWire = calls.at(-1).messages;
         const customIndex = customWire.findIndex(message => message.tool_calls?.some(call => call.function.name === 'custom'));
         expect(customIndex).toBeGreaterThanOrEqual(0);
-        expect(customWire[customIndex + 1]).toEqual({ role: 'tool', tool_call_id: customWire[customIndex].tool_calls[0].id, content: 'BROWSER RESULT' });
+        expect(customWire[customIndex + 1]).toMatchObject({ role: 'tool', tool_call_id: customWire[customIndex].tool_calls[0].id });
+        expect(JSON.parse(customWire[customIndex + 1].content).result).toBe('BROWSER RESULT');
         expect((await (await call('/get', custom.target)).json()).slice(1)).toHaveLength(2);
 
         setPipeline(['custom'], [{ name: 'custom', enabled: true, actionBody: 'return {};' }]);

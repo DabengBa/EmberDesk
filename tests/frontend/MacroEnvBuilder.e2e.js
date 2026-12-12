@@ -1,7 +1,11 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test as base, evaluation } from './macro-test.js';
 import { testSetup } from './frontent-test-utils.js';
+import { workspaceModuleUrls } from '../helpers/workspace-module-urls.js';
 
-test.describe('MacroEnvBuilder', () => {
+const test = base.extend(evaluation);
+
+base.describe('MacroEnvBuilder', () => {
     test.beforeEach(testSetup.awaitST);
 
     test('builds names from overrides without relying on globals', async ({ page }) => {
@@ -30,8 +34,9 @@ test.describe('MacroEnvBuilder', () => {
     });
 
     test('falls back to global name1/name2 when overrides are not provided', async ({ page }) => {
-        const result = await page.evaluate(async () => {
-            const script = await import('./script.js');
+        const result = await page.evaluate(async urls => {
+            const prompt = await import(urls.prompt);
+            const characters = await import(urls.characters);
             /** @type {import('../../public/scripts/macros/engine/MacroEnvBuilder.js')} */
             const { MacroEnvBuilder } = await import('./scripts/macros/engine/MacroEnvBuilder.js');
 
@@ -42,12 +47,12 @@ test.describe('MacroEnvBuilder', () => {
 
             const env = MacroEnvBuilder.buildFromRawEnv(ctx);
             return {
-                globalUser: script.name1,
-                globalChar: script.name2,
+                globalUser: prompt.name1,
+                globalChar: characters.name2,
                 envUser: env.names?.user,
                 envChar: env.names?.char,
             };
-        });
+        }, workspaceModuleUrls);
 
         expect(result.envUser).toBe(result.globalUser);
         expect(result.envChar).toBe(result.globalChar);
@@ -425,7 +430,7 @@ test.describe('MacroEnvBuilder', () => {
         expect(typeof model === 'string' || model === undefined).toBe(true);
     });
 
-    test('applies providers in the expected order buckets', async ({ page }) => {
+    base('applies providers in the expected order buckets', async ({ page }) => {
         const order = await page.evaluate(async () => {
             /** @type {import('../../public/scripts/macros/engine/MacroEnvBuilder.js')} */
             const { MacroEnvBuilder, env_provider_order } = await import('./scripts/macros/engine/MacroEnvBuilder.js');
@@ -462,7 +467,7 @@ test.describe('MacroEnvBuilder', () => {
         expect(lateIndex).toBeGreaterThan(normalIndex);
     });
 
-    test('ignores provider errors without breaking env construction', async ({ page }) => {
+    base('ignores provider errors without breaking env construction', async ({ page }) => {
         const result = await page.evaluate(async () => {
             /** @type {import('../../public/scripts/macros/engine/MacroEnvBuilder.js')} */
             const { MacroEnvBuilder, env_provider_order } = await import('./scripts/macros/engine/MacroEnvBuilder.js');

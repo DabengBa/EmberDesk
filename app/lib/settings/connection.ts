@@ -1,3 +1,16 @@
+import { getWorkspaceSettingsOwner } from '../../stores/workspace-settings-store';
+import { syncWorkspaceSessionOnlineStatus } from '../workspace-route-bridge';
+
+export function publishOnlineStatus(value: unknown, refreshChat: () => void, notify: (status: string) => void): void {
+    const owner = getWorkspaceSettingsOwner();
+    const previousStatus = owner.getOnlineStatus();
+    const status = String(value ?? 'no_connection');
+    owner.setOnlineStatus(status);
+    syncWorkspaceSessionOnlineStatus(status);
+    refreshChat();
+    if (previousStatus !== owner.getOnlineStatus()) notify(owner.getOnlineStatus());
+}
+
 /** Main-API selection UI helper. */
 export function changeMainApi(ports: {
     document: Document;

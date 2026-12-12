@@ -1,5 +1,13 @@
 import { expect, test } from '@jest/globals';
 import { createPromptTokenUtilities } from '../app/lib/generation/prompt-budget.js';
+import { readFileSync } from 'node:fs';
+
+test('core macros read the same prompt budget owner as generation', () => {
+    const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+    expect(read('public/scripts/macros/definitions/core-macros.js')).toMatch(/getMaxPromptTokens[\s\S]*?from '\/react\/login\/workspace\/prompt-runtime.js'/);
+    expect(read('public/scripts/macros/definitions/core-macros.js')).not.toContain('/workspace/runtime.js');
+
+});
 
 test('prompt budgets follow the current provider and validate response overrides', () => {
     const state = { mainApi: 'openai', context: 4096, response: 256 };

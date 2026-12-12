@@ -3,16 +3,11 @@ import { DOMPurify, Fuse, Handlebars } from '../lib.js';
 import { markCharacterSortChanged } from './character-sort-save-guard.js';
 
 
-import {
-    requestWorkspaceSettingsSave,
-    getWorkspaceChat,
-    substituteWorkspaceParams,
-    getWorkspaceFirstDisplayedMessageId,
-    getWorkspaceExtensionPromptTypes,
-    requestWorkspaceSetAnimationDuration,
-    getWorkspaceAnimationDurationDefault,
-    requestWorkspaceReloadMarkdownProcessor,
-} from '/react/login/workspace/runtime.js';
+import { chat } from '/react/login/workspace/chat-state.js';
+import { getFirstDisplayedMessageId } from './chat-ops-service.js';
+import { ANIMATION_DURATION_DEFAULT, setAnimationDuration } from '/react/login/workspace/motion.js';
+import { requestSettingsSave } from '/react/login/workspace/settings.js';
+import { extension_prompt_types, reloadMarkdownProcessor, substituteParams as substituteWorkspaceParams } from '/react/login/workspace/prompt-runtime.js';
 import { scrollChatToBottom, messageFormatting } from './message-service.js';
 import { entitiesFilter } from './filters.js';
 import { requireCharacterTagsShellContext } from './character-tags-shell-context.js';
@@ -27,8 +22,8 @@ import { fixToastrForDialogs } from './popup.js';
 import { DEFAULT_FRONTEND_FRAME_SETTINGS, normalizeFrontendFramesSettings } from './frontend-frame.js';
 
 const substituteParams = (...args) => substituteWorkspaceParams(...args);
-const getFirstDisplayedMessageId = () => getWorkspaceFirstDisplayedMessageId();
-const reloadMarkdownProcessor = () => requestWorkspaceReloadMarkdownProcessor();
+
+
 const printCharactersDebounced = (...args) => requireCharacterTagsShellContext().printCharactersDebounced(...args);
 
 export const toastPositionClasses = [
@@ -93,7 +88,7 @@ export function collapseNewlines(x) {
 // no shadows). Reduced motion still follows the OS preference.
 function switchReducedMotion() {
     const osReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    requestWorkspaceSetAnimationDuration(osReduced ? 0 : getWorkspaceAnimationDurationDefault());
+    setAnimationDuration(osReduced ? 0 : ANIMATION_DURATION_DEFAULT);
     document.body.classList.toggle('reduced-motion', osReduced);
 }
 
@@ -151,7 +146,7 @@ export function applyStylePins() {
             return;
         }
 
-        const firstMessage = getWorkspaceChat()[0];
+        const firstMessage = chat[0];
         if (!firstMessage) {
             return;
         }
@@ -335,7 +330,7 @@ export function renderStoryString(params, { customStoryString = null, customCont
     try {
         const contextSettings = structuredClone({ ...DEFAULT_CONTEXT, ...customContextSettings });
         const storyString = customStoryString ?? contextSettings.story_string;
-        const extensionPromptTypes = getWorkspaceExtensionPromptTypes();
+        const extensionPromptTypes = extension_prompt_types;
         const storyStringPosition = contextSettings.story_string_position ?? extensionPromptTypes.IN_PROMPT;
 
         // Validate and log possible warnings/errors
@@ -451,7 +446,7 @@ export function applyCharacterSortSelection({ field, order, rule }) {
         markCharacterSortChanged();
     }
     printCharactersDebounced();
-    requestWorkspaceSettingsSave();
+    requestSettingsSave();
 }
 
 export function sortEntitiesList(entities, forceSearch, filterHelper = null) {

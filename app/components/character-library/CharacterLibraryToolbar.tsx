@@ -14,6 +14,7 @@ import { characterLibraryStyles } from '@/styles/workspace-panels.styles';
 import { characterShellStyles } from '@/styles/character-contract.styles';
 import { translate, useTranslated } from '../../compat/i18n.js';
 import { HostedDomSlot } from './HostedDomSlot';
+import { libraryRefinementStyles } from './character-library.styles';
 
 export interface CharacterLibraryToolbarBridge {
     onCreateCharacter(): void;
@@ -70,7 +71,7 @@ function ToolbarActionButton({
     return (
         <button
             type="button"
-            className={`menu_button character-list-action${disabled ? ' disabled' : ''} ${stylex.props(characterLibraryStyles.toolbarAction, compact ? characterLibraryStyles.toolbarActionCompact : characterLibraryStyles.toolbarActionFull).className ?? ''}`}
+            className={`menu_button character-list-action${disabled ? ' disabled' : ''} ${stylex.props(characterLibraryStyles.toolbarAction, compact ? characterLibraryStyles.toolbarActionCompact : characterLibraryStyles.toolbarActionFull, libraryRefinementStyles.control).className ?? ''}`}
             title={resolvedTitle}
             aria-label={resolvedTitle}
             data-i18n={`[title]${titleKey ?? title};[aria-label]${titleKey ?? title}`}
@@ -112,6 +113,9 @@ function CharacterTagFilterChip({
         chip.className || null,
     ].filter(Boolean).join(' ');
     const iconTitle = chip.icon ? `${translate(chip.name)} ${chip.title ?? ''}`.trim() : undefined;
+    const isFavorites = chip.className === 'filterByFavorites';
+    const isManagement = chip.className === 'manageTags';
+    const isFilterActive = chip.filterState != null && stateClass !== 'undefined';
     const chipChildren = (
         <>
             <span className={chip.icon ? `tag_name ${chip.icon}` : 'tag_name'} title={iconTitle}>
@@ -123,8 +127,8 @@ function CharacterTagFilterChip({
     // Non-actionable chips are hidden by the legacy stylesheet when the tag list
     // toggle is off; active-filter pills must stay visible, so display is forced.
     const chipStyle = {
-        backgroundColor: chip.color || undefined,
-        color: chip.color2 || undefined,
+        backgroundColor: isFavorites || isManagement ? undefined : chip.color || undefined,
+        color: isFavorites || isManagement ? undefined : chip.color2 || undefined,
         display: !chip.actionable ? 'flex' : undefined,
     };
     const blockRemoveProps = chip.blockLegacyRemove ? { 'custom-remove-action': 'true' } : {};
@@ -149,7 +153,9 @@ function CharacterTagFilterChip({
             className={className}
             style={chipStyle}
             data-toggle-state={chip.filterState ?? undefined}
-            title={chip.icon ? undefined : (chip.title || undefined)}
+            aria-label={iconTitle}
+            aria-pressed={isFavorites ? isFilterActive : undefined}
+            title={iconTitle ?? (chip.title || undefined)}
             onClick={onActivate}
             onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
@@ -344,7 +350,7 @@ function CharacterTagFilterChips({
     }
 
     const activeCount = filters.activeTags.length;
-    const chips = [...filters.actionableTags, ...filters.inListActionableTags];
+    const chips = [...filters.actionableTags, ...filters.inListActionableTags].filter(chip => chip.className !== 'manageTags');
     return createPortal(
         <>
             {chips.map(chip => (
@@ -362,13 +368,14 @@ function CharacterTagFilterChips({
                 aria-label={`${translate('Tag filters')}${activeCount > 0 ? ` (${activeCount})` : ''}`}
                 aria-haspopup="dialog"
                 aria-expanded={pickerOpen}
+                data-filter-active={activeCount > 0}
                 onClick={() => setPickerOpen(open => !open)}
             >
-                <i className="fa-solid fa-filter" aria-hidden="true" />
+                <i className="fa-solid fa-tag" aria-hidden="true" />
                 <span className="character-tag-filter-picker-label">
                     {translate('Tag filters')}{activeCount > 0 ? ` (${activeCount})` : ''}
                 </span>
-                <i className="fa-solid fa-caret-down" aria-hidden="true" />
+                {activeCount > 0 && <small aria-hidden="true">{activeCount}</small>}
             </button>
             {filters.activeTags.map(chip => (
                 <CharacterTagFilterChip
@@ -436,6 +443,8 @@ export function CharacterLibraryToolbar({
         [state.tagControlsElement],
     );
     const tagControlsFactory = useCallback(() => state.tagControlsElement, [state.tagControlsElement]);
+    const manageTags = state.tagFilters?.actionableTags.find(chip => chip.className === 'manageTags');
+
     const toolbarForm = useForm({
         defaultValues: nextDefaults,
         validators: {
@@ -448,13 +457,14 @@ export function CharacterLibraryToolbar({
     }, [nextDefaults, toolbarForm]);
 
     return (
-        <div className={`emberdesk-react-character-library-toolbar ${stylex.props(characterLibraryStyles.toolbar).className ?? ''}`}>
-            <div {...stylex.props(characterLibraryStyles.toolbarActions)}>
-                <div {...stylex.props(characterLibraryStyles.toolbarActionsInner)}>
+        <div className={`emberdesk-react-character-library-toolbar ${stylex.props(characterLibraryStyles.toolbar, libraryRefinementStyles.toolbar).className ?? ''}`}>
+            <div {...stylex.props(characterLibraryStyles.toolbarActions, libraryRefinementStyles.manageRow)}>
+                <div {...stylex.props(characterLibraryStyles.toolbarActionsInner, libraryRefinementStyles.manageActions)}>
                     <ToolbarActionButton label="New" labelKey="Character Toolbar New" icon="fa-plus" title="Create New Character" onClick={bridge.onCreateCharacter} />
                     <ToolbarActionButton icon="fa-file-arrow-up" title="Import Character from File" onClick={bridge.openCharacterFilePicker} />
                     <ToolbarActionButton icon="fa-link" title="Import content from external URL" onClick={bridge.openExternalCharacterImport} />
                     <ToolbarActionButton icon="fa-list-check" title="Bulk edit characters" titleKey="Bulk_edit_characters" command="bulk-toggle" onClick={bridge.toggleBulkEdit} />
+                    {manageTags && <CharacterTagFilterChip chip={manageTags} onActivate={() => bridge.runTagFilterAction?.(manageTags.id)} />}
                     <div id="rm_buttons_container" className={`character-library-extension-buttons ${stylex.props(characterShellStyles.buttonsContainer).className ?? ''}`} />
                 </div>
                 {state.isBulkEdit ? (
@@ -487,12 +497,8 @@ export function CharacterLibraryToolbar({
                         />
                     </div>
                 ) : null}
-                <HostedDomSlot
-                    className={`character-library-toolbar-filters ${stylex.props(characterLibraryStyles.toolbarFilters).className ?? ''}`}
-                    factory={tagControlsFactory}
-                />
             </div>
-            <div {...stylex.props(characterLibraryStyles.toolbarFields)}>
+            <div {...stylex.props(characterLibraryStyles.toolbarFields, libraryRefinementStyles.searchRow)}>
                 <div {...stylex.props(characterLibraryStyles.toolbarSearchField)}>
                     <toolbarForm.Field name="searchQuery">
                         {field => (
@@ -501,7 +507,7 @@ export function CharacterLibraryToolbar({
                                 className={`text_pole textarea_compact ${stylex.props(characterLibraryStyles.toolbarInput).className ?? ''}`}
                                 type="search"
                                 aria-label={translate('Search characters')}
-                                placeholder={translate('Search...')}
+                                placeholder={`${translate('Search characters')} (${state.resultCount ?? 0})`}
                                 value={field.state.value}
                                 onChange={event => {
                                     const searchQuery = event.target.value;
@@ -511,6 +517,7 @@ export function CharacterLibraryToolbar({
                             />
                         )}
                     </toolbarForm.Field>
+
                     <span
                         data-character-library-command="search-status"
                         className={`character-library-search-status character_search_status ${stylex.props(characterLibraryStyles.searchStatus).className ?? ''}`}
@@ -520,12 +527,16 @@ export function CharacterLibraryToolbar({
                         {translate('Filtering characters…')}
                     </span>
                 </div>
+                <HostedDomSlot
+                    className={`character-library-toolbar-filters ${stylex.props(characterLibraryStyles.toolbarFilters).className ?? ''}`}
+                    factory={tagControlsFactory}
+                />
                 <div {...stylex.props(characterLibraryStyles.toolbarField)}>
                     <toolbarForm.Field name="sortValue">
                         {field => (
                             <select
                                 id="emberdesk-react-character-sort"
-                                className={`text_pole textarea_compact ${stylex.props(characterLibraryStyles.toolbarInput, characterLibraryStyles.toolbarSelect).className ?? ''}`}
+                                className={`text_pole textarea_compact ${stylex.props(characterLibraryStyles.toolbarInput, characterLibraryStyles.toolbarSelect, libraryRefinementStyles.sortSelect).className ?? ''}`}
                                 aria-label={translate('Sort characters')}
                                 title={translate('Characters sorting order')}
                                 value={field.state.value}

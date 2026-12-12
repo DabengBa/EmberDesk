@@ -48,7 +48,9 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
 test('a successful snapshot publication clears an earlier host failure', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { publishWorkspaceMainChat } = await import('/react/login/workspace/runtime.js');
+        const { publishWorkspaceMainChat, installMainChatPresentationRefresh } = await import('/react/login/workspace/main-chat.js');
+        // Only explicit publications should replace the injected snapshot.
+        installMainChatPresentationRefresh(() => {});
         const { getMainChatFailure, showMainChatFailure } = await import('/scripts/main-chat-failure.js');
         const host = document.getElementById('chat');
         const state = { mainChatSnapshot: { orderedMessageIds: ['0'], messagesById: { '0': { id: '0', render: { messageHtml: 'Recovered C' } } } } };
@@ -67,7 +69,8 @@ test('a successful snapshot publication clears an earlier host failure', async (
 test('failure notice cleanup errors leave the declarative message list visible', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { publishWorkspaceMainChat } = await import('/react/login/workspace/runtime.js');
+        const { publishWorkspaceMainChat, installMainChatPresentationRefresh } = await import('/react/login/workspace/main-chat.js');
+        installMainChatPresentationRefresh(() => {});
         const { getMainChatFailure, showMainChatFailure } = await import('/scripts/main-chat-failure.js');
         const host = document.getElementById('chat');
         const state = { mainChatSnapshot: { orderedMessageIds: ['0'], messagesById: { '0': { id: '0', render: { messageHtml: 'Visible message' } } } } };

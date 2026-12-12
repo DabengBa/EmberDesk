@@ -1,4 +1,9 @@
 import { useRef, useState } from 'react';
+import * as stylex from '@stylexjs/stylex';
+import { FieldCheckbox } from '../fields/FieldCheckbox';
+import { FieldSelect, FieldTextInput } from '../fields/FieldInputs';
+import { characterWorldInfoStyles as styles } from './character-world-info.styles';
+import { translate } from '../../compat/i18n';
 
 export type CharacterWorldInfoEditorProps = {
     characterName: string;
@@ -27,32 +32,38 @@ export function CharacterWorldInfoEditor(props: CharacterWorldInfoEditorProps) {
         catch (cause: unknown) { setError(cause instanceof Error ? cause.message : 'Could not save. Try again.'); }
         finally { busy.current = false; setPending(false); }
     }
-    return <div className="character_world range-block flexFlowColumn flex-container">
-        <h3>Select a World Info file for <span className="character_name">{props.characterName}</span>:</h3>
-        <label>Search Lorebooks<input className="text_pole wide100p" type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>
-        <label><h4>Primary Lorebook</h4>
-            <span>A selected World Info will be bound to this character and embedded on export.</span>
-            <select className="character_world_info_selector wide100p" value={primary} disabled={pending} onChange={event => {
+    const primaryLabel = translate('Primary world book');
+    return <div id="character-world-info-editor" className={`character_world ${stylex.props(styles.root).className}`}>
+        <h3 {...stylex.props(styles.title)}>{translate('World Info')} · <span className="character_name">{props.characterName}</span></h3>
+        <label {...stylex.props(styles.search)}>
+            <span {...stylex.props(styles.sectionTitle)}>{translate('Search World Info')}</span>
+            <FieldTextInput type="search" value={search} onChange={event => setSearch(event.target.value)} />
+        </label>
+        <label {...stylex.props(styles.primary)}>
+            <span {...stylex.props(styles.sectionTitle)}>{primaryLabel}</span>
+            <FieldSelect className="character_world_info_selector" value={primary} disabled={pending} onChange={event => {
                 const next = event.target.value;
                 void save(() => props.onPrimaryChange(next), () => setPrimary(next));
             }}>
-                <option value="">--- None ---</option>
+                <option value="">{translate('None')}</option>
                 {names.filter(name => name === primary || matching.includes(name)).map(name => <option key={name} value={name}>{name}</option>)}
-            </select>
+            </FieldSelect>
         </label>
-        <fieldset disabled={pending} style={{ minWidth: 0 }}>
-            <legend>Additional Lorebooks</legend>
-            <p>These choices are optional and won't be preserved on character export.</p>
-            {matching.length === 0 && <p>No matching Lorebooks.</p>}
-            {matching.map(name => <label key={name} style={{ display: 'flex', alignItems: 'center', gap: '0.5em', overflowWrap: 'anywhere' }}>
-                <input type="checkbox" style={{ flexShrink: 0 }} checked={aux.includes(name)} onChange={event => {
-                    const next = event.target.checked ? [...aux, name] : aux.filter(item => item !== name);
-                    void save(() => props.onAuxChange(next), () => setAux(next));
-                }} /><span style={{ minWidth: 0 }}>{name}</span>
-            </label>)}
-            {aux.length > 0 && <button type="button" className="menu_button" style={{ width: 'fit-content', maxWidth: '100%' }} onClick={() => { void save(() => props.onAuxChange([]), () => setAux([])); }}>Clear additional Lorebooks</button>}
-        </fieldset>
-        {pending && <output>Saving…</output>}
-        {error && <p role="alert">{error}</p>}
+        <div role="group" aria-labelledby="character-world-info-aux-label" {...stylex.props(styles.section)}>
+            <h4 id="character-world-info-aux-label" title={translate('Local only')} {...stylex.props(styles.sectionTitle)}>{translate('Auxiliary books')}</h4>
+            <div {...stylex.props(styles.additional)}>
+                {matching.length === 0 && <p {...stylex.props(styles.feedback)}>{translate('No matching World Info.')}</p>}
+                {matching.map(name => <label key={name} {...stylex.props(styles.auxiliaryRow)}>
+                    <FieldCheckbox sx={styles.checkbox} disabled={pending} checked={aux.includes(name)} onChange={event => {
+                        const next = event.target.checked ? [...aux, name] : aux.filter(item => item !== name);
+                        void save(() => props.onAuxChange(next), () => setAux(next));
+                    }} />
+                    <span {...stylex.props(styles.auxiliaryName)}>{name}</span>
+                </label>)}
+            </div>
+            {aux.length > 0 && <button type="button" disabled={pending} {...stylex.props(styles.clear)} onClick={() => { void save(() => props.onAuxChange([]), () => setAux([])); }}>{translate('Clear all')}</button>}
+        </div>
+        {pending && <output {...stylex.props(styles.feedback)}>{translate('Saving…')}</output>}
+        {error && <p role="alert" {...stylex.props(styles.feedback)}>{error}</p>}
     </div>;
 }

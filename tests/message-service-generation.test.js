@@ -20,7 +20,7 @@ jest.unstable_mockModule('../public/scripts/feature-settings.js', () => ({ featu
 jest.unstable_mockModule('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: jest.fn() }));
 const { registerMessageShellContext } = await import('../public/scripts/message-shell-context.js');
 const { addCopyToCodeBlocks, addOneMessage, appendMediaToMessage, saveReply } = await import('../public/scripts/message-service.js');
-const { createUserMessageService } = await import('../app/lib/generation/user-message-service.js');
+const { createUserMessageService } = await import('../app/lib/chat/user-message-service.js');
 const { registerGenerationShellContext, installGenerationLifecycleService } = await import('../public/scripts/generation-shell-context.js');
 const { GenerationStreamSession, getCurrentGenerationContextIdentity, updateEditArrowClasses } = await import('../app/lib/generation/service.ts');
 const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
@@ -207,7 +207,7 @@ test('React swipe reaches the real media service without a global jQuery binding
     state.chat = [message];
     registerMessageShellContext({ state, isReactMainChatOwner: () => true, scheduleMainChatMessageListPanelRefresh: refresh });
     const event = jest.fn(async () => {});
-    const env = { chat: state.chat, getWorkspaceChat: () => state.chat, getMediaIndex: () => 0, getMediaDisplay: () => 'gallery',
+    const env = { chat: state.chat, getMediaIndex: () => 0, getMediaDisplay: () => 'gallery',
         MEDIA_DISPLAY: { GALLERY: 'gallery' }, SWIPE_DIRECTION: { LEFT: 'left', RIGHT: 'right' },
         eventSource: { emit: event }, event_types: { IMAGE_SWIPED: 'image_swiped' },
         saveChatConditional: save, appendMediaToMessage, console: { warn: jest.fn() } };

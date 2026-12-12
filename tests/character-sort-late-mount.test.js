@@ -34,7 +34,7 @@ test('sort command persists normal selections but not temporary search', () => {
     const power_user = { sort_field: 'name', sort_order: 'asc', sort_rule: 'string' };
     let prints = 0, saves = 0, changes = 0;
     const command = runInNewContext(`(${source.slice(start, end).replace('export function', 'function')})`, {
-        power_user, markCharacterSortChanged: () => changes++, printCharactersDebounced: () => prints++, requestWorkspaceSettingsSave: () => saves++,
+        power_user, markCharacterSortChanged: () => changes++, printCharactersDebounced: () => prints++, requestSettingsSave: () => saves++,
     });
     command({ field: 'name', order: 'desc', rule: 'string' });
     assert.deepEqual(power_user, { sort_field: 'name', sort_order: 'desc', sort_rule: 'string' });
@@ -70,10 +70,10 @@ test('sort selection has no retired document-wide jQuery change owner', () => {
 });
 
 test('visible React toolbar and programmatic bridge route sort through the same command', () => {
-    const shell = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+    const shell = readFileSync(new URL('../app/lib/characters/library-runtime.js', import.meta.url), 'utf8');
     const toolbar = readFileSync(new URL('../app/components/character-library/CharacterLibraryToolbar.tsx', import.meta.url), 'utf8');
     assert.match(toolbar, /applySortOption\(sortValue\)/);
-    assert.match(shell, /applySortOption\(sortValue\)/);
+    assert.match(shell, /verifyCharactersSearchSortRule\(\)/);
     assert.doesNotMatch(shell, /document\.getElementById\('character_sort_order'\)/);
     const start = shell.indexOf('function verifyCharactersSearchSortRule()');
     const end = shell.indexOf('\n}', start) + 2;

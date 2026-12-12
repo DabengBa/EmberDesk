@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, test } from '@playwright/test';
+import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
+const test = createIsolatedServerTest();
 import { testSetup } from './frontend/frontent-test-utils.js';
 
 const OFFICIAL_CARD = path.join(
@@ -84,7 +85,13 @@ test.describe('official SillyTavern character card import', () => {
         // Import reports success through the shared toast pipeline.
         await expect(page.locator('.toast-success')).toContainText('Seraphina', { timeout: 15_000 });
 
-        // The imported character appears in the library grid.
+        const skipExtras = page.getByRole('button', { name: /全部跳过|Skip all/ });
+        await skipExtras.click();
+        await expect(skipExtras).toBeHidden();
+        // Bring the imported character into the virtualized grid's visible results.
+        const search = page.getByRole('searchbox', { name: /搜索角色|Search characters/ });
+        if (!await search.isVisible()) await libraryButton.click();
+        await search.fill('Seraphina');
         const seraphinaTile = page.locator('.character_select').filter({ hasText: 'Seraphina' }).first();
         await expect(seraphinaTile).toBeVisible({ timeout: 15_000 });
     });

@@ -4,7 +4,29 @@ import {
     resetGenerationCompatFacadeForTests,
     sendGenerationRequest,
     sendStreamingRequest,
+    getGeneratingApi,
+    getGeneratingModel,
 } from '../app/compat/workspace-generation-compat.js';
+
+test('native macro and tool readers share the live generation model and preserve idle reads', () => {
+    resetGenerationCompatFacadeForTests();
+    expect(getGeneratingApi()).toBe('');
+    expect(getGeneratingModel()).toBe('');
+    let active = 'first';
+    const model = jest.fn(() => active);
+    try {
+        installGenerationCompatFacade({}, {}, { getGeneratingApi: () => 'openai', getGeneratingModel: model });
+        expect(getGeneratingApi()).toBe('openai');
+        expect(getGeneratingModel()).toBe('first');
+        expect(model).toHaveBeenLastCalledWith();
+        active = 'second';
+        const message = { mes: 'example' };
+        expect(getGeneratingModel(message)).toBe('second');
+        expect(model).toHaveBeenLastCalledWith(message);
+    } finally {
+        resetGenerationCompatFacadeForTests();
+    }
+});
 
 function fixture(mainApi = 'openai') {
     resetGenerationCompatFacadeForTests();

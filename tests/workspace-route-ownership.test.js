@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
 
 const {
-    installWorkspaceRuntimeAccessors,
-    resetWorkspaceRuntimeAccessors,
-    resetWorkspaceRuntimeStateStore,
-} = await import('../app/lib/workspace-runtime-commands.ts');
+    installWorkspaceRouteDomainOwners,
+    resetWorkspaceRouteDomainOwners,
+} = await import('../app/lib/workspace-route-bridge.ts');
 const {
     applyWorkspaceRouteTarget,
     getWorkspaceSessionStore,
     installWorkspaceRouteNavigator,
 } = await import('../app/stores/workspace-session-store.ts');
+const { resetCharactersOwner } = await import('../app/stores/characters-store.ts');
 const {
     applyWorkspaceRouteTargetFromRuntime,
     activateWorkspaceRouteRuntime,
@@ -36,50 +36,54 @@ function installAccessors({
     characters = [],
     index = undefined,
     chatId = undefined,
-    chat = [],
-    mainApi = 'openai',
+
     pastChats = [],
     closeCurrentChat = async () => true,
 } = {}) {
-    const state = { index, chatId };
+    const state = { index };
     const order = [];
-    const accessors = {
-        getCharacters: jest.fn(() => characters),
-        getCharacterIndex: () => state.index,
-        getCurrentChatId: () => state.chatId,
-        getChat: () => chat,
-        getMainApi: () => mainApi,
-        getOnlineStatus: () => 'ready',
-        closeCurrentChat: jest.fn(async () => {
-            order.push('close');
-            state.index = undefined;
-            state.chatId = undefined;
-            await syncWorkspaceSessionFromRuntime({ replace: false });
-            return await closeCurrentChat();
-        }),
-        selectCharacterById: jest.fn(async (id, options) => {
-            order.push(`select:${id}:${options?.switchMenu === false ? 'quiet' : 'menu'}`);
-            state.index = id;
-        }),
-        setActiveCharacter: jest.fn(id => order.push(`active:${id}`)),
-        getPastCharacterChats: jest.fn(async id => {
-            order.push(`past:${id}`);
-            return pastChats;
-        }),
-        openCharacterChat: jest.fn(async fileName => {
-            order.push(`open:${fileName}`);
-            state.chatId = fileName;
-            characters[state.index] = { ...characters[state.index], chat: fileName };
-        }),
+    const domainOwners = {
+        charactersOwner: {
+            getCharacters: jest.fn(() => characters),
+            getCharacterId: jest.fn(() => state.index),
+            setActiveCharacter: jest.fn(id => order.push(`active:${id}`)),
+        },
+        chatStateOwner: {
+
+            getCurrentChatId: jest.fn((cards, characterId) => {
+                if (characterId !== undefined) return cards?.[characterId]?.chat;
+            }),
+        },
+        chatOperationsOwner: {
+            closeCurrentChat: jest.fn(async () => {
+                order.push('close');
+                state.index = undefined;
+                await syncWorkspaceSessionFromRuntime({ replace: false });
+                return await closeCurrentChat();
+            }),
+            selectCharacterById: jest.fn(async (id, options) => {
+                order.push(`select:${id}:${options?.switchMenu === false ? 'quiet' : 'menu'}`);
+                state.index = id;
+            }),
+            getPastCharacterChats: jest.fn(async id => {
+                order.push(`past:${id}`);
+                return pastChats;
+            }),
+            openCharacterChat: jest.fn(async fileName => {
+                order.push(`open:${fileName}`);
+                characters[state.index] = { ...characters[state.index], chat: fileName };
+            }),
+        },
+
     };
-    installWorkspaceRuntimeAccessors(accessors);
-    return { accessors, order, state };
+    installWorkspaceRouteDomainOwners(domainOwners);
+    return { domainOwners, order, state, characters };
 }
 
 beforeEach(() => {
-    resetWorkspaceRuntimeAccessors();
-    resetWorkspaceRuntimeStateStore();
+    resetWorkspaceRouteDomainOwners();
     resetSession();
+    resetCharactersOwner();
     originalWindow = globalThis.window;
     originalLocation = globalThis.location;
     globalThis.window = { location: { pathname: '/' } };
@@ -91,19 +95,20 @@ afterEach(() => {
     deactivateRouteRuntime = undefined;
     globalThis.window = originalWindow;
     globalThis.location = originalLocation;
-    resetWorkspaceRuntimeAccessors();
-    resetWorkspaceRuntimeStateStore();
+    resetWorkspaceRouteDomainOwners();
     resetSession();
+    resetCharactersOwner();
 });
 
 describe('workspace route ownership', () => {
+
     test('sync is inert before activation, then preserves hydration and history ordering', () => {
-        const { accessors, state } = installAccessors({
+        const { domainOwners, state, characters } = installAccessors({
             characters: [{ avatar: 'alice.png' }],
             index: 0,
-            chatId: 'chat-1',
-            chat: ['message'],
+
         });
+        characters[0].chat = 'chat-1';
         const navigate = jest.fn();
         const uninstallNavigator = installWorkspaceRouteNavigator(navigate);
 
@@ -124,7 +129,7 @@ describe('workspace route ownership', () => {
         expect(navigate).not.toHaveBeenCalled();
 
         getWorkspaceSessionStore().getState().setRouteHydrated(true);
-        state.chatId = 'chat-2';
+        characters[0].chat = 'chat-2';
         setPathname('/c/alice.png/chat-1');
         syncWorkspaceSessionFromRuntime();
         expect(navigate).toHaveBeenCalledWith('/c/alice.png/chat-2', { replace: false });
@@ -132,15 +137,14 @@ describe('workspace route ownership', () => {
         navigate.mockClear();
         syncWorkspaceSessionFromRuntime({ replace: true });
         expect(navigate).toHaveBeenCalledWith('/c/alice.png/chat-2', { replace: true });
-        expect(accessors.getCharacters).toHaveBeenCalled();
+        expect(domainOwners.charactersOwner.getCharacters).toHaveBeenCalled();
         uninstallNavigator();
     });
 
     test('applies a URL target through existing runtime owners without reordering side effects', async () => {
-        const { accessors, order } = installAccessors({
+        const { domainOwners, order } = installAccessors({
             characters: [{ avatar: 'alice.png', chat: 'chat-1' }, { avatar: 'bob.png' }],
             index: 0,
-            chatId: 'chat-1',
             pastChats: [{ file_name: 'past-chat' }],
         });
         const navigate = jest.fn();
@@ -152,10 +156,10 @@ describe('workspace route ownership', () => {
 
         await applyWorkspaceRouteTargetFromRuntime({ characterAvatar: 'bob.png', chatId: 'past-chat' });
 
-        expect(accessors.selectCharacterById).toHaveBeenCalledWith(1, { switchMenu: false });
-        expect(accessors.setActiveCharacter).toHaveBeenCalledWith(1);
-        expect(accessors.getPastCharacterChats).toHaveBeenCalledWith(1);
-        expect(accessors.openCharacterChat).toHaveBeenCalledWith('past-chat');
+        expect(domainOwners.chatOperationsOwner.selectCharacterById).toHaveBeenCalledWith(1, { switchMenu: false });
+        expect(domainOwners.charactersOwner.setActiveCharacter).toHaveBeenCalledWith(1);
+        expect(domainOwners.chatOperationsOwner.getPastCharacterChats).toHaveBeenCalledWith(1);
+        expect(domainOwners.chatOperationsOwner.openCharacterChat).toHaveBeenCalledWith('past-chat');
         expect(order).toEqual(['select:1:quiet', 'active:1', 'past:1', 'open:past-chat']);
         expect(navigate).toHaveBeenCalledWith('/c/bob.png/past-chat', { replace: true });
         uninstallNavigator();
@@ -165,7 +169,7 @@ describe('workspace route ownership', () => {
         installAccessors({
             characters: [{ avatar: 'alice.png' }],
             index: 0,
-            chatId: 'chat-1',
+
         });
         const navigate = jest.fn();
         const uninstallNavigator = installWorkspaceRouteNavigator(navigate);
@@ -185,10 +189,9 @@ describe('workspace route ownership', () => {
     });
 
     test('captures the initial route before init and hydrates only after applying it', async () => {
-        const { accessors, order } = installAccessors({
+        const { domainOwners, order } = installAccessors({
             characters: [{ avatar: 'alice.png', chat: 'chat-1' }, { avatar: 'bob.png' }],
             index: 0,
-            chatId: 'chat-1',
             pastChats: [{ file_name: 'deep-chat' }],
         });
         setPathname('/c/bob.png/deep-chat');
@@ -207,7 +210,7 @@ describe('workspace route ownership', () => {
 
         await completeWorkspaceRouteHydration('ready');
 
-        expect(accessors.openCharacterChat).toHaveBeenCalledWith('deep-chat');
+        expect(domainOwners.chatOperationsOwner.openCharacterChat).toHaveBeenCalledWith('deep-chat');
         expect(order).toContain('open:deep-chat');
         expect(getWorkspaceSessionStore().getState()).toMatchObject({
             characterAvatar: 'bob.png',

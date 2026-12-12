@@ -3,16 +3,9 @@ import toastr from './notifications.js';
 
 import { css, DOMPurify } from '../lib.js';
 import { isMessageCssDeclarationAllowed, isolateMessageAnimation } from './message-css-policy.js';
-import {
-    getWorkspaceChat,
-    getWorkspaceCharacters,
-    getWorkspaceCharacterIndex,
-    getWorkspaceChatMetadata,
-    getWorkspaceCurrentChatId,
-    getWorkspaceCharacterName,
-    substituteWorkspaceParams,
-    requestWorkspaceUpdateChatMetadata,
-} from '/react/login/workspace/runtime.js';
+import { chat, chat_metadata, updateChatMetadata } from '/react/login/workspace/chat-state.js';
+import { characters, this_chid, name2, getCurrentChatId } from '/react/login/workspace/characters.js';
+import { substituteParams as substituteWorkspaceParams } from '/react/login/workspace/prompt-runtime.js';
 import { addCopyToCodeBlocks, appendMediaToMessage, getMediaDisplay, getMediaIndex } from './message-service.js';
 import { clearChat, printMessages, saveChatConditional } from './chat-ops-service.js';
 import { getSystemMessageByType, system_message_types } from './system-messages.js';
@@ -37,7 +30,7 @@ import {
     clamp,
 } from './utils.js';
 import { POPUP_RESULT, POPUP_TYPE, Popup, callGenericPopup } from './popup.js';
-import { reconcileActiveChatMemory, scheduleMemoryMaintenance } from './chat-memory-service.js';
+
 import { DragAndDropHandler } from './dragdrop.js';
 import { renderTemplateAsync } from './templates.js';
 import { t } from './i18n.js';
@@ -64,9 +57,9 @@ import { MEDIA_DISPLAY, MEDIA_SOURCE, MEDIA_TYPE, SCROLL_BEHAVIOR, SWIPE_DIRECTI
 
 const fileSizeLimit = 1024 * 1024 * 350; // 350 MB
 
-const getCurrentChatId = getWorkspaceCurrentChatId;
+
 const substituteParams = (...args) => substituteWorkspaceParams(...args);
-const updateChatMetadata = (...args) => requestWorkspaceUpdateChatMetadata(...args);
+
 
 const NEUTRAL_CHARACTER_NAME = 'Assistant';
 const converter = {
@@ -127,56 +120,6 @@ function getConverter(type) {
     return key && converters[key];
 }
 
-/**
- * Mark a range of messages as hidden ("is_system") or not.
- * @param {number} start Starting message ID
- * @param {number} end Ending message ID (inclusive)
- * @param {boolean} unhide If true, unhide the messages instead.
- * @param {string} nameFitler Optional name filter
- * @returns {Promise<void>}
- */
-export async function hideChatMessageRange(start, end, unhide, nameFitler = null) {
-    if (isNaN(start)) return;
-    if (!end) end = start;
-    const hide = !unhide;
-
-    for (let messageId = start; messageId <= end; messageId++) {
-        const message = getWorkspaceChat()[messageId];
-        if (!message) continue;
-        if (nameFitler && message.name !== nameFitler) continue;
-
-        requireMessageShellContext().getChatMessageCommands().updateMessage(messageId, target => { target.is_system = hide; });
-    }
-
-    await saveChatConditional();
-    // is_system participates in turn hashing / summary source extraction.
-    if (reconcileActiveChatMemory({ persist: true, ensureIds: true })) {
-        scheduleMemoryMaintenance();
-        requireGenerationShellContext().scheduleMainChatMessageListPanelRefresh();
-    }
-}
-
-/**
- * Mark message as hidden (system message).
- * @deprecated Use hideChatMessageRange.
- * @param {number} messageId Message ID
- * @param {Element} _messageBlock Unused
- * @returns {Promise<void>}
- */
-export async function hideChatMessage(messageId, _messageBlock) {
-    return hideChatMessageRange(messageId, messageId, false);
-}
-
-/**
- * Mark message as visible (non-system message).
- * @deprecated Use hideChatMessageRange.
- * @param {number} messageId Message ID
- * @param {Element} _messageBlock Unused
- * @returns {Promise<void>}
- */
-export async function unhideChatMessage(messageId, _messageBlock) {
-    return hideChatMessageRange(messageId, messageId, true);
-}
 
 /**
  * Adds a file attachment to the message.
@@ -184,10 +127,9 @@ export async function unhideChatMessage(messageId, _messageBlock) {
  * @returns {Promise<void>} A promise that resolves when file is uploaded.
  */
 export async function populateFileAttachment(message, inputId = 'file_form_input', { isCurrent = () => true, reset = true, stageFile = undefined } = {}) {
-    const name2 = getWorkspaceCharacterName() ?? '';
+    const characterName = name2 ?? '';
     const fileInput = document.getElementById(inputId);
     const files = fileInput instanceof HTMLInputElement ? Array.from(fileInput.files ?? []) : [];
-    const characterName = name2;
     try {
         if (!message) return;
         if (!message.extra || typeof message.extra !== 'object') message.extra = {};
@@ -414,7 +356,7 @@ async function deleteMessageFile(messageBlock, messageId, fileIndex) {
         return;
     }
 
-    const message = getWorkspaceChat()[messageId];
+    const message = chat[messageId];
 
     if (!Array.isArray(message?.extra?.files)) {
         console.debug('Message has no files');
@@ -446,7 +388,7 @@ async function viewMessageFile(messageId, fileIndex) {
         return;
     }
 
-    const message = getWorkspaceChat()[messageId];
+    const message = chat[messageId];
 
     if (!Array.isArray(message?.extra?.files)) {
         console.debug('Message has no files');
@@ -477,7 +419,7 @@ let embedChangeHandler;
  * @returns {Promise<void>}
  */
 function embedMessageFile(messageId, messageBlock) {
-    const message = getWorkspaceChat()[messageId];
+    const message = chat[messageId];
 
     if (!message) {
         console.warn('Failed to find message with id', messageId);
@@ -899,8 +841,6 @@ async function openGlobalStylesPreferenceDialog() {
 }
 
 async function checkForCreatorNotesStyles() {
-    const characters = getWorkspaceCharacters();
-    const this_chid = getWorkspaceCharacterIndex();
     // Don't do anything when no character chat is selected
     if (this_chid === undefined) {
         return;
@@ -984,7 +924,7 @@ function getStyleContentsFromMarkdown(text) {
 }
 
 export function getCurrentEntityId() {
-    return getWorkspaceCharacters()[getWorkspaceCharacterIndex()]?.avatar ?? null;
+    return characters[this_chid]?.avatar ?? null;
 }
 
 /**
@@ -1000,7 +940,7 @@ function expandMessageMedia(messageId, mediaIndex) {
     }
 
     /** @type {ChatMessage} */
-    const message = getWorkspaceChat()[messageId];
+    const message = chat[messageId];
 
     if (!Array.isArray(message?.extra?.media) || message.extra.media.length === 0) {
         console.warn('Message has no media to expand');
@@ -1157,7 +1097,7 @@ async function deleteMessageMedia(messageId, mediaIndex, messageBlock) {
     }
 
     /** @type {ChatMessage} */
-    const message = getWorkspaceChat()[messageId];
+    const message = chat[messageId];
 
     if (!Array.isArray(message?.extra?.media)) {
         console.debug('Message has no media');
@@ -1211,7 +1151,7 @@ async function switchMessageMediaDisplay(messageId, messageBlock, targetDisplay)
     }
 
     /** @type {ChatMessage} */
-    const message = getWorkspaceChat()[messageId];
+    const message = chat[messageId];
 
     if (!message) {
         console.warn('Message not found for ID', messageId);
@@ -1312,18 +1252,14 @@ async function openFilePopup(attachment) {
 const NEUTRAL_CHAT_KEY = 'neutralChat';
 
 export function preserveNeutralChat() {
-    const this_chid = getWorkspaceCharacterIndex();
-    const name2 = getWorkspaceCharacterName() ?? '';
     if (this_chid !== undefined || name2 !== NEUTRAL_CHARACTER_NAME) {
         return;
     }
 
-    sessionStorage.setItem(NEUTRAL_CHAT_KEY, JSON.stringify({ chat: getWorkspaceChat(), chat_metadata: getWorkspaceChatMetadata() }));
+    sessionStorage.setItem(NEUTRAL_CHAT_KEY, JSON.stringify({ chat, chat_metadata }));
 }
 
 export function restoreNeutralChat() {
-    const this_chid = getWorkspaceCharacterIndex();
-    const name2 = getWorkspaceCharacterName() ?? '';
     if (this_chid !== undefined || name2 !== NEUTRAL_CHARACTER_NAME) {
         return;
     }
@@ -1334,7 +1270,6 @@ export function restoreNeutralChat() {
     }
 
     const { chat: neutralChatData, chat_metadata: neutralChatMetadata } = JSON.parse(neutralChat);
-    const chat = getWorkspaceChat();
     chat.splice(0, chat.length, ...neutralChatData);
     updateChatMetadata(neutralChatMetadata, true);
     sessionStorage.removeItem(NEUTRAL_CHAT_KEY);
@@ -1470,7 +1405,7 @@ async function onImageSwiped(messageId, element, direction) {
         return;
     }
 
-    const message = getWorkspaceChat()[messageId];
+    const message = chat[messageId];
     const media = message?.extra?.media;
 
     if (!message || !Array.isArray(media) || media.length === 0) {
@@ -1530,7 +1465,7 @@ export function initChatUtilities(mergeAttachmentFiles) {
         // message locks its whole turn verbatim (chat-memory contract).
         const messageBlock = this.closest('.mes');
         const messageId = Number(messageBlock?.getAttribute('mesid') ?? undefined);
-        const message = getWorkspaceChat()[messageId];
+        const message = chat[messageId];
         if (!message || typeof message !== 'object') {
             return;
         }
@@ -1543,17 +1478,6 @@ export function initChatUtilities(mergeAttachmentFiles) {
         requireGenerationShellContext().scheduleMainChatMessageListPanelRefresh();
     });
 
-    delegateClick(document, '.mes_hide', async function () {
-        const messageBlock = this.closest('.mes');
-        const messageId = Number(messageBlock?.getAttribute('mesid') ?? undefined);
-        await hideChatMessageRange(messageId, messageId, false);
-    });
-
-    delegateClick(document, '.mes_unhide', async function () {
-        const messageBlock = this.closest('.mes');
-        const messageId = Number(messageBlock?.getAttribute('mesid') ?? undefined);
-        await hideChatMessageRange(messageId, messageId, true);
-    });
 
     delegateClick(document, '.mes_file_delete', async function () {
         const messageBlock = this.closest('.mes');
@@ -1574,13 +1498,13 @@ export function initChatUtilities(mergeAttachmentFiles) {
     delegateClick(document, '.assistant_note_export', async function (_e) {
         /** @type {ChatHeader} */
         const chatHeader = {
-            chat_metadata: getWorkspaceChatMetadata(),
+            chat_metadata,
             user_name: 'unused',
             character_name: 'unused',
         };
         const chatToSave = [
             chatHeader,
-            ...getWorkspaceChat().filter(x => x?.extra?.type !== system_message_types.ASSISTANT_NOTE),
+            ...chat.filter(x => x?.extra?.type !== system_message_types.ASSISTANT_NOTE),
         ];
 
         download(chatToSave.map((m) => JSON.stringify(m)).join('\n'), `Assistant - ${humanizedDateTime()}.jsonl`, 'application/json');
@@ -1600,7 +1524,6 @@ export function initChatUtilities(mergeAttachmentFiles) {
                 const metadata = messages.shift()?.chat_metadata || {};
                 messages.unshift(getSystemMessageByType(system_message_types.ASSISTANT_NOTE));
                 await clearChat();
-                const chat = getWorkspaceChat();
                 chat.splice(0, chat.length, ...messages);
                 updateChatMetadata(metadata, true);
                 await printMessages();

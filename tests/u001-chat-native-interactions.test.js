@@ -38,7 +38,6 @@ function setup() {
         openAttachmentPicker: null, HTMLInputElement: class {}, DragAndDropHandler: class {},
         checkForCreatorNotesStyles: jest.fn(), console,
     };
-    env.getWorkspaceChat = () => env.chat;
     const init = new Function(...Object.keys(env), `${initSource.replace('export ', '')}; return initChatUtilities;`)(...Object.values(env));
     init(() => []);
     return { listeners, mediaListeners, chat, save, emit, refresh, hide, expand, remove, openFile, jq };
@@ -82,17 +81,17 @@ test('media deletion passes the native row to the message operation', async () =
     expect(h.jq).not.toHaveBeenCalledWith(row);
 });
 
-test('hide and file-open actions keep message and attachment indices from the row', async () => {
+test('retired prompt toggles do not dispatch; file-open keeps row indices', async () => {
     const h = setup();
     const row = { nodeType: NODE_TYPE_ELEMENT, getAttribute: name => name === 'mesid' ? '8' : null };
     const file = { nodeType: NODE_TYPE_ELEMENT, getAttribute: name => name === 'data-index' ? '3' : null };
     const button = { nodeType: NODE_TYPE_ELEMENT, closest: selector => selector === '.mes' ? row : selector === '.mes_file_container' ? file : null };
-    for (const selected of ['.mes_hide', '.mes_file_open']) {
+    for (const selected of ['.mes_hide', '.mes_unhide', '.mes_file_open']) {
         const child = { nodeType: NODE_TYPE_ELEMENT, closest: selector => selector === selected ? button : null };
         for (const listener of h.listeners.get('click') ?? []) listener({ target: child });
     }
     await new Promise(resolve => setImmediate(resolve));
-    expect(h.hide).toHaveBeenCalledWith(8, 8, false);
+    expect(h.hide).not.toHaveBeenCalled();
     expect(h.openFile).toHaveBeenCalledWith(8, 3);
 });
 test('embedding twice replaces the prior picker handler and updates the latest message', async () => {
@@ -117,7 +116,6 @@ test('embedding twice replaces the prior picker handler and updates the latest m
         eventSource: { emit }, event_types: { MESSAGE_FILE_EMBEDDED: 'embedded' },
         saveChatConditional: save, SCROLL_BEHAVIOR: { KEEP: 'keep' }, console,
     };
-    env.getWorkspaceChat = () => env.chat;
     const embed = new Function(...Object.keys(env), `let embedChangeHandler; ${embedSource}; return embedMessageFile;`)(...Object.values(env));
     embed(0, 'old-row');
     embed(1, 'new-row');

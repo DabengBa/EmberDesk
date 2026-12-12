@@ -39,6 +39,58 @@ export async function captureWorkspaceWorldRuntime(
     return { worldInfo, scanPrompts };
 }
 
+/** Subscribe to generation events and detect a stalled event stream. */
+export function subscribeWorkspaceGenerationEvents(
+    id: string,
+    listener: (event: any) => void,
+    { open, notifyDisconnect, closedState }: { open: (url: string) => EventSource; notifyDisconnect: () => void; closedState: number },
+) {
+    const source = open(`/api/chats/generation/${encodeURIComponent(id)}/events`);
+    let watchdog: ReturnType<typeof setTimeout> | undefined;
+    let closed = false;
+    const stopWatchdog = () => {
+        if (watchdog !== undefined) {
+            clearTimeout(watchdog);
+            watchdog = undefined;
+        }
+    };
+    const resetWatchdog = () => {
+        stopWatchdog();
+        if (closed) return;
+        watchdog = setTimeout(() => {
+            if (closed) return;
+            closed = true;
+            source.close();
+            notifyDisconnect();
+            listener({ type: 'disconnected' });
+        }, 45_000);
+    };
+    resetWatchdog();
+    source.addEventListener('ping', () => {
+        resetWatchdog();
+        listener({ type: 'ping' });
+    });
+    for (const type of ['snapshot', 'delta', 'step', 'invocation', 'terminal']) {
+        source.addEventListener(type, event => {
+            resetWatchdog();
+            listener(JSON.parse((event as MessageEvent).data));
+        });
+    }
+    source.addEventListener('error', () => {
+        if (!closed && source.readyState === closedState) {
+            closed = true;
+            stopWatchdog();
+            notifyDisconnect();
+            listener({ type: 'disconnected' });
+        }
+    });
+    return () => {
+        closed = true;
+        stopWatchdog();
+        source.close();
+    };
+}
+
 /** Transport for workspace generation; the shell supplies its current request headers. */
 export function createWorkspaceGenerationRequest(getRequestHeaders: () => HeadersInit, fetchImpl: typeof fetch = fetch) {
     return async function workspaceGenerationRequest(route: string, body?: unknown, { keepalive = false } = {}) {
@@ -167,12 +219,12 @@ export function createWorkspaceGenerationPreparation(ports: PreparationPorts) {
             ...target, action, text: text || undefined, locale: ports.locale(), round,
             ...worldRuntime, ...(draftAttachments.length ? { draftAttachments } : {}),
         });
-        const hasPendingInput = send && text.trim().length > 0;
+        const hasPendingInput = send && (text.trim().length > 0 || draftAttachments.length > 0);
         let pendingIndex = -1;
         if (hasPendingInput) {
             for (let index = messages.length - 1; index >= 0; index--) {
                 const message = messages[index];
-                if (message.role === 'user' || (message.role === 'assistant' && message.tool_calls?.[0]?.function?.name === 'story_continuation_input')) {
+                if (message.role === 'user') {
                     pendingIndex = index;
                     break;
                 }

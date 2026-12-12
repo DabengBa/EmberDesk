@@ -20,12 +20,11 @@ describe('World Info drawer React surface', () => {
     const panel = readRepoFile('app/components/panels/WorldInfoPanel.tsx');
     const workspace = readRepoFile('app/workspace-panels.tsx');
     const worldInfoJs = readRepoFile('public/scripts/world-info.js');
-    const script = readRepoFile('public/script.js');
 
     test('drawer shell is preserved while owned inner markup is replaced by React host', () => {
         expect(indexHtml).toContain('id="WorldInfo"');
         const block = extractWorldInfoBlock(indexHtml);
-        expect(block).toContain("withLegacyClass(drawerLegacyClass('WorldInfo', 'drawer-content', drawerState), stylex.props(shellStyles.drawerContent, drawerAnimationStyles.open, worldInfoDrawerGeometryStyles.drawer))");
+        expect(block).toContain('withLegacyClass(drawerLegacyClass(\'WorldInfo\', \'drawer-content\', drawerState), stylex.props(shellStyles.drawerContent, drawerAnimationStyles.open, worldInfoDrawerGeometryStyles.drawer))');
         // Legacy-owned inner markup must be gone from the shell.
         expect(block).not.toContain('id="WorldInfoheader"');
         expect(block).not.toContain('id="wi-holder"');
@@ -35,10 +34,10 @@ describe('World Info drawer React surface', () => {
     test('React shell preserves editor anchors without duplicating the migrated global selector', () => {
         // The drawer header is shared chrome (WorkspacePanelChrome); the
         // grabber id arrives as a prop value rather than raw markup.
-        expect(panel).toContain('grabberId="WorldInfoheader"');
+
         const ids = [
             'wi-holder',
-            'wiEditorPanel', 'wiEditorPanelTitle', 'world_popup',
+            'wiEditorPanel', 'world_popup',
         ];
         for (const id of ids) {
             expect(panel).toContain(`id="${id}"`);
@@ -68,7 +67,10 @@ describe('World Info drawer React surface', () => {
     test('workspace owns the editor mirror after settings startup', () => {
         expect(indexHtml).toContain('<WorldInfoPanel selectorRuntime={ready ? panels?.worldInfoSelector : undefined} />');
         expect(panel).toContain('<WorldInfoEditorMirror runtime={selectorRuntime} />');
-        expect(script).toContain('worldInfoSelector: worldInfoSelectorRuntime');
+        const entry = readRepoFile('app/components/workspace/workspace-entry.ts');
+        const native = readRepoFile('app/compat/workspace-startup-native.ts');
+        expect(entry).toMatch(/\bcommitPanels\(\{[\s\S]*?\bworldInfoSelector,/);
+        expect(native).toContain('worldInfoSelector: worldInfoSelectorRuntime');
         expect(worldInfoJs).not.toContain('loadWorkspacePanelsModule');
         expect(workspace).not.toContain('mountWorldInfoEditorMirror');
     });

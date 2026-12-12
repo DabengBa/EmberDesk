@@ -24,7 +24,7 @@ test('generation controls own synchronous presentation and emit end only for a v
 });
 
 test('shell delegates presentation to the native generation owner', () => {
-    const shell = readFileSync(new URL('../public/script.js', import.meta.url), 'utf8');
+    const shell = readFileSync(new URL('../app/lib/generation/runtime.js', import.meta.url), 'utf8');
     expect(shell).toContain('createGenerationControls({');
     expect(shell).not.toMatch(/function (?:applyGenerationControlState|showStopButton|hideStopButton)\(/);
 });

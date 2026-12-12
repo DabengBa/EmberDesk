@@ -1454,7 +1454,7 @@ function getReasoningEffort(settings = null, model = null) {
  * @param {string} model Model name
  * @param {string} type Request type
  * @param {ChatCompletionMessage[]} messages Array of chat completion messages
- * @param {import('../script.js').AdditionalRequestOptions} options Additional request options
+ * @param {import('../../app/compat/workspace-generation-compat.js').AdditionalRequestOptions} options Additional request options
  * @returns {Promise<object>} Final generation parameters object appropriate for the chat completion source
  */
 export async function createGenerationParameters(settings, model, type, messages, { jsonSchema = null } = {}) {
@@ -1621,7 +1621,7 @@ export async function buildChatCompletionRequest({ type, messages, settings = nu
  * @param {string} type Request type
  * @param {ChatCompletionMessage[]} messages Array of chat completion messages
  * @param {AbortSignal?} signal Abort signal for request cancellation
- * @param {import('../script.js').AdditionalRequestOptions} options Additional request options
+ * @param {import('../../app/compat/workspace-generation-compat.js').AdditionalRequestOptions} options Additional request options
  * @returns {Promise<unknown>}
  * @throws {Error}
  */

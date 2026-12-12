@@ -19,7 +19,7 @@ Give users one modern, compact workspace frame that summarizes the current conte
 
 - Opening the app root shows one workspace frame for the current chat context. No competing older frame, second destination, or preview-only shell appears.
 - The frame summarizes the current context in understandable terms for no active chat, a temporary Assistant chat, and character chats. The summary updates as the user switches chats without a refresh.
-- The primary entries are `提示词`, `角色库`, `世界书`, `正则`, and `设置`. Each is reachable by its visible name. The central surfaces (`世界书`, `正则`, and `设置`) share the same top-center drawer appearance: a title row over a content body, with no pin or close controls. The former separate message-rendering drawer is retired; its frontend-card fields are part of the Providers page in [Settings](page.settings).
+- The primary entries are `提示词`, `角色库`, `世界书`, `正则`, and `设置`. Each is reachable by its visible name. World Info, Regex, and Settings open in top-center drawers without pin or close controls. Regex uses its tabs as the first row instead of repeating its navigation title. The former separate message-rendering drawer is retired; its frontend-card fields are part of the Providers page in [Settings](page.settings).
 - `设置` opens the Settings surface on the last-used tab. The Settings drawer refuses to close while the surface reports unsaved changes. Provider, secret, and formatting fields are edited only in [Settings](page.settings), not in workspace drawers.
 - Character authoring starts from Character Library; it is not a separate top-level destination.
 - The outer chat canvas, composer/action rail, and local generation status feel coordinated as part of the frame without wrapping or moving message rows.

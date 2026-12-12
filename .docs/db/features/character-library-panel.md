@@ -23,7 +23,7 @@ Give a user one place to find, bring in, edit, organize, and activate [character
 - Card tags can be managed from the card, and global tags remain available across cards. A character can declare primary and auxiliary World Info associations; stale targets are reported instead of silently accepted.
 - Notes-only styles affect the card's presentation, while global styles apply broadly. A per-character grant is required for external styling associated with that card.
 - Locked cards remain visible but cannot be edited.
-- Large libraries remain usable: rows have predictable height, pagination keeps a manageable set visible, and bulk selection and synchronization wait for their operations before refreshing the list. Deletion keeps pagination coherent after rows are removed.
+- Large libraries remain usable: the filtered results scroll continuously without page controls, rows have predictable height, and the list preserves the user's position across data updates when possible.
 - After import or bulk actions, the visible list updates to the resulting state and names or counts reflect what actually changed.
 - Character-card files in CharX or BYAF formats can be recognized; notice text explains unsupported or partially imported content rather than presenting a silent failure.
 
@@ -36,11 +36,11 @@ Give a user one place to find, bring in, edit, organize, and activate [character
 
 ## Acceptance Workflows
 
-- As a user with many characters, open the library, search by name or tag, filter and sort the rows, then select one; EmberDesk must keep the rows readable at fixed height, apply the chosen view, and preserve a coherent page and selection after the card becomes active, and failure is an unreadable row, a hidden result, or a page reset unrelated to the selection.
+- As a user with many characters, open the library, search by name or tag, filter and sort the rows, then scroll and select one. All filtered results remain reachable, and the active character is distinguishable from favorites and hovered rows.
 - As a user importing several characters, use the import entry with multiline link text and then file import; EmberDesk must report how many cards were created or replaced, warn about missing targets, and show the resulting rows after the operation, and failure is silent skipping, duplicate rows, or a stale list that does not include imported cards.
 - As a user organizing cards, add or remove card tags from a card and use global tags; EmberDesk must keep the card's tags and the global tag set distinct and make both visible in the library.
 - As a user associating World Info, bind primary and auxiliary books to a card; EmberDesk must keep those associations separate from global World Info and warn when a bound target no longer exists, and failure is silently dropping the association or merging it with the global selection.
-- As a user running bulk actions, select several cards and synchronize or delete them; EmberDesk must keep the selection visible, wait for the operation to finish before refreshing, report the actual count, and keep pagination valid afterward, and failure is a premature refresh, a wrong count, or a page with no usable rows.
+- As a user running bulk actions, select several cards and synchronize or delete them; EmberDesk must keep the selection visible, wait for the operation to finish before refreshing, report the actual count, and leave any remaining rows reachable afterward.
 - As a user authoring from the library, open a card in create mode and later edit an existing card; EmberDesk must present mode-appropriate fields and keep export, delete, and text-replace available from the same surface without losing library context.
 
 ## Failure Signals
@@ -49,7 +49,7 @@ Give a user one place to find, bring in, edit, organize, and activate [character
 - Import reports a success count that differs from the cards shown, or missing targets disappear without a warning.
 - A locked card becomes editable, or an external style appears without a per-character grant.
 - Card tags and global tags are conflated, or primary and auxiliary World Info associations are merged with the global selection.
-- Bulk refresh occurs before the operation completes, deletion leaves an invalid page, or the reported count is wrong.
+- Bulk refresh occurs before the operation completes, deletion makes remaining results unreachable, or the reported count is wrong.
 - A CharX or BYAF import fails silently or presents unsupported content as a complete import.
 
 ## Boundaries

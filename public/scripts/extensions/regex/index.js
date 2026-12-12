@@ -1,14 +1,9 @@
 import notificationOwner from '../../notifications.js';
-import {
-    formatWorkspaceMessage,
-    getWorkspaceCharacterIndex,
-    getWorkspaceCharacters,
-    getWorkspaceCurrentChatId,
-    requestReloadCurrentChat,
-    requestWorkspaceSettingsSave,
-    openWorkspacePopupPanel,
-    closeWorkspacePopupPanel,
-} from '/react/login/workspace/runtime.js';
+import { messageFormatting } from '../../message-service.js';
+import { reloadCurrentChat } from '../../chat-ops-service.js';
+import { openWorkspacePopupPanel } from '/react/login/workspace/popup-panels.js';
+import { characters, this_chid, getCurrentChatId } from '/react/login/workspace/characters.js';
+import { requestSettingsSave } from '/react/login/workspace/settings.js';
 import { eventSource, event_types } from '../../events.js';
 import { feature_settings, renderFeatureTemplateAsync } from '../../feature-settings.js';
 
@@ -19,7 +14,7 @@ import { allowPresetScripts, allowScopedScripts, authorizeRegexTarget, captureRe
 import { createRegexListBridge } from './regex-list-bridge.js';
 import { createRegexImportController } from './regex-import-controller.js';
 import { createRegexPresetController } from './regex-preset-controller.js';
-import { t } from '../../i18n.js';
+import { t, translate } from '../../i18n.js';
 import { accountStorage } from '../../util/AccountStorage.js';
 import { getPresetManager, saveSettingsStrict } from '../../preset-manager.js';
 
@@ -80,7 +75,7 @@ const regexListBridge = createRegexListBridge({
 
 async function refreshRegexEffects() {
     await loadRegexScripts();
-    if (getWorkspaceCurrentChatId()) await requestReloadCurrentChat();
+    if (getCurrentChatId()) await reloadCurrentChat();
     debuggerRef.current?.refresh();
 }
 
@@ -89,9 +84,9 @@ async function loadRegexScripts() {
 }
 
 const DEBUG_GROUP_ORDER = [
-    { key: 'global', label: 'Global', type: SCRIPT_TYPES.GLOBAL },
-    { key: 'preset', label: 'Preset', type: SCRIPT_TYPES.PRESET },
-    { key: 'scoped', label: 'Scoped', type: SCRIPT_TYPES.SCOPED },
+    { key: 'global', label: 'Global Scripts', type: SCRIPT_TYPES.GLOBAL },
+    { key: 'preset', label: 'Preset Scripts', type: SCRIPT_TYPES.PRESET },
+    { key: 'scoped', label: 'Character Scripts', type: SCRIPT_TYPES.SCOPED },
 ];
 
 /**
@@ -103,7 +98,7 @@ function getDebugGroups() {
         let target = null;
         try { target = captureRegexTarget(type); } catch { /* An unavailable empty scope has no target. */ }
         return {
-            key, label, type, snapshot: { target },
+            key, label: translate(label), type, snapshot: { target },
             rules: (target ? getScriptsForTarget(target) : getScriptsByType(type)).map(script => ({
                 id: script.id,
                 name: script.scriptName,
@@ -155,7 +150,7 @@ function runForDebug(groups, input, { displayMode, renderMode }) {
 
     const summary = `<div id="regex_debugger_final_summary" class="regex-debugger-summary">Captured: ${totalCaptured} · Added: ${totalAdded} · Removed: ${totalRemoved}</div>`;
     const finalHtml = renderMode === 'message'
-        ? `<div class="mes"><div class="mes_text">${formatWorkspaceMessage(textForNextStep, 'Debugger', true, false, null)}</div></div>${summary}`
+        ? `<div class="mes"><div class="mes_text">${messageFormatting(textForNextStep, 'Debugger', true, false, null)}</div></div>${summary}`
         : `${escapeHtml(textForNextStep)}${summary}`;
 
     return { steps, final: textForNextStep, finalHtml };
@@ -260,7 +255,7 @@ async function importRegexFiles(files) {
         onOpen: (popup) => { popup.closeButton.style.display = 'block'; },
     });
     const releasePanel = openWorkspacePopupPanel('regexImportTarget', {
-        characterName: getWorkspaceCharacters()[getWorkspaceCharacterIndex()]?.name,
+        characterName: characters[this_chid]?.name,
         presetName: getCurrentPresetName() || undefined,
         ref: targetRef,
     }, template, () => { void popup.completeCancelled(); });
@@ -299,7 +294,7 @@ async function importRegexFiles(files) {
 
 const regexToolbar = {
     openEditor: (type) => {
-        if (type === SCRIPT_TYPES.SCOPED && getWorkspaceCharacterIndex() === undefined) {
+        if (type === SCRIPT_TYPES.SCOPED && this_chid === undefined) {
             toastr.error(t`No character selected.`);
             return;
         }
@@ -309,19 +304,32 @@ const regexToolbar = {
     openDebugger: () => onRegexDebuggerOpenClick(),
     importFiles: (files) => importRegexFiles(files),
     setScopedAllowed: async (value) => {
-        if (getWorkspaceCharacterIndex() === undefined) throw new Error(t`No character selected.`);
+        if (this_chid === undefined) throw new Error(t`No character selected.`);
         await authorizeRegexTarget(captureRegexTarget(SCRIPT_TYPES.SCOPED), value);
-        await requestReloadCurrentChat();
+        await reloadCurrentChat();
     },
     setPresetAllowed: async (value) => {
         await authorizeRegexTarget(captureRegexTarget(SCRIPT_TYPES.PRESET), value);
-        await requestReloadCurrentChat();
+        await reloadCurrentChat();
+    },
+    setGlobalAllowed: async (value) => {
+        await authorizeRegexTarget(captureRegexTarget(SCRIPT_TYPES.GLOBAL), value);
+        await reloadCurrentChat();
+    },
+    get globalAllowed() {
+        return feature_settings?.regex_global_disabled !== true;
     },
     get scopedAllowed() {
-        return isScopedScriptsAllowed(getWorkspaceCharacters()?.[getWorkspaceCharacterIndex()]);
+        return isScopedScriptsAllowed(characters?.[this_chid]);
     },
     get presetAllowed() {
         return isPresetScriptsAllowed(getCurrentPresetAPI(), getCurrentPresetName());
+    },
+    get presetName() {
+        return getCurrentPresetName();
+    },
+    get characterName() {
+        return characters[this_chid]?.name;
     },
     onError: (message) => toastr.error(message, t`Not saved`),
 };
@@ -624,7 +632,7 @@ function migrateSettings() {
     });
 
     if (performSave) {
-        requestWorkspaceSettingsSave();
+        requestSettingsSave();
     }
 }
 
@@ -637,7 +645,7 @@ function purgeEmbeddedRegexScripts({ character }) {
     if (accountStorage.getItem(checkKey)) {
         accountStorage.removeItem(checkKey);
     }
-    disallowScopedScripts(getWorkspaceCharacters()?.[getWorkspaceCharacterIndex()]);
+    disallowScopedScripts(characters?.[this_chid]);
 }
 
 function purgePresetEmbeddedRegexScripts({ apiId, name }) {
@@ -649,10 +657,10 @@ function purgePresetEmbeddedRegexScripts({ apiId, name }) {
 }
 
 async function checkCharEmbeddedRegexScripts() {
-    const chid = getWorkspaceCharacterIndex();
+    const chid = this_chid;
 
     if (chid !== undefined) {
-        const character = getWorkspaceCharacters()[chid];
+        const character = characters[chid];
         const scripts = getScriptsByType(SCRIPT_TYPES.SCOPED);
 
         if (Array.isArray(scripts) && scripts.length > 0) {
@@ -665,7 +673,7 @@ async function checkCharEmbeddedRegexScripts() {
 
                     if (result) {
                         allowScopedScripts(character);
-                        await requestReloadCurrentChat();
+                        await reloadCurrentChat();
                     }
                 }
             }
@@ -688,7 +696,7 @@ function notifyReloadCurrentChat(presetName) {
         {
             timeOut: 5000,
             escapeHtml: false,
-            onclick: () => requestReloadCurrentChat(),
+            onclick: () => reloadCurrentChat(),
         });
 }
 
@@ -708,12 +716,12 @@ async function checkPresetEmbeddedRegexScripts() {
 
                 if (result) {
                     allowPresetScripts(apiId, name);
-                    if (getWorkspaceCurrentChatId()) {
-                        await requestReloadCurrentChat();
+                    if (getCurrentChatId()) {
+                        await reloadCurrentChat();
                     }
                 }
             }
-        } else if (getWorkspaceCurrentChatId() && scripts.filter(script => !script.disabled).length > 0) {
+        } else if (getCurrentChatId() && scripts.filter(script => !script.disabled).length > 0) {
             notifyReloadCurrentChat(name);
         }
     }
@@ -728,7 +736,7 @@ async function onMainApiChanged({ apiId }) {
     }
     const presetName = presetManager.getSelectedPresetName();
     const presetScripts = presetManager.readPresetExtensionField({ path: 'regex_scripts' }) ?? [];
-    if (getWorkspaceCurrentChatId() &&
+    if (getCurrentChatId() &&
         isPresetScriptsAllowed(apiId, presetName) &&
         Array.isArray(presetScripts) &&
         presetScripts.filter(script => !script.disabled).length > 0) {

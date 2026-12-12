@@ -4,12 +4,12 @@ import { prepareWorkspaceRuntime } from '../app/lib/workspace-startup.ts';
 test('preparation waits for panels before bindings and preserves chat observer behavior', async () => {
     const calls = [];
     const handlers = {};
-    let resolvePanels;
-    const panelLoad = new Promise(resolve => { resolvePanels = resolve; });
+    let resolveCommit;
+    const panelCommit = new Promise(resolve => { resolveCommit = resolve; });
     const ports = {
         measure: async (name, task) => { calls.push(name); return task(); },
-        initLocales: () => calls.push('locales'), loadPanels: () => panelLoad,
-        commitPanels: workspace => calls.push(`panels:${workspace}`),
+        initLocales: () => calls.push('locales'),
+        commitPanels: () => { calls.push('commit'); return panelCommit; },
         bindCharacterCardDrop: () => calls.push('drop'), initCharacterSearch: () => calls.push('search'),
         bindMessageEditAutofit: () => calls.push('autofit'), initMessageActions: () => calls.push('actions'),
         bindCharacterControls: () => calls.push('controls'), bindAvatarPreview: () => calls.push('avatar'),
@@ -24,10 +24,10 @@ test('preparation waits for panels before bindings and preserves chat observer b
     };
     const result = prepareWorkspaceRuntime(ports);
     await Promise.resolve();
-    expect(calls).toEqual(['initLocales', 'locales']);
-    resolvePanels('workspace');
-    expect(await result).toBe('workspace');
-    expect(calls).toEqual(['initLocales', 'locales', 'workspacePanels', 'panels:workspace', 'drop', 'search', 'autofit', 'actions', 'controls', 'avatar', 'chatActions', 'history', 'changed', 'renamed', 'loaded', 'received', 'more', 'rendered', 'unload']);
+    expect(calls).toEqual(['initLocales', 'locales', 'workspacePanels', 'commit']);
+    resolveCommit();
+    await result;
+    expect(calls).toEqual(['initLocales', 'locales', 'workspacePanels', 'commit', 'drop', 'search', 'autofit', 'actions', 'controls', 'avatar', 'chatActions', 'history', 'changed', 'renamed', 'loaded', 'received', 'more', 'rendered', 'unload']);
     calls.length = 0;
     handlers.changed('chat');
     handlers.renamed({ oldFileName: 'old', newFileName: 'new' });

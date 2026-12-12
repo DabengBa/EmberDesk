@@ -7,6 +7,10 @@ import { renderTemplateAsync } from './templates.js';
 import { t, translate } from './i18n.js';
 import { accountStorage } from './util/AccountStorage.js';
 import { ensurePanel } from './deferred-panels.js';
+import { publishWorldInfoPanelProps } from '/react/login/workspace/world-info-panel.js';
+import { createWorldInfoOwner } from '/react/login/workspace/characters.js';
+import { createWorkspaceShellPanelResult, getInstalledWorkspaceDrawerService, workspaceChildSlotHostIds } from '/react/login/workspace/drawer-domain.js';
+import { createWorkspacePanelCommandPort } from './workspace-panel-host-controller.js';
 import { showLocalDialog, beginLocalDialogOperation } from './local-dialogs.js';
 import { convertCharacterBook } from './world-info-converters.js';
 import { DragAndDropHandler } from './dragdrop.js';
@@ -43,7 +47,7 @@ export {
     splitKeywordsAndRegexes,
     parseRegexFromString,
 };
-import { createWorldInfoWorkbenchCommands, createWorldInfoWorkbenchSession, resolveWorldInfoSortOption } from './world-info-workbench-service.js';
+import { createWorldInfoMountScheduler, createWorldInfoWorkbenchCommands, createWorldInfoWorkbenchSession, resolveWorldInfoSortOption } from './world-info-workbench-service.js';
 export { createWorldInfoWorkbenchSession };
 export {
     buildWorldInfoReactPanelState,
@@ -548,3 +552,78 @@ export const worldInfoSelectorRuntime = {
         }
     },
 };
+
+function getWorldInfoReactCommands() {
+    return createWorkspacePanelCommandPort({
+        commands: {
+            selectWorld: worldIndex => selectWorldInfoEditorIndex(worldIndex),
+            applySearchQuery: searchQuery => applyWorldInfoSearchQuery(searchQuery),
+            applySortOption: sortValue => applyWorldInfoSortOption(sortValue),
+            setGlobalWorlds: names => setWorldInfoGlobalActiveNames(names),
+            createEntry: () => createWorldInfoEntryFromEditor(),
+            createWorld: () => promptToCreateWorldInfo(),
+            importWorld: () => requestWorldInfoImportSelection(),
+            exportWorld: () => exportCurrentWorldInfo(),
+            renameWorld: () => renameCurrentWorldInfo(),
+            duplicateWorld: () => duplicateCurrentWorldInfo(),
+            deleteWorld: () => deleteCurrentWorldInfo(),
+            refreshWorld: () => refreshCurrentWorldInfoEditor(),
+            openEntry: uid => selectWorldInfoWorkbenchEntry(uid),
+            setSelectionBlocked: guard => setWorldInfoSelectionBlocked(guard),
+            setOperationListener: listener => setWorldInfoOperationListener(listener),
+            updateEntryFields: (uid, fields, worldName) => updateWorldInfoWorkbenchEntryFields(uid, fields, worldName),
+            clearSelectedEntry: () => selectWorldInfoWorkbenchEntry(''),
+            setScanDepth: depth => updateWorldInfoScanDepth(depth),
+            backfillMemos: () => backfillWorldInfoMemosFromWorkbench(),
+            applyCurrentSorting: () => promptApplyWorldInfoCurrentSorting(),
+            bulkDeleteEntries: uids => bulkDeleteWorldInfoEntries(uids),
+            bulkSetEntriesEnabled: (uids, enabled) => bulkSetWorldInfoEntriesEnabled(uids, enabled),
+            moveOrCopyEntry: uid => promptMoveOrCopyWorldInfoEntry(uid),
+        },
+        shouldRemount(result, commandName, args) {
+            if (commandName === 'setSelectionBlocked' || commandName === 'setOperationListener') return false;
+            if (commandName === 'updateEntryFields') {
+                // The entry-row switch is the sole disable-only writer: remount so
+                // its state repaints from a fresh snapshot. Other field edits keep
+                // local draft focus.
+                const fields = args?.[1];
+                const keys = fields && typeof fields === 'object' ? Object.keys(fields) : [];
+                return result !== false && keys.length > 0 && keys.every(key => key === 'disable');
+            }
+            // Field edits keep local draft focus; the scan depth input commits on blur.
+            return commandName !== 'setScanDepth';
+        },
+        remount: () => {
+            void publishReactWorldInfoPanelSnapshot();
+        },
+    });
+}
+
+export const publishReactWorldInfoPanelSnapshot = createWorldInfoMountScheduler(async () => {
+    const state = await getWorldInfoReactPanelState();
+    publishWorldInfoPanelProps({
+        state,
+        commands: getWorldInfoReactCommands(),
+    });
+
+    // Sole-owner: React host owns the workbench; legacy editor stays hidden/inert.
+    createWorldInfoOwner({ document, HTMLElement, hostId: 'emberdesk-react-world-info-panel-host' }).hideLegacyWorkbench(true);
+    return {
+        kind: 'worldInfo',
+        mounted: true,
+        status: 'mounted',
+    };
+});
+
+export async function openWorkspaceShellWorldInfo({ preserveOpenDrawers = false } = {}) {
+    const drawer = getInstalledWorkspaceDrawerService();
+    if (!drawer) throw new Error('Workspace drawer service is not installed');
+    await drawer.waitForOpen();
+    await drawer.open(workspaceChildSlotHostIds.worldInfo, { preserveOpenDrawers });
+    await drawer.waitForOpen();
+    const worldInfoMount = await publishReactWorldInfoPanelSnapshot();
+    void ensurePanel('world-info-body').catch(error => {
+        console.warn('World Info could not preload its deferred panel.', error);
+    });
+    return createWorkspaceShellPanelResult('worldInfo', worldInfoMount);
+}

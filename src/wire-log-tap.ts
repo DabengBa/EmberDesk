@@ -28,7 +28,7 @@ const SSE_DONE = '[DONE]';
 // Context fields that are fixed for the whole generation. They come from the
 // request (the client's `_trace` or the endpoint's own knowledge), not from the
 // response bytes, so they are resolved once when the session begins.
-const TRACE_STRING_FIELDS = ['chatId', 'charName', 'type', 'model', 'source', 'pipelineRun', 'pipelineStep'] as const;
+const TRACE_STRING_FIELDS = ['chatId', 'chatName', 'charName', 'type', 'model', 'source', 'pipelineRun', 'pipelineStep'] as const;
 const USAGE_FIELDS = [
     'prompt_tokens',
     'completion_tokens',

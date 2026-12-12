@@ -16,19 +16,19 @@ describe('chat workspace structure', () => {
         const frameStyles = readRepoFile('app/styles/m3-chat.styles.ts').match(/\nexport const m3FrameStyles = stylex\.create\(\{[\s\S]*?\n\}\);/)?.[0] ?? '';
         const frameAdapterSource = readRepoFile('app/compat/frontend-frames.ts');
         const frameDomSource = readRepoFile('public/scripts/frontend-frame.js');
-        const cardStyles = readRepoFile('app/styles/m3-chat.styles.ts').match(/\n    block: \{[\s\S]*?\n    \},/)?.[0] ?? '';
+        const cardStyles = readRepoFile('app/styles/m3-chat.styles.ts').match(/\n {4}block: \{[\s\S]*?\n {4}\},/)?.[0] ?? '';
 
         expect(cardStyles).toContain('borderWidth: 0');
-        expect(cardStyles).toContain("borderRadius: '8px'");
+        expect(cardStyles).toContain('borderRadius: \'10px\'');
         expect(styleSource).not.toMatch(/\.mes\[is_user="true"\] \.mes_block,[\s\S]*?\.mes\[is_system="true"\] \.mes_block \{/);
         expect(workspaceEffects).not.toMatch(/\.ed-frontend-frame|\.ed-frontend-frame__iframe|\.ed-code-collapse-toggle/);
         expect(frameStyles).toContain('frameSlot: {');
         expect(frameStyles).toContain('borderWidth: 0');
-        expect(frameStyles).toContain("maxWidth: '100%'");
+        expect(frameStyles).toContain('maxWidth: \'100%\'');
         expect(frameStyles).toContain('frameIframe: {');
-        expect(frameStyles).toContain("height: 'clamp(12rem, 50vh, 32rem)'");
+        expect(frameStyles).toContain('height: \'clamp(12rem, 50vh, 32rem)\'');
         expect(frameStyles).toContain('codeCollapseToggle: {');
-        expect(frameStyles).toContain("':hover': {");
+        expect(frameStyles).toContain('\':hover\': {');
         expect(frameAdapterSource).toContain('presentationClasses: framePresentationClasses');
         expect(frameDomSource).toContain('appendPresentationClass(slot, presentationClasses?.slot)');
         expect(frameDomSource).toContain('appendPresentationClass(iframe, presentationClasses?.iframe)');
@@ -37,19 +37,13 @@ describe('chat workspace structure', () => {
 
 
     test('retires same-version shell takeover flags and fallback diagnostics', () => {
-        const scriptSource = readRepoFile('public/script.js');
         const bridgeSource = readRepoFile('public/scripts/workspace-panels-react-bridge.js');
 
-        expect(scriptSource).not.toContain('workspace-shell-takeover-contract');
-        expect(scriptSource).not.toContain('WorkspaceShellTakeover');
         expect(bridgeSource).not.toContain('workspace-shell-takeover-contract');
         expect(bridgeSource).not.toContain('Falling back to legacy chrome');
-        expect(scriptSource).not.toContain('workspace-next');
-        expect(scriptSource).not.toContain('/workspace-next');
     });
 
     test('owns React workspace chrome in WorkspaceHost without legacy drawer adapters', () => {
-        const scriptSource = readRepoFile('public/script.js');
         const styleSource = readRepoFile('app/styles/workspace-effects.css');
         const hostSource = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
 
@@ -58,22 +52,10 @@ describe('chat workspace structure', () => {
             'data-react-workspace-shell-chrome-status={chromeStatus}',
             '<ReactWorkspaceShellChrome',
         ], { contractName: 'declarative React workspace chrome host' });
-        expectContainsMarkers(scriptSource, [
-            'function getWorkspaceShellCommands()',
-            "openSettings: openWorkspaceShellSettings",
+        expectContainsMarkers(readRepoFile('app/components/workspace/workspace-entry.ts'), [
+            'const chromeCommands: WorkspaceShellCommands',
+            'settings: openWorkspaceSettingsDrawer',
         ], { contractName: 'workspace chrome commands' });
-        expect(scriptSource).not.toContain('mountReactWorkspaceShellChromeHost');
-        expect(scriptSource).not.toContain('ensureWorkspaceShellChromeHost');
-        expect(scriptSource).not.toContain('openWorkspaceShellDrawer');
-        expect(scriptSource).not.toContain('closeWorkspaceShellPanel');
-        expect(scriptSource).not.toContain('getWorkspaceShellPanelDockState');
-        expect(scriptSource).not.toContain('getWorkspaceShellPanelDrawerId');
-        expect(scriptSource.match(/async function openWorkspaceChildSlotHost\([\s\S]*?\n\}/)?.[0] ?? '')
-            .not.toContain('doNavbarIconClick.call(drawerToggle)');
-        expect(scriptSource).not.toContain('#top-settings-holder > .drawer > .drawer-toggle');
-        expect(scriptSource).not.toContain('#top-settings-holder[hidden]');
-        expect(scriptSource).not.toContain('document.getElementById(\'top-settings-holder\').hidden = true');
-        expect(scriptSource).not.toContain('workspace-next');
         expect(styleSource).toContain('#emberdesk-react-workspace-shell-chrome-host');
         const panelStyleSource = readRepoFile('app/styles/workspace-panels.styles.ts');
         expect(panelStyleSource).toContain('chrome:');
@@ -86,7 +68,7 @@ describe('chat workspace structure', () => {
 
     test('restores both side panels through workspace slot hosts, not the retired drawer icons', () => {
         const rossAscendsSource = readRepoFile('public/scripts/RossAscends-mods.js');
-        const openNavPanels = rossAscendsSource.match(/function OpenNavPanels\(drawerService\) \{[\s\S]*?\n\}/)?.[0] ?? '';
+        const openNavPanels = rossAscendsSource.match(/function OpenNavPanels\(drawerService, \{[^}]*\}\) \{[\s\S]*?\n\}/)?.[0] ?? '';
 
         // The left drawer is the prompt preset panel; it opens via the
         // workspace child-slot host, never via the retired leftNavDrawerIcon.
@@ -94,13 +76,13 @@ describe('chat workspace structure', () => {
         // must preserve open drawers so the deferred restores cannot clobber
         // a user-initiated drawer open.
         expect(openNavPanels).toContain('drawerService.getRestorable({ mobile: isMobile(), width: window.innerWidth })');
-        expect(openNavPanels).toContain("restorable.has('left-nav-panel')");
-        expect(openNavPanels).toContain("openWorkspaceShellPromptManager({ preserveOpenDrawers: true })");
-        expect(openNavPanels).not.toContain("$('#leftNavDrawerIcon').trigger('click')");
-        expect(openNavPanels).toContain("restorable.has('right-nav-panel')");
-        expect(openNavPanels).toContain("restorable.has('WorldInfo')");
-        expect(openNavPanels).toContain("openWorkspaceChildSlotHost('right-nav-panel', { preserveOpenDrawers: true })");
-        expect(openNavPanels).toContain("openWorkspaceShellWorldInfo({ preserveOpenDrawers: true })");
+        expect(openNavPanels).toContain('restorable.has(\'left-nav-panel\')');
+        expect(openNavPanels).toContain('openWorkspaceShellPromptManager({ preserveOpenDrawers: true })');
+        expect(openNavPanels).not.toContain('$(\'#leftNavDrawerIcon\').trigger(\'click\')');
+        expect(openNavPanels).toContain('restorable.has(\'right-nav-panel\')');
+        expect(openNavPanels).toContain('restorable.has(\'WorldInfo\')');
+        expect(openNavPanels).toContain('drawerService.open(\'right-nav-panel\', { preserveOpenDrawers: true })');
+        expect(openNavPanels).toContain('openWorkspaceShellWorldInfo({ preserveOpenDrawers: true })');
     });
 
     test('restore selection reads each persisted open flag independently on wide desktop', async () => {
@@ -124,7 +106,7 @@ describe('chat workspace structure', () => {
         expect(panelBlock).not.toMatch(/\bHTMLElement\b|\bquerySelector(?:All)?\b|\bmessageNodes\b/);
         expect(rowSource).toContain('className="mes');
         expect(rowSource).toContain('mesid: message.id');
-        expect(rowSource).toContain("'mes_text inline_media' : 'mes_text'");
+        expect(rowSource).toContain('\'mes_text inline_media\' : \'mes_text\'');
         expect(rowSource).toContain('data-main-chat-message-row-owner="react"');
         expect(rowSource).toContain('mes_media_wrapper');
     });
@@ -155,16 +137,16 @@ describe('chat workspace structure', () => {
         expect(composerSource).toMatch(/id="send_textarea"[^>]*\baria-label="Chat message"/);
         expect(composerSource).toMatch(/id="send_textarea"[^>]*\baria-describedby="send_textarea_hint"/);
         expect(composerSource).toContain('id="send_textarea_hint"');
-        expect(composerSource).toContain("translate('Send requires an API connection.')");
+        expect(composerSource).toContain('translate(\'Connect an API to send messages\')');
         expect(composerSource).toContain('getWorkspaceSettingsStore()');
-        expect(composerSource).toContain("useSyncExternalStore(settingsStore.subscribe, getOnlineStatus)");
-        expect(composerSource).toContain("onlineStatus === 'no_connection'");
+        expect(composerSource).toContain('useSyncExternalStore(settingsStore.subscribe, getOnlineStatus)');
+        expect(composerSource).toContain('onlineStatus === \'no_connection\'');
         expect(composerStyles).toContain('connectionHintHidden:');
         expect(settingsStore).toContain('onlineStatus:');
         expect(host).toContain('id="send_form"');
-        expect(keyboardSource).toContain("'.mes_stop', // Stop button in the chat bar");
-        expect(keyboardSource).toContain("event.key === 'Enter' || event.key === ' '");
-        expect(keyboardSource).toContain("event.key === ' '");
+        expect(keyboardSource).toContain('\'.mes_stop\', // Stop button in the chat bar');
+        expect(keyboardSource).toContain('event.key === \'Enter\' || event.key === \' \'');
+        expect(keyboardSource).toContain('event.key === \' \'');
         expect(keyboardSource).toContain('event.preventDefault();');
         expect(keyboardSource).toContain('target.click();');
     });
@@ -189,10 +171,10 @@ describe('chat workspace structure', () => {
 
         const messageRootTag = getTagByClass(host, 'mes');
         [
-            "mesid: ''",
-            "ch_name: ''",
-            "is_user: ''",
-            "is_system: ''",
+            'mesid: \'\'',
+            'ch_name: \'\'',
+            'is_user: \'\'',
+            'is_system: \'\'',
         ].forEach(attribute => expect(messageRootTag).toContain(attribute));
 
         ['mes', 'mes_block', 'mes_buttons'].forEach(className => {
@@ -216,7 +198,6 @@ describe('chat workspace structure', () => {
     });
 
     test('routes message body formatting through the framework-neutral render service without DOM insertion', () => {
-        const scriptSource = readRepoFile('public/script.js');
         const serviceSource = readRepoFile('public/scripts/chat-message-render-service.js');
 
         expectContainsMarkers(serviceSource, [
@@ -242,9 +223,9 @@ describe('chat workspace structure', () => {
 
         ], { contractName: 'message service render delegation' });
 
-        expectContainsMarkers(scriptSource, [
-            'formatMessage: messageFormatting',
-        ], { contractName: 'script.js render service delegation' });
+        expectContainsMarkers(readRepoFile('app/lib/settings/runtime.js'), [
+            'background: getBackgroundSettings',
+        ], { contractName: 'settings runtime delegation' });
     });
 
     test('normalizes media and refreshes React main-chat snapshots', () => {
@@ -276,11 +257,7 @@ describe('chat workspace structure', () => {
             ['mes_translate', 'Translate message'],
             ['sd_message_gen', 'Generate Image'],
             ['mes_narrate', 'Narrate'],
-            ['mes_hide', 'Exclude message from prompts'],
-            ['mes_unhide', 'Include message in prompts'],
-            ['mes_media_gallery', 'Toggle media display style'],
-            ['mes_media_list', 'Toggle media display style'],
-            ['mes_embed', 'Embed file or image'],
+
             ['mes_create_branch', 'Create branch'],
             ['mes_copy', 'Copy'],
             ['mes_edit', 'Edit'],
@@ -318,7 +295,7 @@ describe('chat workspace structure', () => {
         const panelSource = readRepoFile('app/components/main-chat/MainChatMessageListWorkspacePanel.tsx');
 
         expect(rowSource).toContain('isLast?: boolean;');
-        expect(rowSource).toContain("...(isLast ? ['last_mes'] : [])");
+        expect(rowSource).toContain('...(isLast ? [\'last_mes\'] : [])');
         expect(panelSource).toContain('isLast={message.id === messageIds.at(-1)}');
 
         [
@@ -347,11 +324,11 @@ describe('chat workspace structure', () => {
         // label is 后台模型 — it also serves background tasks (chat memory).
         expectContainsMarkers(settingsSurface, [
             'name="providers.fallbackProviderModel"',
-            "label={t('Background model')}",
+            'label={t(\'Background model\')}',
             'placeholder="gpt-4.1-mini"',
         ], { contractName: 'fallback provider model field' });
-        expect(helpersSource).toContain("formPath: 'providers.fallbackProviderModel'");
-        expect(helpersSource).toContain("settingsPath: 'oai_settings.fallback_provider_model'");
+        expect(helpersSource).toContain('formPath: \'providers.fallbackProviderModel\'');
+        expect(helpersSource).toContain('settingsPath: \'oai_settings.fallback_provider_model\'');
 
         // Retired four-field cleanup: separate fallback URL/key, enable toggle, and
         // the cost warning are gone from the React surface; fallback reuses the
@@ -377,19 +354,18 @@ describe('chat workspace structure', () => {
     });
 
     test('keeps automatic recovery status scoped outside message text', () => {
-        const scriptSource = readRepoFile('public/script.js');
+        const recoverySource = readRepoFile('app/components/main-chat/main-chat-runtime.js');
         const styleSource = readRepoFile('app/styles/workspace-effects.css');
         const messageRowSource = readRepoFile('app/components/main-chat/MainChatMessageRow.tsx');
         const chatStylesSource = readRepoFile('app/styles/m3-chat.styles.ts');
 
-        expect(scriptSource).toContain("function showGenerationAutoRecoveryStatus(messageId, status, recoveryStage = 'primary')");
-        expect(scriptSource).toContain('function clearGenerationAutoRecoveryStatus(messageId)');
+        expect(recoverySource).toContain('function showGenerationAutoRecoveryStatus(messageId, status, recoveryStage = \'primary\')');
+        expect(recoverySource).toContain('function clearGenerationAutoRecoveryStatus(messageId)');
         // DOM placement and status removal are exercised against the production
         // recovery functions in u001-script-recovery-native.test.js.
-        expect(scriptSource).not.toContain('generation_failure_retry');
 
         expect(styleSource).not.toContain('.generation_auto_recovery_status');
-        expect(messageRowSource).toContain("appendSx('generation_auto_recovery_status', m3ChatStyles.generationStatus)");
+        expect(messageRowSource).toContain('appendSx(\'generation_auto_recovery_status\', m3ChatStyles.generationStatus)');
         expect(chatStylesSource).toContain('generationStatus: {');
     });
 
@@ -401,8 +377,8 @@ describe('chat workspace structure', () => {
         const typedGenerationSource = readRepoFile('app/lib/generation/attempt-executor.ts');
 
         // Compatibility modules forward to the synchronous typed policy owner.
-        expect(commandServiceSource).toContain("from '/react/login/workspace/runtime.js'");
-        expect(lifecycleSource).toContain("from '/react/login/workspace/runtime.js'");
+        expect(commandServiceSource).toContain('from \'/react/login/workspace/generation-compat.js\'');
+        expect(lifecycleSource).toContain('from \'/react/login/workspace/generation-compat.js\'');
         expect(policySource).toContain('createGenerationLifecyclePlan({');
         expect(policySource).toContain('getGenerationFailureDecision({');
         // The shell wraps the typed policy to suppress recovery after a user stop.
@@ -415,9 +391,9 @@ describe('chat workspace structure', () => {
         expect(generationServiceSource).toContain('clearMessage: clearGenerationAttemptMessage');
         expect(typedGenerationSource).toContain('ports.clearMessage(recovery.messageId);');
 
-        expect(policySource).toContain("label: 'primary'");
-        expect(policySource).toContain("label: 'primary_retry'");
-        expect(policySource).toContain("label: 'fallback'");
+        expect(policySource).toContain('label: \'primary\'');
+        expect(policySource).toContain('label: \'primary_retry\'');
+        expect(policySource).toContain('label: \'fallback\'');
         expect(policySource).toContain('hasFallbackProviderSettings(settings)');
         expect(policySource).toContain('isMainChatVisibleGeneration({ type, mainApi, dryRun, depth })');
         expect(policySource).toContain('isRecoverableGenerationFailure(failure)');
