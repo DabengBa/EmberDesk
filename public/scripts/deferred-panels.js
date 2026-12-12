@@ -64,7 +64,17 @@ export async function ensurePanel(id) {
             // Show retry affordance
             const container = document.querySelector(`[data-deferred-panel="${id}"]`);
             if (container) {
-                container.innerHTML = `<div class="deferred-panel-placeholder" style="padding:1em;color:var(--SmartThemeQuoteColor);text-align:center;cursor:pointer;" data-deferred-retry="${id}"><i class="fa-solid fa-rotate-right"></i> <span data-i18n="Retry">Retry</span></div>`;
+                const retry = document.createElement('div');
+                retry.className = 'deferred-panel-placeholder';
+                retry.style.cssText = 'padding:1em;color:var(--SmartThemeQuoteColor);text-align:center;cursor:pointer;';
+                retry.dataset.deferredRetry = id;
+                const icon = document.createElement('i');
+                icon.className = 'fa-solid fa-rotate-right';
+                const label = document.createElement('span');
+                label.dataset.i18n = 'Retry';
+                label.textContent = 'Retry';
+                retry.append(icon, ' ', label);
+                container.replaceChildren(retry);
             }
         } finally {
             inflight.delete(id);

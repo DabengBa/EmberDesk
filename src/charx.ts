@@ -73,7 +73,7 @@ export class CharXParser {
         console.info('Importing from CharX');
         // The archive helper passes this buffer through to the ZIP reader; its
         // legacy declaration only names ArrayBufferLike.
-        const cardBuffer = await extractFileFromZipBuffer(this.#data as unknown as ArrayBufferLike, 'card.json');
+        const cardBuffer = await extractFileFromZipBuffer(this.#data, 'card.json');
 
         if (!cardBuffer) {
             throw new Error('Failed to extract card.json from CharX file');
@@ -103,7 +103,7 @@ export class CharXParser {
 
         let extractedBuffers = new Map<string, Buffer>();
         if (archivePaths.size > 0) {
-            extractedBuffers = await extractFilesFromZipBuffer(this.#data as unknown as ArrayBufferLike, [...archivePaths]);
+            extractedBuffers = await extractFilesFromZipBuffer(this.#data, [...archivePaths]);
         }
 
         /** @type {string|Buffer} */

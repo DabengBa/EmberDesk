@@ -40,15 +40,13 @@ function rebaseDirectories(directories: UserDirectoryList, outDir: string | null
     }
     const root = path.resolve(directories.root);
     const rebased = { ...directories, root: path.resolve(outDir) };
-    const entries = directories as unknown as Record<string, string>;
-    const target = rebased as unknown as Record<string, string>;
-    for (const key of Object.keys(rebased)) {
-        if (key === 'root' || typeof entries[key] !== 'string') {
+    for (const key of Object.keys(rebased) as (keyof UserDirectoryList)[]) {
+        if (key === 'root' || typeof directories[key] !== 'string') {
             continue;
         }
-        const relative = path.relative(root, entries[key]);
+        const relative = path.relative(root, directories[key]);
         if (relative && !relative.startsWith('..') && !path.isAbsolute(relative)) {
-            target[key] = path.join(rebased.root, relative);
+            rebased[key] = path.join(rebased.root, relative);
         }
     }
     return rebased;
@@ -169,7 +167,7 @@ function resolveAvatarImage(db: DatabaseSync, directories: ExportDirectories, av
     return null;
 }
 
-function exportWorldInfoSlice(db: DatabaseSync, directories: ExportDirectories, nowMs: number) {
+function exportWorldInfoSlice(db: DatabaseSync, directories: ExportDirectories) {
     const results = [];
     for (const row of listCanonicalWorldInfoBookRows(db)) {
         if (row.deletedAtMs != null) {

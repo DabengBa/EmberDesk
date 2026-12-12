@@ -37,7 +37,6 @@ export function createChatSaveGuard(ports) {
     function cancelDebouncedChatSave() {
         const timeout = getChatSaveTimeout();
         if (timeout) {
-            console.debug('Debounced chat save cancelled');
             clear(timeout);
             setChatSaveTimeout(null);
         }

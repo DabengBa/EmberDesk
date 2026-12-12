@@ -68,7 +68,8 @@ describe('right navigation panel React surface', () => {
         const toolbar = readRepoFile('app/components/character-library/CharacterLibraryToolbar.tsx');
         const domHandlers = script;
         const entry = readRepoFile('app/components/workspace/workspace-entry.ts');
-        for (const [id, action] of [['rm_button_selected_ch', 'current'], ['rm_button_characters', 'characters'], ['rm_button_back', 'back']]) {
+        expect(domHandlers).not.toContain("getElementById('rm_button_selected_ch')?.addEventListener");
+        for (const [id, action] of [['selected_character_action', 'current'], ['rm_button_characters', 'characters'], ['rm_button_back', 'back']]) {
             expect(panel).toMatch(new RegExp(`id="${id}"[^\\n]*onClick=\\{\\(\\) => onNavigate\\('${action}'\\)\\}`));
             expect(domHandlers).not.toContain(`getElementById('${id}')?.addEventListener`);
         }

@@ -1,5 +1,4 @@
-import type { RegexEditorHandle, RegexDebugGroup, RegexDebugResult, RegexDebuggerHandle } from '../components/regex/regex-types';
-import type { RegexScript } from '../components/regex/regex-types';
+import type { RegexEditorHandle, RegexDebugGroup, RegexDebugResult, RegexDebuggerHandle, RegexScript } from '../components/regex/regex-types';
 import type { RegexImportTargetHandle } from '../components/regex/RegexImportTargetControl';
 import type { ToolBinding } from '../lib/tool-bindings-service';
 

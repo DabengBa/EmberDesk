@@ -191,6 +191,7 @@ export function createPastChatsPresenter(ports) {
         debounce,
         refreshChatBackupsBrowser,
         getSelectChatPresentation,
+        notifyError,
     } = ports;
 
     let selectChatSearchCommand = () => {};
@@ -201,7 +202,7 @@ export function createPastChatsPresenter(ports) {
             bridge = getSelectChatListBridge();
         } catch (error) {
             console.error('Error loading chats:', error);
-            toastr.error('Could not load chat data. Try reloading the page.');
+            notifyError('Could not load chat data. Try reloading the page.');
             return;
         }
 
@@ -211,7 +212,7 @@ export function createPastChatsPresenter(ports) {
             const snapshot = controller.getSnapshot();
             if (snapshot.open && snapshot.error && snapshot.searchQuery === query) {
                 console.error('Error loading chats:', snapshot.error);
-                toastr.error('Could not load chat data. Try reloading the page.');
+                notifyError('Could not load chat data. Try reloading the page.');
             }
             return;
         }
@@ -234,7 +235,7 @@ export function createPastChatsPresenter(ports) {
                 const snapshot = controller.getSnapshot();
                 if (snapshot.open && snapshot.error && snapshot.searchQuery === searchQuery) {
                     console.error('Error loading chats:', snapshot.error);
-                    toastr.error('Could not load chat data. Try reloading the page.');
+                    notifyError('Could not load chat data. Try reloading the page.');
                 }
                 return false;
             }

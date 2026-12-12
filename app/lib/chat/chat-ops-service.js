@@ -4,9 +4,8 @@ import * as requestContext from '../../../public/scripts/request-context.js';
 import { preserveMessageUid } from '../../../public/scripts/message-uid.js';
 
 const getRequestHeaders = (...args) => requestContext.getRequestHeaders(...args);
-import { createOrEditCharacter } from '../../../public/scripts/character-lifecycle-service.js';
+import { createOrEditCharacter, acknowledgeLegacyCharacterWrite } from '../../../public/scripts/character-lifecycle-service.js';
 import { getCharacterPatchVersion } from '../../../public/scripts/character-version.js';
-import { acknowledgeLegacyCharacterWrite } from '../../../public/scripts/character-lifecycle-service.js';
 import { ensureMessageMediaIsArray, scrollChatToBottom } from '../../../public/scripts/message-service.js';
 import { runDeleteCharacterClosePreflight } from '../../../public/scripts/delete-character-preflight.js';
 import { getChatOpsShellContext, requireChatOpsShellContext } from '../../../public/scripts/chat-ops-shell-context.js';
@@ -362,11 +361,7 @@ export async function clearChat({ clearData = false, preserveMainChatScrollSnaps
             getWorkspaceBulkDeleteController().finish();
         }
 
-        const zoomedAvatars = document.querySelectorAll('.zoomed_avatar[forChar]');
-        if (zoomedAvatars.length) {
-            console.debug('saw avatars to remove');
-            zoomedAvatars.forEach(avatar => avatar.remove());
-        } else { console.debug('saw no avatars'); }
+        document.querySelectorAll('.zoomed_avatar[forChar]').forEach(avatar => avatar.remove());
 
         if (clearData) {
             state.chat.length = 0;
@@ -465,9 +460,7 @@ export function saveChatDebounced(shouldSave = () => true) {
             return;
         }
 
-        console.debug('Chat save timeout triggered');
         await saveChatConditional(stillCurrent);
-        console.debug('Chat saved');
     }, state.DEFAULT_SAVE_EDIT_TIMEOUT);
 }
 
@@ -1081,7 +1074,6 @@ export async function renameCharacterChat({ characterId, oldFileName, newFileNam
     };
 
     if (body.original_file === body.renamed_file) {
-        console.debug('Chat rename cancelled, old and new names are the same');
         return;
     }
     if (equalsIgnoreCaseAndAccents(body.original_file, body.renamed_file)) {

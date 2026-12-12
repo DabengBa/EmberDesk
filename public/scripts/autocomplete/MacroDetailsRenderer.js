@@ -106,7 +106,11 @@ export function renderMacroDetails(macro, options = {}) {
     if (macro.aliasOf) {
         const aliasOfSection = document.createElement('div');
         aliasOfSection.classList.add('macro-alias-of');
-        aliasOfSection.innerHTML = `<i class="fa-solid fa-arrow-turn-up"></i> Alias of <code>{{${macro.aliasOf}}}</code>`;
+        const icon = document.createElement('i');
+        icon.className = 'fa-solid fa-arrow-turn-up';
+        const name = document.createElement('code');
+        name.textContent = `{{${macro.aliasOf}}}`;
+        aliasOfSection.append(icon, ' Alias of ', name);
         details.appendChild(aliasOfSection);
     }
 

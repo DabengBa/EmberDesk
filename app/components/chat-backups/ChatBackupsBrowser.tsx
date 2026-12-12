@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import * as stylex from '@stylexjs/stylex';
 import { apiFetch } from '../../lib/request';
@@ -44,12 +44,12 @@ function sortBackups(backups: ChatBackupInfo[]): ChatBackupInfo[] {
     return [...backups].sort((a, b) => new Date(b.last_mes).getTime() - new Date(a.last_mes).getTime());
 }
 
-function BackupDialog({ title, onClose, children, returnFocus, destructive = false }: { title: string; onClose(): void; children: ReactNode; returnFocus: HTMLElement | null; destructive?: boolean }) {
+function BackupDialog({ title, onClose, children, returnFocus, destructive = false }: { title: string; onClose(): void; children: ReactNode; returnFocus: RefObject<HTMLElement | null>; destructive?: boolean }) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const titleId = useId();
     useEffect(() => {
         const dialog = dialogRef.current;
-        const trigger = returnFocus ?? document.activeElement;
+        const trigger = returnFocus.current ?? document.activeElement;
         dialog?.showModal();
         return () => {
             dialog?.close();
@@ -84,7 +84,6 @@ export function ChatBackupsBrowser({ commands, triggerStyle }: ChatBackupsBrowse
     const [backups, setBackups] = useState<ChatBackupInfo[] | null>(null);
     const [viewing, setViewing] = useState<{ name: string; content: string } | null>(null);
     const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null);
-    const abortRef = useRef<AbortController | null>(null);
     const busyRef = useRef(false);
     const dialogTriggerRef = useRef<HTMLElement | null>(null);
     const [busy, setBusy] = useState<'view' | 'restore' | 'delete' | null>(null);
@@ -94,23 +93,20 @@ export function ChatBackupsBrowser({ commands, triggerStyle }: ChatBackupsBrowse
     const [reload, setReload] = useState(0);
     const listId = useId();
 
-    useEffect(() => {
-        const refresh = () => setReload(value => value + 1);
-        window.addEventListener('emberdesk:chat-backups-refresh', refresh);
-        return () => window.removeEventListener('emberdesk:chat-backups-refresh', refresh);
+    const refresh = useCallback(() => {
+        setBackups(null);
+        setLoadError(false);
+        setReload(value => value + 1);
     }, []);
 
     useEffect(() => {
-        if (!isOpen) {
-            abortRef.current?.abort();
-            return;
-        }
+        window.addEventListener('emberdesk:chat-backups-refresh', refresh);
+        return () => window.removeEventListener('emberdesk:chat-backups-refresh', refresh);
+    }, [refresh]);
 
-        abortRef.current?.abort();
+    useEffect(() => {
+        if (!isOpen) return;
         const controller = new AbortController();
-        abortRef.current = controller;
-        setBackups(null);
-        setLoadError(false);
         void (async () => {
             try {
                 const response = await apiFetch('/api/backups/chat/get', { signal: controller.signal });
@@ -172,6 +168,7 @@ export function ChatBackupsBrowser({ commands, triggerStyle }: ChatBackupsBrowse
     const toggleOpen = useCallback(() => {
         setIsOpen(open => !open);
         setBackups(null);
+        setLoadError(false);
     }, []);
 
     return (
@@ -192,7 +189,7 @@ export function ChatBackupsBrowser({ commands, triggerStyle }: ChatBackupsBrowse
             </button>
             {isOpen && (
                 <section id={listId} {...stylex.props(styles.list)} data-chat-backups-list="true" aria-label={t('Chat backups')} aria-busy={busy !== null || (!loadError && backups === null)}>
-                    {loadError ? <div role="alert" {...stylex.props(styles.feedback)}><span>{t('Could not load chat backups. Try again.')}</span><button type="button" className="menu_button" onClick={() => setReload(value => value + 1)}>{t('Retry')}</button></div>
+                    {loadError ? <div role="alert" {...stylex.props(styles.feedback)}><span>{t('Could not load chat backups. Try again.')}</span><button type="button" className="menu_button" onClick={refresh}>{t('Retry')}</button></div>
                         : backups === null ? <p role="status" {...stylex.props(styles.feedback)}>{t('Loading chat backups…')}</p>
                             : backups.length === 0 ? <p role="status" {...stylex.props(styles.feedback)}>{t('No chat backups yet.')}</p> : null}
                     {busy !== null || status ? <p role="status" {...stylex.props(styles.feedback)}>{busy ? t({ view: 'Loading backup preview…', restore: 'Restoring backup…', delete: 'Deleting backup…' }[busy]) : status}</p> : null}
@@ -234,7 +231,7 @@ export function ChatBackupsBrowser({ commands, triggerStyle }: ChatBackupsBrowse
                 </section>
             )}
             {viewing !== null && (
-                <BackupDialog title={viewing.name} returnFocus={dialogTriggerRef.current} onClose={() => setViewing(null)}>
+                <BackupDialog title={viewing.name} returnFocus={dialogTriggerRef} onClose={() => setViewing(null)}>
                     <textarea
                         className={`text_pole monospace ${stylex.props(styles.dialogTextarea).className ?? ''}`}
                         readOnly
@@ -248,7 +245,7 @@ export function ChatBackupsBrowser({ commands, triggerStyle }: ChatBackupsBrowse
                 </BackupDialog>
             )}
             {confirmingDelete !== null && (
-                <BackupDialog title={t('Delete backup?')} returnFocus={dialogTriggerRef.current} destructive onClose={() => { if (!busyRef.current) setConfirmingDelete(null); }}>
+                <BackupDialog title={t('Delete backup?')} returnFocus={dialogTriggerRef} destructive onClose={() => { if (!busyRef.current) setConfirmingDelete(null); }}>
                     <p {...stylex.props(styles.dialogText)}>{confirmingDelete}</p>
                     <p {...stylex.props(styles.dialogText)}>{t('This permanently deletes the backup file. Your current chat is not deleted.')}</p>
                     {actionError ? <p role="alert" {...stylex.props(styles.feedback)}>{actionError}</p> : null}

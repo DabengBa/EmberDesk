@@ -134,8 +134,6 @@ export function registerChatRenameRoute(context: ChatRouteContext): void {
             const prior = getCanonicalChatOperation(openRequestCoordinationDatabase(request), operationIdentity);
             if (prior?.status === 'operation_mismatch') return response.status(409).send({ error: 'chat_operation_mismatch' });
             if (prior) return response.send({ ok: true, sanitizedFileName, version: 'version' in prior ? prior.version : undefined });
-            console.debug('Old chat name', pathToOriginalFile);
-            console.debug('New chat name', pathToRenamedFile);
 
             const writeState = await getCanonicalChatWriteState(request);
             if (writeState.blocked) {

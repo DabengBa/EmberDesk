@@ -5,16 +5,20 @@ import { Buffer } from 'node:buffer';
 import mime from 'mime-types';
 import yauzl from 'yauzl';
 
+function zipBuffer(source: ArrayBufferLike | Buffer) {
+    return Buffer.isBuffer(source) ? Buffer.copyBytesFrom(source) : Buffer.from(source);
+}
+
 /**
  * Extracts a file with given extension from an ArrayBuffer containing a ZIP archive.
- * @param {ArrayBufferLike} archiveBuffer Buffer containing a ZIP archive
+ * @param {ArrayBufferLike | Buffer} archiveBuffer Buffer containing a ZIP archive
  * @param {string} fileExtension File extension to look for
  * @returns {Promise<Buffer|null>} Buffer containing the extracted file. Null if the file was not found.
  */
-export async function extractFileFromZipBuffer(archiveBuffer: ArrayBufferLike, fileExtension: string): Promise<Buffer | null> {
+export async function extractFileFromZipBuffer(archiveBuffer: ArrayBufferLike | Buffer, fileExtension: string): Promise<Buffer | null> {
     return await new Promise<Buffer | null>((resolve) => {
         try {
-            yauzl.fromBuffer(Buffer.from(archiveBuffer), { lazyEntries: true }, (err, zipfile) => {
+            yauzl.fromBuffer(zipBuffer(archiveBuffer), { lazyEntries: true }, (err, zipfile) => {
                 if (err) {
                     console.warn(`Error opening ZIP file: ${err.message}`);
                     return resolve(null);
@@ -96,11 +100,11 @@ export function normalizeZipEntryPath(entryName: unknown): string | null {
 
 /**
  * Extracts multiple files from an ArrayBuffer containing a ZIP archive.
- * @param {ArrayBufferLike} archiveBuffer Buffer containing a ZIP archive
+ * @param {ArrayBufferLike | Buffer} archiveBuffer Buffer containing a ZIP archive
  * @param {string[]} fileNames Array of file paths to extract
  * @returns {Promise<Map<string, Buffer>>} Map of normalized paths to their extracted buffers
  */
-export async function extractFilesFromZipBuffer(archiveBuffer: ArrayBufferLike, fileNames: string[]): Promise<Map<string, Buffer>> {
+export async function extractFilesFromZipBuffer(archiveBuffer: ArrayBufferLike | Buffer, fileNames: string[]): Promise<Map<string, Buffer>> {
     const targets = new Map<string, boolean>();
 
     if (Array.isArray(fileNames)) {
@@ -120,7 +124,7 @@ export async function extractFilesFromZipBuffer(archiveBuffer: ArrayBufferLike, 
         const results = new Map<string, Buffer>();
 
         try {
-            yauzl.fromBuffer(Buffer.from(archiveBuffer), { lazyEntries: true }, (err, zipfile) => {
+            yauzl.fromBuffer(zipBuffer(archiveBuffer), { lazyEntries: true }, (err, zipfile) => {
                 if (err) {
                     console.warn(`Error opening ZIP file: ${err.message}`);
                     return resolve(results);

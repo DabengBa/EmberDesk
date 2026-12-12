@@ -65,7 +65,7 @@ function TagColorPicker({ field, value, onChange }: {
     const defaultColor = field === 'color' ? DEFAULT_TAG_BACKGROUND : defaultTagTextColor();
     const onChangeRef = useRef(onChange);
     const synchronizing = useRef(false);
-    onChangeRef.current = onChange;
+    useLayoutEffect(() => { onChangeRef.current = onChange; }, [onChange]);
 
     useLayoutEffect(() => {
         const picker = pickerRef.current;

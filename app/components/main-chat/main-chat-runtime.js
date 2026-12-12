@@ -253,7 +253,6 @@ const {
     queueMainChatMessageListScrollRestore,
     hasMainChatMessageListScrollRestore,
     getMainChatMessageListScrollRestoreSnapshot,
-    getMainChatRenderableMessageRows,
     getMainChatDistanceFromEnd,
     scheduleMainChatMessageListScrollRestore,
     persistMainChatMessageListScrollSnapshotBeforeClear,
@@ -268,14 +267,6 @@ const workspaceDrawerService = getInstalledWorkspaceDrawerService();
 
 export function closeWorkspaceChildSlotHost(hostId, { force = false } = {}) {
     return workspaceDrawerService.close(hostId, { force });
-}
-
-function getMainChatMessageListScrollSnapshotStore() {
-    if (!(globalThis.__emberDeskMainChatMessageListScrollSnapshots instanceof Map)) {
-        globalThis.__emberDeskMainChatMessageListScrollSnapshots = new Map();
-    }
-
-    return globalThis.__emberDeskMainChatMessageListScrollSnapshots;
 }
 
 export function installMainChatPresentation() {
@@ -296,20 +287,8 @@ const mainChatGenerationTransport = createMainChatGenerationTransportProjection(
     scheduleRefresh: () => scheduleMainChatMessageListPanelRefresh(),
 });
 
-function getMainChatRecoveryUiState() {
-    return mainChatGenerationTransport.getMainChatRecoveryUiState();
-}
-
 function getMainChatGenerationControlBridgeState() {
     return mainChatGenerationTransport.getGenerationControlBridgeState();
-}
-
-function getMainChatStreamingTransportStore() {
-    return mainChatGenerationTransport.getMainChatStreamingTransportStore();
-}
-
-function getMainChatQuietTransportStore() {
-    return mainChatGenerationTransport.getMainChatQuietTransportStore();
 }
 
 function rememberMainChatQuietTransportSnapshot(snapshot) {
@@ -328,20 +307,12 @@ function resetMainChatStreamingTransportTerminalSnapshot() {
     return mainChatGenerationTransport.resetMainChatStreamingTransportTerminalSnapshot();
 }
 
-function rememberMainChatStreamingTransportTerminalSnapshot(snapshot) {
-    return mainChatGenerationTransport.rememberMainChatStreamingTransportTerminalSnapshot(snapshot);
-}
-
 function rememberMainChatStreamingTransportProcessorTerminal(processor, phase) {
     return mainChatGenerationTransport.rememberMainChatStreamingTransportProcessorTerminal(processor, phase);
 }
 
 function rememberMainChatStreamingTransportVisibleTerminal(phase, options = {}) {
     return mainChatGenerationTransport.rememberMainChatStreamingTransportVisibleTerminal(phase, options);
-}
-
-function shouldPreferStoppedMainChatTerminalSnapshot(currentPhase = null) {
-    return mainChatGenerationTransport.shouldPreferStoppedMainChatTerminalSnapshot(currentPhase);
 }
 
 function getMainChatStreamingTransportBridgeState() {

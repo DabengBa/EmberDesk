@@ -1,4 +1,4 @@
-import { AutoCompleteFuzzyScore } from './AutoCompleteFuzzyScore.js';
+/** @import { AutoCompleteFuzzyScore } from './AutoCompleteFuzzyScore.js' */
 import { DOMPurify } from '../../lib.js';
 
 

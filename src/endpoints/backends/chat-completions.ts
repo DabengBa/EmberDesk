@@ -149,10 +149,7 @@ router.post<Record<string, string>, unknown, ChatBody>('/status', async function
 
             const models = data?.data;
 
-            if (Array.isArray(models)) {
-                const modelIds = models.filter(x => x && typeof x === 'object').map(x => x.id).sort();
-                console.info('Available models:', modelIds);
-            } else {
+            if (!Array.isArray(models)) {
                 console.warn('Chat Completion endpoint did not return a list of models.');
             }
         } else {
@@ -341,7 +338,6 @@ router.post<Record<string, string>, unknown, ChatBody>('/generate', async functi
         if (!fetchResponse.ok) logUpstreamError(status, 'UPSTREAM_HTTP_ERROR');
 
         if (request.body.stream) {
-            console.info('Streaming request in progress');
             const pipeOptions: PipeOptions = {};
             if (wireLog.wireLogSession) {
                 const session = wireLog.wireLogSession;

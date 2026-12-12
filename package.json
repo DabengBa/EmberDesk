@@ -22,7 +22,7 @@
         "cors": "^2.8.6",
         "csrf-sync": "^4.2.1",
         "diff-match-patch": "^1.0.5",
-        "dompurify": "^3.4.18",
+        "dompurify": "^3.5.1",
         "droll": "^0.2.1",
         "env-paths": "^4.0.0",
         "express": "^5.3.0",

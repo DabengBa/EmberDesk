@@ -1,6 +1,31 @@
 import { describe, expect, test } from '@jest/globals';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
+test.each(['bridge', 'list', 'popup', 'stale'])('past chat failures notify only the active query: %s', async scenario => {
+    const { createPastChatsPresenter } = await loadTsModule('app/lib/chat/history-ops.js');
+    const errors = [];
+    const presenter = createPastChatsPresenter({
+        notifyError: message => errors.push(message),
+        getCurrentChatDetails: () => ({}),
+        getSelectChatListBridge() {
+            if (scenario === 'bridge') throw new Error('missing bridge');
+            return {
+                setListState() {},
+                controller: {
+                    setSearchQuery() {},
+                    displayChats: async () => false,
+                    getSnapshot: () => ({ open: true, error: 'load failed', searchQuery: scenario === 'stale' ? 'new' : '' }),
+                },
+            };
+        },
+        debounce: fn => fn,
+        refreshChatBackupsBrowser() {},
+    });
+    if (scenario === 'popup') await presenter.displayPastChats();
+    else await presenter.displayHistoryCompat('');
+    expect(errors).toEqual(scenario === 'stale' ? [] : ['Could not load chat data. Try reloading the page.']);
+});
+
 async function createRecoveryOps(overrides = {}) {
     const { createHistoryRecoveryOperations } = await loadTsModule('app/lib/chat/history-ops.js');
     const calls = [];

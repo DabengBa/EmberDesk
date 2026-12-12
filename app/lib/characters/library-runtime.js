@@ -613,7 +613,6 @@ const characterListPublication = createCharacterListPublication({
 const {
     printCharacters,
     requestCharacterListPage,
-    renderCharacterListPage,
     getCharacterListCurrentPage,
     getCharacterListCurrentPageSize,
     reconcileCharacterListAfterDelete,
