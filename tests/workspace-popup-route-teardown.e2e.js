@@ -69,7 +69,7 @@ test('late tag-manager open after leaving and re-entering the workspace does not
     let requestStarted;
     const started = new Promise(resolve => { requestStarted = resolve; });
     const gate = new Promise(resolve => { releaseRequest = resolve; });
-    await page.route('**/lib/toolcool-color-picker.js', async route => {
+    await page.route('**/scripts/tag-color-picker.js', async route => {
         requestStarted();
         await gate;
         await route.continue();

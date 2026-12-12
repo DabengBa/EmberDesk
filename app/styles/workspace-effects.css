@@ -75,8 +75,6 @@ modules; the legacy /style.css graph has been retired. */
     --reasoning-em-color: color-mix(in srgb, var(--SmartThemeEmColor) 67%, var(--SmartThemeBlurTintColor) 33%);
     --reasoning-saturation: 0.5;
 
-
-    /*Default Theme, will be changed by ToolCool Color Picker*/
     --SmartThemeBodyColor: rgb(220, 220, 210);
     --SmartThemeEmColor: rgb(145, 145, 145);
     --SmartThemeUnderlineColor: rgb(188, 231, 207);
@@ -121,10 +119,6 @@ modules; the legacy /style.css graph has been retired. */
     --topBarIconSize: calc(var(--mainFontSize) * 2);
     --topBarBlockSize: calc(var(--topBarIconSize) + var(--topBarBlockPadding));
     --topBarBlockPadding: calc(var(--mainFontSize) / 3);
-
-    /*styles for the color picker*/
-    --tool-cool-color-picker-btn-bg: transparent;
-    --tool-cool-color-picker-btn-border-color: transparent;
 
     --mes-right-spacing: 30px;
 
