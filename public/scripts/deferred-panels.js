@@ -4,6 +4,7 @@
  * data-deferred-panel placeholders, localizes, and runs post-insert hooks.
  */
 
+import { DOMPurify } from '../lib.js';
 import { applyLocale } from './i18n.js';
 
 /** @type {Map<string, 'loading'|'loaded'|'error'>} */
@@ -47,7 +48,9 @@ export async function ensurePanel(id) {
             if (!resp.ok) throw new Error(`Failed to load panel ${id}: ${resp.status}`);
 
             const html = await resp.text();
-            container.innerHTML = html;
+            const fragment = DOMPurify.sanitize(html, { RETURN_DOM_FRAGMENT: true });
+            if (!fragment) throw new Error(`Failed to render panel ${id}`);
+            container.replaceChildren(fragment);
 
             // Localize inserted content
             applyLocale(container);

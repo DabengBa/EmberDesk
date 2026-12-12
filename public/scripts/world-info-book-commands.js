@@ -5,7 +5,7 @@ import { getCharacterPatchVersion } from './character-version.js';
 const toastr = notificationOwner.native ?? notificationOwner;
 
 /** Book lifecycle and character/chat reference operations. */
-export function createWorldInfoBookCommands({ POPUP_TYPE, showLocalDialog, t, equalsIgnoreCaseAndAccents, saveWorldInfo, setWorldInfoGlobalActiveNames, selectWorldInfoEditorName, saveSettingsDebounced, characters, getRequestHeaders, getOneCharacter, getCurrentShellCharacterId, getCharacterWorldDraftIdentity, select_selected_character, setWorldInfoButtonClass, flushDeletedWorldsFromUI, getSanitizedFilename, checkOverwriteExistingData, updateWorldInfoList, hideWorldEditor, chat_metadata, METADATA_KEY, openWorldInfoEditor, renderTemplateAsync, getCurrentChatId, saveMetadata, callGenericPopup, loadWorldInfo, deleteWIOriginalDataValue, getSelectedWorldInfoEditorName, reloadEditor, getCurrentShellMenuType, create_save, createOrEditCharacter, getCharaFilename, normalizeArray, isWorldInfoDeletionBlocked, runDestructiveOperation = (_names, operation) => operation() }) {
+export function createWorldInfoBookCommands({ POPUP_TYPE, showLocalDialog, t, equalsIgnoreCaseAndAccents, saveWorldInfo, setWorldInfoGlobalActiveNames, selectWorldInfoEditorName, saveSettingsDebounced, characters, getRequestHeaders, getOneCharacter, getCurrentShellCharacterId, getCharacterWorldDraftIdentity, select_selected_character, setWorldInfoButtonClass, flushDeletedWorldsFromUI, getSanitizedFilename, checkOverwriteExistingData, updateWorldInfoList, hideWorldEditor, chat_metadata, METADATA_KEY, openWorldInfoEditor, renderTemplateFragment, getCurrentChatId, saveMetadata, callGenericPopup, loadWorldInfo, deleteWIOriginalDataValue, getSelectedWorldInfoEditorName, reloadEditor, getCurrentShellMenuType, create_save, createOrEditCharacter, getCharaFilename, normalizeArray, isWorldInfoDeletionBlocked, runDestructiveOperation = (_names, operation) => operation() }) {
     async function renameWorldInfo(name, data) {
         const oldName = name;
         const result = await showLocalDialog({ scope: 'world-info', title: t`Rename World Info`, fields: [{ type: 'text', name: 'name', label: t`Enter a new name:`, value: oldName }], actions: [{ id: 'rename', label: t`Rename`, variant: 'primary' }, { id: 'cancel', label: t`Cancel` }], initialFocus: 'name' });
@@ -274,9 +274,7 @@ export function createWorldInfoBookCommands({ POPUP_TYPE, showLocalDialog, t, eq
             return;
         }
 
-        const container = document.createElement('template');
-        container.innerHTML = await renderTemplateAsync('chatLorebook');
-        const template = container.content;
+        const template = await renderTemplateFragment('chatLorebook');
 
         const worldSelect = template.querySelector('select');
         const chatName = template.querySelector('.chat_name');

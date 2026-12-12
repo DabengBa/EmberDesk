@@ -20,7 +20,7 @@ const authoringMirrorFields = {
     depth_prompt_prompt: 'depth_prompt_prompt', depth_prompt_depth: 'depth_prompt_depth', depth_prompt_role: 'depth_prompt_role',
 };
 
-export function createCharacterAuthoringMirror({ document, getMode, getDraft, getAvatar, save, formatCreatorNotes }) {
+export function createCharacterAuthoringMirror({ document, getMode, getDraft, getAvatar, save, renderCreatorNotesFragment }) {
     let writeDepth = 0;
 
     return {
@@ -46,7 +46,7 @@ export function createCharacterAuthoringMirror({ document, getMode, getDraft, ge
             }
             if (id === 'creator_notes_textarea') {
                 const spoiler = document.getElementById('creator_notes_spoiler');
-                if (spoiler) spoiler.innerHTML = formatCreatorNotes(value, creating ? '' : getAvatar());
+                if (spoiler) spoiler.replaceChildren(renderCreatorNotesFragment(value, creating ? '' : getAvatar()));
             }
         },
     };

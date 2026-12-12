@@ -20,7 +20,7 @@ jest.unstable_mockModule('../public/scripts/power-user.js', () => ({ power_user:
 jest.unstable_mockModule('/react/login/workspace/popup-panels.js', () => ({ getDeclarativePopupPanelsActivation: () => 1, isDeclarativePopupPanelsActivationCurrent: () => true }));
 jest.unstable_mockModule('../public/scripts/popup.js', () => ({ POPUP_RESULT: { AFFIRMATIVE: 1, CANCELLED: null }, POPUP_TYPE: { CONFIRM: 1, TEXT: 1 }, Popup: jest.fn(), callGenericPopup: jest.fn() }));
 jest.unstable_mockModule('../public/scripts/keyboard.js', () => ({ INTERACTABLE_CONTROL_CLASS: 'interactable' }));
-jest.unstable_mockModule('../public/scripts/templates.js', () => ({ renderTemplateAsync: jest.fn() }));
+jest.unstable_mockModule('../public/scripts/templates.js', () => ({ renderTemplateFragment: jest.fn() }));
 jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ t: parts => parts.join(''), translate: x => x }));
 jest.unstable_mockModule('../public/scripts/util/AccountStorage.js', () => ({ accountStorage: { getItem: jest.fn(() => null), setItem: jest.fn() } }));
 jest.unstable_mockModule('../public/scripts/workspace-panels-react-bridge.js', () => ({ loadWorkspacePanelsModule: jest.fn() }));
@@ -408,16 +408,16 @@ test('clearing character filters invokes the search owner without a DOM input', 
 
 test('tag deletion dialog creates its preview and merges associations without jQuery', async () => {
     const { callGenericPopup } = await import('../public/scripts/popup.js');
-    const { renderTemplateAsync } = await import('../public/scripts/templates.js');
+    const { renderTemplateFragment } = await import('../public/scripts/templates.js');
     const original = { document: globalThis.document, HTMLElement: globalThis.HTMLElement, $: globalThis.$ };
     class Element { constructor() { this.style = {}; } }
     const name = { textContent: '' }, remove = new Element();
     const preview = new Element(); preview.cloneNode = () => preview; preview.querySelector = selector => selector === '.tag_name' ? name : remove;
     const list = { append: jest.fn() }, select = { value: 'b' };
-    const host = { set innerHTML(value) { this.html = value; }, querySelector: selector => selector === '#tag_to_delete' ? list : select };
+    const host = { append: jest.fn(), querySelector: selector => selector === '#tag_to_delete' ? list : select };
     globalThis.document = { createElement: () => host, querySelector: () => preview, getElementById: () => null }; globalThis.HTMLElement = Element;
     globalThis.$ = () => { throw new Error('delete dialog must not use jQuery'); };
-    renderTemplateAsync.mockResolvedValue('<select id="merge_tag_select"></select>');
+    renderTemplateFragment.mockResolvedValue({ nodeType: 11 });
     callGenericPopup.mockImplementation(async (content, type, input, options) => {
         expect(content).toBe(host); expect(name.textContent).toBe('Alpha');
         expect(preview.id).toBe('a'); expect(preview.style.backgroundColor).toBe('red');
@@ -475,7 +475,7 @@ test('message tag projection notifies React without mutating rows', () => {
 
 test('ASK import displays existing, new and folder tags and removal affects the final assignment without jQuery', async () => {
     const { callGenericPopup } = await import('../public/scripts/popup.js');
-    const { renderTemplateAsync } = await import('../public/scripts/templates.js');
+    const { renderTemplateFragment } = await import('../public/scripts/templates.js');
     const original = { document: globalThis.document, $: globalThis.$ };
     class Node extends EventTarget {
         constructor() { super(); this.style = {}; this.children = []; this.attrs = {}; this.classList = { add: jest.fn(), contains: () => false }; }
@@ -494,7 +494,7 @@ test('ASK import displays existing, new and folder tags and removal affects the 
     registerCharacterTagsShellContext({ state: { get characters() { return characters; }, entitiesFilter: { getFilterData: () => ({ selected: ['folder'], excluded: [] }) } }, saveSettingsDebounced: save, printCharactersDebounced: refresh });
 
     tags.loadTagsSettings({ tags: [{ id: 'e', name: 'Existing', sort_order: 1 }, { id: 'folder', name: 'Folder', folder_type: 'OPEN', sort_order: 2 }], tag_map: {} });
-    renderTemplateAsync.mockResolvedValue('<div>import</div>');
+    renderTemplateFragment.mockResolvedValue({ nodeType: 11 });
     callGenericPopup.mockImplementation(async content => {
         expect(content).toBe(host);
         expect(lists['#import_existing_tags_list'].children[0].elements['.tag_name'].textContent).toBe('Existing');
@@ -528,7 +528,7 @@ test('ASK import displays existing, new and folder tags and removal affects the 
 
 test('ASK import limits card tags to 50 and retains removals without jQuery', async () => {
     const { callGenericPopup } = await import('../public/scripts/popup.js');
-    const { renderTemplateAsync } = await import('../public/scripts/templates.js');
+    const { renderTemplateFragment } = await import('../public/scripts/templates.js');
     const original = { document: globalThis.document, $: globalThis.$ };
     class Node extends EventTarget {
         constructor() {
@@ -552,7 +552,7 @@ test('ASK import limits card tags to 50 and retains removals without jQuery', as
     const character = { avatar: 'long.png', name: 'Long', tags: existing.map(tag => tag.name) };
     registerCharacterTagsShellContext({ state: { characters: [character], entitiesFilter: { getFilterData: () => ({ selected: [], excluded: [] }) } }, saveSettingsDebounced: jest.fn(), printCharactersDebounced: jest.fn() });
     tags.loadTagsSettings({ tags: existing, tag_map: {} });
-    renderTemplateAsync.mockResolvedValue('<div>import</div>');
+    renderTemplateFragment.mockResolvedValue({ nodeType: 11 });
     callGenericPopup.mockImplementation(async () => {
         const list = lists['#import_existing_tags_list'];
         expect(list.children).toHaveLength(50);

@@ -192,7 +192,7 @@ export function getCharacterAuthoringMirror() {
         getDraft: () => shell().state.create_save,
         getAvatar: () => shell().state.characters[shell().state.this_chid]?.avatar,
         save: () => shell().saveCharacterDebounced(),
-        formatCreatorNotes: (...args) => shell().formatCreatorNotes(...args),
+        renderCreatorNotesFragment,
     });
 }
 
@@ -294,7 +294,7 @@ const assignTagIdsToAvatar = (...args) => shell().assignTagIdsToAvatar(...args);
 const deleteTagKey = (...args) => shell().deleteTagKey(...args);
 const delay = (...args) => shell().delay(...args);
 const ensureImageFormatSupported = (...args) => shell().ensureImageFormatSupported(...args);
-const formatCreatorNotes = (...args) => shell().formatCreatorNotes(...args);
+const renderCreatorNotesFragment = (...args) => shell().renderCreatorNotesFragment(...args);
 const getCharaFilename = (...args) => shell().getCharaFilename(...args);
 const getCharacterSource = (...args) => shell().getCharacterSource(...args);
 const getCurrentCharacterAuthoringMode = (...args) => shell().getCurrentCharacterAuthoringMode(...args);
@@ -492,7 +492,7 @@ export async function duplicateCharacter({ avatar = null, silent = false } = {})
     // Show confirmation unless silent
     if (!silent) {
         const confirmMessage = document.createElement('div');
-        confirmMessage.innerHTML = await renderTemplateAsync('duplicateConfirm');
+        confirmMessage.append(await shell().renderTemplateFragment('duplicateConfirm'));
         const confirm = await callGenericPopup(confirmMessage, POPUP_TYPE.CONFIRM);
 
         if (!confirm) {
@@ -863,9 +863,8 @@ function syncCharacterForm(character) {
     setMirrorValue('description_textarea', character.description);
     setMirrorValue('character_world', character.data?.extensions?.world || '');
     setMirrorValue('creator_notes_textarea', character.data?.creator_notes || character.creatorcomment);
-    const formattedCreatorNotes = formatCreatorNotes(character.data?.creator_notes || character.creatorcomment, character.avatar);
     const creatorNotesSpoiler = document.getElementById('creator_notes_spoiler');
-    if (creatorNotesSpoiler) creatorNotesSpoiler.innerHTML = formattedCreatorNotes;
+    creatorNotesSpoiler?.replaceChildren(renderCreatorNotesFragment(character.data?.creator_notes || character.creatorcomment, character.avatar));
     setMirrorValue('system_prompt_textarea', character.data?.system_prompt || '');
     setMirrorValue('post_history_instructions_textarea', character.data?.post_history_instructions || '');
     setMirrorValue('tags_textarea', Array.isArray(character.data?.tags) ? character.data.tags.join(', ') : '');

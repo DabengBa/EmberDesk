@@ -8,6 +8,13 @@ import { applyLocale } from './i18n.js';
  */
 const TEMPLATE_CACHE = new Map();
 
+export async function renderTemplateFragment(templateId, templateData = {}) {
+    const markup = await renderTemplateAsync(templateId, templateData, false, false);
+    const fragment = DOMPurify.sanitize(markup ?? '', { RETURN_DOM_FRAGMENT: true }) ?? document.createDocumentFragment();
+    applyLocale(fragment);
+    return fragment;
+}
+
 /**
  * Loads a URL content using XMLHttpRequest synchronously.
  * @param {string} url URL to load synchronously

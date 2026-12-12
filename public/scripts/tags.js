@@ -12,7 +12,7 @@ import { power_user } from './power-user.js';
 import { POPUP_RESULT, POPUP_TYPE, Popup, callGenericPopup } from './popup.js';
 
 import { INTERACTABLE_CONTROL_CLASS } from './keyboard.js';
-import { renderTemplateAsync } from './templates.js';
+import { renderTemplateFragment } from './templates.js';
 import { t, translate } from './i18n.js';
 import { accountStorage } from './util/AccountStorage.js';
 import { loadWorkspacePanelsModule } from './workspace-panels-react-bridge.js';
@@ -280,7 +280,7 @@ export function createTagManagementRuntime() {
             if (!tag) return;
             const otherTags = sortTags(tags.filter(item => item.id !== id).map(item => ({ id: item.id, name: item.name })));
             const popupContent = document.createElement('div');
-            popupContent.innerHTML = await renderTemplateAsync('deleteTag', { otherTags });
+            popupContent.append(await renderTemplateFragment('deleteTag', { otherTags }));
             const mergeSelect = popupContent.querySelector('#merge_tag_select');
             const preview = document.querySelector('#tag_template .tag')?.cloneNode(true);
             if (preview instanceof HTMLElement) {
@@ -909,7 +909,7 @@ async function showTagImportPopup(character, existingTags, newTags, folderTags) 
         EXISTING: { result: 4, text: 'Import Existing' },
     };
     const popupContent = document.createElement('div');
-    popupContent.innerHTML = await renderTemplateAsync('charTagImport', { charName: character.name });
+    popupContent.append(await renderTemplateFragment('charTagImport', { charName: character.name }));
 
     // Print tags after popup is shown, so that events can be added
     printImportTags(popupContent.querySelector('#import_existing_tags_list'), existingTags);

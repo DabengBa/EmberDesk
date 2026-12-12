@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import DOMPurify from 'dompurify';
 import { createWorkspacePortalMount } from '../../compat/workspace-portals';
 import { Theme } from '@astryxdesign/core';
 import { emberDeskTheme } from '../../lib/theme-tokens';
@@ -221,7 +222,10 @@ function PopupDialog({ request, refs, phase, complete, cancel, opened, close, se
     const { translate } = services;
     const act = (result: number | null) => { void complete(result).catch(services.reportError); };
     useLayoutEffect(() => {
-        if (typeof content !== 'string') {
+        if (typeof content === 'string') {
+            const fragment = DOMPurify.sanitize(content, { ADD_ATTR: ['autofocus'], RETURN_DOM_FRAGMENT: true });
+            refs.content.replaceChildren(fragment ?? '');
+        } else {
             // Compatibility content is an opaque subtree: its caller may mount
             // another React root or attach existing DOM controls inside it.
             refs.content.append(content);
@@ -345,8 +349,7 @@ function PopupDialog({ request, refs, phase, complete, cancel, opened, close, se
         onKeyDown={keyDown} onClick={clickResult}
         onFocus={event => { if (event.target instanceof HTMLElement) popup.lastFocus = event.target; }}>
         <div ref={element => { if (element) refs.body = element; }} className={`popup-body ${stylex.props(popupLayoutStyles.body, popupSafariStyles.body).className ?? ''}`}>
-            <div ref={element => { if (element) refs.content = element; }} className={`popup-content ${stylex.props(m3PopupStyles.content, popupLayoutStyles.content).className ?? ''}`} id={`popup-content-${popup.id}`} title={popup.type === INPUT ? undefined : options.tooltip ?? undefined}
-                dangerouslySetInnerHTML={typeof content === 'string' ? { __html: content } : undefined} />
+            <div ref={element => { if (element) refs.content = element; }} className={`popup-content ${stylex.props(m3PopupStyles.content, popupLayoutStyles.content).className ?? ''}`} id={`popup-content-${popup.id}`} title={popup.type === INPUT ? undefined : options.tooltip ?? undefined} />
             <div ref={element => { if (element) refs.cropWrap = element; }} className={`popup-crop-wrap ${stylex.props(popupLayoutStyles.cropWrap).className ?? ''}`} style={{ display: popup.type === CROP ? 'block' : 'none' }}>
                 <img ref={element => { if (element) refs.cropImage = element; }} className={`popup-crop-image ${stylex.props(popupCropStyles.image).className ?? ''}`} src={options.cropImage ?? undefined} alt={translate('Crop avatar')} />
             </div>

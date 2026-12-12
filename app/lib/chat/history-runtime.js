@@ -13,7 +13,7 @@ import { feature_settings } from '/scripts/feature-settings.js';
 import { openFileAttachmentPicker } from '/scripts/chats.js';
 import { getCurrentUserHandle } from '/scripts/user.js';
 import { fixToastrForDialogs } from '/scripts/popup.js';
-import { renderTemplateAsync } from '/scripts/templates.js';
+import { renderTemplateAsync, renderTemplateFragment } from '/scripts/templates.js';
 import { getContext } from '/scripts/st-context.js';
 import { event_types, eventSource } from '/scripts/events.js';
 import { createChatHistoryCommands } from '/scripts/chat-history-commands.js';
@@ -65,7 +65,7 @@ export function installHistoryCommands() {
         getAnimationDuration: () => animation_duration,
         getUserName: () => name1,
         delChat, openCharacterChat, renameChat, saveChatConditional, suspendCurrentChatSaveForDelete, displayPastChats,
-        renderTemplateAsync, doNewChat, continueLastReply, canRegenerateLastReply,
+        renderTemplateAsync, renderTemplateFragment, doNewChat, continueLastReply, canRegenerateLastReply,
         createNewChatPath: async () => {
             const target = await createDetachedCharacterChat();
             return target ? buildWorkspaceRoutePath(target) : null;
