@@ -135,7 +135,7 @@ export function teardownWorkspacePopupPanels(): void {
         if (current[key].length === 0) continue;
         next ??= { ...current };
         for (const panel of current[key]) if (panel.close) ownedClose.push(panel.close);
-        (next as unknown as Record<string, unknown>)[key] = [];
+        next[key] = [];
     }
     for (const close of ownedClose) {
         try {

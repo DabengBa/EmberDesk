@@ -34,7 +34,6 @@ type FlagSnapshot = { featureFlags: FeatureFlags; sources: Record<string, string
 type AuditStatus = { blocking: boolean; reason?: string | null };
 type RollbackOptions = { db?: DatabaseSync; featureFlags?: FlagOverrides; phase?: string; persistedAuditStatus?: AuditStatus | null; allowProtocolPending?: boolean };
 type RollbackResult = { ok: boolean; phase: string; sliceKey: string; blockers: { code: string; severity: string; details: { sliceKey?: string; illegalFlags?: string[]; auditReason?: string | null; auditBlocking?: boolean; repairCount?: number; repairKeys?: string[]; protocolPendingCount?: number } }[] };
-type RollbackBuilderOptions = RollbackOptions & { sliceKey: string; featureFlags: FeatureFlags; listOpenRepairs: (db: DatabaseSync) => { repairKey: string }[]; openRepairCode: string; protocolRepairPrefix?: string; includeChatStatsPhase: boolean };
 // Without a database, an explicit audit avoids the lookup. Presets have no
 // repair table; other slices check repairs on writes, and characters also on
 // chatStats. Arbitrary descriptors do not inherit these guarantees.
@@ -46,8 +45,6 @@ type NoDbRollbackOptions<K extends BuiltinSliceKey, P extends string> = Omit<Rol
     ? { phase?: string }
     : { phase: P & (Extract<UnsafeRepairPhase<K>, P> extends never ? unknown : never) });
 type RollbackBlockers<K extends BuiltinSliceKey> = <P extends string>(options: (RollbackOptions & { db: DatabaseSync }) | NoDbRollbackOptions<K, P>) => RollbackResult;
-// The unchecked JS helper accepts RollbackBuilderOptions; its defaulted null
-// parameters otherwise infer as null-only when imported from TypeScript.
 type Slice = {
     key: string; flagKey: string; auditScope: string;
     authorityMode?: string;
@@ -176,7 +173,7 @@ function createCharacterSlice() {
             phase = 'writes',
             persistedAuditStatus = null,
         }: RollbackOptions = {}) {
-            return (buildCanonicalSliceRollbackBlockers as unknown as (options: RollbackBuilderOptions) => RollbackResult)({
+            return buildCanonicalSliceRollbackBlockers({
                 db,
                 sliceKey: 'characters',
                 featureFlags: flags.getFeatureFlags(featureFlags),
@@ -216,7 +213,7 @@ function createWorldInfoSlice() {
             persistedAuditStatus = null,
             allowProtocolPending = false,
         }: RollbackOptions = {}) {
-            return (buildCanonicalSliceRollbackBlockers as unknown as (options: RollbackBuilderOptions) => RollbackResult)({
+            return buildCanonicalSliceRollbackBlockers({
                 db,
                 sliceKey: 'world_info',
                 featureFlags: flags.getFeatureFlags(featureFlags),
@@ -257,7 +254,7 @@ function createSettingsSlice() {
             phase = 'writes',
             persistedAuditStatus = null,
         }: RollbackOptions = {}) {
-            return (buildCanonicalSliceRollbackBlockers as unknown as (options: RollbackBuilderOptions) => RollbackResult)({
+            return buildCanonicalSliceRollbackBlockers({
                 db,
                 sliceKey: 'settings',
                 featureFlags: flags.getFeatureFlags(featureFlags),
@@ -298,7 +295,7 @@ function createPresetsSlice() {
             phase = 'writes',
             persistedAuditStatus = null,
         }: RollbackOptions = {}) {
-            return (buildCanonicalSliceRollbackBlockers as unknown as (options: RollbackBuilderOptions) => RollbackResult)({
+            return buildCanonicalSliceRollbackBlockers({
                 db,
                 sliceKey: 'presets',
                 featureFlags: flags.getFeatureFlags(featureFlags),
@@ -336,7 +333,7 @@ function createSecretsSlice() {
             phase = 'writes',
             persistedAuditStatus = null,
         }: RollbackOptions = {}) {
-            return (buildCanonicalSliceRollbackBlockers as unknown as (options: RollbackBuilderOptions) => RollbackResult)({
+            return buildCanonicalSliceRollbackBlockers({
                 db,
                 sliceKey: 'secrets',
                 featureFlags: flags.getFeatureFlags(featureFlags),
@@ -378,7 +375,7 @@ function createManagedMediaSlice() {
             phase = 'writes',
             persistedAuditStatus = null,
         }: RollbackOptions = {}) {
-            return (buildCanonicalSliceRollbackBlockers as unknown as (options: RollbackBuilderOptions) => RollbackResult)({
+            return buildCanonicalSliceRollbackBlockers({
                 db,
                 sliceKey: 'managed_media',
                 featureFlags: flags.getFeatureFlags(featureFlags),
@@ -422,7 +419,7 @@ function createChatsSlice() {
             phase = 'writes',
             persistedAuditStatus = null,
         }: RollbackOptions = {}) {
-            return (buildCanonicalSliceRollbackBlockers as unknown as (options: RollbackBuilderOptions) => RollbackResult)({
+            return buildCanonicalSliceRollbackBlockers({
                 db,
                 sliceKey: 'chats',
                 featureFlags: flags.getFeatureFlags(featureFlags),

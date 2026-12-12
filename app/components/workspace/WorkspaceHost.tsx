@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import * as stylex from '@stylexjs/stylex';
@@ -97,14 +97,12 @@ export function WorkspaceHost() {
     const ready = startup === 'ready';
     const drawerState = useWorkspaceDrawerState();
     const navigate = useNavigate();
-    const navigateRef = useRef(navigate);
-    navigateRef.current = navigate;
     const routePathname = useLocation({ select: loc => loc.pathname });
     useWorkspacePresentation();
 
     useEffect(() => installWorkspaceRouteNavigator((path, options) => {
-        void navigateRef.current({ to: path as never, replace: Boolean(options?.replace) });
-    }), []);
+        void navigate({ to: path as never, replace: Boolean(options?.replace) });
+    }), [navigate]);
 
     useEffect(() => {
         activateDeclarativePopupPanels();
@@ -356,7 +354,7 @@ export function WorkspaceHost() {
                                                         <span className="world_entry_form_uid_value" data-first-run="true"></span>
                                                     </span>
                                                 </div>
-                                                <button type="button" className="menu_button menu_button_icon wi-content-editor-close" title="Close" data-i18n="[title]Close">
+                                                <button type="button" className="menu_button menu_button_icon wi-content-editor-close" title="Close" aria-label="Close" data-i18n="[title]Close;[aria-label]Close">
                                                     <i className="fa-solid fa-xmark"></i>
                                                 </button>
                                             </div>
@@ -408,7 +406,7 @@ export function WorkspaceHost() {
                                     <small {...{ htmlFor: 'characterFilter' }} data-i18n="Filter to Characters or Tags">
                                         Filter to Characters or Tags
                                     </small>
-                                    <label className="checkbox_label flexNoGap margin-r5" htmlFor="character_exclusion">
+                                    <label className="checkbox_label flexNoGap margin-r5">
                                         <input type="checkbox" name="character_exclusion" />
                                         <span>
                                             <small title="Switch the Character/Tags filter around to exclude the listed characters and tags from matching for this entry" data-i18n="[title]Switch the Character/Tags filter around to exclude the listed characters and tags from matching for this entry">
@@ -434,7 +432,7 @@ export function WorkspaceHost() {
                                         </span>
                                     </small>
                                     {/* Not a real control. Used to make label heights even. */}
-                                    <label className="checkbox_label" htmlFor="__invisible">
+                                    <label className="checkbox_label">
                                         <input type="checkbox" name="__invisible" />
                                         <span><small>&nbsp;</small></span>
                                     </label>
@@ -471,7 +469,7 @@ export function WorkspaceHost() {
             <div id="character_template" className="template_element">
                 <div className="character_select entity_block flex-container wide100p alignitemsflexstart" {...{ chid: '' }} id="">
                     <div {...mergeSx('avatar', characterListStyles.inlineAvatar)} title="">
-                        <img src="/img/No-Image-Placeholder.svg" loading="lazy" decoding="async" />
+                        <img alt="" src="/img/No-Image-Placeholder.svg" loading="lazy" decoding="async" />
                         <i className="ch_fav_icon fa-solid fa-star" aria-hidden="true"></i>
                     </div>
                     <div className="flex-container wide100pLess70px character_select_container">
@@ -496,7 +494,7 @@ export function WorkspaceHost() {
                     <div className="for_checkbox"></div><input type="checkbox" className="del_checkbox" />
                     <div className="mesAvatarWrapper">
                         <div {...mergeSx('avatar', characterListStyles.inlineAvatar)}>
-                            <img src="/img/No-Image-Placeholder.svg" />
+                            <img alt="" src="/img/No-Image-Placeholder.svg" />
                         </div>
                         <div className="mes_timer"></div>
                     </div>
@@ -589,7 +587,7 @@ export function WorkspaceHost() {
             </div>
             <div id="inline_avatar_template" className="template_element">
                 <div {...mergeSx('avatar inline_avatar flex alignitemscenter textAlignCenter', characterListStyles.inlineAvatar)}>
-                    <img {...mergeSx('', characterListStyles.inlineAvatarImage)} src="/img/No-Image-Placeholder.svg" loading="lazy" decoding="async" />
+                    <img {...mergeSx('', characterListStyles.inlineAvatarImage)} alt="" src="/img/No-Image-Placeholder.svg" loading="lazy" decoding="async" />
                 </div>
             </div>
             <div id="alternate_greetings_template" className="template_element">
@@ -657,7 +655,7 @@ export function WorkspaceHost() {
                         <div title="Caption" {...mergeSx('right_menu_button fa-lg fa-solid fa-envelope-open-text mes_img_caption', chatMediaPresentationClasses.caption)} data-i18n="[title]Caption"></div>
                         <div title="Delete" {...mergeSx('right_menu_button fa-lg fa-solid fa-trash-can mes_media_delete', chatMediaPresentationClasses.swipeButton)} data-i18n="[title]Delete"></div>
                     </div>
-                    <img {...mergeSx('mes_img', chatMediaPresentationClasses.img())} src="/img/No-Image-Placeholder.svg" />
+                    <img {...mergeSx('mes_img', chatMediaPresentationClasses.img())} alt="" src="/img/No-Image-Placeholder.svg" />
                 </div>
             </div>
 

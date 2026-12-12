@@ -62,8 +62,13 @@ export const characterShellStyles = stylex.create({
     },
     libraryTitle: { flex: 1, whiteSpace: 'nowrap' },
     selectedCharacter: {
-        display: 'flex', alignItems: 'center', gap: '4px', minWidth: 0, overflow: 'hidden',
+        position: 'relative', display: 'flex', alignItems: 'center', gap: '4px', minWidth: 0, overflow: 'hidden',
+        visibility: { ':has(> h2:empty):has(> span[hidden])': 'hidden' },
         opacity: { default: 0.65, ':hover': 1 }, padding: '1px',
+    },
+    selectedCharacterAction: {
+        position: 'absolute', inset: 0, background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
+        outlineOffset: { ':focus-visible': '-2px' },
     },
     selectedCharacterHeading: {
         cursor: 'pointer', textOverflow: 'ellipsis', overflow: 'hidden', textAlign: 'left',

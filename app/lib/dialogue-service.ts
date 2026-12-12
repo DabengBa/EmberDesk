@@ -120,13 +120,10 @@ export function createLegacyDialogueRuntime(ports: {
     }
 
     function okButtonText() {
-        let strings: TemplateStringsArray;
-        if (popupType === 'text' || popupType === 'char_not_selected') strings = ['Ok'] as unknown as TemplateStringsArray;
-        else if (popupType === 'delete_extension') strings = ['Ok'] as unknown as TemplateStringsArray;
-        else if (popupType === 'new_chat' || popupType === 'confirm') strings = ['Yes'] as unknown as TemplateStringsArray;
-        else if (popupType === 'input') strings = ['Save'] as unknown as TemplateStringsArray;
-        else strings = ['Delete'] as unknown as TemplateStringsArray;
-        return ports.translate(strings);
+        if (popupType === 'text' || popupType === 'char_not_selected' || popupType === 'delete_extension') return ports.translate`Ok`;
+        if (popupType === 'new_chat' || popupType === 'confirm') return ports.translate`Yes`;
+        if (popupType === 'input') return ports.translate`Save`;
+        return ports.translate`Delete`;
     }
 
     function callPopup(text: unknown, type?: string, inputValue = '', {

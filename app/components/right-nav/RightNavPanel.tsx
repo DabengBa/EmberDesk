@@ -193,9 +193,10 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
                                 <span>{translate('Character library')}</span>
                             </button>
                         </div>
-                        <div id="rm_button_selected_ch" {...stylex.props(characterShellStyles.selectedCharacter)} onClick={() => onNavigate('current')}>
-                            <h2 className={`interactable ${stylex.props(characterShellStyles.selectedCharacterHeading).className}`}></h2>
+                        <div id="rm_button_selected_ch" {...stylex.props(characterShellStyles.selectedCharacter)}>
+                            <h2 id="selected_character_heading" {...stylex.props(characterShellStyles.selectedCharacterHeading)}></h2>
                             <span id="temporary_chat_status" className={`temporary-chat-status ${temporaryStatus.className ?? ''}`} aria-live="polite" aria-hidden="true" hidden>{translate('Temporary chat')}</span>
+                            <button type="button" id="selected_character_action" aria-labelledby="rm_button_selected_ch" {...stylex.props(characterShellStyles.selectedCharacterAction)} onClick={() => onNavigate('current')} />
                         </div>
                         <div className={`workspace-panel-actions ${stylex.props(panelHeaderStyles.actions).className}`}>
                             <div id="result_info" className={`flex-container ${stylex.props(authoringOwnerStyles.resultInfo, authoringOwnerStyles.resultInfoButtons).className}`} style={{ "display": "none" }}>

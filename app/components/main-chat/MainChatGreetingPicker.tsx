@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 
 import type { MainChatCommands } from '../../compat/workspace-commands';
@@ -31,8 +31,6 @@ export function MainChatGreetingPicker({
     const triggerRef = useRef<HTMLButtonElement>(null);
     const focusRestoreRef = useRef<HTMLElement | null>(null);
     const operationRef = useRef(0);
-    const sessionRef = useRef(greetings.chatId);
-    sessionRef.current = greetings.chatId;
     const searchId = useId();
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState('');
@@ -40,18 +38,14 @@ export function MainChatGreetingPicker({
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
 
-    const greetingSessionId = greetings.chatId;
     const selectedGreeting = greetings.options.find(option => option.index === greetings.selectedIndex) ?? null;
     const greetingLabel = (index: number) => translate('Greeting ${0}')
         .replace('${0}', String(greetings.options.findIndex(option => option.index === index) + 1));
 
-    const filteredGreetings = useMemo(() => {
-        const query = search.trim().toLocaleLowerCase();
-        if (!query) return greetings.options;
-        return greetings.options.filter(option => (
-            `${greetingLabel(option.index)} ${option.text}`.toLocaleLowerCase().includes(query)
-        ));
-    }, [greetings.options, search]);
+    const query = search.trim().toLocaleLowerCase();
+    const filteredGreetings = query ? greetings.options.filter(option => (
+        `${greetingLabel(option.index)} ${option.text}`.toLocaleLowerCase().includes(query)
+    )) : greetings.options;
     const previewGreeting = filteredGreetings.find(option => option.index === previewIndex)
         ?? filteredGreetings[0]
         ?? null;
@@ -61,21 +55,8 @@ export function MainChatGreetingPicker({
         setOpen(false);
     }, [busy]);
 
-    useEffect(() => {
-        operationRef.current++;
-        setOpen(false);
-        setSearch('');
-        setPreviewIndex(greetings.selectedIndex);
-        setBusy(false);
-        setError('');
-    }, [greetingSessionId]);
-
-    useEffect(() => {
-        // A same-chat reload can temporarily clear the greeting identity. It
-        // is not a selection and must not dismiss an open preview.
-        if (busy || open || greetings.selectedIndex === null) return;
-        setPreviewIndex(greetings.selectedIndex);
-    }, [greetings.selectedIndex]);
+    // The parent keys this picker by chatId. Invalidate pending saves on unmount.
+    useLayoutEffect(() => () => { operationRef.current++; }, []);
 
     useEffect(() => {
         if (!open) return;
@@ -111,23 +92,22 @@ export function MainChatGreetingPicker({
     const applyGreeting = async (index: number | null) => {
         if (busy || index === null || !greetings.canSelect || !greetings.characterId || !greetings.chatId) return;
         const operation = ++operationRef.current;
-        const session = greetingSessionId;
         setBusy(true);
         setError('');
         try {
             const selected = await commands?.selectGreeting(index, greetings.characterId, greetings.chatId);
-            if (operation !== operationRef.current || session !== sessionRef.current) return;
+            if (operation !== operationRef.current) return;
             if (selected === true) {
                 setOpen(false);
                 return;
             }
             setError(translate('Could not use that greeting. The chat state may have changed; try again.'));
         } catch {
-            if (operation === operationRef.current && session === sessionRef.current) {
+            if (operation === operationRef.current) {
                 setError(translate('Could not use that greeting. Check the connection and try again.'));
             }
         } finally {
-            if (operation === operationRef.current && session === sessionRef.current) setBusy(false);
+            if (operation === operationRef.current) setBusy(false);
         }
     };
 
