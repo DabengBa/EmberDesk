@@ -52,16 +52,14 @@ type InitResult = { ok: boolean; reason?: string; db?: DatabaseSync; handle?: st
 /**
  * Default canonical character snapshot builder: real PNG card decoding and
  * V2 normalization so stored card_json matches what the runtime serves.
- * @param {string} avatar Avatar filename
- * @param {import('./user-types.ts').UserDirectoryList} directories User directories
  */
-function buildCharacterSnapshotRow(avatar: string, directories: import('./user-types.ts').UserDirectoryList) {
-    return buildCharacterFileSnapshotRow({
+function createCharacterSnapshotBuilder(directories: Directories): SnapshotBuilder {
+    return avatar => buildCharacterFileSnapshotRow({
         avatar,
         directories,
-        readCharacterData: (filePath: string) => parseCharacterCard(filePath, 'png'),
+        readCharacterData: filePath => parseCharacterCard(filePath, 'png'),
         getCharaCardV2,
-    } as unknown as Parameters<typeof buildCharacterFileSnapshotRow>[0]);
+    });
 }
 
 const SLICE_RUNNERS = {
@@ -71,13 +69,13 @@ const SLICE_RUNNERS = {
             directories,
             featureFlags,
             manager,
-            buildSnapshotRow: buildSnapshotRow ?? (buildCharacterSnapshotRow as unknown as SnapshotBuilder),
+            buildSnapshotRow: buildSnapshotRow ?? createCharacterSnapshotBuilder(directories),
         }),
         runAudit: ({ handle, directories, db, buildSnapshotRow, projection }: RunnerArgs) => auditCanonicalShadowImport({
             handle,
             directories,
             db,
-            buildSnapshotRow: buildSnapshotRow ?? (buildCharacterSnapshotRow as unknown as SnapshotBuilder),
+            buildSnapshotRow: buildSnapshotRow ?? createCharacterSnapshotBuilder(directories),
             projection,
         }),
         // Avatar blobs are registered lazily on every init so already-clean

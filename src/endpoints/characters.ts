@@ -416,9 +416,7 @@ async function getCanonicalCharacterCardJsonSafe(handle: string|null, directorie
             ?? path.basename(path.resolve(directories?.root ?? 'default-user'));
         // Heal any file-side drift (unimported PNG writes) before reading so
         // the canonical row is current; ensure is memoized per process.
-        await ensureCanonicalSliceBackend('characters', directories, resolvedHandle, {
-            buildSnapshotRow: buildCharacterSnapshotRowForBackend as unknown as NonNullable<Parameters<typeof ensureCanonicalSliceBackend>[3]>['buildSnapshotRow'],
-        });
+        await ensureCharacterBackend(directories, resolvedHandle);
         const storageStatus = getCanonicalStorageStatus({ handle: resolvedHandle, directories, featureFlags });
         if (!storageStatus.supported || storageStatus.disabledReason === 'migration_blocked') {
             return null;
@@ -439,6 +437,12 @@ async function getCanonicalCharacterCardJsonSafe(handle: string|null, directorie
     } catch {
         return null;
     }
+}
+
+function ensureCharacterBackend(directories: UserDirectoryList, handle: string | null) {
+    return ensureCanonicalSliceBackend('characters', directories, handle, {
+        buildSnapshotRow: avatar => buildCharacterSnapshotRowForBackend(avatar, directories),
+    });
 }
 
 /**
@@ -860,13 +864,7 @@ const processCharacter = async (item: string, directories: UserDirectoryList, { 
     return shallow ? toShallow(character) : character;
 };
 
-function statCharacterFile(filePath: string) {
-    return statCharacterSnapshotFile(filePath);
-}
 
-/**
- * @returns {object}
- */
 /**
  * Builds a canonical snapshot row using the production card decoder and
  * normalizer. Shared by the runtime slice initializer and the repair CLI so
@@ -936,14 +934,12 @@ function createCharacterReadDependencies() {
         getCanonicalAuditStatus: ({ db }: { db: import('node:sqlite').DatabaseSync }) => getPersistedCanonicalAuditStatus(db, {
             scope: getCanonicalStorageSlice('characters').auditScope,
         }),
-        ensureCanonicalBackend: (directories: UserDirectoryList, handle: string | null) => ensureCanonicalSliceBackend('characters', directories, handle, {
-            buildSnapshotRow: buildCharacterSnapshotRowForBackend as unknown as NonNullable<Parameters<typeof ensureCanonicalSliceBackend>[3]>['buildSnapshotRow'],
-        }),
+        ensureCanonicalBackend: ensureCharacterBackend,
         resolveCanonicalCharacterBooks: hydrateCanonicalCharacterBooks,
         listCanonicalCharacters,
         getCanonicalCharacter,
         processCharacter,
-        statCharacterFile,
+        statCharacterFile: statCharacterSnapshotFile,
         toShallow,
         warn: console.warn,
     };
@@ -994,9 +990,7 @@ function createCharacterWriteDependencies({ bustCache = null }: { bustCache?: im
 
             const handle = payload.request?.user?.profile?.handle ?? null;
             const directories = payload.directories;
-            await ensureCanonicalSliceBackend('characters', directories, handle, {
-                buildSnapshotRow: buildCharacterSnapshotRowForBackend as unknown as NonNullable<Parameters<typeof ensureCanonicalSliceBackend>[3]>['buildSnapshotRow'],
-            });
+            await ensureCharacterBackend(directories, handle);
             const storageStatus = getCanonicalStorageStatus({ handle, directories, featureFlags: sliceFeatureFlags });
             if (!storageStatus.supported || storageStatus.disabledReason === 'migration_blocked') {
                 throw createCanonicalWriteBlockedError(storageStatus.disabledReason ?? 'canonical_runtime_blocked');
@@ -1364,6 +1358,58 @@ async function importFromCharX(uploadPath: string, { request }: Parameters<Chara
     return result.ok && auxiliaryMedia ? { ...result, auxiliaryMedia } : result;
 }
 
+type ByafData = Awaited<ReturnType<ByafParser['parse']>>;
+
+async function importByafBackgrounds(request: Request, fileName: string, images: ByafData['chatBackgrounds']) {
+    const failed: NonNullable<CharacterImportResult['backgrounds']>['failed'] = [];
+    for (const bg of images) {
+        if (!Buffer.isBuffer(bg.data)) continue;
+        const sourcePath = bg.paths?.[0] ?? '';
+        const name = path.posix.basename(sourcePath) || bg.name;
+        try {
+            const extension = path.extname(sourcePath) || '.png';
+            const baseName = `${path.basename(fileName)}_bg`;
+            const filePath = path.join(request.user.directories.userImages, fileName);
+            if (!fs.existsSync(filePath)) fs.mkdirSync(filePath, { recursive: true });
+            const file = getUniqueName(baseName, (name) => fs.existsSync(path.join(filePath, `${name}${extension}`)));
+            const newFile = `${file}${extension}`;
+            const newFilePath = path.join(filePath, newFile);
+            // user/images/* is a managed-media domain: commit through the
+            // canonical service so the asset stays listable under 'off'.
+            const canonicalResult = await writeCanonicalManagedMediaSafe(
+                request,
+                `user/images/${fileName}/${newFile}`,
+                bg.data,
+                { displayName: newFile },
+            );
+            if (canonicalResult) {
+                bg.name = clientRelativePath(request.user.directories.root, newFilePath); // Update background name to the new file
+                continue;
+            }
+            console.warn(`Skipped ${newFile} background from BYAF import: canonical managed media unavailable`);
+        } catch (error) {
+            console.warn(`Skipped ${name} background from BYAF import: could not prepare destination`, error);
+        }
+        failed.push({ name, reason: 'write_failed' });
+    }
+    return { failed };
+}
+
+function saveByafAlternateIcons(characterName: string, directories: UserDirectoryList, images: ByafData['images']) {
+    for (const icon of images.slice(1)) {
+        // BYAF does not support character expressions, so using the same structure will not result in conflicts,
+        // even if the expression system did not tolerate additional icons that are not mapped to expressions.
+        // This will not yet allow changing icons within the UI but at least the icons will be available for manual selection, rather than being lost.
+        const altImagesFolder = path.join(directories.characters, sanitize(characterName));
+        if (!fs.existsSync(altImagesFolder)) fs.mkdirSync(altImagesFolder, { recursive: true });
+        const extension = path.extname(icon.filename) || '.png';
+        const file = getUniqueName(`${sanitize(icon.label, { replacement: sanitizeSafeCharacterReplacements }) || 'alt'}`, (name) => fs.existsSync(path.join(altImagesFolder, `${name}${extension}`)));
+        if (Buffer.isBuffer(icon.image)) {
+            writeFileAtomicSync(path.join(altImagesFolder, `${file}${extension}`), icon.image);
+        }
+    }
+}
+
 async function importFromByaf(uploadPath: string, { request }: Parameters<CharacterImportHandler>[1], preservedFileName: string | undefined) {
     const data = (await fsPromises.readFile(uploadPath)).buffer;
     await fsPromises.unlink(uploadPath);
@@ -1372,16 +1418,13 @@ async function importFromByaf(uploadPath: string, { request }: Parameters<Charac
     const byafData = await new ByafParser(data).parse();
     const card = readFromV2(byafData.card as typeof byafData.card & { name: string });
     const fileName = preservedFileName || getPngName(sanitize(byafData.character.displayName || card.name, { replacement: sanitizeSafeCharacterReplacements }), request.user.directories);
-    /** @type {NonNullable<import('./character-import-service.ts').CharacterImportResult['scenarios']>} */
     const scenarios: NonNullable<CharacterImportResult['scenarios']> = { conflicts: 0, failed: [] };
-    /** @type {NonNullable<import('./character-import-service.ts').CharacterImportResult['backgrounds']>} */
-    const backgrounds: NonNullable<CharacterImportResult['backgrounds']> = { failed: [] };
+    let backgrounds: NonNullable<CharacterImportResult['backgrounds']> = { failed: [] };
 
     // Don't import chats and images if the character is being replaced or updated, instead of newly imported.
     if (!preservedFileName) {
-        /**
-         * @param {Partial<ByafScenario>} scenario
-        */
+        backgrounds = await importByafBackgrounds(request, fileName, byafData.chatBackgrounds);
+
         const createChatAsCurrentPersona = async (scenario: Parameters<typeof ByafParser.getChatFromScenario>[0]) => {
             const name = String(scenario.title || card.name);
             const chatName = sanitize(`${name} - ${humanizedDateTime()} imported.jsonl`, { replacement: sanitizeSafeCharacterReplacements });
@@ -1404,37 +1447,6 @@ async function importFromByaf(uploadPath: string, { request }: Parameters<Charac
             return null;
         };
 
-        // Upload backgrounds
-        for (const bg of byafData.chatBackgrounds) {
-            if (!Buffer.isBuffer(bg.data)) continue;
-            const sourcePath = bg.paths?.[0] ?? '';
-            const name = path.posix.basename(sourcePath) || bg.name;
-            try {
-                const extension = path.extname(sourcePath) || '.png';
-                const baseName = `${path.basename(fileName)}_bg`;
-                const filePath = path.join(request.user.directories.userImages, fileName);
-                if (!fs.existsSync(filePath)) fs.mkdirSync(filePath, { recursive: true });
-                const file = getUniqueName(baseName, (name) => fs.existsSync(path.join(filePath, `${name}${extension}`)));
-                const newFile = `${file}${extension}`;
-                const newFilePath = path.join(filePath, newFile);
-                // user/images/* is a managed-media domain: commit through the
-                // canonical service so the asset stays listable under 'off'.
-                const canonicalResult = await writeCanonicalManagedMediaSafe(
-                    request,
-                    `user/images/${fileName}/${newFile}`,
-                    bg.data,
-                    { displayName: newFile },
-                );
-                if (canonicalResult) {
-                    bg.name = clientRelativePath(request.user.directories.root, newFilePath); // Update background name to the new file
-                    continue;
-                }
-                console.warn(`Skipped ${newFile} background from BYAF import: canonical managed media unavailable`);
-            } catch (error) {
-                console.warn(`Skipped ${name} background from BYAF import: could not prepare destination`, error);
-            }
-            backgrounds.failed.push({ name, reason: 'write_failed' });
-        }
 
         const chats = [];
         // Create chats for each scenario
@@ -1452,19 +1464,7 @@ async function importFromByaf(uploadPath: string, { request }: Parameters<Charac
             card.chat = path.basename(chats[0], path.extname(chats[0]));
         }
 
-        // Save alternate icons for the character.
-        for (const icon of byafData.images.slice(1)) {
-            // BYAF does not support character expressions, so using the same structure will not result in conflicts,
-            // even if the expression system did not tolerate additional icons that are not mapped to expressions.
-            // This will not yet allow changing icons within the UI but at least the icons will be available for manual selection, rather than being lost.
-            const altImagesFolder = path.join(request.user.directories.characters, sanitize(card.name));
-            if (!fs.existsSync(altImagesFolder)) fs.mkdirSync(altImagesFolder, { recursive: true });
-            const extension = path.extname(icon.filename) || '.png';
-            const file = getUniqueName(`${sanitize(icon.label, { replacement: sanitizeSafeCharacterReplacements }) || 'alt'}`, (name) => fs.existsSync(path.join(altImagesFolder, `${name}${extension}`)));
-            if (Buffer.isBuffer(icon.image)) {
-                writeFileAtomicSync(path.join(altImagesFolder, `${file}${extension}`), icon.image);
-            }
-        }
+        saveByafAlternateIcons(card.name, request.user.directories, byafData.images);
     }
 
     const result = await persistImportedCharacter({
@@ -1478,6 +1478,24 @@ async function importFromByaf(uploadPath: string, { request }: Parameters<Charac
         ...(scenarios.failed.length && { scenarios }),
         ...(backgrounds.failed.length && { backgrounds }),
     } : result;
+}
+
+function serializeLegacyCard(jsonData: Parameters<typeof convertToV2>[0], directories: UserDirectoryList, chatName: string) {
+    const card = convertToV2({
+        'name': jsonData.name,
+        'description': jsonData.description ?? '',
+        'creatorcomment': jsonData.creatorcomment ?? jsonData.creator_notes ?? '',
+        'first_mes': jsonData.first_mes ?? '',
+        'avatar': 'none',
+        'chat': chatName + ' - ' + humanizedDateTime(),
+        'mes_example': jsonData.mes_example ?? '',
+        'scenario': jsonData.scenario ?? '',
+        'create_date': new Date().toISOString(),
+        'talkativeness': jsonData.talkativeness ?? 0.5,
+        'creator': jsonData.creator ?? '',
+        'tags': jsonData.tags ?? '',
+    }, directories);
+    return JSON.stringify(card);
 }
 
 /**
@@ -1516,22 +1534,7 @@ async function importFromJson(uploadPath: string, { request }: Parameters<Charac
             jsonData.creator_notes = jsonData.creator_notes.replace('Creator\'s notes go here.', '');
         }
         const pngName = preservedFileName || getPngName(jsonData.name, request.user.directories);
-        let char = {
-            'name': jsonData.name,
-            'description': jsonData.description ?? '',
-            'creatorcomment': jsonData.creatorcomment ?? jsonData.creator_notes ?? '',
-            'first_mes': jsonData.first_mes ?? '',
-            'avatar': 'none',
-            'chat': jsonData.name + ' - ' + humanizedDateTime(),
-            'mes_example': jsonData.mes_example ?? '',
-            'scenario': jsonData.scenario ?? '',
-            'create_date': new Date().toISOString(),
-            'talkativeness': jsonData.talkativeness ?? 0.5,
-            'creator': jsonData.creator ?? '',
-            'tags': jsonData.tags ?? '',
-        };
-        char = convertToV2(char, request.user.directories);
-        const charJSON = JSON.stringify(char);
+        const charJSON = serializeLegacyCard(jsonData, request.user.directories, jsonData.name);
         return persistImportedCharacter({
             request,
             fileName: pngName,
@@ -1546,22 +1549,14 @@ async function importFromJson(uploadPath: string, { request }: Parameters<Charac
             jsonData.creator_notes = jsonData.creator_notes.replace('Creator\'s notes go here.', '');
         }
         const pngName = preservedFileName || getPngName(jsonData.char_name, request.user.directories);
-        let char = {
-            'name': jsonData.char_name,
-            'description': jsonData.char_persona ?? '',
-            'creatorcomment': jsonData.creatorcomment ?? jsonData.creator_notes ?? '',
-            'first_mes': jsonData.char_greeting ?? '',
-            'avatar': 'none',
-            'chat': jsonData.name + ' - ' + humanizedDateTime(),
-            'mes_example': jsonData.example_dialogue ?? '',
-            'scenario': jsonData.world_scenario ?? '',
-            'create_date': new Date().toISOString(),
-            'talkativeness': jsonData.talkativeness ?? 0.5,
-            'creator': jsonData.creator ?? '',
-            'tags': jsonData.tags ?? '',
-        };
-        char = convertToV2(char, request.user.directories);
-        const charJSON = JSON.stringify(char);
+        const charJSON = serializeLegacyCard({
+            ...jsonData,
+            name: jsonData.char_name,
+            description: jsonData.char_persona,
+            first_mes: jsonData.char_greeting,
+            mes_example: jsonData.example_dialogue,
+            scenario: jsonData.world_scenario,
+        }, request.user.directories, jsonData.name);
         return persistImportedCharacter({
             request,
             fileName: pngName,
@@ -1613,22 +1608,7 @@ async function importFromPng(uploadPath: string, { request }: Parameters<Charact
             jsonData.creator_notes = jsonData.creator_notes.replace('Creator\'s notes go here.', '');
         }
 
-        let char = {
-            'name': jsonData.name,
-            'description': jsonData.description ?? '',
-            'creatorcomment': jsonData.creatorcomment ?? jsonData.creator_notes ?? '',
-            'first_mes': jsonData.first_mes ?? '',
-            'avatar': 'none',
-            'chat': jsonData.name + ' - ' + humanizedDateTime(),
-            'mes_example': jsonData.mes_example ?? '',
-            'scenario': jsonData.scenario ?? '',
-            'create_date': new Date().toISOString(),
-            'talkativeness': jsonData.talkativeness ?? 0.5,
-            'creator': jsonData.creator ?? '',
-            'tags': jsonData.tags ?? '',
-        };
-        char = convertToV2(char, request.user.directories);
-        const charJSON = JSON.stringify(char);
+        const charJSON = serializeLegacyCard(jsonData, request.user.directories, jsonData.name);
         return persistImportedCharacter({
             request,
             fileName: pngName,

@@ -24,6 +24,17 @@ test.describe('MacroEngine', () => {
             const output = await evaluateWithEngine(page, input);
             expect(output).toBe('A 4 B 2 C');
         });
+
+        test('variable operations and aliases keep local and global scopes separate', async ({ page }) => {
+            const output = await evaluateWithEngine(page, [
+                '{{setvar::scopeTest::4}}{{setglobalvar::scopeTest::10}}',
+                '{{addvar::scopeTest::2}}{{addglobalvar::scopeTest::3}}',
+                '{{incvar::scopeTest}}/{{decglobalvar::scopeTest}}',
+                '{{flushvar::scopeTest}}{{varexists::scopeTest}}/{{getglobalvar::scopeTest}}',
+                '{{flushglobalvar::scopeTest}}{{globalvarexists::scopeTest}}',
+            ].join('|'));
+            expect(output).toBe('||7/12|false/12|false');
+        });
     });
 
     test.describe('Unnamed arguments', () => {

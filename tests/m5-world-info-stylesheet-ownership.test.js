@@ -118,7 +118,8 @@ test('World Info ancillary stylesheet is fully owned by compiled StyleX presente
     expect(startup).toContain('applyWorldInfoNativeToolbarPresentation(');
     expect(startup).toContain('applyWorldInfoNativeEditorPresentation(document.querySelector(\'#entry_edit_template\'))');
 
-    const host = read('app/components/workspace/WorkspaceHost.tsx');
+    expect(read('app/components/workspace/WorkspaceHost.tsx')).toContain('<WorldEntryTemplate />');
+    const host = read('app/components/workspace/WorldEntryTemplate.tsx');
     for (const legacyClass of [
         'world_entry_form wi-card-entry',
         'wi-card-header',

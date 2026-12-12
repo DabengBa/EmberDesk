@@ -448,10 +448,12 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).not.toContain('Timed out waiting for legacy character authoring save to complete');
         const characterSaveSource = characterLifecycleSource.match(/async function saveCharacterAuthoringFromPayload\(saveModel = \{\}\) \{[\s\S]*?\n\}/)?.[0] ?? '';
         expect(characterSaveSource).not.toBe('');
-        expect(characterSaveSource).toContain('buildCharacterAuthoringFormData');
-        expect(characterSaveSource).toContain('getCharacterAuthoringWriteUrl');
-        expect(characterSaveSource).not.toContain('$(\'#create_button\').trigger(\'click\')');
-        expect(characterSaveSource).not.toContain('waitForCharacterAuthoringSaveCompletion');
+        expect(characterSaveSource).toContain('await submitAuthoringModel(saveModel');
+        const submitSource = characterLifecycleSource.match(/async function submitAuthoringModel[\s\S]*?\n\}/)?.[0] ?? '';
+        expect(submitSource).toContain('buildCharacterAuthoringFormData');
+        expect(submitSource).toContain('getCharacterAuthoringWriteUrl');
+        expect(characterLifecycleSource).not.toContain('$(\'#create_button\').trigger(\'click\')');
+        expect(characterLifecycleSource).not.toContain('waitForCharacterAuthoringSaveCompletion');
         expect(scriptSource).not.toContain('openWorkspaceShellGroupChats');
         expect(scriptSource).not.toContain('group-chat-feature-removed');
         expect(scriptSource).toContain('function queueReactCharacterAuthoringRemount()');
@@ -504,7 +506,8 @@ describe('React workspace panels bridge helpers', () => {
         // The fanout gate refreshes the in-memory card for every edit but only
         // rebuilds the fav strip / emits CHARACTER_EDITED for display fields.
         expect(lifecycleSource).toContain('AUTHORING_FANOUT_FIELDS');
-        const editTail = lifecycleSource.match(/if \(shouldRefreshCharacterAfterEdit[\s\S]*?\n {4}\}/)?.[0] ?? '';
+        expect(lifecycleSource).toMatch(/if \(shouldRefreshCharacterAfterEdit\(state.characters, editedAvatar\)\) \{\s+await refreshEditedCharacter\(editedAvatar, saveModel\)/);
+        const editTail = lifecycleSource.match(/async function refreshEditedCharacter[\s\S]*?\n\}/)?.[0] ?? '';
         expect(editTail).toContain('await getOneCharacter(editedAvatar)');
         expect(editTail).toContain('AUTHORING_FANOUT_FIELDS.has(key)');
         expect(editTail.indexOf('await getOneCharacter')).toBeLessThan(editTail.indexOf('favsToHotswap()'));
