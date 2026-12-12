@@ -90,10 +90,11 @@ describe('world info card rendering', () => {
     });
 
     test('entry template exposes the collapsed card shell before edit controls', () => {
-        const indexHtml = read('app/components/workspace/WorkspaceHost.tsx');
-        const templateStart = indexHtml.indexOf('<div id="entry_edit_template" className="template_element">');
-        const templateEnd = indexHtml.indexOf('<div id="character_template"', templateStart);
-        const entryTemplate = indexHtml.slice(templateStart, templateEnd);
+        const host = read('app/components/workspace/WorkspaceHost.tsx');
+        const templateStart = host.indexOf('<WorldEntryTemplate />');
+        const templateEnd = host.indexOf('<div id="character_template"', templateStart);
+        const entryTemplate = read('app/components/workspace/WorldEntryTemplate.tsx');
+        expect(entryTemplate).toContain('<div id="entry_edit_template" className="template_element">');
         const cardIndex = entryTemplate.indexOf('<div className="world_entry">');
         const editIndex = entryTemplate.indexOf('<div className="world_entry_edit">');
 
@@ -109,7 +110,7 @@ describe('world info card rendering', () => {
     });
 
     test('collapsed cards expose explicit controls instead of hidden click targets', () => {
-        const indexHtml = read('app/components/workspace/WorkspaceHost.tsx');
+        const indexHtml = read('app/components/workspace/WorldEntryTemplate.tsx');
         const source = read('public/scripts/world-info.js');
 
         expect(indexHtml).toContain('className="wi-card-position-control"');
@@ -266,7 +267,7 @@ describe('world info card rendering', () => {
     });
 
     test('expanded card uses explicit edit affordances and dense content layout', () => {
-        const indexHtml = read('app/components/workspace/WorkspaceHost.tsx');
+        const indexHtml = read('app/components/workspace/WorldEntryTemplate.tsx');
         const styles = read('app/styles/world-info-workbench.styles.ts');
 
         expect(indexHtml).toContain('wi-card-title-edit fa-solid fa-pencil');

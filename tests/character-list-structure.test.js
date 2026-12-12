@@ -442,9 +442,11 @@ describe('character list structure', () => {
 
         expect(selectSelectedCharacterSource).toContain('const character = state.characters[chid];');
         expect(selectSelectedCharacterSource).toMatch(/if \(!character\) \{\s+if \(switchMenu\) \{\s+select_rm_characters\(\);\s+\}\s+return false;\s+\}/);
-        expect(selectSelectedCharacterSource).toContain('document.getElementById(\'rm_button_selected_ch\')?.querySelectorAll(\':scope > h2\')');
-        expect(selectSelectedCharacterSource).toContain('heading.textContent = character.name ?? \'\';');
-        expect(selectSelectedCharacterSource).not.toContain('$(\'#rm_button_selected_ch\').children(\'h2\').text(characters[chid].name);');
+        expect(selectSelectedCharacterSource).toContain('syncCharacterForm(character)');
+        const form = extractFunctionSource(lifecycleSource, 'syncCharacterForm');
+        expect(form).toContain('document.getElementById(\'rm_button_selected_ch\')?.querySelectorAll(\':scope > h2\')');
+        expect(form).toContain('heading.textContent = character.name ?? \'\';');
+        expect(lifecycleSource).not.toContain('$(\'#rm_button_selected_ch\').children(\'h2\').text(characters[chid].name);');
         expect(lifecycleSource).toMatch(/if \(action === 'current' && state\.this_chid !== undefined && state\.characters\[state\.this_chid\]\) \{\s+state\.selected_button = 'character_edit';\s+select_selected_character\(state\.this_chid\);\s+\} else \{\s+state\.selected_button = 'characters';\s+select_rm_characters\(\);\s+\}/);
     });
 

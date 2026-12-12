@@ -181,13 +181,13 @@ async function writeByafArchive(filePath, entries) {
     });
 }
 
-async function callByafImport(directories, uploadName) {
+async function callCardImport(directories, uploadName) {
     const response = makeResponse();
     const previousCwd = process.cwd();
     try {
         process.chdir(repoRoot);
         await getRouteHandler('/import')({
-            body: { file_type: 'byaf', user_name: 'User' },
+            body: { file_type: path.extname(uploadName).slice(1), user_name: 'User' },
             file: { destination: directories.root, filename: uploadName },
             user: { directories, profile: { handle: 'alice' } },
         }, response);
@@ -439,6 +439,25 @@ describe('characters projection off', () => {
         }
     });
 
+    test.each([
+        { name: 'Legacy', description: 'Persona', first_mes: 'Welcome', scenario: 'Scene', mes_example: 'Example' },
+        { char_name: 'Legacy', char_persona: 'Persona', char_greeting: 'Welcome', world_scenario: 'Scene', example_dialogue: 'Example' },
+    ])('legacy JSON import preserves fields and zero talkativeness (case %#)', async input => {
+        const directories = makeDirectories();
+        const db = openDb(directories);
+        fs.writeFileSync(path.join(directories.root, 'legacy.json'), JSON.stringify({
+            ...input, talkativeness: 0, creator_notes: "Creator's notes go here.Credit",
+        }));
+        const response = await callCardImport(directories, 'legacy.json');
+        expect(response.statusCode).toBe(200);
+        expect(response.body.file_name).toBe('Legacy');
+        const row = db.prepare('SELECT card_json FROM characters WHERE avatar_filename = ?').get('Legacy.png');
+        expect(JSON.parse(row.card_json)).toMatchObject({
+            name: 'Legacy', description: 'Persona', first_mes: 'Welcome', scenario: 'Scene', mes_example: 'Example',
+            data: { creator_notes: 'Credit', extensions: { talkativeness: 0 } },
+        });
+    });
+
     test('BYAF import does not overwrite a colliding canonical chat or assign it as the imported character default', async () => {
         const directories = makeDirectories();
         const db = openDb(directories);
@@ -480,7 +499,7 @@ describe('characters projection off', () => {
                 },
             ]);
 
-            const response = await callByafImport(directories, uploadName);
+            const response = await callCardImport(directories, uploadName);
             expect(response.statusCode).toBe(200);
             expect(response.body).toEqual({
                 file_name: ownerId,
@@ -530,7 +549,7 @@ describe('characters projection off', () => {
             { name: 'bg/kept.png', data: REAL_AVATAR_PNG },
         ]);
 
-        const response = await callByafImport(directories, uploadName);
+        const response = await callCardImport(directories, uploadName);
         expect(response.statusCode).toBe(200);
         expect(response.body).toEqual({
             file_name: ownerId,
