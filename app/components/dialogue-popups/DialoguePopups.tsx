@@ -63,7 +63,7 @@ export function DialogueDelMesControls({ controller, deletingLabel, deleteFrom, 
     return (
         <>
             <div id="dialogue_del_mes" hidden={!state.active} aria-busy={state.busy || undefined} {...stylex.props(delMesStyles.root)}>
-                <p id="dialogue_del_mes_summary" role="status" aria-live="polite" {...stylex.props(delMesStyles.summary)}>{state.summary}</p>
+                <output id="dialogue_del_mes_summary" aria-live="polite" {...stylex.props(delMesStyles.summary)}>{state.summary}</output>
                 <ContractButton id="dialogue_del_mes_ok" className="menu_button" label="Delete" ariaLabel={state.ariaLabel} disabled={state.selected === null || state.busy} xstyle={[delMesStyles.button, delMesStyles.okButton]} onClick={() => controller.confirm(deletingLabel(), deleteFrom)} />
                 <ContractButton id="dialogue_del_mes_cancel" className="menu_button" label="Cancel" disabled={state.busy} xstyle={[delMesStyles.button, delMesStyles.cancelButton]} onClick={controller.finish} />
             </div>

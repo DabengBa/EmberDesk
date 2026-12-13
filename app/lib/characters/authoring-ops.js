@@ -170,6 +170,11 @@ export function createAlternateGreetingsEditor({
         greetingBlock.querySelector('.editor_maximize')?.setAttribute('data-for', `alternate_greeting_${index}`);
         const greetingIndex = greetingBlock.querySelector('.greeting_index');
         if (greetingIndex) greetingIndex.textContent = String(index + 1);
+        const title = greetingBlock.querySelector('#alternate_greeting_title');
+        if (title) {
+            title.id = `alternate_greeting_title_${index}`;
+            greetingBlock.querySelector('summary')?.setAttribute('aria-labelledby', title.id);
+        }
         greetingBlock.querySelector('.delete_alternate_greeting')?.addEventListener('click', async function (event) {
             event.preventDefault();
             event.stopPropagation();

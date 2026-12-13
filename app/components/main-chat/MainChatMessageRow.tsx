@@ -418,6 +418,7 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
     return (
         <div
             ref={rowRef}
+            role="presentation"
             {...roleAttributes}
             {...messageTagAttributes}
             className={appendSx(
@@ -458,7 +459,7 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
             }}
         >
             <div className="for_checkbox" style={{ display: bulk.active ? 'none' : 'block' }} />
-            <input type="checkbox" className={appendSx('del_checkbox', m3ChatStyles.bulkCheckbox)} data-i18n="[aria-label]Select message" aria-label="Select message" style={{ display: bulk.active ? 'grid' : 'none' }} checked={bulkSelected} readOnly />
+            <input type="checkbox" className={appendSx('del_checkbox', m3ChatStyles.bulkCheckbox)} data-i18n="[aria-label]Select message" aria-label="Select message" style={{ display: bulk.active ? 'grid' : 'none' }} checked={bulkSelected} disabled={bulk.busy || !canSelectBulkMessage} readOnly />
             <div className={appendSx('mesAvatarWrapper', m3ChatStyles.avatarColumn, m3ChatStyles.documentHiddenAvatar, isLast && m3ChatStyles.avatarColumnLast)}>
                 <div className={appendSx('avatar', m3ChatStyles.avatar)}>
                     {avatarFailed ? (

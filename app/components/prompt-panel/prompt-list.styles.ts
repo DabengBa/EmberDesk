@@ -8,7 +8,7 @@ import * as stylex from '@stylexjs/stylex';
  */
 export const listStyles = stylex.create({
     root: { display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' },
-    list: { display: 'flex', flexDirection: 'column', gap: '6px' },
+    list: { display: 'flex', flexDirection: 'column', gap: '6px', margin: 0, padding: 0, listStyle: 'none' },
     row: {
         display: 'grid',
         gridTemplateColumns: '28px 14px minmax(0, 1fr) 3.5rem',
@@ -209,7 +209,14 @@ export const listStyles = stylex.create({
     overlay: {
         position: 'fixed',
         inset: 0,
-        zIndex: 4000,
+        margin: 0,
+        width: '100%',
+        height: '100%',
+        maxWidth: 'none',
+        maxHeight: 'none',
+        borderWidth: 0,
+        color: 'inherit',
+        '::backdrop': { backgroundColor: 'transparent' },
         background: 'rgba(0, 0, 0, 0.6)',
         display: 'flex',
         alignItems: 'center',

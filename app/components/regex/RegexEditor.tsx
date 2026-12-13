@@ -8,7 +8,7 @@ import { regexEditorStyles } from './regex-editor.styles';
 const styles = stylex.create({
     validationError: { color: 'var(--clay-warning)', textAlign: 'start', marginTop: 5 },
     options: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))', gap: 20, textAlign: 'start' },
-    optionGroup: { display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 6, minWidth: 0 },
+    optionGroup: { display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 6, minWidth: 0, margin: 0, padding: 0, borderWidth: 0, borderStyle: 'none' },
 });
 const editorClass = stylex.props(
     regexEditorStyles.layout,
@@ -147,7 +147,7 @@ export const RegexEditor = forwardRef<RegexEditorHandle, Props>(function RegexEd
         </div>
 
         <div className={`flex-container regex-editor-options ${stylex.props(styles.options).className}`}>
-            <div className={`flex1 regex-editor-option-group ${stylex.props(styles.optionGroup).className}`} role="group" aria-labelledby="regex_source_heading" aria-describedby="regex_placement_error">
+            <fieldset className={`flex1 regex-editor-option-group ${stylex.props(styles.optionGroup).className}`} aria-labelledby="regex_source_heading" aria-describedby="regex_placement_error">
                 <h4 id="regex_source_heading">{translate('Content source')}</h4>
                 <small id="regex_placement_error" className={`regex-validation-error ${stylex.props(styles.validationError).className}`} role="alert" hidden={!errors.placement}>{errors.placement}</small>
                 <div data-i18n="[title]ext_regex_user_input_desc" title="Messages sent by the user.">
@@ -191,8 +191,8 @@ export const RegexEditor = forwardRef<RegexEditorHandle, Props>(function RegexEd
                         <input name="max_depth" className="text_pole textarea_compact" type="number" min="0" max="9999" aria-label="Max Depth" data-i18n="[aria-label]Max Depth;[placeholder]ext_regex_min_depth_placeholder" placeholder="Unlimited" value={draft.maxDepth ?? ''} onChange={event => change({ maxDepth: event.target.value === '' ? null : Number(event.target.value) })} />
                     </div>
                 </div>
-            </div>
-            <div className={`flex1 regex-editor-option-group ${stylex.props(styles.optionGroup).className}`} role="group" aria-labelledby="regex_timing_heading" aria-describedby="regex_timing_error">
+            </fieldset>
+            <fieldset className={`flex1 regex-editor-option-group ${stylex.props(styles.optionGroup).className}`} aria-labelledby="regex_timing_heading" aria-describedby="regex_timing_error">
                 <h4 id="regex_timing_heading">{translate('When to apply')}</h4>
                 <small id="regex_timing_error" className={`regex-validation-error ${stylex.props(styles.validationError).className}`} role="alert" hidden={!errors.timing}>{errors.timing}</small>
                 <label className="checkbox flex-container">
@@ -216,8 +216,8 @@ export const RegexEditor = forwardRef<RegexEditorHandle, Props>(function RegexEd
                     }} />
                     <span>{translate('Rewrite original chat text')}</span>
                 </label>
-            </div>
-            <div className={`flex1 regex-editor-option-group ${stylex.props(styles.optionGroup).className}`}>
+            </fieldset>
+            <fieldset className={`flex1 regex-editor-option-group ${stylex.props(styles.optionGroup).className}`}>
                 <h4 >{translate('Other Options')}</h4>
                 <label className="checkbox flex-container">
                     <input type="checkbox" name="disabled" checked={draft.disabled} onChange={event => change({ disabled: event.target.checked })} />
@@ -239,7 +239,7 @@ export const RegexEditor = forwardRef<RegexEditorHandle, Props>(function RegexEd
                     </select>
                 </label>
 
-            </div>
+            </fieldset>
         </div>
     </div>
 </div>

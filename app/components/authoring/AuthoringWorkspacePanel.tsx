@@ -465,7 +465,7 @@ export function AuthoringWorkspacePanel({
 
     const menuActions = liveManagementActions ?? managementActions;
     const tools = (
-                <div role="group" {...stylex.props(isCreateMode && authoringStyles.toolbar)} aria-label={translate('Character actions')}>
+                <fieldset {...stylex.props(isCreateMode && authoringStyles.toolbar)} style={isCreateMode ? undefined : { border: 0, margin: 0, minWidth: 0, padding: 0 }} aria-label={translate('Character actions')}>
                     {isCreateMode && <button
                         type="button"
                         className={`menu_button ${stylex.props(authoringStyles.toolAction, authoringStyles.toolbarButton).className ?? ''}`}
@@ -536,7 +536,7 @@ export function AuthoringWorkspacePanel({
                             await commands?.runManagementAction?.({ ...characterToolActionPayload, actionId });
                         }}
                     />
-                </div>
+                </fieldset>
     );
 
     return (

@@ -518,12 +518,12 @@ export function CharacterAuthoringTextReplaceDialog({
                 </div>
                 {uncertain ? (
                     <div {...stylex.props(authoringStyles.replaceBody)}>
-                        <div role="status" {...stylex.props(authoringStyles.replaceResultBox)}>
+                        <output {...stylex.props(authoringStyles.replaceResultBox)}>
                             {translate('The replacement outcome is not yet known.')}
                             {uncertain.applied?.card ? <div>✓ {translate('Character card updated')}</div> : null}
                             {uncertain.applied?.worldBook ? <div>✓ {translate('World book updated')}</div> : null}
                             {uncertain.applied?.chat ? <div>✓ {translate('Current chat updated')}</div> : null}
-                        </div>
+                        </output>
                         <div {...stylex.props(authoringStyles.replaceFooter)}>
                             <button type="button" className="menu_button" disabled={finalizing || !uncertain.intent} onClick={() => void checkStatus()}>
                                 {finalizing ? translate('Loading…') : translate('Check replacement status')}

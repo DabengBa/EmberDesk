@@ -22,6 +22,7 @@ export const selectChatListStyles = stylex.create({
         cursor: 'pointer',
     },
     block: {
+        marginInline: 0,
         '--history-action-opacity': {
             default: 0.2,
             ':hover': 1,
@@ -111,6 +112,7 @@ export const selectChatListStyles = stylex.create({
         whiteSpace: 'nowrap',
     },
     openButton: {
+        '::after': { content: '""', position: 'absolute', inset: 0 },
         display: 'block',
         flex: 1,
         minWidth: 0,
@@ -190,6 +192,7 @@ export const selectChatListStyles = stylex.create({
         },
     },
     actions: {
+        position: 'relative',
         flexShrink: 0,
         gap: 0,
     },

@@ -344,7 +344,7 @@ test.describe('world info workbench', () => {
         await expect(page.locator('[data-world-info-react-field="comment"]')).toBeFocused();
         await page.locator('[data-world-info-react-action="back-to-list"]').click();
         await expect(root).toHaveAttribute('data-world-info-react-mobile-view', 'list', { timeout: 10_000 });
-        await expect(firstEntry).toBeFocused();
+        await expect(firstEntry.locator(':scope > button')).toBeFocused();
     });
 
     test('unselected editor state offers only create and import recovery actions', async ({ page }) => {
@@ -547,7 +547,7 @@ test.describe('World Info ownership', () => {
                 const [a] = await importBooks(page, `busy-${multiSelect ? 'multi' : 'single'}-${input}`);
                 await selectEntry(page, a);
                 if (multiSelect) await page.locator('[data-world-info-react-action="toggle-multi-select"]').click();
-                const row = page.locator('[data-world-info-react-entry="1"]');
+                const row = page.locator('[data-world-info-react-entry="1"] > button');
                 let release;
                 const gate = new Promise(resolve => { release = resolve; });
                 let writes = 0;
@@ -566,6 +566,7 @@ test.describe('World Info ownership', () => {
                         await page.mouse.click(box.x + 15, box.y + box.height / 2);
                     } else {
                         await row.focus();
+                        await expect(row).not.toBeFocused();
                         await page.keyboard.press(input);
                     }
                     if (multiSelect) {
@@ -574,14 +575,16 @@ test.describe('World Info ownership', () => {
                         await expect(page.locator('[data-world-info-react-field="comment"]')).toHaveValue(`${a} entry 0`);
                         await expect(row).not.toHaveAttribute('aria-current', 'true');
                     }
-                    await expect(row).toHaveAttribute('aria-disabled', 'true');
-                    await expect(row).toHaveAttribute('tabindex', '-1');
+                    await expect(row).toBeDisabled();
                 } finally {
                     release();
                 }
                 await expect(page.locator('[data-world-info-react-control="world-select"]')).toBeEnabled();
-                await expect(row).toHaveAttribute('tabindex', '0');
-                await row.click();
+                await expect(row).toBeEnabled();
+                await row.focus();
+                await expect(row).toBeFocused();
+                if (input === 'mouse') await row.click();
+                else await page.keyboard.press(input);
                 if (multiSelect) {
                     await expect(row).toHaveAttribute('aria-pressed', 'true');
                 } else {
@@ -646,7 +649,7 @@ test.describe('World Info ownership', () => {
         await expect.poll(() => writes).toBe(1);
         await page.locator('[data-world-info-react-entry="1"]').click();
         await expect(content).toHaveValue('keep this draft');
-        await page.locator('[data-world-info-react-entry="1"]').focus();
+        await page.locator('[data-world-info-react-entry="1"] > button').focus();
         await page.keyboard.press('Enter');
         await expect(content).toHaveValue('keep this draft');
         expect(await unloadBlocked()).toBe(true);

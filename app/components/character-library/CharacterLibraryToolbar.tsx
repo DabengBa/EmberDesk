@@ -183,7 +183,7 @@ function CharacterTagFilterPopover({
     bridge: CharacterLibraryToolbarBridge;
 }) {
     useTranslated('');
-    const popoverRef = useRef<HTMLDivElement | null>(null);
+    const popoverRef = useRef<HTMLDialogElement | null>(null);
     const [query, setQuery] = useState('');
     const measureAnchor = useCallback(() => {
         const rect = anchorRef.current?.getBoundingClientRect();
@@ -251,9 +251,9 @@ function CharacterTagFilterPopover({
     };
 
     return createPortal(
-        <div
+        <dialog
+            open
             ref={popoverRef}
-            role="dialog"
             aria-label={translate('Tag filters')}
             className={`character-tag-filter-popover ${stylex.props(characterLibraryStyles.tagFilterPopover).className ?? ''}`}
             style={{ top: position.top, right: position.right }}
@@ -278,20 +278,20 @@ function CharacterTagFilterPopover({
                     <i className="fa-solid fa-filter-circle-xmark" aria-hidden="true" />
                 </button>
             </div>
-            <div {...stylex.props(characterLibraryStyles.tagFilterPopoverList)} role="listbox" aria-label={translate('Tag filters')}>
+            <div {...stylex.props(characterLibraryStyles.tagFilterPopoverList)} aria-label={translate('Tag filters')}>
                 {visibleTags.length === 0 ? (
                     <div {...stylex.props(characterLibraryStyles.tagFilterPopoverEmpty)}>{translate('No tags match')}</div>
                 ) : visibleTags.map(tag => {
                     const state = String(tag.filterState ?? TAG_FILTER_STATE_KEYS.UNDEFINED).toUpperCase();
                     return (
-                        <div key={tag.id} {...stylex.props(characterLibraryStyles.tagFilterRow)} role="option" aria-selected={state === TAG_FILTER_STATE_KEYS.SELECTED}>
+                        <fieldset key={tag.id} aria-label={tag.name} {...stylex.props(characterLibraryStyles.tagFilterRow)}>
                             <span
                                 {...stylex.props(characterLibraryStyles.tagFilterRowDot)}
                                 style={{ backgroundColor: tag.color || 'var(--SmartThemeEmColor)' }}
                                 aria-hidden="true"
                             />
                             <span {...stylex.props(characterLibraryStyles.tagFilterRowName)} title={tag.name}>{tag.name}</span>
-                            <span {...stylex.props(characterLibraryStyles.tagFilterSeg)} role="group">
+                            <span {...stylex.props(characterLibraryStyles.tagFilterSeg)}>
                                 <button
                                     type="button"
                                     {...stylex.props(characterLibraryStyles.tagFilterSegButton, state === TAG_FILTER_STATE_KEYS.SELECTED && characterLibraryStyles.tagFilterSegSelected)}
@@ -309,7 +309,7 @@ function CharacterTagFilterPopover({
                                     {translate('Exclude')}
                                 </button>
                             </span>
-                        </div>
+                        </fieldset>
                     );
                 })}
             </div>
@@ -326,7 +326,7 @@ function CharacterTagFilterPopover({
                     {translate('Manage tags')}
                 </button>
             </div>
-        </div>,
+        </dialog>,
         document.body,
     );
 }

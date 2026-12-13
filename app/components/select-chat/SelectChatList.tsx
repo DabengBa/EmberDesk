@@ -58,15 +58,16 @@ function splitChatName(fileName: string): { baseName: string; branchSuffix: stri
 
 function SelectChatRow({ item, isCurrent, bridge }: { item: SelectChatListItem; isCurrent: boolean; bridge: SelectChatListBridge }) {
     useTranslated('');
-    const [menuOpen, setMenuOpen] = useState(false);
-    const menuRoot = useRef<HTMLDivElement>(null);
-    const popupRef = useRef<HTMLDivElement>(null);
+    const [portalTarget, setPortalTarget] = useState<HTMLDialogElement | null>(null);
+    const menuOpen = portalTarget !== null;
+    const popupRef = useRef<HTMLFieldSetElement>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
     const { baseName, branchSuffix } = splitChatName(item.fileName);
     const [popupStyle, setPopupStyle] = useState<CSSProperties | undefined>(undefined);
-    const portalTarget = menuOpen ? menuRoot.current?.closest('dialog') : null;
+
     useEffect(() => {
         if (!menuOpen) return;
+
         popupRef.current?.querySelector('button')?.focus();
     }, [menuOpen]);
     useLayoutEffect(() => {
@@ -96,22 +97,19 @@ function SelectChatRow({ item, isCurrent, bridge }: { item: SelectChatListItem; 
     }, [menuOpen]);
     return (
         <div {...mergeSx('select_chat_block_wrapper flex-container', styles.wrapper)}>
-            <div
-                {...mergeSx('select_chat_block wide100p', styles.block, isCurrent && styles.blockHighlighted)}
-                role="group"
-                aria-label={item.fileName}
+            <fieldset
                 tabIndex={-1}
-                onClick={bridge.openChat ? event => {
-                    if ((event.target as Element).closest('.chat-file-action')) return;
-                    event.stopPropagation();
-                    void bridge.openChat?.(item.fileName);
-                } : undefined}
+                {...mergeSx('select_chat_block wide100p', styles.block, isCurrent && styles.blockHighlighted)}
+                aria-label={item.fileName}
                 {...{ file_name: item.fileName }}
                 {...(isCurrent ? { highlight: 'true' } : {})}
             >
                 <div {...mergeSx('select_chat_name_wrapper', styles.nameWrapper)}>
                     <div {...mergeSx('select_chat_title', styles.title)}>
-                        <button type="button" {...mergeSx('select_chat_open', styles.openButton)} aria-label={`${translate('Open chat')}: ${item.fileName}`}>
+                        <button type="button" {...mergeSx('select_chat_open', styles.openButton)} aria-label={`${translate('Open chat')}: ${item.fileName}`} onClick={bridge.openChat ? event => {
+                            event.stopPropagation();
+                            void bridge.openChat?.(item.fileName);
+                        } : undefined}>
                             <span {...mergeSx('select_chat_block_filename select_chat_block_filename_item', styles.filenameItem, styles.filename)} title={item.fileName}>
                                 {baseName}
                                 {branchSuffix ? <span {...mergeSx('select_chat_branch_badge', styles.branchBadge)}><i className="fa-solid fa-code-branch" aria-hidden="true" /> {translate('Branch')} {branchSuffix}</span> : null}
@@ -120,7 +118,7 @@ function SelectChatRow({ item, isCurrent, bridge }: { item: SelectChatListItem; 
                         </button>
                         <div {...mergeSx('select_chat_actions flex-container gap10px', styles.actions)}>
                             <button type="button" title={translate('Rename chat file')} aria-label={translate('Rename chat file')} {...mergeSx('renameChatButton chat-file-action fa-solid fa-pencil fa-sm', styles.actionButton)} data-i18n="[title][aria-label]Rename chat file" onClick={bridge.renameChat ? event => { event.stopPropagation(); void bridge.renameChat?.(item.fileName); } : undefined} />
-                            <div {...mergeSx('select-chat-more', styles.moreMenu)} ref={menuRoot}>
+                            <div {...mergeSx('select-chat-more', styles.moreMenu)}>
                                 <button
                                     ref={triggerRef}
                                     type="button"
@@ -130,22 +128,24 @@ function SelectChatRow({ item, isCurrent, bridge }: { item: SelectChatListItem; 
                                     aria-expanded={menuOpen}
                                     {...mergeSx('select-chat-more-trigger chat-file-action fa-solid fa-ellipsis-vertical', styles.actionButton, styles.moreTrigger, menuOpen && styles.moreTriggerOpen)}
                                     data-i18n="[title][aria-label]More"
-                                    onClick={event => { event.stopPropagation(); setMenuOpen(open => !open); }}
+                                    onClick={event => {
+                                        event.stopPropagation();
+                                        setPortalTarget(menuOpen ? null : event.currentTarget.closest('dialog'));
+                                    }}
                                 />
                                 {portalTarget ? createPortal(
-                                    <div
+                                    <fieldset
                                         ref={popupRef}
                                         {...mergeSx('select-chat-more-menu show', styles.morePopup)}
                                         style={popupStyle}
                                         popover="auto"
-                                        role="group"
                                         aria-label={translate('More')}
-                                        onToggle={event => { if (event.newState === 'closed') setMenuOpen(false); }}
-                                        onKeyDown={event => {
+                                        onToggle={event => { if (event.newState === 'closed') setPortalTarget(null); }}
+                                        onKeyDownCapture={event => {
                                             if (event.key === 'Escape') {
                                                 event.preventDefault();
                                                 event.stopPropagation();
-                                                setMenuOpen(false);
+                                                setPortalTarget(null);
                                                 triggerRef.current?.focus();
                                             }
                                         }}
@@ -156,11 +156,11 @@ function SelectChatRow({ item, isCurrent, bridge }: { item: SelectChatListItem; 
                                             ['txt', 'Download chat as plain text document', 'exportChatButton'],
                                         ] as const).map(([format, label, legacyClass]) => <button key={format} type="button" data-format={format} {...mergeSx(`${legacyClass} chat-file-action`, styles.menuItem)} onClick={event => {
                                             event.stopPropagation();
-                                            setMenuOpen(false);
+                                            setPortalTarget(null);
                                             triggerRef.current?.focus();
                                             void bridge.exportChat?.(item.fileName, format);
                                         }}>{translate(label)}</button>)}
-                                    </div>,
+                                    </fieldset>,
                                     portalTarget,
                                 ) : null}
                             </div>
@@ -174,7 +174,7 @@ function SelectChatRow({ item, isCurrent, bridge }: { item: SelectChatListItem; 
                     </div>
                 </div>
                 <div {...mergeSx('select_chat_block_mes', styles.preview)}>{item.preview}</div>
-            </div>
+            </fieldset>
         </div>
     );
 }

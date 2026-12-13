@@ -124,13 +124,10 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
                             className="text_pole tag_input wide100p margin0"
                             placeholder={translate('Search / Create tags')}
                             aria-label={translate('Search / Create tags')}
-                            aria-autocomplete="list"
-                            aria-expanded={showSuggestions && suggestions.length > 0}
-                            aria-controls="bulkTagSuggestions"
-                            aria-activedescendant={activeIndex >= 0 && suggestions[activeIndex] ? suggestionId(suggestions[activeIndex]) : undefined}
+                            aria-controls={showSuggestions && suggestions.length ? 'bulkTagSuggestions' : undefined}
                             autoComplete="off"
                             maxLength={25}
-                            role="combobox"
+                            type="search"
                             value={query}
                             onInput={event => event.stopPropagation()}
                             onChange={event => {
@@ -166,15 +163,20 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
                             }}
                         />
                         {showSuggestions && suggestions.length > 0 && (
-                            <ul id="bulkTagSuggestions" role="listbox" {...stylex.props(s.suggestionList)}>
+                            <div id="bulkTagSuggestions" {...stylex.props(s.suggestionList)}>
+                                <output {...stylex.props(s.activeSuggestion)}>
+                                    {suggestions[activeIndex]?.type === 'existing' ? suggestions[activeIndex].tag.name : activeIndex >= 0 ? `${translate('Create')}: ${query}` : ''}
+                                </output>
                                 {suggestions.map((suggestion, index) => (
-                                    <li
+                                    <button
+                                        type="button"
                                         key={suggestionId(suggestion)}
                                         id={suggestionId(suggestion)}
-                                        role="option"
-                                        aria-selected={index === activeIndex}
+                                        tabIndex={-1}
+                                        onMouseDown={event => event.preventDefault()}
+                                        aria-current={index === activeIndex ? 'true' : undefined}
                                         {...stylex.props(s.suggestionItem, index === activeIndex && s.suggestionActive)}
-                                        onMouseDown={event => {
+                                        onClick={event => {
                                             event.preventDefault();
                                             event.stopPropagation();
                                             selectSuggestion(suggestion);
@@ -182,9 +184,9 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
                                         }}
                                     >
                                         {suggestion.type === 'create' ? `${translate('Create')}: ${suggestion.name}` : suggestion.tag.name}
-                                    </li>
+                                    </button>
                                 ))}
-                            </ul>
+                            </div>
                         )}
                     </div>
                     <ContractButton
@@ -211,9 +213,9 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
                             style={{ backgroundColor: tag.color, color: tag.color2 }}
                         >
                             <span className={`tag_name ${stylex.props(tagStyles.tagName).className ?? ''}`}>{tag.name}</span>
-                            <div
+                            <button
+                                type="button"
                                 className={`fa-solid fa-circle-xmark tag_remove ${stylex.props(s.focusable).className ?? ''}`}
-                                role="button"
                                 tabIndex={0}
                                 title={translate('Remove tag')}
                                 aria-label={`${translate('Remove tag')}: ${tag.name}`}
@@ -221,14 +223,6 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
                                     event.stopPropagation();
                                     commands.removeTag(tag.id);
                                 }}
-                                onKeyDown={event => {
-                                    if (event.key === 'Enter' || event.key === ' ') {
-                                        event.preventDefault();
-                                        event.stopPropagation();
-                                        commands.removeTag(tag.id);
-                                    }
-                                }}
-
                             />
                         </div>
                     ))}

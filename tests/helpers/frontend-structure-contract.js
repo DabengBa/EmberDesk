@@ -51,10 +51,11 @@ export function expectButtonAffordance(tag, label, { contractName = label } = {}
         }
         return;
     }
-    if (!/\brole="button"/.test(tag)) {
+    const native = /^<button\b/.test(tag) && /\btype="button"/.test(tag);
+    if (!native && !/\brole="button"/.test(tag)) {
         fail(contractName, 'expected role="button"');
     }
-    if (!/\btabindex="0"|\btabIndex=\{0\}/.test(tag)) {
+    if (!native && !/\btabindex="0"|\btabIndex=\{0\}/.test(tag)) {
         fail(contractName, 'expected tabindex="0"');
     }
     if (!new RegExp(`\\baria-label="${escapeRegExp(label)}"`).test(tag)) {

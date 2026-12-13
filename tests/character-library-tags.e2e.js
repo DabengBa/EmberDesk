@@ -66,6 +66,7 @@ test('manages global tags, assigns them to characters, filters and persists a me
         });
     }, { timeout: 10_000 }).toEqual([['', ''], ['', '']]);
     const sourceRow = page.locator(`#tag_view_list [data-tag-id="${sourceId}"]`);
+    await page.setViewportSize({ width: 1280, height: 800 });
     const sourceColor = sourceRow.locator('tag-color-picker.tag-color');
     await sourceColor.getByRole('button', { name: 'Select Color' }).click();
     await sourceColor.locator('input[data-type="hex"]').fill('336699');
@@ -119,8 +120,8 @@ test('manages global tags, assigns them to characters, filters and persists a me
     await page.getByRole('button', { name: /^(Bulk edit characters|批量编辑角色)$/ }).click();
     await first.click();
     await second.click();
-    await expect(first).toHaveAttribute('aria-checked', 'true');
-    await expect(second).toHaveAttribute('aria-checked', 'true');
+    await expect(first.locator('.bulk_select_checkbox')).toBeChecked();
+    await expect(second.locator('.bulk_select_checkbox')).toBeChecked();
     await first.click({ button: 'right' });
     await page.locator('#character_context_menu_tag').click();
     const bulk = page.locator('#bulk_tag_shadow_popup');
@@ -163,7 +164,7 @@ test('manages global tags, assigns them to characters, filters and persists a me
     await bulk.locator('#bulk_tag_popup_cancel').click();
 
     await page.locator('.character-tag-filter-picker').click();
-    const filterRow = page.locator('.character-tag-filter-popover [role="option"]').filter({ hasText: sourceName });
+    const filterRow = page.locator('.character-tag-filter-popover').getByRole('group', { name: sourceName, exact: true });
     await filterRow.getByRole('button', { name: /Include|包含/ }).click();
     await expect(first).toBeVisible();
     await expect(second).toBeVisible();
@@ -212,13 +213,13 @@ test('creates the typed tag instead of silently selecting a partial match', asyn
     const input = bulk.locator('#bulkTagInput');
     await input.fill(partialName);
     await expect(bulk.locator('#bulkTagSuggestion-create')).toContainText(partialName);
-    await expect(bulk.getByRole('option', { name: longerName })).toBeVisible();
+    await expect(bulk.getByRole('button', { name: longerName, exact: true })).toBeVisible();
     await input.press('Enter');
     await expect(bulk.locator('#bulkTagList .tag_name').filter({ hasText: partialName })).toHaveText(partialName);
     await expect(bulk.locator('#bulkTagList .tag_name').filter({ hasText: longerName })).toHaveCount(0);
 
     await input.fill(partialName);
-    await bulk.getByRole('option', { name: longerName }).click();
+    await bulk.getByRole('button', { name: longerName, exact: true }).click();
     await expect(bulk.locator('#bulkTagList .tag_name').filter({ hasText: longerName })).toHaveText(longerName);
 });
 

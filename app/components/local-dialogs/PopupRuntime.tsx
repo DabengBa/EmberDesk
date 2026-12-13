@@ -296,6 +296,9 @@ function PopupDialog({ request, refs, phase, complete, cancel, opened, close, se
         if (!(event.target instanceof Element)) return;
         const control = event.target.closest<HTMLElement>('[data-result]');
         if (!control || control.dataset.resultEvent && control.dataset.resultEvent !== 'click') return;
+        // Custom buttons complete their own result in onClick; the capture phase
+        // reaches them first, so skip here to avoid activating them twice.
+        if (control.classList.contains('popup-button-custom')) return;
         const result = control.dataset.result;
         if (result === undefined || result === 'undefined') return;
         if (result !== 'null' && !Number.isFinite(Number(result))) return;
@@ -346,18 +349,18 @@ function PopupDialog({ request, refs, phase, complete, cancel, opened, close, se
         className={`${classes.join(' ')}${popupShellSx.className ? ` ${popupShellSx.className}` : ''}`} data-id={popup.id} data-react-popup
         onCancel={event => { event.preventDefault(); event.stopPropagation(); cancel(); }}
         onClose={() => { if (phase === 'open') cancel(); }}
-        onKeyDown={keyDown} onClick={clickResult}
-        onFocus={event => { if (event.target instanceof HTMLElement) popup.lastFocus = event.target; }}>
+        onKeyDownCapture={keyDown} onClickCapture={clickResult}
+        onFocusCapture={event => { if (event.target instanceof HTMLElement) popup.lastFocus = event.target; }}>
         <div ref={element => { if (element) refs.body = element; }} className={`popup-body ${stylex.props(popupLayoutStyles.body, popupSafariStyles.body).className ?? ''}`}>
             <div ref={element => { if (element) refs.content = element; }} className={`popup-content ${stylex.props(m3PopupStyles.content, popupLayoutStyles.content).className ?? ''}`} id={`popup-content-${popup.id}`} title={popup.type === INPUT ? undefined : options.tooltip ?? undefined} />
             <div ref={element => { if (element) refs.cropWrap = element; }} className={`popup-crop-wrap ${stylex.props(popupLayoutStyles.cropWrap).className ?? ''}`} style={{ display: popup.type === CROP ? 'block' : 'none' }}>
                 <img ref={element => { if (element) refs.cropImage = element; }} className={`popup-crop-image ${stylex.props(popupCropStyles.image).className ?? ''}`} src={options.cropImage ?? undefined} alt={translate('Crop avatar')} />
             </div>
-            {popup.type === CROP ? <div className={`popup-crop-controls ${stylex.props(popupCropStyles.controls).className ?? ''}`} role="group" aria-label={translate('Adjust crop selection')}>
+            {popup.type === CROP ? <fieldset className={`popup-crop-controls ${stylex.props(popupCropStyles.controls, popupCropStyles.group).className ?? ''}`} aria-label={translate('Adjust crop selection')}>
                 {cropActions.map(([label, icon, x, y, scale]) => <button key={label} type="button" className={`menu_button ${stylex.props(popupCropStyles.button).className ?? ''}`} title={translate(label)} aria-label={translate(label)} disabled={!cropReady} onClick={() => {
                     cropperRef.current?.adjust(x, y, scale);
                 }}><i className={`fa-solid ${icon}`} aria-hidden="true" /></button>)}
-            </div> : null}
+            </fieldset> : null}
             <textarea ref={element => { if (element) refs.mainInput = element; }} className={`popup-input text_pole result-control auto-select ${stylex.props(m3PopupStyles.input, popupControlStyles.input, popupLayoutStyles.maximizedTextarea).className ?? ''}`} rows={options.rows ?? 1}
                 data-result="1" data-result-event="submit" style={{ display: popup.type === INPUT ? 'block' : 'none' }}
                 defaultValue={inputValue ?? ''} placeholder={options.placeholder ?? ''} title={popup.type === INPUT ? options.tooltip ?? undefined : undefined} aria-describedby={`popup-content-${popup.id}`} />

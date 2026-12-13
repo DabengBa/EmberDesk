@@ -194,7 +194,9 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
                             </button>
                         </div>
                         <div id="rm_button_selected_ch" {...stylex.props(characterShellStyles.selectedCharacter)}>
-                            <h2 id="selected_character_heading" {...stylex.props(characterShellStyles.selectedCharacterHeading)}></h2>
+                            <h2 id="selected_character_heading" {...stylex.props(characterShellStyles.selectedCharacterHeading)}>
+                                <span>{translate('Selected character')}</span>
+                            </h2>
                             <span id="temporary_chat_status" className={`temporary-chat-status ${temporaryStatus.className ?? ''}`} aria-live="polite" aria-hidden="true" hidden>{translate('Temporary chat')}</span>
                             <button type="button" id="selected_character_action" aria-labelledby="rm_button_selected_ch" {...stylex.props(characterShellStyles.selectedCharacterAction)} onClick={() => onNavigate('current')} />
                         </div>
@@ -287,15 +289,13 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
                                 </div>
                             </div>
                             <div id="spoiler_free_desc" className={`inline-drawer flex-container flexFlowColumn flexNoGap character-detail-section character-detail-notes ${editorSection.className ?? ''} ${editorNotes.className ?? ''}`}>
-                                <div className="inline-drawer-toggle inline-drawer-header padding0 gap5px standoutHeader" data-workspace-inline="react" role="button" tabIndex={0} aria-expanded={notes.open} onClick={notes.onClick} onKeyDown={notes.onKeyDown}>
-                                    <div id="creators_notes_div" className={`title_restorable flexGap5 wide100p character-detail-section-header ${editorSectionHeader.className ?? ''}`}>
-                                        <span className="flex1" >{translate("Creator's Notes")}</span>
-                                        <ContractIconButton id="creators_note_styles_button" className={`margin0 menu_button ${editorIconButton.className ?? ''}`} label="Allow / Forbid the use of global styles for this character." nativeTitle title="Allow / Forbid the use of global styles for this character." icon={<i className="fa-solid fa-palette fa-fw" aria-hidden="true" />} />
-                                        <ContractIconButton id="spoiler_free_desc_button" className={`margin0 menu_button ${editorIconButton.className ?? ''}`} label="Show / Hide Description and First Message" nativeTitle title="Show / Hide Description and First Message" icon={<i className="fa-solid fa-eye fa-fw" aria-hidden="true" />} />
-                                    </div>
-                                    <div className="flex-container widthFitContent">
-                                        <div className={`inline-drawer-icon fa-solid interactable ${notes.open ? 'fa-circle-chevron-up up' : 'fa-circle-chevron-down down'}`}></div>
-                                    </div>
+                                <div id="creators_notes_div" className={`inline-drawer-header padding0 gap5px standoutHeader title_restorable wide100p character-detail-section-header ${editorSectionHeader.className ?? ''}`}>
+                                    <button type="button" className="inline-drawer-toggle flex1 padding0" data-workspace-inline="react" aria-expanded={notes.open} onClick={notes.onClick}>
+                                        {translate("Creator's Notes")}
+                                        <span aria-hidden="true" className={`inline-drawer-icon fa-solid ${notes.open ? 'fa-circle-chevron-up up' : 'fa-circle-chevron-down down'}`} />
+                                    </button>
+                                    <ContractIconButton id="creators_note_styles_button" className={`margin0 menu_button ${editorIconButton.className ?? ''}`} label="Allow / Forbid the use of global styles for this character." nativeTitle title="Allow / Forbid the use of global styles for this character." icon={<i className="fa-solid fa-palette fa-fw" aria-hidden="true" />} />
+                                    <ContractIconButton id="spoiler_free_desc_button" className={`margin0 menu_button ${editorIconButton.className ?? ''}`} label="Show / Hide Description and First Message" nativeTitle title="Show / Hide Description and First Message" icon={<i className="fa-solid fa-eye fa-fw" aria-hidden="true" />} />
                                 </div>
                                 <div ref={notes.content} hidden={!notes.open} className={`inline-drawer-content${notes.open ? ' openInlineDrawer' : ''}`}>
                                     <div id="creator_notes_spoiler"></div>

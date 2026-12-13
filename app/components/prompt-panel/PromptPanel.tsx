@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import * as stylex from '@stylexjs/stylex';
@@ -139,7 +139,7 @@ function useRowReorder<T>({ entries, getId, onMove, rowSelector, idDataKey }: {
     rowSelector: string;
     idDataKey: string;
 }) {
-    const containerRef = useRef<HTMLDivElement>(null);
+    const containerRef = useRef<HTMLUListElement>(null);
     const pointerRef = useRef<{ id: string; pointerId: number; startX: number; startY: number; x: number; y: number; active: boolean } | null>(null);
     const keyboardFocusRef = useRef<HTMLButtonElement | null>(null);
     const [drag, setDrag] = useState<RowReorderDrag | null>(null);
@@ -303,18 +303,15 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
         idDataKey: 'stepId',
     });
 
-    useEffect(() => {
-        if (!contentPopup) {
-            return;
-        }
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                setContentPopup(null);
-            }
-        };
-        document.addEventListener('keydown', onKeyDown);
-        return () => document.removeEventListener('keydown', onKeyDown);
-    }, [contentPopup]);
+    const contentDialog = useRef<HTMLDialogElement>(null);
+    const editingContent = contentPopup !== null && contentPopup.presetName === state.presetName;
+    useLayoutEffect(() => {
+        const dialog = contentDialog.current;
+        if (!editingContent || !dialog) return;
+        dialog.showModal();
+        dialog.querySelector('textarea')?.focus();
+        return () => dialog.close();
+    }, [editingContent]);
 
     const toggleTrigger = (prompt: PromptPanelPrompt, trigger: string, on: boolean) => {
         const current = Array.isArray(prompt.injection_trigger) ? prompt.injection_trigger : [];
@@ -363,20 +360,19 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
 
     return (
         <div className={`prompt-panel-root ${stylex.props(listStyles.root).className ?? ''}`}>
-            <div ref={promptReorder.containerRef} className={`prompt-panel-list ${stylex.props(listStyles.list).className}`} role="list" aria-label={translate('Prompt order')}>
-                <div className={`prompt-panel-list-head ${stylex.props(listStyles.row, listStyles.header).className}`}>
+            <ul ref={promptReorder.containerRef} className={`prompt-panel-list ${stylex.props(listStyles.list).className}`} aria-label={translate('Prompt order')}>
+                <li role="presentation" className={`prompt-panel-list-head ${stylex.props(listStyles.row, listStyles.header).className}`}>
                     <span className={`prompt-panel-head-name ${stylex.props(listStyles.headerName).className}`}>{translate('Name')}</span>
                     <span className={`prompt-panel-head-tokens ${stylex.props(listStyles.headerTokens).className}`}>Tokens</span>
-                </div>
+                </li>
                 {state.order.map((entry, index) => {
                     const prompt = state.promptsById[entry.identifier];
                     const locked = Boolean(prompt?.marker);
                     const expanded = !locked && expandedId === entry.identifier;
                     const isAbsolute = (prompt?.injection_position ?? 0) === INJECTION_POSITION_ABSOLUTE;
                     return (
-                        <div
+                        <li
                             key={`${state.presetName ?? ''}:${entry.identifier}`}
-                            role="listitem"
                             className={`prompt-panel-item${entry.enabled ? '' : ' prompt-panel-item-disabled'}${expanded ? ' prompt-panel-item-expanded' : ''}${promptReorder.drag?.id === entry.identifier ? ' prompt-panel-item-dragging' : ''} ${stylex.props(listStyles.item, locked && listStyles.lockedItem, expanded && listStyles.itemExpanded, promptReorder.drag?.id === entry.identifier && listStyles.itemDragging, promptReorder.drag?.targetId === entry.identifier && promptReorder.drag.targetIndex !== index && (promptReorder.drag.before ? listStyles.dropBefore : listStyles.dropAfter)).className ?? ''}`}
                             data-prompt-identifier={entry.identifier}
                             data-drop-position={promptReorder.drag?.targetId === entry.identifier && promptReorder.drag.targetIndex !== index ? (promptReorder.drag.before ? 'before' : 'after') : undefined}
@@ -460,7 +456,10 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                                                         nativeTitle
                                                         title={translate('Maximize editing')}
                                                         icon={<i className="fa-solid fa-expand" aria-hidden="true" />}
-                                                        onClick={() => setContentPopup({ id: entry.identifier, draft: prompt.content ?? '', presetName: state.presetName })}
+                                                        onClick={event => {
+                                                            event.currentTarget.focus({ preventScroll: true });
+                                                            setContentPopup({ id: entry.identifier, draft: prompt.content ?? '', presetName: state.presetName });
+                                                        }}
                                                     />
                                                 </div>
                                                 <textarea
@@ -559,16 +558,16 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                                     )}
                                 </div>
                             ) : null}
-                        </div>
+                        </li>
                     );
                 })}
                 {state.order.length === 0 ? (
-                    <div className={`prompt-panel-empty ${stylex.props(listStyles.note).className ?? ''}`}>{translate('No prompt order data yet')}</div>
+                    <li className={`prompt-panel-empty ${stylex.props(listStyles.note).className ?? ''}`}>{translate('No prompt order data yet')}</li>
                 ) : null}
-            </div>
+            </ul>
             <div className={`prompt-panel-pipeline ${stylex.props(listStyles.pipeline).className ?? ''}`}>
                 <datalist id="prompt-panel-pipeline-models">
-                    {(state.pipelineModelNames ?? []).map(name => <option key={name} value={name} />)}
+                    {(state.pipelineModelNames ?? []).map(name => <option key={name} value={name}>{name}</option>)}
                 </datalist>
                 <div className={`prompt-panel-pipeline-head ${stylex.props(listStyles.pipelineHead).className ?? ''}`}>
                     <span className={`prompt-panel-field-label ${stylex.props(listStyles.fieldLabel, listStyles.pipelineHeadLabel).className ?? ''}`}>{translate('Reply pipeline')}</span>
@@ -584,11 +583,11 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                         onChange={event => bridge.setPipelineEnabled(event.target.checked)}
                     />
                 </div>
-                {state.pipeline?.enabled && <div ref={stepReorder.containerRef} className={`prompt-panel-list ${stylex.props(listStyles.list).className}`} role="list" aria-label={translate('Pipeline step order')}>
+                {state.pipeline?.enabled && <ul ref={stepReorder.containerRef} className={`prompt-panel-list ${stylex.props(listStyles.list).className}`} aria-label={translate('Pipeline step order')}>
                     {pipelineSteps.map((step, index, steps) => {
                         const expanded = expandedStepId === step.id;
                         return (
-                            <div
+                            <li
                                 key={step.id}
                                 className={`prompt-panel-item${expanded ? ' prompt-panel-item-expanded' : ''}${stepReorder.drag?.id === step.id ? ' prompt-panel-item-dragging' : ''} ${stylex.props(listStyles.item, expanded && listStyles.itemExpanded, stepReorder.drag?.id === step.id && listStyles.itemDragging, stepReorder.drag?.targetId === step.id && stepReorder.drag.targetIndex !== index && (stepReorder.drag.before ? listStyles.dropBefore : listStyles.dropAfter)).className ?? ''}`}
                                 data-step-id={step.id}
@@ -678,28 +677,27 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                                         </div>
                                     </div>
                                 ) : null}
-                            </div>
+                            </li>
                         );
                     })}
                     {pipelineSteps.length === 0 ? (
-                        <button type="button" {...stylex.props(listStyles.menuButton, listStyles.pipelineEmpty)} onClick={() => bridge.addPipelineStep()}>
+                        <li><button type="button" {...stylex.props(listStyles.menuButton, listStyles.pipelineEmpty)} onClick={() => bridge.addPipelineStep()}>
                             <i className="fa-solid fa-plus" aria-hidden="true" /> {translate('Add step')}
-                        </button>
+                        </button></li>
                     ) : null}
-                </div>}
+                </ul>}
                 <datalist id="prompt-panel-pipeline-tools">
-                    {(state.bindingToolNames ?? []).map(name => <option key={name} value={name} />)}
+                    {(state.bindingToolNames ?? []).map(name => <option key={name} value={name}>{name}</option>)}
                 </datalist>
             </div>
-            {contentPopup && contentPopup.presetName === state.presetName ? createPortal(
-                <div className={`prompt-content-overlay ${stylex.props(listStyles.overlay).className ?? ''}`} onClick={() => setContentPopup(null)}>
-                    <div
-                        className={`prompt-content-modal ${stylex.props(listStyles.modal).className ?? ''}`}
-                        role="dialog"
-                        aria-modal="true"
-                        aria-label={translate('Edit ${0} content').replace('${0}', state.promptsById[contentPopup.id]?.name ?? contentPopup.id)}
-                        onClick={event => event.stopPropagation()}
-                    >
+            {editingContent ? createPortal(
+                <dialog ref={contentDialog}
+                    className={`prompt-content-overlay ${stylex.props(listStyles.overlay).className ?? ''}`}
+                    onClose={() => setContentPopup(null)}
+                    onClickCapture={event => { if (event.target === event.currentTarget) setContentPopup(null); }}
+                    aria-label={translate('Edit ${0} content').replace('${0}', state.promptsById[contentPopup.id]?.name ?? contentPopup.id)}
+                >
+                    <div className={`prompt-content-modal ${stylex.props(listStyles.modal).className ?? ''}`}>
                         <div className={`prompt-content-modal-head ${stylex.props(listStyles.modalHead).className ?? ''}`}>
                             <span className={`prompt-content-modal-title ${stylex.props(listStyles.modalTitle).className ?? ''}`}>{state.promptsById[contentPopup.id]?.name ?? contentPopup.id} — {translate('Content')}</span>
                             <ContractIconButton
@@ -715,7 +713,6 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                             className={`text_pole prompt-content-modal-textarea ${stylex.props(listStyles.modalTextarea).className ?? ''}`}
                             value={contentPopup.draft}
                             aria-label={translate('Edit ${0} content').replace('${0}', state.promptsById[contentPopup.id]?.name ?? contentPopup.id)}
-                            autoFocus
                             onChange={event => setContentPopup({ ...contentPopup, draft: event.target.value })}
                         />
                         <div className={`prompt-content-modal-foot ${stylex.props(listStyles.modalFoot).className ?? ''}`}>
@@ -734,7 +731,7 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
                             </button>
                         </div>
                     </div>
-                </div>,
+                </dialog>,
                 document.body,
             ) : null}
         </div>

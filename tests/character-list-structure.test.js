@@ -487,7 +487,7 @@ describe('character list structure', () => {
         expect(rowSource).toContain('type="button"');
         expect(rowSource).toContain('aria-pressed={selected}');
         expect(rowSource).toContain('onBulkToggle?.(model.id, !selected)');
-        expect(rowSource).toContain('aria-selected={selected}');
+        expect(rowSource).toContain('checked={selected}');
         expect(rowSource).toContain('aria-checked={selected}');
         expect(librarySource).toContain('const pageCharacterIds = (currentCharacterListEntitySnapshot?.entities ?? currentCharacterListPageEntities)');
         expect(librarySource).toContain('.filter(entity => entity?.type === \'character\')');

@@ -63,7 +63,7 @@ test('U016 remote deletion cannot change a bulk target or reset folder filtering
         const row = list.locator('.character_select').filter({ hasText: 'Dev Character 047' });
         await expect(row.locator('.bulk_select_checkbox')).toHaveCount(1);
         await row.click();
-        await expect(row).toHaveAttribute('aria-checked', 'true');
+        await expect(row.locator('.bulk_select_checkbox')).toBeChecked();
         const selected = () => page.evaluate(async () => {
             const { characterGroupOverlay } = await import('/scripts/BulkEditOverlay.js');
             const { characters } = await import('/react/login/workspace/characters.js');
@@ -85,7 +85,7 @@ test('U016 remote deletion cannot change a bulk target or reset folder filtering
         await page.waitForTimeout(2500);
         expect(characterReads).toBe(readsBeforeRemoteChanges);
         expect(await selected()).toEqual(['dev-character-047.png']);
-        await expect(row).toHaveAttribute('aria-checked', 'true');
+        await expect(row.locator('.bulk_select_checkbox')).toBeChecked();
         await page.getByRole('button', { name: /批量删除角色|Bulk delete characters/ }).click();
         const dialog = page.locator('dialog[open]');
         await expect(dialog).toContainText('Dev Character 047');

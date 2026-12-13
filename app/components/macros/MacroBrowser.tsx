@@ -198,7 +198,7 @@ export function MacroBrowserPanel({ macros, searchCorpus, helpers, categoryConfi
             </div>
             {noResults && (
                 <div className={`macro-empty-state ${stylex.props(styles.emptyState).className ?? ''}`}>
-                    <p role="status">{translate(query.trim() ? 'No macros match your search.' : 'No macros available.')}</p>
+                    <output>{translate(query.trim() ? 'No macros match your search.' : 'No macros available.')}</output>
                     {query.trim() && <button type="button" className={`menu_button ${stylex.props(styles.focusable).className ?? ''}`} onClick={() => { handleSearch(''); searchRef.current?.focus(); }}>{translate('Clear search')}</button>}
                 </div>
             )}
@@ -231,11 +231,11 @@ export function MacroBrowserPanel({ macros, searchCorpus, helpers, categoryConfi
                         );
                     })}
                 </div>
-                <div className={`macro-details-panel ${stylex.props(styles.detailsPanel).className ?? ''}`} id={detailsId} role="region" aria-label={translate('Macro details')} aria-live="polite">
+                <section className={`macro-details-panel ${stylex.props(styles.detailsPanel).className ?? ''}`} id={detailsId} aria-label={translate('Macro details')} aria-live="polite">
                     {selectedMacro
                         ? <MacroDetails macro={selectedMacro} formatSignature={helpers.formatMacroSignature} categoryConfig={categoryConfig} />
                         : <div className={`macro-details-placeholder ${stylex.props(styles.detailsPlaceholder).className ?? ''}`}>{translate('Select a macro to view details')}</div>}
-                </div>
+                </section>
             </div>
         </div>
     );

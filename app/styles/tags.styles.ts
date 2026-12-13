@@ -8,6 +8,12 @@ import * as stylex from '@stylexjs/stylex';
  */
 export const tagSurfaceStyles = stylex.create({
     focusable: {
+        appearance: 'none',
+        backgroundColor: 'transparent',
+        borderWidth: 0,
+        color: 'inherit',
+        padding: 0,
+        cursor: 'pointer',
         outlineStyle: 'none',
         outlineWidth: 0,
         borderRadius: '4px',
@@ -28,6 +34,8 @@ export const tagSurfaceStyles = stylex.create({
         minWidth: 0,
     },
     name: {
+        textAlign: 'start',
+        font: 'inherit',
         minWidth: 0,
         overflow: 'hidden',
         textOverflow: 'ellipsis',
@@ -59,7 +67,19 @@ export const tagSurfaceStyles = stylex.create({
         backgroundColor: 'var(--SmartThemeBlurTintColor)',
         boxShadow: '0 4px 12px var(--black50a)',
     },
+    activeSuggestion: {
+        position: 'absolute',
+        clipPath: 'inset(50%)',
+        width: 1,
+        height: 1,
+        overflow: 'hidden',
+    },
     suggestionItem: {
+        display: 'block',
+        width: '100%',
+        textAlign: 'start',
+        color: 'inherit',
+        borderWidth: 0,
         padding: '3px 8px',
         cursor: 'pointer',
         backgroundColor: 'transparent',

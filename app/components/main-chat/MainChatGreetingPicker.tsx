@@ -63,6 +63,7 @@ export function MainChatGreetingPicker({
         const dialog = dialogRef.current;
         if (!dialog) return;
         dialog.showModal();
+        dialog.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
         return () => dialog.close();
     }, [open]);
 
@@ -185,7 +186,7 @@ export function MainChatGreetingPicker({
                         event.preventDefault();
                         close();
                     }}
-                    onClick={event => {
+                    onClickCapture={event => {
                         if (event.target === event.currentTarget) close();
                     }}
                 >
@@ -200,7 +201,6 @@ export function MainChatGreetingPicker({
                         <input
                             id={searchId}
                             type="search"
-                            autoFocus
                             {...stylex.props(styles.search)}
                             placeholder={translate('Search greetings')}
                             value={search}
@@ -231,7 +231,7 @@ export function MainChatGreetingPicker({
                                         </button>
                                     );
                                 })}
-                                {filteredGreetings.length === 0 ? <p {...stylex.props(styles.empty)} role="status">{translate('No matching greetings found.')}</p> : null}
+                                {filteredGreetings.length === 0 ? <output {...stylex.props(styles.empty)}>{translate('No matching greetings found.')}</output> : null}
                             </div>
                             <article {...stylex.props(styles.preview)} aria-live="polite">
                                 <h3 {...stylex.props(styles.previewTitle)}>{previewGreeting

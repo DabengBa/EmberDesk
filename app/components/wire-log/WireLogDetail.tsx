@@ -136,7 +136,7 @@ export function WireLogDetail({ record, isLoading = false, error, onDelete, isDe
     if (isLoading) {
         return (
             <div {...stylex.props(styles.detail)}>
-                <p role="status" {...stylex.props(styles.feedback)}>{translate('Loading…')}</p>
+                <output {...stylex.props(styles.feedback)}>{translate('Loading…')}</output>
             </div>
         );
     }
@@ -144,7 +144,7 @@ export function WireLogDetail({ record, isLoading = false, error, onDelete, isDe
     if (!record) {
         return (
             <div {...stylex.props(styles.detail)}>
-                <p role="status" {...stylex.props(styles.feedback)}>{translate('Select a log entry on the left to inspect its request and response.')}</p>
+                <output {...stylex.props(styles.feedback)}>{translate('Select a log entry on the left to inspect its request and response.')}</output>
             </div>
         );
     }
@@ -205,7 +205,7 @@ export function WireLogDetail({ record, isLoading = false, error, onDelete, isDe
                     </button>
                 ) : null}
             </div>
-            {copyStatus ? <p role="status" {...stylex.props(styles.feedback)}>{copyStatus}</p> : null}
+            {copyStatus ? <output {...stylex.props(styles.feedback)}>{copyStatus}</output> : null}
 
             <div {...stylex.props(styles.metaGrid)}>
                 <MetaCell label={translate('Time')} value={formatTimestamp(record.ts)} />

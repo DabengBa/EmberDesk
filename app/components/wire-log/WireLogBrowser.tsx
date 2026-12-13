@@ -347,42 +347,43 @@ export function WireLogBrowser({ compact = false, chatId = null, onConfigChange 
             ) : null}
 
             <div {...stylex.props(styles.layout)}>
-                <div {...stylex.props(styles.list)} role="list" aria-label={translate('Wire Log records')}>
+                <ul {...stylex.props(styles.list)} aria-label={translate('Wire Log records')}>
                     {visibleEntries.map(entry => {
                         const isActive = entry.id === selectedId;
                         return (
-                            <button
-                                key={entry.id}
-                                type="button"
-                                {...stylex.props(styles.row, isActive ? styles.rowActive : null)}
-                                aria-pressed={isActive}
-                                data-wire-log-entry={entry.id}
-                                onClick={() => setSelectedId(entry.id)}
-                            >
-                                <span {...stylex.props(styles.rowTitle)}>
-                                    <span {...stylex.props(styles.rowTime)}>{formatTimestamp(entry.ts)}</span>
-                                    <span {...stylex.props(styles.badge, entry.status === 'error' ? styles.badgeError : styles.badgeOk)}>
-                                        {translate(entry.status)}
+                            <li key={entry.id}>
+                                <button
+                                    type="button"
+                                    {...stylex.props(styles.row, isActive ? styles.rowActive : null)}
+                                    aria-pressed={isActive}
+                                    data-wire-log-entry={entry.id}
+                                    onClick={() => setSelectedId(entry.id)}
+                                >
+                                    <span {...stylex.props(styles.rowTitle)}>
+                                        <span {...stylex.props(styles.rowTime)}>{formatTimestamp(entry.ts)}</span>
+                                        <span {...stylex.props(styles.badge, entry.status === 'error' ? styles.badgeError : styles.badgeOk)}>
+                                            {translate(entry.status)}
+                                        </span>
+                                        {entry.response?.streamed ? (
+                                            <span {...stylex.props(styles.badge)}>{translate('Streaming')}</span>
+                                        ) : null}
                                     </span>
-                                    {entry.response?.streamed ? (
-                                        <span {...stylex.props(styles.badge)}>{translate('Streaming')}</span>
-                                    ) : null}
-                                </span>
-                                <span {...stylex.props(styles.rowSub)}>
-                                    {`${entry.context.model ?? translate('Unknown model')} · ${translate('${0} messages').replace('${0}', String(entry.request.messageCount))} · ${translate('${0} tools').replace('${0}', String(entry.request.toolCount))} · ${formatDuration(entry.response?.durationMs)}`}
-                                </span>
-                                <span {...stylex.props(styles.rowSub)}>
-                                    {`${translate('Tokens')} ${formatUsage(entry.response?.usage)}`}
-                                </span>
-                                <span {...stylex.props(styles.rowSub)}>{entry.id}</span>
-                                {entry.error ? <span {...stylex.props(styles.rowSub)}>{entry.error}</span> : null}
-                            </button>
+                                    <span {...stylex.props(styles.rowSub)}>
+                                        {`${entry.context.model ?? translate('Unknown model')} · ${translate('${0} messages').replace('${0}', String(entry.request.messageCount))} · ${translate('${0} tools').replace('${0}', String(entry.request.toolCount))} · ${formatDuration(entry.response?.durationMs)}`}
+                                    </span>
+                                    <span {...stylex.props(styles.rowSub)}>
+                                        {`${translate('Tokens')} ${formatUsage(entry.response?.usage)}`}
+                                    </span>
+                                    <span {...stylex.props(styles.rowSub)}>{entry.id}</span>
+                                    {entry.error ? <span {...stylex.props(styles.rowSub)}>{entry.error}</span> : null}
+                                </button>
+                            </li>
                         );
                     })}
                     {listState === 'ready' && entries.length > 0 && visibleEntries.length === 0 ? (
-                        <p {...stylex.props(styles.emptyNote)}>{translate('No records match the current filters.')}</p>
+                        <li {...stylex.props(styles.emptyNote)}>{translate('No records match the current filters.')}</li>
                     ) : null}
-                </div>
+                </ul>
 
                 <WireLogDetail
                     record={record}

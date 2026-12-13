@@ -3,7 +3,10 @@ import type { StyleXStyles } from '@stylexjs/stylex';
 import type { ReactNode } from 'react';
 import { controlStyles } from '@/styles/controls.styles';
 
-
+const styles = stylex.create({
+    // Reset native fieldset chrome so the group keeps the previous div layout.
+    group: { margin: 0, padding: 0, minWidth: 0 },
+});
 
 export type SegmentedControlOption<T extends string | number | boolean> = {
     value: T;
@@ -12,7 +15,7 @@ export type SegmentedControlOption<T extends string | number | boolean> = {
 };
 
 /**
- * Shared segmented option group: role="group" container of aria-pressed
+ * Shared segmented option group: fieldset container of aria-pressed
  * buttons. `fallbackLabel` renders one disabled "pressed" option when the
  * current value is not among `options` (e.g. retired values round-tripping).
  */
@@ -36,7 +39,7 @@ export function SegmentedControl<T extends string | number | boolean>({
 }) {
     const hasMatch = options.some(option => option.value === value);
     return (
-        <div {...stylex.props(controlStyles.segmented, sx ?? null)} role="group" aria-label={ariaLabel} {...attrs}>
+        <fieldset {...stylex.props(controlStyles.segmented, styles.group, sx ?? null)} aria-label={ariaLabel} {...attrs}>
             {options.map(option => (
                 <button
                     key={String(option.value)}
@@ -67,6 +70,6 @@ export function SegmentedControl<T extends string | number | boolean>({
                     {fallbackLabel}
                 </button>
             ) : null}
-        </div>
+        </fieldset>
     );
 }

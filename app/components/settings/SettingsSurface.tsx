@@ -780,9 +780,9 @@ export function SettingsSurface({
 
                     <div {...stylex.props(settingsStyles.stack, isCompact && settingsStyles.stackOverlay)}>
                         {settingsQuery.isPending && (
-                            <div {...stylex.props(settingsStyles.status, settingsStyles.statusInfo)} role="status">
+                            <output {...stylex.props(settingsStyles.status, settingsStyles.statusInfo)}>
                                 {t('Loading current settings...')}
-                            </div>
+                            </output>
                         )}
 
                         {settingsQuery.isError && !settingsQuery.isPending ? (
@@ -907,10 +907,10 @@ export function SettingsSurface({
                                 <SettingsSection
                                     id="settings-section-service"
                                     title={t('Service')}
-                                    status={<span role="status" {...stylex.props(settingsStyles.statusLabel)}>
+                                    status={<output {...stylex.props(settingsStyles.statusLabel)}>
                                         <span aria-hidden="true" {...stylex.props(settingsStyles.statusDot, providerStatus === 'online' && settingsStyles.statusDotConnected, providerStatus === 'error' && settingsStyles.statusDotError)} />
                                         {providerStatusLabel}
-                                    </span>}
+                                    </output>}
                                 >
                                     <SettingField
                                         {...fieldBindings}

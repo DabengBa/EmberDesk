@@ -7,7 +7,7 @@ const buttonSelectors = [
     '.menu_button',
     '.right_menu_button',
     '.mes_button',
-    '.inline-drawer-icon',
+    '.inline-drawer-icon:not(button *)',
     '.character_select',
     '.tags .tag',
     '.paginationjs-pages li a',
