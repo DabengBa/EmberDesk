@@ -1,5 +1,18 @@
 import { test, expect } from '@playwright/test';
 
+test.describe('touch typography', () => {
+    test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+    test('follows live EmberDesk font settings', async ({ page }) => {
+        await page.goto('/login');
+        const theme = page.locator('html[data-astryx-theme="emberdesk"]');
+        await expect(theme).toBeAttached();
+        await page.addStyleTag({ content: ':root { --mainFontFamily: serif; --mainFontSize: 19px; }' });
+        await expect(theme).toHaveCSS('--font-family-body', 'serif');
+        await expect(theme).toHaveCSS('--text-body-size', '19px');
+    });
+});
+
 test.describe('login page', () => {
     test('declares stable auth autofill semantics on login surfaces', async ({ page }) => {
         const expectAuthInputSemantics = async () => {
