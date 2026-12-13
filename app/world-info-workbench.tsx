@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from '@tanstack/react-form';
 import { z } from 'zod';
@@ -430,7 +430,9 @@ function EntryEditor({
     worldName,
     commands,
     onBack,
-    saveGuard,
+    onDirtyChange,
+    onKeywordPendingChange,
+    isSaveBlocked,
     runCommand,
     canCreateEntry = false,
     emptyMessage = translate('Select an entry to start editing'),
@@ -439,7 +441,9 @@ function EntryEditor({
     worldName: string;
     commands: WorldInfoCommands;
     onBack?: () => void;
-    saveGuard: { current: { dirty: boolean; keyword: boolean } };
+    onDirtyChange: (dirty: boolean) => void;
+    onKeywordPendingChange: (pending: boolean) => void;
+    isSaveBlocked: () => boolean;
     runCommand: (command: () => Promise<unknown> | unknown) => void;
     canCreateEntry?: boolean;
     emptyMessage?: string;
@@ -447,12 +451,16 @@ function EntryEditor({
     useTranslated('');
     const [draft, setDraft] = useState(incomingEntry);
     const [draftEntry, setDraftEntry] = useState(incomingEntry);
+    const [pendingFields, setPendingFields] = useState<Record<string, unknown>>({});
     const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
     const [saveError, setSaveError] = useState('');
     const [keywordPending, setKeywordPending] = useState(false);
     const saveSeqRef = useRef(0);
     const titleInputRef = useRef<HTMLInputElement>(null);
-    const pendingFieldsRef = useRef<Record<string, unknown>>({});
+    // Handlers need the latest pending fields synchronously; UI reads the
+    // mirrored state so no ref is touched while rendering.
+    const pendingFieldsRef = useRef(pendingFields);
+    const flushedUidRef = useRef(incomingEntry?.uid);
     const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const inFlightRef = useRef(0);
     const latestSucceededRef = useRef(false);
@@ -467,14 +475,30 @@ function EntryEditor({
     // same commit that delivers the entry — a downstream focus effect must not
     // find an unmounted input on its animation frame.
     if (draftEntry !== entry) {
-        if (draftEntry?.uid !== entry?.uid) {
-            pendingFieldsRef.current = {};
-            saveSeqRef.current++;
+        const sameEntry = draftEntry?.uid === entry?.uid;
+        if (!sameEntry) {
+            setPendingFields({});
             setSaveState('idle');
         }
         setDraftEntry(entry);
-        setDraft(entry ? { ...entry, ...pendingFieldsRef.current } as WorldInfoWorkbenchEntryDetail : null);
+        setDraft(entry ? { ...entry, ...(sameEntry ? pendingFields : {}) } as WorldInfoWorkbenchEntryDetail : null);
     }
+
+    const updatePendingFields = (next: Record<string, unknown>) => {
+        pendingFieldsRef.current = next;
+        setPendingFields(next);
+    };
+
+    // Replacing the entry is an external sync: invalidate stale writes and
+    // clear the timer belonging to the previous session after commit.
+    useLayoutEffect(() => {
+        if (flushedUidRef.current === entryUid) return;
+        flushedUidRef.current = entryUid;
+        pendingFieldsRef.current = {};
+        clearTimeout(timerRef.current);
+        timerRef.current = undefined;
+        ++saveSeqRef.current;
+    }, [entryUid]);
 
     useEffect(() => {
         if (!entryUid || !focusTitleOnOpen) {
@@ -509,10 +533,10 @@ function EntryEditor({
 
     const markFields = (fields: Record<string, unknown>) => {
         setDraft(current => current ? { ...current, ...fields } as WorldInfoWorkbenchEntryDetail : current);
-        pendingFieldsRef.current = { ...pendingFieldsRef.current, ...fields };
+        updatePendingFields({ ...pendingFieldsRef.current, ...fields });
         ++saveSeqRef.current;
         latestSucceededRef.current = false;
-        saveGuard.current.dirty = true;
+        onDirtyChange(true);
         setSaveState('saving');
     };
 
@@ -542,8 +566,8 @@ function EntryEditor({
             .finally(() => {
                 inFlightRef.current--;
                 if (inFlightRef.current === 0 && latestSucceededRef.current) {
-                    pendingFieldsRef.current = {};
-                    saveGuard.current.dirty = false;
+                    updatePendingFields({});
+                    onDirtyChange(false);
                     setSaveState('saved');
                 }
             });
@@ -566,7 +590,7 @@ function EntryEditor({
                     type="button"
                     className={buttonClass(s.button, s.buttonGhost)}
                     data-world-info-react-action="back-to-list"
-                    onClick={() => { if (saveGuard.current.dirty || saveGuard.current.keyword) { flush(); return; } onBack(); }}
+                    onClick={() => { if (isSaveBlocked()) { flush(); return; } onBack(); }}
                 >
                     <i className={iconClass('fa-arrow-left', s.buttonIconSlot)} aria-hidden="true" />
                     {translate('Back to entry list')}
@@ -609,8 +633,9 @@ function EntryEditor({
                             field="key"
                             onCommit={values => saveFields({ key: values })}
                             onPendingChange={value => {
-                                saveGuard.current.keyword = Boolean(value.trim());
-                                setKeywordPending(saveGuard.current.keyword);
+                                const pending = Boolean(value.trim());
+                                onKeywordPendingChange(pending);
+                                setKeywordPending(pending);
                             }}
                         />
 
@@ -720,7 +745,7 @@ function EntryEditor({
                 type="button"
                 className={buttonClass(s.button, s.buttonGhost)}
                 data-world-info-react-action="move-copy-entry"
-                onClick={() => { if (saveGuard.current.dirty || saveGuard.current.keyword) { flush(); return; } void commands.moveOrCopyEntry(entry.uid); }}
+                onClick={() => { if (isSaveBlocked()) { flush(); return; } void commands.moveOrCopyEntry(entry.uid); }}
             >
                 <i className={iconClass('fa-folder-tree', s.buttonIconSlot)} aria-hidden="true" />
                 {translate('Move / copy')}
@@ -730,7 +755,7 @@ function EntryEditor({
                 className={buttonClass(s.button, s.buttonDanger)}
                 data-world-info-react-action="delete-entry"
                 onClick={() => {
-                    if (saveGuard.current.dirty || saveGuard.current.keyword) { flush(); return; }
+                    if (isSaveBlocked()) { flush(); return; }
                     void Promise.resolve(commands.bulkDeleteEntries([entry.uid])).then(deleted => {
                         if (deleted) {
                             onBack?.();
@@ -781,15 +806,18 @@ export function WorldInfoWorkbenchPanel({
     }) => ReactNode;
 }) {
     const saveGuard = useRef({ dirty: false, keyword: false });
+    const setSaveDirty = (dirty: boolean) => { saveGuard.current.dirty = dirty; };
+    const setKeywordDirty = (keyword: boolean) => { saveGuard.current.keyword = keyword; };
+    const isSaveBlocked = () => saveGuard.current.dirty || saveGuard.current.keyword;
     const [operationBusy, setOperationBusy] = useState(false);
     useEffect(() => {
-        void commands.setSelectionBlocked?.(() => saveGuard.current.dirty || saveGuard.current.keyword);
+        void commands.setSelectionBlocked?.(isSaveBlocked);
         void commands.setOperationListener?.(setOperationBusy);
         return () => { void commands.setSelectionBlocked?.(null); void commands.setOperationListener?.(null); };
     }, [commands]);
     useEffect(() => {
         const beforeUnload = (event: BeforeUnloadEvent) => {
-            if (saveGuard.current.dirty || saveGuard.current.keyword) {
+            if (isSaveBlocked()) {
                 event.preventDefault();
                 event.returnValue = true;
             }
@@ -849,7 +877,11 @@ export function WorldInfoWorkbenchPanel({
     }
 
     const [previousWorldName, setPreviousWorldName] = useState(bridgeState.selectedWorldName);
-    if (previousWorldName !== bridgeState.selectedWorldName) {
+    const [previousSummaries, setPreviousSummaries] = useState(bridgeState.entrySummaries);
+    const worldChanged = previousWorldName !== bridgeState.selectedWorldName;
+    const summariesChanged = previousSummaries !== bridgeState.entrySummaries;
+    if (summariesChanged) setPreviousSummaries(bridgeState.entrySummaries);
+    if (worldChanged) {
         setPreviousWorldName(bridgeState.selectedWorldName);
         setMultiSelectMode(false);
         setSelectedUids(new Set());
@@ -865,23 +897,20 @@ export function WorldInfoWorkbenchPanel({
 
     const isBookGlobal = Boolean(selectedWorldName) && globalNames.includes(selectedWorldName);
 
-    // Drop optimistic overrides once the refreshed snapshot agrees with them.
-    useEffect(() => {
-        setEnabledOverrides(current => {
-            if (current.size === 0) {
-                return current;
+    // A rapid second toggle can match the old snapshot before either save returns.
+    // Only a new snapshot for this book can confirm a pending toggle.
+    if (!worldChanged && summariesChanged && enabledOverrides.size > 0) {
+        let reconciled: Map<string, boolean> | null = null;
+        for (const summary of entrySummaries) {
+            const uid = String(summary.uid);
+            const override = enabledOverrides.get(uid);
+            if (override !== undefined && !summary.disabled === override) {
+                if (reconciled === null) reconciled = new Map(enabledOverrides);
+                reconciled.delete(uid);
             }
-            const next = new Map(current);
-            for (const summary of entrySummaries) {
-                const uid = String(summary.uid);
-                const override = next.get(uid);
-                if (override !== undefined && !summary.disabled === override) {
-                    next.delete(uid);
-                }
-            }
-            return next.size === current.size ? current : next;
-        });
-    }, [entrySummaries]);
+        }
+        if (reconciled !== null) setEnabledOverrides(reconciled);
+    }
     const totalEntryCount = bridgeState.entryCount ?? entrySummaries.length;
     const toggleBookGlobal = () => {
         if (!selectedWorldName) {
@@ -962,7 +991,7 @@ export function WorldInfoWorkbenchPanel({
     };
 
     const handleEntryClick = (uid: string) => {
-        if (operationBusy || saveGuard.current.dirty || saveGuard.current.keyword) return;
+        if (operationBusy || isSaveBlocked()) return;
         if (multiSelectMode) {
             toggleEntrySelected(uid);
             return;
@@ -1007,7 +1036,7 @@ export function WorldInfoWorkbenchPanel({
             <div
                 {...stylex.props(s.root)}
                 onClickCapture={event => {
-                    if ((saveGuard.current.dirty || saveGuard.current.keyword) && !(event.target as Element).closest('[data-world-info-react-pane="editor"]')) {
+                    if (isSaveBlocked() && !(event.target as Element).closest('[data-world-info-react-pane="editor"]')) {
                         event.preventDefault();
                         event.stopPropagation();
                     }
@@ -1056,7 +1085,7 @@ export function WorldInfoWorkbenchPanel({
                                     aria-label={translate('Select a world book to edit')}
                                     value={field.state.value}
                                     onChange={event => {
-                                        if (saveGuard.current.dirty || saveGuard.current.keyword) {
+                                        if (isSaveBlocked()) {
                                             event.target.value = field.state.value;
                                             return;
                                         }
@@ -1387,7 +1416,9 @@ export function WorldInfoWorkbenchPanel({
                             entry={bridgeState.selectedEntry ?? null}
                             worldName={selectedWorldName}
                             commands={commands}
-                            saveGuard={saveGuard}
+                            onDirtyChange={setSaveDirty}
+                            onKeywordPendingChange={setKeywordDirty}
+                            isSaveBlocked={isSaveBlocked}
                             runCommand={command => worldInfoCommandMutation.mutate(command)}
                             canCreateEntry={totalEntryCount === 0 && bridgeState.canCreateEntry}
                             onBack={isNarrow && mobileView === 'editor' ? backToList : undefined}

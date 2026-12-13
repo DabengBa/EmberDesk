@@ -29,6 +29,23 @@ class PopupPanelBoundary extends Component<{ kind: WorkspacePopupPanelKind; chil
     }
 }
 
+function observePanelHost<K extends WorkspacePopupPanelKind>(kind: K, host: HTMLElement, props: NonNullable<WorkspacePopupPanelSnapshot<K>['props']>) {
+    host.dataset.reactWorkspacePopupPanel = kind;
+    let wasConnected = host.isConnected;
+    const observer = new MutationObserver(() => {
+        if (wasConnected && !host.isConnected) {
+            observer.disconnect();
+            releaseWorkspacePopupPanel(kind, props);
+        }
+        wasConnected = host.isConnected;
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => {
+        observer.disconnect();
+        if (host.dataset.reactWorkspacePopupPanel === kind) delete host.dataset.reactWorkspacePopupPanel;
+    };
+}
+
 function PanelHost<K extends WorkspacePopupPanelKind>({ kind, panel, children }: {
     kind: WorkspacePopupPanelKind;
     panel: WorkspacePopupPanelSnapshot<K>;
@@ -37,20 +54,7 @@ function PanelHost<K extends WorkspacePopupPanelKind>({ kind, panel, children }:
     useEffect(() => {
         const host = panel.host;
         if (!host || !panel.props) return;
-        host.dataset.reactWorkspacePopupPanel = kind;
-        let wasConnected = host.isConnected;
-        const observer = new MutationObserver(() => {
-            if (wasConnected && !host.isConnected) {
-                observer.disconnect();
-                releaseWorkspacePopupPanel(kind, panel.props!);
-            }
-            wasConnected = host.isConnected;
-        });
-        observer.observe(document.body, { childList: true, subtree: true });
-        return () => {
-            observer.disconnect();
-            if (host.dataset.reactWorkspacePopupPanel === kind) delete host.dataset.reactWorkspacePopupPanel;
-        };
+        return observePanelHost(kind, host, panel.props);
     }, [kind, panel.host, panel.props]);
 
     if (!panel.host || !panel.props) return null;

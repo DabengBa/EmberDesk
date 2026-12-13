@@ -1,6 +1,6 @@
 import { useForm } from '@tanstack/react-form';
 import * as stylex from '@stylexjs/stylex';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
     buildCharacterLibraryToolbarDefaults,
@@ -195,9 +195,9 @@ function CharacterTagFilterPopover({
             right: Math.max(Math.round(window.innerWidth - rect.right), 8),
         };
     }, [anchorRef]);
-    const [position, setPosition] = useState<{ top: number; right: number }>(() => measureAnchor() ?? { top: 0, right: 0 });
+    const [position, setPosition] = useState<{ top: number; right: number }>({ top: 0, right: 0 });
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         const updatePosition = () => {
             const next = measureAnchor();
             if (next) {

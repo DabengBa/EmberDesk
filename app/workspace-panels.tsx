@@ -538,9 +538,7 @@ export function WorkspaceOptionsMenu({ onCommand, getRuntime }: {
     getRuntime(): OptionsMenuRuntime | undefined;
 }) {
     const state = useSyncExternalStore(subscribeOptionsMenuAvailability, getOptionsMenuAvailability);
-    const [runtime, setRuntime] = useState<OptionsMenuRuntime>();
-    useEffect(() => { setRuntime(getRuntime()); }, [getRuntime]);
-    return <OptionsMenu {...state} onCommand={onCommand} runtime={runtime} closeRef={optionsMenuCloseRef} />;
+    return <OptionsMenu {...state} onCommand={onCommand} getRuntime={getRuntime} closeRef={optionsMenuCloseRef} />;
 }
 
 export function mountOptionsMenu(container: HTMLElement, state?: Partial<OptionsMenuAvailability>, onCommand?: (id: string) => void, runtime?: OptionsMenuRuntime) {

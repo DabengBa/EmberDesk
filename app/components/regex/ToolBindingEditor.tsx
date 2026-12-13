@@ -6,7 +6,7 @@ import type { ToolBinding } from '@/lib/tool-bindings-service';
 import { translate, useTranslated } from '@/compat/i18n.js';
 import { toolBindingEditorStyles as styles } from './tool-bindings.styles';
 
-export type ToolBindingEditorController = { submit: () => ToolBinding | null };
+export type ToolBindingEditorController = import('../../compat/workspace-popup-panels').WorkspacePopupPanelProps['toolBindingEditor']['controller'];
 export type ToolBindingEditorProps = { existing: ToolBinding | null; bindings: ToolBinding[]; controller: ToolBindingEditorController };
 
 export function ToolBindingEditor({ existing, bindings, controller }: ToolBindingEditorProps) {
@@ -16,7 +16,7 @@ export function ToolBindingEditor({ existing, bindings, controller }: ToolBindin
     const nameInput = useRef<HTMLInputElement>(null);
     const parametersInput = useRef<HTMLTextAreaElement>(null);
     useLayoutEffect(() => {
-        controller.submit = () => {
+        return controller.registerSubmit(() => {
             const name = draft.name.trim();
             let nameError = isValidToolName(name) ? '' : translate('Enter a tool name (1-64 chars: letters, digits, _ and -).');
             if (name && bindings.some(binding => binding.name === name && binding.id !== existing?.id)) nameError = translate('A tool with this name already exists.');
@@ -30,8 +30,7 @@ export function ToolBindingEditor({ existing, bindings, controller }: ToolBindin
             flushSync(() => setErrors({ name: nameError, parameters: parametersError }));
             if (nameError || parametersError) { (nameError ? nameInput : parametersInput).current?.focus(); return null; }
             return { ...draft, id: existing?.id ?? `tb_${Date.now()}_${Math.random().toString(36).slice(2)}`, name, displayName: draft.displayName.trim(), parameters };
-        };
-        return () => { controller.submit = () => null; };
+        });
     }, [bindings, controller, draft, existing]);
     const control = stylex.props(styles.control);
     const multiline = stylex.props(styles.control, styles.multiline);

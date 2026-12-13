@@ -1,7 +1,13 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import * as stylex from '@stylexjs/stylex';
-import { useVirtualizer } from '@tanstack/react-virtual';
+import {
+    Virtualizer,
+    elementScroll,
+    observeElementOffset,
+    observeElementRect,
+    type VirtualItem,
+} from '@tanstack/react-virtual';
 import { CharacterLibraryCharacterRow } from './CharacterLibraryCharacterRow';
 import { CharacterLibraryFolderRow } from './CharacterLibraryFolderRow';
 import {
@@ -262,34 +268,54 @@ function EntityRow({
     return null;
 }
 
-// useVirtualizer returns functions that React Compiler cannot memoize, so the
-// hook and everything derived from it stay isolated in this child component —
-// keeping the rest of the panel free of incompatible API values.
+// Publish measured rows rather than exposing mutable virtualizer reads to React.
+function useCharacterLibraryRows(scrollElement: HTMLElement | null, count: number, estimatedHeight: number) {
+    const [layout, setLayout] = useState<{ virtualItems: VirtualItem[]; totalSize: number }>({ virtualItems: [], totalSize: 0 });
+    const [virtualizer] = useState(() => new Virtualizer<HTMLElement, HTMLDivElement>({
+        count,
+        estimateSize: () => estimatedHeight,
+        getScrollElement: () => scrollElement,
+        overscan: 6,
+        observeElementRect,
+        observeElementOffset,
+        scrollToFn: elementScroll,
+        onChange: instance => {
+            const virtualItems = instance.getVirtualItems();
+            const totalSize = instance.getTotalSize();
+            setLayout(previous => previous.virtualItems === virtualItems && previous.totalSize === totalSize
+                ? previous : { virtualItems, totalSize });
+        },
+    }));
+    useLayoutEffect(() => virtualizer._didMount(), [virtualizer]);
+    useLayoutEffect(() => {
+        virtualizer.setOptions({
+            ...virtualizer.options,
+            count,
+            estimateSize: () => estimatedHeight,
+            getScrollElement: () => scrollElement,
+        });
+        virtualizer._willUpdate();
+        virtualizer.options.onChange(virtualizer, false);
+    }, [virtualizer, count, estimatedHeight, scrollElement]);
+    return { ...layout, virtualizer };
+}
 function CharacterLibraryVirtualRows({
     bridge,
     state,
-    scrollElementRef,
+
     bulkMode,
     selectedCharacterIds,
     activeCharacterId,
 }: {
     bridge: CharacterLibraryPanelBridge;
     state: CharacterLibraryPanelState;
-    scrollElementRef: RefObject<HTMLElement | null>;
+
     bulkMode: boolean;
     selectedCharacterIds: Array<string | number>;
     activeCharacterId?: string | number | null;
 }) {
     const estimatedRowHeight = state.estimatedRowHeight ?? 112;
-    const virtualizer = useVirtualizer({
-        count: state.pageEntities.length,
-        getScrollElement: () => scrollElementRef.current,
-        estimateSize: () => estimatedRowHeight,
-        overscan: 6,
-    });
-
-    const virtualItems = virtualizer.getVirtualItems();
-    const totalSize = virtualizer.getTotalSize();
+    const { virtualItems, totalSize, virtualizer } = useCharacterLibraryRows(state.scrollElement, state.pageEntities.length, estimatedRowHeight);
 
     // The scroll container collapses while the character editor is open, so the
     // browser clamps scrollTop to 0 without firing a scroll event the
@@ -299,16 +325,15 @@ function CharacterLibraryVirtualRows({
     // ResizeObserver fires on the display:none -> visible transition), and once
     // on mount in case the element already shrank back while hidden.
     useEffect(() => {
-        const scrollElement = scrollElementRef.current;
-        if (!scrollElement || typeof ResizeObserver === 'undefined') {
+        const scrollContainer = state.scrollElement;
+        if (!scrollContainer || typeof ResizeObserver === 'undefined') {
             return;
         }
         const restoreScrollOffset = () => {
             const rememberedOffset = virtualizer.scrollOffset;
-            if (typeof rememberedOffset !== 'number' || scrollElement.clientHeight === 0) {
-                return;
-            }
-            if (Math.abs(scrollElement.scrollTop - rememberedOffset) <= 1) {
+            if (typeof rememberedOffset !== 'number'
+                || scrollContainer.clientHeight === 0
+                || Math.abs(scrollContainer.scrollTop - rememberedOffset) <= 1) {
                 return;
             }
             // Prefer the remembered position so users return to where they
@@ -316,20 +341,20 @@ function CharacterLibraryVirtualRows({
             // or fits the viewport), the scrollTop write clamps without firing
             // a scroll event — and scrollToOffset() cannot help either, since
             // it only writes the DOM and relies on that same event to update
-            // the internal offset. Sync scrollOffset directly so the rendered
+            // the internal offset. Notify the virtualizer so the rendered
             // window follows the element's real position instead of leaving an
             // empty strip where the skipped rows should be.
-            scrollElement.scrollTop = rememberedOffset;
-            if (Math.abs(scrollElement.scrollTop - rememberedOffset) > 1) {
-                virtualizer.scrollOffset = scrollElement.scrollTop;
-                virtualizer.measure();
+            scrollContainer.scrollTo({ top: rememberedOffset, behavior: 'instant' });
+            if (Math.abs(scrollContainer.scrollTop - rememberedOffset) > 1) {
+                // Feed the clamped DOM position through the same listener as native scrolling.
+                scrollContainer.dispatchEvent(new Event('scroll'));
             }
         };
         const observer = new ResizeObserver(restoreScrollOffset);
-        observer.observe(scrollElement);
+        observer.observe(scrollContainer);
         restoreScrollOffset();
         return () => observer.disconnect();
-    }, [virtualizer, scrollElementRef, state.scrollElement]);
+    }, [virtualizer, state.scrollElement]);
 
     return (
         <div
@@ -436,7 +461,7 @@ button.bogus_folder_select {
                 <CharacterLibraryVirtualRows
                     bridge={bridge}
                     state={state}
-                    scrollElementRef={scrollElementRef}
+
                     bulkMode={bulkMode}
                     selectedCharacterIds={selectedCharacterIds}
                     activeCharacterId={state.activeCharacterId}

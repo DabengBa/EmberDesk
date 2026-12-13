@@ -31,11 +31,12 @@ function MenuIcon({ children }: { children: ReactNode }) {
     return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">{children}</svg>;
 }
 
-export function OptionsMenu({ canRegenerate = false, canContinue = false, onCommand, runtime, closeRef }: {
+export function OptionsMenu({ canRegenerate = false, canContinue = false, onCommand, runtime: suppliedRuntime, getRuntime, closeRef }: {
     canRegenerate?: boolean;
     canContinue?: boolean;
     onCommand?: (id: string) => void;
     runtime?: OptionsMenuRuntime;
+    getRuntime?: () => OptionsMenuRuntime | undefined;
     closeRef: RefObject<(() => void) | null>;
 }) {
     const branchVisibility = useSyncExternalStore(subscribeOptionsMenuBranchVisibility, getOptionsMenuBranchVisibilityState);
@@ -46,6 +47,7 @@ export function OptionsMenu({ canRegenerate = false, canContinue = false, onComm
         onCommand(id);
     };
     useLayoutEffect(() => {
+        const runtime = suppliedRuntime ?? getRuntime?.();
         if (!runtime) return;
         const { button, menu } = runtime;
         let popper: ReturnType<typeof createPopper> | undefined;
@@ -78,7 +80,7 @@ export function OptionsMenu({ canRegenerate = false, canContinue = false, onComm
             menu.style.display = 'none';
             button.setAttribute('aria-expanded', 'false');
         };
-    }, [runtime, closeRef]);
+    }, [suppliedRuntime, getRuntime, closeRef]);
 
     return (
         <>

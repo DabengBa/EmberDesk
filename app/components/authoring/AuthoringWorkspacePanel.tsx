@@ -45,13 +45,7 @@ interface AuthoringCandidateState {
 }
 
 
-function asAuthoringState(state: unknown): AuthoringWorkspacePanelState {
-    if (!state || typeof state !== 'object') {
-        return {};
-    }
-
-    return state as AuthoringWorkspacePanelState;
-}
+const EMPTY_AUTHORING_STATE: AuthoringWorkspacePanelState = {};
 
 function AuthoringActionsMenu({
     actions,
@@ -213,15 +207,15 @@ export function AuthoringWorkspacePanel({
     detailActionsHost?: HTMLElement | null;
 }) {
     useTranslated('');
-    const bridgeState = asAuthoringState(state);
+    const bridgeState = state && typeof state === 'object' ? state as AuthoringWorkspacePanelState : EMPTY_AUTHORING_STATE;
     const title = bridgeState.title ?? 'Character Authoring';
 
     const worldNames = Array.isArray(bridgeState.worldNames)
         ? bridgeState.worldNames.filter((name): name is string => typeof name === 'string' && name.trim().length > 0)
         : [];
-    const auxWorldNames = useMemo(() => (Array.isArray(bridgeState.auxWorldNames)
+    const auxWorldNames = Array.isArray(bridgeState.auxWorldNames)
         ? bridgeState.auxWorldNames.filter((name): name is string => typeof name === 'string' && name.trim().length > 0)
-        : []), [bridgeState.auxWorldNames]);
+        : [];
     const authoringDraft = bridgeState.draft;
     const authoringMode = bridgeState.mode ?? 'create';
     const managementActionDefs = bridgeState.managementActions;
@@ -275,10 +269,10 @@ export function AuthoringWorkspacePanel({
         setLiveManagementActions(null);
     }
 
-    const updateDraft = useCallback((patch: Record<string, unknown>) => {
+    const updateDraft = (patch: Record<string, unknown>) => {
         setAuthoringSession((currentSession: typeof initialSession) => currentSession.update(patch));
         setFieldErrors({});
-    }, []);
+    };
 
     const rebaseSavedDraft = useCallback((submittedDraft: typeof initialSession.draft, result: unknown, generation: number) => {
         if (!shouldApplyCharacterAuthoringSaveResult({ generation, activeGeneration: saveGenerationRef.current, ok: true })) return;

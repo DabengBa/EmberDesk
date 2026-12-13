@@ -44,7 +44,14 @@ export function syncPipelineToolBindings(pipelineNames, { activate = false } = {
 async function openEditor(id) {
     const host = document.createElement('div');
     const bindings = service.getBindings();
-    const controller = { submit: () => null };
+    let submit = () => null;
+    const controller = {
+        submit: () => submit(),
+        registerSubmit: handler => {
+            submit = handler;
+            return () => { submit = () => null; };
+        },
+    };
     let result = null;
     const popup = new Popup(host, POPUP_TYPE.CONFIRM, '', {
         okButton: t`Save`, cancelButton: t`Cancel`, allowVerticalScrolling: true,

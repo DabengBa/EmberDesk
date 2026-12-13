@@ -9,7 +9,7 @@ import { useForm } from '@tanstack/react-form';
 type SettingsFormValidator = (props: { value: typeof defaultSettingsFormValues }) => any;
 const toSettingsFormValidator = (schema: unknown): SettingsFormValidator => schema as SettingsFormValidator;
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { startTransition, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { z } from 'zod';
 import {
     clearProviderSecretField,
@@ -43,7 +43,7 @@ import {
 } from '@/lib/settings-helpers.js';
 
 const SAVE_STATUS_TIMEOUT_MS = 4000;
-let standaloneSettingsWriteOwner: ReturnType<typeof createSettingsWriteOwner> | undefined;
+const standaloneSettingsWriteOwner = createSettingsWriteOwner();
 
 /** Translates a UI string; the key doubles as the English source text. */
 const t = (key: string) => translate(key, null);
@@ -172,7 +172,7 @@ export function SettingsSurface({
 }: SettingsSurfaceProps) {
     useTranslated('');
     const writeOwner = useMemo(() => runtime?.getSettingsWriteOwner?.()
-        ?? (standaloneSettingsWriteOwner ??= createSettingsWriteOwner()), [runtime]);
+        ?? standaloneSettingsWriteOwner, [runtime]);
     const isCompact = variant === 'drawer';
     const scrollPaneRef = useRef<HTMLDivElement>(null);
     const [activeTab, setActiveTab] = useState(() => resolveInitialSettingsTab(initialTab));
@@ -590,7 +590,17 @@ export function SettingsSurface({
         retry: false,
     });
 
-    useEffect(() => {
+    const [lastPayload, setLastPayload] = useState<typeof parsedPayload>(null);
+    const availablePayload = hasRevisionConflict ? null : parsedPayload;
+    if (lastPayload !== availablePayload) {
+        setLastPayload(availablePayload);
+        if (availablePayload && settingsForm.state.isPristine) {
+            setPageError('');
+            setIsSettingsFormLoaded(true);
+        }
+    }
+
+    useLayoutEffect(() => {
         if (!parsedPayload || hasRevisionConflict) {
             return;
         }
@@ -604,8 +614,7 @@ export function SettingsSurface({
         const nextDefaults = buildSettingsFormDefaults(parsedPayload.settings);
         displayedPayload.current = parsedPayload;
         settingsForm.reset(nextDefaults, { keepDefaultValues: true });
-        setPageError('');
-        setIsSettingsFormLoaded(true);
+
     }, [hasRevisionConflict, parsedPayload, settingsForm]);
 
     const isSettingsFormReady = isSettingsFormLoaded && parsedPayload !== null;

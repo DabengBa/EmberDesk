@@ -341,12 +341,6 @@ export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
     const previewQuery = usePromptPreviewQuery(bridge, round, action, instanceId);
 
     useEffect(() => {
-        if (previewQuery.data?.kind === 'prompt-preview') {
-            setLastPreview({ action, data: previewQuery.data });
-        }
-    }, [previewQuery.data, action]);
-
-    useEffect(() => {
         const dialog = dialogRef.current;
         dialog?.showModal();
         return () => {
@@ -374,6 +368,11 @@ export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
         }
     };
 
+    const snapshot = previewQuery.data ?? null;
+    if (snapshot?.kind === 'prompt-preview' && (lastPreview?.action !== action || lastPreview.data !== snapshot)) {
+        setLastPreview({ action, data: snapshot });
+    }
+
     const status: 'loading' | 'ready' | 'error' = previewQuery.isFetching
         ? 'loading'
         : previewQuery.isError
@@ -384,7 +383,6 @@ export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
         : previewQuery.error
             ? String(previewQuery.error)
             : null;
-    const snapshot = previewQuery.data ?? null;
     const result = status === 'ready' && snapshot?.kind === 'prompt-preview' ? snapshot : null;
     const empty = status === 'ready' && snapshot?.kind === 'prompt-preview-empty' ? snapshot : null;
     const previous = result ?? (lastPreview?.action === action ? lastPreview.data : null);

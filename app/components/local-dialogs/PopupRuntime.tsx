@@ -208,13 +208,15 @@ function CustomInput({ input, translate }: { input: CustomPopupInput; translate:
 
 type DialogProps = {
     request: Request; refs: PopupRefs; phase: Phase;
+    attach: { [K in keyof PopupRefs]: (element: PopupRefs[K] | null) => void };
+    rememberFocus(element: HTMLElement): void;
     complete(result: number | null): Promise<PopupValue>;
     cancel(): void; opened(): void; close(): void;
     setAutoFocus(options?: { applyAutoFocus?: boolean }): void;
     setCropper(cropper: CropControls | undefined): void;
 };
 
-function PopupDialog({ request, refs, phase, complete, cancel, opened, close, setAutoFocus, setCropper }: DialogProps) {
+function PopupDialog({ request, refs, attach, rememberFocus, phase, complete, cancel, opened, close, setAutoFocus, setCropper }: DialogProps) {
     const { popup, content, inputValue, options, services } = request;
     const cropperRef = useRef<CropControls | undefined>(undefined);
     const [cropReady, setCropReady] = useState(false);
@@ -249,7 +251,7 @@ function PopupDialog({ request, refs, phase, complete, cancel, opened, close, se
             refs.mainInput.setAttribute('aria-label', label);
         }
         setAutoFocus({ applyAutoFocus: true });
-    }, []);
+    }, [content, popup.id, popup.type, refs, setAutoFocus, translate]);
     useLayoutEffect(() => {
         if (phase === 'open') {
             refs.dlg.setAttribute('opening', '');
@@ -270,7 +272,7 @@ function PopupDialog({ request, refs, phase, complete, cancel, opened, close, se
             // Teardown must happen after this React commit, even with no CSS animation.
             services.afterAnimation(refs.dlg, () => queueMicrotask(close));
         }
-    }, [phase]);
+    }, [phase, refs, popup.type, services, setAutoFocus, opened, close]);
     useLayoutEffect(() => {
         if (phase !== 'open' || popup.type !== CROP) return;
         const destroy = mountCropper(refs, request, controls => {
@@ -345,40 +347,40 @@ function PopupDialog({ request, refs, phase, complete, cancel, opened, close, se
         ['Move crop up', 'fa-arrow-up', 0, -1, 1], ['Move crop down', 'fa-arrow-down', 0, 1, 1],
         ['Shrink crop', 'fa-minus', 0, 0, .9], ['Enlarge crop', 'fa-plus', 0, 0, 1.1], ['Reset crop', 'fa-rotate-left', 0, 0, 0],
     ] as const;
-    return <dialog {...stylex.props(popupLayoutStyles.dialogColor, popupLayoutStyles.toastRoot)} ref={element => { if (element) refs.dlg = element; }}
+    return <dialog {...stylex.props(popupLayoutStyles.dialogColor, popupLayoutStyles.toastRoot)} ref={attach.dlg}
         className={`${classes.join(' ')}${popupShellSx.className ? ` ${popupShellSx.className}` : ''}`} data-id={popup.id} data-react-popup
         onCancel={event => { event.preventDefault(); event.stopPropagation(); cancel(); }}
         onClose={() => { if (phase === 'open') cancel(); }}
         onKeyDownCapture={keyDown} onClickCapture={clickResult}
-        onFocusCapture={event => { if (event.target instanceof HTMLElement) popup.lastFocus = event.target; }}>
-        <div ref={element => { if (element) refs.body = element; }} className={`popup-body ${stylex.props(popupLayoutStyles.body, popupSafariStyles.body).className ?? ''}`}>
-            <div ref={element => { if (element) refs.content = element; }} className={`popup-content ${stylex.props(m3PopupStyles.content, popupLayoutStyles.content).className ?? ''}`} id={`popup-content-${popup.id}`} title={popup.type === INPUT ? undefined : options.tooltip ?? undefined} />
-            <div ref={element => { if (element) refs.cropWrap = element; }} className={`popup-crop-wrap ${stylex.props(popupLayoutStyles.cropWrap).className ?? ''}`} style={{ display: popup.type === CROP ? 'block' : 'none' }}>
-                <img ref={element => { if (element) refs.cropImage = element; }} className={`popup-crop-image ${stylex.props(popupCropStyles.image).className ?? ''}`} src={options.cropImage ?? undefined} alt={translate('Crop avatar')} />
+        onFocusCapture={event => { if (event.target instanceof HTMLElement) rememberFocus(event.target); }}>
+        <div ref={attach.body} className={`popup-body ${stylex.props(popupLayoutStyles.body, popupSafariStyles.body).className ?? ''}`}>
+            <div ref={attach.content} className={`popup-content ${stylex.props(m3PopupStyles.content, popupLayoutStyles.content).className ?? ''}`} id={`popup-content-${popup.id}`} title={popup.type === INPUT ? undefined : options.tooltip ?? undefined} />
+            <div ref={attach.cropWrap} className={`popup-crop-wrap ${stylex.props(popupLayoutStyles.cropWrap).className ?? ''}`} style={{ display: popup.type === CROP ? 'block' : 'none' }}>
+                <img ref={attach.cropImage} className={`popup-crop-image ${stylex.props(popupCropStyles.image).className ?? ''}`} src={options.cropImage ?? undefined} alt={translate('Crop avatar')} />
             </div>
             {popup.type === CROP ? <fieldset className={`popup-crop-controls ${stylex.props(popupCropStyles.controls, popupCropStyles.group).className ?? ''}`} aria-label={translate('Adjust crop selection')}>
                 {cropActions.map(([label, icon, x, y, scale]) => <button key={label} type="button" className={`menu_button ${stylex.props(popupCropStyles.button).className ?? ''}`} title={translate(label)} aria-label={translate(label)} disabled={!cropReady} onClick={() => {
                     cropperRef.current?.adjust(x, y, scale);
                 }}><i className={`fa-solid ${icon}`} aria-hidden="true" /></button>)}
             </fieldset> : null}
-            <textarea ref={element => { if (element) refs.mainInput = element; }} className={`popup-input text_pole result-control auto-select ${stylex.props(m3PopupStyles.input, popupControlStyles.input, popupLayoutStyles.maximizedTextarea).className ?? ''}`} rows={options.rows ?? 1}
+            <textarea ref={attach.mainInput} className={`popup-input text_pole result-control auto-select ${stylex.props(m3PopupStyles.input, popupControlStyles.input, popupLayoutStyles.maximizedTextarea).className ?? ''}`} rows={options.rows ?? 1}
                 data-result="1" data-result-event="submit" style={{ display: popup.type === INPUT ? 'block' : 'none' }}
                 defaultValue={inputValue ?? ''} placeholder={options.placeholder ?? ''} title={popup.type === INPUT ? options.tooltip ?? undefined : undefined} aria-describedby={`popup-content-${popup.id}`} />
             {popup.type === INPUT && (options.rows ?? 1) > 1 ? <small className="popup-input-hint opacity50p">{translate('Press Ctrl+Enter to submit.')}</small> : null}
-            <div className={`popup-inputs ${stylex.props(popupControlStyles.inputs, popupLayoutStyles.inputLabel).className ?? ''}`} ref={element => { if (element) refs.inputControls = element; }} style={{ display: popup.customInputs?.length ? 'block' : 'none' }}>
+            <div className={`popup-inputs ${stylex.props(popupControlStyles.inputs, popupLayoutStyles.inputLabel).className ?? ''}`} ref={attach.inputControls} style={{ display: popup.customInputs?.length ? 'block' : 'none' }}>
                 {popup.customInputs?.filter(input => input.id).map(input => <CustomInput key={input.id} input={input} translate={translate} />)}
             </div>
-            <div ref={element => { if (element) refs.buttonControls = element; }} className={`popup-controls ${stylex.props(m3PopupStyles.controls, popupLayoutStyles.controls).className ?? ''}`} style={{ display: popup.type === DISPLAY ? 'none' : undefined }}>
+            <div ref={attach.buttonControls} className={`popup-controls ${stylex.props(m3PopupStyles.controls, popupLayoutStyles.controls).className ?? ''}`} style={{ display: popup.type === DISPLAY ? 'none' : undefined }}>
                 {customButtons.filter(button => !button.beforeCancel && !button.appendAtEnd).map(customButton)}
-                <button ref={element => { if (element) refs.okButton = element; }} type="button" className={`popup-button-ok menu_button result-control ${popup.defaultResult === 1 ? 'menu_button_default' : ''} ${stylex.props(popupLayoutStyles.okButton, popupLayoutStyles.buttonDefault, popupLayoutStyles.buttons).className ?? ''}`} data-result="1" data-i18n={ok}
+                <button ref={attach.okButton} type="button" className={`popup-button-ok menu_button result-control ${popup.defaultResult === 1 ? 'menu_button_default' : ''} ${stylex.props(popupLayoutStyles.okButton, popupLayoutStyles.buttonDefault, popupLayoutStyles.buttons).className ?? ''}`} data-result="1" data-i18n={ok}
                     disabled={popup.type === CROP && !cropReady} style={{ display: options.okButton === false ? 'none' : undefined }}>{translate(ok)}</button>
                 {customButtons.filter(button => button.beforeCancel).map(customButton)}
-                <button ref={element => { if (element) refs.cancelButton = element; }} type="button" className={`popup-button-cancel menu_button result-control ${popup.defaultResult === 0 ? 'menu_button_default' : ''} ${stylex.props(popupLayoutStyles.buttonDefault, popupLayoutStyles.buttons).className ?? ''}`} data-result="0" data-i18n={negative}
+                <button ref={attach.cancelButton} type="button" className={`popup-button-cancel menu_button result-control ${popup.defaultResult === 0 ? 'menu_button_default' : ''} ${stylex.props(popupLayoutStyles.buttonDefault, popupLayoutStyles.buttons).className ?? ''}`} data-result="0" data-i18n={negative}
                     style={{ display: options.cancelButton === false || popup.type === TEXT && !options.cancelButton ? 'none' : undefined }}>{translate(negative)}</button>
                 {customButtons.filter(button => !button.beforeCancel && button.appendAtEnd).map(customButton)}
             </div>
         </div>
-        <button ref={element => { if (element) refs.closeButton = element; }} type="button" className={`popup-button-close right_menu_button fa-solid fa-circle-xmark ${stylex.props(popupControlStyles.close).className ?? ''}`} data-result="0"
+        <button ref={attach.closeButton} type="button" className={`popup-button-close right_menu_button fa-solid fa-circle-xmark ${stylex.props(popupControlStyles.close).className ?? ''}`} data-result="0"
             title={translate('Close popup')} aria-label={translate('Close popup')} style={{ display: popup.type === DISPLAY ? 'block' : 'none' }} />
     </dialog>;
 }
@@ -388,6 +390,12 @@ export const createPopupRuntime: PopupRuntimeFactory = request => {
     const host = document.createElement('div');
     host.dataset.reactPopupHost = '';
     const refs = {} as PopupRefs;
+    const attach = {} as DialogProps['attach'];
+    const attachRef = <K extends keyof PopupRefs>(key: K) => (element: PopupRefs[K] | null) => { if (element) refs[key] = element; };
+    for (const key of ['dlg', 'body', 'content', 'mainInput', 'inputControls', 'buttonControls', 'okButton', 'cancelButton', 'closeButton', 'cropWrap', 'cropImage'] as const) {
+        Object.assign(attach, { [key]: attachRef(key) });
+    }
+    const rememberFocus = (element: HTMLElement) => { popup.lastFocus = element; };
     let phase: Phase = 'created';
     let pending = false, disposed = false, forceConfirm = false, lastEscape = 0;
     let opening = false;
@@ -467,7 +475,8 @@ export const createPopupRuntime: PopupRuntimeFactory = request => {
         void Promise.resolve().then(() => popup.onOpen?.(popup)).catch(fail);
     };
     const setCropper = (value: CropControls | undefined) => { cropper = value; };
-    const render = () => portal.render(<Theme theme={emberDeskTheme} mode="dark"><PopupDialog request={request} refs={refs} phase={phase} complete={complete} cancel={cancel} opened={opened} close={() => { void close(); }} setAutoFocus={setAutoFocus} setCropper={setCropper} /></Theme>, true);
+    const finishClose = () => { void close(); };
+    const render = () => portal.render(<Theme theme={emberDeskTheme} mode="dark"><PopupDialog request={request} refs={refs} attach={attach} rememberFocus={rememberFocus} phase={phase} complete={complete} cancel={cancel} opened={opened} close={finishClose} setAutoFocus={setAutoFocus} setCropper={setCropper} /></Theme>, true);
     try { render(); } catch (error) { cleanup(); throw error; }
     return {
         refs, complete, setAutoFocus,
