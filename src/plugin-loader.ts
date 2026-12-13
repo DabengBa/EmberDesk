@@ -1,3 +1,4 @@
+import { notice } from './runtime-log.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
@@ -134,7 +135,7 @@ export async function loadPlugins(app: import('express').Express, pluginsPath: s
         }
 
         if (loadedPlugins.size > 0) {
-            console.log(`${loadedPlugins.size} server plugin(s) are currently loaded. Make sure you know exactly what they do, and only install plugins from trusted sources!`);
+            notice(`${loadedPlugins.size} server plugin(s) are currently loaded. Make sure you know exactly what they do, and only install plugins from trusted sources!`);
         }
 
         // Call all plugin "exit" functions at once and wait for them to finish
@@ -157,7 +158,7 @@ async function loadFromFile(app: import('express').Express, pluginFilePath: stri
     try {
         const fileUrl = url.pathToFileURL(pluginFilePath).toString();
         const plugin = await import(fileUrl);
-        console.log(`Initializing plugin from ${pluginFilePath}`);
+        notice(`Initializing plugin from ${pluginFilePath}`);
         return await initPlugin(app, plugin, exitHooks);
     } catch (error) {
         console.error(`Failed to load plugin from ${pluginFilePath}: ${error}`);

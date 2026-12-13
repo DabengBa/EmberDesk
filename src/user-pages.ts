@@ -25,7 +25,6 @@ function sendMissingReactAuthBuild(response: Response, pageName: string) {
 export function createLoginPageMiddleware({ reactLoginDistRoot }: { reactLoginDistRoot?: string } = {}) {
     return async function loginPageMiddleware(request: Request, response: Response) {
         if (!getEnableAccounts()) {
-            console.log('User accounts are disabled. Redirecting to index page.');
             return response.redirect('/');
         }
 

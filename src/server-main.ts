@@ -1,4 +1,5 @@
 // native node modules
+import { notice } from './runtime-log.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import util from 'node:util';
@@ -303,18 +304,17 @@ async function collectCleanupResources() {
     const version = await getVersion();
 
     // Print formatted header
-    console.log();
-    console.log(`EmberDesk ${version.pkgVersion}`);
+    const banner = [`EmberDesk ${version.pkgVersion}`];
     if (version.gitBranch && version.commitDate) {
         const date = new Date(version.commitDate);
         const localDate = date.toLocaleString('en-US', { timeZoneName: 'short' });
-        console.log(`Running '${version.gitBranch}' (${version.gitRevision}) - ${localDate}`);
+        banner.push(`Running '${version.gitBranch}' (${version.gitRevision}) - ${localDate}`);
         if (!version.isLatest && ['staging', 'release'].includes(version.gitBranch)) {
-            console.log('INFO: Currently not on the latest commit.');
-            console.log('      Run \'git pull\' to update. If you have any merge conflicts, run \'git reset --hard\' and \'git pull\' to reset your branch.');
+            banner.push('INFO: Currently not on the latest commit.');
+            banner.push('      Run \'git pull\' to update. If you have any merge conflicts, run \'git reset --hard\' and \'git pull\' to reset your branch.');
         }
     }
-    console.log();
+    notice(...banner);
 
     const directories = await startupProfiler.measure('getUserDirectoriesList', () => getUserDirectoriesList());
     await startupProfiler.measure('checkForNewContent', () => checkForNewContent(directories));
@@ -385,7 +385,7 @@ async function postSetupTasks(result: ServerStartupResult): Promise<void> {
             const appName = validBrowsers[browserLaunchApp.trim().toLowerCase()];
             const openOptions = appName ? { app: { name: appName } } : {};
 
-            console.log(`Launching in a browser: ${browserLaunchApp}...`);
+            notice(`Launching in a browser: ${browserLaunchApp}...`);
             await open(browserLaunchUrl.toString(), openOptions);
         } catch (error) {
             console.error('Failed to launch the browser. Open the URL manually.', error);
@@ -397,7 +397,7 @@ async function postSetupTasks(result: ServerStartupResult): Promise<void> {
         const intervalMs = cliArgs.heartbeatInterval * 1000;
         const heartbeatPath = path.join(globalThis.DATA_ROOT, 'heartbeat.json');
 
-        console.log(`Heartbeat enabled. Updating ${color.green(heartbeatPath)} every ${cliArgs.heartbeatInterval} seconds`);
+        notice(`Heartbeat enabled. Updating ${color.green(heartbeatPath)} every ${cliArgs.heartbeatInterval} seconds`);
 
         const writeHeartbeat = () => {
             try {
@@ -433,15 +433,13 @@ async function postSetupTasks(result: ServerStartupResult): Promise<void> {
     const goToLog = `Go to: ${color.blue(browserLaunchUrl)} to open EmberDesk`;
     const plainGoToLog = removeColorFormatting(goToLog);
 
-    console.log(logListen);
+    const lines = [logListen];
     if (cliArgs.listen) {
-        console.log();
-        console.log('To limit connections to internal localhost only ([::1] or 127.0.0.1), change the setting in config.jsonc to "listen: false".');
-        console.log('Check the "access.log" file in the data directory to inspect incoming connections:', color.green(getAccessLogPath()));
+        lines.push('To limit connections to internal localhost only ([::1] or 127.0.0.1), change the setting in config.jsonc to "listen: false".');
+        lines.push(`Check the "access.log" file in the data directory to inspect incoming connections: ${color.green(getAccessLogPath())}`);
     }
-    console.log('\n' + getSeparator(plainGoToLog.length) + '\n');
-    console.log(goToLog);
-    console.log('\n' + getSeparator(plainGoToLog.length) + '\n');
+    const separator = getSeparator(plainGoToLog.length);
+    notice(...lines, separator, goToLog, separator);
 
     setupLogLevel();
     serverEvents.emit(EVENT_NAMES.SERVER_STARTED, { url: browserLaunchUrl });
@@ -470,10 +468,10 @@ function setDnsResolutionOrder() {
     try {
         if (cliArgs.dnsPreferIPv6) {
             dns.setDefaultResultOrder('ipv6first');
-            console.log('Preferring IPv6 for DNS resolution');
+            notice('Preferring IPv6 for DNS resolution');
         } else {
             dns.setDefaultResultOrder('ipv4first');
-            console.log('Preferring IPv4 for DNS resolution');
+            notice('Preferring IPv4 for DNS resolution');
         }
     } catch (error) {
         console.warn('Failed to set DNS resolution order.', error);

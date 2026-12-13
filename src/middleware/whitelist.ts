@@ -1,3 +1,4 @@
+import { record } from '../runtime-log.ts';
 import path from 'node:path';
 import fs from 'node:fs';
 import process from 'node:process';
@@ -40,7 +41,7 @@ async function addDockerHostsToWhitelist(whitelist: string[]): Promise<void> {
     for (const entry of whitelistHosts) {
         try {
             const result = await dns.promises.lookup(entry);
-            console.info(`Resolved whitelist hostname ${color.green(entry)} to IPv${result.family} address ${color.green(result.address)}`);
+            record('whitelist', `Resolved whitelist hostname ${color.green(entry)} to IPv${result.family} address ${color.green(result.address)}`);
             whitelist.push(result.address);
         } catch (e) {
             console.warn(`Failed to resolve whitelist hostname ${color.red(entry)}: ${(e as Error).message}`);

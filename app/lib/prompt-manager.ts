@@ -40,7 +40,7 @@ export interface PromptManagerPorts {
     createTokenHandler(): TokenHandler;
 }
 
-export function createPromptManagerDomain(ports: PromptManagerPorts) {
+export function createPromptManagerDomain(ports: PromptManagerPorts, diagnostics: Pick<Console, 'debug'> = console) {
     class Prompt implements PromptData {
         identifier?: string;
         role?: string;
@@ -215,7 +215,7 @@ export function createPromptManagerDomain(ports: PromptManagerPorts) {
             this.log('Updated token usage with ' + this.tokenHandler.getTotal());
         }
         getUuidv4() { return ports.uuid(); }
-        log(output: string) { console.debug('[PromptManager] ' + output); }
+        log(output: string) { diagnostics.debug('[PromptManager] ' + output); }
     }
     return { Prompt, PromptCollection, PromptManager };
 }

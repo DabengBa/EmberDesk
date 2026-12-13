@@ -1,3 +1,4 @@
+import { notice } from './runtime-log.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import yaml from 'yaml';
@@ -230,7 +231,7 @@ export function prepareConfig(requestedPath: string): { configPath: string; conf
         const migrated = validateConfig(config, legacyPath);
         const output = `// Migrated from ${JSON.stringify(path.basename(legacyPath))}. The original file was kept.\n${JSON.stringify(migrated, null, 2)}\n`;
         writeFileAtomicSync(configPath, output, { mode: fs.statSync(legacyPath).mode & 0o777 });
-        console.log(`Migrated ${legacyPath} to ${configPath}.`);
+        notice(`Migrated ${legacyPath} to ${configPath}.`);
         return { configPath, config: migrated };
     }
 
@@ -242,7 +243,7 @@ export function prepareConfig(requestedPath: string): { configPath: string; conf
 
 export function initConfig(requestedPath: string): string {
     const { configPath, config } = prepareConfig(requestedPath);
-    console.log('Using config path:', color.green(configPath));
+    notice(`Using config path: ${color.green(configPath)}`);
     setConfigFilePath(configPath, config);
     return configPath;
 }

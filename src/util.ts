@@ -17,6 +17,7 @@ import { simpleGit } from 'simple-git';
 import chalk from 'chalk';
 import bytes from 'bytes';
 import { LOG_LEVELS, MEDIA_REQUEST_TYPE } from './constants.ts';
+import { record, setRuntimeLogLevel } from './runtime-log.ts';
 import { serverDirectory } from './server-directory.ts';
 import { sync as writeFileAtomicSync } from 'write-file-atomic';
 import { isFirefox } from './express-common.ts';
@@ -70,8 +71,7 @@ export function hasConfigFilePath() {
  */
 export function getConfig(): AppConfig {
     if (CONFIG_PATH === null) {
-        console.trace();
-        console.error(color.red('No config file path set. Please set the config file path using setConfigFilePath().'));
+        console.error(new Error(color.red('No config file path set. Please set the config file path using setConfigFilePath().')));
         process.exit(1);
     }
     if (CACHED_CONFIG) {
@@ -867,6 +867,7 @@ export function stringToBool(str: string|null) {
  */
 export function setupLogLevel() {
     const logLevel = getConfigValue('logging.minLogLevel', LOG_LEVELS.DEBUG, 'number');
+    setRuntimeLogLevel(logLevel);
 
     globalThis.console.debug = logLevel <= LOG_LEVELS.DEBUG ? console.debug : () => { };
     globalThis.console.info = logLevel <= LOG_LEVELS.INFO ? console.info : () => { };
@@ -1274,7 +1275,7 @@ export function tryReadFileSync(filePath: string) {
 export function tryDeleteFile(filePath: string) {
     if (fs.existsSync(filePath)) {
         fs.unlinkSync(filePath);
-        console.info(`Deleted file: ${filePath}`);
+        record('files', `Deleted file: ${filePath}`);
         return true;
     } else {
         console.error(`File not found '${filePath}'`);

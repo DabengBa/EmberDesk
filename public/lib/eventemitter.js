@@ -27,8 +27,10 @@ if (typeof Array.prototype.indexOf === 'function') {
 /**
  * Creates an event emitter.
  * @param {string[]} autoFireAfterEmit Auto-fire event names
+ * @param {Pick<Console, 'debug' | 'trace' | 'error'>} diagnostics Event diagnostic destination
  */
-var EventEmitter = function (autoFireAfterEmit = []) {
+var EventEmitter = function (autoFireAfterEmit = [], diagnostics = console) {
+    this.diagnostics = diagnostics;
     this.events = {};
     this.autoFireLastArgs = new Map();
     this.autoFireAfterEmit = new Set(autoFireAfterEmit);
@@ -43,7 +45,7 @@ var EventEmitter = function (autoFireAfterEmit = []) {
 EventEmitter.prototype.on = function (event, listener) {
     // Unknown event used by external libraries?
     if (event === undefined) {
-        console.trace('EventEmitter: Cannot listen to undefined event');
+        this.diagnostics.trace('EventEmitter: Cannot listen to undefined event');
         return;
     }
 
@@ -123,17 +125,27 @@ EventEmitter.prototype.removeListener = function (event, listener) {
     }
 };
 
+function reportDispatch(diagnostics, event, args) {
+    const message = 'Event emitted: ' + event;
+    if (localStorage.getItem('eventTracing') === 'true') {
+        diagnostics.trace(message, args);
+    } else {
+        diagnostics.debug(message);
+    }
+}
+
+function reportListenerFailure(diagnostics, error) {
+    diagnostics.error(error);
+    diagnostics.trace('Error in event listener');
+}
+
 /**
  * Emits an event with optional arguments.
  * @param {string} event Event name
  */
 EventEmitter.prototype.emit = async function (event) {
     let args = [].slice.call(arguments, 1);
-    if (localStorage.getItem('eventTracing') === 'true') {
-        console.trace('Event emitted: ' + event, args);
-    } else {
-        console.debug('Event emitted: ' + event);
-    }
+    reportDispatch(this.diagnostics, event, args);
 
     let i, listeners, length;
 
@@ -146,8 +158,7 @@ EventEmitter.prototype.emit = async function (event) {
                 await listeners[i].apply(this, args);
             }
             catch (err) {
-                console.error(err);
-                console.trace('Error in event listener');
+                reportListenerFailure(this.diagnostics, err);
             }
         }
     }
@@ -159,11 +170,7 @@ EventEmitter.prototype.emit = async function (event) {
 
 EventEmitter.prototype.emitAndWait = function (event) {
     let args = [].slice.call(arguments, 1);
-    if (localStorage.getItem('eventTracing') === 'true') {
-        console.trace('Event emitted: ' + event, args);
-    } else {
-        console.debug('Event emitted: ' + event);
-    }
+    reportDispatch(this.diagnostics, event, args);
 
     let i, listeners, length;
 
@@ -176,8 +183,7 @@ EventEmitter.prototype.emitAndWait = function (event) {
                 listeners[i].apply(this, args);
             }
             catch (err) {
-                console.error(err);
-                console.trace('Error in event listener');
+                reportListenerFailure(this.diagnostics, err);
             }
         }
     }

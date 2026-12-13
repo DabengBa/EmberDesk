@@ -1,3 +1,4 @@
+import { record } from '../runtime-log.ts';
 import fs from 'node:fs';
 import { resolveWorldProjectionPath } from '../canonical-world-info-projection.ts';
 import path from 'node:path';
@@ -296,7 +297,6 @@ function seedContent(contentIndex: ContentItem[], contentLogPath: string, resolv
             }
             contentLog.push(contentItem.filename);
             if (seedResult === 'added') {
-                console.info(`Content file ${contentItem.filename} copied to ${contentTarget}`);
                 anyContentAdded = true;
                 affectedTargets.add(contentTarget);
             } else {
@@ -315,7 +315,6 @@ function seedContent(contentIndex: ContentItem[], contentLogPath: string, resolv
         fs.mkdirSync(contentTarget, { recursive: true });
         fs.cpSync(contentPath, targetPath, { recursive: true, force: false });
         setPermissionsSync(targetPath);
-        console.info(`Content file ${contentItem.filename} copied to ${contentTarget}`);
         anyContentAdded = true;
         affectedTargets.add(contentTarget);
     }
@@ -394,7 +393,6 @@ function seedCanonicalPresetsForUser(contentIndex: ContentItem[], contentLogPath
         });
         contentLog.push(contentItem.filename);
         if (result.inserted) {
-            console.info(`Content file ${contentItem.filename} seeded into canonical presets`);
             anyAdded = true;
         }
     }
@@ -465,9 +463,7 @@ export async function checkForNewContent(directoriesList: import('../user-types.
         }
 
         if (anyContentAdded && !contentCheckSkip && forceCategories?.length === 0) {
-            console.info();
-            console.info(`${color.blue('If you don\'t want to receive content updates in the future, set')} ${color.yellow('skipContentCheck')} ${color.blue('to true in the config.jsonc file.')}`);
-            console.info();
+            record('content', `Content updated. ${color.blue('If you don\'t want to receive content updates in the future, set')} ${color.yellow('skipContentCheck')} ${color.blue('to true in the config.jsonc file.')}`);
         }
     } catch (err) {
         console.error('Content check failed', err);

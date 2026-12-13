@@ -1,3 +1,4 @@
+import { notice } from './runtime-log.ts';
 import storage from 'node-persist';
 import { initUserStorage, toKey } from './user-storage.ts';
 import { getPasswordSalt, getPasswordHash } from './user-auth.ts';
@@ -37,22 +38,22 @@ export async function recoverPassword(userAccount: string, userPassword?: string
     }
 
     if (!user.enabled) {
-        console.log('User is disabled. Enabling...');
+        notice('User is disabled. Enabling...');
         user.enabled = true;
     }
 
     if (userPassword) {
-        console.log('Setting new password...');
+        notice('Setting new password...');
         const salt = getPasswordSalt();
         const passwordHash = getPasswordHash(userPassword, salt);
         user.password = passwordHash;
         user.salt = salt;
     } else {
-        console.log('Setting an empty password...');
+        notice('Setting an empty password...');
         user.password = '';
         user.salt = '';
     }
 
     await storage.setItem(toKey(userAccount), user);
-    console.log('User recovered. A program will exit now.');
+    notice('User recovered. A program will exit now.');
 }

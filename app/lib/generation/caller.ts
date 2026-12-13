@@ -1,3 +1,4 @@
+import { workspaceDiagnostics } from '../workspace-diagnostics';
 import { runGenerationEntry, runQuietGeneration, createStopGeneration, createTemporaryResponseLength, collectRegenerateTurn, canRegenerateLastReply as canRegenerateFromState } from './shared-state';
 import type { createGenerationLifecycleService } from './attempt-executor';
 
@@ -94,7 +95,7 @@ export function createGenerationCallerService(ports: GenerationCallerPorts) {
 
     async function generateQuietPrompt({ quietPrompt = '', quietToLoud = false, skipWIAN = false, quietImage = null, quietName = null, responseLength = null, jsonSchema = null, backgroundGeneration = false, removeReasoning = true, trimToSentence = false, onOwnedCompletion }: QuietInput = {}) {
         if (arguments.length > 0 && typeof arguments[0] !== 'object') {
-            console.trace('generateQuietPrompt called with positional arguments. Please use an object instead.');
+            workspaceDiagnostics.positionalCall('generateQuietPrompt');
             [quietPrompt, quietToLoud, skipWIAN, quietImage, quietName, responseLength, jsonSchema] = arguments;
         }
         return runQuietGeneration({ quietPrompt, quietToLoud, skipWIAN, quietImage, quietName, responseLength, jsonSchema, backgroundGeneration, removeReasoning, trimToSentence, onOwnedCompletion }, {
@@ -146,7 +147,7 @@ export function createGenerationCallerService(ports: GenerationCallerPorts) {
 
     async function generateRaw({ prompt = '', api = null, instructOverride = false, quietToLoud = false, systemPrompt = '', responseLength = null, trimNames = true, prefill = '', jsonSchema = null }: RawInput = {}) {
         if (arguments.length > 0 && typeof arguments[0] !== 'object') {
-            console.trace('generateRaw called with positional arguments. Please use an object instead.');
+            workspaceDiagnostics.positionalCall('generateRaw');
             [prompt, api, instructOverride, quietToLoud, systemPrompt, responseLength, trimNames, prefill, jsonSchema] = arguments;
         }
         const data = await generateRawData({ prompt, api, instructOverride, quietToLoud, systemPrompt, responseLength, prefill, jsonSchema });

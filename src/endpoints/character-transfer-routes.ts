@@ -1,3 +1,4 @@
+import { record } from '../runtime-log.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { RequestHandler } from 'express';
@@ -81,7 +82,7 @@ export function createCharacterTransferHandlers({ canonicalCharacterExistsSafe, 
                 return response.status(500).send(result.message);
             }
 
-            console.info(`${filename} was copied to ${newFilename}`);
+            record('characters', `${filename} was copied to ${newFilename}`);
             response.send({ path: result.avatarName });
         } catch (error) {
             console.error(error);

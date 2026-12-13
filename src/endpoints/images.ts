@@ -1,3 +1,4 @@
+import { record } from '../runtime-log.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Buffer } from 'node:buffer';
@@ -236,7 +237,7 @@ router.post('/delete', async (request, response) => {
             if (!collected.ok) {
                 return response.status(500).send('Image deletion committed but managed media collection failed');
             }
-            console.info(`Deleted image: ${request.body.path} from ${request.user.profile.handle}`);
+            record('images', `Deleted image: ${request.body.path} from ${request.user.profile.handle}`);
             return response.sendStatus(200);
         }
         if (!fileExists) {

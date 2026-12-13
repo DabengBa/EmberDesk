@@ -1,4 +1,5 @@
 import toastr from '../../../public/scripts/notifications.js';
+import { workspaceDiagnostics } from '../workspace-diagnostics.ts';
 
 import { buildCharacterAuthoringFormData, getCharacterAuthoringWriteUrl } from '../../../public/scripts/character-authoring.js';
 import { getCharacterDeleteCandidates, shouldRefreshCharacterAfterEdit } from '../../../public/scripts/character-list-state.js';
@@ -1048,7 +1049,7 @@ async function submitLegacyCharacterEdit(formData, { headers, avatarUpload, form
         }
         return true;
     } catch (error) {
-        console.log(error);
+        workspaceDiagnostics.operationFailed('Save character', error);
         toastr.error(t`Something went wrong while saving the character, or the image file provided was in an invalid format. Double check that the image is not a webp.`);
     }
 }
@@ -1270,7 +1271,7 @@ export async function renameCharacter(name = null, { silent = false, renameChats
         if (!silent) await Popup.show.text(t`Rename Character`, t`Something went wrong. The page will be reloaded.`);
         else toastr.error(t`Something went wrong. The page will be reloaded.`, t`Rename Character`);
 
-        console.log('Renaming character error:', error);
+        workspaceDiagnostics.operationFailed('Rename character', error);
         try {
             await shell().prepareChatTransition(transition);
         } catch {

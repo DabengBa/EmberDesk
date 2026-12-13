@@ -1,3 +1,4 @@
+import { record } from '../runtime-log.ts';
 import type { ChatRouteContext } from './chat-route-context.ts';
 import { exportChatExchange } from './chat-exchange.ts';
 
@@ -43,7 +44,7 @@ export function registerChatExportRoute(context: ChatRouteContext): void {
                     message: `Chat saved to ${exportfilename}`,
                     result: rawFile,
                 };
-                console.info(`Chat exported as ${exportfilename}`);
+                record('chats', `Chat exported as ${exportfilename}`);
                 return response.status(200).json(successMessage);
             }
 
@@ -67,7 +68,7 @@ export function registerChatExportRoute(context: ChatRouteContext): void {
                 message: `Chat saved to ${exportfilename}`,
                 result: buffer,
             };
-            console.info(`Chat exported as ${exportfilename}`);
+            record('chats', `Chat exported as ${exportfilename}`);
             return response.status(200).json(successMessage);
         } catch (err) {
             if (request.body.format === 'zip') {

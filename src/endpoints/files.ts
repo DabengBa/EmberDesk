@@ -1,3 +1,4 @@
+import { record } from '../runtime-log.ts';
 import path from 'node:path';
 import fs from 'node:fs';
 
@@ -73,7 +74,7 @@ router.post('/upload', async (request, response) => {
                 reason: canonicalResult.reason ?? 'canonical_storage_unavailable',
             });
         }
-        console.info(`Uploaded file: ${url} from ${request.user.profile.handle}`);
+        record('files', `Uploaded file: ${url} from ${request.user.profile.handle}`);
         return response.send({ path: url });
     } catch (error) {
         console.error(error);
@@ -106,7 +107,7 @@ router.post('/delete', async (request, response) => {
             if (!canonicalResult.ok) {
                 return response.status(500).send('File deletion committed but compatibility projection failed');
             }
-            console.info(`Deleted file: ${request.body.path} from ${request.user.profile.handle}`);
+            record('files', `Deleted file: ${request.body.path} from ${request.user.profile.handle}`);
             return response.sendStatus(200);
         }
         if (!fileExists) {

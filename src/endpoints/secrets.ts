@@ -1,3 +1,4 @@
+import { record } from '../runtime-log.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -532,7 +533,7 @@ export class SecretManager {
 
         this._writeSecretsFile(migratedSecrets);
         invalidateCanonicalSecretsAfterFileWrite(this.directories, 'migrate-flat-secrets');
-        console.info(color.green('Secrets migrated successfully, old secrets backed up to:'), backupFilePath);
+        record('secrets', `${color.green('Secrets migrated successfully, old secrets backed up to:')} ${backupFilePath}`);
     }
 
     /**
@@ -578,7 +579,7 @@ export class SecretManager {
                 key: openaiKey,
                 operation: 'migrate',
             });
-            console.info(color.green('Migrated CUSTOM API key to OPENAI key.'));
+            record('secrets', color.green('Migrated CUSTOM API key to OPENAI key.'));
             return;
         }
 
@@ -599,7 +600,7 @@ export class SecretManager {
             delete secrets[customKey];
             this._writeSecretsFile(secrets);
             invalidateCanonicalSecretsAfterFileWrite(this.directories, 'migrate-custom-openai');
-            console.info(color.green('Migrated CUSTOM API key to OPENAI key.'));
+            record('secrets', color.green('Migrated CUSTOM API key to OPENAI key.'));
         }
     }
 

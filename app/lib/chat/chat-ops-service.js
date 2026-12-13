@@ -1,4 +1,5 @@
 import toastr from '../../../public/scripts/notifications.js';
+import { workspaceDiagnostics } from '../workspace-diagnostics.ts';
 import { CHAT_TRUNCATION, debounce_timeout } from '../../../public/scripts/constants.js';
 import * as requestContext from '../../../public/scripts/request-context.js';
 import { preserveMessageUid } from '../../../public/scripts/message-uid.js';
@@ -492,7 +493,7 @@ export function getCurrentChatGenerationTarget() {
 export async function saveChat({ chatName, withMetadata, mesId, force = false, chatData = undefined, inheritMetadata = true } = {}) {
     if (chatClearInProgress) return false;
     if (arguments.length > 0 && typeof arguments[0] !== 'object') {
-        console.trace('saveChat called with positional arguments. Please use an object instead.');
+        workspaceDiagnostics.positionalCall('saveChat');
         [chatName, withMetadata, mesId, force] = arguments;
     }
 
@@ -897,7 +898,7 @@ export async function getChat({ strictReload = false, reconciledChatVersion = un
         if (isWorkspaceAbortError(error) || controller.signal.aborted || !isCurrent()) return false;
         if (!load.ready) failedCharacterChatLoad = load;
         if (strictReload) throw error;
-        console.log(error);
+        workspaceDiagnostics.operationFailed('Reload chat', error);
         toastr.error(t`The chat could not be reloaded. Retry before closing.`);
         return false;
     } finally {

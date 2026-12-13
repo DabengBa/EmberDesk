@@ -40,9 +40,7 @@ export async function verifySecuritySettings() {
     if (unprotectedUsers.length > 0) {
         console.warn(color.blue('A friendly reminder that the following users are not password protected:'));
         unprotectedUsers.map(x => `${color.yellow(x.handle)} ${color.red(x.admin ? '(admin)' : '')}`).forEach(x => console.warn(x));
-        console.log();
         console.warn(`Consider setting a password in the admin panel or by using the ${color.blue('recover.js')} script.`);
-        console.log();
 
         if (unprotectedAdminUsers.length > 0) {
             logSecurityAlert('Set a password for all admin users via the admin panel or recover.js.');
