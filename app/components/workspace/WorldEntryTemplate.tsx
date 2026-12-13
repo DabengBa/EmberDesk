@@ -50,7 +50,7 @@ function WorldEntryFields() {
                                         <span className="wi-content-summary-icon fa-solid fa-expand" aria-hidden="true"></span>
                                     </span>
                                 </button>
-                                <div className="wi-content-editor-modal" role="dialog" aria-modal="true" aria-labelledby="wi-content-editor-title" aria-hidden="true" hidden>
+                                <dialog className="wi-content-editor-modal" aria-modal="true" aria-labelledby="wi-content-editor-title" aria-hidden="true" hidden>
                                     <div className="wi-content-editor-backdrop"></div>
                                     <div className="wi-content-editor-panel">
                                         <div className="wi-content-editor-header">
@@ -69,7 +69,7 @@ function WorldEntryFields() {
                                         <div className="wi-content-editor-footer">
                                         </div>
                                     </div>
-                                </div>
+                                </dialog>
                             </div>
                         </div>
                     </div>
@@ -118,7 +118,7 @@ export function WorldEntryTemplate() {
                 <form className="world_entry_form wi-card-entry">
                     <div className="inline-drawer wide100p">
                         <div className="wi-card-header inline-drawer-header gap5px padding0">
-                            <div className="wi-card-expand-button fa-solid fa-chevron-right" role="button" tabIndex={0} title="Expand entry" aria-label="Expand entry" aria-expanded="false" data-i18n="[title]Expand entry"></div>
+                            <button type="button" className="wi-card-expand-button fa-solid fa-chevron-right" title="Expand entry" aria-label="Expand entry" aria-expanded="false" data-i18n="[title]Expand entry"></button>
                             <div className="wi-card-body-wrap">
                                 <div className="wi-card-title-row flex-container alignitemscenter wide100p">
                                     <div className="wi-card-title-field">
@@ -157,10 +157,10 @@ export function WorldEntryTemplate() {
                         <div className="flex-container wide100p flexGap10">
                             <div className="flex4 flex-container flexFlowColumn flexNoGap">
                                 <div className="flex-container justifySpaceBetween">
-                                    <small {...{ htmlFor: 'characterFilter' }} data-i18n="Filter to Characters or Tags">
+                                    <label htmlFor="characterFilter" data-i18n="Filter to Characters or Tags">
                             Filter to Characters or Tags
-                                    </small>
-                                    <label className="checkbox_label flexNoGap margin-r5">
+                                    </label>
+                                    <label className="checkbox_label flexNoGap margin-r5" aria-label="Exclude">
                                         <input type="checkbox" name="character_exclusion" />
                                         <span>
                                             <small title="Switch the Character/Tags filter around to exclude the listed characters and tags from matching for this entry" data-i18n="[title]Switch the Character/Tags filter around to exclude the listed characters and tags from matching for this entry">
@@ -171,7 +171,7 @@ export function WorldEntryTemplate() {
                                     </label>
                                 </div>
                                 <div className="range-block-range">
-                                    <select name="characterFilter" multiple>
+                                    <select id="characterFilter" name="characterFilter" multiple>
                                         <option value="" data-i18n="-- Characters not found --">
                                 -- Characters not found --
                                         </option>
@@ -180,19 +180,16 @@ export function WorldEntryTemplate() {
                             </div>
                             <div className="flex4">
                                 <div className="flex-container justifySpaceBetween">
-                                    <small>
+                                    <label htmlFor="triggers">
                                         <span data-i18n="Filter to Generation Triggers">
                                 Filter to Generation Triggers
                                         </span>
-                                    </small>
-                        {/* Not a real control. Used to make label heights even. */}
-                                    <label className="checkbox_label">
-                                        <input type="checkbox" name="__invisible" />
-                                        <span><small>&nbsp;</small></span>
                                     </label>
+                        {/* Not a real control. Used to make label heights even. */}
+                                    <span className="checkbox_label" aria-hidden="true">&nbsp;</span>
                                 </div>
                                 <div className="range-block-range">
-                                    <select name="triggers" multiple>
+                                    <select id="triggers" name="triggers" multiple>
                                         <option data-i18n="All" value="all">All</option>
                                         <option data-i18n="Normal" value="normal">Normal</option>
                                     </select>

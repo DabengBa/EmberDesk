@@ -94,7 +94,7 @@ export function ExternalImportDialog({ importLink, close, openFilePicker }: {
                 <output ref={status} tabIndex={-1} className={phase === 'importing' ? undefined : 'sr-only'}>
                     {phase === 'importing' ? translate('Importing…') : translate('Import complete')}
                 </output>
-                {rows.length > 0 && <ul {...mergeSx('external-import-results', styles.results)} role="list">
+                {rows.length > 0 && <ul {...mergeSx('external-import-results', styles.results)}>
                     {rows.map((row, index) => <li key={index} {...stylex.props(styles.resultRow)}>
                         <span>{row.input}</span>
                         <strong>{translate(resultLabels[row.result])}</strong>

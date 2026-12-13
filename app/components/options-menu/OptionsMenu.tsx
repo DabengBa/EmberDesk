@@ -40,6 +40,11 @@ export function OptionsMenu({ canRegenerate = false, canContinue = false, onComm
 }) {
     const branchVisibility = useSyncExternalStore(subscribeOptionsMenuBranchVisibility, getOptionsMenuBranchVisibilityState);
     const showBackToMain = branchVisibility.showBackToMain;
+    const runCommand = (id: string) => (event: React.MouseEvent<HTMLButtonElement>) => {
+        if (!onCommand) return;
+        event.stopPropagation();
+        onCommand(id);
+    };
     useLayoutEffect(() => {
         if (!runtime) return;
         const { button, menu } = runtime;
@@ -77,26 +82,20 @@ export function OptionsMenu({ canRegenerate = false, canContinue = false, onComm
 
     return (
         <>
-        <div {...mergeSx('options-content', styles.content)} onClick={event => {
-            if (!onCommand || !(event.target instanceof Element)) return;
-            const id = event.target.closest('button[id]')?.id;
-            if (!id || !['option_start_new_chat', 'option_close_chat', 'option_select_chat', 'option_regenerate', 'option_continue', 'option_chat_memory', 'option_wire_log', 'option_delete_mes', 'option_back_to_main'].includes(id)) return;
-            event.stopPropagation();
-            onCommand(id);
-        }}>
+        <div {...mergeSx('options-content', styles.content)}>
             <ContractButton className="displayNone" variant="ghost" xstyle={[styles.item, styles.hiddenItem]} label="Close chat" />
-            <ContractButton id="option_regenerate" variant="ghost" xstyle={styles.item} label="Regenerate reply" icon={<MenuIcon><path d="M20 7v5h-5" /><path d="M19 12a7 7 0 1 0 1 4" /></MenuIcon>} tabIndex={0} disabled={!canRegenerate} />
-            <ContractButton id="option_continue" variant="ghost" xstyle={styles.item} label="Continue reply" icon={<MenuIcon><path d="m5 5 8 7-8 7zM14 5l6 7-6 7z" /></MenuIcon>} tabIndex={0} disabled={!canContinue} />
+            <ContractButton id="option_regenerate" variant="ghost" xstyle={styles.item} label="Regenerate reply" icon={<MenuIcon><path d="M20 7v5h-5" /><path d="M19 12a7 7 0 1 0 1 4" /></MenuIcon>} tabIndex={0} disabled={!canRegenerate} onClick={runCommand('option_regenerate')} />
+            <ContractButton id="option_continue" variant="ghost" xstyle={styles.item} label="Continue reply" icon={<MenuIcon><path d="m5 5 8 7-8 7zM14 5l6 7-6 7z" /></MenuIcon>} tabIndex={0} disabled={!canContinue} onClick={runCommand('option_continue')} />
             <hr />
-            <ContractButton id="option_start_new_chat" variant="ghost" xstyle={styles.item} label="Start new chat" icon={<MenuIcon><path d="M4 5h16v11H9l-5 4zM12 8v5M9.5 10.5h5" /></MenuIcon>} tabIndex={0} />
-            <ContractButton id="option_select_chat" variant="ghost" xstyle={styles.item} label="Manage chat files" icon={<MenuIcon><path d="M3 6h7l2 2h9v11H3z" /><path d="M3 6V5h7l2 2" /></MenuIcon>} tabIndex={0} />
-            <ContractButton id="option_close_chat" variant="ghost" xstyle={styles.item} label="Close chat" icon={<MenuIcon><path d="M5 5h14v11H9l-4 3zM9 9l6 5M15 9l-6 5" /></MenuIcon>} />
-            <ContractButton id="option_back_to_main" variant="ghost" xstyle={styles.item} label="Back to parent chat" icon={<MenuIcon><path d="m9 7-5 5 5 5M4 12h16" /></MenuIcon>} style={showBackToMain ? undefined : { display: 'none' }} />
+            <ContractButton id="option_start_new_chat" variant="ghost" xstyle={styles.item} label="Start new chat" icon={<MenuIcon><path d="M4 5h16v11H9l-5 4zM12 8v5M9.5 10.5h5" /></MenuIcon>} tabIndex={0} onClick={runCommand('option_start_new_chat')} />
+            <ContractButton id="option_select_chat" variant="ghost" xstyle={styles.item} label="Manage chat files" icon={<MenuIcon><path d="M3 6h7l2 2h9v11H3z" /><path d="M3 6V5h7l2 2" /></MenuIcon>} tabIndex={0} onClick={runCommand('option_select_chat')} />
+            <ContractButton id="option_close_chat" variant="ghost" xstyle={styles.item} label="Close chat" icon={<MenuIcon><path d="M5 5h14v11H9l-4 3zM9 9l6 5M15 9l-6 5" /></MenuIcon>} onClick={runCommand('option_close_chat')} />
+            <ContractButton id="option_back_to_main" variant="ghost" xstyle={styles.item} label="Back to parent chat" icon={<MenuIcon><path d="m9 7-5 5 5 5M4 12h16" /></MenuIcon>} style={showBackToMain ? undefined : { display: 'none' }} onClick={runCommand('option_back_to_main')} />
             <hr />
-            <ContractButton id="option_chat_memory" variant="ghost" xstyle={styles.item} label="Chat memory" icon={<MenuIcon><path d="M12 5a3 3 0 0 0-5-2 3 3 0 0 0-3 4 4 4 0 0 0 0 7 3 3 0 0 0 3 5 3 3 0 0 0 5 1zM12 5a3 3 0 0 1 5-2 3 3 0 0 1 3 4 4 4 0 0 1 0 7 3 3 0 0 1-3 5 3 3 0 0 1-5 1zM8 8c0 2 1 3 4 3M16 15c0-2-1-3-4-3" /></MenuIcon>} tabIndex={0} />
-            <ContractButton id="option_wire_log" variant="ghost" xstyle={styles.item} label="Wire Log" icon={<MenuIcon><rect x="9" y="3" width="6" height="5" rx="1" /><rect x="3" y="16" width="6" height="5" rx="1" /><rect x="15" y="16" width="6" height="5" rx="1" /><path d="M12 8v4M6 16v-4h12v4" /></MenuIcon>} tabIndex={0} />
+            <ContractButton id="option_chat_memory" variant="ghost" xstyle={styles.item} label="Chat memory" icon={<MenuIcon><path d="M12 5a3 3 0 0 0-5-2 3 3 0 0 0-3 4 4 4 0 0 0 0 7 3 3 0 0 0 3 5 3 3 0 0 0 5 1zM12 5a3 3 0 0 1 5-2 3 3 0 0 1 3 4 4 4 0 0 1 0 7 3 3 0 0 1-3 5 3 3 0 0 1-5 1zM8 8c0 2 1 3 4 3M16 15c0-2-1-3-4-3" /></MenuIcon>} tabIndex={0} onClick={runCommand('option_chat_memory')} />
+            <ContractButton id="option_wire_log" variant="ghost" xstyle={styles.item} label="Wire Log" icon={<MenuIcon><rect x="9" y="3" width="6" height="5" rx="1" /><rect x="3" y="16" width="6" height="5" rx="1" /><rect x="15" y="16" width="6" height="5" rx="1" /><path d="M12 8v4M6 16v-4h12v4" /></MenuIcon>} tabIndex={0} onClick={runCommand('option_wire_log')} />
             <hr />
-            <ContractButton id="option_delete_mes" variant="ghost" xstyle={[styles.item, styles.dangerItem]} label="Delete messages" icon={<MenuIcon><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" /></MenuIcon>} tabIndex={0} className="options-menu-danger" />
+            <ContractButton id="option_delete_mes" variant="ghost" xstyle={[styles.item, styles.dangerItem]} label="Delete messages" icon={<MenuIcon><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" /></MenuIcon>} tabIndex={0} className="options-menu-danger" onClick={runCommand('option_delete_mes')} />
         </div>
         </>
     );

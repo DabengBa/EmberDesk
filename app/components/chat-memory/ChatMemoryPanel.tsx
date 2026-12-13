@@ -104,8 +104,8 @@ export function ChatMemoryPanel({ bridge }: { bridge: ChatMemoryPanelBridge }) {
     return (
         <dialog ref={dialogRef} aria-label="对话记忆" {...stylex.props(chrome.overlay)}
             onCancel={event => { event.preventDefault(); requestClose(); }}
-            onClick={event => { if (event.target === event.currentTarget) requestClose(); }}
-            onKeyDown={event => {
+            onClickCapture={event => { if (event.target === event.currentTarget) requestClose(); }}
+            onKeyDownCapture={event => {
                 if (event.key !== 'Tab') return;
                 const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled)')).filter(node => node.getClientRects().length);
                 const first = controls[0];
@@ -125,7 +125,7 @@ export function ChatMemoryPanel({ bridge }: { bridge: ChatMemoryPanelBridge }) {
                 <div {...stylex.props(chrome.body, styles.body)} aria-busy={pending}>
                     <div {...stylex.props(styles.muted)}>{view.settings.enabled ? '记忆已启用' : '记忆已关闭'} · 共 {view.stats.totalTurns} 轮 · 原文 {view.stats.verbatimTurns} 轮 · 生效摘要 {view.stats.summarizedTurns} 轮 · 队列 {view.queueDepth}{view.running ? ' · 正在处理' : ''}</div>
                     {error && <div role="alert" {...stylex.props(styles.error)}>{error}</div>}
-                    {pending && <div role="status">正在处理，请稍候…</div>}
+                    {pending && <output>正在处理，请稍候…</output>}
                     {tab === '管理' && <>
                         <p {...stylex.props(styles.muted)}>摘要仅供查看。钉住的轮次始终保留原文；最近轮次不会参与总结。</p>
                         {!view.turns.length && <p>当前会话还没有可管理的轮次。</p>}

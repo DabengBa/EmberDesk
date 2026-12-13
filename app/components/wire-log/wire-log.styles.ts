@@ -116,6 +116,8 @@ export const wireLogStyles = stylex.create({
         alignItems: 'start',
     },
     list: {
+        margin: 0,
+        listStyle: 'none',
         display: 'flex',
         flexDirection: 'column',
         gap: '4px',

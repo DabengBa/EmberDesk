@@ -87,15 +87,15 @@ describe('M5 chat message media StyleX ownership', () => {
         expect(service).toMatch(/\$\{p\.img\}/);
         expect(service).toMatch(/\$\{p\.video\}/);
 
+        expect(host).not.toMatch(/message_(audio|video)_template/);
+        expect(service).toContain('<video class="mes_video');
+        expect(service).toContain('<audio class="mes_audio');
         expect(host).toContain('chatMediaPresentationClasses.imgContainer');
-        expect(host).toContain('chatMediaPresentationClasses.videoContainer');
         expect(host).toContain('chatMediaPresentationClasses.imgControls');
-        expect(host).toContain('chatMediaPresentationClasses.videoControls');
         expect(host).toContain('chatMediaPresentationClasses.swipes');
         expect(host).toContain('chatMediaPresentationClasses.swipeButton');
         expect(host).toContain('chatMediaPresentationClasses.swipeCounter');
         expect(host).toContain('chatMediaPresentationClasses.img');
-        expect(host).toContain('chatMediaPresentationClasses.video');
         expect(host).toContain('chatMediaPresentationClasses.caption');
     });
 });

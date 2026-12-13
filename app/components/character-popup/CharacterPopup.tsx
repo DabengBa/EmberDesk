@@ -54,13 +54,13 @@ export function CharacterPopup({ onFieldInput }: { onFieldInput?: (id: string, v
             <hr className="margin-bot-10px" />
             <ContractIconButton id="character_cross" label="Close" onClick={onClose} icon={<i className="fa-solid fa-circle-xmark" aria-hidden="true" />} />
             <div className="inline-drawer">
-                <div className="inline-drawer-toggle inline-drawer-header" data-workspace-inline="react" role="button" tabIndex={0} aria-expanded={prompts.open} onClick={prompts.onClick} onKeyDown={prompts.onKeyDown}>
+                <button type="button" className="inline-drawer-toggle inline-drawer-header" data-workspace-inline="react" aria-label={translate('Prompt Overrides')} aria-expanded={prompts.open} onClick={prompts.onClick}>
                     <h4>
                         <span >{translate('Prompt Overrides')}</span>
                         <small >{translate('(For Chat Completion and Instruct Mode)')}</small>
                     </h4>
                     <div className={`inline-drawer-icon fa-solid ${prompts.open ? 'fa-circle-chevron-up up' : 'fa-circle-chevron-down down'}`}></div>
-                </div>
+                </button>
                 <div ref={prompts.content} hidden={!prompts.open} className={`inline-drawer-content${prompts.open ? ' openInlineDrawer' : ''}`}>
                     <small >{translate("Insert {{original}} into either box to include the respective default prompt from system settings.")}</small>
                     <div>
@@ -87,13 +87,13 @@ export function CharacterPopup({ onFieldInput }: { onFieldInput?: (id: string, v
             </div>
             <hr />
             <div className="inline-drawer">
-                <div className="inline-drawer-toggle inline-drawer-header" data-workspace-inline="react" role="button" tabIndex={0} aria-expanded={metadata.open} onClick={metadata.onClick} onKeyDown={metadata.onKeyDown}>
+                <button type="button" className="inline-drawer-toggle inline-drawer-header" data-workspace-inline="react" aria-expanded={metadata.open} onClick={metadata.onClick}>
                     <h4>{/* This data-i18n attribute on the left is kept for backward compatibility, use the ones below when translating */}
                         <span >{translate("Creator's Metadata")}</span>
                         <small >{translate('(Not sent with the AI Prompt)')}</small>
                     </h4>
                     <div className={`inline-drawer-icon fa-solid ${metadata.open ? 'fa-circle-chevron-up up' : 'fa-circle-chevron-down down'}`}></div>
-                </div>
+                </button>
                 <div ref={metadata.content} hidden={!metadata.open} className={`inline-drawer-content${metadata.open ? ' openInlineDrawer' : ''}`}>
                     <small >{translate('Everything here is optional')}</small>
                     <div className="flex-container flexnowrap">

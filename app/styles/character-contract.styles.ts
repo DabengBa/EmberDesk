@@ -63,7 +63,7 @@ export const characterShellStyles = stylex.create({
     libraryTitle: { flex: 1, whiteSpace: 'nowrap' },
     selectedCharacter: {
         position: 'relative', display: 'flex', alignItems: 'center', gap: '4px', minWidth: 0, overflow: 'hidden',
-        visibility: { ':has(> h2:empty):has(> span[hidden])': 'hidden' },
+        visibility: { ':has(> h2:empty):has(> span[hidden])': 'hidden', ':has(> h2 > span):has(> span[hidden])': 'hidden' },
         opacity: { default: 0.65, ':hover': 1 }, padding: '1px',
     },
     selectedCharacterAction: {
@@ -865,6 +865,10 @@ export const tagStyles = stylex.create({
     },
     tagViewColorIcon: {
         position: 'absolute',
+        width: '0.875rem',
+        height: '0.875rem',
+        minWidth: 0,
+        bottom: 0,
         right: 0,
         opacity: 0.5,
     },

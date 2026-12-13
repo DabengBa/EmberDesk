@@ -40,7 +40,7 @@ export function WireLogPanel({ bridge }: { bridge: WireLogPanelBridge }) {
             ref={dialogRef}
             aria-label={translate('Wire log')}
             onCancel={event => { event.preventDefault(); close(); }}
-            onKeyDown={event => {
+            onKeyDownCapture={event => {
                 if (event.key !== 'Tab') return;
                 const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
                     'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]',
@@ -56,7 +56,7 @@ export function WireLogPanel({ bridge }: { bridge: WireLogPanelBridge }) {
                 }
             }}
             {...stylex.props(styles.overlay)}
-            onClick={event => {
+            onClickCapture={event => {
                 if (event.target === event.currentTarget) {
                     close();
                 }

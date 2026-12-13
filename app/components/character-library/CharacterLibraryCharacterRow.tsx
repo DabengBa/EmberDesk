@@ -44,13 +44,11 @@ export function CharacterLibraryCharacterRow({
 
     return (
         <div
+            role="presentation"
             className={className}
             data-chid={String(model.id)}
             {...{ chid: String(model.id) }}
             id={buildCharacterRowDomId(model.id)}
-            role="presentation"
-            aria-selected={selected}
-            aria-checked={selected}
             tabIndex={-1}
             onClick={(event) => {
                 event.preventDefault();
@@ -62,14 +60,15 @@ export function CharacterLibraryCharacterRow({
                 onSelect?.(model.id);
             }}
             onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    if (bulkMode) {
-                        onBulkToggle?.(model.id, !selected);
-                    } else {
-                        onSelect?.(model.id);
-                    }
+                if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) {
+                    return;
+                }
+                event.preventDefault();
+                event.stopPropagation();
+                if (bulkMode) {
+                    onBulkToggle?.(model.id, !selected);
+                } else {
+                    onSelect?.(model.id);
                 }
             }}
         >
@@ -124,7 +123,7 @@ export function CharacterLibraryCharacterRow({
                     <div className={`wide100p character_name_block ${stylex.props(characterListStyles.nameBlock, characterListStyles.rowNameContainer).className ?? ''}`}>
                         <small className={`entity_type_badge character_type_badge ${stylex.props(characterListStyles.entityBadge, characterListStyles.characterTypeBadge).className ?? ''}`} >{translate('Character')}</small>
                         <span className={`ch_name ${stylex.props(characterListStyles.name, characterListStyles.rowName, selected && characterListStyles.rowSelectedName).className ?? ''}`} title={`[Character] ${model.name}`}>{model.name}</span>
-                        {model.isFav && <i className={`ch_fav_icon fa-solid fa-star ${stylex.props(characterListStyles.favoriteIcon).className ?? ''}`} role="img" aria-label={translate('Favorite')} />}
+                        {model.isFav && <span className={`ch_fav_icon fa-solid fa-star ${stylex.props(characterListStyles.favoriteIcon).className ?? ''}`} title={translate('Favorite')} />}
                         <small className={`ch_additional_info ch_add_placeholder ${stylex.props(characterListStyles.namePlaceholder, characterListStyles.nameLastChild).className ?? ''}`}>+++</small>
                         {model.auxFieldValue
                             ? <small className={`ch_additional_info character_version ${stylex.props(characterListStyles.additionalInfo, characterListStyles.versionVisible, characterListStyles.nameLastChild).className ?? ''}`}>{model.auxFieldValue}</small>

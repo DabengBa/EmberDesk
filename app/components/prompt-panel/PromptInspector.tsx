@@ -417,11 +417,8 @@ export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
 
     return (
         <dialog ref={dialogRef} {...mergeSx('prompt-inspector-overlay', styles.overlay)} aria-label={translate('Prompt preview')}
-            onCancel={event => { event.preventDefault(); bridge.close(); }} onClick={event => {
-            if (event.target === event.currentTarget) {
-                bridge.close();
-            }
-        }}>
+            onCancel={event => { event.preventDefault(); bridge.close(); }}
+            onClickCapture={event => { if (event.target === event.currentTarget) bridge.close(); }}>
             <div {...mergeSx('prompt-inspector-panel', styles.panel)}>
                 <div {...mergeSx('prompt-inspector-header', styles.header)}>
                     <h2 {...stylex.props(styles.headerTitle)}>{translate('View Prompt')}</h2>
@@ -511,10 +508,10 @@ export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
                             </div>
                         ) : null}
 
-                        <div {...mergeSx('prompt-inspector-views', styles.views)} role="group" aria-label={translate('Preview view')}>
+                        <fieldset {...mergeSx('prompt-inspector-views', styles.views)} aria-label={translate('Preview view')}>
                             <button type="button" {...mergeSx('menu_button', styles.viewTabButton, !raw && styles.viewTabActive)} aria-pressed={!raw} onClick={() => setRaw(false)}>{translate('Messages')}</button>
                             <button type="button" {...mergeSx('menu_button', styles.viewTabButton, raw && styles.viewTabActive)} aria-pressed={raw} onClick={() => setRaw(true)}>{translate('Raw JSON')}</button>
-                        </div>
+                        </fieldset>
 
                         {raw
                             ? <pre {...mergeSx('prompt-inspector-raw', styles.rawPre)}>{JSON.stringify(result.request, null, 2)}</pre>

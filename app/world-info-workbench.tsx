@@ -936,7 +936,7 @@ export function WorldInfoWorkbenchPanel({
                 const trigger = Array.from(document.querySelectorAll('[data-world-info-react-entry]'))
                     .find(element => element.getAttribute('data-world-info-react-entry') === returnEntryUid);
                 if (trigger instanceof HTMLElement) {
-                    trigger.focus();
+                    trigger.querySelector('button')?.focus();
                 } else {
                     list.focus();
                 }
@@ -1300,8 +1300,6 @@ export function WorldInfoWorkbenchPanel({
                             {entrySummaries.length > 0 ? entrySummaries.map(entry => (
                                 <div
                                     key={entry.uid}
-                                    role="button"
-                                    tabIndex={operationBusy ? -1 : 0}
                                     {...stylex.props(
                                         s.entryRow,
                                         bridgeState.selectedEntryUid === entry.uid && !multiSelectMode ? s.entryRowSelected : null,
@@ -1309,18 +1307,17 @@ export function WorldInfoWorkbenchPanel({
                                         multiSelectMode && selectedUids.has(entry.uid) ? s.entryRowChecked : null,
                                     )}
                                     data-world-info-react-entry={entry.uid}
-                                    aria-disabled={operationBusy || undefined}
-                                    aria-current={!multiSelectMode && bridgeState.selectedEntryUid === entry.uid ? 'true' : undefined}
-                                    aria-pressed={multiSelectMode ? selectedUids.has(entry.uid) : undefined}
                                     data-world-info-react-selected={multiSelectMode && selectedUids.has(entry.uid) ? 'true' : undefined}
-                                    onClick={() => handleEntryClick(entry.uid)}
-                                    onKeyDown={event => {
-                                        if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
-                                            event.preventDefault();
-                                            handleEntryClick(entry.uid);
-                                        }
-                                    }}
                                 >
+                                    <button
+                                        type="button"
+                                        {...stylex.props(s.entryAction)}
+                                        aria-label={entry.title || `#${entry.uid}`}
+                                        disabled={operationBusy}
+                                        aria-current={!multiSelectMode && bridgeState.selectedEntryUid === entry.uid ? 'true' : undefined}
+                                        aria-pressed={multiSelectMode ? selectedUids.has(entry.uid) : undefined}
+                                        onClick={() => handleEntryClick(entry.uid)}
+                                    />
                                     <span
                                         {...stylex.props(s.entryRail, bridgeState.selectedEntryUid === entry.uid && !multiSelectMode ? s.entryRailActive : null)}
                                         aria-hidden="true"

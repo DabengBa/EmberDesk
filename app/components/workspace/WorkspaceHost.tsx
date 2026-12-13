@@ -303,25 +303,25 @@ export function WorkspaceHost() {
                                 </div>
                             </div>
                             <div {...mergeSx('mes_buttons', m3ChatStyles.openMenuActions)}>
-                                <div title="Message Actions" className="mes_button extraMesButtonsHint fa-solid fa-ellipsis" data-i18n="[title]Message Actions;[aria-label]Message Actions" role="button" aria-label="Message Actions" tabIndex={0}></div>
+                                <button type="button" title="Message Actions" className="mes_button extraMesButtonsHint fa-solid fa-ellipsis" data-i18n="[title]Message Actions;[aria-label]Message Actions" aria-label="Message Actions"></button>
                                 <div className="extraMesButtons">
-                                    <div title="Translate message" {...mergeSx('mes_button mes_translate fa-solid fa-language', m3ChatStyles.translateAction)} data-i18n="[title]Translate message;[aria-label]Translate message" role="button" aria-label="Translate message" tabIndex={0}></div>
-                                    <div title="Generate Image" {...mergeSx('mes_button sd_message_gen fa-solid fa-paintbrush', m3ChatStyles.generateImageAction)} data-i18n="[title]Generate Image;[aria-label]Generate Image" role="button" aria-label="Generate Image" tabIndex={0}></div>
-                                    <div title="Narrate" {...mergeSx('mes_button mes_narrate fa-solid fa-bullhorn', m3ChatStyles.narrateAction)} data-i18n="[title]Narrate;[aria-label]Narrate" role="button" aria-label="Narrate" tabIndex={0}></div>
+                                    <button type="button" title="Translate message" {...mergeSx('mes_button mes_translate fa-solid fa-language', m3ChatStyles.translateAction)} data-i18n="[title]Translate message;[aria-label]Translate message" aria-label="Translate message"></button>
+                                    <button type="button" title="Generate Image" {...mergeSx('mes_button sd_message_gen fa-solid fa-paintbrush', m3ChatStyles.generateImageAction)} data-i18n="[title]Generate Image;[aria-label]Generate Image" aria-label="Generate Image"></button>
+                                    <button type="button" title="Narrate" {...mergeSx('mes_button mes_narrate fa-solid fa-bullhorn', m3ChatStyles.narrateAction)} data-i18n="[title]Narrate;[aria-label]Narrate" aria-label="Narrate"></button>
 
-                                    <div title="Create branch" className="mes_button mes_create_branch fa-regular fa-code-branch" data-i18n="[title]Create Branch;[aria-label]Create branch" role="button" aria-label="Create branch" tabIndex={0}></div>
-                                    <div title="Copy" className="mes_button mes_copy fa-solid fa-copy " data-i18n="[title]Copy;[aria-label]Copy" role="button" aria-label="Copy" tabIndex={0}></div>
+                                    <button type="button" title="Create branch" className="mes_button mes_create_branch fa-regular fa-code-branch" data-i18n="[title]Create Branch;[aria-label]Create branch" aria-label="Create branch"></button>
+                                    <button type="button" title="Copy" className="mes_button mes_copy fa-solid fa-copy " data-i18n="[title]Copy;[aria-label]Copy" aria-label="Copy"></button>
                                 </div>
-                                <div title="Edit" className="mes_button mes_edit fa-solid fa-pencil " data-i18n="[title]Edit;[aria-label]Edit" role="button" aria-label="Edit" tabIndex={0}></div>
+                                <button type="button" title="Edit" className="mes_button mes_edit fa-solid fa-pencil " data-i18n="[title]Edit;[aria-label]Edit" aria-label="Edit"></button>
                             </div>
                             <div className="mes_edit_buttons">
-                                <div className="mes_edit_done menu_button  fa-solid fa-check" title="Confirm" data-i18n="[title]Confirm;[aria-label]Confirm" role="button" aria-label="Confirm" tabIndex={0}></div>
-                                <div className="mes_edit_copy menu_button  fa-solid fa-copy" title="Copy this message" data-i18n="[title]Copy this message;[aria-label]Copy this message" role="button" aria-label="Copy this message" tabIndex={0}></div>
-                                <div className="mes_edit_add_reasoning menu_button fa-solid fa-lightbulb" title="Add a reasoning block" data-i18n="[title]Add a reasoning block;[aria-label]Add a reasoning block" role="button" aria-label="Add a reasoning block" tabIndex={0}></div>
-                                <div className="mes_edit_delete menu_button  fa-solid fa-trash-can" title="Delete this message" data-i18n="[title]Delete this message;[aria-label]Delete this message" role="button" aria-label="Delete this message" tabIndex={0}></div>
-                                <div className="mes_edit_up menu_button  fa-solid fa-chevron-up " title="Move message up" data-i18n="[title]Move message up;[aria-label]Move message up" role="button" aria-label="Move message up" tabIndex={0}></div>
-                                <div className="mes_edit_down menu_button  fa-solid fa-chevron-down" title="Move message down" data-i18n="[title]Move message down;[aria-label]Move message down" role="button" aria-label="Move message down" tabIndex={0}></div>
-                                <div className="mes_edit_cancel menu_button  fa-solid fa-xmark" title="Cancel" data-i18n="[title]Cancel;[aria-label]Cancel" role="button" aria-label="Cancel" tabIndex={0} data-action="cancel-edit"></div>
+                                <button type="button" className="mes_edit_done menu_button  fa-solid fa-check" title="Confirm" data-i18n="[title]Confirm;[aria-label]Confirm" aria-label="Confirm"></button>
+                                <button type="button" className="mes_edit_copy menu_button  fa-solid fa-copy" title="Copy this message" data-i18n="[title]Copy this message;[aria-label]Copy this message" aria-label="Copy this message"></button>
+                                <button type="button" className="mes_edit_add_reasoning menu_button fa-solid fa-lightbulb" title="Add a reasoning block" data-i18n="[title]Add a reasoning block;[aria-label]Add a reasoning block" aria-label="Add a reasoning block"></button>
+                                <button type="button" className="mes_edit_delete menu_button  fa-solid fa-trash-can" title="Delete this message" data-i18n="[title]Delete this message;[aria-label]Delete this message" aria-label="Delete this message"></button>
+                                <button type="button" className="mes_edit_up menu_button  fa-solid fa-chevron-up " title="Move message up" data-i18n="[title]Move message up;[aria-label]Move message up" aria-label="Move message up"></button>
+                                <button type="button" className="mes_edit_down menu_button  fa-solid fa-chevron-down" title="Move message down" data-i18n="[title]Move message down;[aria-label]Move message down" aria-label="Move message down"></button>
+                                <button type="button" className="mes_edit_cancel menu_button  fa-solid fa-xmark" title="Cancel" data-i18n="[title]Cancel;[aria-label]Cancel" aria-label="Cancel" data-action="cancel-edit"></button>
                             </div>
                         </div>
                         <details className="mes_reasoning_details">
@@ -333,12 +333,12 @@ export function WorkspaceHost() {
                                     </div>
                                 </div>
                                 <div className="mes_reasoning_actions flex-container">
-                                    <div className="mes_reasoning_edit_done menu_button edit_button fa-solid fa-check" title="Confirm" data-i18n="[title]Confirm Edit;[aria-label]Confirm Edit" role="button" aria-label="Confirm Edit" tabIndex={0}></div>
-                                    <div className="mes_reasoning_delete menu_button edit_button fa-solid fa-trash-can" title="Remove reasoning" data-i18n="[title]Remove reasoning;[aria-label]Remove reasoning" role="button" aria-label="Remove reasoning" tabIndex={0}></div>
-                                    <div className="mes_reasoning_edit_cancel menu_button edit_button fa-solid fa-xmark" title="Cancel edit" data-i18n="[title]Cancel edit;[aria-label]Cancel edit" role="button" aria-label="Cancel edit" tabIndex={0}></div>
-                                    <div className="mes_reasoning_close_all mes_button fa-solid fa-minimize" title="Collapse all reasoning blocks" data-i18n="[title]Collapse all reasoning blocks;[aria-label]Collapse all reasoning blocks" role="button" aria-label="Collapse all reasoning blocks" tabIndex={0}></div>
-                                    <div className="mes_reasoning_copy mes_button fa-solid fa-copy" title="Copy reasoning" data-i18n="[title]Copy reasoning;[aria-label]Copy reasoning" role="button" aria-label="Copy reasoning" tabIndex={0}></div>
-                                    <div className="mes_reasoning_edit mes_button fa-solid fa-pencil" title="Edit reasoning" data-i18n="[title]Edit reasoning;[aria-label]Edit reasoning" role="button" aria-label="Edit reasoning" tabIndex={0}></div>
+                                    <button type="button" className="mes_reasoning_edit_done menu_button edit_button fa-solid fa-check" title="Confirm" data-i18n="[title]Confirm Edit;[aria-label]Confirm Edit" aria-label="Confirm Edit"></button>
+                                    <button type="button" className="mes_reasoning_delete menu_button edit_button fa-solid fa-trash-can" title="Remove reasoning" data-i18n="[title]Remove reasoning;[aria-label]Remove reasoning" aria-label="Remove reasoning"></button>
+                                    <button type="button" className="mes_reasoning_edit_cancel menu_button edit_button fa-solid fa-xmark" title="Cancel edit" data-i18n="[title]Cancel edit;[aria-label]Cancel edit" aria-label="Cancel edit"></button>
+                                    <button type="button" className="mes_reasoning_close_all mes_button fa-solid fa-minimize" title="Collapse all reasoning blocks" data-i18n="[title]Collapse all reasoning blocks;[aria-label]Collapse all reasoning blocks" aria-label="Collapse all reasoning blocks"></button>
+                                    <button type="button" className="mes_reasoning_copy mes_button fa-solid fa-copy" title="Copy reasoning" data-i18n="[title]Copy reasoning;[aria-label]Copy reasoning" aria-label="Copy reasoning"></button>
+                                    <button type="button" className="mes_reasoning_edit mes_button fa-solid fa-pencil" title="Edit reasoning" data-i18n="[title]Edit reasoning;[aria-label]Edit reasoning" aria-label="Edit reasoning"></button>
                                 </div>
                             </summary>
                             <div className="mes_reasoning"></div>
@@ -408,11 +408,11 @@ export function WorkspaceHost() {
             <div id="alternate_greeting_form_template" className="template_element">
                 <div className="alternate_greeting">
                     <details open>
-                        <summary>
+                        <summary aria-labelledby="alternate_greeting_title">
                             <div className="title_restorable gap5px">
                                 <div className="flex-container alignItemsCenter">
-                                    <strong><span data-i18n="Alternate Greeting #">Alternate Greeting #</span><span className="greeting_index"></span></strong>
-                                    <i className="editor_maximize fa-solid fa-expand right_menu_button" title="Expand the editor" data-i18n="[title]Expand the editor"></i>
+                                    <strong id="alternate_greeting_title"><span data-i18n="Alternate Greeting #">Alternate Greeting #</span><span className="greeting_index"></span></strong>
+                                    <button type="button" className="editor_maximize fa-solid fa-expand right_menu_button" title="Expand the editor" aria-label="Expand the editor" data-i18n="[title]Expand the editor;[aria-label]Expand the editor"></button>
                                 </div>
                                 <span className="expander"></span>
                                 <div className="menu_button menu_button_icon move_up_alternate_greeting" title="Move up" data-i18n="[title]Move up">
@@ -454,48 +454,15 @@ export function WorkspaceHost() {
                 </div>
             </div>
 
-            <div id="message_video_template" className="template_element">
-                <div {...mergeSx('mes_media_container mes_video_container', chatMediaPresentationClasses.videoContainer)}>
-                    <div {...mergeSx('mes_video_controls', chatMediaPresentationClasses.videoControls)}>
-                        <div title="Expand and zoom" {...mergeSx('right_menu_button fa-lg fa-solid fa-magnifying-glass mes_media_enlarge', chatMediaPresentationClasses.swipeButton)} data-i18n="[title]Expand and zoom"></div>
-                        <div title="Caption" {...mergeSx('right_menu_button fa-lg fa-solid fa-envelope-open-text mes_img_caption', chatMediaPresentationClasses.caption)} data-i18n="[title]Caption"></div>
-                        <div title="Delete" {...mergeSx('right_menu_button fa-lg fa-solid fa-trash-can mes_media_delete', chatMediaPresentationClasses.swipeButton)} data-i18n="[title]Delete"></div>
-                    </div>
-                    <video {...mergeSx('mes_video', chatMediaPresentationClasses.video)} controls preload="metadata"></video>
-                </div>
-            </div>
 
             <div id="message_gallery_controls" className="template_element">
                 <div {...mergeSx('mes_img_swipes', chatMediaPresentationClasses.swipes)}>
-                    <div title="Swipe left" {...mergeSx('right_menu_button fa-lg fa-solid fa-chevron-left mes_img_swipe_left', chatMediaPresentationClasses.swipeButton)} data-i18n="[title]Swipe left;[aria-label]Swipe left" role="button" aria-label="Swipe left" tabIndex={0}></div>
+                    <button type="button" title="Swipe left" {...mergeSx('right_menu_button fa-lg fa-solid fa-chevron-left mes_img_swipe_left', chatMediaPresentationClasses.swipeButton)} data-i18n="[title]Swipe left;[aria-label]Swipe left" aria-label="Swipe left"></button>
                     <div {...mergeSx('mes_img_swipe_counter', chatMediaPresentationClasses.swipeCounter)}>1/1</div>
-                    <div title="Swipe right" {...mergeSx('right_menu_button fa-lg fa-solid fa-chevron-right mes_img_swipe_right', chatMediaPresentationClasses.swipeButton)} data-i18n="[title]Swipe right;[aria-label]Swipe right" role="button" aria-label="Swipe right" tabIndex={0}></div>
+                    <button type="button" title="Swipe right" {...mergeSx('right_menu_button fa-lg fa-solid fa-chevron-right mes_img_swipe_right', chatMediaPresentationClasses.swipeButton)} data-i18n="[title]Swipe right;[aria-label]Swipe right" aria-label="Swipe right"></button>
                 </div>
             </div>
 
-            <div id="message_audio_template" className="template_element">
-                <div className={`mes_media_container mes_audio_container audio-player ${stylex.props(fileFormStyles.audioContainer).className ?? ''}`}>
-                    <audio className="mes_audio" preload="auto" hidden></audio>
-                    <div className="audio-player-header">
-                        <div className="audio-player-title">Audio</div>
-                        <div className="right_menu_button mes_media_delete fa-fw fa-solid fa-trash-can" title="Delete" data-i18n="[title]Delete"></div>
-                    </div>
-                    <div className="audio-player-controls">
-                        <button className={`audio-player-play-pause right_menu_button fa-fw fa-solid fa-play ${stylex.props(fileFormStyles.audioControl).className ?? ''}`} title="Play" data-i18n="[title]Play"></button>
-                        <div className="audio-player-time">
-                            <span className="audio-player-current-time">0:00</span>
-                            <span className="audio-player-time-separator">/</span>
-                            <span className="audio-player-total-time">0:00</span>
-                        </div>
-                        <div className={`audio-player-progress ${stylex.props(fileFormStyles.audioProgress).className ?? ''}`}>
-                            <div className={`audio-player-progress-bar ${stylex.props(fileFormStyles.audioProgressFill).className ?? ''}`}></div>
-                        </div>
-                        <div className="audio-player-volume-control">
-                            <button className={`audio-player-volume right_menu_button fa-fw fa-solid fa-volume-high ${stylex.props(fileFormStyles.audioControl).className ?? ''}`} title="Mute" data-i18n="[title]Mute"></button>
-                        </div>
-                    </div>
-                </div>
-            </div>
             <div id="sheld" {...stylex.props(shellStyles.shell)}>
                 <div id="chat" {...stylex.props(m3ChatStyles.chat, m3ChatStyles.mobileChatLayout, !ready && shellStyles.startupHidden)} inert={!ready}>
                     <WorkspaceMainChat />

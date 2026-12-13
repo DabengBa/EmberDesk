@@ -51,6 +51,7 @@ function BackupDialog({ title, onClose, children, returnFocus, destructive = fal
         const dialog = dialogRef.current;
         const trigger = returnFocus.current ?? document.activeElement;
         dialog?.showModal();
+        dialog?.querySelector<HTMLElement>('textarea, input:not([type="hidden"]), select, button:not([disabled])')?.focus();
         return () => {
             dialog?.close();
             const target = trigger instanceof HTMLElement && trigger.isConnected
@@ -67,7 +68,7 @@ function BackupDialog({ title, onClose, children, returnFocus, destructive = fal
             aria-labelledby={titleId}
             onCancel={event => { event.preventDefault(); onClose(); }}
             onKeyDown={event => { if (event.key === 'Escape') event.stopPropagation(); }}
-            onClick={event => { if (event.target === event.currentTarget) onClose(); }}
+            onClickCapture={event => { if (event.target === event.currentTarget) onClose(); }}
         >
             <div {...stylex.props(styles.dialog, destructive && styles.dialogCompact)}>
                 <h3 id={titleId} {...stylex.props(styles.dialogTitle)}>{title}</h3>
@@ -190,9 +191,9 @@ export function ChatBackupsBrowser({ commands, triggerStyle }: ChatBackupsBrowse
             {isOpen && (
                 <section id={listId} {...stylex.props(styles.list)} data-chat-backups-list="true" aria-label={t('Chat backups')} aria-busy={busy !== null || (!loadError && backups === null)}>
                     {loadError ? <div role="alert" {...stylex.props(styles.feedback)}><span>{t('Could not load chat backups. Try again.')}</span><button type="button" className="menu_button" onClick={refresh}>{t('Retry')}</button></div>
-                        : backups === null ? <p role="status" {...stylex.props(styles.feedback)}>{t('Loading chat backups…')}</p>
-                            : backups.length === 0 ? <p role="status" {...stylex.props(styles.feedback)}>{t('No chat backups yet.')}</p> : null}
-                    {busy !== null || status ? <p role="status" {...stylex.props(styles.feedback)}>{busy ? t({ view: 'Loading backup preview…', restore: 'Restoring backup…', delete: 'Deleting backup…' }[busy]) : status}</p> : null}
+                        : backups === null ? <output {...stylex.props(styles.feedback)}>{t('Loading chat backups…')}</output>
+                            : backups.length === 0 ? <output {...stylex.props(styles.feedback)}>{t('No chat backups yet.')}</output> : null}
+                    {busy !== null || status ? <output {...stylex.props(styles.feedback)}>{busy ? t({ view: 'Loading backup preview…', restore: 'Restoring backup…', delete: 'Deleting backup…' }[busy]) : status}</output> : null}
                     {actionError && !confirmingDelete ? <p role="alert" {...stylex.props(styles.feedback)}>{actionError}</p> : null}
                     {backups?.map(backup => (
                         <div key={backup.file_name} {...stylex.props(styles.item)}>
@@ -235,7 +236,6 @@ export function ChatBackupsBrowser({ commands, triggerStyle }: ChatBackupsBrowse
                     <textarea
                         className={`text_pole monospace ${stylex.props(styles.dialogTextarea).className ?? ''}`}
                         readOnly
-                        autoFocus
                         value={viewing.content}
                         aria-label={t('Backup content')}
                     />
@@ -249,9 +249,9 @@ export function ChatBackupsBrowser({ commands, triggerStyle }: ChatBackupsBrowse
                     <p {...stylex.props(styles.dialogText)}>{confirmingDelete}</p>
                     <p {...stylex.props(styles.dialogText)}>{t('This permanently deletes the backup file. Your current chat is not deleted.')}</p>
                     {actionError ? <p role="alert" {...stylex.props(styles.feedback)}>{actionError}</p> : null}
-                    {busy === 'delete' ? <p role="status">{t('Deleting backup…')}</p> : null}
+                    {busy === 'delete' ? <output>{t('Deleting backup…')}</output> : null}
                     <div {...stylex.props(styles.dialogActions)}>
-                        <button type="button" className="menu_button" autoFocus disabled={busy !== null} onClick={() => setConfirmingDelete(null)}>{t('Cancel')}</button>
+                        <button type="button" className="menu_button" disabled={busy !== null} onClick={() => setConfirmingDelete(null)}>{t('Cancel')}</button>
                         <button type="button" className="menu_button chat-action-danger" {...stylex.props(styles.destructiveAction)} disabled={busy !== null} onClick={() => void deleteBackup(confirmingDelete)}>{t('Delete backup')}</button>
                     </div>
                 </BackupDialog>

@@ -4,7 +4,7 @@ const interactableSelectors = [
     '.custom_interactable', // Manually made interactable controls via code (see 'makeKeyboardInteractable()')
     '.menu_button', // General menu button in ST
     '.right_menu_button', // Button-likes in many menus
-    '.inline-drawer-icon', // Buttons/icons inside the drawer menus
+    '.inline-drawer-icon:not(button *)', // Native drawer buttons own keyboard focus.
     '.paginationjs-pages li a', // Pagination buttons
     '.character_select, .bogus_folder_select', // Cards to select characters or folders in the character list
     '.tag .tag_remove', // Remove button in removable tags

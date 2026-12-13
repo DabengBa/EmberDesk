@@ -976,7 +976,17 @@ export const worldInfoWorkbenchStyles = stylex.create({
         gap: '6px',
         minWidth: 0,
     },
+    entryAction: {
+        position: 'absolute',
+        inset: 0,
+        backgroundColor: 'transparent',
+        borderWidth: 0,
+        borderRadius: 'inherit',
+        cursor: 'pointer',
+    },
     entrySwitch: {
+        position: 'relative',
+        zIndex: 1,
         scale: '0.8',
         transformOrigin: 'left center',
         marginInlineEnd: '-6px',

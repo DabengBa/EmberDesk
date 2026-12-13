@@ -88,13 +88,17 @@ test.describe('character library bulk mode', () => {
         const bulkCheckbox = characterRow.locator('.bulk_select_checkbox');
         await expect(bulkCheckbox).toHaveCount(1, { timeout: 10_000 });
         await characterRow.click();
-        await expect(characterRow).toHaveAttribute('aria-checked', 'true');
+        await expect(characterRow.locator('button[aria-pressed]')).toHaveAttribute('aria-pressed', 'true');
         await expect(bulkCheckbox).toBeChecked();
         await expect(bulkDelete).toBeEnabled();
+        await bulkCheckbox.press('Space');
+        await expect(bulkDelete).toBeDisabled();
+        await characterRow.locator('button[aria-pressed]').press('Enter');
+        await expect(bulkCheckbox).toBeChecked();
 
         await bulkToggle.click();
         await expect(characterRow.locator('.bulk_select_checkbox')).toHaveCount(0);
-        await expect(characterRow).toHaveAttribute('aria-checked', 'false');
+        await expect(characterRow.locator('button[aria-pressed]')).toHaveAttribute('aria-pressed', 'false');
         await expect(characterRow).toBeVisible({ timeout: 15_000 });
     });
 

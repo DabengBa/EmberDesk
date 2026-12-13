@@ -726,7 +726,7 @@ body.noShadows:where(:has(#sheld)) * {
     z-index: 5;
 }
 #right-nav-panel[data-menu-type='character_edit'] #right-nav-panel-tabs :is(.workspace-panel-title-label, #rm_button_selected_ch, .workspace-panel-actions) { display: none; }
-#right-nav-panel[data-menu-type='character_edit'] :is(.character-detail-back, .character-detail-header-actions, .character-detail-header-actions [role='group']) {
+#right-nav-panel[data-menu-type='character_edit'] :is(.character-detail-back, .character-detail-header-actions, .character-detail-header-actions fieldset) {
     display: inline-flex;
     align-items: center;
     gap: 6px;

@@ -77,7 +77,7 @@ function RecoveryDrafts({ bridge }: { bridge: RecoveryDraftBridge }) {
     return <section {...stylex.props(m3SelectChatStyles.recovery, m3SelectChatStyles.recoveryDraft)} data-testid="chat-recovery-drafts" aria-label={translate('Recovery drafts')}>
         <h3 {...stylex.props(m3SelectChatStyles.recoveryTitle)}>{translate('Recovery drafts')}</h3>
         {error && <p role="alert">{translate('Recovery drafts could not be read from this browser.')}</p>}
-        {notice && <p role="status">{notice}</p>}
+        {notice && <output>{notice}</output>}
         <ul {...stylex.props(m3SelectChatStyles.recoveryList)}>{drafts.map(draft => <li {...stylex.props(m3SelectChatStyles.recoveryRow)} key={draft.id}>
             <span {...stylex.props(m3SelectChatStyles.recoveryIdentity)}>{draft.identity.chat}<small {...stylex.props(m3SelectChatStyles.recoveryMeta)}>{recoveryDate.format(draft.updatedAt).replaceAll('-', '/')}</small></span>
             <button type="button" {...stylex.props(m3SelectChatStyles.miniButton, m3SelectChatStyles.restoreButton)} disabled={busy !== null} onClick={() => {

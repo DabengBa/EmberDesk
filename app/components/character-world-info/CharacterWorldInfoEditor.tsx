@@ -49,8 +49,8 @@ export function CharacterWorldInfoEditor(props: CharacterWorldInfoEditorProps) {
                 {names.filter(name => name === primary || matching.includes(name)).map(name => <option key={name} value={name}>{name}</option>)}
             </FieldSelect>
         </label>
-        <div role="group" aria-labelledby="character-world-info-aux-label" {...stylex.props(styles.section)}>
-            <h4 id="character-world-info-aux-label" title={translate('Local only')} {...stylex.props(styles.sectionTitle)}>{translate('Auxiliary books')}</h4>
+        <fieldset {...stylex.props(styles.section)}>
+            <legend id="character-world-info-aux-label" title={translate('Local only')} {...stylex.props(styles.sectionTitle)}>{translate('Auxiliary books')}</legend>
             <div {...stylex.props(styles.additional)}>
                 {matching.length === 0 && <p {...stylex.props(styles.feedback)}>{translate('No matching World Info.')}</p>}
                 {matching.map(name => <label key={name} {...stylex.props(styles.auxiliaryRow)}>
@@ -62,7 +62,7 @@ export function CharacterWorldInfoEditor(props: CharacterWorldInfoEditorProps) {
                 </label>)}
             </div>
             {aux.length > 0 && <button type="button" disabled={pending} {...stylex.props(styles.clear)} onClick={() => { void save(() => props.onAuxChange([]), () => setAux([])); }}>{translate('Clear all')}</button>}
-        </div>
+        </fieldset>
         {pending && <output {...stylex.props(styles.feedback)}>{translate('Saving…')}</output>}
         {error && <p role="alert" {...stylex.props(styles.feedback)}>{error}</p>}
     </div>;

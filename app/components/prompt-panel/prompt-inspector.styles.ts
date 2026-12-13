@@ -172,6 +172,10 @@ export const promptInspectorStyles = stylex.create({
         opacity: 0.7,
     },
     views: {
+        borderWidth: 0,
+        minInlineSize: 0,
+        marginBlock: 0,
+        paddingBlock: 0,
         display: 'flex',
         alignItems: 'center',
         gap: '20px',

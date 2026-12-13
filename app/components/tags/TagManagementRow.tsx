@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEventHandler, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type MouseEventHandler, type ReactNode } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../compat/i18n.js';
 import { tagSurfaceStyles as s } from '../../styles/tags.styles';
@@ -22,24 +22,14 @@ function IconAction({ className, title, ariaLabel, onClick, onMouseDown, tabInde
     title: string;
     ariaLabel: string;
     onClick(): void;
-    onMouseDown?: MouseEventHandler<HTMLDivElement>;
+    onMouseDown?: MouseEventHandler<HTMLButtonElement>;
     tabIndex?: number;
     children?: ReactNode;
 }) {
-    const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-        if (event.key !== 'Enter' && event.key !== ' ') {
-            return;
-        }
-        event.preventDefault();
-        // Legacy tags.js keeps document-level delegates for these classes
-        // (.tag_delete/.tag_as_folder/.tag_view_name). Stop before they run.
-        event.stopPropagation();
-        onClick();
-    };
     return (
-        <div
+        <button
+            type="button"
             className={`${className} ${stylex.props(s.focusable).className ?? ''}`}
-            role="button"
             tabIndex={tabIndex ?? 0}
             title={title}
             aria-label={ariaLabel}
@@ -48,11 +38,9 @@ function IconAction({ className, title, ariaLabel, onClick, onMouseDown, tabInde
                 event.stopPropagation();
                 onClick();
             }}
-            onKeyDown={onKeyDown}
-
         >
             {children}
-        </div>
+        </button>
     );
 }
 
@@ -198,9 +186,9 @@ export function TagManagementRow({
                 onDrop(tag.id);
             }}
         >
-            <div
+            <button
+                type="button"
                 className={`drag-handle ${stylex.props(s.focusable).className ?? ''}`}
-                role="button"
                 tabIndex={0}
                 draggable={!disabled}
                 title={translate('Drag to reorder tag')}
@@ -221,10 +209,9 @@ export function TagManagementRow({
                         onMove(tag.id, 1);
                     }
                 }}
-
             >
                 ☰
-            </div>
+            </button>
             <IconAction
                 className={`tag_as_folder fa-solid right_menu_button ${folder.className} ${stylex.props(tagStyles.tagAsFolder).className ?? ''}`}
                 title={translate(folder.tooltip)}
@@ -285,9 +272,9 @@ export function TagManagementRow({
                     }}
                 />
             ) : (
-                <div
+                <button
+                    type="button"
                     className={`tag_view_name ${stylex.props(s.focusable, s.name, tagStyles.tagViewName).className ?? ''}`}
-                    role="button"
                     tabIndex={0}
                     title={translate('Click name to rename.')}
                     style={{ backgroundColor: tag.color, color: tag.color2 }}
@@ -296,16 +283,9 @@ export function TagManagementRow({
                         startEditing();
                     }}
                     onBlur={event => event.stopPropagation()}
-                    onKeyDown={event => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                            event.preventDefault();
-                            startEditing();
-                        }
-                    }}
-
                 >
                     {tag.name}
-                </div>
+                </button>
             )}
             <div className={`tag_view_counter ${stylex.props(s.counter, tagStyles.tagViewCounter).className ?? ''}`}>
                 <span className="tag_view_counter_value">{tag.count}</span>&nbsp;

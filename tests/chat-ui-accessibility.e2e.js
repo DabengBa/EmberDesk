@@ -32,7 +32,7 @@ async function mountSurfaces(page) {
         const fixtureProps = {
             controller,
             listState: { currentChat: 'Current chat', avatarImg: '/img/ai4.png' },
-            listBridge: {},
+            listBridge: { openChat(name) { window.openedChats.push(name); } },
             onSearch() {},
             onClose() {},
             onNewChat() {},
@@ -133,6 +133,17 @@ test('backup deletion identifies the file and preserves failed confirmation', as
     await expect(dialog.getByRole('alert')).toContainText('Could not delete');
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Delete backup' })).toBeEnabled();
+});
+
+test('chat preview and native keyboard action each open a chat once', async ({ page }) => {
+    await page.evaluate(() => { window.openedChats = []; });
+    const row = page.locator('#fixture_select_chat_popup .select_chat_block').first();
+    const preview = await row.locator('.select_chat_block_mes').boundingBox();
+    await page.mouse.click(preview.x + preview.width / 2, preview.y + preview.height / 2);
+    await row.locator('.select_chat_open').press('Enter');
+    await row.locator('.select_chat_open').press('Space');
+    const name = await row.getAttribute('file_name');
+    expect(await page.evaluate(() => window.openedChats)).toEqual([name, name, name]);
 });
 
 for (const width of [1440, 390]) {

@@ -36,6 +36,12 @@ test('prompt and pipeline editor buttons use workspace colors instead of native 
     await prompt.locator('.prompt-panel-expand').click();
     const modal = page.locator('.prompt-content-modal');
     const editor = modal.getByRole('textbox');
+    await expect(editor).toBeFocused();
+    await editor.press('Escape');
+    await expect(modal).toBeHidden();
+    await expect(prompt.locator('.prompt-panel-expand')).toBeFocused();
+    await prompt.locator('.prompt-panel-expand').press('Space');
+    await expect(editor).toBeFocused();
     const [save, cancel] = [modal.locator('.prompt-content-modal-foot button').first(), modal.locator('.prompt-content-modal-foot button').last()];
     await expect.soft(editor).toHaveCSS('background-color', 'rgb(20, 19, 18)', { timeout: 1_000 });
     await expect.soft(cancel).toHaveCSS('background-color', 'rgba(255, 244, 230, 0.04)', { timeout: 1_000 });
