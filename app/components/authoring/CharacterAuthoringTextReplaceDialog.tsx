@@ -345,7 +345,7 @@ export function CharacterAuthoringTextReplaceDialog({
         }
     }, [commands, buildRequest, requestSignature]);
 
-    const requestApply = useCallback(async () => {
+    const requestApply = async () => {
         const remaining = effectiveOccurrences ?? 0;
         if (remaining <= 0 || !preview?.previewVersions || busy) {
             return;
@@ -371,7 +371,7 @@ export function CharacterAuthoringTextReplaceDialog({
         } finally {
             setBusy('');
         }
-    }, [commands, buildRequest, effectiveOccurrences, preview, previewAreas, busy]);
+    };
 
     const toggleExclude = useCallback((path: string, exclude: boolean) => {
 

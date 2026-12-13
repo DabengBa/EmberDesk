@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import * as stylex from '@stylexjs/stylex';
@@ -74,6 +74,9 @@ export interface PromptPanelBridge {
 }
 
 const ROLE_VALUES = ['system', 'user', 'assistant'] as const;
+const EMPTY_PIPELINE_STEPS: readonly PromptPanelPipelineStep[] = [];
+const promptOrderId = (entry: PromptPanelOrderEntry) => entry.identifier;
+const pipelineStepId = (step: PromptPanelPipelineStep) => step.id;
 
 /**
  * Compact "+新增" button rendered next to the prompt manager section header.
@@ -143,13 +146,14 @@ function useRowReorder<T>({ entries, getId, onMove, rowSelector, idDataKey }: {
     const pointerRef = useRef<{ id: string; pointerId: number; startX: number; startY: number; x: number; y: number; active: boolean } | null>(null);
     const keyboardFocusRef = useRef<HTMLButtonElement | null>(null);
     const [drag, setDrag] = useState<RowReorderDrag | null>(null);
+    const [observedEntries, setObservedEntries] = useState(entries);
 
-    const cancelDrag = () => {
+    const cancelDrag = useCallback(() => {
         pointerRef.current = null;
         setDrag(null);
-    };
+    }, []);
 
-    const updateDragTarget = () => {
+    const updateDragTarget = useCallback(() => {
         const pointer = pointerRef.current;
         const list = containerRef.current;
         if (!pointer?.active || !list) return;
@@ -174,7 +178,7 @@ function useRowReorder<T>({ entries, getId, onMove, rowSelector, idDataKey }: {
         const next = { id: pointer.id, targetId, before, targetIndex };
         setDrag(current => current?.targetId === targetId && current.before === before && current.targetIndex === targetIndex ? current : next);
         return next;
-    };
+    }, [entries, getId, idDataKey, rowSelector]);
 
     const handlePointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
         const pointer = pointerRef.current;
@@ -219,8 +223,12 @@ function useRowReorder<T>({ entries, getId, onMove, rowSelector, idDataKey }: {
 
     // A completed move changes `entries` — release the drag and put focus
     // back on the handle that initiated a keyboard move.
+    if (observedEntries !== entries) {
+        setObservedEntries(entries);
+        setDrag(null);
+    }
     useEffect(() => {
-        cancelDrag();
+        pointerRef.current = null;
         keyboardFocusRef.current?.focus({ preventScroll: true });
         keyboardFocusRef.current = null;
     }, [entries]);
@@ -228,7 +236,7 @@ function useRowReorder<T>({ entries, getId, onMove, rowSelector, idDataKey }: {
     // Escape cancels a live drag; a rAF loop auto-scrolls the panel while the
     // pointer hovers near the list edges.
     useEffect(() => {
-        if (!drag) return;
+        if (!drag?.id) return;
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key === 'Escape') cancelDrag();
         };
@@ -254,7 +262,7 @@ function useRowReorder<T>({ entries, getId, onMove, rowSelector, idDataKey }: {
             cancelAnimationFrame(frame);
             document.removeEventListener('keydown', onKeyDown);
         };
-    }, [drag?.id]);
+    }, [drag?.id, cancelDrag, updateDragTarget]);
 
     return { containerRef, drag, getDragHandleProps };
 }
@@ -280,21 +288,23 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
     const knownStepIdsRef = useRef<Set<string> | null>(null);
     const menuButtonStyle = stylex.props(listStyles.menuButton).className ?? '';
 
-    useEffect(() => {
+    const [contentPopupPreset, setContentPopupPreset] = useState(state.presetName);
+    if (contentPopupPreset !== state.presetName) {
+        setContentPopupPreset(state.presetName);
         setContentPopup(null);
-    }, [state.presetName]);
+    }
 
     const promptReorder = useRowReorder({
         entries: state.order,
-        getId: entry => entry.identifier,
+        getId: promptOrderId,
         onMove: (id, targetIndex) => bridge.movePrompt(id, targetIndex),
         rowSelector: '.prompt-panel-item',
         idDataKey: 'promptIdentifier',
     });
-    const pipelineSteps = state.pipeline?.steps ?? [];
+    const pipelineSteps = state.pipeline?.steps ?? EMPTY_PIPELINE_STEPS;
     const stepReorder = useRowReorder({
         entries: pipelineSteps,
-        getId: step => step.id,
+        getId: pipelineStepId,
         onMove: (id, targetIndex) => {
             const index = pipelineSteps.findIndex(step => step.id === id);
             if (index >= 0) bridge.movePipelineStep(index, targetIndex);
@@ -348,11 +358,10 @@ export function PromptManagerList({ bridge }: { bridge: PromptPanelBridge }) {
     // Auto-expand a freshly added pipeline step so its fields are ready to edit.
     useEffect(() => {
         const ids = new Set(pipelineSteps.map(step => step.id));
-        if (knownStepIdsRef.current) {
+        const previous = knownStepIdsRef.current;
+        if (previous) {
             for (const id of ids) {
-                if (!knownStepIdsRef.current.has(id)) {
-                    setExpandedStepId(id);
-                }
+                if (!previous.has(id)) setExpandedStepId(id);
             }
         }
         knownStepIdsRef.current = ids;

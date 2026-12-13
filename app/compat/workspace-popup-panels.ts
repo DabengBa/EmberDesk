@@ -35,7 +35,7 @@ export type WorkspacePopupPanelProps = {
     toolBindingEditor: {
         existing: ToolBinding | null;
         bindings: ToolBinding[];
-        controller: { submit: () => ToolBinding | null };
+        controller: { submit: () => ToolBinding | null; registerSubmit(submit: () => ToolBinding | null): () => void };
     };
 };
 

@@ -38,12 +38,14 @@ describe('character library React panel scaffold', () => {
         const rightNavSource = read('app/components/right-nav/RightNavPanel.tsx');
         expect(rightNavSource).toContain('<WorkspaceCharacterLibraryPanel part="toolbar" />');
         expect(rightNavSource).toContain('<WorkspaceCharacterLibraryPanel part="list" />');
-        expect(panelSource).toContain('import { useVirtualizer } from \'@tanstack/react-virtual\';');
+        expect(panelSource).toContain('Virtualizer,');
+        expect(panelSource).toContain('from \'@tanstack/react-virtual\';');
+        expect(panelSource).toContain('new Virtualizer<HTMLElement, HTMLDivElement>');
         expect(panelSource).not.toContain('import { useQuery } from \'@tanstack/react-query\';');
         expect(panelSource).not.toContain('refetchOnMount');
         expect(panelSource).not.toContain('syncCharactersFromQuery');
-        expect(panelSource).toContain(': state.pageEntities.length');
-        expect(panelSource).toContain('getScrollElement: () => scrollElementRef.current');
+        expect(panelSource).toContain('useCharacterLibraryRows(state.scrollElement, state.pageEntities.length, estimatedRowHeight)');
+        expect(panelSource).toContain('getScrollElement: () => scrollElement');
         expect(toolbarSource).toContain('import { useForm } from \'@tanstack/react-form\';');
         expect(toolbarSource).toContain('characterLibraryToolbarSchema');
         expect(toolbarSource).toContain('getCharacterLibraryBulkSelectionShortText');

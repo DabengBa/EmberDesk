@@ -39,13 +39,7 @@ export function useRegexList(bridge: RegexListBridge) {
     const all = snapshot.groups.flatMap(group => group.rules.map(rule => ({ groupKey: group.key, id: rule.id })));
     const live = new Set(all.map(refKey));
     const selectedLive = selected.filter(ref => live.has(refKey(ref)));
-    useEffect(() => {
-        const currentLive = new Set(snapshot.groups.flatMap(group => group.rules.map(rule => refKey({ groupKey: group.key, id: rule.id }))));
-        setSelected(previous => {
-            const next = previous.filter(ref => currentLive.has(refKey(ref)));
-            return next.length === previous.length ? previous : next;
-        });
-    }, [snapshot]);
+    if (selectedLive.length !== selected.length) setSelected(selectedLive);
     const execute = async (action: RegexListAction) => {
         if (busy.current) return;
         busy.current = true;

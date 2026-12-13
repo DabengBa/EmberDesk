@@ -133,12 +133,6 @@ export function TagManagementRow({
 
     useEffect(() => {
         if (!editing) {
-            setDraft(tag.name);
-        }
-    }, [editing, tag.name]);
-
-    useEffect(() => {
-        if (!editing) {
             return;
         }
         inputRef.current?.focus();

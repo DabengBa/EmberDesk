@@ -90,8 +90,6 @@ export function WireLogBrowser({ compact = false, chatId = null, onConfigChange 
     const [configBusy, setConfigBusy] = useState(false);
 
     const loadList = useCallback(async (signal: AbortSignal) => {
-        setListState('loading');
-        setListError('');
         const params = new URLSearchParams({ limit: String(LIST_LIMIT) });
         if (statusFilter) {
             params.set('status', statusFilter);
@@ -102,40 +100,38 @@ export function WireLogBrowser({ compact = false, chatId = null, onConfigChange 
         if (chatId) {
             params.set('chatId', chatId);
         }
-        try {
-            const response = await apiFetch(`/api/wire-logs?${params.toString()}`, {
-                method: 'GET',
-                signal,
-            });
-            const data = await readJson(response);
-            if (!response.ok) {
-                throw new Error(errorMessageFrom(data, translate('Could not read the Wire Log list.')));
-            }
-            if (!Array.isArray(data)) {
-                throw new Error(translate('The Wire Log list response is malformed.'));
-            }
-            if (!signal.aborted) {
-                setEntries(data as WireLogListEntry[]);
-                setListState('ready');
-            }
-        } catch (error) {
-            if (!signal.aborted) {
-                setListState('error');
-                setListError(error instanceof Error ? error.message : String(error));
-            }
-        }
+        const response = await apiFetch(`/api/wire-logs?${params.toString()}`, { method: 'GET', signal });
+        const data = await readJson(response);
+        if (!response.ok) throw new Error(errorMessageFrom(data, translate('Could not read the Wire Log list.')));
+        if (!Array.isArray(data)) throw new Error(translate('The Wire Log list response is malformed.'));
+        return data as WireLogListEntry[];
     }, [chatId, dateFilter, statusFilter]);
 
+    const [listRequest, setListRequest] = useState({ loadList, reloadToken });
+    if (listRequest.loadList !== loadList || listRequest.reloadToken !== reloadToken) {
+        setListRequest({ loadList, reloadToken });
+        setListState('loading');
+        setListError('');
+    }
     useEffect(() => {
         const controller = new AbortController();
-        void loadList(controller.signal);
+        const { signal } = controller;
+        void loadList(signal).then(data => {
+            if (signal.aborted) return;
+            setEntries(data);
+            setListState('ready');
+        }, error => {
+            if (signal.aborted) return;
+            setListState('error');
+            setListError(error instanceof Error ? error.message : String(error));
+        });
         return () => controller.abort();
     }, [loadList, reloadToken]);
 
     useEffect(() => {
         const controller = new AbortController();
         void (async () => {
-            setConfigError('');
+
             try {
                 const response = await apiFetch('/api/wire-logs/config', { method: 'GET', signal: controller.signal });
                 const data = await readJson(response);
@@ -155,15 +151,16 @@ export function WireLogBrowser({ compact = false, chatId = null, onConfigChange 
         return () => controller.abort();
     }, []);
 
-    useEffect(() => {
-        if (!selectedId) {
-            setRecord(null);
-            setRecordState('idle');
-            return;
-        }
-        const controller = new AbortController();
-        setRecordState('loading');
+    const [recordRequest, setRecordRequest] = useState({ selectedId, reloadToken });
+    if (recordRequest.selectedId !== selectedId || recordRequest.reloadToken !== reloadToken) {
+        setRecordRequest({ selectedId, reloadToken });
+        setRecord(null);
+        setRecordState(selectedId ? 'loading' : 'idle');
         setRecordError('');
+    }
+    useEffect(() => {
+        if (!selectedId) return;
+        const controller = new AbortController();
         void (async () => {
             try {
                 const response = await apiFetch(`/api/wire-logs/${encodeURIComponent(selectedId)}`, {
