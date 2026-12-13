@@ -1,3 +1,4 @@
+import { notice, record } from '../runtime-log.ts';
 import path from 'node:path';
 import fs from 'node:fs';
 import type { RequestHandler } from 'express';
@@ -20,10 +21,10 @@ export function migrateAccessLog() {
             return;
         }
         fs.renameSync('access.log', logPath);
-        console.log(color.yellow('Migrated access.log to new location:'), logPath);
+        notice(`${color.yellow('Migrated access.log to new location:')} ${logPath}`);
     } catch (e) {
         console.error('Failed to migrate access log:', e);
-        console.info('Please move access.log to the data directory manually.');
+        record('access', 'Please move access.log to the data directory manually.');
     }
 }
 
@@ -41,7 +42,7 @@ export default function accessLoggerMiddleware(): RequestHandler {
 
             // Write to access log if enabled
             if (enableAccessLog) {
-                console.info(color.yellow(`New connection from ${clientIp}; User Agent: ${userAgent}\n`));
+                record('access', color.yellow(`New connection from ${clientIp}; User Agent: ${userAgent}`));
                 const logPath = getAccessLogPath();
                 const timestamp = new Date().toISOString();
                 const log = `${timestamp} ${clientIp} ${userAgent}\n`;

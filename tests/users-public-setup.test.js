@@ -194,12 +194,13 @@ describe('users public setup route', () => {
             enabled: true,
         });
 
-        const consoleLogSpy = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+        const output = jest.spyOn(process.stdout, 'write').mockReturnValue(true);
         try {
             const step1 = await invokeRoute('/recover-step1', createRequest({ handle: 'alice' }, '127.0.0.30'));
             expect(step1.statusCode).toBe(204);
 
-            const recoveryLog = consoleLogSpy.mock.calls.flat().join(' ');
+            const recoveryLog = output.mock.calls.map(([line]) => line).join(' ');
+            expect(recoveryLog).toContain('your password recovery code is:');
             const code = recoveryLog.match(/\d{6}/)?.[0];
             expect(code).toBeDefined();
 
@@ -221,7 +222,7 @@ describe('users public setup route', () => {
             expect(weakPassword.body).toEqual({ error: 'Password must be at least 8 characters long' });
             expect(users.get('user:alice').password).toBe('hash:old-password');
         } finally {
-            consoleLogSpy.mockRestore();
+            output.mockRestore();
         }
     });
 

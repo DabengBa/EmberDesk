@@ -1,3 +1,4 @@
+import { notice, record } from '../runtime-log.ts';
 import crypto from 'node:crypto';
 
 import storage from 'node-persist';
@@ -167,7 +168,7 @@ router.post('/login', async (request, response) => {
         await accountLimiter.delete(request.body.handle);
         request.session.handle = user.handle;
         request.session.version = getAccountVersion(user);
-        console.info('Login successful:', user.handle, 'from', ip, 'at', new Date().toLocaleString());
+        record('accounts', `Login successful: ${user.handle} from ${ip}`);
         return response.json({ handle: user.handle });
     } catch (error) {
         console.error('Login failed:', error);
@@ -199,9 +200,7 @@ router.post('/recover-step1', async (request, response) => {
         }
 
         const mfaCode = generateRecoveryCode();
-        console.log();
-        console.log(color.blue(`${user.name}, your password recovery code is: `) + color.magenta(mfaCode));
-        console.log();
+        notice(color.blue(`${user.name}, your password recovery code is: `) + color.magenta(mfaCode));
         MFA_CACHE.set(user.handle, mfaCode);
         return response.sendStatus(204);
     } catch (error) {
@@ -351,7 +350,7 @@ router.post('/setup', async (request, response) => {
 
                     request.session.handle = user.handle;
                     request.session.version = getAccountVersion(user);
-                    console.info('Password set for existing user:', user.handle);
+                    record('accounts', `Password set for existing user: ${user.handle}`);
                     return response.json({ handle: user.handle });
                 }
             }
@@ -389,7 +388,7 @@ router.post('/setup', async (request, response) => {
 
             await storage.setItem(toKey(handle), newUser);
 
-            console.info('Creating data directories for', newUser.handle);
+            record('accounts', `Creating data directories for ${newUser.handle}`);
             await ensurePublicDirectoriesExist();
             const directories = getUserDirectories(newUser.handle);
             try {
@@ -408,7 +407,7 @@ router.post('/setup', async (request, response) => {
 
             request.session.handle = newUser.handle;
             request.session.version = getAccountVersion(newUser);
-            console.info('Setup completed for admin:', newUser.handle);
+            record('accounts', `Setup completed for admin: ${newUser.handle}`);
             return response.json({ handle: newUser.handle });
         });
     } catch (error) {

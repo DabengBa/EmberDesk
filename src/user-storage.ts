@@ -1,3 +1,4 @@
+import { notice } from './runtime-log.ts';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import storage from 'node-persist';
@@ -41,7 +42,7 @@ export function toAvatarKey(handle: string): string {
 
 /** Initializes the user storage. */
 export async function initUserStorage(dataRoot: string): Promise<void> {
-    console.log('Using data root:', dataRoot);
+    notice(`Using data root: ${dataRoot}`);
     await storage.init({
         dir: path.join(dataRoot, '_storage'),
         ttl: false, // Never expire

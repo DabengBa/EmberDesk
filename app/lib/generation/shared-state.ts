@@ -17,7 +17,6 @@ export function setExtensionPrompts(value: Record<string, unknown>): void { exte
 
 export function stopStreamingOnWorkspaceUnload(): void {
     if (!streamingProcessor) return;
-    console.log('Page reloaded. Aborting streaming...');
     (streamingProcessor as { onStopStreaming(): void }).onStopStreaming();
 }
 

@@ -70,7 +70,6 @@ export class CharXParser {
      * @returns {Promise<CharXParseResult>}
      */
     async parse() {
-        console.info('Importing from CharX');
         // The archive helper passes this buffer through to the ZIP reader; its
         // legacy declaration only names ArrayBufferLike.
         const cardBuffer = await extractFileFromZipBuffer(this.#data, 'card.json');

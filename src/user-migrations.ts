@@ -1,3 +1,4 @@
+import { notice } from './runtime-log.ts';
 import path from 'node:path';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
@@ -27,19 +28,20 @@ export async function migrateUserData() {
 
     const TIMEOUT = 10;
 
-    console.log();
-    console.log(color.magenta('Preparing to migrate user data...'));
-    console.log(`All public data will be moved to the ${globalThis.DATA_ROOT} directory.`);
-    console.log('This process may take a while depending on the amount of data to move.');
-    console.log(`Backups will be placed in the ${PUBLIC_DIRECTORIES.backups} directory.`);
-    console.log(`The process will start in ${TIMEOUT} seconds. Press Ctrl+C to cancel.`);
+    notice(
+        color.magenta('Preparing to migrate user data...'),
+        `All public data will be moved to the ${globalThis.DATA_ROOT} directory.`,
+        'This process may take a while depending on the amount of data to move.',
+        `Backups will be placed in the ${PUBLIC_DIRECTORIES.backups} directory.`,
+        `The process will start in ${TIMEOUT} seconds. Press Ctrl+C to cancel.`,
+    );
 
     for (let i = TIMEOUT; i > 0; i--) {
-        console.log(`${i}...`);
+        notice(`${i}...`);
         await delay(1000);
     }
 
-    console.log(color.magenta('Starting migration... Do not interrupt the process!'));
+    notice(color.magenta('Starting migration... Do not interrupt the process!'));
 
     const userDirectories = getUserDirectories(DEFAULT_USER.handle);
 
@@ -97,11 +99,11 @@ export async function migrateUserData() {
     const errors = [];
 
     for (const migration of dataMigrationMap) {
-        console.log(`Migrating ${migration.old} to ${migration.new}...`);
+        notice(`Migrating ${migration.old} to ${migration.new}...`);
 
         try {
             if (!fs.existsSync(migration.old)) {
-                console.log(color.yellow(`Skipping migration of ${migration.old} as it does not exist.`));
+                notice(color.yellow(`Skipping migration of ${migration.old} as it does not exist.`));
                 continue;
             }
 
@@ -137,7 +139,7 @@ export async function migrateUserData() {
     // settings-named file ever lands in the user directory.
     const legacySettingsPath = path.join(publicDirectory, 'settings.json');
     if (fs.existsSync(legacySettingsPath)) {
-        console.log(`Migrating ${legacySettingsPath} to canonical settings storage...`);
+        notice(`Migrating ${legacySettingsPath} to canonical settings storage...`);
         try {
             const payload = JSON.parse(fs.readFileSync(legacySettingsPath, 'utf8'));
             if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) {
@@ -158,7 +160,7 @@ export async function migrateUserData() {
                     expectedRevision: 0,
                 });
                 if (!saved.ok) {
-                    console.log(color.yellow('Canonical settings document already exists; keeping it.'));
+                    notice(color.yellow('Canonical settings document already exists; keeping it.'));
                 }
             } finally {
                 db.close();
@@ -172,11 +174,11 @@ export async function migrateUserData() {
     }
 
     if (errors.length > 0) {
-        console.log(color.red('Migration completed with errors. Move the following files manually:'));
+        notice(color.red('Migration completed with errors. Move the following files manually:'));
         errors.forEach(error => console.error(error));
     }
 
-    console.log(color.green('Migration completed!'));
+    notice(color.green('Migration completed!'));
 }
 
 export async function migratePublicOverrides() {
@@ -213,7 +215,7 @@ export async function migratePublicOverrides() {
                 fs.cpSync(oldPath, newPath, { force: true });
                 fs.unlinkSync(oldPath);
                 setPermissionsSync(newPath);
-                console.log(`Migrated ${path.basename(oldPath)} to data root.`);
+                notice(`Migrated ${path.basename(oldPath)} to data root.`);
             }
         } catch (error) {
             console.error(`Error migrating ${oldPath} to ${newPath}:`, error);

@@ -1,3 +1,4 @@
+import { record } from '../runtime-log.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Buffer } from 'node:buffer';
@@ -96,7 +97,7 @@ async function getPathToTokenizer(model: string, fallbackModel: string|undefined
             throw new Error('Downloading tokenizers is disabled, the model is not cached');
         }
 
-        console.info('Downloading tokenizer model:', model);
+        record('tokenizers', `Downloading tokenizer model: ${model}`);
         const response = await fetch(model);
         if (!response.ok) {
             throw new Error(`Failed to fetch the model: ${response.status} ${response.statusText}`);
@@ -232,7 +233,6 @@ class SentencePieceTokenizer {
         try {
             const pathToModel = await getPathToTokenizer(this.#model, this.#fallbackModel);
             this.#instance = await loadSentencePiece(await fs.promises.readFile(pathToModel));
-            console.info('Instantiated the tokenizer for', path.parse(pathToModel).name);
             return this.#instance;
         } catch (error) {
             console.error('Sentencepiece tokenizer failed to load: ' + this.#model, error);
@@ -281,7 +281,6 @@ class WebTokenizer {
             const pathToModel = await getPathToTokenizer(this.#model, this.#fallbackModel);
             const fileBuffer = await fs.promises.readFile(pathToModel);
             this.#instance = await Tokenizer.fromJSON(fileBuffer as unknown as ArrayBuffer);
-            console.info('Instantiated the tokenizer for', path.parse(pathToModel).name);
             return this.#instance;
         } catch (error) {
             console.error('Web tokenizer failed to load: ' + this.#model, error);
@@ -558,7 +557,6 @@ export function getTiktokenTokenizer(model: string) {
     }
 
     const tokenizer = encoding_for_model(model as Parameters<typeof encoding_for_model>[0]);
-    console.info('Instantiated the tokenizer for', model);
     tokenizersCache[model] = tokenizer;
     return tokenizer;
 }

@@ -1,3 +1,4 @@
+import { notice } from './runtime-log.ts';
 import https from 'node:https';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -300,9 +301,9 @@ export class ServerStartup {
             }
             if (hasIPv6) {
                 if (useIPv6) {
-                    console.log(color.green('IPv6 support detected'));
+                    notice(color.green('IPv6 support detected'));
                 } else {
-                    console.log('IPv6 support detected (but disabled)');
+                    notice('IPv6 support detected (but disabled)');
                 }
             }
 
@@ -312,9 +313,9 @@ export class ServerStartup {
             }
             if (hasIPv4) {
                 if (useIPv4) {
-                    console.log(color.green('IPv4 support detected'));
+                    notice(color.green('IPv4 support detected'));
                 } else {
-                    console.log('IPv4 support detected (but disabled)');
+                    notice('IPv4 support detected (but disabled)');
                 }
             }
 

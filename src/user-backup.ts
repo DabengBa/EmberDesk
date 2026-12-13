@@ -1,3 +1,4 @@
+import { record } from './runtime-log.ts';
 import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -103,7 +104,7 @@ export async function createBackupArchive(handle: string, response: Response) {
         throw error;
     }
 
-    console.info('Backup requested for', handle);
+    record('backup', `Backup requested for ${handle}`);
     const archive = new ZipArchive();
 
     response.once('close', () => {
@@ -117,7 +118,7 @@ export async function createBackupArchive(handle: string, response: Response) {
 
     // On stream closed we can end the request
     archive.on('end', function () {
-        console.info('Archive wrote %d bytes', archive.pointer());
+        record('backup', `Archive wrote ${archive.pointer()} bytes`);
         response.end(); // End the Express response
     });
 

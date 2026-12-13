@@ -1,3 +1,4 @@
+import { record } from './runtime-log.ts';
 import net from 'node:net';
 import tls from 'node:tls';
 import http from 'node:http';
@@ -164,7 +165,7 @@ export class PrivateRequestAgent extends Agent {
             // Private IP address, check if it's allowed in the whitelist
             if (this.#isAllowedPrivateAddress(ip)) {
                 if (this.logAllowed) {
-                    console.info(color.green(LOG_HEADER), 'Allowed request to private IP address:', color.blue(ip));
+                    record('private-request-filter', `${color.green(LOG_HEADER)} Allowed request to private IP address: ${color.blue(ip)}`);
                 }
 
                 return connect(ip);
@@ -238,10 +239,8 @@ export default function initPrivateRequestFilter({ listen, enabled, privateAddre
     http.globalAgent = agent;
     https.globalAgent = agent;
 
-    console.info();
-    console.info(color.green(LOG_HEADER), 'Enabled');
+    record('private-request-filter', `${color.green(LOG_HEADER)} Enabled`);
     if (agent.privateAddressWhitelist.length > 0) {
-        console.info(color.green(LOG_HEADER), 'Allowed private addresses:', color.blue(agent.privateAddressWhitelist.join(', ')));
+        record('private-request-filter', `${color.green(LOG_HEADER)} Allowed private addresses: ${color.blue(agent.privateAddressWhitelist.join(', '))}`);
     }
-    console.info();
 }

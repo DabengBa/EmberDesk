@@ -1,3 +1,4 @@
+import { record } from '../runtime-log.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
@@ -505,7 +506,7 @@ async function checkChatIntegrity(filePath: string, integritySlug: string) {
 
     // If the chat has no integrity metadata, assume it's intact
     if (!chatIntegrity) {
-        console.debug(`File "${filePath}" does not have integrity metadata matching "${integritySlug}". The integrity validation has been skipped.`);
+        record('chats', `File "${filePath}" does not have integrity metadata matching "${integritySlug}". The integrity validation has been skipped.`, 'debug');
         return true;
     }
 

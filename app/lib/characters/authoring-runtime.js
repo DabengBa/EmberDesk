@@ -661,7 +661,6 @@ export function select_rm_info(type, charId, previousCharId = null) {
             const charIndex = charData.findIndex((x) => x?.item?.avatar?.startsWith(avatarFileName));
 
             if (charIndex === -1) {
-                console.log(`Could not find character ${charId} in the list`);
                 return;
             }
 
@@ -678,7 +677,6 @@ export function select_rm_info(type, charId, previousCharId = null) {
                     const elements = [...new Set(Array.from(document.querySelectorAll(selector), match => match.parentElement).filter(Boolean))];
 
                     if (elements.length === 0) {
-                        console.log(`Could not find element for character ${charId}`);
                         return;
                     }
 

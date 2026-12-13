@@ -1,3 +1,4 @@
+import { notice, record } from '../runtime-log.ts';
 import { promises as fsPromises } from 'node:fs';
 import crypto from 'node:crypto';
 
@@ -233,9 +234,7 @@ router.post('/change-name', async (request, response) => {
 router.post('/reset-step1', async (request, response) => {
     try {
         const resetCode = String(crypto.randomInt(1000, 9999));
-        console.log();
-        console.log(color.magenta(`${request.user.profile.name}, your account reset code is: `) + color.red(resetCode));
-        console.log();
+        notice(color.magenta(`${request.user.profile.name}, your account reset code is: `) + color.red(resetCode));
         RESET_CACHE.set(request.user.profile.handle, resetCode);
         return response.sendStatus(204);
     } catch (error) {
@@ -263,7 +262,7 @@ router.post('/reset-step2', async (request, response) => {
             return response.status(400).json({ error: 'Incorrect code' });
         }
 
-        console.info('Resetting account data:', request.user.profile.handle);
+        record('accounts', `Resetting account data: ${request.user.profile.handle}`);
         // Close the cached canonical handle first: the manager would otherwise
         // keep writing into an unlinked sqlite file after the reset.
         closeCanonicalDatabase(request.user.directories);

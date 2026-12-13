@@ -1,3 +1,4 @@
+import { record } from '../runtime-log.ts';
 import { promises as fsPromises } from 'node:fs';
 
 import storage from 'node-persist';
@@ -198,7 +199,7 @@ router.post('/create', requireAdminMiddleware, async (request, response) => {
         await storage.setItem(toKey(handle), newUser);
 
         // Create user directories
-        console.info('Creating data directories for', newUser.handle);
+        record('accounts', `Creating data directories for ${newUser.handle}`);
         await ensurePublicDirectoriesExist();
         const directories = getUserDirectories(newUser.handle);
         try {
@@ -238,7 +239,7 @@ router.post('/delete', requireAdminMiddleware, async (request, response) => {
 
         if (request.body.purge) {
             const directories = getUserDirectories(request.body.handle);
-            console.info('Deleting data directories for', request.body.handle);
+            record('accounts', `Deleting data directories for ${request.body.handle}`);
             await fsPromises.rm(directories.root, { recursive: true, force: true });
         }
 

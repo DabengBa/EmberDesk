@@ -1,4 +1,5 @@
 import toastr from '../../../public/scripts/notifications.js';
+import { workspaceDiagnostics } from '../workspace-diagnostics';
 import { TOKEN_PADDING, inject_ids } from '../../../public/scripts/constants.js';
 import { executeGenerationAttempts, createGenerationCommandPlan, createGenerationRequestEnvelope } from '../../../public/scripts/chat-generation-command-service.js';
 import * as generationCommandService from '../../../public/scripts/chat-generation-command-service.js';
@@ -721,7 +722,7 @@ async function executeOwnedGenerationRequestInShell(generationEnvelope: ShellEnv
                         else toastr.error(t`Regeneration failed — the previous reply could not be restored.`, t`Regenerate`);
                     },
                     unblock: () => unblockGeneration(dispatchState.type),
-                    log: error => console.log(error),
+                    log: error => workspaceDiagnostics.operationFailed('Generate reply', error),
                     clearProcessor: () => { shell().state.streamingProcessor = null; },
                 }),
             });

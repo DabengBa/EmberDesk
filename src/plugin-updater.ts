@@ -1,3 +1,4 @@
+import { notice } from './runtime-log.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { simpleGit as git, CheckRepoActions } from 'simple-git';
@@ -23,7 +24,7 @@ export async function updatePlugins(pluginsPath: string, options?: { autoUpdate?
         return;
     }
 
-    console.log(color.blue('Auto-updating server plugins... Set'), color.yellow('enableServerPluginsAutoUpdate: false'), color.blue('in config.jsonc to disable this feature.'));
+    notice(`${color.blue('Auto-updating server plugins... Set')} ${color.yellow('enableServerPluginsAutoUpdate: false')} ${color.blue('in config.jsonc to disable this feature.')}`);
 
     // If Git is present but fails to run, keep error handling per plugin.
     const { installed } = await git().version().catch(() => ({ installed: true }));
@@ -59,13 +60,13 @@ export async function updatePlugins(pluginsPath: string, options?: { autoUpdate?
             pluginsToUpdate++;
             await pluginRepo.pull();
             const latestCommit = await pluginRepo.revparse(['HEAD']);
-            console.log(`Plugin ${color.green(directory)} updated to commit ${color.cyan(latestCommit)}`);
+            notice(`Plugin ${color.green(directory)} updated to commit ${color.cyan(latestCommit)}`);
         } catch (error) {
             console.error(color.red(`Failed to update plugin ${directory}: ${(error as Error).message}`));
         }
     }
 
     if (pluginsToUpdate === 0) {
-        console.log('All plugins are up to date.');
+        notice('All plugins are up to date.');
     }
 }

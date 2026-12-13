@@ -359,7 +359,6 @@ router.post('/delete', async (request, response) => {
             if (!canonicalResult.ok) {
                 return response.status(500).send({ error: 'Asset deletion committed but compatibility projection failed' });
             }
-            console.info('Asset deleted.');
             return response.sendStatus(200);
         }
         if (!fileExists) {

@@ -22,6 +22,7 @@ test('typed prompt domain normalizes presets and creates compatible prompt colle
         { identifier: 'charDescription', marker: true },
         { identifier: 'chatHistory', marker: true },
     ] };
+    const diagnostics = { debug: jest.fn() };
     const { Prompt, PromptCollection, PromptManager } = createPromptManagerDomain({
         defaults, defaultOrder: defaults.prompts.map(p => ({ identifier: p.identifier, enabled: true })),
         removeRetiredExamples(settings) {
@@ -30,10 +31,11 @@ test('typed prompt domain normalizes presets and creates compatible prompt colle
         },
         subscribe() {}, eventTypes: {}, substitute: text => text.replace('{{x}}', 'expanded'), uuid: () => 'uuid',
         createTokenHandler: () => ({ resetCounts() {}, getCounts: () => ({}), getTotal: () => 0 }),
-    });
-
+    }, diagnostics);
 
     const manager = new PromptManager();
+    manager.log('Initialized');
+    expect(diagnostics.debug).toHaveBeenCalledWith('[PromptManager] Initialized');
     manager.serviceSettings = {
         prompts: [{ identifier: 'worldInfoBefore', marker: true }, { identifier: 'dialogueExamples' }, { identifier: 'custom', content: '{{x}}', injection_trigger: ['pipeline:review'] }],
         prompt_order: [{ character_id: 100000, order: [{ identifier: 'worldInfoBefore', enabled: false }, { identifier: 'worldInfoAfter', enabled: true }, { identifier: 'dialogueExamples', enabled: true }, { identifier: 'custom', enabled: true }] }],

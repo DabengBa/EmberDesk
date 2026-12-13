@@ -1,3 +1,4 @@
+import { record } from './runtime-log.ts';
 import path from 'node:path';
 import fs from 'node:fs';
 import { USER_DIRECTORY_TEMPLATE, PUBLIC_DIRECTORIES, UPLOADS_DIRECTORY } from './constants.ts';
@@ -97,7 +98,7 @@ export function cleanUploads(directories: UserDirectoryList[]): void {
             if (!fs.existsSync(uploadsPath)) continue;
             const uploads = fs.readdirSync(uploadsPath);
             if (!uploads.length) continue;
-            console.debug(`Cleaning uploads folder (${uploads.length} files)`);
+            record('user-directories', `Cleaning uploads folder (${uploads.length} files)`, 'debug');
             for (const file of uploads) {
                 fs.unlinkSync(path.join(uploadsPath, file));
             }

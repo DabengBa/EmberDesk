@@ -1,3 +1,4 @@
+import { notice, record } from './runtime-log.ts';
 import path from 'node:path';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
@@ -45,7 +46,7 @@ export function getCookieSecret(dataRoot: string) {
 
     const oldSecret = getConfigValue('cookieSecret');
     if (oldSecret) {
-        console.log('Migrating cookie secret from config.jsonc...');
+        notice('Migrating cookie secret from config.jsonc...');
         writeFileAtomicSync(cookieSecretPath, oldSecret, { encoding: 'utf8' });
         return oldSecret;
     }
@@ -258,7 +259,7 @@ async function headerUserLogin(request: Request, header = 'Remote-User') {
     if (!remoteUser) {
         return false;
     }
-    console.debug(`Attempting auto-login for user from header ${header}: ${remoteUser}`);
+    record('user-auth', `Attempting auto-login for user from header ${header}: ${remoteUser}`, 'debug');
 
     const ip = getIpFromRequest(request);
     const isTrusted = isRequestFromTrustedProxy(ip);

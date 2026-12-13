@@ -170,7 +170,6 @@ export function registerChatRenameRoute(context: ChatRouteContext): void {
                     return response.status(400).send({ error: true });
                 }
                 if (result.ok) {
-                    console.info('Successfully renamed canonical chat file.');
                     syncCanonicalChatStatsAfterCharacterChatMutation(request.user.profile?.handle ?? null, request.user.directories, request.body.avatar_url, 'chat rename');
                 }
                 publishWorkspaceEvent(userHandle, {

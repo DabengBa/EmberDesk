@@ -1,3 +1,4 @@
+import { record } from './runtime-log.ts';
 import process from 'node:process';
 import http from 'node:http';
 import https from 'node:https';
@@ -62,9 +63,7 @@ export default function initRequestProxy({ enabled, url, bypass, enableKeepAlive
         http.globalAgent = proxyAgent;
         https.globalAgent = proxyAgent;
 
-        console.info();
-        console.info(color.green(LOG_HEADER), 'Proxy URL is used:', color.blue(url));
-        console.info();
+        record('request-proxy', `${color.green(LOG_HEADER)} Proxy URL is used: ${color.blue(url)}`);
     } catch (error) {
         console.error(color.red(LOG_HEADER), 'Failed to initialize request proxy:', error);
     }

@@ -94,8 +94,7 @@ export function extractJsonFromData(
     const tryParse = (value: string): unknown => {
         try {
             return JSON.parse(value);
-        } catch (e) {
-            console.debug('Failed to parse content as JSON.', e);
+        } catch {
             return undefined;
         }
     };

@@ -1,3 +1,4 @@
+import { notice } from '../runtime-log.ts';
 import path from 'node:path';
 import fs, { promises as fsPromises } from 'node:fs';
 import { Buffer } from 'node:buffer';
@@ -1276,7 +1277,6 @@ async function importFromYaml(uploadPath: string, context: Parameters<CharacterI
     const fileText = fs.readFileSync(uploadPath, 'utf8');
     fs.unlinkSync(uploadPath);
     const yamlData = yaml.parse(fileText);
-    console.info('Importing from YAML');
     yamlData.name = sanitize(yamlData.name);
     const fileName = preservedFileName || getPngName(yamlData.name, context.request.user.directories);
     let char = convertToV2({
@@ -1341,7 +1341,7 @@ async function importFromCharX(uploadPath: string, { request }: Parameters<Chara
             });
             auxiliaryMedia = { imported: summary.backgrounds + summary.misc, skipped: skippedExpressions + summary.skipped, failed: summary.failed };
             if (summary.backgrounds || summary.misc) {
-                console.log(`CharX: Imported ${summary.backgrounds} background(s), ${summary.misc} misc asset(s) for ${characterFolder}`);
+                notice(`CharX: Imported ${summary.backgrounds} background(s), ${summary.misc} misc asset(s) for ${characterFolder}`);
             }
         } catch (error) {
             console.warn(`CharX: Failed to persist auxiliary assets for ${characterFolder}`, error);
@@ -1413,7 +1413,6 @@ function saveByafAlternateIcons(characterName: string, directories: UserDirector
 async function importFromByaf(uploadPath: string, { request }: Parameters<CharacterImportHandler>[1], preservedFileName: string | undefined) {
     const data = (await fsPromises.readFile(uploadPath)).buffer;
     await fsPromises.unlink(uploadPath);
-    console.info('Importing from BYAF');
 
     const byafData = await new ByafParser(data).parse();
     const card = readFromV2(byafData.card as typeof byafData.card & { name: string });
@@ -1512,7 +1511,6 @@ async function importFromJson(uploadPath: string, { request }: Parameters<Charac
     let jsonData = JSON.parse(data);
 
     if (jsonData.spec !== undefined) {
-        console.info(`Importing from ${jsonData.spec} json`);
         unsetPrivateFields(jsonData);
         if (jsonData.data?.name) {
             jsonData.data.name = sanitize(jsonData.data.name);
@@ -1528,7 +1526,6 @@ async function importFromJson(uploadPath: string, { request }: Parameters<Charac
             sourceImage: DEFAULT_AVATAR_PATH,
         });
     } else if (jsonData.name !== undefined) {
-        console.info('Importing from v1 json');
         jsonData.name = sanitize(jsonData.name);
         if (jsonData.creator_notes) {
             jsonData.creator_notes = jsonData.creator_notes.replace('Creator\'s notes go here.', '');
@@ -1543,7 +1540,6 @@ async function importFromJson(uploadPath: string, { request }: Parameters<Charac
         });
     } else if (jsonData.char_name !== undefined) {
         //json Pygmalion notepad
-        console.info('Importing from gradio json');
         jsonData.char_name = sanitize(jsonData.char_name);
         if (jsonData.creator_notes) {
             jsonData.creator_notes = jsonData.creator_notes.replace('Creator\'s notes go here.', '');
@@ -1588,7 +1584,6 @@ async function importFromPng(uploadPath: string, { request }: Parameters<Charact
     const pngName = preservedFileName || getPngName(jsonData.name, request.user.directories);
 
     if (jsonData.spec !== undefined) {
-        console.info(`Found a ${jsonData.spec} character file.`);
         unsetPrivateFields(jsonData);
         jsonData = readFromV2(jsonData);
         jsonData.create_date = new Date().toISOString();
@@ -1602,8 +1597,6 @@ async function importFromPng(uploadPath: string, { request }: Parameters<Charact
             },
         });
     } else if (jsonData.name !== undefined) {
-        console.info('Found a v1 character file.');
-
         if (jsonData.creator_notes) {
             jsonData.creator_notes = jsonData.creator_notes.replace('Creator\'s notes go here.', '');
         }

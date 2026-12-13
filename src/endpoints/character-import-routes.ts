@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { RequestHandler } from 'express';
+import { record } from '../runtime-log.ts';
 import { runCanonicalMigrations } from '../canonical-sqlite-migrations.ts';
 import { openCanonicalDatabase } from '../canonical-sqlite.ts';
 import { getCanonicalStorageSlice } from '../canonical-storage-slice-registry.ts';
@@ -48,6 +49,7 @@ export function createCharacterImportHandler(importCharacterUpload: ReturnType<t
                 ...(result.scenarios && { scenarios: result.scenarios }),
                 ...(result.backgrounds && { backgrounds: result.backgrounds }),
             };
+            record('characters', `Imported ${format} character: ${result.fileName}`);
             response.send({ file_name: result.fileName, ...(Object.keys(report).length && { report }) });
         } catch (err) {
             console.error(err);
