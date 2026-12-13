@@ -144,6 +144,14 @@ function hasDuplicateValues(values) {
     return new Set(values).size !== values.length;
 }
 
+function getReconcilePaginationLabel(snapshot, currentPage, pageSize) {
+    return getCharacterListPaginationRangeLabel({
+        currentPage,
+        totalNumber: snapshot.total,
+        pageSize,
+    });
+}
+
 /**
  * Builds a generic safe reconcile plan for replacing the current visible
  * character-list page with the next visible page.
@@ -205,11 +213,7 @@ export function createCharacterListPageReconcilePlan({
             hasActiveFilter,
         }),
         requiresIdentitySync: true,
-        paginationLabel: getCharacterListPaginationRangeLabel({
-            currentPage: safeCurrentPage,
-            totalNumber: afterSnapshot.total,
-            pageSize: safePageSize,
-        }),
+        paginationLabel: getReconcilePaginationLabel(afterSnapshot, safeCurrentPage, safePageSize),
         currentPage: safeCurrentPage,
         pageSize: safePageSize,
     };
@@ -276,11 +280,7 @@ export function createCharacterDeleteReconcilePlan({
         deletedKeys: [deletedKey],
         pageEntities,
         requiresIdentitySync: true,
-        paginationLabel: getCharacterListPaginationRangeLabel({
-            currentPage: safeCurrentPage,
-            totalNumber: afterSnapshot.total,
-            pageSize: safePageSize,
-        }),
+        paginationLabel: getReconcilePaginationLabel(afterSnapshot, safeCurrentPage, safePageSize),
         currentPage: safeCurrentPage,
         pageSize: safePageSize,
     };
@@ -337,11 +337,7 @@ export function createCharacterBulkDeletePagePlan({
         deletedKeys: deletedAvatars.map(avatar => `character:${avatar}`),
         pageEntities,
         requiresIdentitySync: true,
-        paginationLabel: getCharacterListPaginationRangeLabel({
-            currentPage: safeCurrentPage,
-            totalNumber: afterSnapshot.total,
-            pageSize: safePageSize,
-        }),
+        paginationLabel: getReconcilePaginationLabel(afterSnapshot, safeCurrentPage, safePageSize),
         currentPage: safeCurrentPage,
         pageSize: safePageSize,
     };

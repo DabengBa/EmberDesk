@@ -39,8 +39,11 @@ test('React message rows own live character tag attributes while legacy projecti
     const req = createRequire(new URL('../package.json', import.meta.url));
     const { transformWithOxc } = await import('vite');
     const source = fs.readFileSync(new URL('../app/components/main-chat/MainChatMessageRow.tsx', import.meta.url), 'utf8');
+    const fragmentsSource = fs.readFileSync(new URL('../app/components/main-chat/message-row-presentation.ts', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../app/components/main-chat/MainChatMessageRowFragments.tsx', import.meta.url), 'utf8');
     const compiled = (await transformWithOxc(source, 'MainChatMessageRow.tsx', { jsx: { runtime: 'automatic' } })).code
         .replace(/^import .*;\s*$/gm, '').replace('export const MainChatMessageRow =', 'const MainChatMessageRow =');
+    const compiledFragments = (await transformWithOxc(fragmentsSource, 'MainChatMessageRowFragments.tsx', { jsx: { runtime: 'automatic' } })).code
+        .replace(/^import .*;\s*$/gm, '').replace(/^export /gm, '');
     const module = { exports: {} };
     const bulk = { subscribe: () => () => {}, getSnapshot: () => ({ active: false, selected: null }) };
     const imports = {
@@ -57,7 +60,7 @@ test('React message rows own live character tag attributes while legacy projecti
     const { getWorkspaceBulkDeleteController } = imports['../../lib/dialogue-service'];
     const DOMPurify = req('dompurify');
     const stylex = { props: () => ({ className: '' }) };
-    new Function('module', 'memo', 'useEffect', 'useLayoutEffect', 'useRef', 'useState', 'useSyncExternalStore', 'DOMPurify', 'translate', 'useTranslated', 'useFrontendFrames', 'getWorkspaceBulkDeleteController', 'stylex', 'm3ChatStyles', '_jsx', '_jsxs', `${compiled}\nmodule.exports = { MainChatMessageRow };`)(module, memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, DOMPurify, translate, useTranslated, useFrontendFrames, getWorkspaceBulkDeleteController, stylex, {}, _jsx, _jsxs);
+    new Function('module', 'memo', 'useEffect', 'useLayoutEffect', 'useRef', 'useState', 'useSyncExternalStore', 'DOMPurify', 'translate', 'useTranslated', 'useFrontendFrames', 'getWorkspaceBulkDeleteController', 'stylex', 'm3ChatStyles', '_jsx', '_jsxs', `${compiledFragments}\n${compiled}\nmodule.exports = { MainChatMessageRow };`)(module, memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, DOMPurify, translate, useTranslated, useFrontendFrames, getWorkspaceBulkDeleteController, stylex, {}, _jsx, _jsxs);
     const { renderToStaticMarkup } = req('react-dom/server');
     const message = { id: '0', uid: 'u', role: 'character', name: 'Alice', avatarUrl: '/thumbnail?file=a%20b.png', rootClassNames: [], state: 'finalized' };
     const render = () => renderToStaticMarkup(React.createElement(module.exports.MainChatMessageRow, { message }));
@@ -93,25 +96,49 @@ test('React message rows own live character tag attributes while legacy projecti
 });
 
 test('React folder bridge opens nested folders and backs out via the real tag model without jQuery', () => {
-    const source = fs.readFileSync(new URL('../app/lib/characters/library-runtime.js', import.meta.url), 'utf8');
-    const start = source.indexOf('function getReactCharacterLibraryPanelBridge() {');
-    const end = source.indexOf('\nfunction getCharacterLibraryEntityTags(', start);
+    const source = fs.readFileSync(new URL('../app/lib/characters/library-panel-bridge.js', import.meta.url), 'utf8');
+    const start = source.indexOf('export function createCharacterLibraryPanelBridge(ports) {');
+    const end = source.length;
     expect(start).toBeGreaterThanOrEqual(0);
     expect(end).toBeGreaterThan(start);
     const model = { tag: { selected: [], excluded: [] } };
     const helper = { getFilterData: key => model[key], setFilterData: (key, value) => { model[key] = value; } };
     registerCharacterTagsShellContext({ state: { entitiesFilter: helper, characters: [] }, saveSettingsDebounced: jest.fn(), printCharactersDebounced: jest.fn() });
     tags.loadTagsSettings({ tags: [{ id: '1', name: 'One', folder_type: 'CLOSED' }, { id: '2', name: 'Two', folder_type: 'CLOSED' }], tag_map: {} });
-    const sandbox = {
-        applyCharacterLibrarySearch: jest.fn(),
-        chooseBogusFolder: tags.chooseBogusFolder,
-        openCharacterFilePicker: jest.fn(),
-        openExternalCharacterImport: jest.fn(),
-        openCharacterLibraryExternalImportDialog: jest.fn(),
-        $: () => { throw new Error('React folder bridge must not use jQuery'); },
+    const ports = {
+        globalObject: { __emberDeskCharacterLibraryPanelBridge: null },
+        documentObject: { getElementById: () => null, querySelector: () => null },
+        cssObject: {},
+        overlay: null,
+        entitiesFilterBridge: helper,
+        filterStates: {},
+        sortDefinitionsForApply: () => [],
+        sortOptionValue: () => '',
+        updateToolbarStateOwner: jest.fn(),
+        syncToolbarState: jest.fn(),
+        applyCharacterSortSelectionFn: jest.fn(),
+        selectCharacterByIdFn: jest.fn(),
+        chooseBogusFolderFn: tags.chooseBogusFolder,
+        clearAllFiltersFn: jest.fn(),
+        openFilePicker: jest.fn(),
+        openExternalDialog: jest.fn(),
+        runCharacterNavigation: jest.fn(),
+        requestPage: jest.fn(),
+        pageSizeOptions: [],
+        accountStorageBridge: {},
+        currentEntities: () => [],
+        currentSnapshot: () => ({}),
+        setTagFilterStateFn: jest.fn(),
+        cycleTagFilterStateFn: jest.fn(),
+        openCharacterTagManagerFn: jest.fn(),
+        runTagFilterActionFn: jest.fn(),
+        perPageDefault: 50,
     };
-    const getBridge = vm.runInNewContext(`(${source.slice(start, end)})`, sandbox);
-    const bridge = getBridge();
+    const bridgeModuleSource = source.replace(/^import .*;\s*$/gm, '').replace(/^export /gm, '');
+    const createBridge = vm.runInNewContext(`${bridgeModuleSource}\ncreateCharacterLibraryPanelBridge;`, {
+        $: () => { throw new Error('React folder bridge must not use jQuery'); },
+    });
+    const bridge = createBridge(ports);
     bridge.onOpenFolder(1);
     bridge.onOpenFolder('2');
     expect(model.tag.selected).toEqual(['1', '2']);
@@ -755,7 +782,7 @@ test('native filter tag cycles selection and exclusion and updates the model', a
 });
 
 test('private legacy three-state toggler retains state transitions without an unused synthetic-click branch', () => {
-    const source = fs.readFileSync(new URL('../public/scripts/tags.js', import.meta.url), 'utf8');
+    const source = fs.readFileSync(new URL('../public/scripts/character-tags-filters.js', import.meta.url), 'utf8');
     const body = source.slice(source.indexOf('function toggleTagThreeState('), source.indexOf('\nfunction runTagFilters('));
     expect(body).not.toContain('simulateClick');
     const FILTER_STATES = Object.fromEntries(['SELECTED', 'EXCLUDED', 'UNDEFINED'].map(key => [key, { class: key.toLowerCase() }]));

@@ -48,22 +48,35 @@ describe('main chat composer consumers', () => {
 test.each(['edit', 'switch-back'])('delayed chat focus handles %s correctly', async change => {
     const service = await import(`../public/scripts/main-chat-composer-service.js?focus=${Math.random()}`);
     service.setComposerDraftContext('a');
-    const source = readFileSync(new URL('../app/lib/chat/chat-ops-service.js', import.meta.url), 'utf8');
-    const start = source.indexOf('const focusContext = getComposerSnapshot().contextKey;');
-    const end = source.indexOf('\n        });', source.indexOf('delay(debounce_timeout.short).then(() => {', start)) + '\n        });'.length;
+    const source = readFileSync(new URL('../app/lib/chat/chat-ops-session.js', import.meta.url), 'utf8');
+    const functionStart = source.indexOf('function scheduleLoadedChatFocus()');
+    const blockStart = source.indexOf('{', functionStart) + 1;
+    let depth = 1;
+    let blockEnd = -1;
+    for (let i = blockStart; i < source.length; i += 1) {
+        if (source[i] === '{') depth += 1;
+        else if (source[i] === '}' && --depth === 0) { blockEnd = i; break; }
+    }
     let release;
     const wait = new Promise(resolve => { release = resolve; });
     const oldFocus = jest.fn();
-    const schedule = new Function('delay', 'debounce_timeout', '$', 'document', 'getComposerSnapshot', 'subscribeComposerState', 'requestComposerFocus', source.slice(start, end));
-    schedule(() => wait, { short: 1 }, () => ({ is: () => false, trigger: oldFocus }), { activeElement: null }, service.getComposerSnapshot, service.subscribeComposerState, service.requestComposerFocus);
+    const requestFocus = jest.fn(() => service.requestComposerFocus());
+    let listener;
+    const schedule = new Function('delay', 'debounce_timeout', 'document', 'getComposerSnapshot', 'subscribeComposerState', 'requestComposerFocus', source.slice(blockStart, blockEnd));
+    schedule(() => wait, { short: 1 }, { activeElement: null }, service.getComposerSnapshot, fn => { listener = fn; return () => {}; }, requestFocus);
     if (change === 'switch-back') {
         service.setComposerDraftContext('b');
+        listener();
         service.setComposerDraftContext('a');
-    } else service.setComposerValue('edited');
+    } else {
+        service.setComposerValue('edited');
+        listener();
+    }
     release();
     await wait;
     await Promise.resolve();
     expect(oldFocus).not.toHaveBeenCalled();
+    expect(requestFocus).toHaveBeenCalledTimes(change === 'edit' ? 1 : 0);
     expect(service.getComposerSnapshot().focusRequest).toBe(change === 'edit' ? 1 : 0);
 });
 describe('main chat composer composition and macro', () => {

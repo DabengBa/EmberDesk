@@ -43,12 +43,19 @@ export { MacroCategory, MacroValueType };
 
 export const macros = {
     // engine singletons
-    engine: MacroEngine,
+    // MacroEngine imports built-ins that reach this module during startup.
+    get engine() { return MacroEngine; },
+    set engine(value) {
+        Object.defineProperty(this, 'engine', { value, writable: true, enumerable: true, configurable: true });
+    },
     registry: MacroRegistry,
     envBuilder: MacroEnvBuilder,
     lexer: MacroLexer,
     parser: MacroParser,
-    cstWalker: MacroCstWalker,
+    get cstWalker() { return MacroCstWalker; },
+    set cstWalker(value) {
+        Object.defineProperty(this, 'cstWalker', { value, writable: true, enumerable: true, configurable: true });
+    },
 
     // enums
     category: MacroCategory,

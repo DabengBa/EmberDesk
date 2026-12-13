@@ -76,7 +76,7 @@ test.describe('world info default entry selection regression', () => {
 
         await selectImportedWorld(page, book);
         await expect(page.locator('[data-world-info-react-field="comment"]')).toHaveValue(`${book} entry 0`);
-        await expect(page.locator('[data-world-info-react-entry="0"]')).toHaveAttribute('aria-current', 'true');
+        await expect(page.locator('[data-world-info-react-entry="0"] button').first()).toHaveAttribute('aria-current', 'true');
         await expect(page.locator('[data-world-info-react-pane="list"]')).toBeVisible();
         await expect(page.locator('[data-world-info-react-pane="editor"]')).toBeVisible();
         await expect(page.locator('#WorldInfo .wpc-header, #wiEditorPanel:visible, [data-world-info-react-meta="entry-count"]')).toHaveCount(0);
@@ -101,7 +101,7 @@ test.describe('world info default entry selection regression', () => {
         await expect(root).toHaveAttribute('data-world-info-react-mobile-view', 'editor');
         await page.locator('[data-world-info-react-action="back-to-list"]').click({ timeout: 6_000 });
         await expect(root).toHaveAttribute('data-world-info-react-mobile-view', 'list');
-        await expect(page.locator('[data-world-info-react-entry="1"]')).toBeFocused();
+        await expect(page.locator('[data-world-info-react-entry="1"] button').first()).toBeFocused();
     });
 
     test('empty book creates its first entry from the editor pane', async ({ page }) => {

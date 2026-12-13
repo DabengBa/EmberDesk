@@ -80,12 +80,11 @@ export function createWorkspaceSettingsOwner(store = createWorkspaceSettingsStor
     };
 }
 
-/**
- * The one app-side owner used by the composition root. Callers must use this
- * instance (or injected ports backed by it) rather than creating another.
- */
 export function getWorkspaceSettingsOwner(): WorkspaceSettingsOwner {
-    return sharedSettingsOwner ??= createWorkspaceSettingsOwner(getWorkspaceSettingsStore());
+    if (!sharedSettingsOwner) {
+        sharedSettingsOwner = createWorkspaceSettingsOwner(getWorkspaceSettingsStore());
+    }
+    return sharedSettingsOwner;
 }
 
 export function resetWorkspaceSettingsOwner(): void {

@@ -2,7 +2,7 @@ import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 
 test('legacy message collection and selector reach reasoning without jQuery', () => {
-    const source = readFileSync(new URL('../public/scripts/reasoning.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../public/scripts/reasoning-handler.js', import.meta.url), 'utf8');
     const method = source.slice(source.indexOf('    initHandleMessage('), source.indexOf('\n    /**', source.indexOf('    initHandleMessage(')));
     const row = { getAttribute: () => '0' };
     const collection = { 0: row, jquery: '3.5.1' };

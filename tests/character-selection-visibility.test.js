@@ -26,8 +26,8 @@ test('real create-mode hide and selection visibility preserve inline and stylesh
     doc.querySelectorAll = selector => matches[selector] ?? [];
     doc.getElementById = () => null;
     globalThis.document = doc;
-    const source = readFileSync(new URL('../app/lib/characters/authoring-runtime.js', import.meta.url), 'utf8');
-    const start = source.indexOf('function select_rm_create('), end = source.indexOf('function updateFavButtonState(', start);
+    const source = readFileSync(new URL('../app/lib/characters/authoring-selection.js', import.meta.url), 'utf8');
+    const start = source.indexOf('function select_rm_create('), end = source.indexOf('export function updateFavButtonState(', start);
     expect(start).toBeGreaterThan(-1); expect(end).toBeGreaterThan(start);
     const chain = new Proxy({}, { get: () => () => chain });
     const $ = selector => { if (selector in matches) throw new Error('create visibility must not use jQuery'); return chain; };

@@ -2,10 +2,13 @@ import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 import { createSessionScopeController } from '../public/scripts/workspace-session-scope.js';
 
-const source = readFileSync(new URL('../app/lib/chat/chat-ops-service.js', import.meta.url), 'utf8');
+const historySource = readFileSync(new URL('../app/lib/chat/chat-ops-history.js', import.meta.url), 'utf8');
+const lifecycleSource = readFileSync(new URL('../app/lib/chat/chat-ops-lifecycle.js', import.meta.url), 'utf8');
+const renameSource = readFileSync(new URL('../app/lib/chat/chat-ops-rename.js', import.meta.url), 'utf8');
+const sessionSource = readFileSync(new URL('../app/lib/chat/chat-ops-session.js', import.meta.url), 'utf8');
 
 test('opening a chat updates the hidden chat name before saving the character without jQuery', async () => {
-    const code = source.slice(source.indexOf('export async function openCharacterChatLegacy('), source.indexOf('/**\n * Fetches the metadata of all past chats'));
+    const code = historySource.slice(historySource.indexOf('export async function openCharacterChatLegacy('), historySource.indexOf('/**\n * Fetches the metadata of all past chats'));
     const input = { value: 'old' };
     const state = { isChatSaving: false, characters: [{ chat: 'old' }], this_chid: 0, chat_metadata: { old: true }, mainChatVisibleStartIndices: new Map() };
     const save = jest.fn(async () => { expect(input.value).toBe('new'); });
@@ -25,8 +28,8 @@ test('opening a chat updates the hidden chat name before saving the character wi
 });
 
 test('closing a deleted chat clears only direct heading children before selecting the character view', async () => {
-    const start = source.indexOf('export async function closeCurrentChatForDelete()');
-    const code = source.slice(start, source.indexOf('\n}', start) + 2);
+    const start = lifecycleSource.indexOf('export async function closeCurrentChatForDelete()');
+    const code = lifecycleSource.slice(start, lifecycleSource.indexOf('\n}', start) + 2);
     const heading = { textContent: 'name' };
     const nestedHeading = { textContent: 'keep' };
     const select = jest.fn();
@@ -46,7 +49,8 @@ test('closing a deleted chat clears only direct heading children before selectin
 });
 
 test('renaming the active chat applies the server-sanitized name before saving and reload', async () => {
-    const code = source.slice(source.indexOf('export async function renameCharacterChat('), source.indexOf('export async function closeCurrentChatForDelete()'));
+    const start = renameSource.indexOf('export async function renameCharacterChat(');
+    const code = renameSource.slice(start, renameSource.indexOf('\n}', start) + 2);
     const input = { value: 'old' };
     const state = { characters: [{ chat: 'old', avatar: 'a.png' }], this_chid: 0, chat: [] };
     const order = [];
@@ -74,11 +78,11 @@ test.each([
     ['noninteractive element', { matches: () => false }, true],
     ['missing focused element', null, true],
 ])('delayed chat focus handles %s without jQuery', async (_name, activeElement, shouldFocus) => {
-    const start = source.indexOf('const focusContext = getComposerSnapshot().contextKey;');
-    const end = source.indexOf('\n        });', source.indexOf('delay(debounce_timeout.short).then(() => {', start)) + '\n        });'.length;
+    const start = sessionSource.indexOf('const focusContext = getComposerSnapshot().contextKey;');
+    const end = sessionSource.indexOf('\n    });', sessionSource.indexOf('delay(debounce_timeout.short).then(() => {', start)) + '\n    });'.length;
     const focus = jest.fn();
     let task;
-    const schedule = new Function('delay', 'debounce_timeout', '$', 'document', 'getComposerSnapshot', 'subscribeComposerState', 'requestComposerFocus', source.slice(start, end));
+    const schedule = new Function('delay', 'debounce_timeout', '$', 'document', 'getComposerSnapshot', 'subscribeComposerState', 'requestComposerFocus', sessionSource.slice(start, end));
     schedule(() => ({ then: fn => { task = Promise.resolve().then(fn); } }), { short: 1 }, () => { throw Error('focus must not depend on jQuery'); }, { activeElement }, () => ({ contextKey: 'chat' }), () => () => {}, focus);
     await task;
     expect(focus).toHaveBeenCalledTimes(shouldFocus ? 1 : 0);

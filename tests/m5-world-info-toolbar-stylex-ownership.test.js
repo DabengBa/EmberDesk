@@ -64,16 +64,19 @@ class FakeElement {
 }
 
 test('native toolbar presentation is compiled StyleX applied only to supplied template nodes', () => {
-    const styleSource = read('app/styles/world-info-workbench.styles.ts');
-    expect(styleSource).toContain('export const worldInfoNativeToolbarStyles = stylex.create({');
-    expect(styleSource).toContain('\':is(#world_toolbar)\'');
-    expect(styleSource).toContain('\':is(#world_more_menu_dropdown)\'');
-    expect(styleSource).toContain('\':is(#world_more_menu_dropdown .options-menu)\'');
-    expect(styleSource).toContain('\':is(#world_more_menu_dropdown .options-content-hr)\'');
-    const toolbarStyleSource = styleSource.slice(
-        styleSource.indexOf('export const worldInfoNativeToolbarStyles'),
-        styleSource.indexOf('export const worldInfoWorkbenchStyles'),
-    );
+    const toolbarStyleSource = read('app/styles/world-info-workbench.world-info-native-toolbar-styles.styles.ts');
+    const styleSource = [
+        toolbarStyleSource,
+        read('app/styles/world-info-workbench.world-info-native-popup-styles.styles.ts'),
+        read('app/styles/world-info-workbench.world-info-native-editor-styles.styles-part1.ts'),
+        read('app/styles/world-info-workbench.world-info-native-editor-styles.styles-part2.ts'),
+        read('app/styles/world-info-workbench.world-info-native-editor-styles.styles-part3.ts'),
+    ].join('\n');
+    expect(toolbarStyleSource).toContain('export const worldInfoNativeToolbarStyles = stylex.create({');
+    expect(toolbarStyleSource).toContain('\':is(#world_toolbar)\'');
+    expect(toolbarStyleSource).toContain('\':is(#world_more_menu_dropdown)\'');
+    expect(toolbarStyleSource).toContain('\':is(#world_more_menu_dropdown .options-menu)\'');
+    expect(toolbarStyleSource).toContain('\':is(#world_more_menu_dropdown .options-content-hr)\'');
     expect(toolbarStyleSource).not.toMatch(/display:\s*'none !important'/);
 
     const presentationSource = read('app/compat/world-info-native-presentation.ts');

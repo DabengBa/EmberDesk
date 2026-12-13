@@ -36,13 +36,11 @@ test.describe('Midnight Studio chat and composer', () => {
         // The newly connected composer can still receive a pending focus request.
         const textarea = page.locator('#send_textarea');
         await expect(textarea).toBeVisible();
-        await textarea.blur();
-        await page.waitForFunction(() => {
-            const element = document.querySelector('#send_form');
-            return element && !element.matches(':has(#send_textarea:focus-visible)');
-        });
         const form = page.locator('#send_form');
-        await expect(form).toHaveCSS('border-top-color', 'rgba(255, 244, 230, 0.07)');
+        await expect.poll(async () => {
+            await textarea.blur();
+            return form.evaluate(element => getComputedStyle(element).borderTopColor);
+        }).toBe('rgba(255, 244, 230, 0.07)');
         const shell = await form.evaluate(element => {
             const style = getComputedStyle(element);
             return {

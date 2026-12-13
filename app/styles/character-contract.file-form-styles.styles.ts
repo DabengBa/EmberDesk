@@ -1,0 +1,85 @@
+import * as stylex from '@stylexjs/stylex';
+
+export const fileFormStyles = stylex.create({
+    attached: {
+        display: 'flex',
+        minWidth: '150px',
+        maxWidth: 'calc(var(--sheldWidth) * 0.9)',
+        gap: '10px',
+        borderWidth: '2px',
+        borderStyle: 'solid',
+        borderColor: 'var(--white20a)',
+        borderRadius: '10px',
+    },
+    fileContainer: {
+        display: 'flex',
+        gap: '15px',
+        width: 'fit-content',
+        maxWidth: '100%',
+        borderWidth: '2px',
+        borderStyle: 'solid',
+        borderColor: 'var(--white20a)',
+        borderRadius: '10px',
+        padding: '5px',
+    },
+    messageWrapper: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '0.5em',
+        paddingRight: 'var(--mes-right-spacing)',
+    },
+    messageWrapperEmpty: {
+        display: 'none',
+    },
+    fileSize: {
+        fontSize: '0.9em',
+        color: 'var(--SmartThemeEmColor)',
+    },
+    fileName: {
+        flex: 1,
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+    },
+    form: {
+        display: 'flex',
+        width: '100%',
+    },
+    modal: {
+        width: '100%',
+        height: '100%',
+        overflowY: 'auto',
+        display: 'flex',
+        textAlign: 'left',
+    },
+    audioContainer: {
+        display: 'flex',
+        width: 'fit-content',
+        minWidth: 'min(350px, 100%)',
+        gap: '15px',
+        borderWidth: '2px',
+        borderStyle: 'solid',
+        borderColor: 'var(--white20a)',
+        borderRadius: '10px',
+        padding: '5px',
+    },
+    audioControl: {
+        background: 'none',
+        border: 'none',
+    },
+    audioProgress: {
+        height: '6px',
+        backgroundColor: 'var(--form-control-bg)',
+        borderRadius: '3px',
+        cursor: 'pointer',
+        overflow: 'hidden',
+    },
+    audioProgressFill: {
+        height: '100%',
+        backgroundColor: 'var(--SmartThemeEmColor)',
+        transform: 'scaleX(0)',
+        transformOrigin: 'left',
+        transition: 'transform 0.1s linear',
+        width: '100%',
+    },
+});

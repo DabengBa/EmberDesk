@@ -19,11 +19,7 @@ export interface RecoveryDraftBridge {
     retryDelete(item: { account: string; avatar: string; chat: string }): Promise<void>;
 }
 
-function PendingHistoryDeletes({ bridge }: { bridge: RecoveryDraftBridge }) {
-    const [items, setItems] = useState<Array<{ account: string; avatar: string; chat: string }>>([]);
-    const [error, setError] = useState('');
-    const [actionError, setActionError] = useState('');
-    const [busy, setBusy] = useState(false);
+function useRecoveryEvent(bridge: RecoveryDraftBridge, setItems: (value: Array<{ account: string; avatar: string; chat: string }>) => void, setError: (value: string) => void) {
     useEffect(() => {
         let active = true, revision = 0;
         const refresh = () => {
@@ -35,21 +31,34 @@ function PendingHistoryDeletes({ bridge }: { bridge: RecoveryDraftBridge }) {
         window.addEventListener('emberdesk:recovery-drafts-changed', refresh);
         refresh();
         return () => { active = false; window.removeEventListener('emberdesk:recovery-drafts-changed', refresh); };
-    }, [bridge]);
+    }, [bridge, setItems, setError]);
+}
+
+function PendingDeleteRow({ item, busy, onRetry }: { item: { account: string; avatar: string; chat: string }; busy: boolean; onRetry(item: { account: string; avatar: string; chat: string }): void }) {
+    return <li {...stylex.props(m3SelectChatStyles.recoveryRow)}>
+        <span>{item.chat} · {item.avatar}</span>{' '}
+        <button type="button" className="menu_button" disabled={busy} onClick={() => onRetry(item)}>{translate('Retry deletion')}</button>
+    </li>;
+}
+
+function PendingHistoryDeletes({ bridge }: { bridge: RecoveryDraftBridge }) {
+    const [items, setItems] = useState<Array<{ account: string; avatar: string; chat: string }>>([]);
+    const [error, setError] = useState('');
+    const [actionError, setActionError] = useState('');
+    const [busy, setBusy] = useState(false);
+    useRecoveryEvent(bridge, setItems, setError);
     if (!items.length && !error && !actionError) return null;
+    const retry = (item: { account: string; avatar: string; chat: string }) => {
+        setBusy(true);
+        setActionError('');
+        void bridge.retryDelete(item).catch(() => setActionError(translate('Deletion is still unconfirmed. Retry later.'))).finally(() => setBusy(false));
+    };
     return <section {...stylex.props(m3SelectChatStyles.recovery)} data-testid="pending-history-deletions" aria-label={translate('Unconfirmed deletions')}>
         <h3 {...stylex.props(m3SelectChatStyles.recoveryTitle)}>{translate('Unconfirmed deletions')}</h3>
         <p>{translate('The server response was not confirmed. Retry uses the same deletion request; it will not delete a newer version.')}</p>
         {error && <p role="alert">{error}</p>}
         {actionError && <p role="alert">{actionError}</p>}
-        <ul {...stylex.props(m3SelectChatStyles.recoveryList)}>{items.map(item => <li {...stylex.props(m3SelectChatStyles.recoveryRow)} key={`${item.avatar}:${item.chat}`}>
-            <span>{item.chat} · {item.avatar}</span>{' '}
-            <button type="button" className="menu_button" disabled={busy} onClick={() => {
-                setBusy(true);
-                setActionError('');
-                void bridge.retryDelete(item).catch(() => setActionError(translate('Deletion is still unconfirmed. Retry later.'))).finally(() => setBusy(false));
-            }}>{translate('Retry deletion')}</button>
-        </li>)}</ul>
+        <ul {...stylex.props(m3SelectChatStyles.recoveryList)}>{items.map(item => <PendingDeleteRow key={`${item.avatar}:${item.chat}`} item={item} busy={busy} onRetry={retry} />)}</ul>
     </section>;
 }
 

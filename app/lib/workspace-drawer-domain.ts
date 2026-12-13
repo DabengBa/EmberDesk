@@ -56,6 +56,20 @@ export function createWorkspaceChildSlotOwner(ports: WorkspaceChildSlotOwnerPort
     const isSupportedSlot = (slotKey: string): slotKey is WorkspaceChildSlotKey => ports.isSupportedSlot
         ? ports.isSupportedSlot(slotKey)
         : supportedSlots.has(slotKey);
+    const assertSupportedWorkspaceShellSlot: (slotKey: string) => asserts slotKey is WorkspaceChildSlotKey = slotKey => {
+        if (!isSupportedSlot(slotKey)) {
+            throw new Error(`Unsupported workspace shell slot: ${slotKey}`);
+        }
+    };
+    const getSupportedWorkspaceShellSlotHostId = (slotKey: string): WorkspaceChildSlotKey => {
+        assertSupportedWorkspaceShellSlot(slotKey);
+        return slotKey;
+    };
+    const assertWorkspaceShellSlotMountTarget = (hasTarget: boolean, slotKey: string) => {
+        if (!hasTarget) {
+            throw new Error(`Workspace shell slot has no mount target: ${slotKey}`);
+        }
+    };
 
     const closeWorkspaceChildSlot = (slotKey: WorkspaceChildSlotKey, options: { force?: boolean } = {}) => {
         const hostId = getWorkspaceChildSlotHostId(slotKey);
@@ -72,19 +86,15 @@ export function createWorkspaceChildSlotOwner(ports: WorkspaceChildSlotOwnerPort
     return {
         closeWorkspaceChildSlot,
         deactivateWorkspaceShellSlot(slotKey: string) {
-            if (!isSupportedSlot(slotKey)) {
-                throw new Error(`Unsupported workspace shell slot: ${String(slotKey)}`);
-            }
+            assertSupportedWorkspaceShellSlot(slotKey);
             return closeWorkspaceChildSlot(slotKey);
         },
         setWorkspaceShellSlotPinned(slotKey: string, pinned: unknown) {
-            const hostId = isSupportedSlot(slotKey) ? getWorkspaceChildSlotHostId(slotKey) : undefined;
+            const hostId = getSupportedWorkspaceShellSlotHostId(slotKey);
             const hasTarget = ports.hasMountTarget
                 ? Boolean(hostId && ports.hasMountTarget(hostId))
                 : Boolean(hostId);
-            if (!hasTarget) {
-                throw new Error(`Workspace shell slot has no mount target: ${String(slotKey)}`);
-            }
+            assertWorkspaceShellSlotMountTarget(hasTarget, slotKey);
             ports.drawer.setPinned(hostId as string, Boolean(pinned));
             return { kind: slotKey, mounted: true, status: 'mounted' };
         },

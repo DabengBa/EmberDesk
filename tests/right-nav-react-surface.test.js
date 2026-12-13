@@ -74,7 +74,7 @@ describe('right navigation panel React surface', () => {
             expect(domHandlers).not.toContain(`getElementById('${id}')?.addEventListener`);
         }
         expect(toolbar).toContain('onClick={bridge.onCreateCharacter}');
-        expect(script).toContain('onCreateCharacter: () => runCharacterNavigation(\'create\')');
+        expect(readRepoFile('app/lib/characters/library-panel-bridge.js')).toContain('onCreateCharacter: () => ports.runCharacterNavigation(\'create\')');
         expect(entry).toContain('onNavigate: runCharacterNavigation');
     });
 

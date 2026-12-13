@@ -7,6 +7,11 @@ import { MacroRegistry, MacroCategory, MacroValueType } from '../engine/MacroReg
  * Registers time/date related macros and utilities.
  */
 export function registerTimeMacros() {
+    registerCurrentTimeMacros();
+    registerTimeDifferenceMacros();
+}
+
+function registerCurrentTimeMacros() {
     // Time and date macros
     MacroRegistry.registerMacro('time', {
         category: MacroCategory.TIME,
@@ -81,7 +86,9 @@ export function registerTimeMacros() {
         exampleUsage: ['{{datetimeformat::YYYY-MM-DD HH:mm:ss}}', '{{datetimeformat::LLLL}}'],
         handler: ({ unnamedArgs: [format] }) => moment().format(format),
     });
+}
 
+function registerTimeDifferenceMacros() {
     MacroRegistry.registerMacro('idleDuration', {
         aliases: [{ alias: 'idle_duration', visible: false }],
         category: MacroCategory.TIME,

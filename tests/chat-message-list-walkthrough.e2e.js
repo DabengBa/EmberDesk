@@ -338,6 +338,7 @@ async function expectHistoryWindowStart(page, messageId) {
 test.describe('main chat message list walkthrough', () => {
 
     test.beforeEach(async ({ page }) => {
+
         expect(fs.existsSync(seededChatPath())).toBe(true);
         await testSetup.awaitST({ page });
         await testSetup.saveCharacterChat({

@@ -92,12 +92,13 @@ describe('world info default entry selection and empty editor CTA', () => {
     });
 
     test('editor empty state offers a real create action only for an empty active book', () => {
-        const source = read('app/world-info-workbench.tsx');
-        const editorSource = source.slice(source.indexOf('function EntryEditor('), source.indexOf('function EntryEditor(') + 8000);
+        const editor = read('app/world-info-workbench-entry-editor.tsx');
+        const panel = read('app/world-info-workbench-panel.tsx');
+        const editorSource = editor.slice(editor.indexOf('export function EntryEditor('));
         expect(editorSource).toContain('data-world-info-react-action="new-entry-editor"');
         expect(editorSource).toContain('commands.createEntry()');
         expect(editorSource).toMatch(/worldName\s*&&\s*canCreateEntry/);
-        const paneSource = source.slice(source.lastIndexOf('<EntryEditor'));
+        const paneSource = panel.slice(panel.lastIndexOf('<EntryEditor'));
         expect(paneSource).toContain('canCreateEntry={totalEntryCount === 0 && bridgeState.canCreateEntry}');
     });
 });

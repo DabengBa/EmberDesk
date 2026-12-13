@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from '@jest/globals';
 
-const chatStyles = readFileSync(new URL('../app/styles/m3-chat.styles.ts', import.meta.url), 'utf8');
+const chatStyles = readFileSync(new URL('../app/styles/m3-chat.m3-chat-styles.styles-part1.ts', import.meta.url), 'utf8');
 const messageRow = readFileSync(new URL('../app/components/main-chat/MainChatMessageRow.tsx', import.meta.url), 'utf8');
 const turnSummaryStyles = readFileSync(new URL('../app/components/main-chat/turn-summary-card.styles.ts', import.meta.url), 'utf8');
 

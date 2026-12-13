@@ -1,9 +1,19 @@
 import { strict as assert } from 'node:assert';
+import { stripTypeScriptTypes } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { test } from '@jest/globals';
+import { createDragController, dragElementWithController, getContentSize, setContentSize } from '../public/scripts/util/RossAscends-drag.js';
+import { processWorkspaceHotkeys } from '../public/scripts/util/RossAscends-hotkeys.js';
 
 const source = name => readFileSync(new URL(`../public/scripts/${name}`, import.meta.url), 'utf8');
+const dragSource = stripTypeScriptTypes(source('util/RossAscends-drag.js'));
+function extractDragHelper(signature) {
+    const start = dragSource.indexOf(signature);
+    assert.notEqual(start, -1);
+    const end = dragSource.indexOf('\n}', start) + 2;
+    return dragSource.slice(start, end).replace('export ', '');
+}
 function extract(text, signature) {
     const start = text.indexOf(signature);
     assert.notEqual(start, -1);
@@ -65,10 +75,33 @@ test('native drag moves from the header, clamps on style mutation and unbinds on
     let observer;
     class MutationObserver { constructor(fn) { this.fn = fn; observer = this; } observe() {} disconnect() {} }
     const emitted = [];
-    const drag = runInNewContext(`(${extract(ross, 'export function dragElement(element)')})`, {
+    const helpers = [
+        extractDragHelper('function getBoxEdges(axis)'),
+        extractDragHelper('function measureContent(target, axis, adjust)'),
+        extractDragHelper('function getContentSize(target, axis)'),
+        extractDragHelper('function setContentSize(target, axis, value)'),
+        extractDragHelper('function refreshDragMetrics(element, state, deps)'),
+        extractDragHelper('function clampToViewport(element, state)'),
+        extractDragHelper('function resizeZoomedAvatar(element, state, deps)'),
+        extractDragHelper('function resizePlainElement(element, state, deps)'),
+        extractDragHelper('function clampDraggedElement(element, state, deps)'),
+        extractDragHelper('function resizeDraggedElement(element, state, deps)'),
+        extractDragHelper('function createStyleObserver(element, state, deps)'),
+        extractDragHelper('function startDrag(state, e)'),
+        extractDragHelper('function moveDraggedElement(element, state, deps)'),
+        extractDragHelper('function isResizeCorner(element, e)'),
+        extractDragHelper('function createDragHandlers(element, state, deps)'),
+        extractDragHelper('function createDragController(deps)'),
+        extractDragHelper('function createDragState()'),
+    ].join('\n');
+    const drag = runInNewContext(`(function () { ${helpers}; return (${extract(ross, 'export function dragElement(element)')}); })()`, {
         document: doc, window: { innerWidth: 200, innerHeight: 200, scrollX: 0, scrollY: 0 }, MutationObserver,
         getComputedStyle: target => target.style, dragCleanups: new WeakMap(), isVisible: () => true,
         isMobile: () => false, eventSource: { emit(...args) { emitted.push(args); } },
+        getContentSize,
+        setContentSize,
+        createDragController: () => createDragController({ element, elmntName: element.id, header, size: getContentSize, setSize: setContentSize, eventSource: { emit(...args) { emitted.push(args); } }, window: { innerWidth: 200, innerHeight: 200, scrollX: 0, scrollY: 0 }, isVisible: () => true, isMobile: () => false, getComputedStyle: target => target.style, document: doc, dragCleanups: new WeakMap(), MutationObserver }),
+        dragElementWithController,
     });
     drag(element); drag(element);
     assert.equal(header.listeners.mousedown.size, 1);
@@ -107,6 +140,11 @@ test('Escape honors React preventDefault and otherwise reaches drawer handlers i
         power_user: { auto_connect: false }, isMobile: () => false, OpenNavPanels() {}, subscribeComposerValue() {},
         restoreUserInput() {}, countTokensDebounced() {}, saveUserInputDebounced() {},
         Popup: { util: { isPopupOpen: () => false } }, isVisible: () => false,
+        processWorkspaceHotkeys,
+        toastr: { warning() {} },
+        runDialoguePopupCommand() {}, runHistoryRowCommand() {},
+        getWorkspaceBulkDeleteController: () => ({}), scrollChatTo() {},
+        console,
     });
     init({ drawerService: { initializePins() {}, handleEscape: name => { seen.push(name); return name === 'world'; } } });
     await handlers['window:keydown']({ key: 'Escape', defaultPrevented: true });

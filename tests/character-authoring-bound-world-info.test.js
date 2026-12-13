@@ -79,7 +79,7 @@ describe('opening the bound book', () => {
 
 describe('character authoring opens the currently bound World Info book', () => {
     test('the authoring command opens that book directly instead of the general panel', () => {
-        const authoringSource = readRepoFile('app/lib/characters/authoring-runtime.js');
+        const authoringSource = readRepoFile('app/lib/characters/authoring-react-commands.js');
         const command = sliceCommand(authoringSource, 'openBoundWorldInfo');
 
         expect(command).toContain('boundName: payload?.draft?.characterWorld');
@@ -106,7 +106,7 @@ describe('character authoring opens the currently bound World Info book', () => 
     });
 
     test('the mounted workbench repaints onto the opened book', () => {
-        const authoringSource = readRepoFile('app/lib/characters/authoring-runtime.js');
+        const authoringSource = readRepoFile('app/lib/characters/authoring-react-commands.js');
         const command = sliceCommand(authoringSource, 'openBoundWorldInfo', 1600);
 
         // Selection lives in workbench session state, so the declarative owner
@@ -117,7 +117,7 @@ describe('character authoring opens the currently bound World Info book', () => 
     });
 
     test('the bound-world field owns the button and disables it without a valid binding', () => {
-        const panels = readRepoFile('app/components/authoring/AuthoringWorkspacePanel.tsx');
+        const panels = (readRepoFile('app/components/authoring/AuthoringWorkspacePanel.tsx') + readRepoFile('app/components/authoring/AuthoringWorkspacePanelBasics.tsx') + readRepoFile('app/components/authoring/AuthoringWorkspacePanelParts.tsx'));
         const fieldStart = panels.indexOf('data-react-authoring-field="characterWorld"');
         expect(fieldStart).toBeGreaterThan(-1);
         const field = panels.slice(fieldStart, fieldStart + 4300);

@@ -15,14 +15,14 @@ function read(relativePath) {
 
 describe('prompt panel + side-nav defaults', () => {
     test('prompt and pipeline list geometry is owned by the React panel', () => {
-        const panel = read('app/components/prompt-panel/PromptPanel.tsx');
+        const panel = (read('app/components/prompt-panel/PromptPanel.tsx') + read('app/components/prompt-panel/PromptPanelRows.tsx'));
         expect(panel).toContain('stylex.props(listStyles.row, listStyles.pipelineRow)');
         expect(panel).toContain('stylex.props(listStyles.row, listStyles.header)');
         expect(read('app/styles/workspace-effects.css')).not.toMatch(/^[ \t]*\.prompt-panel-(?:root|list|list-head|item-row|pipeline-item-row)\s*[{,]/m);
     });
 
     test('pipeline model field round-trips through the editor bridge', () => {
-        const panel = read('app/components/prompt-panel/PromptPanel.tsx');
+        const panel = (read('app/components/prompt-panel/PromptPanel.tsx') + read('app/components/prompt-panel/PromptPanelRows.tsx'));
         const startup = read('app/compat/workspace-startup-native.ts');
         expect(panel).toContain('bridge.updatePipelineStep(index, { model: event.target.value })');
         expect(panel).toContain('aria-label={translate(\'Step model\')}');
@@ -39,7 +39,7 @@ describe('prompt panel + side-nav defaults', () => {
     });
 
     test('fillLeft styles mirror the right side panel', () => {
-        const style = read('app/styles/workspace-panels.styles.ts');
+        const style = (read('app/styles/workspace-panels.styles.ts') + read('app/styles/workspace-shell.styles.ts') + read('app/styles/workspace-panels.drawer-chrome-styles.styles.ts') + read('app/styles/workspace-panels.workspace-panel-styles.styles.ts'));
         expect(style).toMatch(/':is\(\.fillLeft\)':\s*\{[\s\S]*?left:\s*0/);
         expect(style).toMatch(/':is\(\.fillLeft\)':[\s\S]*?':is\(\.openDrawer\)':\s*\{/);
     });
@@ -166,7 +166,7 @@ describe('prompt panel + side-nav defaults', () => {
     test('prompt manager header carries the add-prompt action and the list expands new entries', () => {
         const panel = read('app/components/ai-config/AiConfigPanel.tsx');
         expect(panel).toContain('promptHeaderActions');
-        const component = read('app/components/prompt-panel/PromptPanel.tsx');
+        const component = (read('app/components/prompt-panel/PromptPanel.tsx') + read('app/components/prompt-panel/PromptPanelRows.tsx'));
         expect(component).toContain('PromptManagerAddButton');
         expect(component).toContain('bridge.addPrompt()');
         expect(component).toContain('knownIdsRef');
@@ -189,7 +189,7 @@ describe('prompt panel + side-nav defaults', () => {
     });
 
     test('isOpenAIPresetDirty compares the live settings to the stored preset body', () => {
-        const scriptSource = read('public/scripts/openai.js');
+        const scriptSource = read('public/scripts/openai-presets.js');
         const helper = scriptSource.slice(scriptSource.indexOf('function presetValueSignature'), scriptSource.indexOf('export function isOpenAIPresetDirty'));
         const fn = scriptSource.slice(scriptSource.indexOf('export function isOpenAIPresetDirty'), scriptSource.indexOf('\n}\n', scriptSource.indexOf('export function isOpenAIPresetDirty')) + 3).replace('export function', 'function');
         const stored = { temperature: 1, prompts: [{ name: 'a' }], prompt_order: [{ character_id: 1, order: [] }] };
@@ -212,7 +212,7 @@ describe('prompt panel + side-nav defaults', () => {
     });
 
     test('preset switching asks about unsaved changes only for user-initiated selections', () => {
-        const openai = read('public/scripts/openai.js');
+        const openai = read('public/scripts/openai-presets.js');
         const handler = openai.slice(openai.indexOf('confirmSwitch: async'), openai.indexOf('askName: presetDialogs.askName'));
         expect(handler).toContain('isOpenAIPresetDirty');
         expect(handler).toContain('presetDialogs.confirmSwitch()');
@@ -224,7 +224,7 @@ describe('prompt panel + side-nav defaults', () => {
     });
 
     test('React owns preset actions instead of legacy DOM bindings', () => {
-        const openai = read('public/scripts/openai.js');
+        const openai = read('public/scripts/openai-presets.js');
         expect(openai).not.toContain('$(\'#settings_preset_openai\').on(\'change\'');
         expect(openai).not.toContain('$(\'#update_oai_preset\').on(\'click\'');
         expect(read('app/components/ai-config/AiConfigPanel.tsx')).toContain('presetService.saveCurrent()');
@@ -234,7 +234,7 @@ describe('prompt panel + side-nav defaults', () => {
     });
 
     test('prompt list component edits order/enablement and per-prompt fields via the bridge', () => {
-        const component = read('app/components/prompt-panel/PromptPanel.tsx');
+        const component = (read('app/components/prompt-panel/PromptPanel.tsx') + read('app/components/prompt-panel/PromptPanelRows.tsx'));
         for (const call of ['setPromptEnabled', 'movePrompt', 'updatePrompt', 'addPrompt', 'deletePrompt']) {
             expect(component).toContain(call);
         }

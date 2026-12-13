@@ -27,10 +27,47 @@ import {
 type Directories = { root: string; storage?: string; backups?: string; handle?: string };
 type InitSuccess = { ok: true; db: DatabaseSync; handle: string; featureFlags: ReturnType<ReturnType<typeof getCanonicalStorageSlice>['getFeatureFlags']>; migrationStatus: ReturnType<typeof runCanonicalMigrations>; auditResult: unknown; importResult?: unknown };
 type InitFailure = { ok: false; reason: string; featureFlags: InitSuccess['featureFlags']; migrationStatus?: InitSuccess['migrationStatus'] };
-// JS default-destructured options are inferred too narrowly across the JS/TS boundary.
-const runSecretsImport = runCanonicalSecretsShadowImport as unknown as (options: { handle: string; directories: Directories; featureFlags: InitSuccess['featureFlags']; manager: typeof canonicalSqliteManager }) => unknown;
-const auditSecrets = auditCanonicalSecretsShadowImport as unknown as (options: { handle: string; directories: Directories; db: DatabaseSync; projection: string }) => unknown;
-const invalidateAudit = invalidateCanonicalAuditStatus as unknown as (db: DatabaseSync, options: { scope: string; handle: string; reason: string; source: string; auditedAtMs?: number }) => void;
+type SecretImportOptions = NonNullable<Parameters<typeof runCanonicalSecretsShadowImport>[0]>;
+type SecretAuditOptions = NonNullable<Parameters<typeof auditCanonicalSecretsShadowImport>[0]>;
+type AuditInvalidationOptions = Parameters<typeof invalidateCanonicalAuditStatus>[1];
+
+const runSecretsImport = (
+    handle: string,
+    directories: Directories,
+    featureFlags: InitSuccess['featureFlags'],
+) => runCanonicalSecretsShadowImport({
+    handle,
+    directories: directories as SecretImportOptions['directories'],
+    featureFlags,
+    manager: canonicalSqliteManager as SecretImportOptions['manager'],
+});
+
+const auditSecrets = (
+    handle: string,
+    directories: Directories,
+    db: DatabaseSync,
+    projection: string,
+) => auditCanonicalSecretsShadowImport({
+    handle,
+    directories: directories as SecretAuditOptions['directories'],
+    db,
+    projection,
+});
+
+const invalidateAudit = (
+    db: DatabaseSync,
+    scope: string,
+    handle: string,
+    reason: string,
+    source: string,
+    auditedAtMs?: number,
+) => invalidateCanonicalAuditStatus(db, {
+    scope,
+    handle,
+    reason,
+    source,
+    auditedAtMs,
+} as AuditInvalidationOptions);
 const initializedBackends = new Map<string, InitSuccess>();
 
 function getHandle(directories: Directories) {
@@ -111,19 +148,9 @@ function initializeCanonicalSecrets(directories: Directories): InitSuccess | Ini
     }
 
     const importResult = action === 'import'
-        ? runSecretsImport({
-            handle,
-            directories,
-            featureFlags,
-            manager: canonicalSqliteManager,
-        })
+        ? runSecretsImport(handle, directories, featureFlags)
         : null;
-    const auditResult = auditSecrets({
-        handle,
-        directories,
-        db,
-        projection: getCanonicalSecretsProjectionMode(),
-    });
+    const auditResult = auditSecrets(handle, directories, db, getCanonicalSecretsProjectionMode());
     const state = {
         ok: true as const,
         db,
@@ -141,9 +168,7 @@ export function getCanonicalSecretsProjectionMode() {
     return getCanonicalStorageSlice('secrets').getProjectionMode();
 }
 
-export function initializeCanonicalSecretsForDirectories(directories: Directories) {
-    return initializeCanonicalSecrets(directories);
-}
+export const initializeCanonicalSecretsForDirectories = initializeCanonicalSecrets;
 
 export function getCanonicalSecretsReadBackend(directories: Directories) {
     const state = initializeCanonicalSecrets(directories);
@@ -242,13 +267,14 @@ export function recordCanonicalSecretsProjectionFailure({
         errorClass: String(error?.name ?? 'Error'),
         nowMs,
     });
-    invalidateAudit(db, {
-        scope: CANONICAL_SECRETS_AUDIT_SCOPE,
-        handle: getHandle(directories),
-        reason: 'audit_stale_after_secret_projection_failure',
-        source: `secrets:${operation ?? 'unknown'}`,
-        auditedAtMs: nowMs,
-    });
+    invalidateAudit(
+        db,
+        CANONICAL_SECRETS_AUDIT_SCOPE,
+        getHandle(directories),
+        'audit_stale_after_secret_projection_failure',
+        `secrets:${operation ?? 'unknown'}`,
+        nowMs,
+    );
     return repairKey;
 }
 
@@ -275,10 +301,11 @@ export function invalidateCanonicalSecretsAfterFileWrite(directories: Directorie
     if (!migrationStatus.ok) {
         return;
     }
-    invalidateAudit(db, {
-        scope: CANONICAL_SECRETS_AUDIT_SCOPE,
+    invalidateAudit(
+        db,
+        CANONICAL_SECRETS_AUDIT_SCOPE,
         handle,
-        reason: 'audit_stale_after_secret_file_write',
-        source: `secrets:${operation}`,
-    });
+        'audit_stale_after_secret_file_write',
+        `secrets:${operation}`,
+    );
 }

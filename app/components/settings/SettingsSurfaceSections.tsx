@@ -1,0 +1,143 @@
+import * as stylex from '@stylexjs/stylex';
+import { translate } from '@/compat/i18n.js';
+import { SettingField } from '@/components/settings/SettingField';
+import { SettingsSection } from '@/components/settings/SettingsSection';
+import { settingsStyles } from '@/styles/settings-surface.styles';
+import { setUiLocale, uiLocaleOptions } from '../../../public/scripts/ui-locale.js';
+import { settingsSections } from './SettingsSurfaceHelpers';
+import type { RefObject } from 'react';
+
+/** Translates a UI string; the key doubles as the English source text. */
+const t = (key: string) => translate(key, null);
+
+type FieldBindings = { form: any; disabled: boolean; onValueChange: () => void };
+
+export function SettingsPageHeader({ showDiagnostics, onToggleDiagnostics }: {
+    showDiagnostics: boolean;
+    onToggleDiagnostics: () => void;
+}) {
+    return (
+        <header {...stylex.props(settingsStyles.pageHeader)}>
+            <div {...stylex.props(settingsStyles.pageHeaderRow)}>
+                <div>
+                    <h1 {...stylex.props(settingsStyles.pageTitle)}>{t('Settings')}</h1>
+                </div>
+                <div {...stylex.props(settingsStyles.headerActions)}>
+                    <button
+                        type="button"
+                        {...stylex.props(settingsStyles.button, settingsStyles.buttonSecondary)}
+                        aria-expanded={showDiagnostics}
+                        aria-controls="settings-diagnostics"
+                        onClick={onToggleDiagnostics}
+                    >
+                        {t('Diagnostics')}
+                    </button>
+                    <a
+                        {...stylex.props(settingsStyles.button, settingsStyles.buttonSecondary, settingsStyles.workspaceLink)}
+                        className={`settings-workspace-link ${stylex.props(settingsStyles.button, settingsStyles.buttonSecondary, settingsStyles.workspaceLink).className ?? ''}`}
+                        href="/"
+                        data-doc-id="page.chat_workspace"
+                    >
+                        {t('Back to workspace')}
+                    </a>
+                </div>
+            </div>
+        </header>
+    );
+}
+
+export function SettingsSectionNav({ scrollPaneRef }: { scrollPaneRef: RefObject<HTMLDivElement | null> }) {
+    return (
+        <nav aria-label={t('Settings sections')} {...stylex.props(settingsStyles.sectionNav)}>
+            {settingsSections.map(([id, label]) => (
+                <a key={id} href={`#settings-section-${id}`} {...stylex.props(settingsStyles.sectionLink)} onClick={event => {
+                    const pane = scrollPaneRef.current;
+                    const target = pane?.querySelector<HTMLElement>(event.currentTarget.hash);
+                    if (!pane || !target) return;
+                    event.preventDefault();
+                    target.querySelector('h2')?.focus({ preventScroll: true });
+                    const top = target.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop;
+                    pane.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+                }}>{t(label)}</a>
+            ))}
+        </nav>
+    );
+}
+
+export function SettingsRenderingSection({ fieldBindings }: { fieldBindings: FieldBindings }) {
+    return (
+        <SettingsSection id="settings-section-rendering" title={t('Message rendering')}>
+            <SettingField
+                {...fieldBindings}
+                name="rendering.frontendFramesEnabled"
+                label={t('Enable Frontend Frames')}
+                description={t('Runs scripts embedded in cards.')}
+                variant="toggle"
+            />
+            <SettingField
+                {...fieldBindings}
+                name="rendering.frontendFramesAutoTurns"
+                label={t('Auto-render HTML (recent turns)')}
+                layout="inline-number"
+                variant="number"
+                min={1}
+                step={1}
+            />
+            <SettingField
+                {...fieldBindings}
+                name="rendering.frontendFramesDepth"
+                label={t('Render depth')}
+                description={t('0 = all')}
+                layout="inline-number"
+                variant="number"
+                min={0}
+                step={1}
+            />
+            <SettingField
+                {...fieldBindings}
+                name="rendering.frontendFramesDepthIgnoreHidden"
+                label={t('Depth counting ignores hidden messages')}
+                variant="toggle"
+            />
+            <SettingField
+                {...fieldBindings}
+                name="rendering.frontendFramesCollapseCodeBlock"
+                label={t('Collapse ordinary code blocks')}
+                variant="select"
+                options={[
+                    { value: 'all', label: t('Ordinary code blocks') },
+                    { value: 'none', label: t('Never') },
+                ]}
+            />
+            <SettingField
+                {...fieldBindings}
+                name="rendering.frontendFramesSkipHighlight"
+                label={t('Skip syntax highlighting for frame blocks')}
+                variant="toggle"
+            />
+        </SettingsSection>
+    );
+}
+
+export function SettingsLanguageSection({ uiLocale }: { uiLocale: string }) {
+    return (
+        <section id="settings-section-interface" {...stylex.props(settingsStyles.section, settingsStyles.interfaceRow)}>
+            <div>
+                <h2 id="settings-ui-language-label" tabIndex={-1} {...stylex.props(settingsStyles.sectionTitle)}>{t('Language')}</h2>
+                <span id="settings-ui-language-note" {...stylex.props(settingsStyles.fieldDescription)}>{t('Reloads on change')}</span>
+            </div>
+            <select
+                id="settings-ui-language"
+                aria-labelledby="settings-ui-language-label"
+                aria-describedby="settings-ui-language-note"
+                {...stylex.props(settingsStyles.input, settingsStyles.select, settingsStyles.languageSelect)}
+                value={uiLocale}
+                onChange={event => setUiLocale(event.target.value)}
+            >
+                {uiLocaleOptions.map(option => (
+                    <option key={option.id} value={option.id}>{option.label}</option>
+                ))}
+            </select>
+        </section>
+    );
+}

@@ -265,7 +265,7 @@ export function getPipelineRunState() {
 /** Models whose existing OpenAI request branches explicitly remove tools. */
 export function pipelineModelRemovesTools(data) {
     return data.chat_completion_source === 'openai'
-        && (/^o1/.test(data.model) || /gpt-5-chat-latest/.test(data.model));
+        && (data.model.startsWith('o1') || /gpt-5-chat-latest/.test(data.model));
 }
 
 export function createPipelineToolCompatibilityError(model) {
@@ -276,7 +276,7 @@ export function createPipelineToolCompatibilityError(model) {
 
 /** Apply o1 role restrictions only to the outgoing request, never the stored prefix. */
 export function applyPipelineModelMessageRoles(data) {
-    if (data.chat_completion_source === 'openai' && /^o1/.test(data.model)) {
+    if (data.chat_completion_source === 'openai' && data.model.startsWith('o1')) {
         data.messages = data.messages.map(message => message.role === 'system' ? { ...message, role: 'user' } : message);
     }
 }

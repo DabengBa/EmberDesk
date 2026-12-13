@@ -5,7 +5,11 @@ const read = relativePath => fs.readFileSync(`../${relativePath}`, 'utf8');
 describe('M6 right-nav character library StyleX ownership', () => {
     test('character list presentation is owned by React StyleX nodes', () => {
         const css = read('app/styles/workspace-effects.css');
-        const styles = read('app/styles/character-contract.styles.ts');
+        const styles = [
+            read('app/styles/character-contract.styles.ts'),
+            read('app/styles/character-contract.character-shell-styles.styles.ts'),
+            read('app/styles/character-contract.character-list-styles.styles.ts'),
+        ].join('\n');
         const row = read('app/components/character-library/CharacterLibraryCharacterRow.tsx');
         const folder = read('app/components/character-library/CharacterLibraryFolderRow.tsx');
         const panel = read('app/components/right-nav/RightNavPanel.tsx');

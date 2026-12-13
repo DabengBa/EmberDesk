@@ -105,8 +105,9 @@ import { getChatMemoryView, runImmediateMemoryConsolidation, subscribeChatMemory
 import { IGNORE_SYMBOL } from './constants.js';
 import { macros } from './macros/macro-system.js';
 
-export function getContext() {
-    const getCharacterSource = (chId = this_chid) => getCharacterSourceFromCard(characters, chId);
+// Builders keep the extension surface intact while staying within the
+// complexity budget. Both read the module imports directly; no state is owned.
+function buildExtensionApiContext() {
     return {
         accountStorage,
         chat,
@@ -152,10 +153,8 @@ export function getContext() {
         saveReply,
         substituteParams,
         substituteParamsExtended,
-
         timestampToMoment,
-        /** @deprecated Handlebars for extensions are no longer supported. */
-        registerHelper: () => { },
+        registerHelper: () => { }, // @deprecated Handlebars for extensions are no longer supported.
         /** @deprecated Use `macros.register(name, { handler, description })` from scripts/macros/macro-system.js instead. */
         registerMacro: MacrosParser.registerMacro.bind(MacrosParser),
         /** @deprecated Use `macros.registry.unregisterMacro(name)` from scripts/macros/macro-system.js instead. */
@@ -166,16 +165,12 @@ export function getContext() {
         canPerformToolCalls: ToolManager.canPerformToolCalls.bind(ToolManager),
         ToolManager,
         registerDebugFunction,
-        /** @deprecated Use renderFeatureTemplateAsync instead. */
-        renderFeatureTemplate,
+        renderFeatureTemplate, // @deprecated Use renderFeatureTemplateAsync instead.
         renderFeatureTemplateAsync,
-        /** @deprecated Use callGenericPopup or Popup instead. */
-        callPopup,
+        callPopup, // @deprecated Use callGenericPopup or Popup instead.
         callGenericPopup,
-        /** @deprecated Use loader.show instead. */
-        showLoader,
-        /** @deprecated Use loader.hide instead. */
-        hideLoader,
+        showLoader, // @deprecated Use loader.show instead.
+        hideLoader, // @deprecated Use loader.hide instead.
         mainApi: main_api,
         featureSettings: feature_settings,
         getTokenizerModel,
@@ -193,6 +188,11 @@ export function getContext() {
         translate,
         getCurrentLocale,
         addLocaleData,
+    };
+}
+
+function buildLegacyCompatContext(getCharacterSource) {
+    return {
         tags,
         tagMap: tag_map,
         menuType: getCharacterLifecycleShellContext().state.menu_type,
@@ -275,6 +275,14 @@ export function getContext() {
         constants: {
             unset: UNSET_VALUE,
         },
+    };
+}
+
+export function getContext() {
+    const getCharacterSource = (chId = this_chid) => getCharacterSourceFromCard(characters, chId);
+    return {
+        ...buildExtensionApiContext(),
+        ...buildLegacyCompatContext(getCharacterSource),
     };
 }
 

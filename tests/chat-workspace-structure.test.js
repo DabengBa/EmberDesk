@@ -13,10 +13,10 @@ describe('chat workspace structure', () => {
     test('uses a single shared message-card surface and keeps frontend frames borderless', () => {
         const styleSource = readRepoFile('app/styles/workspace-effects.css');
         const workspaceEffects = readRepoFile('app/styles/workspace-effects.css');
-        const frameStyles = readRepoFile('app/styles/m3-chat.styles.ts').match(/\nexport const m3FrameStyles = stylex\.create\(\{[\s\S]*?\n\}\);/)?.[0] ?? '';
+        const frameStyles = (readRepoFile('app/styles/m3-chat.styles.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part1.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part2.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part3.ts') + readRepoFile('app/styles/m3-chat.m3-frame-styles.styles.ts')).match(/\nexport const m3FrameStyles = stylex\.create\(\{[\s\S]*?\n\}\);/)?.[0] ?? '';
         const frameAdapterSource = readRepoFile('app/compat/frontend-frames.ts');
-        const frameDomSource = readRepoFile('public/scripts/frontend-frame.js');
-        const cardStyles = readRepoFile('app/styles/m3-chat.styles.ts').match(/\n {4}block: \{[\s\S]*?\n {4}\},/)?.[0] ?? '';
+        const frameDomSource = readRepoFile('public/scripts/frontend-frame-mount.js');
+        const cardStyles = (readRepoFile('app/styles/m3-chat.styles.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part1.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part2.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part3.ts') + readRepoFile('app/styles/m3-chat.m3-frame-styles.styles.ts')).match(/\n {4}block: \{[\s\S]*?\n {4}\},/)?.[0] ?? '';
 
         expect(cardStyles).toContain('borderWidth: 0');
         expect(cardStyles).toContain('borderRadius: \'10px\'');
@@ -45,7 +45,7 @@ describe('chat workspace structure', () => {
 
     test('owns React workspace chrome in WorkspaceHost without legacy drawer adapters', () => {
         const styleSource = readRepoFile('app/styles/workspace-effects.css');
-        const hostSource = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
+        const hostSource = (readRepoFile('app/components/workspace/WorkspaceHost.tsx') + readRepoFile('app/components/workspace/WorkspaceHostTemplates.tsx') + readRepoFile('app/components/workspace/WorkspaceHostSelectChatPopup.tsx'));
 
         expectContainsMarkers(hostSource, [
             'id="emberdesk-react-workspace-shell-chrome-host"',
@@ -53,11 +53,12 @@ describe('chat workspace structure', () => {
             '<ReactWorkspaceShellChrome',
         ], { contractName: 'declarative React workspace chrome host' });
         expectContainsMarkers(readRepoFile('app/components/workspace/workspace-entry.ts'), [
-            'const chromeCommands: WorkspaceShellCommands',
+            'const chromeCommands = createWorkspaceChromeCommands(openBySlot)',
+            '): WorkspaceShellCommands {',
             'settings: openWorkspaceSettingsDrawer',
         ], { contractName: 'workspace chrome commands' });
         expect(styleSource).toContain('#emberdesk-react-workspace-shell-chrome-host');
-        const panelStyleSource = readRepoFile('app/styles/workspace-panels.styles.ts');
+        const panelStyleSource = (readRepoFile('app/styles/workspace-panels.styles.ts') + readRepoFile('app/styles/workspace-shell.styles.ts') + readRepoFile('app/styles/workspace-panels.drawer-chrome-styles.styles.ts') + readRepoFile('app/styles/workspace-panels.workspace-panel-styles.styles.ts'));
         expect(panelStyleSource).toContain('chrome:');
         expect(panelStyleSource).toContain('navButtonActive');
         expect(styleSource).not.toContain('.react-workspace-panel-dock-status');
@@ -99,7 +100,7 @@ describe('chat workspace structure', () => {
 
     test('lets React own main-chat outer layout without wrapping protected rows', () => {
         const panelBlock = readRepoFile('app/components/main-chat/MainChatMessageListWorkspacePanel.tsx');
-        const rowSource = readRepoFile('app/components/main-chat/MainChatMessageRow.tsx');
+        const rowSource = (readRepoFile('app/components/main-chat/MainChatMessageRow.tsx') + readRepoFile('app/components/main-chat/MainChatMessageRowFragments.tsx') + readRepoFile('app/components/main-chat/message-row-presentation.ts'));
 
         expect(panelBlock).toContain('<MainChatMessageRow');
         expect(panelBlock).not.toContain('createPortal');
@@ -113,8 +114,8 @@ describe('chat workspace structure', () => {
     });
 
     test('keeps send-form controls discoverable by role and accessible name', () => {
-        const host = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
-        const composerSource = readRepoFile('app/components/composer/ChatComposer.tsx');
+        const host = (readRepoFile('app/components/workspace/WorkspaceHost.tsx') + readRepoFile('app/components/workspace/WorkspaceHostTemplates.tsx') + readRepoFile('app/components/workspace/WorkspaceHostSelectChatPopup.tsx'));
+        const composerSource = (readRepoFile('app/components/composer/ChatComposer.tsx') + readRepoFile('app/components/composer/ChatComposerFields.tsx'));
         const composerStyles = readRepoFile('app/styles/composer.styles.ts');
         const settingsStore = readRepoFile('app/stores/workspace-settings-store.ts');
         const keyboardSource = readRepoFile('public/scripts/keyboard.js');
@@ -168,7 +169,7 @@ describe('chat workspace structure', () => {
     });
 
     test('keeps message template DOM identity stable', () => {
-        const host = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
+        const host = (readRepoFile('app/components/workspace/WorkspaceHost.tsx') + readRepoFile('app/components/workspace/WorkspaceHostTemplates.tsx') + readRepoFile('app/components/workspace/WorkspaceHostSelectChatPopup.tsx'));
 
         const messageRootTag = getTagByClass(host, 'mes');
         [
@@ -230,7 +231,7 @@ describe('chat workspace structure', () => {
     });
 
     test('normalizes media and refreshes React main-chat snapshots', () => {
-        const scriptSource = readRepoFile('public/scripts/message-service.js');
+        const scriptSource = readRepoFile('public/scripts/message-service-media.js');
 
         expectContainsMarkers(scriptSource, [
             'ensureMessageMediaIsArray(mes);',
@@ -242,7 +243,7 @@ describe('chat workspace structure', () => {
     });
 
     test('keeps reasoning header toggle explicit for React-owned message rows', () => {
-        const rowSource = readRepoFile('app/components/main-chat/MainChatMessageRow.tsx');
+        const rowSource = (readRepoFile('app/components/main-chat/MainChatMessageRow.tsx') + readRepoFile('app/components/main-chat/MainChatMessageRowFragments.tsx') + readRepoFile('app/components/main-chat/message-row-presentation.ts'));
         // The legacy delegation and React-owner guard are exercised by
         // u001-reasoning-native.test.js rather than tied to source syntax here.
         const summaryBlock = rowSource.match(/<summary\s+[\s\S]*?mes_reasoning_summary[\s\S]*?mes_reasoning_header_block/)?.[0] ?? '';
@@ -251,7 +252,7 @@ describe('chat workspace structure', () => {
     });
 
     test('keeps message row actions discoverable by role and accessible name', () => {
-        const host = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
+        const host = (readRepoFile('app/components/workspace/WorkspaceHost.tsx') + readRepoFile('app/components/workspace/WorkspaceHostTemplates.tsx') + readRepoFile('app/components/workspace/WorkspaceHostSelectChatPopup.tsx'));
 
         [
             ['extraMesButtonsHint', 'Message Actions'],
@@ -292,7 +293,7 @@ describe('chat workspace structure', () => {
     });
 
     test('keeps React message rows compatible with last-message and reasoning/edit selectors', () => {
-        const rowSource = readRepoFile('app/components/main-chat/MainChatMessageRow.tsx');
+        const rowSource = (readRepoFile('app/components/main-chat/MainChatMessageRow.tsx') + readRepoFile('app/components/main-chat/MainChatMessageRowFragments.tsx') + readRepoFile('app/components/main-chat/message-row-presentation.ts'));
         const panelSource = readRepoFile('app/components/main-chat/MainChatMessageListWorkspacePanel.tsx');
 
         expect(rowSource).toContain('isLast?: boolean;');
@@ -316,9 +317,9 @@ describe('chat workspace structure', () => {
     });
 
     test('keeps the single-URL fallback model field on the React Providers tab', () => {
-        const settingsSurface = readRepoFile('app/components/settings/SettingsSurface.tsx');
+        const settingsSurface = (readRepoFile('app/components/settings/SettingsSurface.tsx') + readRepoFile('app/components/settings/SettingsProviderSections.tsx'));
         const helpersSource = readRepoFile('app/lib/settings-helpers.js');
-        const scriptSource = readRepoFile('public/scripts/openai.js');
+        const scriptSource = readRepoFile('public/scripts/openai-request.js');
 
         // The fallback model reuses the primary URL and key; it is a plain
         // settings field on the React-owned Providers tab. The user-facing
@@ -358,7 +359,7 @@ describe('chat workspace structure', () => {
         const recoverySource = readRepoFile('app/components/main-chat/main-chat-runtime.js');
         const styleSource = readRepoFile('app/styles/workspace-effects.css');
         const messageRowSource = readRepoFile('app/components/main-chat/MainChatMessageRow.tsx');
-        const chatStylesSource = readRepoFile('app/styles/m3-chat.styles.ts');
+        const chatStylesSource = (readRepoFile('app/styles/m3-chat.styles.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part1.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part2.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part3.ts') + readRepoFile('app/styles/m3-chat.m3-frame-styles.styles.ts'));
 
         expect(recoverySource).toContain('function showGenerationAutoRecoveryStatus(messageId, status, recoveryStage = \'primary\')');
         expect(recoverySource).toContain('function clearGenerationAutoRecoveryStatus(messageId)');
@@ -371,11 +372,11 @@ describe('chat workspace structure', () => {
     });
 
     test('routes visible main chat generation through bounded auto recovery attempts', () => {
-        const generationServiceSource = readRepoFile('app/lib/generation/service.ts');
+        const dispatchSource = readRepoFile('app/lib/generation/service-dispatch.ts');
         const commandServiceSource = readRepoFile('public/scripts/chat-generation-command-service.js');
         const lifecycleSource = readRepoFile('public/scripts/chat-generation-lifecycle.js');
         const policySource = readRepoFile('app/lib/generation/shared-state.ts');
-        const typedGenerationSource = readRepoFile('app/lib/generation/attempt-executor.ts');
+        const typedGenerationSource = (readRepoFile('app/lib/generation/attempt-executor.ts') + readRepoFile('app/lib/generation/attempt-executor-recovery.ts'));
 
         // Compatibility modules forward to the synchronous typed policy owner.
         expect(commandServiceSource).toContain('from \'/react/login/workspace/generation-compat.js\'');
@@ -383,13 +384,13 @@ describe('chat workspace structure', () => {
         expect(policySource).toContain('createGenerationLifecyclePlan({');
         expect(policySource).toContain('getGenerationFailureDecision({');
         // The shell wraps the typed policy to suppress recovery after a user stop.
-        expect(generationServiceSource).toContain('decideFailure: input => getGenerationFailureDecision({ ...input, shouldAutoRecover: input.shouldAutoRecover && !isUserStoppedGeneration(input.failure) })');
+        expect(dispatchSource).toMatch(/decideFailure: \(?input(?::[^)]*?)?\)? => getGenerationFailureDecision\(\{ \.\.\.input, shouldAutoRecover: input\.shouldAutoRecover && !isUserStoppedGeneration\(input\.failure\) \}\)/);
         expect(typedGenerationSource).toContain('decision.shouldRestoreAttemptMessage');
-        expect(generationServiceSource).toContain('hasFallbackProviderForGeneration({');
+        expect(dispatchSource).toContain('hasFallbackProviderForGeneration({');
         // The installed lifecycle now owns the current recovery row ID.
-        expect(generationServiceSource).toContain('getGenerationLifecycleService().runGenerationDispatch({');
+        expect(dispatchSource).toContain('getGenerationLifecycleService().runGenerationDispatch({');
         expect(typedGenerationSource).toContain('const recovery = createRecoveryState({');
-        expect(generationServiceSource).toContain('clearMessage: clearGenerationAttemptMessage');
+        expect(dispatchSource).toContain('clearMessage: clearGenerationAttemptMessage');
         expect(typedGenerationSource).toContain('ports.clearMessage(recovery.messageId);');
 
         expect(policySource).toContain('label: \'primary\'');

@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { JsonViewer } from './JsonViewer';
+import { WireLogDetailToolbar } from './WireLogDetailToolbar';
 import { wireLogStyles as styles } from './wire-log.styles';
 import { translate, useTranslated } from '@/compat/i18n.js';
 import {
-    downloadJson,
     formatBytes,
     formatTimestamp,
     formatUsage,
@@ -151,60 +151,7 @@ export function WireLogDetail({ record, isLoading = false, error, onDelete, isDe
 
     return (
         <div {...stylex.props(styles.detail)} data-wire-log-detail={record.id}>
-            <div {...stylex.props(styles.toolbar)}>
-                <strong>{record.id}</strong>
-                <span {...stylex.props(styles.toolbarSpacer)} />
-                <button
-                    type="button"
-                    className="menu_button"
-                    data-wire-log-copy="record"
-                    {...stylex.props(styles.button)}
-                    onClick={() => { void copy('record'); }}
-                >
-                    {translate('Copy JSON')}
-                </button>
-                <button
-                    type="button"
-                    className="menu_button"
-                    data-wire-log-download="record"
-                    {...stylex.props(styles.button)}
-                    onClick={() => downloadJson(record, record.id)}
-                >
-                    {translate('Download JSON')}
-                </button>
-                <button
-                    type="button"
-                    className="menu_button"
-                    data-wire-log-copy="messages"
-                    {...stylex.props(styles.button)}
-                    onClick={() => { void copy('messages'); }}
-                >
-                    {translate('Copy messages')}
-                </button>
-                {replyText !== null ? (
-                    <button
-                        type="button"
-                        className="menu_button"
-                        data-wire-log-copy="reply"
-                        {...stylex.props(styles.button)}
-                        onClick={() => { void copy('reply'); }}
-                    >
-                        {translate('Copy response text')}
-                    </button>
-                ) : null}
-                {onDelete ? (
-                    <button
-                        type="button"
-                        className="menu_button"
-                        data-wire-log-delete={record.id}
-                        {...stylex.props(styles.button)}
-                        disabled={isDeleting}
-                        onClick={() => onDelete(record.id)}
-                    >
-                        {isDeleting ? translate('Deleting…') : translate('Delete')}
-                    </button>
-                ) : null}
-            </div>
+            <WireLogDetailToolbar record={record} replyText={replyText} isDeleting={isDeleting} onDelete={onDelete} onCopy={kind => { void copy(kind); }} />
             {copyStatus ? <output {...stylex.props(styles.feedback)}>{copyStatus}</output> : null}
 
             <div {...stylex.props(styles.metaGrid)}>

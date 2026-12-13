@@ -28,6 +28,8 @@ import { getCurrentUserHandle } from './user.js';
 import { getComposerValue, setComposerValue, subscribeComposerValue } from './main-chat-composer-service.js';
 import { scrollChatTo } from './chat-ui-motion.js';
 import { selectCharacterById } from './character-lifecycle-service.js';
+import { createDragController, dragElementWithController, getContentSize, setContentSize } from './util/RossAscends-drag.js';
+import { processWorkspaceHotkeys } from './util/RossAscends-hotkeys.js';
 
 
 const setActiveCharacter = (...args) => setHotswapActiveCharacter(...args);
@@ -342,186 +344,22 @@ const dragCleanups = new WeakMap();
  * @param {HTMLElement} element - The element to make draggable.
  */
 export function dragElement(element) {
-    dragCleanups.get(element)?.();
-    let actionType = null; // "drag" or "resize"
-    let isMouseDown = false;
-    let resizeChanged = false;
-
-    let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
-    let height, width, top, left,
-        maxX, maxY, winHeight, winWidth;
-
-    const elmntName = element.id;
-    const header = document.getElementById(`${elmntName}header`);
-
-    // jQuery width/height use content-box dimensions, regardless of box-sizing.
-    function size(target, axis) {
-        if (!target) return 0;
-        const style = getComputedStyle(target);
-        let value = parseFloat(style[axis]) || 0;
-        if (style.boxSizing === 'border-box') {
-            const edges = axis === 'width' ? ['Left', 'Right'] : ['Top', 'Bottom'];
-            for (const edge of edges) value -= (parseFloat(style[`padding${edge}`]) || 0) + (parseFloat(style[`border${edge}Width`]) || 0);
-        }
-        return value;
-    }
-    function setSize(target, axis, value) {
-        if (value == null || !Number.isFinite(value)) return;
-        const style = getComputedStyle(target);
-        if (style.boxSizing === 'border-box') {
-            const edges = axis === 'width' ? ['Left', 'Right'] : ['Top', 'Bottom'];
-            for (const edge of edges) value += (parseFloat(style[`padding${edge}`]) || 0) + (parseFloat(style[`border${edge}Width`]) || 0);
-        }
-        target.style[axis] = `${Math.max(0, value)}px`;
-    }
-
-    // Helper: Notify listeners when a drag/resize interaction ends
-    function notifyResize() {
-        if (actionType === 'resize') {
-            eventSource.emit('resizeUI', elmntName);
-        }
-    }
-
-    // Helper: Clamp element within viewport
-    function clampToViewport() {
-        if (top <= 0) element.style.top = '0px';
-        else if (maxY >= winHeight) element.style.top = winHeight - maxY + top - 1 + 'px';
-        if (left <= 0) element.style.left = '0px';
-        else if (maxX >= winWidth) element.style.left = winWidth - maxX + left - 1 + 'px';
-    }
-
-    // Observer for style changes (position/size)
-    const observer = new MutationObserver((mutations) => {
-        const target = mutations[0].target;
-        if (
-            !isVisible(target) ||
-            target.classList.contains('resizing') ||
-            size(target, 'height') < 50 ||
-            size(target, 'width') < 50 ||
-            isMobile() ||
-            !isMouseDown
-        ) {
-            observer.disconnect();
-            return;
-        }
-
-        const style = getComputedStyle(element);
-        height = parseInt(style.height);
-        width = parseInt(style.width);
-        top = parseInt(style.top);
-        left = parseInt(style.left);
-        maxX = width + left;
-        maxY = height + top;
-        winWidth = window.innerWidth;
-        winHeight = window.innerHeight;
-
-        if (actionType === 'resize') {
-            resizeChanged = true;
-            const containerAspectRatio = height / width;
-            if (elmntName.startsWith('zoomFor_')) {
-                const zoomedAvatarImage = element.querySelector('.zoomed_avatar_img');
-                const imgHeight = size(zoomedAvatarImage, 'height');
-                const imgWidth = size(zoomedAvatarImage, 'width');
-                const imageAspectRatio = imgHeight / imgWidth;
-                if (containerAspectRatio !== imageAspectRatio) {
-                    setSize(element, 'width', size(element, 'width'));
-                    setSize(element, 'height', size(element, 'width') * imageAspectRatio);
-                }
-                if (top + size(element, 'height') >= winHeight) {
-                    setSize(element, 'height', winHeight - top - 1);
-                    setSize(element, 'width', (winHeight - top - 1) / imageAspectRatio);
-                }
-                if (left + size(element, 'width') >= winWidth) {
-                    setSize(element, 'width', winWidth - left - 1);
-                    setSize(element, 'height', (winWidth - left - 1) * imageAspectRatio);
-                }
-            } else {
-                if (top + size(element, 'height') >= winHeight) setSize(element, 'height', winHeight - top - 1);
-                if (left + size(element, 'width') >= winWidth) setSize(element, 'width', winWidth - left - 1);
-            }
-            element.style.left = `${left}px`;
-            element.style.top = `${top}px`;
-        } else if (actionType === 'drag') {
-            clampToViewport();
-        }
-    });
-
-    // Mouse event handlers
-    function dragMouseDown(e) {
-        if (e) {
-            actionType = 'drag';
-            isMouseDown = true;
-            e.preventDefault();
-            pos3 = e.clientX;
-            pos4 = e.clientY;
-        }
-        document.addEventListener('mouseup', closeDragElement);
-        document.addEventListener('mousemove', elementDrag);
-    }
-
-    function elementDrag(e) {
-        e.preventDefault();
-        pos1 = pos3 - e.clientX;
-        pos2 = pos4 - e.clientY;
-        pos3 = e.clientX;
-        pos4 = e.clientY;
-        element.setAttribute('data-dragged', 'true');
-        const rect = element.getBoundingClientRect();
-        element.style.left = (rect.left + window.scrollX - pos1) + 'px';
-        element.style.top = (rect.top + window.scrollY - pos2) + 'px';
-        element.style.margin = 'unset';
-        setSize(element, 'height', height);
-        setSize(element, 'width', width);
-    }
-
-    function closeDragElement() {
-        isMouseDown = false;
-        actionType = null;
-        document.removeEventListener('mouseup', closeDragElement);
-        document.removeEventListener('mousemove', elementDrag);
-        element.setAttribute('data-dragged', 'false');
-        observer.disconnect();
-        notifyResize();
-    }
-
-    // Setup event listeners
-    function onHeaderDown(e) {
-        if (e.target.classList.contains('drag-grabber')) {
-            actionType = 'drag';
-            isMouseDown = true;
-            observer.observe(element, { attributes: true, attributeFilter: ['style'] });
-            dragMouseDown(e);
-        }
-    }
-    function onElementDown(e) {
-        const rect = element.getBoundingClientRect();
-        const resizeMargin = 16;
-        const isNearRight = e.clientX > rect.right - resizeMargin;
-        const isNearBottom = e.clientY > rect.bottom - resizeMargin;
-        if (isNearRight && isNearBottom) {
-            actionType = 'resize';
-            isMouseDown = true;
-            resizeChanged = false;
-            observer.observe(element, { attributes: true, attributeFilter: ['style'] });
-        }
-    }
-    function onElementUp() {
-        if (resizeChanged) notifyResize();
-        isMouseDown = false;
-        actionType = null;
-        observer.disconnect();
-    }
-    header?.addEventListener('mousedown', onHeaderDown);
-    element.addEventListener('mousedown', onElementDown);
-    element.addEventListener('mouseup', onElementUp);
-    dragCleanups.set(element, () => {
-        header?.removeEventListener('mousedown', onHeaderDown);
-        element.removeEventListener('mousedown', onElementDown);
-        element.removeEventListener('mouseup', onElementUp);
-        document.removeEventListener('mouseup', closeDragElement);
-        document.removeEventListener('mousemove', elementDrag);
-        observer.disconnect();
-    });
+    const deps = {
+        element,
+        elmntName: element.id,
+        header: document.getElementById(`${element.id}header`),
+        size: getContentSize,
+        setSize: setContentSize,
+        eventSource,
+        window,
+        isVisible,
+        isMobile,
+        getComputedStyle,
+        document,
+        dragCleanups,
+        MutationObserver,
+    };
+    dragElementWithController(element, createDragController(deps));
 }
 
 // ---------------------------------------------------
@@ -569,94 +407,10 @@ export function initRossMods({ drawerService, ...drawerCommands } = {}) {
     const hotkeyTargets = {
         'dialogue_popup_input': document.querySelector('#dialogue_popup_input'),
     };
-
-    //Additional hotkeys CTRL+ENTER and CTRL+UPARROW
-    /**
-     * @param {KeyboardEvent} event
-     */
-    async function processHotkeys(event) {
-        if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
-        // Default hotkeys and shortcuts shouldn't work if any popup is currently open
-        if (Popup.util.isPopupOpen()) {
-            return;
-        }
-
-        if (document.activeElement == hotkeyTargets.dialogue_popup_input && !isMobile()) {
-            if (!event.shiftKey && !event.ctrlKey && event.key == 'Enter') {
-                event.preventDefault();
-                runDialoguePopupCommand('confirmDialoguePopup');
-                return;
-            }
-        }
-        //ctrl+shift+up to scroll to context line
-        if (event.shiftKey && event.ctrlKey && event.key == 'ArrowUp') {
-            event.preventDefault();
-            const contextLine = document.querySelector('.lastInContext');
-            const chat = document.getElementById('chat');
-            if (contextLine) {
-                if (chat) scrollChatTo(chat, contextLine.getBoundingClientRect().top - chat.getBoundingClientRect().top + chat.scrollTop);
-            } else { toastr.warning('Context line not found, send a message first!'); }
-            return;
-        }
-        //ctrl+shift+down to scroll to bottom of chat
-        if (event.shiftKey && event.ctrlKey && event.key == 'ArrowDown') {
-            event.preventDefault();
-            const chat = document.getElementById('chat');
-            if (chat) scrollChatTo(chat, chat.scrollHeight);
-            return;
-        }
-
-        if (event.key == 'Escape') { //closes various panels
-            if (isVisible(document.getElementById('dialogue_popup'))) {
-                if (isVisible(document.getElementById('dialogue_popup_cancel'))) {
-                    runDialoguePopupCommand('cancelDialoguePopup');
-                    return;
-                } else {
-                    runDialoguePopupCommand('confirmDialoguePopup');
-                    return;
-                }
-            }
-
-            if (isVisible(document.getElementById('select_chat_popup'))) {
-                runHistoryRowCommand('close');
-                return;
-            }
-
-            if (isVisible(document.getElementById('character_popup'))) {
-                document.getElementById('character_cross')?.click();
-                return;
-            }
-
-            const cancelDelete = /** @type {HTMLButtonElement | null} */ (document.getElementById('dialogue_del_mes_cancel'));
-            if (isVisible(cancelDelete)) {
-                if (!cancelDelete.disabled) getWorkspaceBulkDeleteController().finish();
-                return;
-            }
-
-            if (drawerService.handleEscape('primary')) return;
-            if (drawerService.handleEscape('world')) return;
-
-            const movingDivs = Array.from(document.querySelectorAll('#movingDivs > div')).reverse();
-            for (const div of movingDivs) {
-                if (isVisible(div)) {
-                    div.querySelectorAll('.floating_panel_close, .dragClose').forEach(button => button.click());
-                    return;
-                }
-            }
-
-            if (drawerService.handleEscape('right')) return;
-            if (Array.from(document.querySelectorAll('.draggable')).some(isVisible)) {
-                // Remove the first matched element
-                document.querySelector('.draggable')?.remove();
-                return;
-            }
-        }
-
-
-        if (event.ctrlKey && /^[1-9]$/.test(event.key)) {
-            // This will eventually be to trigger quick replies
-            // event.preventDefault();
-            console.log('Ctrl +' + event.key + ' pressed!');
-        }
-    }
+    const hotkeyDeps = {
+        document, isMobile, isVisible, drawerService, toastr, runDialoguePopupCommand,
+        runHistoryRowCommand, getWorkspaceBulkDeleteController, scrollChatTo, Popup,
+        hotkeyTargets, console,
+    };
+    const processHotkeys = event => processWorkspaceHotkeys(event, hotkeyDeps);
 }

@@ -7,7 +7,7 @@ const CALLERS = [
     'public/scripts/power-user.js',
     'public/scripts/util/AccountStorage.js',
     'public/scripts/RossAscends-mods.js',
-    'public/scripts/extensions/regex/index.js',
+    'public/scripts/extensions/regex/regex-settings-migration.js',
     'public/scripts/extensions/regex/engine.js',
     'public/scripts/tool-bindings.js',
     'public/scripts/samplerSelect.js',

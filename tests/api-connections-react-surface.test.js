@@ -13,7 +13,7 @@ function readRepoFile(relativePath) {
 describe('API connections drawer retirement', () => {
     const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
     const workspace = readRepoFile('app/workspace-panels.tsx');
-    const settingsSurface = readRepoFile('app/components/settings/SettingsSurface.tsx');
+    const settingsSurface = readRepoFile('app/components/settings/SettingsSurface.tsx') + readRepoFile('app/components/settings/SettingsProviderSections.tsx');
 
     test('the rm_api_block drawer shell and React host component are gone', () => {
         expect(indexHtml).not.toContain('id="rm_api_block"');
@@ -64,7 +64,7 @@ describe('API connections drawer retirement', () => {
         expect(portSource).toContain('connectProvider(input: ProviderConnectionInput): Promise<ProviderConnectionResult>');
         expect(portSource).toContain('testProviderConnection(input: ProviderConnectionInput): Promise<ProviderConnectionResult>');
 
-        const openaiSource = readRepoFile('public/scripts/openai.js');
+        const openaiSource = readRepoFile('public/scripts/openai-connection.js');
         expect(openaiSource).toContain('export function connectProviderConnection(input)');
         expect(openaiSource).toContain('export function testProviderConnection(input)');
         // No DOM-coupled drawer triggers remain in the provider module.

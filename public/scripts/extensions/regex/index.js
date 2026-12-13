@@ -1,21 +1,25 @@
 import notificationOwner from '../../notifications.js';
-import { messageFormatting } from '../../message-service.js';
+
 import { reloadCurrentChat } from '../../chat-ops-service.js';
 import { openWorkspacePopupPanel } from '/react/login/workspace/popup-panels.js';
 import { characters, this_chid, getCurrentChatId } from '/react/login/workspace/characters.js';
-import { requestSettingsSave } from '/react/login/workspace/settings.js';
 import { eventSource, event_types } from '../../events.js';
 import { feature_settings, renderFeatureTemplateAsync } from '../../feature-settings.js';
 
 import { getToolBindingsBridge } from '../../tool-bindings.js';
 import { callGenericPopup, Popup, POPUP_TYPE, POPUP_RESULT } from '../../popup.js';
-import { download, escapeHtml, getFileText, regexFromString, uuidv4 } from '../../utils.js';
-import { allowPresetScripts, allowScopedScripts, authorizeRegexTarget, captureRegexTarget, disallowPresetScripts, disallowScopedScripts, getCurrentPresetAPI, getCurrentPresetName, getRegexScripts, getScriptsByType, getScriptsForTarget, isPresetScriptsAllowed, isScopedScriptsAllowed, regex_placement, RegexProvider, runRegexScript, saveScriptsByType, SCRIPT_TYPES } from './engine.js';
+import { download, escapeHtml, getFileText, uuidv4 } from '../../utils.js';
+import { allowPresetScripts, allowScopedScripts, authorizeRegexTarget, captureRegexTarget, disallowPresetScripts, disallowScopedScripts, getCurrentPresetAPI, getCurrentPresetName, getRegexScripts, getScriptsByType, getScriptsForTarget, isPresetScriptsAllowed, isScopedScriptsAllowed, RegexProvider, runRegexScript, saveScriptsByType, SCRIPT_TYPES } from './engine.js';
 import { createRegexListBridge } from './regex-list-bridge.js';
+import { createRegexEmbeddedScripts } from './regex-embedded-scripts.js';
+import { runForDebug as runDebugGroups } from './regex-debug-runner.js';
+import { editorInfoFor } from './regex-editor-info.js';
+function runForDebug(groups, input, options) { return runDebugGroups(groups, input, options, { getScriptsByType }); }
+import { migrateRegexSettings as migrateSettings } from './regex-settings-migration.js';
 import { createRegexImportController } from './regex-import-controller.js';
 import { createRegexPresetController } from './regex-preset-controller.js';
 import { t, translate } from '../../i18n.js';
-import { accountStorage } from '../../util/AccountStorage.js';
+
 import { getPresetManager, saveSettingsStrict } from '../../preset-manager.js';
 
 const toastr = notificationOwner.native ?? notificationOwner;
@@ -73,6 +77,20 @@ const regexListBridge = createRegexListBridge({
     afterChange: refreshRegexEffects,
 });
 
+const embeddedScripts = createRegexEmbeddedScripts({
+    characters, this_chid, getCurrentChatId, renderFeatureTemplateAsync, callGenericPopup,
+    POPUP_TYPE, escapeHtml, reloadCurrentChat, getScriptsByType, SCRIPT_TYPES,
+    isScopedScriptsAllowed, disallowScopedScripts, allowScopedScripts,
+    isPresetScriptsAllowed, disallowPresetScripts, allowPresetScripts,
+    getCurrentPresetAPI, getCurrentPresetName, RegexProvider, loadRegexScripts,
+    toastr, getPresetManager,
+});
+const {
+    purgeEmbeddedRegexScripts, purgePresetEmbeddedRegexScripts,
+    checkCharEmbeddedRegexScripts, checkPresetEmbeddedRegexScripts,
+    onMainApiChanged, onPresetRenamed,
+} = embeddedScripts;
+
 async function refreshRegexEffects() {
     await loadRegexScripts();
     if (getCurrentChatId()) await reloadCurrentChat();
@@ -107,53 +125,6 @@ function getDebugGroups() {
             })),
         };
     });
-}
-
-/**
- * Executes enabled rules across the given groups in order and reports each
- * transformation step plus the final output.
- * @param {{key:string,type?:number,rules:{id:string,name:string,enabled?:boolean}[]}[]} groups Debug groups
- * @param {string} input Test input
- * @param {{displayMode:'replace'|'highlight',renderMode:'text'|'message'}} options Display options
- * @returns {{steps:{label:string,html:string,id:string}[],final:string,finalHtml:string}}
- */
-function runForDebug(groups, input, { displayMode, renderMode }) {
-    let textForNextStep = input;
-    let totalCaptured = 0;
-    let totalAdded = 0;
-    let totalRemoved = 0;
-    const steps = [];
-
-    for (const group of groups) {
-        const live = getScriptsByType(group.type);
-        for (const rule of group.rules) {
-            const script = live.find(entry => entry.id === rule.id);
-            if (!script) {
-                continue;
-            }
-
-            const result = executeRegexScriptForDebugging(script, textForNextStep);
-            totalCaptured += result.charsCaptured;
-            totalAdded += result.charsAdded;
-            totalRemoved += result.charsRemoved;
-            const metrics = `<div class="step-metrics">Captured: ${result.charsCaptured} · Added: ${result.charsAdded} · Removed: ${result.charsRemoved}</div>`;
-            const errorHtml = result.error ? `<div class="regex-debugger-error">${escapeHtml(result.error)}</div>` : '';
-            const outputHtml = displayMode === 'highlight' ? result.highlightedOutput : escapeHtml(result.output);
-            steps.push({
-                label: `After: ${script.scriptName}`,
-                html: `${metrics}${errorHtml}${outputHtml}`,
-                id: script.id,
-            });
-            textForNextStep = result.output;
-        }
-    }
-
-    const summary = `<div id="regex_debugger_final_summary" class="regex-debugger-summary">Captured: ${totalCaptured} · Added: ${totalAdded} · Removed: ${totalRemoved}</div>`;
-    const finalHtml = renderMode === 'message'
-        ? `<div class="mes"><div class="mes_text">${messageFormatting(textForNextStep, 'Debugger', true, false, null)}</div></div>${summary}`
-        : `${escapeHtml(textForNextStep)}${summary}`;
-
-    return { steps, final: textForNextStep, finalHtml };
 }
 
 /**
@@ -399,367 +370,11 @@ async function onRegexEditorOpenClick(existingId, scriptType, target = captureRe
 
 /**
  * Pure info-block text for the regex editor's find-regex hint.
- * @param {object} draft The current editor draft
- * @returns {string} The hint text
+ * Lives in regex-editor-info.js to keep the panel controller focused.
  */
-function editorInfoFor(draft) {
-    const findRegex = String(draft?.findRegex ?? '');
-    if (!findRegex) return t`Find Regex is empty`;
-    try {
-        const regex = regexFromString(findRegex);
-        if (!regex) return t`Invalid Find Regex`;
-        const flags = [regex.flags.includes('g') ? t`Applies to all matches` : t`Applies to the first match`,
-            regex.flags.includes('i') ? t`Case insensitive` : t`Case sensitive`];
-        return flags.join('. ');
-    } catch (error) {
-        return error.message;
-    }
-}
-
-/**
- * Builds an HTML string for a replacement, highlighting literal parts in green
- * and keeping back-referenced parts plain.
- * @param {RegExpMatchArray} match The match object from `matchAll`.
- * @param {string} pattern The replacement pattern string (e.g., "new text $1").
- * @returns {string} The constructed HTML string.
- */
-function buildReplacementHtml(match, pattern) {
-    const container = document.createDocumentFragment();
-    let lastIndex = 0;
-    const backrefRegex = /\$\$|\$&|\$`|\$'|\$(\d{1,2})/g;
-
-    let reMatch;
-    while ((reMatch = backrefRegex.exec(pattern)) !== null) {
-        // Part of the pattern before the back-reference is a literal.
-        const literalPart = pattern.substring(lastIndex, reMatch.index);
-        if (literalPart) {
-            const mark = document.createElement('mark');
-            mark.className = 'green_hl';
-            mark.innerText = literalPart;
-            container.appendChild(mark);
-        }
-
-        const backref = reMatch[0];
-        if (backref === '$$') {
-            container.appendChild(document.createTextNode('$'));
-        } else if (backref === '$&') {
-            const mark = document.createElement('mark');
-            mark.className = 'yellow_hl';
-            mark.innerText = match[0];
-            container.appendChild(mark);
-        } else if (backref === '$`') {
-            container.appendChild(document.createTextNode(match.input.substring(0, match.index)));
-        } else if (backref === '$\'') {
-            container.appendChild(document.createTextNode(match.input.substring(match.index + match[0].length)));
-        } else { // It's a numbered capture group, $n.
-            const groupIndex = parseInt(reMatch[1], 10);
-            if (groupIndex > 0 && groupIndex < match.length && match[groupIndex] !== undefined) {
-                const mark = document.createElement('mark');
-                mark.className = 'yellow_hl';
-                mark.innerText = match[groupIndex];
-                container.appendChild(mark);
-            } else {
-                // Not a valid group index, treat it as a literal.
-                const mark = document.createElement('mark');
-                mark.className = 'green_hl';
-                mark.innerText = backref;
-                container.appendChild(mark);
-            }
-        }
-        lastIndex = backrefRegex.lastIndex;
-    }
-
-    // The final part of the pattern after the last back-reference.
-    const finalLiteralPart = pattern.substring(lastIndex);
-    if (finalLiteralPart) {
-        const mark = document.createElement('mark');
-        mark.className = 'green_hl';
-        mark.innerText = finalLiteralPart;
-        container.appendChild(mark);
-    }
-
-    // To get the HTML content, we need a temporary parent element.
-    const tempDiv = document.createElement('div');
-    tempDiv.appendChild(container);
-    return tempDiv.innerHTML;
-}
-
-function executeRegexScriptForDebugging(script, text) {
-    let err;
-    let originalRegex;
-
-    try {
-        originalRegex = regexFromString(script.findRegex);
-        if (!originalRegex) throw new Error('Invalid regex string');
-    } catch (e) {
-        err = `Compile error: ${e.message}`;
-        return { output: text, highlightedOutput: text, error: err, charsCaptured: 0, charsAdded: 0, charsRemoved: 0 };
-    }
-
-    const globalRegex = new RegExp(originalRegex.source, originalRegex.flags.includes('g') ? originalRegex.flags : originalRegex.flags + 'g');
-    const matches = [...text.matchAll(globalRegex)];
-
-    if (matches.length === 0) {
-        return { output: text, highlightedOutput: escapeHtml(text), error: null, charsCaptured: 0, charsAdded: 0, charsRemoved: 0 };
-    }
-
-    let outputText = '';
-    let highlightedOutput = ''; // This will now be our "diff view"
-    let lastIndex = 0;
-    let totalCharsCaptured = 0;
-    let totalCharsAdded = 0;
-    let totalCharsRemoved = 0;
-
-    try {
-        for (const match of matches) {
-            const originalMatchText = match[0];
-            totalCharsCaptured += originalMatchText.length;
-
-            // Append text between matches (this part is unchanged)
-            const precedingText = text.substring(lastIndex, match.index);
-            outputText += precedingText;
-            highlightedOutput += escapeHtml(precedingText);
-
-            // --- Start of new diff and statistics logic ---
-            let charsAddedInMatch = 0;
-            let charsKeptFromMatch = 0;
-            const backrefRegex = /\$\$|\$&|\$`|\$'|\$(\d{1,2})/g;
-            let lastPatternIndex = 0;
-            let reMatch;
-            let replacementForPlainText = '';
-
-            // This loop calculates the stats accurately
-            while ((reMatch = backrefRegex.exec(script.replaceString)) !== null) {
-                const literalPart = script.replaceString.substring(lastPatternIndex, reMatch.index);
-                charsAddedInMatch += literalPart.length;
-                replacementForPlainText += literalPart;
-                const backref = reMatch[0];
-                if (backref === '$$') {
-                    replacementForPlainText += '$';
-                } else if (backref === '$&') {
-                    charsKeptFromMatch += (match[0] || '').length; replacementForPlainText += (match[0] || '');
-                } else if (backref === '$`') {
-                    const part = match.input.substring(0, match.index); charsKeptFromMatch += part.length; replacementForPlainText += part;
-                } else if (backref === '$\'') {
-                    const part = match.input.substring(match.index + match[0].length); charsKeptFromMatch += part.length; replacementForPlainText += part;
-                } else {
-                    const groupIndex = parseInt(reMatch[1], 10);
-                    if (groupIndex > 0 && groupIndex < match.length && match[groupIndex] !== undefined) {
-                        charsKeptFromMatch += match[groupIndex].length;
-                        replacementForPlainText += match[groupIndex];
-                    }
-                }
-                lastPatternIndex = backrefRegex.lastIndex;
-            }
-            const finalLiteralPart = script.replaceString.substring(lastPatternIndex);
-            charsAddedInMatch += finalLiteralPart.length;
-            replacementForPlainText += finalLiteralPart;
-
-            totalCharsAdded += charsAddedInMatch;
-            totalCharsRemoved += (originalMatchText.length - charsKeptFromMatch);
-
-            outputText += replacementForPlainText;
-            // --- End of statistics logic ---
-
-            // --- Build the new Diff View HTML ---
-            // 1. Show the entire original match as "removed" (red strikethrough)
-            highlightedOutput += `<mark class='red_hl'>${escapeHtml(originalMatchText)}</mark>`;
-            // 2. Add an arrow to signify transformation
-            highlightedOutput += ' → ';
-            // 3. Build the replacement string with green (added) and yellow (kept) parts
-            highlightedOutput += buildReplacementHtml(match, script.replaceString);
-
-            lastIndex = match.index + originalMatchText.length;
-        }
-
-        // Append text after the last match
-        const trailingText = text.substring(lastIndex);
-        outputText += trailingText;
-        highlightedOutput += escapeHtml(trailingText);
-    } catch (e) {
-        err = (err ? err + '; ' : '') + `Replace error: ${e.message}`;
-        outputText = text; // Fallback
-        highlightedOutput = escapeHtml(text);
-    }
-
-    return {
-        output: outputText,
-        highlightedOutput: highlightedOutput,
-        error: err,
-        charsCaptured: totalCharsCaptured,
-        charsAdded: totalCharsAdded,
-        charsRemoved: totalCharsRemoved,
-    };
-}
 
 // Common settings migration function. Some parts will eventually be removed
 // TODO: Maybe migrate placement to strings?
-function migrateSettings() {
-    let performSave = false;
-
-    // Current: If MD Display is present in placement, remove it and add new placements/MD option
-    feature_settings.regex.forEach((script) => {
-        if (!script.id) {
-            script.id = uuidv4();
-            performSave = true;
-        }
-
-        if (!Array.isArray(script.placement)) {
-            script.placement = [];
-            performSave = true;
-        }
-
-        if (script.placement.includes(regex_placement.MD_DISPLAY)) {
-            script.placement = script.placement.length === 1 ?
-                Object.values(regex_placement).filter((e) => e !== regex_placement.MD_DISPLAY) :
-                script.placement = script.placement.filter((e) => e !== regex_placement.MD_DISPLAY);
-
-            script.markdownOnly = true;
-            script.promptOnly = true;
-
-            performSave = true;
-        }
-
-        // Old system and sendas placement migration
-        // 4 - sendAs
-        if (script.placement.includes(4)) {
-            script.placement = script.placement.length === 1 ?
-                [regex_placement.SLASH_COMMAND] :
-                script.placement = script.placement.filter((e) => e !== 4);
-
-            performSave = true;
-        }
-    });
-
-    if (performSave) {
-        requestSettingsSave();
-    }
-}
-
-function purgeEmbeddedRegexScripts({ character }) {
-    const avatar = character?.avatar;
-    if (!avatar) {
-        return;
-    }
-    const checkKey = `AlertRegex_${avatar}`;
-    if (accountStorage.getItem(checkKey)) {
-        accountStorage.removeItem(checkKey);
-    }
-    disallowScopedScripts(characters?.[this_chid]);
-}
-
-function purgePresetEmbeddedRegexScripts({ apiId, name }) {
-    const checkKey = `AlertRegex_${apiId}_${name}`;
-    if (accountStorage.getItem(checkKey)) {
-        accountStorage.removeItem(checkKey);
-    }
-    disallowPresetScripts(apiId, name);
-}
-
-async function checkCharEmbeddedRegexScripts() {
-    const chid = this_chid;
-
-    if (chid !== undefined) {
-        const character = characters[chid];
-        const scripts = getScriptsByType(SCRIPT_TYPES.SCOPED);
-
-        if (Array.isArray(scripts) && scripts.length > 0) {
-            if (!isScopedScriptsAllowed(character)) {
-                const checkKey = `AlertRegex_${character.avatar}`;
-                if (!accountStorage.getItem(checkKey)) {
-                    accountStorage.setItem(checkKey, 'true');
-                    const template = await renderFeatureTemplateAsync('regex', 'embeddedScripts', {});
-                    const result = await callGenericPopup(template, POPUP_TYPE.CONFIRM, '');
-
-                    if (result) {
-                        allowScopedScripts(character);
-                        await reloadCurrentChat();
-                    }
-                }
-            }
-        }
-    }
-
-    // Clear cache and reload scripts
-    RegexProvider.instance.clear();
-    await loadRegexScripts();
-}
-
-/**
- * Notify whether to reload current chat when preset is changed
- * @param {string} presetName The name of the preset
- */
-function notifyReloadCurrentChat(presetName) {
-    toastr.info(
-        t`Reload the chat for regex to take effect` + '<br><u>' + t`Click here to reload immediately` + '</u>',
-        t`Preset '${escapeHtml(presetName)}' contains enabled regex scripts`,
-        {
-            timeOut: 5000,
-            escapeHtml: false,
-            onclick: () => reloadCurrentChat(),
-        });
-}
-
-async function checkPresetEmbeddedRegexScripts() {
-    const apiId = getCurrentPresetAPI();
-    const name = getCurrentPresetName();
-    const scripts = getScriptsByType(SCRIPT_TYPES.PRESET);
-
-    if (Array.isArray(scripts) && scripts.length > 0) {
-        if (!isPresetScriptsAllowed(apiId, name)) {
-            const checkKey = `AlertRegex_${apiId}_${name}`;
-
-            if (!accountStorage.getItem(checkKey)) {
-                accountStorage.setItem(checkKey, 'true');
-                const template = await renderFeatureTemplateAsync('regex', 'presetEmbeddedScripts', {});
-                const result = await callGenericPopup(template, POPUP_TYPE.CONFIRM, '');
-
-                if (result) {
-                    allowPresetScripts(apiId, name);
-                    if (getCurrentChatId()) {
-                        await reloadCurrentChat();
-                    }
-                }
-            }
-        } else if (getCurrentChatId() && scripts.filter(script => !script.disabled).length > 0) {
-            notifyReloadCurrentChat(name);
-        }
-    }
-
-    await loadRegexScripts();
-}
-
-async function onMainApiChanged({ apiId }) {
-    const presetManager = getPresetManager(apiId);
-    if (!presetManager) {
-        return;
-    }
-    const presetName = presetManager.getSelectedPresetName();
-    const presetScripts = presetManager.readPresetExtensionField({ path: 'regex_scripts' }) ?? [];
-    if (getCurrentChatId() &&
-        isPresetScriptsAllowed(apiId, presetName) &&
-        Array.isArray(presetScripts) &&
-        presetScripts.filter(script => !script.disabled).length > 0) {
-        notifyReloadCurrentChat(presetName);
-    }
-
-    await loadRegexScripts();
-}
-
-function onPresetRenamed({ apiId, oldName, newName }) {
-    const oldCheckKey = `AlertRegex_${apiId}_${oldName}`;
-    const checkKey = `AlertRegex_${apiId}_${newName}`;
-    const value = accountStorage.getItem(oldCheckKey);
-    if (value) {
-        accountStorage.setItem(checkKey, value);
-        accountStorage.removeItem(oldCheckKey);
-    }
-    if (isPresetScriptsAllowed(apiId, oldName)) {
-        disallowPresetScripts(apiId, oldName);
-        allowPresetScripts(apiId, newName);
-    }
-}
-
 // Workaround for loading in sequence with other extensions
 // NOTE: Always puts extension at the top of the list, but this is fine since it's static
 export async function init() {
@@ -771,7 +386,7 @@ export async function init() {
         feature_settings.regex_presets = [];
     }
 
-    migrateSettings();
+    migrateSettings(feature_settings);
 
     const regexPanel = document.getElementById('RegexPanel');
     if (!regexPanel) {

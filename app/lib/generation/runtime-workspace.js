@@ -1,0 +1,131 @@
+// Workspace generation bridge split from runtime.js.
+function finishWorkspaceRun(ports, state, getFailedWorkspaceReply, run, { discovered = false, reconciledChatVersion } = {}) {
+    const { findRegenerateTurnStart, getChat, getCurrentChatGenerationTarget, t, toastr, updateScrollableState } = ports;
+    if (!discovered && state.sendViewport?.requestId === run.requestId) {
+        if (run.status === 'completed') state.sendViewport.completed = run;
+        else state.sendViewport = null;
+    }
+    const showFailure = () => {
+        if (run.kind === 'regenerate') {
+            globalThis.console.warn('Regeneration failed:', run.error ?? run.status);
+            toastr.error(t`Regeneration failed. Please try again.`);
+        } else {
+            const toast = toastr.error(run.error ?? run.status);
+            if (toast && run.kind === 'send' && run.status === 'failed') state.failureToast = { id: run.id, toast };
+        }
+    };
+    if (run.temporary) {
+        const chat = updateScrollableState({}).chat;
+        if (run.user) chat.push(run.user);
+        if (run.assistant) {
+            const start = run.kind === 'regenerate' ? findRegenerateTurnStart(chat)
+                : run.kind === 'continue' ? chat.length - 1 : chat.length;
+            const original = run.kind === 'continue' ? chat[start] : null;
+            const invocations = run.assistant.extra?.tool_invocations;
+            const replacement = original ? { ...original, mes: run.assistant.mes,
+                ...(Array.isArray(invocations) ? { extra: { ...original.extra, tool_invocations: invocations } } : {}),
+            } : run.assistant;
+            chat.splice(start, chat.length - start, replacement);
+        }
+        if (run.status === 'interrupted' || (run.status === 'failed' && (run.kind === 'send' || !getFailedWorkspaceReply()))) showFailure();
+        return;
+    }
+    const current = getCurrentChatGenerationTarget();
+    // A historical run version does not describe the current chat returned by /find.
+    const version = discovered ? run.chatVersion : run.version;
+    // Do not retry the same version if the reconciliation read also came back stale.
+    if ((!discovered && run.status === 'failed' && (run.kind === 'send' || !getFailedWorkspaceReply())) || (run.status === 'interrupted' && reconciledChatVersion === undefined)) {
+        showFailure();
+    }
+    if (current && typeof version === 'string' && current.version !== version && version !== reconciledChatVersion) {
+        return getChat({ strictReload: true, reconciledChatVersion: version }).catch(error => toastr.error(error.message));
+    }
+}
+
+export function createRuntimeWorkspaceGeneration(ports) {
+    const { MAIN_CHAT_SCROLL_RESTORE_THRESHOLD_PX, canRegenerateLastReply, createToolAction, createWorkspaceGeneration, getComposerSnapshot, getCurrentChatGenerationTarget, getMainChatDistanceFromEnd, getWorkspaceGenerationTarget, hasContinuableReply, isProjectionCleared, scheduleMainChatMessageListPanelRefresh, setOptionsMenuRegenerateAvailability, subscribeWorkspaceGenerationEvents, syncOptionsMenuContinueAvailability, syncWorkspaceConnectivityBanner, toastr, updateScrollableState, updateSendViewport, usesWorkspaceGeneration, workspaceConnectivity, workspaceGenerationRequest } = ports;
+    const getChatLive = () => updateScrollableState({}).chat;
+    const state = { sendViewport: null, scroll: null, failureToast: null };
+    Object.defineProperties(state, {
+        scroll: {
+            get: () => updateScrollableState({}).scroll,
+            set: value => { updateScrollableState({ scroll: value }); },
+            enumerable: true,
+        },
+        sendViewport: {
+            get: () => updateScrollableState({}).sendViewport,
+            set: value => { updateSendViewport(value); },
+            enumerable: true,
+        },
+    });
+    function getWorkspaceSendReplyViewport(view, assistant) {
+        const send = state.sendViewport;
+        if (!send || isProjectionCleared() || send.contextKey !== getComposerSnapshot().contextKey) return null;
+        const optimistic = view?.requestId === send.requestId;
+        const versionMatched = Boolean(send.completed
+            && (send.completed.temporary || send.reconciled || getCurrentChatGenerationTarget()?.version === send.completed.version));
+        if (versionMatched) send.reconciled = true;
+        const chat = getChatLive();
+        const validTurn = send.questionIndex === send.replyStart
+            ? chat.length > send.replyStart
+            : chat[send.questionIndex]?.is_user === true && chat.length > send.replyStart;
+        const finished = !optimistic && versionMatched && validTurn;
+        if (!optimistic && !finished) return null;
+        return {
+            requestId: send.requestId,
+            questionId: String(send.questionIndex),
+            replyId: finished ? String(chat.length - 1) : assistant
+                ? String(send.replyStart + Number(Boolean(view.invocations?.length))) : null,
+            finished: Boolean(finished),
+        };
+    }
+
+    function queueWorkspaceGenerationScroll(explicit = false) {
+        const container = globalThis.document.getElementById('chat');
+        if (!container || (!explicit && (state.scroll || getMainChatDistanceFromEnd(container) > MAIN_CHAT_SCROLL_RESTORE_THRESHOLD_PX))) return;
+        state.scroll = { explicit, top: container.scrollTop, contextKey: getComposerSnapshot().contextKey };
+    }
+
+    function getFailedWorkspaceReply() {
+        const chat = getChatLive();
+        const run = workspaceGeneration.failedReply();
+        if (!run || !usesWorkspaceGeneration() || (run.kind === 'continue' ? !hasContinuableReply() : chat.at(-1)?.is_user !== true)) return;
+        const target = getWorkspaceGenerationTarget();
+        if (target && (run.temporary ? target.temporary : target.version === run.version)) return run;
+    }
+
+    const workspaceGeneration = createWorkspaceGeneration({
+        request: workspaceGenerationRequest,
+        subscribe(id, listener) {
+            return subscribeWorkspaceGenerationEvents(id, listener, {
+                open: url => new globalThis.EventSource(url),
+                notifyDisconnect: () => workspaceConnectivity.notifyDisconnect(),
+                closedState: globalThis.EventSource.CLOSED,
+            });
+        },
+        changed() {
+            globalThis.document.body.toggleAttribute('data-workspace-generation-running', workspaceGeneration.canStop());
+            syncWorkspaceConnectivityBanner();
+            const view = workspaceGeneration.display();
+            if (state.sendViewport && (view || !state.sendViewport.completed) && view?.requestId !== state.sendViewport.requestId) {
+                state.sendViewport = null;
+            }
+            if ((view && !state.sendViewport) || getFailedWorkspaceReply()) queueWorkspaceGenerationScroll();
+            scheduleMainChatMessageListPanelRefresh();
+            if (globalThis.document.getElementById('options_button')?.getAttribute('aria-expanded') === 'true') {
+                syncOptionsMenuContinueAvailability();
+                setOptionsMenuRegenerateAvailability(canRegenerateLastReply());
+            }
+        },
+        lockStep: (id, run) => globalThis.navigator.locks?.request(`emberdesk-generation-step:${id}`, run) ?? run(),
+        async executeStep({ actionBody, args }) {
+            const result = await createToolAction(actionBody)(args);
+            return typeof result === 'string' ? result : JSON.stringify(result) ?? '';
+        },
+        stepFailed(error) {
+            toastr.error(error.message);
+        },
+        finished: (run, options) => finishWorkspaceRun(ports, state, getFailedWorkspaceReply, run, options),
+    });
+    return { workspaceGeneration, getWorkspaceSendReplyViewport, getFailedWorkspaceReply, queueWorkspaceGenerationScroll, getState: () => state, setScroll: v => { state.scroll = v; }, setSendViewport: v => { state.sendViewport = v; } };
+}

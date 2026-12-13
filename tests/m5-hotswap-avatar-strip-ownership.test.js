@@ -5,9 +5,18 @@ const read = relativePath => fs.readFileSync(`../${relativePath}`, 'utf8');
 describe('M5 hotswap avatar strip ownership', () => {
     test('inline avatar strip rules are owned by the existing character StyleX module', () => {
         const css = read('app/styles/workspace-effects.css');
-        const styles = read('app/styles/character-contract.styles.ts');
-        const host = read('app/components/workspace/WorkspaceHost.tsx');
-        const bulk = read('app/components/tags/BulkTagEditor.tsx');
+        const styles = [
+            read('app/styles/character-contract.styles.ts'),
+            read('app/styles/character-contract.character-list-styles.styles.ts'),
+        ].join('\n');
+        const host = [
+            read('app/components/workspace/WorkspaceHost.tsx'),
+            read('app/components/workspace/WorkspaceHostTemplates.tsx'),
+        ].join('\n');
+        const bulk = [
+            read('app/components/tags/BulkTagEditor.tsx'),
+            read('app/components/tags/BulkTagEditorParts.tsx'),
+        ].join('\n');
         const folder = read('app/components/character-library/CharacterLibraryFolderRow.tsx');
 
         for (const name of ['inlineAvatarStrip', 'inlineAvatar', 'inlineAvatarImage', 'inlineAvatarSmall', 'bogusFolderAvatar', 'bogusFolderAvatarBlock']) {

@@ -53,9 +53,6 @@ function normalizeStatePath(value: string) {
     return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
 }
 
-function getStateKey(dbPath: string) {
-    return normalizeStatePath(dbPath);
-}
 
 function normalizeErrorMessage(error: unknown) {
     return String((error as { message?: unknown } | null | undefined)?.message ?? error ?? '');
@@ -145,7 +142,7 @@ export function createCanonicalSqliteManager(options: {
 
     function getState(directories: StorageDirectories | undefined, filename = DEFAULT_CANONICAL_SQLITE_FILENAME) {
         const { storageRoot, dbPath } = resolveCanonicalDatabasePath(directories, filename);
-        const stateKey = getStateKey(dbPath);
+        const stateKey = normalizeStatePath(dbPath);
         let state = states.get(stateKey);
         if (!state) {
             state = {
@@ -172,7 +169,7 @@ export function createCanonicalSqliteManager(options: {
     }: OpenOptions) {
         const { storageRoot, dbPath } = resolveCanonicalDatabasePath(directories, filename);
         const flags = normalizeFeatureFlags(featureFlags);
-        const state = states.get(getStateKey(dbPath));
+        const state = states.get(normalizeStatePath(dbPath));
         let disabledReason: string | null = null;
         if (!flags.enabled) {
             disabledReason = 'disabled';
@@ -286,7 +283,7 @@ export function createCanonicalSqliteManager(options: {
 
     function close(directories: StorageDirectories | undefined, filename = DEFAULT_CANONICAL_SQLITE_FILENAME) {
         const { dbPath } = resolveCanonicalDatabasePath(directories, filename);
-        const state = states.get(getStateKey(dbPath));
+        const state = states.get(normalizeStatePath(dbPath));
         if (!state?.db) {
             return false;
         }

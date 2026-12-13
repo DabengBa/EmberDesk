@@ -58,7 +58,7 @@ export function getRequestSourceTabId(request: Request): string | null {
 
 export function getWorkspaceSubscriberCount(userId?: string): number {
     if (userId !== undefined) {
-        return subscribersByUser.get(String(userId))?.size ?? 0;
+        return subscribersByUser.get(userId)?.size ?? 0;
     }
     let total = 0;
     for (const set of subscribersByUser.values()) {

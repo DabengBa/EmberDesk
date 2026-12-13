@@ -86,14 +86,24 @@ test('World Info ancillary stylesheet is fully owned by compiled StyleX presente
     const entry = read('app/components/workspace/workspace-entry.ts');
     expect(entry).not.toContain('/css/world-info.css');
 
-    const styles = read('app/styles/world-info-workbench.styles.ts');
+    const styles = [
+        read('app/styles/world-info-workbench.styles.ts'),
+        read('app/styles/world-info-workbench.world-info-native-popup-styles.styles.ts'),
+        read('app/styles/world-info-workbench.world-info-native-toolbar-styles.styles.ts'),
+        read('app/styles/world-info-workbench.world-info-native-editor-styles.styles-part1.ts'),
+        read('app/styles/world-info-workbench.world-info-native-editor-styles.styles-part2.ts'),
+        read('app/styles/world-info-workbench.world-info-native-editor-styles.styles-part3.ts'),
+    ].join('\n');
     for (const exportName of [
         'worldInfoNativePopupStyles',
         'worldInfoNativeToolbarStyles',
-        'worldInfoNativeEditorStyles',
+        'worldInfoNativeEditorStylesPart1',
+        'worldInfoNativeEditorStylesPart2',
+        'worldInfoNativeEditorStylesPart3',
     ]) {
         expect(styles).toContain(`export const ${exportName} = stylex.create({`);
     }
+    expect(styles).toContain('export const worldInfoNativeEditorStyles = { ...worldInfoNativeEditorStylesPart1, ...worldInfoNativeEditorStylesPart2, ...worldInfoNativeEditorStylesPart3 }');
     for (const contract of [
         'content: "\'No entries found.\'"',
         '\':is(#world_popup_entries_list:empty::before)\'',
@@ -118,7 +128,7 @@ test('World Info ancillary stylesheet is fully owned by compiled StyleX presente
     expect(startup).toContain('applyWorldInfoNativeToolbarPresentation(');
     expect(startup).toContain('applyWorldInfoNativeEditorPresentation(document.querySelector(\'#entry_edit_template\'))');
 
-    expect(read('app/components/workspace/WorkspaceHost.tsx')).toContain('<WorldEntryTemplate />');
+    expect(read('app/components/workspace/WorkspaceHostTagViewTemplates.tsx')).toContain('<WorldEntryTemplate />');
     const host = read('app/components/workspace/WorldEntryTemplate.tsx');
     for (const legacyClass of [
         'world_entry_form wi-card-entry',

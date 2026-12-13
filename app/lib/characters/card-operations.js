@@ -63,8 +63,9 @@ export function createCharacterCardOperations(ports) {
         if (!file || !target) return;
         try {
             await replaceCharacterCard(target, async avatar => (await processDroppedFiles([file], new Map([[file, avatar]]))).length > 0, getCardTarget, openCharacterChat);
-        } catch {
+        } catch (error) {
             toastr.error('Failed to replace the character card.', 'Something went wrong');
+            console.error('Failed to replace the character card.', error);
         }
     }
 

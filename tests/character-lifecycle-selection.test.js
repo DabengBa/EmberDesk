@@ -77,7 +77,7 @@ test.each(['present', 'deleted', 'unset'])('current navigation selects or falls 
     Object.assign(shell, {
         select_rm_characters: jest.fn(() => order.push(['list', state.selected_button])),
         select_rm_create: jest.fn(() => order.push(['editor', state.selected_button])),
-        setMenuType: jest.fn(), queueReactCharacterAuthoringRemount: jest.fn(),
+        setMenuType: jest.fn(), queueReactCharacterAuthoringRemount: jest.fn(), resetCharacterSearch: jest.fn(),
         setTemporaryChatStatus: jest.fn(), updateFavButtonState: jest.fn(),
         timestampToMoment: () => ({ toISOString: () => '' }), renderCreatorNotesFragment: () => '',
         getThumbnailUrl: () => '', setWorldInfoButtonClass: jest.fn(), checkEmbeddedWorld: jest.fn(),

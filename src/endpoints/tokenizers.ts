@@ -9,11 +9,16 @@ import express from 'express';
 import fetch from 'node-fetch';
 import { sync as writeFileAtomicSync } from 'write-file-atomic';
 
+import { convertClaudePrompt } from '../prompt-converters.ts';
+import { getConfigValue, isValidUrl } from '../util.ts';
 import { Tokenizer } from '@agnai/web-tokenizers';
 import { encoding_for_model } from 'tiktoken';
 
-import { convertClaudePrompt } from '../prompt-converters.ts';
-import { getConfigValue, isValidUrl } from '../util.ts';
+function toArrayBuffer(buffer: Buffer): ArrayBuffer {
+    const bytes = new Uint8Array(buffer.byteLength);
+    bytes.set(buffer);
+    return bytes.buffer;
+}
 
 /**
  * @typedef { (req: import('express').Request, res: import('express').Response) => Promise<any> } TokenizationHandler
@@ -183,7 +188,7 @@ async function loadSentencePiece(model: Buffer): Promise<SentencePieceInstance> 
         }
         pieces.push(piece);
     }
-    const tokenizer = await Tokenizer.fromSentencePiece(model as unknown as ArrayBuffer);
+    const tokenizer = await Tokenizer.fromSentencePiece(toArrayBuffer(model));
     return {
         encodeIds: text => Array.from(tokenizer.encode(text)),
         encodePieces: text => Array.from(tokenizer.encode(text), id => pieces[id]),
@@ -280,7 +285,7 @@ class WebTokenizer {
         try {
             const pathToModel = await getPathToTokenizer(this.#model, this.#fallbackModel);
             const fileBuffer = await fs.promises.readFile(pathToModel);
-            this.#instance = await Tokenizer.fromJSON(fileBuffer as unknown as ArrayBuffer);
+            this.#instance = await Tokenizer.fromJSON(toArrayBuffer(fileBuffer));
             return this.#instance;
         } catch (error) {
             console.error('Web tokenizer failed to load: ' + this.#model, error);

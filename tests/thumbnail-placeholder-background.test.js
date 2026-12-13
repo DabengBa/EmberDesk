@@ -14,7 +14,7 @@ function read(relativePath) {
 
 describe('thumbnail placeholder background', () => {
     test('avatar image owners include the theme placeholder background', () => {
-        const styles = read('app/styles/character-contract.styles.ts');
+        const styles = read('app/styles/character-contract.character-list-styles.styles.ts');
         const rightNav = read('app/components/right-nav/RightNavPanel.tsx');
         expect(styles).toMatch(/inlineAvatarImage:\s*\{[^}]*backgroundColor: 'var\(--SmartThemeBlurTintColor\)'/);
         expect(rightNav).toMatch(/avatarImage:\s*\{[^}]*backgroundColor: 'var\(--SmartThemeBlurTintColor\)'/);

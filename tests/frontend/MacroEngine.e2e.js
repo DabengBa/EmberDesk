@@ -5,6 +5,27 @@ import { test, evaluation } from './macro-test.js';
 test.describe('MacroEngine', () => {
     test.beforeEach(testSetup.awaitST);
 
+    test('extensions can replace and restore macro singletons and public libraries', async ({ page }) => {
+        const replaced = await page.evaluate(async () => {
+            const { macros } = await import('/scripts/macros/macro-system.js');
+            const { default: libraries } = await import('/lib.js');
+            const result = [];
+            for (const key of ['engine', 'registry', 'envBuilder', 'lexer', 'parser', 'cstWalker', 'lodash']) {
+                const owner = key === 'lodash' ? libraries : macros;
+                const original = owner[key];
+                const replacement = {};
+                try {
+                    owner[key] = replacement;
+                    if (original && owner[key] === replacement) result.push(key);
+                } finally {
+                    owner[key] = original;
+                }
+            }
+            return result;
+        });
+        expect(replaced).toEqual(['engine', 'registry', 'envBuilder', 'lexer', 'parser', 'cstWalker', 'lodash']);
+    });
+
     test.describe('Basic evaluation', () => {
         test.use(evaluation);
         test('should return input unchanged when there are no macros', async ({ page }) => {

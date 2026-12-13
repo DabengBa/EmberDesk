@@ -3,9 +3,16 @@ import fs from 'node:fs';
 const read = relativePath => fs.readFileSync(`../${relativePath}`, 'utf8');
 
 describe('M5 chat presentation stylesheet ownership', () => {
+    const styleSources = [
+        read('app/styles/m3-chat.styles.ts'),
+        read('app/styles/m3-chat.m3-chat-styles.styles-part1.ts'),
+        read('app/styles/m3-chat.m3-chat-styles.styles-part2.ts'),
+        read('app/styles/m3-chat.m3-chat-styles.styles-part3.ts'),
+    ];
+
     test('React-owned message typography, controls and narrow rules have one StyleX owner', () => {
         const base = read('app/styles/workspace-effects.css');
-        const styles = read('app/styles/m3-chat.styles.ts');
+        const styles = styleSources.join('\n');
         const host = read('app/components/main-chat/MainChatMessageRow.tsx');
 
         // Replaced declarations must not remain as parallel global owners.
@@ -75,7 +82,7 @@ describe('M5 chat presentation stylesheet ownership', () => {
 
     test('generation status animation is owned by StyleX rather than global CSS', () => {
         const base = read('app/styles/workspace-effects.css');
-        const styles = read('app/styles/m3-chat.styles.ts');
+        const styles = styleSources.join('\n');
         const host = read('app/components/main-chat/MainChatMessageRow.tsx');
 
         expect(base).not.toMatch(/@keyframes chat-generation-status-enter/);

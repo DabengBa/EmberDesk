@@ -123,7 +123,8 @@ export function sanitizeMessageCssDeclarations(input, allowExternalMedia = false
     if (!input.trim()) return '';
     const style = document.createElement('div').style;
     style.cssText = input;
-    for (const property of [...style]) {
+    // CSSStyleDeclaration is live: removing a property shifts the next index.
+    for (const property of Array.from(style)) {
         const value = style.getPropertyValue(property);
         if (property.startsWith('--') || property.startsWith('-webkit-animation') || !safeValue(value, allowExternalMedia)) {
             style.removeProperty(property);

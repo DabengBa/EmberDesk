@@ -42,7 +42,7 @@ let CONFIG_PATH: string | null = null;
  * @returns {string} Environment variable key
  * @example keyToEnv('backups.chat.maxTotalBackups') // 'EMBERDESK_BACKUPS_CHAT_MAXTOTALBACKUPS'
  */
-export const keyToEnv = (key: string) => 'EMBERDESK_' + String(key).toUpperCase().replace(/\./g, '_');
+export const keyToEnv = (key: string | number | boolean | bigint | null | undefined) => 'EMBERDESK_' + String(key).toUpperCase().replace(/\./g, '_');
 
 /**
  * Set the config file path.
@@ -522,7 +522,7 @@ export async function forwardFetchResponse(from: import('node-fetch').Response, 
         const cleanup = () => {
             body.off('data', onData);
             body.off('end', onEnd);
-            body.off('error', onError);
+            body.off('error', finish);
             body.off('close', onBodyClose);
             to.off('close', onClientClose);
         };
@@ -545,7 +545,6 @@ export async function forwardFetchResponse(from: import('node-fetch').Response, 
             }
         };
         const onEnd = () => finish();
-        const onError = (error: Error) => finish(error);
         const onBodyClose = () => {
             if (!(body as Readable).readableEnded) {
                 finish(new Error('Upstream closed prematurely'));
@@ -555,7 +554,7 @@ export async function forwardFetchResponse(from: import('node-fetch').Response, 
         // Observe passively: pipe still owns flow control and backpressure.
         body.on('data', onData);
         body.once('end', onEnd);
-        body.once('error', onError);
+        body.once('error', error => finish(error));
         body.once('close', onBodyClose);
         to.once('close', onClientClose);
         body.pipe(to);

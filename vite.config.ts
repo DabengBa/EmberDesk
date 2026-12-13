@@ -56,16 +56,52 @@ const workspaceEntries = {
     'workspace/toast-lifecycle': '/app/lib/workspace-toast-lifecycle.js',
 };
 
-function nativeWorkspaceEntries(): Plugin {
-    const nativeServicePaths = new Set([
+function resolveNativeServicePaths() {
+    return new Set([
         'app/compat/workspace-prompt-runtime.ts',
         'app/compat/workspace-action-loader.js',
         'app/compat/workspace-notifications.js',
         'app/compat/workspace-macro-autocomplete.js',
 
         'app/lib/chat/chat-render-model.js',
+        'app/components/main-chat/main-chat-runtime-message-commands.js',
+        'app/components/main-chat/main-chat-runtime-message-shell-context.js',
+        'app/components/main-chat/main-chat-runtime-message-ui.js',
+        'app/components/main-chat/main-chat-runtime-projection.js',
+        'app/components/main-chat/main-chat-runtime-view-commands.js',
+        'app/lib/characters/authoring-bridge.js',
+        'app/lib/characters/authoring-react-commands.js',
+        'app/lib/characters/authoring-selection.js',
+        'app/lib/characters/character-lifecycle-authoring.js',
+        'app/lib/characters/character-lifecycle-commands.js',
+        'app/lib/characters/character-lifecycle-context.js',
+        'app/lib/characters/character-lifecycle-deletion.js',
+        'app/lib/characters/character-lifecycle-files.js',
+        'app/lib/characters/character-lifecycle-legacy-write.js',
+        'app/lib/characters/character-lifecycle-navigation.js',
+        'app/lib/characters/character-lifecycle-rename.js',
+        'app/lib/characters/character-lifecycle-world-popup.js',
+        'app/lib/generation/runtime-shell-ports.js',
+        'app/lib/generation/runtime-workspace-bridge.js',
+        'app/lib/generation/runtime-workspace-events.js',
+        'app/lib/generation/runtime-workspace-preparation-bridge.js',
+        'app/lib/chat/chat-ops-greeting.js',
+        'app/lib/chat/chat-ops-history.js',
+        'app/lib/chat/chat-ops-lifecycle.js',
+        'app/lib/chat/chat-ops-rename.js',
         'app/lib/chat/chat-ops-service.js',
+        'app/lib/chat/chat-ops-session.js',
+        'app/lib/chat/chat-ops-shell.js',
+        'app/lib/chat/chat-ops-writes.js',
+        'app/lib/chat/chat-reloaded-messages.js',
+        'app/lib/chat/history-ops.js',
+
+        'app/lib/chat/session-runtime-shell-state.js',
         'app/lib/generation/service.ts',
+        'app/lib/generation/service-shell.ts',
+        'app/lib/generation/service-prepare.ts',
+        'app/lib/generation/service-assemble.ts',
+        'app/lib/generation/service-dispatch.ts',
         'app/lib/generation/markdown.js',
         'app/lib/generation/prompt-injections.js',
         'app/lib/generation/response-data.js',
@@ -79,12 +115,20 @@ function nativeWorkspaceEntries(): Plugin {
         'app/lib/chat/session-runtime.js',
         'app/lib/chat/history-runtime.js',
         'app/components/main-chat/main-chat-runtime.js',
+        'app/components/main-chat/main-chat-runtime-bridge-state.js',
+        'app/components/main-chat/main-chat-runtime-bridge-commands.js',
         'app/lib/generation/runtime.js',
+        'app/lib/generation/runtime-preparation.js',
+        'app/lib/generation/runtime-shell-context.js',
         'app/lib/workspace-connectivity-runtime.js',
         'app/lib/workspace-perf-hooks.js',
         'app/lib/workspace-route-owners.js',
         'app/lib/workspace-toast-lifecycle.js',
     ].map(file => normalizePath(path.resolve(process.cwd(), file))));
+}
+
+function nativeWorkspaceEntries(): Plugin {
+    const nativeServicePaths = resolveNativeServicePaths();
     const devEntries = new Map(Object.entries(workspaceEntries).map(([name, source]) => [`/react/login/${name}.js`, source]));
     return {
         name: 'native-workspace-entries',

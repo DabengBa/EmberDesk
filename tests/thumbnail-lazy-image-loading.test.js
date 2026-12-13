@@ -24,7 +24,7 @@ function expectTemplateFragment(source, templateId, fragment) {
 
 describe('thumbnail lazy image loading templates', () => {
     test('workspace templates include lazy-loading and async-decoding on list avatar images', () => {
-        const indexHtml = read('app/components/workspace/WorkspaceHost.tsx');
+        const indexHtml = read('app/components/workspace/WorkspaceHostTemplates.tsx');
 
         expectTemplateFragment(indexHtml, 'character_template', '<img alt="" src="/img/No-Image-Placeholder.svg" loading="lazy" decoding="async" />');
         expectTemplateFragment(indexHtml, 'inline_avatar_template', '<img {...mergeSx(\'\', characterListStyles.inlineAvatarImage)} alt="" src="/img/No-Image-Placeholder.svg" loading="lazy" decoding="async" />');

@@ -1,0 +1,412 @@
+import * as stylex from '@stylexjs/stylex';
+
+const narrowScreen = '@media (max-width: 768px)';
+
+const motionOk = '@media (prefers-reduced-motion: no-preference)';
+
+const webkitScrollbar = '::-webkit-scrollbar';
+
+const webkitScrollbarThumb = '::-webkit-scrollbar-thumb';
+
+const webkitScrollbarThumbHover = '::-webkit-scrollbar-thumb:hover';
+
+const fadeIn = stylex.keyframes({
+    from: { opacity: 0 },
+    to: { opacity: 1 },
+});
+
+export const worldInfoWorkbenchStylesPart2 = stylex.create({
+    searchWrap: {
+        position: 'relative',
+        flex: '1 1 150px',
+        minWidth: '120px',
+        display: 'flex',
+        alignItems: 'center',
+    },
+    searchIcon: {
+        position: 'absolute',
+        left: '9px',
+        color: 'color-mix(in srgb, var(--SmartThemeBodyColor) 48%, transparent)',
+        fontSize: 'calc(var(--mainFontSize) * 0.78)',
+        pointerEvents: 'none',
+    },
+    searchInput: {
+        width: '100%',
+        margin: 0,
+        height: 'calc(var(--mainFontSize) * 1.95)',
+        paddingLeft: 'calc(var(--mainFontSize) * 1.8)',
+        paddingRight: 'calc(var(--mainFontSize) * 1.8)',
+        borderRadius: '5px',
+        backgroundColor: '#141312',
+        accentColor: 'var(--SmartThemeQuoteColor)',
+        borderColor: {
+            default: 'rgb(255 244 230 / 7%)',
+            ':focus': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 55%, transparent)',
+            ':focus-visible': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 55%, transparent)',
+        },
+        boxShadow: {
+            default: 'inset 0 1px 3px rgb(0 0 0 / 40%), inset 0 -1px 0 rgb(255 244 230 / 4%)',
+            ':focus': '0 0 0 2px color-mix(in srgb, var(--SmartThemeQuoteColor) 20%, transparent)',
+            ':focus-visible': '0 0 0 2px color-mix(in srgb, var(--SmartThemeQuoteColor) 20%, transparent)',
+        },
+        outline: {
+            default: null,
+            ':focus': 'none',
+            ':focus-visible': 'none',
+        },
+    },
+    searchClear: {
+        position: 'absolute',
+        right: '5px',
+        width: 'calc(var(--mainFontSize) * 1.4)',
+        height: 'calc(var(--mainFontSize) * 1.4)',
+        minWidth: 0,
+        minHeight: 0,
+        padding: 0,
+        borderWidth: 0,
+        borderStyle: 'none',
+        borderRadius: '999px',
+        backgroundColor: 'transparent',
+        color: 'color-mix(in srgb, var(--SmartThemeBodyColor) 52%, transparent)',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: 'calc(var(--mainFontSize) * 0.72)',
+        cursor: 'pointer',
+    },
+    sortSelect: {
+        margin: 0,
+        width: 'auto',
+        height: 'calc(var(--mainFontSize) * 1.95)',
+        borderRadius: '5px',
+        backgroundColor: '#141312',
+        flex: '0 0 auto',
+        minWidth: '112px',
+        accentColor: 'var(--SmartThemeQuoteColor)',
+        borderColor: {
+            default: 'rgb(255 244 230 / 7%)',
+            ':focus': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 55%, transparent)',
+            ':focus-visible': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 55%, transparent)',
+        },
+        boxShadow: {
+            default: 'inset 0 1px 3px rgb(0 0 0 / 40%), inset 0 -1px 0 rgb(255 244 230 / 4%)',
+            ':focus': '0 0 0 2px color-mix(in srgb, var(--SmartThemeQuoteColor) 20%, transparent)',
+            ':focus-visible': '0 0 0 2px color-mix(in srgb, var(--SmartThemeQuoteColor) 20%, transparent)',
+        },
+        outline: {
+            default: null,
+            ':focus': 'none',
+            ':focus-visible': 'none',
+        },
+    },
+
+    /* ---------- Split body ---------- */
+    body: {
+        display: 'grid',
+        gridTemplateColumns: {
+            default: 'minmax(230px, 0.9fr) minmax(300px, 1.25fr)',
+            [narrowScreen]: '1fr',
+        },
+        gap: '10px',
+        minHeight: 0,
+        flex: '1 1 auto',
+        animationName: { default: null, [motionOk]: fadeIn },
+        animationDuration: { default: null, [motionOk]: '0.22s' },
+        animationTimingFunction: { default: null, [motionOk]: 'ease-out' },
+    },
+    pane: {
+        minHeight: 0,
+        minWidth: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'color-mix(in srgb, var(--SmartThemeBorderColor) 62%, transparent)',
+        borderRadius: 'var(--rounded-lg, 10px)',
+        backgroundColor: 'color-mix(in srgb, var(--SmartThemeBlurTintColor) 82%, var(--black70a) 18%)',
+        overflow: 'clip',
+    },
+    paneHidden: {
+        display: 'none',
+    },
+    listHead: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '6px',
+        padding: '8px 10px',
+        borderBottomWidth: '1px',
+        borderBottomStyle: 'solid',
+        borderBottomColor: 'color-mix(in srgb, var(--SmartThemeBorderColor) 42%, transparent)',
+    },
+    listHeadRow: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '6px',
+        minWidth: 0,
+    },
+    listHeadTools: {
+        display: 'flex',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: '6px',
+        minWidth: 0,
+    },
+    listHeadTitle: {
+        fontSize: 'calc(var(--mainFontSize) * 0.72)',
+        fontWeight: 700,
+        letterSpacing: '0.03em',
+        textTransform: 'uppercase',
+        color: 'color-mix(in srgb, var(--SmartThemeBodyColor) 58%, transparent)',
+    },
+    listHeadCount: {
+        fontSize: 'calc(var(--mainFontSize) * 0.72)',
+        fontWeight: 700,
+        color: 'var(--SmartThemeQuoteColor)',
+        fontVariantNumeric: 'tabular-nums',
+    },
+    list: {
+        overflowY: 'auto',
+        minHeight: 0,
+        flex: '1 1 auto',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '4px',
+        padding: '8px',
+        overscrollBehavior: {
+            [narrowScreen]: 'contain',
+        },
+        maskImage: 'linear-gradient(180deg, transparent 0px, black 9px, black calc(100% - 9px), transparent 100%)',
+        [webkitScrollbar]: { width: '7px' },
+        [webkitScrollbarThumb]: {
+            borderRadius: '999px',
+            backgroundColor: 'color-mix(in srgb, var(--SmartThemeBorderColor) 80%, transparent)',
+        },
+        [webkitScrollbarThumbHover]: {
+            backgroundColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 45%, transparent)',
+        },
+    },
+    listFoot: {
+        flex: '0 0 auto',
+        padding: '5px 10px 7px',
+        borderTopWidth: '1px',
+        borderTopStyle: 'solid',
+        borderTopColor: 'color-mix(in srgb, var(--SmartThemeBorderColor) 30%, transparent)',
+        fontSize: 'calc(var(--mainFontSize) * 0.68)',
+        color: 'color-mix(in srgb, var(--SmartThemeBodyColor) 40%, transparent)',
+        textAlign: 'center',
+        letterSpacing: '0.02em',
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+    },
+
+    /* ---------- Entry rows ---------- */
+    entryRow: {
+        position: 'relative',
+        display: 'flex',
+        alignItems: 'stretch',
+        gap: '8px',
+        width: '100%',
+        textAlign: 'left',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'transparent',
+        borderRadius: '9px',
+        padding: '6px 10px 6px 13px',
+        backgroundColor: {
+            default: 'color-mix(in srgb, var(--SmartThemeBlurTintColor) 60%, transparent)',
+            ':hover': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 8%, var(--SmartThemeBlurTintColor) 92%)',
+        },
+        transform: {
+            [motionOk]: { ':hover': 'translateY(-1px)' },
+        },
+        boxShadow: {
+            ':hover': '0 4px 14px color-mix(in srgb, var(--SmartThemeShadowColor) 55%, transparent)',
+        },
+        color: 'inherit',
+        cursor: 'pointer',
+        transition: {
+            [motionOk]: 'background-color 0.14s ease, border-color 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease',
+        },
+        outline: {
+            ':focus-visible': '1px solid var(--interactable-outline-color)',
+        },
+        outlineOffset: {
+            ':focus-visible': '1px',
+        },
+    },
+    entryRowSelected: {
+        backgroundColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 10%, var(--SmartThemeBlurTintColor) 90%)',
+        borderColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 52%, transparent)',
+    },
+    entryRowDisabled: {
+        opacity: 0.45,
+    },
+    entryRowChecked: {
+        backgroundColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 9%, var(--SmartThemeBlurTintColor) 91%)',
+        borderColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 34%, transparent)',
+    },
+    entryRail: {
+        position: 'absolute',
+        left: '4px',
+        top: '8px',
+        bottom: '8px',
+        width: '3px',
+        borderRadius: '999px',
+        backgroundColor: 'color-mix(in srgb, var(--SmartThemeBodyColor) 22%, transparent)',
+    },
+    entryRailActive: {
+        backgroundColor: 'transparent',
+        backgroundImage: 'linear-gradient(180deg, var(--SmartThemeQuoteColor) 0%, color-mix(in srgb, var(--SmartThemeQuoteColor) 38%, transparent) 100%)',
+        boxShadow: '0 0 6px color-mix(in srgb, var(--SmartThemeQuoteColor) 40%, transparent)',
+    },
+    entryRowInner: {
+        display: 'flex',
+        alignItems: 'flex-start',
+        gap: '8px',
+        width: '100%',
+        minWidth: 0,
+    },
+    entryRowContent: {
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'stretch',
+        gap: '3px',
+        minWidth: 0,
+        flex: '1 1 auto',
+    },
+    entryMetaRight: {
+        marginLeft: 'auto',
+        display: 'inline-flex',
+        alignItems: 'baseline',
+        gap: '6px',
+        flexShrink: 0,
+        fontFamily: 'var(--monoFontFamily)',
+        fontVariantNumeric: 'tabular-nums',
+        fontSize: 'calc(var(--mainFontSize) * 0.68)',
+        color: 'color-mix(in srgb, var(--SmartThemeBodyColor) 52%, transparent)',
+    },
+    entryTitleRow: {
+        display: 'flex',
+        alignItems: 'baseline',
+        gap: '6px',
+        minWidth: 0,
+    },
+    entryAction: {
+        position: 'absolute',
+        inset: 0,
+        backgroundColor: 'transparent',
+        borderWidth: 0,
+        borderRadius: 'inherit',
+        cursor: 'pointer',
+    },
+    entrySwitch: {
+        position: 'relative',
+        zIndex: 1,
+        scale: '0.8',
+        transformOrigin: 'left center',
+        marginInlineEnd: '-6px',
+    },
+    entrySwitchOn: {
+        borderColor: 'rgb(194 151 91 / 48%)',
+        backgroundColor: 'rgb(194 151 91 / 36%)',
+    },
+    statusDot: {
+        flex: '0 0 auto',
+        width: '7px',
+        height: '7px',
+        borderRadius: '999px',
+        alignSelf: 'center',
+        backgroundColor: 'var(--success-green)',
+        boxShadow: '0 0 5px color-mix(in srgb, var(--success-green) 65%, transparent)',
+    },
+    statusDotOff: {
+        backgroundColor: 'color-mix(in srgb, var(--SmartThemeBodyColor) 32%, transparent)',
+        boxShadow: 'none',
+    },
+    entryTitle: {
+        fontWeight: 650,
+        fontSize: 'calc(var(--mainFontSize) * 0.92)',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+        minWidth: 0,
+    },
+    constantBadge: {
+        flex: '0 0 auto',
+        alignSelf: 'center',
+        padding: '0 6px',
+        borderRadius: '999px',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 42%, transparent)',
+        color: 'var(--SmartThemeQuoteColor)',
+        fontSize: 'calc(var(--mainFontSize) * 0.68)',
+        fontWeight: 700,
+    },
+    entryChips: {
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: '3px',
+        minWidth: 0,
+        maxHeight: 'calc(var(--mainFontSize) * 1.5)',
+        overflow: 'hidden',
+    },
+    chip: {
+        maxWidth: '130px',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+        padding: '1px 7px',
+        borderRadius: '5px',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'color-mix(in srgb, var(--SmartThemeBorderColor) 62%, transparent)',
+        backgroundColor: 'color-mix(in srgb, var(--SmartThemeBlurTintColor) 70%, var(--black70a) 30%)',
+        color: 'color-mix(in srgb, var(--SmartThemeBodyColor) 78%, transparent)',
+        fontFamily: 'var(--monoFontFamily)',
+        fontSize: 'calc(var(--mainFontSize) * 0.7)',
+    },
+    chipMore: {
+        color: 'var(--SmartThemeQuoteColor)',
+        borderColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 38%, transparent)',
+    },
+    chipMuted: {
+        borderStyle: 'dashed',
+        color: 'color-mix(in srgb, var(--SmartThemeBodyColor) 45%, transparent)',
+    },
+    metaTag: {
+        whiteSpace: 'nowrap',
+    },
+    metaTagAccent: {
+        color: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 82%, var(--SmartThemeBodyColor) 18%)',
+    },
+
+    /* ---------- Multi-select bar ---------- */
+    multiBar: {
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: '6px',
+        padding: '7px 10px',
+        borderBottomWidth: '1px',
+        borderBottomStyle: 'solid',
+        borderBottomColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 30%, transparent)',
+        backgroundColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 8%, var(--SmartThemeBlurTintColor) 92%)',
+        fontSize: 'calc(var(--mainFontSize) * 0.82)',
+    },
+    multiBarCount: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '5px',
+        padding: '1px 8px',
+        borderRadius: '999px',
+        backgroundColor: 'color-mix(in srgb, var(--SmartThemeQuoteColor) 20%, transparent)',
+        color: 'var(--SmartThemeQuoteColor)',
+        fontWeight: 700,
+        marginRight: '2px',
+        whiteSpace: 'nowrap',
+    },
+
+    /* ---------- Editor ---------- */
+});

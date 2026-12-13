@@ -2,6 +2,17 @@ import * as stylex from '@stylexjs/stylex';
 
 const TOUCH_OR_NARROW = '@media (max-width: 600px), (pointer: coarse)';
 
+const focusRing = {
+    outline: {
+        default: 'none',
+        ':focus-visible': '2px solid var(--interactable-outline-color)',
+    },
+    outlineOffset: {
+        default: 0,
+        ':focus-visible': '-2px',
+    },
+};
+
 export const selectChatListStyles = stylex.create({
     empty: {
         display: 'flex',
@@ -170,14 +181,7 @@ export const selectChatListStyles = stylex.create({
             ':focus-visible': 'rgb(255 244 230 / 12%)',
         },
         cursor: 'pointer',
-        outline: {
-            default: 'none',
-            ':focus-visible': '2px solid var(--interactable-outline-color)',
-        },
-        outlineOffset: {
-            default: 0,
-            ':focus-visible': '-2px',
-        },
+        ...focusRing,
     },
     deleteAction: {
         color: {
@@ -243,14 +247,7 @@ export const selectChatListStyles = stylex.create({
         textAlign: 'start',
         whiteSpace: 'nowrap',
         cursor: 'pointer',
-        outline: {
-            default: 'none',
-            ':focus-visible': '2px solid var(--interactable-outline-color)',
-        },
-        outlineOffset: {
-            default: 0,
-            ':focus-visible': '-2px',
-        },
+        ...focusRing,
     },
     preview: {
         minWidth: 0,

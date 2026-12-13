@@ -8,21 +8,16 @@
 
 import {
     METADATA_KEY,
-    DEFAULT_DEPTH,
-    MAX_SCAN_DEPTH,
-    KNOWN_DECORATORS,
     scan_state,
-    world_info_position,
     sortFn,
-
     world_info,
     selected_world_info,
-    world_info_depth,
-    world_info_case_sensitive,
-    world_info_match_whole_words,
 } from './world-info-state.js';
-import { parseRegexFromString } from './world-info-domain.js';
-import { getStringHash, escapeRegex } from './util/primitives.js';
+import { getStringHash } from './util/primitives.js';
+import { WorldInfoBuffer } from './world-info-service-buffer.js';
+import { getCharacterLore as loadCharacterLore, getGlobalLore as loadGlobalLore, getChatLore as loadChatLore, parseDecorators as parseWorldInfoDecorators } from './world-info-service-lore.js';
+export { WorldInfoBuffer } from './world-info-service-buffer.js';
+import { emptyResult, scanEntry, buildWorldInfoPromptBuckets, runProbabilityChecks, logScanResult, createScanEventArgs } from './world-info-service-scan.js';
 import { getWorldInfoShellEventSourceProperty, requireWorldInfoShellContext } from './world-info-shell-context.js';
 import { worldInfoRepository } from './world-info-repository.js';
 
@@ -58,6 +53,13 @@ function getRegexedString(content, placement, options) {
 function getContext() {
     return getWorldInfoShell().getExtensionContext();
 }
+
+const scanShell = {
+    substituteParams,
+    getCharaFilename,
+    getCurrentShellCharacterId,
+    getTagKeyForEntity,
+};
 
 const regex_placement = new Proxy({}, {
     get(_target, property) {
@@ -194,279 +196,31 @@ const defaultGlobalScanData = Object.freeze({
     creatorNotes: '',
 });
 
-/**
- * Represents a scanning buffer for one evaluation of World Info.
- */
-export class WorldInfoBuffer {
-    /**
-     * @type {Map<string, object>} Map of entries that need to be activated no matter what
-     */
-    static externalActivations = new Map();
-
-    static snapshotExternalActivations() {
-        return [...WorldInfoBuffer.externalActivations.entries()];
-    }
-
-    static consumeExternalActivations(activations) {
-        for (const [key, entry] of activations) {
-            if (WorldInfoBuffer.externalActivations.get(key) === entry) WorldInfoBuffer.externalActivations.delete(key);
-        }
-    }
-
-    /**
-     * @type {WIGlobalScanData} Chat independent data to be scanned, such as character descriptions
-     */
-    #globalScanData = null;
-
-    /**
-     * @type {string[]} Array of messages sorted by ascending depth
-     */
-    #depthBuffer = [];
-
-    /**
-     * @type {string[]} Array of strings added by prompt injections that are valid for the current scan
-     */
-    #injectBuffer = [];
-
-    /**
-     * @type {number} The starting depth of the global scan depth.
-     */
-    #startDepth = 0;
-
-    /**
-     * Initialize the buffer with the given messages.
-     * @param {string[]} messages Array of messages to add to the buffer
-     * @param {WIGlobalScanData} globalScanData Chat independent context to be scanned
-     */
-    constructor(messages, globalScanData) {
-        this.#initDepthBuffer(messages);
-        this.#globalScanData = globalScanData;
-    }
-
-    /**
-     * Populates the buffer with the given messages.
-     * @param {string[]} messages Array of messages to add to the buffer
-     * @returns {void} Hardly seen nothing down here
-     */
-    #initDepthBuffer(messages) {
-        for (let depth = 0; depth < MAX_SCAN_DEPTH; depth++) {
-            if (messages[depth]) {
-                this.#depthBuffer[depth] = messages[depth].trim();
-            }
-            // break if last message is reached
-            if (depth === messages.length - 1) {
-                break;
-            }
-        }
-    }
-
-    /**
-     * Gets a string that respects the case sensitivity setting
-     * @param {string} str The string to transform
-     * @param {WIScanEntry} entry The entry that triggered the scan
-     * @returns {string} The transformed string
-    */
-    #transformString(str, entry) {
-        const caseSensitive = entry.caseSensitive ?? world_info_case_sensitive;
-        return caseSensitive ? str : str.toLowerCase();
-    }
-
-    /**
-     * Gets all messages up to the global scan depth (or the entry's own scanDepth).
-     * @param {WIScanEntry} entry The entry that triggered the scan
-     * @returns {string} A slice of buffer until the given depth (inclusive)
-     */
-    get(entry) {
-        let depth = entry.scanDepth ?? world_info_depth;
-        if (depth <= this.#startDepth) {
-            return '';
-        }
-
-        if (depth < 0) {
-            console.error(`[WI] Invalid WI scan depth ${depth}. Must be >= 0`);
-            return '';
-        }
-
-        if (depth > MAX_SCAN_DEPTH) {
-            console.warn(`[WI] Invalid WI scan depth ${depth}. Truncating to ${MAX_SCAN_DEPTH}`);
-            depth = MAX_SCAN_DEPTH;
-        }
-
-        const MATCHER = '\x01';
-        const JOINER = '\n' + MATCHER;
-        let result = MATCHER + this.#depthBuffer.slice(this.#startDepth, depth).join(JOINER);
-
-        if (entry.matchCharacterDescription && this.#globalScanData.characterDescription) {
-            result += JOINER + this.#globalScanData.characterDescription;
-        }
-        if (entry.matchCharacterDepthPrompt && this.#globalScanData.characterDepthPrompt) {
-            result += JOINER + this.#globalScanData.characterDepthPrompt;
-        }
-        if (entry.matchScenario && this.#globalScanData.scenario) {
-            result += JOINER + this.#globalScanData.scenario;
-        }
-        if (entry.matchCreatorNotes && this.#globalScanData.creatorNotes) {
-            result += JOINER + this.#globalScanData.creatorNotes;
-        }
-
-        if (this.#injectBuffer.length > 0) {
-            result += JOINER + this.#injectBuffer.join(JOINER);
-        }
-
-        return result;
-    }
-
-    /**
-     * Matches the given string against the buffer.
-     * @param {string} haystack The string to search in
-     * @param {string} needle The string to search for
-     * @param {WIScanEntry} entry The entry that triggered the scan
-     * @returns {boolean} True if the string was found in the buffer
-     */
-    matchKeys(haystack, needle, entry) {
-        // If the needle is a regex, we do regex pattern matching and override all the other options
-        const keyRegex = parseRegexFromString(needle);
-        if (keyRegex) {
-            return keyRegex.test(haystack);
-        }
-
-        // Otherwise we do normal matching of plaintext with the chosen entry settings
-        haystack = this.#transformString(haystack, entry);
-        const transformedString = this.#transformString(needle, entry);
-        const matchWholeWords = entry.matchWholeWords ?? world_info_match_whole_words;
-
-        if (matchWholeWords) {
-            const keyWords = transformedString.split(/\s+/);
-
-            if (keyWords.length > 1) {
-                return haystack.includes(transformedString);
-            } else {
-                // Use custom boundaries to include punctuation and other non-alphanumeric characters
-                const regex = new RegExp(`(?:^|\\W)(${escapeRegex(transformedString)})(?:$|\\W)`);
-                if (regex.test(haystack)) {
-                    return true;
-                }
-            }
-        } else {
-            return haystack.includes(transformedString);
-        }
-
-        return false;
-    }
-
-    /**
-     * Adds an injection to the buffer.
-     * @param {string} message The injection to add
-     */
-    addInject(message) {
-        this.#injectBuffer.push(message);
-    }
-
-    /**
-     * Get the externally activated version of the entry, if there is one.
-     * @param {object} entry WI entry to check
-     * @returns {object|undefined} the external version if the entry is forcefully activated, undefined otherwise
-     */
-    getExternallyActivated(entry) {
-        return WorldInfoBuffer.externalActivations.get(`${entry.world}.${entry.uid}`);
-    }
-
-    /**
-     * Clean-up the external effects for entries.
-     */
-    resetExternalEffects() {
-        WorldInfoBuffer.externalActivations = new Map();
-    }
-}
-
-
 export async function loadWorldInfo(name) {
     return worldInfoRepository.load(name);
 }
 
+const loreDeps = {
+    characters,
+    getCurrentShellCharacterId,
+    getCharaFilename,
+    get world_info() { return world_info; },
+    get selected_world_info() { return selected_world_info; },
+    chat_metadata,
+    METADATA_KEY,
+    loadWorldInfo,
+};
+
 async function getCharacterLore() {
-    const character = characters[getCurrentShellCharacterId()];
-    const name = character?.name;
-    /** @type {Set<string>} */
-    let worldsToSearch = new Set();
-
-    const baseWorldName = character?.data?.extensions?.world;
-    if (baseWorldName) {
-        worldsToSearch.add(baseWorldName);
-    }
-
-    // TODO: Maybe make the utility function not use the window context?
-    const fileName = getCharaFilename(getCurrentShellCharacterId());
-    const extraCharLore = world_info.charLore?.find((e) => e.name === fileName);
-    if (extraCharLore) {
-        worldsToSearch = new Set([...worldsToSearch, ...extraCharLore.extraBooks]);
-    }
-
-    if (!worldsToSearch.size) {
-        return [];
-    }
-
-    let entries = [];
-    for (const worldName of worldsToSearch) {
-        if (selected_world_info.includes(worldName)) {
-            console.debug(`[WI] Character ${name}'s world ${worldName} is already activated in global world info! Skipping...`);
-            continue;
-        }
-
-        if (chat_metadata[METADATA_KEY] === worldName) {
-            console.debug(`[WI] Character ${name}'s world ${worldName} is already activated in chat lore! Skipping...`);
-            continue;
-        }
-
-
-        const data = await loadWorldInfo(worldName);
-        const newEntries = data ? Object.keys(data.entries).map((x) => data.entries[x]).map(({ uid, ...rest }) => ({ uid, world: worldName, ...rest })) : [];
-        entries = entries.concat(newEntries);
-
-        if (!newEntries.length) {
-            console.debug(`[WI] Character ${name}'s world ${worldName} could not be found or is empty`);
-        }
-    }
-
-    console.debug(`[WI] Character ${name}'s lore has ${entries.length} world info entries`, [...worldsToSearch]);
-    return entries;
+    return loadCharacterLore(loreDeps);
 }
 
 async function getGlobalLore() {
-    if (!selected_world_info?.length) {
-        return [];
-    }
-
-    let entries = [];
-    for (const worldName of selected_world_info) {
-        const data = await loadWorldInfo(worldName);
-        const newEntries = data ? Object.keys(data.entries).map((x) => data.entries[x]).map(({ uid, ...rest }) => ({ uid, world: worldName, ...rest })) : [];
-        entries = entries.concat(newEntries);
-    }
-
-    console.debug(`[WI] Global world info has ${entries.length} entries`, selected_world_info);
-
-    return entries;
+    return loadGlobalLore(loreDeps);
 }
 
 async function getChatLore() {
-    const chatWorld = chat_metadata[METADATA_KEY];
-
-    if (!chatWorld) {
-        return [];
-    }
-
-    if (selected_world_info.includes(chatWorld)) {
-        console.debug(`[WI] Chat world ${chatWorld} is already activated in global world info! Skipping...`);
-        return [];
-    }
-
-    const data = await loadWorldInfo(chatWorld);
-    const entries = data ? Object.keys(data.entries).map((x) => data.entries[x]).map(({ uid, ...rest }) => ({ uid, world: chatWorld, ...rest })) : [];
-
-    console.debug(`[WI] Chat lore has ${entries.length} entries`, [chatWorld]);
-
-    return entries;
+    return loadChatLore(loreDeps);
 }
 
 export async function getSortedEntries({ ownsRun = () => true } = {}) {
@@ -495,7 +249,7 @@ export async function getSortedEntries({ ownsRun = () => true } = {}) {
 
         // Calculate hash and parse decorators. Split maps to preserve old hashes.
         entries = entries.map((entry) => {
-            const [decorators, content] = parseDecorators(entry.content || '');
+            const [decorators, content] = parseWorldInfoDecorators(entry.content || '');
             return { ...entry, decorators, content };
         }).map((entry) => {
             const hash = getStringHash(JSON.stringify(entry));
@@ -513,59 +267,6 @@ export async function getSortedEntries({ ownsRun = () => true } = {}) {
 }
 
 /**
- * Parse decorators from worldinfo content
- * @param {string} content The content to parse
- * @returns {[string[],string]} The decorators found in the content and the content without decorators
-*/
-function parseDecorators(content) {
-    /**
-     * Check if the decorator is known
-     * @param {string} data string to check
-     * @returns {boolean} true if the decorator is known
-    */
-    const isKnownDecorator = (data) => {
-        if (data.startsWith('@@@')) {
-            data = data.substring(1);
-        }
-
-        for (let i = 0; i < KNOWN_DECORATORS.length; i++) {
-            if (data.startsWith(KNOWN_DECORATORS[i])) {
-                return true;
-            }
-        }
-        return false;
-    };
-
-    if (content.startsWith('@@')) {
-        let newContent = content;
-        const splited = content.split('\n');
-        let decorators = [];
-        let fallbacked = false;
-
-        for (let i = 0; i < splited.length; i++) {
-            if (splited[i].startsWith('@@')) {
-                if (splited[i].startsWith('@@@') && !fallbacked) {
-                    continue;
-                }
-
-                if (isKnownDecorator(splited[i])) {
-                    decorators.push(splited[i].startsWith('@@@') ? splited[i].substring(1) : splited[i]);
-                    fallbacked = false;
-                } else {
-                    fallbacked = true;
-                }
-            } else {
-                newContent = splited.slice(i).join('\n');
-                break;
-            }
-        }
-        return [decorators, newContent];
-    }
-
-    return [[], content];
-}
-
-/**
  * Performs a scan on the chat and returns the world info activated.
  * @param {string[]} chat The chat messages to scan, in reverse order.
  * @param {number} maxContext The maximum context size of the generation.
@@ -575,14 +276,11 @@ function parseDecorators(content) {
  */
 //MARK: checkWorldInfo
 export async function checkWorldInfo(chat, maxContext, isDryRun, globalScanData = defaultGlobalScanData, { ownsRun = () => true, promptMap } = {}) {
-    const emptyResult = () => ({ worldInfoBefore: '', worldInfoAfter: '', WIDepthEntries: [], outletEntries: {}, allActivatedEntries: new Set() });
     if (!ownsRun()) return emptyResult();
     const context = getContext();
     const buffer = new WorldInfoBuffer(chat, globalScanData);
 
     console.debug(`[WI] --- START WI SCAN (on ${chat.length} messages, trigger = ${globalScanData.trigger})${isDryRun ? ' (DRY RUN)' : ''} ---`);
-
-    // Combine the chat
 
     // Add the depth or AN if enabled
     // Put this code here since otherwise, the chat reference is modified
@@ -591,233 +289,46 @@ export async function checkWorldInfo(chat, maxContext, isDryRun, globalScanData 
         if (scanPrompts[key]?.scan) {
             const prompt = await getExtensionPromptByName(key, promptMap);
             if (!ownsRun()) return emptyResult();
-            if (prompt) {
-                buffer.addInject(prompt);
-            }
+            if (prompt) buffer.addInject(prompt);
         }
     }
 
-    /** @type {scan_state} */
     let scanState = scan_state.INITIAL;
     let count = 0;
-    let allActivatedEntries = new Map();
-    let failedProbabilityChecks = new Set();
-
+    const allActivatedEntries = new Map();
+    const failedProbabilityChecks = new Set();
     const sortedEntries = await getSortedEntries({ ownsRun });
     if (!ownsRun()) return emptyResult();
 
     if (sortedEntries.length === 0) {
         buffer.resetExternalEffects();
-        return { worldInfoBefore: '', worldInfoAfter: '', WIDepthEntries: [], outletEntries: {}, allActivatedEntries: new Set() };
+        return emptyResult();
     }
 
     console.debug(`[WI] --- SEARCHING ENTRIES (on ${sortedEntries.length} entries, context size ${maxContext}) ---`);
 
     while (scanState) {
-        // Track how many times the loop has run. May be useful for debugging.
         count++;
-
         console.debug(`[WI] --- LOOP #${count} START ---`);
         console.debug('[WI] Scan state', Object.entries(scan_state).find(x => x[1] === scanState));
+        const nextScanState = scan_state.NONE;
+        const activatedNow = new Set();
+        const scanEntryDeps = { buffer, context, globalScanData, activatedNow, failedProbabilityChecks, allActivatedEntries, shell: scanShell };
 
-        // Until decided otherwise, we set the loop to stop scanning after this
-        let nextScanState = scan_state.NONE;
-
-        // Loop and find all entries that can activate here
-        let activatedNow = new Set();
-
-        for (const entry of sortedEntries) {
-            // Logging preparation
-            let headerLogged = false;
-            function log(...args) {
-                if (!headerLogged) {
-                    console.debug(`[WI] Entry ${entry.uid}`, `from '${entry.world}' processing`, entry);
-                    headerLogged = true;
-                }
-                console.debug(`[WI] Entry ${entry.uid}`, ...args);
-            }
-
-            // Already processed, considered and then skipped entries should still be skipped
-            if (failedProbabilityChecks.has(entry) || allActivatedEntries.has(`${entry.world}.${entry.uid}`)) {
-                continue;
-            }
-
-            if (entry.disable == true) {
-                log('disabled');
-                continue;
-            }
-
-            // Check for generation type trigger filter. Retired trigger values
-            // are ignored, so an entry that only targeted them matches all types.
-            const triggers = Array.isArray(entry.triggers)
-                ? entry.triggers.filter(value => value === 'all' || value === 'normal')
-                : [];
-            if (triggers.length > 0) {
-                const isTriggered = triggers.includes('all') || triggers.includes(globalScanData.trigger);
-                if (!isTriggered) {
-                    log(`skipped by generation type trigger filter (${globalScanData.trigger} ∉ ${entry.triggers})`);
-                    continue;
-                }
-            }
-
-            // Check if this entry applies to the character or if it's excluded
-            if (entry.characterFilter && entry.characterFilter?.names?.length > 0) {
-                const nameIncluded = entry.characterFilter.names.includes(getCharaFilename());
-                const filtered = entry.characterFilter.isExclude ? nameIncluded : !nameIncluded;
-
-                if (filtered) {
-                    log('filtered out by character');
-                    continue;
-                }
-            }
-
-            if (entry.characterFilter && entry.characterFilter?.tags?.length > 0) {
-                const tagKey = getTagKeyForEntity(getCurrentShellCharacterId());
-
-                if (tagKey) {
-                    const tagMapEntry = context.tagMap[tagKey] ?? [];
-
-                    if (Array.isArray(tagMapEntry)) {
-                        // If tag map intersects with the tag exclusion list, skip
-                        const includesTag = tagMapEntry.some((tag) => entry.characterFilter.tags.includes(tag));
-                        const filtered = entry.characterFilter.isExclude ? includesTag : !includesTag;
-
-                        if (filtered) {
-                            log('filtered out by tag');
-                            continue;
-                        }
-                    }
-                }
-            }
-
-            if (entry.decorators.includes('@@activate')) {
-                log('activated by @@activate decorator');
-                activatedNow.add(entry);
-                continue;
-            }
-
-            if (entry.decorators.includes('@@dont_activate')) {
-                log('suppressed by @@dont_activate decorator');
-                continue;
-            }
-
-            if (buffer.getExternallyActivated(entry)) {
-                log('externally activated');
-                activatedNow.add(buffer.getExternallyActivated(entry));
-                continue;
-            }
-
-            // Now do checks for immediate activations
-            if (entry.constant) {
-                log('activated because of constant');
-                activatedNow.add(entry);
-                continue;
-            }
-
-            if (!Array.isArray(entry.key) || !entry.key.length) {
-                log('has no keys defined, skipped');
-                continue;
-            }
-
-            // Cache the text to scan before the loop, it won't change its content
-            const textToScan = buffer.get(entry);
-
-            // PRIMARY KEYWORDS
-            let primaryKeyMatch = entry.key.find(key => {
-                const substituted = substituteParams(key);
-                return substituted && buffer.matchKeys(textToScan, substituted.trim(), entry);
-            });
-
-            if (!primaryKeyMatch) {
-                // Don't write logs for simple no-matches
-                continue;
-            }
-
-            // Secondary keywords (keysecondary/selective/selectiveLogic) are
-            // retired: a primary-key match activates the entry directly. The
-            // stored fields remain lossless round-trip compatibility data.
-            log('activated by primary key match', primaryKeyMatch);
-            activatedNow.add(entry);
-            continue;
-        }
+        for (const entry of sortedEntries) scanEntry(entry, scanEntryDeps);
 
         console.debug(`[WI] Search done. Found ${activatedNow.size} possible entries.`);
-
-        // Keep entries in sorted order for the probability checks
-        const newEntries = [...activatedNow]
-            .sort((a, b) => sortedEntries.indexOf(a) - sortedEntries.indexOf(b));
-
-
-        console.debug('[WI] --- PROBABILITY CHECKS ---');
-        if (!newEntries.length) console.debug('[WI] No probability checks to do');
-
-        for (const entry of newEntries) {
-            function verifyProbability() {
-                // If we don't need to roll, it's always true
-                if (!entry.useProbability || entry.probability === 100) {
-                    console.debug(`WI entry ${entry.uid} does not use probability`);
-                    return true;
-                }
-
-                const rollValue = Math.random() * 100;
-                if (rollValue <= entry.probability) {
-                    console.debug(`WI entry ${entry.uid} passed probability check of ${entry.probability}%`);
-                    return true;
-                }
-
-                failedProbabilityChecks.add(entry);
-                return false;
-            }
-
-            const success = verifyProbability();
-            if (!success) {
-                console.debug(`WI entry ${entry.uid} failed probability check, removing from activated entries`, entry);
-                continue;
-            }
-
-            // Substitute macros inline, for both this checking and also future processing
-            entry.content = substituteParams(entry.content);
-
-            allActivatedEntries.set(`${entry.world}.${entry.uid}`, entry);
-            console.debug(`[WI] Entry ${entry.uid} activation successful, adding to prompt`, entry);
-        }
-
-        const successfulNewEntries = newEntries.filter(x => !failedProbabilityChecks.has(x));
-
-        console.debug(`[WI] --- LOOP #${count} RESULT ---`);
-        if (!newEntries.length) {
-            console.debug('[WI] No new entries activated.');
-        } else if (!successfulNewEntries.length) {
-            console.debug('[WI] Probability checks failed for all activated entries. No new entries activated.');
-        } else {
-            console.debug(`[WI] Successfully activated ${successfulNewEntries.length} new entries to prompt. ${allActivatedEntries.size} total entries activated.`, successfulNewEntries);
-        }
-
-        // The scan always ends after a single pass; recursion and budget
-        // tracking are retired.
-        const curScanState = scanState;
-        scanState = nextScanState;
-
-        // Fire an event after each scan loop, so listeners can hook into the
-        // current scanning state and force another pass via `state.next`.
-        const args = {
-            state: {
-                current: curScanState,
-                next: scanState,
-                loopCount: count,
-            },
-            new: {
-                all: newEntries,
-                successful: successfulNewEntries,
-            },
-            activated: {
-                entries: allActivatedEntries,
-            },
-            sortedEntries,
-        };
-        await eventSource.emit(event_types.WORLDINFO_SCAN_DONE, args);
+        const newEntries = [...activatedNow].sort((a, b) => sortedEntries.indexOf(a) - sortedEntries.indexOf(b));
+        await runProbabilityChecks(newEntries, allActivatedEntries, failedProbabilityChecks, scanShell);
         if (!ownsRun()) return emptyResult();
 
+        const successfulNewEntries = newEntries.filter(x => !failedProbabilityChecks.has(x));
+        logScanResult(count, newEntries, successfulNewEntries, allActivatedEntries);
+        const curScanState = scanState;
+        scanState = nextScanState;
+        const args = createScanEventArgs({ curScanState, scanState, count, newEntries, successfulNewEntries, allActivatedEntries, sortedEntries });
+        await eventSource.emit(event_types.WORLDINFO_SCAN_DONE, args);
+        if (!ownsRun()) return emptyResult();
         if (args.state.next !== scanState) {
             console.debug('[WI] Scan state changed from', scanState, 'to', args.state.next);
             scanState = args.state.next;
@@ -825,74 +336,16 @@ export async function checkWorldInfo(chat, maxContext, isDryRun, globalScanData 
     }
 
     console.debug('[WI] --- BUILDING PROMPT ---');
-
-    // Forward-sorted list of entries for joining
-    const WIBeforeEntries = [];
-    const WIAfterEntries = [];
-    const WIDepthEntries = [];
-
-    // Appends from insertion order 999 to 1. Use unshift for this purpose
-    // TODO (kingbri): Change to use WI Anchor positioning instead of separate top/bottom arrays
-    [...allActivatedEntries.values()].sort(sortFn).forEach((entry) => {
-        // Coerce raw/string positions at the generation boundary so imported or
-        // script-written values can't silently drop. Unknown values fall back
-        // to the top of the merged World Info block.
-        const positionNumber = Number(entry.position);
-        const position = Number.isInteger(positionNumber) ? positionNumber : world_info_position.before;
-        const regexDepth = position === world_info_position.atDepth ? (entry.depth ?? DEFAULT_DEPTH) : null;
-        const content = getRegexedString(entry.content, regex_placement.WORLD_INFO, { depth: regexDepth, isMarkdown: false, isPrompt: true });
-
-        if (!content) {
-            console.debug(`[WI] Entry ${entry.uid}`, 'skipped adding to prompt due to empty content', entry);
-            return;
-        }
-
-        switch (position) {
-            // Author's-Note, Example-Message and Outlet positions are retired;
-            // they fold into the merged World Info block (top entries first,
-            // bottom entries last).
-            case world_info_position.ANTop:
-            case world_info_position.EMTop:
-            case world_info_position.outlet:
-            case world_info_position.before:
-                WIBeforeEntries.unshift(content);
-                break;
-            case world_info_position.ANBottom:
-            case world_info_position.EMBottom:
-            case world_info_position.after:
-                WIAfterEntries.unshift(content);
-                break;
-            case world_info_position.atDepth: {
-                const existingDepthIndex = WIDepthEntries.findIndex((e) => e.depth === (entry.depth ?? DEFAULT_DEPTH) && e.role === (entry.role ?? extension_prompt_roles.SYSTEM));
-                if (existingDepthIndex !== -1) {
-                    WIDepthEntries[existingDepthIndex].entries.unshift(content);
-                } else {
-                    WIDepthEntries.push({
-                        depth: entry.depth,
-                        entries: [content],
-                        role: entry.role ?? extension_prompt_roles.SYSTEM,
-                    });
-                }
-                break;
-            }
-            default:
-                console.warn(`[WI] Entry ${entry.uid} has unknown position ${entry.position}; folding into the merged World Info block.`, entry);
-                WIBeforeEntries.unshift(content);
-                break;
-        }
+    const buckets = buildWorldInfoPromptBuckets(allActivatedEntries, {
+        getRegexedString,
+        regexPlacement: regex_placement,
+        extensionPromptRoles: extension_prompt_roles,
     });
-
-    const worldInfoBefore = WIBeforeEntries.length ? WIBeforeEntries.join('\n') : '';
-    const worldInfoAfter = WIAfterEntries.length ? WIAfterEntries.join('\n') : '';
-
     buffer.resetExternalEffects();
-
     console.log(`[WI] ${isDryRun ? 'Hypothetically adding' : 'Adding'} ${allActivatedEntries.size} entries to prompt`, Array.from(allActivatedEntries.values()));
     console.debug(`[WI] --- DONE${isDryRun ? ' (DRY RUN)' : ''} ---`);
-
-    return { worldInfoBefore, worldInfoAfter, WIDepthEntries, outletEntries: {}, allActivatedEntries: new Set(allActivatedEntries.values()) };
+    return { ...buckets, outletEntries: {}, allActivatedEntries: new Set(allActivatedEntries.values()) };
 }
-
 
 /**
  * Gets the world info based on chat messages.

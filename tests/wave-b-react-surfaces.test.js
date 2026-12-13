@@ -151,7 +151,7 @@ describe('Wave B React surfaces', () => {
 
     test('tag management popup content is React-owned', () => {
         const component = readRepoFile('app/components/tags/TagManagement.tsx');
-        const tags = readRepoFile('public/scripts/tags.js');
+        const tags = readRepoFile('public/scripts/tags.js') + readRepoFile('public/scripts/character-tags-popup.js');
 
         for (const token of [
             'className="menu_button menu_button_icon tag_view_prune"',
@@ -199,7 +199,7 @@ describe('Wave B React surfaces', () => {
         expect(component).toContain('weight: 10');
         expect(component).toContain('threshold: 0.2');
 
-        const row = readRepoFile('app/components/main-chat/MainChatMessageRow.tsx');
+        const row = (readRepoFile('app/components/main-chat/MainChatMessageRow.tsx') + readRepoFile('app/components/main-chat/MainChatMessageRowFragments.tsx') + readRepoFile('app/components/main-chat/message-row-presentation.ts'));
         const systemMessages = readRepoFile('public/scripts/system-messages.js');
         expect(row).toContain('message.extraType === \'macros\'');
         expect(row).toContain('<MacroBrowserPanel');

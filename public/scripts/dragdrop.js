@@ -5,29 +5,33 @@ import { debounce_timeout } from './constants.js';
 const dispatchers = new WeakMap();
 const eventTypes = ['dragover', 'dragleave', 'drop'];
 
+function createBodyListener(body, state) {
+    return event => {
+        const handlers = [...state.handlers];
+        let target = event.target;
+        if (target?.nodeType && target.nodeType !== 1) target = target.parentElement;
+        for (let node = target; node && node !== body; node = node.parentElement) {
+            const matches = handlers.filter(item => item.selector !== 'body' && node.matches?.(item.selector));
+            if (matches.length) {
+                for (const item of matches) {
+                    if (item.dispatch(event, node, body)) break;
+                }
+                return;
+            }
+        }
+        for (const item of handlers) {
+            if (item.selector === 'body' && item.dispatch(event, body, body)) break;
+        }
+    };
+}
+
 function subscribe(handler) {
     const body = document.body;
     let state = dispatchers.get(body);
     if (!state) {
         state = { handlers: new Set(), listeners: new Map() };
         for (const type of eventTypes) {
-            const listener = event => {
-                const handlers = [...state.handlers];
-                let target = event.target;
-                if (target?.nodeType && target.nodeType !== 1) target = target.parentElement;
-                for (let node = target; node && node !== body; node = node.parentElement) {
-                    const matches = handlers.filter(item => item.selector !== 'body' && node.matches?.(item.selector));
-                    if (matches.length) {
-                        for (const item of matches) {
-                            if (item.dispatch(event, node, body)) break;
-                        }
-                        return;
-                    }
-                }
-                for (const item of handlers) {
-                    if (item.selector === 'body' && item.dispatch(event, body, body)) break;
-                }
-            };
+            const listener = createBodyListener(body, state);
             state.listeners.set(type, listener);
             body.addEventListener(type, listener);
         }

@@ -18,7 +18,7 @@ test('native script TYPE references do not reach back into the composition root'
         expect(source).not.toContain('import(\'../script.js\').AdditionalRequestOptions');
     }
     const owner = new URL('../app/compat/workspace-generation-compat.js', import.meta.url);
-    for (const [file, type] of [['public/scripts/openai.js', 'AdditionalRequestOptions'], ['public/scripts/custom-request.js', 'JsonSchema']]) {
+    for (const [file, type] of [['public/scripts/openai-request.js', 'AdditionalRequestOptions'], ['public/scripts/custom-request.js', 'JsonSchema']]) {
         const refs = [...read(file).matchAll(new RegExp(`import\\('([^']+)'\\)\\.${type}\\b`, 'g'))];
         expect(refs.length).toBeGreaterThan(0);
         for (const [, ref] of refs) {

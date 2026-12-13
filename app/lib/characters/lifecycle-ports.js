@@ -74,7 +74,7 @@ import {
     getCharacters,
     getOneCharacter,
     unshallowCharacter,
-    selectCharacterById as selectCharacterInLifecycle,
+    selectCharacterById,
 } from '/scripts/character-lifecycle-service.js';
 import { registerCharacterLifecycleShellContext } from '/scripts/character-lifecycle-shell-context.js';
 import {
@@ -111,48 +111,50 @@ import { cancelWorkspaceSpeech } from '/react/login/workspace/startup-native.js'
 
 const charactersOwner = getCharactersOwner();
 
-export function installCharacterLifecycle() {
-    registerCharacterLifecycleShellContext({
-        observeSettingsRevision: runtimeSettingsConflict.observeRevision,
-        state: {
+function createCharacterLifecycleState() {
+    return {
 
-            get power_user() { return power_user; },
-            get world_info() { return world_info; },
-            get world_names() { return world_names; },
-            get characters() { return characters; },
-            get characterGroupOverlay() { return characterGroupOverlay; },
-            get isChatSaving() { return isChatSaving; },
-            get selected_button() { return selected_button; },
-            set selected_button(value) { selected_button = value; },
-            get this_edit_mes_id() { return this_edit_mes_id; },
-            set this_edit_mes_id(value) { setEditedMessageId(value); },
-            get chat() { return chat; },
-            get chat_metadata() { return chat_metadata; },
-            set chat_metadata(value) { setChatMetadata(value); },
-            get create_save() { return create_save; },
-            get default_avatar() { return default_avatar; },
-            get depth_prompt_depth_default() { return depth_prompt_depth_default; },
-            get depth_prompt_role_default() { return depth_prompt_role_default; },
-            get fav_ch_checked() { return fav_ch_checked; },
-            get is_send_press() { return is_send_press; },
-            get menu_type() { return menu_type; },
-            get name2() { return name2; },
-            get neutralCharacterName() { return neutralCharacterName; },
-            get settingsReady() { return settingsOwner.isSettingsReady(); },
-            get this_chid() { return this_chid; },
-            get accountStorage() { return accountStorage; },
-            get feature_settings() { return feature_settings; },
-            get favsToHotswap() { return favsToHotswap; },
-            get tag_map() { return tag_map; },
-            get tags() { return tags; },
-            get active_character() { return active_character; },
-            set active_character(value) { active_character = value; },
+        get power_user() { return power_user; },
+        get world_info() { return world_info; },
+        get world_names() { return world_names; },
+        get characters() { return characters; },
+        get characterGroupOverlay() { return characterGroupOverlay; },
+        get isChatSaving() { return isChatSaving; },
+        get selected_button() { return selected_button; },
+        set selected_button(value) { selected_button = value; },
+        get this_edit_mes_id() { return this_edit_mes_id; },
+        set this_edit_mes_id(value) { setEditedMessageId(value); },
+        get chat() { return chat; },
+        get chat_metadata() { return chat_metadata; },
+        set chat_metadata(value) { setChatMetadata(value); },
+        get create_save() { return create_save; },
+        get default_avatar() { return default_avatar; },
+        get depth_prompt_depth_default() { return depth_prompt_depth_default; },
+        get depth_prompt_role_default() { return depth_prompt_role_default; },
+        get fav_ch_checked() { return fav_ch_checked; },
+        get is_send_press() { return is_send_press; },
+        get menu_type() { return menu_type; },
+        get name2() { return name2; },
+        get neutralCharacterName() { return neutralCharacterName; },
+        get settingsReady() { return settingsOwner.isSettingsReady(); },
+        get this_chid() { return this_chid; },
+        get accountStorage() { return accountStorage; },
+        get feature_settings() { return feature_settings; },
+        get favsToHotswap() { return favsToHotswap; },
+        get tag_map() { return tag_map; },
+        get tags() { return tags; },
+        get active_character() { return active_character; },
+        set active_character(value) { active_character = value; },
 
-            get isCharacterDeleteReconcileInProgress() { return characterShellState.isCharacterDeleteReconcileInProgress; },
-            set isCharacterDeleteReconcileInProgress(value) { characterShellState.isCharacterDeleteReconcileInProgress = value; },
-            get characterDeleteReconcileGeneration() { return characterShellState.characterDeleteReconcileGeneration; },
-            set characterDeleteReconcileGeneration(value) { characterShellState.characterDeleteReconcileGeneration = value; },
-        },
+        get isCharacterDeleteReconcileInProgress() { return characterShellState.isCharacterDeleteReconcileInProgress; },
+        set isCharacterDeleteReconcileInProgress(value) { characterShellState.isCharacterDeleteReconcileInProgress = value; },
+        get characterDeleteReconcileGeneration() { return characterShellState.characterDeleteReconcileGeneration; },
+        set characterDeleteReconcileGeneration(value) { characterShellState.characterDeleteReconcileGeneration = value; },
+    };
+}
+
+function createCharacterLifecycleCommands() {
+    return {
         t: (...args) => t(...args),
         applyCharacterAuthoringSaveModel: (...args) => applyCharacterAuthoringSaveModel(...args),
         getUserName: () => name1,
@@ -172,6 +174,14 @@ export function installCharacterLifecycle() {
         ensureImageFormatSupported: (...args) => ensureImageFormatSupported(...args),
         renderCreatorNotesFragment,
         formatCreatorNotes: (...args) => formatCreatorNotes(...args),
+    };
+}
+
+export function installCharacterLifecycle() {
+    registerCharacterLifecycleShellContext({
+        observeSettingsRevision: runtimeSettingsConflict.observeRevision,
+        state: createCharacterLifecycleState(),
+        ...createCharacterLifecycleCommands(),
         saveCharacterDebounced: () => saveCharacterDebounced(),
         getCharaFilename: (...args) => getCharaFilename(...args),
         getCharacterSource: (...args) => getCharacterSource(...args),
@@ -260,9 +270,7 @@ export let active_character = '';
  * @param {boolean} [options.switchMenu=true] Whether to switch the right menu to the character edit menu if the character is already selected.
  * @returns {Promise<void>} A promise that resolves when the character is switched.
  */
-export async function selectCharacterById(id, options) {
-    return selectCharacterInLifecycle(id, options);
-}
+export { selectCharacterById };
 
 /**
  * Patches a visible character row in place for a narrow set of safe metadata updates.

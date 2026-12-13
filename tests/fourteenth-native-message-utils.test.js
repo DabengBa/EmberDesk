@@ -49,7 +49,7 @@ test('pagination helpers update native DOM titles and selected attributes', () =
 });
 
 test('image swipe emits the native row before save and media refresh even if $ exists', async () => {
-    const source = read('chats');
+    const source = read('chat-interactions');
     const row = { querySelector: () => null };
     const message = { extra: { media: [{}, {}], media_index: 0 } };
     const order = [];

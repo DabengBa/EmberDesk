@@ -8,6 +8,22 @@ import { fileURLToPath } from 'node:url';
 import { setConfigFilePath } from '../src/util.ts';
 import { rebaseChatCompletionSettings } from '../app/lib/settings-helpers.js';
 
+function readSettingsSurface(root) {
+    return [
+        'SettingsSurface.tsx',
+        'SettingsSurfaceSections.tsx',
+        'SettingsSurfaceHelpers.ts',
+        'useProviderSecretActions.ts',
+        'useRuntimeSettingsConflict.ts',
+        'useSettingsDataQueries.ts',
+        'useSettingsTabState.ts',
+        'useSettingsFormController.ts',
+        'useSettingsPayloadSync.ts',
+        'useSettingsSaveMutation.ts',
+        'settings-surface-schema.ts',
+    ].map(file => fs.readFileSync(path.join(root, 'app/components/settings', file), 'utf8')).join('\n');
+}
+
 describe('provider settings revision rebase', () => {
     test('keeps the remote preset and unknown fields while applying only local changes', () => {
         const base = { preset_settings_openai: 'A', temp_openai: 0.4, openai_model: 'old' };
@@ -118,10 +134,14 @@ async function createSettingsRouteApp({ isLoggedIn = true, reactLoginDistRoot } 
 
 describe('settings React route flag', () => {
     test('wires the React settings route through TanStack Form, Query, and Zod while preserving untouched settings fields', async () => {
-        const routeSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'settings', 'SettingsSurface.tsx'), 'utf8');
+        const routeSource = readSettingsSurface(repoRoot);
         const pageRouteSource = fs.readFileSync(path.join(repoRoot, 'app', 'routes', 'settings.tsx'), 'utf8');
         const settingFieldSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'settings', 'SettingField.tsx'), 'utf8');
+        const settingsErrorSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'settings', 'settings-surface-errors.ts'), 'utf8');
+        const settingsConstantSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'settings', 'settings-surface-constants.ts'), 'utf8');
+        const providerSectionsSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'settings', 'SettingsProviderSections.tsx'), 'utf8');
         const settingsStyleSource = fs.readFileSync(path.join(repoRoot, 'app', 'styles', 'settings-surface.styles.ts'), 'utf8');
+        const settingsStylePartsSource = fs.readFileSync(path.join(repoRoot, 'app', 'styles', 'settings-surface.settings-styles.styles-part1.ts'), 'utf8') + fs.readFileSync(path.join(repoRoot, 'app', 'styles', 'settings-surface.settings-styles.styles-part2.ts'), 'utf8');
         const publicStyleSource = fs.readFileSync(path.join(repoRoot, 'app', 'styles', 'workspace-effects.css'), 'utf8');
         const workspaceHostSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'workspace', 'WorkspaceHost.tsx'), 'utf8');
         const helperModule = await import(`../app/lib/settings-helpers.js?settingsHelpers=${Date.now()}-${Math.random()}`);
@@ -134,14 +154,16 @@ describe('settings React route flag', () => {
         expect(workspaceHostSource).toContain('id="bg1"');
         expect(workspaceHostSource).not.toContain('id="rm_group_hidemutedsprites"');
 
-        expect(routeSource).toContain("import { useMutation, useQuery } from '@tanstack/react-query';");
+        expect(routeSource).toContain("import { useMutation } from '@tanstack/react-query';");
+        expect(routeSource).toContain("import { useQuery } from '@tanstack/react-query';");
         expect(routeSource).toContain("import { z } from 'zod';");
         expect(routeSource).toContain('const settingsQuery = useQuery(');
         expect(pageRouteSource).toContain('SettingsSurface');
         expect(pageRouteSource).toContain("variant=\"page\"");
         expect(routeSource).toContain('const secretsQuery = useQuery(');
-        expect(routeSource).toContain('const saveMutation = useMutation(');
-        expect(routeSource).toContain('class SettingsRevisionConflictError extends MessageError');
+        expect(routeSource).toContain('const saveMutation = useSettingsSaveMutation(');
+        expect(routeSource).toContain('return useMutation(');
+        expect(settingsErrorSource).toContain('export class SettingsRevisionConflictError extends MessageError');
         expect(routeSource).toContain('if (!(error instanceof SettingsRevisionConflictError))');
         expect(routeSource).toContain('const refreshed = await refetchSettings();');
         expect(routeSource).toContain('await writeOwner.saveForm({');
@@ -167,8 +189,8 @@ describe('settings React route flag', () => {
         expect(routeSource).not.toContain("{activeTab === 'userInterface' ? (");
         // The advanced tab is retired; only the providers tab remains.
         expect(routeSource).not.toContain("{activeTab === 'advanced' ? (");
-        expect(routeSource).toContain('name="providers.customUrl"');
-        expect(routeSource).toContain('name="providers.fallbackProviderModel"');
+        expect(providerSectionsSource).toContain('name="providers.customUrl"');
+        expect(providerSectionsSource).toContain('name="providers.fallbackProviderModel"');
         expect(routeSource).not.toContain('name="userInterface.customCss"');
         expect(routeSource).not.toContain('name="advanced.tokenizer"');
         expect(routeSource).not.toContain("{activeTab === 'general' && (");
@@ -207,7 +229,7 @@ describe('settings React route flag', () => {
         expect(routeSource).toContain('clearProviderSecretField({');
         expect(routeSource).toContain("const providerSource = 'openai' as const;");
         expect(routeSource).not.toContain('providerSettingsValues');
-        expect(routeSource).toContain('const SAVE_STATUS_TIMEOUT_MS = 4000;');
+        expect(settingsConstantSource).toContain('export const SAVE_STATUS_TIMEOUT_MS = 4000;');
         expect(routeSource).toContain("const [saveStatus, setSaveStatus] = useState<{ kind: 'success' | 'info'; message: string } | null>(null);");
         expect(routeSource).toContain('const [showDiagnostics, setShowDiagnostics] = useState(false);');
         expect(routeSource).toContain('window.setTimeout(() => {');
@@ -224,10 +246,10 @@ describe('settings React route flag', () => {
         // The overlay layout keys are gone with the retired overlay variant;
         // the drawer styles keep the overlay-suffixed tab panel and save bar.
         expect(settingsStyleSource).not.toContain('overlayHost');
-        expect(settingsStyleSource).toContain("display: 'grid'");
+        expect(settingsStylePartsSource).toContain("display: 'grid'");
         expect(settingsStyleSource).not.toContain('transform: translate(-50%, -50%)');
-        expect(settingsStyleSource).toContain('tabPanelOverlay');
-        expect(settingsStyleSource).toContain('saveBarOverlay');
+        expect(settingsStylePartsSource).toContain('tabPanelOverlay');
+        expect(settingsStylePartsSource).toContain('saveBarOverlay');
         expect(publicStyleSource).not.toContain('.settings-page--overlay');
         expect(settingFieldSource).toContain("{variant !== 'toggle' && (");
         expect(settingFieldSource).toContain('getValueAtPath');
@@ -485,7 +507,7 @@ describe('settings React route flag', () => {
 
 
     test('keeps generation-default fields out of the React surface while provider field bindings stay intact', async () => {
-        const routeSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'settings', 'SettingsSurface.tsx'), 'utf8');
+        const routeSource = readSettingsSurface(repoRoot);
         const helperModule = await import(`../app/lib/settings-helpers.js?settingsGeneralRetired=${Date.now()}-${Math.random()}`);
         const panelSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'ai-config', 'AiConfigPanel.tsx'), 'utf8');
 
@@ -503,7 +525,7 @@ describe('settings React route flag', () => {
         ]) {
             expect(panelSource).toContain(legacyId);
         }
-        const provider = fs.readFileSync(path.join(repoRoot, 'public/scripts/openai.js'), 'utf8');
+        const provider = fs.readFileSync(path.join(repoRoot, 'public/scripts/openai-context.js'), 'utf8');
         for (const id of ['temp_openai', 'names_behavior']) {
             expect(panelSource).not.toContain(`id="${id}"`);
             expect(provider).toContain(`['#${id}', '${id}'`);
@@ -512,7 +534,7 @@ describe('settings React route flag', () => {
 
     test('sends React settings saves through the injected runtime command port', async () => {
         const helperModule = await import(`../app/lib/settings-helpers.js?settingsRuntimePort=${Date.now()}-${Math.random()}`);
-        const routeSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'settings', 'SettingsSurface.tsx'), 'utf8');
+        const routeSource = readSettingsSurface(repoRoot);
         const savedSettings = [];
         const runtime = {
             commands: {
@@ -754,7 +776,7 @@ describe('settings React route flag', () => {
 
     test('retired instruct and context template keys are stripped on settings save', async () => {
         const helperModule = await import(`../app/lib/settings-helpers.js?settingsAf=${Date.now()}-${Math.random()}`);
-        const routeSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'settings', 'SettingsSurface.tsx'), 'utf8');
+        const routeSource = readSettingsSurface(repoRoot);
         const pageRouteSource = fs.readFileSync(path.join(repoRoot, 'app', 'routes', 'settings.tsx'), 'utf8');
         expect(routeSource).toContain('settings-workspace-link');
         expect(routeSource).toContain('emberdesk-settings-saved-at');
@@ -820,7 +842,7 @@ describe('settings React route flag', () => {
     });
 
     test('keeps secrets out of settings JSON and retires the connection-profile picker', async () => {
-        const routeSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'settings', 'SettingsSurface.tsx'), 'utf8');
+        const routeSource = readSettingsSurface(repoRoot);
         const helperModule = await import(`../app/lib/settings-helpers.js?settingsSecrets=${Date.now()}-${Math.random()}`);
         const secretHelpers = await import(`../public/scripts/provider-secret-field-state.js?settingsSecrets=${Date.now()}-${Math.random()}`);
 
@@ -862,7 +884,7 @@ describe('settings React route flag', () => {
     });
 
     test('keeps a conflict draft until an explicit reload and routes legacy settings toggles to React Settings', () => {
-        const routeSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'settings', 'SettingsSurface.tsx'), 'utf8');
+        const routeSource = readSettingsSurface(repoRoot);
         const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'workspace', 'workspace-entry.ts'), 'utf8');
 
         expect(routeSource).toContain('setHasRevisionConflict(true)');
@@ -875,7 +897,7 @@ describe('settings React route flag', () => {
     });
 
     test('settings surface hosts merged Frontend Frames fields with no drawer links left', () => {
-        const routeSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'settings', 'SettingsSurface.tsx'), 'utf8');
+        const routeSource = readSettingsSurface(repoRoot);
         const helperSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'settings-helpers.js'), 'utf8');
         const workspaceHostSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'workspace', 'WorkspaceHost.tsx'), 'utf8');
         const portSource = fs.readFileSync(path.join(repoRoot, 'app', 'compat', 'runtime-port.ts'), 'utf8');

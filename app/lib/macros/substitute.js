@@ -24,20 +24,29 @@ export function substituteParamsExtended(content, additionalMacro = {}, postProc
  * @param {(x: string) => string} [postProcessFn] - Post-processing function for each substituted macro.
  * @returns {string} The string with substituted parameters.
  */
-export function substituteParamsLegacy(content, _name1, _name2, _original, _group, _replaceCharacterCard = true, additionalMacro = {}, postProcessFn = (x) => x) {
+export function substituteParamsLegacy(content, ...legacyArgs) {
     if (!content) {
         return '';
     }
 
-    return substituteParams(content, {
-        name1Override: _name1,
-        name2Override: _name2,
-        original: _original,
-        groupOverride: _group,
-        replaceCharacterCard: _replaceCharacterCard ?? true,
+    return substituteParams(content, buildLegacyOptions(legacyArgs));
+}
+
+/**
+ * @param {any[]} args
+ * @returns {Object}
+ */
+function buildLegacyOptions(args) {
+    const [name1Override, name2Override, original, groupOverride, replaceCharacterCard = true, additionalMacro = {}, postProcessFn = (x) => x] = args;
+    return {
+        name1Override,
+        name2Override,
+        original,
+        groupOverride,
+        replaceCharacterCard: replaceCharacterCard ?? true,
         dynamicMacros: additionalMacro ?? {},
         postProcessFn: postProcessFn ?? ((x) => x),
-    });
+    };
 }
 
 /** @typedef {import('../../../public/scripts/macros/engine/MacroRegistry.js').MacroHandler} MacroHandler */
@@ -71,7 +80,7 @@ export function substituteParams(content, options = {}) {
     // We'll simply re-route them to a temporary legacy function. In the future, we'll remove this and cleanly build the options object ourselves.
     const isOptionsObject = options && typeof options === 'object' && !Array.isArray(options);
     if (!isOptionsObject) {
-        return substituteParamsLegacy.call(this, ...arguments);
+        return substituteParamsLegacy.call(this, content, ...Array.prototype.slice.call(arguments, 1));
     }
 
     const ctx = /** @type {import('../../../public/scripts/macros/engine/MacroEnvBuilder.js').MacroEnvRawContext} */ ({

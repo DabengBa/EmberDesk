@@ -1,11 +1,11 @@
 import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 
-const serviceSource = readFileSync(new URL('../app/lib/chat/chat-ops-service.js', import.meta.url), 'utf8');
+const serviceSource = readFileSync(new URL('../app/lib/chat/chat-ops-lifecycle.js', import.meta.url), 'utf8');
 
 function sliceFunction(source, name) {
     const start = source.indexOf(`export async function ${name}(`);
-    if (start < 0) throw new Error(`${name} is not owned by the chat ops service`);
+    if (start < 0) throw new Error(`${name} is not owned by the chat ops lifecycle owner`);
     let depth = 0;
     let paren = source.indexOf('(', start);
     let paramDepth = 0;
@@ -30,7 +30,7 @@ function compile(name, env) {
     return new Function(...Object.keys(env), 't', `${code}; return ${name};`)(...Object.values(env), tag);
 }
 
-test('chat management runtime lives in the chat ops service', () => {
+test('chat management runtime lives in the chat ops lifecycle owner', () => {
     for (const name of ['doNewChat', 'closeCurrentChat', 'updateRemoteChatName']) {
         expect(serviceSource).toContain(`export async function ${name}(`);
     }

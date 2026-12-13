@@ -543,7 +543,7 @@ test.each([false, true])('streaming updates React state without writing legacy m
     }
 });
 
-const chatsSource = readFileSync(new URL('../public/scripts/chats.js', import.meta.url), 'utf8');
+const chatsSource = readFileSync(new URL('../public/scripts/chat-attachments.js', import.meta.url), 'utf8');
 const attachmentSource = chatsSource.slice(chatsSource.indexOf('export async function populateFileAttachment'), chatsSource.indexOf('\n/**\n * Uploads file to the server.'));
 function attachmentHarness() {
     class Input {}

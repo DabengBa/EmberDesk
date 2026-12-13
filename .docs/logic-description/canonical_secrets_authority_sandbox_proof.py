@@ -2,7 +2,6 @@
 
 import hashlib
 
-
 CANARY = "canonical-secrets-proof-canary"
 
 

@@ -58,7 +58,7 @@ export function createCharacterListEntities(dependencies) {
     return { characterToEntity, tagToEntity, getEntitiesList };
 }
 
-export function createCharacterListPublication(dependencies) {
+function createPageState(dependencies) {
     const {
         getState,
         getDeleteState,
@@ -66,28 +66,8 @@ export function createCharacterListPublication(dependencies) {
         pageSizeOptions,
         defaultPageSize = DEFAULT_PER_PAGE,
         perPageStorageKey = 'Characters_PerPage',
-        delay = async () => {},
-        verifySearchSort,
-        printTagFilters,
-        applyTagsOnCharacterSelect,
-        createEntitySnapshot,
-        getEntitiesList,
-        getPageEntities,
-        createPageRenderPlan,
-        createBulkDeletePagePlan,
-        createDeleteReconcilePlan,
         shouldSuppressReprint,
-        getPanelState,
-        renderPanel,
-        emit,
-        afterRender,
-        afterPrint,
-        getListElement,
-        isBogusFolderOpen,
-        logError = console.error,
-        logWarn = console.warn,
     } = dependencies;
-
     function shouldSuppressCharacterDeleteListReprint(startedAtGeneration, { allowDuringDelete = false } = {}) {
         const { isDeleteInProgress, currentGeneration } = getDeleteState();
         return shouldSuppressReprint({
@@ -103,45 +83,27 @@ export function createCharacterListPublication(dependencies) {
         return pageSizeOptions.includes(storedSize) ? storedSize : defaultPageSize;
     }
 
-    async function printCharacters(fullRefresh = false, { allowDuringCharacterDelete = false } = {}) {
-        const state = getState();
-        const deleteReconcileGenerationAtStart = state.characterDeleteReconcileGeneration;
-        if (shouldSuppressCharacterDeleteListReprint(deleteReconcileGenerationAtStart, { allowDuringDelete: allowDuringCharacterDelete })) {
-            return;
-        }
-
-        if (fullRefresh) {
-            state.saveCharactersPage = 0;
-            await delay(1);
-        }
-
-        verifySearchSort();
-        printTagFilters();
-        applyTagsOnCharacterSelect();
-
-        const entitySnapshot = createEntitySnapshot(getEntitiesList({ doFilter: true }));
-        state.currentCharacterListEntitySnapshot = entitySnapshot;
-        await renderCharacterListPageInternal(entitySnapshot, {
-            deleteReconcileGeneration: deleteReconcileGenerationAtStart,
-            allowDuringDelete: allowDuringCharacterDelete,
-            resetScroll: fullRefresh,
-        });
-        afterRender();
-        afterPrint();
+    function getCharacterListCurrentPage() {
+        return Math.max(Number(getState().saveCharactersPage) || 1, 1);
     }
 
-    async function requestCharacterListPage(page) {
-        const state = getState();
-        if (Number.isFinite(Number(page))) {
-            state.saveCharactersPage = Math.max(Number(page), 1);
-        }
-        const entitySnapshot = state.currentCharacterListEntitySnapshot
-            ?? createEntitySnapshot(getEntitiesList({ doFilter: true }));
-        state.currentCharacterListEntitySnapshot = entitySnapshot;
-        return renderCharacterListPageInternal(entitySnapshot);
-    }
+    return { shouldSuppressCharacterDeleteListReprint, getCharacterListCurrentPageSize, getCharacterListCurrentPage };
+}
 
-    async function renderCharacterListPageInternal(entitySnapshot, {
+function createPageRenderer(dependencies, page) {
+    const { shouldSuppressCharacterDeleteListReprint, getCharacterListCurrentPageSize } = page;
+    const {
+        getState,
+        getPageEntities,
+        createPageRenderPlan,
+        getPanelState,
+        renderPanel,
+        emit,
+        getListElement,
+        isBogusFolderOpen,
+        logError = console.error,
+    } = dependencies;
+    return async function renderCharacterListPageInternal(entitySnapshot, {
         requestedPage = undefined,
         deleteReconcileGeneration = null,
         allowDuringDelete = false,
@@ -188,13 +150,23 @@ export function createCharacterListPublication(dependencies) {
         }
         await emit();
         return true;
-    }
+    };
+}
 
-    function getCharacterListCurrentPage() {
-        return Math.max(Number(getState().saveCharactersPage) || 1, 1);
-    }
-
-    async function reconcileCharacterListAfterDelete(options) {
+function createDeleteReconciliation(dependencies, page, renderCharacterListPageInternal) {
+    const { getCharacterListCurrentPage, getCharacterListCurrentPageSize } = page;
+    const {
+        getState,
+        createEntitySnapshot,
+        getEntitiesList,
+        createBulkDeletePagePlan,
+        createDeleteReconcilePlan,
+        afterRender,
+        getListElement,
+        isBogusFolderOpen,
+        logWarn = console.warn,
+    } = dependencies;
+    return async function reconcileCharacterListAfterDelete(options) {
         const { beforeSnapshot, deletedAvatars, deleteContext = null } = options;
 
         try {
@@ -251,6 +223,61 @@ export function createCharacterListPublication(dependencies) {
             logWarn('Character delete incremental reconcile failed; falling back to full refresh.', error);
             return false;
         }
+    };
+}
+
+export function createCharacterListPublication(dependencies) {
+    const page = createPageState(dependencies);
+    const { shouldSuppressCharacterDeleteListReprint, getCharacterListCurrentPageSize, getCharacterListCurrentPage } = page;
+    const renderCharacterListPageInternal = createPageRenderer(dependencies, page);
+    const reconcileCharacterListAfterDelete = createDeleteReconciliation(dependencies, page, renderCharacterListPageInternal);
+    const {
+        getState,
+        delay = async () => {},
+        verifySearchSort,
+        printTagFilters,
+        applyTagsOnCharacterSelect,
+        createEntitySnapshot,
+        getEntitiesList,
+        afterRender,
+        afterPrint,
+    } = dependencies;
+    async function printCharacters(fullRefresh = false, { allowDuringCharacterDelete = false } = {}) {
+        const state = getState();
+        const deleteReconcileGenerationAtStart = state.characterDeleteReconcileGeneration;
+        if (shouldSuppressCharacterDeleteListReprint(deleteReconcileGenerationAtStart, { allowDuringDelete: allowDuringCharacterDelete })) {
+            return;
+        }
+
+        if (fullRefresh) {
+            state.saveCharactersPage = 0;
+            await delay(1);
+        }
+
+        verifySearchSort();
+        printTagFilters();
+        applyTagsOnCharacterSelect();
+
+        const entitySnapshot = createEntitySnapshot(getEntitiesList({ doFilter: true }));
+        state.currentCharacterListEntitySnapshot = entitySnapshot;
+        await renderCharacterListPageInternal(entitySnapshot, {
+            deleteReconcileGeneration: deleteReconcileGenerationAtStart,
+            allowDuringDelete: allowDuringCharacterDelete,
+            resetScroll: fullRefresh,
+        });
+        afterRender();
+        afterPrint();
+    }
+
+    async function requestCharacterListPage(page) {
+        const state = getState();
+        if (Number.isFinite(Number(page))) {
+            state.saveCharactersPage = Math.max(Number(page), 1);
+        }
+        const entitySnapshot = state.currentCharacterListEntitySnapshot
+            ?? createEntitySnapshot(getEntitiesList({ doFilter: true }));
+        state.currentCharacterListEntitySnapshot = entitySnapshot;
+        return renderCharacterListPageInternal(entitySnapshot);
     }
 
     return {

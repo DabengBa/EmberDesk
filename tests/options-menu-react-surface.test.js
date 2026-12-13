@@ -144,7 +144,7 @@ describe('options menu + character context menu React surfaces', () => {
         expect(readRepoFile('public/scripts/chat-history-commands.js')).toContain('canRegenerate: canRegenerateLastReply');
         expect(readRepoFile('public/scripts/chat-history-commands.js')).toContain('regenerate: () => { void regenerateLastReply(); }');
         // Availability is synced every time the menu opens.
-        expect(script).toContain('setOptionsMenuRegenerateAvailability(canRegenerateLastReply())');
+        expect(readRepoFile('app/lib/generation/runtime-workspace.js')).toContain('setOptionsMenuRegenerateAvailability(canRegenerateLastReply())');
     });
 
     test('character context menu items are React-owned with shell preserved', () => {

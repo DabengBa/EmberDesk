@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 
-const source = fs.readFileSync(new URL('../public/scripts/tags.js', import.meta.url), 'utf8');
+const source = fs.readFileSync(new URL('../public/scripts/character-tags-render.js', import.meta.url), 'utf8');
 
 
 function productionFunction(start, end) {
@@ -13,7 +13,7 @@ function productionFunction(start, end) {
 
 const folderFunction = productionFunction('getTagBlock', '\n/**');
 const tagFunction = productionFunction('appendTagToList', '\nfunction onTagFilterClick(');
-const resolveFunction = productionFunction('resolveTagListElements', '\nfunction createTagMapFromList(');
+const resolveFunction = productionFunction('resolveTagListElements', '\nexport function createTagMapFromList(');
 const colorsFunction = source.includes('function applyTagColors(') ? productionFunction('applyTagColors', '\n/**') : null;
 
 test.beforeEach(async ({ page }) => {

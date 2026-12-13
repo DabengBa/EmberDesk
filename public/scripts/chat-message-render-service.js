@@ -232,8 +232,8 @@ function buildMediaHtml(attachments, { mediaDisplay, mediaIndex, fallbackTitle }
  */
 function buildMediaAttachmentHtml(attachment, index, fallbackTitle, p = chatMediaPresentationClasses) {
     const type = attachment?.type || MEDIA_TYPE.IMAGE;
-    const url = escapeHtmlAttr(attachment?.url ?? '');
-    const title = escapeHtmlAttr(attachment?.title || fallbackTitle || '');
+    const url = escapeHtml(attachment?.url ?? '');
+    const title = escapeHtml(attachment?.title || fallbackTitle || '');
 
     switch (type) {
         case MEDIA_TYPE.VIDEO:
@@ -303,9 +303,9 @@ function injectGalleryControls(blockHtml, controlsHtml, p = chatMediaPresentatio
 function buildFileHtml(files) {
     return files.map((file, index) => {
         const name = escapeHtml(file?.name ?? '');
-        const nameAttr = escapeHtmlAttr(file?.name ?? '');
+        const nameAttr = escapeHtml(file?.name ?? '');
         const sizeText = humanFileSize(file?.size ?? 0);
-        const sizeAttr = escapeHtmlAttr(String(file?.size ?? ''));
+        const sizeAttr = escapeHtml(String(file?.size ?? ''));
         return [
             `<div class="mes_media_container mes_file_container" data-index="${index}">`,
             '<div class="fa-lg fa-solid fa-file-alt mes_file_icon"></div>',
@@ -358,12 +358,4 @@ function escapeHtml(value) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
-}
-
-/**
- * @param {unknown} value
- * @returns {string}
- */
-function escapeHtmlAttr(value) {
-    return escapeHtml(value);
 }

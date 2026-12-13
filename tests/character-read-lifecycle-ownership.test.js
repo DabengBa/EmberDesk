@@ -92,7 +92,7 @@ test('getCharacters delegates to the installed refresh port', async () => {
 });
 
 test('character read/refresh implementations live in the lifecycle owner', () => {
-    const lifecycleSource = read('app/lib/characters/character-lifecycle-service.js');
+    const lifecycleSource = read('app/lib/characters/character-lifecycle-context.js');
     expect(lifecycleSource).toContain('installCharacterReadPorts');
     expect(lifecycleSource).toContain('export async function getOneCharacter(');
     expect(lifecycleSource).toContain('export function getCharacters(');

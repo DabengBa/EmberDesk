@@ -13,6 +13,12 @@ function loadNamedFunctions(relPath, names, extraContext = {}) {
 function loadModule(relPath, factoryName, extraContext = {}) {
     const source = readFileSync(new URL(relPath, import.meta.url), 'utf8');
     const context = { console, setTimeout, clearTimeout, URL, Blob, File, FormData, HTMLInputElement: class {}, Event, document: extraContext.document ?? { getElementById: () => null, createElement: () => ({ style: {} }), appendChild: () => {}, body: {}, querySelectorAll: () => [], activeElement: null }, ...extraContext };
+    if (factoryName === 'createCharacterImportExportOperations') {
+        const base = '../app/lib/characters/';
+        for (const [file, name] of [['character-import-request.js', 'createCharacterImportRequestOperations'], ['character-import-tags.js', 'createCharacterImportTagOperations'], ['character-import-core.js', 'createCharacterImportOperation'], ['character-import-flows.js', 'createCharacterImportFlowOperations']]) {
+            Object.assign(context, loadNamedFunctions(base + file, [name], context));
+        }
+    }
     context.ports = context;
     return runInNewContext(`${source.replace(/^import .*$/gm, '').replace(/^export /gm, '')}; ${factoryName}(ports)`, context);
 }
@@ -147,7 +153,7 @@ test('replacement picker cancellation clears its captured target before any late
 });
 
 test('React and native character controls share the character file owner', () => {
-    const lifecycle = read('../app/lib/characters/character-lifecycle-service.js');
+    const lifecycle = read('../app/lib/characters/character-lifecycle-files.js');
     const startup = read('../app/compat/workspace-startup-native.ts');
     const entry = read('../app/components/workspace/workspace-entry.ts');
     expect(lifecycle).toContain('const imports = createCharacterImportExportOperations({');
@@ -158,6 +164,7 @@ test('React and native character controls share the character file owner', () =>
     expect(startup).toContain('...getCharacterPreparationCommands()');
     expect(entry).toContain('const { importSelectedCharacterFiles, replaceCharacterFromFile } = characterFiles;');
     const authoringSource = read('../app/lib/characters/authoring-runtime.js');
+    const authoringBridge = read('../app/lib/characters/authoring-bridge.js');
     const fileSource = read('../app/lib/characters/card-operations.js');
     const librarySource = read('../app/lib/characters/library-runtime.js');
     const lifecyclePorts = read('../app/lib/characters/lifecycle-ports.js');
@@ -177,7 +184,7 @@ test('React and native character controls share the character file owner', () =>
         'return await getCharacterFileOperations().chooseCharacterReplacement',
         'openCharacterLibraryExternalImportDialog',
     ]) {
-        expect(authoringSource.includes(marker) || fileSource.includes(marker) || librarySource.includes(marker) || lifecyclePorts.includes(marker) || worldInfoSource.includes(marker)).toBe(true);
+        expect(authoringSource.includes(marker) || authoringBridge.includes(marker) || fileSource.includes(marker) || librarySource.includes(marker) || lifecyclePorts.includes(marker) || worldInfoSource.includes(marker)).toBe(true);
     }
 });
 

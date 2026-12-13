@@ -26,13 +26,12 @@ const observer = new MutationObserver(mutations => {
 });
 
 /**
- * Generates dynamic focus styles based on the given stylesheet, taking its hover styles as reference
+ * Collects hover rules and matching focus selectors from a stylesheet.
  *
  * @param {CSSStyleSheet} styleSheet - The stylesheet to process
- * @param {object} [options] - Optional configuration options
- * @param {boolean} [options.fromExtension=false] - Indicates if the styles are from an extension
+
  */
-function applyDynamicFocusStyles(styleSheet, { fromExtension = false } = {}) {
+function collectFocusRules(styleSheet) {
     /** @typedef {{ type: 'media'|'supports'|'container', conditionText: string }} WrapperCond */
     /** @type {{baseSelector: string, rule: CSSStyleRule, wrappers: WrapperCond[]}[]} */
     const hoverRules = [];
@@ -41,15 +40,6 @@ function applyDynamicFocusStyles(styleSheet, { fromExtension = false } = {}) {
 
     const PLACEHOLDER = ':__PLACEHOLDER__';
 
-    /**
-     * Builds a stable signature string for a chain of wrapper conditions so we can distinguish
-     * identical selectors under different contexts (e.g., different @media queries)
-     * @param {WrapperCond[]} wrappers
-     * @returns {string}
-     */
-    function wrapperSignature(wrappers) {
-        return wrappers.map(w => `${w.type}:${w.conditionText}`).join(';');
-    }
 
     /**
      * Processes the CSS rules and separates selectors for hover and focus
@@ -109,6 +99,18 @@ function applyDynamicFocusStyles(styleSheet, { fromExtension = false } = {}) {
     }
 
     processRules(styleSheet.cssRules, []);
+
+    return { hoverRules, focusRules };
+}
+
+/** @param {{type: string, conditionText: string}[]} wrappers */
+function wrapperSignature(wrappers) {
+    return wrappers.map(w => `${w.type}:${w.conditionText}`).join(';');
+}
+
+/** Generates focus-visible styles from hover rules without matching focus rules. */
+function applyDynamicFocusStyles(styleSheet, { fromExtension = false } = {}) {
+    const { hoverRules, focusRules } = collectFocusRules(styleSheet);
 
     /** @type {CSSStyleSheet} */
     let targetStyleSheet = null;

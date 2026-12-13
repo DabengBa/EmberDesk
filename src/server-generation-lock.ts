@@ -36,7 +36,7 @@ export function assertNoActiveChatGenerations(db: DatabaseSync, ownerId?: string
     if (active.some(row => isLiveChatGeneration(db, String(row.id)))) throw new ChatGenerationBusyError();
 }
 
-// Also used by canonical import tools operating on a pre-generation schema.
+// Tolerate databases created before the generation-runs table existed.
 function hasRunTable(db: DatabaseSync) {
     return db.prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'chat_generation_runs'").get();
 }

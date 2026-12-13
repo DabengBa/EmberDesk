@@ -6,12 +6,20 @@ const read = relativePath => fs.readFileSync(`../${relativePath}`, 'utf8');
 describe('M5 chat message media StyleX ownership', () => {
     test('compiled media presentation owns every live message media node', () => {
         const base = read('app/styles/workspace-effects.css');
-        const styles = read('app/styles/m3-chat.styles.ts');
+        const styles = [
+            read('app/styles/m3-chat.styles.ts'),
+            read('app/styles/m3-chat.m3-chat-styles.styles-part1.ts'),
+            read('app/styles/m3-chat.m3-chat-styles.styles-part2.ts'),
+            read('app/styles/m3-chat.m3-chat-styles.styles-part3.ts'),
+        ].join('\n');
         const bridge = read('app/compat/workspace-chat-media-presentation.ts');
         const service = read('public/scripts/chat-message-render-service.js');
         const row = read('app/components/main-chat/MainChatMessageRow.tsx');
-        const host = read('app/components/workspace/WorkspaceHost.tsx');
         const config = read('vite.config.ts');
+        const host = [
+            read('app/components/workspace/WorkspaceHost.tsx'),
+            read('app/components/workspace/WorkspaceHostTemplates.tsx'),
+        ].join('\n');
 
         const mediaSection = base;
 

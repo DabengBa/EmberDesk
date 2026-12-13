@@ -31,8 +31,14 @@ describe('M5 legacy stylesheet cutover', () => {
     });
 
     test('drawer and shell geometry stays owned by StyleX modules', () => {
-        const shellStyles = read('app/styles/workspace-panels.styles.ts');
-        const worldInfoStyles = read('app/styles/world-info-workbench.styles.ts');
+        const shellStyles = [
+            read('app/styles/workspace-panels.styles.ts'),
+            read('app/styles/workspace-shell.styles.ts'),
+        ].join('\n');
+        const worldInfoStyles = [
+            read('app/styles/world-info-workbench.styles.ts'),
+            read('app/styles/world-info-workbench.world-info-drawer-geometry-styles.styles.ts'),
+        ].join('\n');
         const globalCss = read('app/styles/workspace-effects.css');
 
         expect(shellStyles).toMatch(/drawerContent[\s\S]*?position:\s*'absolute'/);

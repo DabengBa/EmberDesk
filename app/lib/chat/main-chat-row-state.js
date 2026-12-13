@@ -1,3 +1,21 @@
+function hasVisibleState(state) {
+    return Boolean(state.recoveryStatus
+        || state.failureNoticeVisible
+        || state.actionsExpanded
+        || state.editing
+        || typeof state.reasoningOpen === 'boolean'
+        || state.reasoningEditing
+        || state.lastInContext);
+}
+
+function putState(states, key, next) {
+    if (hasVisibleState(next)) {
+        states.set(key, next);
+    } else {
+        states.delete(key);
+    }
+}
+
 // Owns the existing main-chat row UI state and its refresh notifications.
 export function createMainChatRowState(scheduleMainChatMessageListPanelRefresh) {
     const mainChatMessageUiState = new Map();
@@ -20,18 +38,7 @@ export function createMainChatRowState(scheduleMainChatMessageListPanelRefresh) 
         const key = String(normalizedMessageId);
         const current = mainChatMessageUiState.get(key) ?? {};
         const next = { ...current, ...patch };
-        const hasVisibleState = next.recoveryStatus
-            || next.failureNoticeVisible
-            || next.actionsExpanded
-            || next.editing
-            || typeof next.reasoningOpen === 'boolean'
-            || next.reasoningEditing
-            || next.lastInContext;
-        if (!hasVisibleState) {
-            mainChatMessageUiState.delete(key);
-        } else {
-            mainChatMessageUiState.set(key, next);
-        }
+        putState(mainChatMessageUiState, key, next);
         scheduleMainChatMessageListPanelRefresh();
     }
 
@@ -60,18 +67,7 @@ export function createMainChatRowState(scheduleMainChatMessageListPanelRefresh) 
             }
             const next = { ...state };
             delete next[flag];
-            const hasVisibleState = next.recoveryStatus
-                || next.failureNoticeVisible
-                || next.actionsExpanded
-                || next.editing
-                || typeof next.reasoningOpen === 'boolean'
-                || next.reasoningEditing
-                || next.lastInContext;
-            if (hasVisibleState) {
-                mainChatMessageUiState.set(key, next);
-            } else {
-                mainChatMessageUiState.delete(key);
-            }
+            putState(mainChatMessageUiState, key, next);
             changed = true;
         }
 

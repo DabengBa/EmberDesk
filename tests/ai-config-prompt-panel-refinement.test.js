@@ -34,7 +34,7 @@ describe('compact AI config + prompt panel refinements', () => {
     });
 
     test('reply pipeline uses an accessible toggle and numbered steps', () => {
-        const panel = read('app/components/prompt-panel/PromptPanel.tsx');
+        const panel = (read('app/components/prompt-panel/PromptPanel.tsx') + read('app/components/prompt-panel/PromptPanelRows.tsx'));
         expect(panel).toMatch(/type="checkbox"\s+className="workspace-module-toggle"\s+aria-label=\{translate\('Reply pipeline'\)\}/);
         expect(panel).toContain('bridge.setPipelineEnabled(event.target.checked)');
         expect(panel).not.toContain('No pipeline steps configured. Add a row for another tool round; rows run in order.');
@@ -45,7 +45,7 @@ describe('compact AI config + prompt panel refinements', () => {
     });
 
     test('system prompt markers are locked, dashed, and never expandable', () => {
-        const panel = read('app/components/prompt-panel/PromptPanel.tsx');
+        const panel = (read('app/components/prompt-panel/PromptPanel.tsx') + read('app/components/prompt-panel/PromptPanelRows.tsx'));
         const styles = read('app/components/prompt-panel/prompt-list.styles.ts');
 
         expect(panel).toContain("translate('新增')");

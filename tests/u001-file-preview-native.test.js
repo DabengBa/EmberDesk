@@ -2,8 +2,8 @@ import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 
 test('file preview renders downloaded text as text and enables copying without jQuery', async () => {
-    const source = readFileSync(new URL('../public/scripts/chats.js', import.meta.url), 'utf8');
-    const previewSource = source.slice(source.indexOf('async function openFilePopup('), source.indexOf('\nconst NEUTRAL_CHAT_KEY'));
+    const source = readFileSync(new URL('../public/scripts/chat-attachments.js', import.meta.url), 'utf8');
+    const previewSource = source.slice(source.indexOf('async function openFilePopup('));
     const createElement = tag => ({ tag, className: '', textContent: '', children: [], append(child) { this.children.push(child); } });
     const popup = jest.fn();
     const addCopy = jest.fn();

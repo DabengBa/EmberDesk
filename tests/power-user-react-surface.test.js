@@ -3,7 +3,7 @@ import { readRepoFile } from './helpers/frontend-compatibility-contract.js';
 
 describe('merged message-rendering settings (former user-settings drawer)', () => {
     test('Frontend Frames fields are bound into the settings form; the separate drawer is gone', () => {
-        const surface = readRepoFile('app/components/settings/SettingsSurface.tsx');
+        const surface = readRepoFile('app/components/settings/SettingsSurface.tsx') + readRepoFile('app/components/settings/SettingsSurfaceSections.tsx');
         const helpers = readRepoFile('app/lib/settings-helpers.js');
         const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
         const powerUser = readRepoFile('public/scripts/power-user.js');

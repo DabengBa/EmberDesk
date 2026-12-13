@@ -31,10 +31,12 @@ describe('select chat popup React surface', () => {
     const popup = readRepoFile('app/components/select-chat/SelectChatPopup.tsx');
     const script = [readRepoFile('app/lib/chat/history-runtime.js'), readRepoFile('app/lib/chat/session-runtime.js')].join('\n');
     const runtime = readRepoFile('app/lib/chat/history-ops.js');
+    const selectChatPopupHost = readRepoFile('app/components/workspace/WorkspaceHostSelectChatPopup.tsx');
+    const sessionShellState = readRepoFile('app/lib/chat/session-runtime-shell-state.js');
 
     test('popup shells stay in index.html while inner markup is React-owned', () => {
-        expect(indexHtml).toContain('id="shadow_select_chat_popup"');
-        expect(indexHtml).toContain('id="select_chat_popup"');
+        expect(selectChatPopupHost).toContain('id="shadow_select_chat_popup"');
+        expect(selectChatPopupHost).toContain('id="select_chat_popup"');
         expect(indexHtml).not.toContain('id="select_chat_div"');
         expect(indexHtml).not.toContain('id="chat_import_button"');
     });
@@ -101,7 +103,7 @@ describe('select chat popup React surface', () => {
     });
 
     test('mounts the history popup during startup and wires its close button to the history command', () => {
-        expect(indexHtml).toContain('<SelectChatPopup {...panels.history} />');
+        expect(selectChatPopupHost).toContain('<SelectChatPopup {...panels.history} />');
         expect(readRepoFile('app/components/workspace/workspace-entry.ts')).toContain('history: getWorkspaceHistoryProps()');
         expect(script).not.toContain('function createWorkspaceHistoryProps()');
         const popup = readRepoFile('app/components/select-chat/SelectChatPopup.tsx');
@@ -130,7 +132,7 @@ describe('select chat popup React surface', () => {
     });
 
     test('displayChats is data/sort only; React owns #select_chat_div rows', () => {
-        const service = readRepoFile('app/lib/chat/chat-ops-service.js');
+        const service = readRepoFile('app/lib/chat/chat-ops-history.js');
         const displayChatsBody = service.match(/export async function displayChats[\s\S]*?\n}/)?.[0] ?? '';
         expect(displayChatsBody).toContain('displayHistoryCompat');
         expect(displayChatsBody).not.toContain('$(\'#past_chat_template');
@@ -138,7 +140,7 @@ describe('select chat popup React surface', () => {
         // Stale responses must not overwrite newer searches.
         expect(readRepoFile('app/lib/history-panel-service.ts')).toContain('current !== generation');
         // The shell owns only data commands; declarative React owns the rows.
-        expect(script).toContain('displayHistoryCompat: (...args) => pastChatsPresenter.displayHistoryCompat(...args)');
+        expect(sessionShellState).toContain('displayHistoryCompat: (...args) => pastChatsPresenter.displayHistoryCompat(...args)');
         expect(script).not.toContain('renderSelectChatListReact:');
         expect(script).not.toContain('mountSelectChatList');
     });

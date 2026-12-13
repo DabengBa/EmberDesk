@@ -101,10 +101,15 @@ export function SettingField({
                 const errorMessage = getFieldErrorMessage(field?.state?.meta?.errors);
                 const errorId = errorMessage ? `${fieldId}-error` : undefined;
                 const describedBy = [descriptionId, errorId].filter(Boolean).join(' ') || undefined;
-
                 return (
                     <form.Subscribe selector={(state: any) => getValueAtPath(state.values, name)}>
-                        {(currentValue: any) => (
+                        {(currentValue: any) => {
+                                const textValue = String(currentValue ?? '');
+                                const handleTextChange = (event: { target: { value: string } }) => {
+                                    field.handleChange(event.target.value);
+                                    onValueChange?.();
+                                };
+                                return (
                             <label {...stylex.props(settingsStyles.field, stylex.defaultMarker(), (variant === 'toggle' || layout !== undefined) && settingsStyles.spanAll, layout === 'inline-number' && settingsStyles.numberRow)}>
                                 {variant !== 'toggle' && (
                                     <div {...stylex.props(Boolean(labelBadge) && settingsStyles.headingRow)}>
@@ -122,15 +127,12 @@ export function SettingField({
                                     <SettingTextarea
                                         id={fieldId}
                                         name={name}
-                                        value={String(currentValue ?? '')}
+                                        value={textValue}
                                         placeholder={placeholder}
                                         disabled={disabled}
                                         aria-describedby={describedBy}
                                         onBlur={field.handleBlur}
-                                        onChange={event => {
-                                            field.handleChange(event.target.value);
-                                            onValueChange?.();
-                                        }}
+                                        onChange={handleTextChange}
                                     />
                                 )}
 
@@ -140,15 +142,12 @@ export function SettingField({
                                         id={fieldId}
                                         name={name}
                                         {...stylex.props(settingsStyles.input)}
-                                        value={String(currentValue ?? '')}
+                                        value={textValue}
                                         placeholder={placeholder}
                                         disabled={disabled}
                                         aria-describedby={describedBy}
                                         onBlur={field.handleBlur}
-                                        onChange={event => {
-                                            field.handleChange(event.target.value);
-                                            onValueChange?.();
-                                        }}
+                                        onChange={handleTextChange}
                                     />
                                 )}
 
@@ -227,7 +226,8 @@ export function SettingField({
 
                                 {errorMessage && <span id={errorId} {...stylex.props(settingsStyles.fieldError)}>{errorMessage}</span>}
                             </label>
-                        )}
+                                );
+                        }}
                     </form.Subscribe>
                 );
             }}

@@ -9,6 +9,7 @@ describe('composer send and textarea StyleX ownership', () => {
     const css = read('app/styles/workspace-effects.css');
     const styles = read('app/styles/composer.styles.ts');
     const component = read('app/components/composer/ChatComposer.tsx');
+    const fields = read('app/components/composer/ChatComposerFields.tsx');
     const host = read('app/components/workspace/WorkspaceHost.tsx');
 
     test('shell, send controls and textarea use composer StyleX owners', () => {
@@ -16,18 +17,18 @@ describe('composer send and textarea StyleX ownership', () => {
             expect(styles).toContain(`${key}:`);
         }
         expect(host).toContain('composerStyles.shell');
-        expect(component).toContain('composerStyles.sendButton');
-        expect(component).toContain('composerStyles.stopButton');
-        expect(component).toContain('composerStyles.optionsButton');
-        expect(component).toContain('composerStyles.textarea');
-        expect(component).toContain('composerStyles.textareaFocus');
+        expect(fields).toContain('composerStyles.sendButton');
+        expect(fields).toContain('composerStyles.stopButton');
+        expect(fields).toContain('composerStyles.optionsButton');
+        expect(fields).toContain('composerStyles.textarea');
+        expect(fields).toContain('composerStyles.textareaFocus');
     });
 
     test('legacy id and state hooks remain available to native code', () => {
         expect(host).toContain("mergeSx('no-connection', composerStyles.mobileForm, composerStyles.shell)");
-        expect(component).toMatch(/id="options_button"[\s\S]*?className="interactable"/);
-        expect(component).toMatch(/id="mes_stop"[\s\S]*?className="mes_stop"/);
-        expect(component).toMatch(/id="send_but"[\s\S]*?className="interactable"\s+style=\{isDisconnected \? \{ display: 'none' \} : undefined\}/);
+        expect(fields).toMatch(/id="options_button"[\s\S]*?className="interactable"/);
+        expect(fields).toMatch(/id="mes_stop"[\s\S]*?className="mes_stop"/);
+        expect(fields).toMatch(/id="send_but"[\s\S]*?className="interactable" style=\{isDisconnected \? \{ display: 'none' \} : undefined\}/);
         expect(styles).toContain("':is(#send_form.no-connection)'");
         expect(styles).toContain("':is(#send_form.composer-send-blocked)'");
         expect(styles).toContain("':is(#send_form:has(#send_textarea:focus-visible))'");

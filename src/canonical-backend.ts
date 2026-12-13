@@ -45,8 +45,8 @@ type Slice = ReturnType<typeof getCanonicalStorageSlice>;
 type FeatureFlags = ReturnType<Slice['getFeatureFlags']>;
 type SnapshotBuilder = Parameters<typeof runCanonicalShadowImport>[0]['buildSnapshotRow'];
 type Options = { buildSnapshotRow?: SnapshotBuilder };
-type RunnerArgs = { handle: string; directories: Directories; db: DatabaseSync; featureFlags: FeatureFlags; manager: typeof canonicalSqliteManager; buildSnapshotRow?: SnapshotBuilder; projection?: string; bootstrap?: boolean; importResult?: unknown };
-type Runner = { runImport: (args: RunnerArgs) => unknown; runAudit: (args: Omit<RunnerArgs, 'featureFlags' | 'manager'>) => unknown; postInit?: (args: Pick<RunnerArgs, 'handle' | 'directories' | 'db' | 'featureFlags'>) => unknown };
+type RunnerArgs = { handle: string; directories: Directories; db: DatabaseSync; featureFlags: FeatureFlags; manager: typeof canonicalSqliteManager; buildSnapshotRow?: SnapshotBuilder; projection?: string; bootstrap?: boolean; importResult?: Parameters<typeof auditCanonicalWorldInfoShadowImport>[0]['importResult'] };
+type Runner = { runImport: (args: RunnerArgs) => RunnerArgs['importResult'] | Promise<RunnerArgs['importResult']>; runAudit: (args: RunnerArgs) => unknown; postInit?: (args: RunnerArgs) => unknown };
 type InitResult = { ok: boolean; reason?: string; db?: DatabaseSync; handle?: string; featureFlags: FeatureFlags; migrationStatus?: ReturnType<typeof runCanonicalMigrations>; importResult?: unknown; auditResult?: unknown; postInitResult?: unknown };
 
 /**
@@ -109,6 +109,11 @@ const SLICE_RUNNERS = {
     },
 };
 
+function getSliceRunner(key: string): Runner | undefined {
+    if (!Object.hasOwn(SLICE_RUNNERS, key)) return undefined;
+    return SLICE_RUNNERS[key as keyof typeof SLICE_RUNNERS] as Runner;
+}
+
 const initializedBackends = new Map<string, Map<string, Promise<InitResult>>>();
 
 const DB_AHEAD_STALE_PATTERN = /projection_failure|projection_repair/;
@@ -166,7 +171,7 @@ async function initializeSlice(slice: Slice, handle: string, directories: Direct
 
     // Every registered runner receives the same superset of slice-specific
     // options; the individual import/audit functions consume their own fields.
-    const runners = (SLICE_RUNNERS as unknown as Record<string, Runner>)[slice.key];
+    const runners = getSliceRunner(slice.key);
     if (!runners) {
         return { ok: false, reason: 'canonical_slice_unknown', featureFlags };
     }
@@ -177,12 +182,13 @@ async function initializeSlice(slice: Slice, handle: string, directories: Direct
         // Without shadow import the file side cannot heal drift — audit only.
         action = 'audit';
     }
+    const context = { handle, directories, db, featureFlags, manager: canonicalSqliteManager };
     const runPostInit = async () => {
         if (!runners.postInit) {
             return null;
         }
         try {
-            return await runners.postInit({ handle, directories, db, featureFlags });
+            return await runners.postInit(context);
         } catch (error) {
             console.warn(`Canonical ${slice.key} postInit skipped:`, error);
             return { error: String((error as { message?: unknown } | null)?.message ?? error ?? '') };
@@ -202,20 +208,13 @@ async function initializeSlice(slice: Slice, handle: string, directories: Direct
 
     const importResult = action === 'import'
         ? await runners.runImport({
-            handle,
-            directories,
-            db,
-            featureFlags,
-            manager: canonicalSqliteManager,
+            ...context,
             buildSnapshotRow: options.buildSnapshotRow,
             bootstrap: persistedAudit.status === 'missing' || persistedAudit.reason === 'audit_not_run',
         })
         : null;
     const auditResult = await runners.runAudit({
-        handle,
-        directories,
-        db,
-
+        ...context,
         buildSnapshotRow: options.buildSnapshotRow,
         projection: typeof slice.getProjectionMode === 'function' ? slice.getProjectionMode() : 'sync',
         importResult,

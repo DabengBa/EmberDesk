@@ -218,25 +218,6 @@ body {
     background-color: transparent;
 }
 
-table.responsiveTable {
-    width: 100%;
-    margin: 10px 0;
-}
-
-.responsiveTable tr {
-    display: flex;
-}
-
-.responsiveTable,
-.responsiveTable th,
-.responsiveTable td {
-    flex: 1;
-    border: 1px solid;
-    border-collapse: collapse;
-    word-break: break-all;
-    padding: 5px;
-}
-
 /* Native scripts remove these hooks when cloning or revealing content. */
 .template_element {
     display: none !important;
@@ -337,13 +318,6 @@ input[type='checkbox']:focus-visible {
     outline: 1px solid var(--interactable-outline-color);
 }
 
-.tokenGraph {
-    border-radius: 10px;
-    border: 1px solid var(--SmartThemeBorderColor);
-    max-height: 100%;
-    overflow: hidden;
-}
-
 .fa-solid::before,
 .fa-regular::before {
     vertical-align: middle;
@@ -353,12 +327,6 @@ input[type='checkbox']:focus-visible {
 .fa-lock.right_menu_button,
 .fa-unlock.right_menu_button {
     padding: 2px 4px;
-}
-
-.text_muted {
-    font-size: calc(var(--mainFontSize) - 0.2em);
-    color: var(--SmartThemeBodyColor);
-    opacity: 0.7;
 }
 
 small {
@@ -637,14 +605,6 @@ body.noShadows:where(:has(#sheld)) * {
 #left-nav-panel :is(.range-block-pair input[type='number'], .range-block-range-and-counter input[type='range']) {
     width: 100%;
     min-width: 0;
-}
-
-#left-nav-panel input.neo-range-input::-webkit-inner-spin-button {
-    appearance: none;
-}
-
-#left-nav-panel input.neo-range-input {
-    appearance: textfield;
 }
 
 #right-nav-panel .emberdesk-react-character-library-toolbar :is(button.filterByFavorites[aria-pressed='true'], button.character-tag-filter-picker[aria-expanded='true'], button.character-tag-filter-picker[data-filter-active='true']) {

@@ -17,6 +17,4 @@ export function buildWorldInfoReplayState({
     };
 }
 
-export function getCharacterCardTagId(tagId) {
-    return String(tagId);
-}
+export const getCharacterCardTagId = String;

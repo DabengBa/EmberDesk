@@ -8,7 +8,11 @@ const rightNav = read('app/components/right-nav/RightNavPanel.tsx');
 const toolbar = read('app/components/character-library/CharacterLibraryToolbar.tsx');
 const workspacePanel = read('app/components/workspace/WorkspaceCharacterLibraryPanel.tsx');
 const library = read('app/lib/characters/library-runtime.js');
+const librarySearchPerf = read('app/lib/characters/library-search-perf.js');
+const libraryToolbar = read('app/lib/characters/library-toolbar-state.js');
+const libraryDom = read('app/lib/characters/library-runtime-dom.js');
 const bulkOverlay = read('public/scripts/BulkEditOverlay.js');
+const bulkMenu = read('public/scripts/bulk-edit-menu.js');
 const bulkEdit = read('public/scripts/bulk-edit.js');
 const powerUser = read('public/scripts/power-user.js');
 const tags = read('public/scripts/tags.js');
@@ -55,8 +59,8 @@ test('runtime consumers resolve toolbar controls through current owner hooks', (
     expect(searchInit).toContain('export function installCharacterLibrarySearch(');
     expect(read('app/compat/workspace-startup-native.ts')).toContain('installCharacterLibrarySearch(');
     expect(library).not.toContain('function initCharacterSearch()');
-    const perfStart = library.indexOf('async function measureCharacterSearchForPerf(');
-    const perfSearch = library.slice(perfStart, library.indexOf('\n}', perfStart) + 2);
+    const perfStart = librarySearchPerf.indexOf('async function measureCharacterSearchForPerf(');
+    const perfSearch = librarySearchPerf.slice(perfStart, librarySearchPerf.indexOf('\n    };', perfStart) + 7);
     for (const id of ['form_character_search_form', 'rm_button_search', 'character_search_status', 'character_search_bar', '[\'character\', \'search\', \'bar\']']) {
         expect(searchInit).not.toContain(id);
         expect(perfSearch).not.toContain(id);
@@ -68,9 +72,9 @@ test('runtime consumers resolve toolbar controls through current owner hooks', (
         expect(lifecycle).not.toContain(`'${id}'`);
         expect(importExport).not.toContain(`'${id}'`);
     }
-    expect(library).toContain('\'emberdesk-react-character-search\'');
+    expect(libraryDom).toContain('\'emberdesk-react-character-search\'');
     expect(library).toContain('\'emberdesk-react-character-sort\'');
-    expect(bulkOverlay).toContain('[data-character-library-command="bulk-toggle"]');
+    expect(bulkMenu).toContain('[data-character-library-command="bulk-toggle"]');
     expect(bulkOverlay).not.toContain('getElementById(\'bulkEditButton\')');
     expect(bulkEdit).not.toContain('getElementById(\'bulkEditButton\')');
     expect(bulkEdit).not.toContain('getElementById(\'bulkSelectAllButton\')');
@@ -83,8 +87,8 @@ test('sort helpers read sort metadata from the React owner select', () => {
     const option = (field, order, rule, hidden = false) => ({ dataset: { field, order, rule }, hidden, textContent: field });
     const options = [option('search', 'desc', '', true), option('name', 'desc', '')];
     const selector = { options, selectedOptions: [options[1]], selectedIndex: 1 };
-    const from = library.indexOf('function getCharacterLibrarySortOptionValue(');
-    const to = library.indexOf('function updateCharacterLibraryToolbarStateOwner(', from);
+    const from = libraryToolbar.indexOf('function formatSortOptionValue(');
+    const to = libraryToolbar.indexOf('export function createCharacterLibraryToolbarState(', from);
     expect(from).toBeGreaterThanOrEqual(0);
     expect(to).toBeGreaterThan(from);
     const context = {
@@ -94,8 +98,10 @@ test('sort helpers read sort metadata from the React owner select', () => {
         },
     };
     const helpers = runInNewContext(`(() => {
-${library.slice(from, to)}
-return { getCharacterLibrarySortOptions, getSelectedCharacterLibrarySortValue };
+${libraryToolbar.slice(from, to)}
+${libraryToolbar.slice(to).replace('export function', 'function')}
+const owner = createCharacterLibraryToolbarState({ documentObject: document });
+return { getCharacterLibrarySortOptions: owner.getSortOptions, getSelectedCharacterLibrarySortValue: owner.getSelectedSortValue };
 })()`, context);
     expect(helpers.getCharacterLibrarySortOptions()).toEqual([
         { value: '0:search:desc:', label: 'search', hidden: true },

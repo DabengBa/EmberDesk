@@ -347,6 +347,7 @@ export function installSettingsLifecycle() {
 }
 
 export {
+    buildRuntimeSettingsPayload,
     settingsOwner,
     runtimeSettingsConflict,
     reactRuntimePort,

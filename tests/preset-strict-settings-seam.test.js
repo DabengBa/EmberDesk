@@ -37,7 +37,7 @@ function response(status, body = {}) {
 async function fixture() {
     const shell = read('app/lib/settings/runtime.js');
     const managerSource = read('public/scripts/preset-manager.js');
-    const openai = read('public/scripts/openai.js');
+    const openai = read('public/scripts/openai-presets.js');
     const settings = { preset_settings_openai: 'A', extensions: { regex: ['old'] } };
     const presets = [{ extensions: { regex: ['old'] } }, { extensions: { regex: ['bob'] } }];
     const names = { A: 0, B: 1 };
@@ -62,7 +62,7 @@ async function fixture() {
         saveSettingsDebounced: jest.fn(), migrateChatCompletionSettings: () => {}, reconnectOpenAi: () => {},
         presetDialogs: {}, structuredClone,
     };
-    const openaiCode = between(openai, 'let presetService;', '/** @type {import(\'./PromptManager.js\')');
+    const openaiCode = between(openai, 'let presetService;', '/**\n * Migrate old Chat Completion settings');
     const openaiApi = new Function(...Object.keys(presetEnv), `${openaiCode.replaceAll('export function ', 'function ')}; return { installOpenAIPresetService, getOpenAIPresetService };`)(...Object.values(presetEnv));
     const service = openaiApi.installOpenAIPresetService(createPresetService);
     const managerEnv = {

@@ -7,7 +7,7 @@ const { createGenerationLifecycleService } = await loadTsModule('app/lib/generat
 const lifecycle = createGenerationLifecycleService(() => ({}));
 
 // Exercise the actual send boundary with controlled transport and assembly.
-const source = await readFile(new URL('../public/scripts/openai.js', import.meta.url), 'utf8');
+const source = await readFile(new URL('../public/scripts/openai-request.js', import.meta.url), 'utf8');
 const start = source.indexOf('async function sendOpenAIRequest(');
 const end = source.indexOf('    if (!response.ok)', start);
 const send = new Function('oai_settings', 'getFallbackOpenAIModel', 'getChatCompletionModel', 'buildChatCompletionRequest', 'fetch', 'getRequestHeaders',
@@ -57,16 +57,18 @@ test('typed generation captures conversation identity before asynchronous entry 
     expect((await ready).requestTrace).toEqual({ type: 'normal', chatId: 'chat-a', charName: 'Alice', regenerate: true });
 });
 
-const browserSource = await readFile(new URL('../app/components/wire-log/WireLogBrowser.tsx', import.meta.url), 'utf8');
+const requestsSource = await readFile(new URL('../app/components/wire-log/WireLogBrowserRequests.ts', import.meta.url), 'utf8');
 test('a successful config toggle synchronizes server truth back to the shell', async () => {
-    const start = browserSource.indexOf('    const toggleLogging = useCallback(async () => {');
-    const end = browserSource.indexOf('    const deleteSelected', start);
-    const block = browserSource.slice(start, end).replaceAll(' as WireLogConfig', '');
+    const start = requestsSource.indexOf('    const toggle = useCallback(async (config');
+    const end = requestsSource.indexOf('    return { load, toggle };', start);
+    const block = requestsSource.slice(start, end)
+        .replace('async (config: WireLogConfig | null): Promise<void>', 'async (config)')
+        .replaceAll(' as WireLogConfig', '');
     let synced;
-    const toggle = new Function('useCallback', 'config', 'setConfigBusy', 'setConfigError', 'apiFetch', 'readJson', 'errorMessageFrom', 'setConfig', 'onConfigChange', `${block} return toggleLogging;`)(
-        fn => fn, { enabled: true }, () => {}, () => {}, async () => ({ ok: true }), async () => ({ enabled: false, captureBody: true, retentionDays: 2 }), () => '', () => {}, value => { synced = value; },
+    const toggle = new Function('useCallback', 'setConfigBusy', 'setConfigError', 'apiFetch', 'readJson', 'errorMessageFrom', 'functionErrorMessage', 'translate', 'setConfig', 'onConfigChange', `${block} return toggle;`)(
+        fn => fn, () => {}, () => {}, async () => ({ ok: true }), async () => ({ enabled: false, captureBody: true, retentionDays: 2 }), () => '', () => '', () => '', () => {}, value => { synced = value; },
     );
-    await toggle();
+    await toggle({ enabled: true });
     expect(synced).toEqual({ enabled: false, captureBody: true, retentionDays: 2 });
 });
 

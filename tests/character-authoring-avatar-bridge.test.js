@@ -1,17 +1,14 @@
 import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
+import { createAuthoringCharacterOperations } from '../app/lib/characters/authoring-ops.js';
 
 function cropHarness(show, mode = 'create') {
-    const source = readFileSync(new URL('../app/lib/characters/authoring-ops.js', import.meta.url), 'utf8');
-    const start = source.indexOf('export function createAuthoringCharacterOperations(ports)');
-    const end = source.length;
-    expect(start).toBeGreaterThanOrEqual(0);
+
     const save = jest.fn(async () => true);
     const preview = { setAttribute: jest.fn() };
     const fetch = jest.fn(async () => {});
     class Popup { cropData = { x: 12 }; show = show; }
-    const create = runInNewContext(`(${source.slice(start, end).replace(/^export /, '')})`, { console });
+    const create = createAuthoringCharacterOperations;
     let characterWorldDraftIdentity = {}, create_save = {}, chat = {};
     const runtime = {
         run: create({

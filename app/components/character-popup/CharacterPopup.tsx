@@ -20,6 +20,29 @@ function mergeSx(
         style: sx.style as CSSProperties | undefined,
     };
 }
+
+type PromptFieldProps = {
+    id: string;
+    name: string;
+    label: string;
+    placeholder: string;
+    rows: number;
+    onFieldInput?: (id: string, value: string) => void;
+};
+
+function PromptField({ id, name, label, placeholder, rows, onFieldInput }: PromptFieldProps) {
+    return <div>
+        <h4 className="flex-container alignItemsBaseline">
+            <span >{translate(label)}</span>
+            <ContractIconButton className="editor_maximize right_menu_button" xstyle={styles.maximizeButton} data-for={id} label="Expand the editor" nativeTitle title="Expand the editor" icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
+        </h4>
+        <textarea id={id} onInput={event => onFieldInput?.(event.currentTarget.id, event.currentTarget.value)} name={name} data-macros data-i18n={`[placeholder]${placeholder}`} placeholder={placeholder} form="form_create" className="text_pole" autoComplete="off" rows={rows}></textarea>
+        <div className="extension_token_counter">
+            <span >{translate('Tokens:')}</span> <span data-token-counter={id}>counting...</span>
+        </div>
+    </div>;
+}
+
 /**
  * Advanced Definitions popup markup (React-owned inside #character_popup).
  * React owns the close and confirm events. Field IDs,
@@ -63,26 +86,8 @@ export function CharacterPopup({ onFieldInput }: { onFieldInput?: (id: string, v
                 </button>
                 <div ref={prompts.content} hidden={!prompts.open} className={`inline-drawer-content${prompts.open ? ' openInlineDrawer' : ''}`}>
                     <small >{translate("Insert {{original}} into either box to include the respective default prompt from system settings.")}</small>
-                    <div>
-                        <h4 className="flex-container alignItemsBaseline">
-                            <span >{translate('Main Prompt')}</span>
-                            <ContractIconButton className="editor_maximize right_menu_button" xstyle={styles.maximizeButton} data-for="system_prompt_textarea" label="Expand the editor" nativeTitle title="Expand the editor" icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
-                        </h4>
-                        <textarea id="system_prompt_textarea" onInput={event => onFieldInput?.(event.currentTarget.id, event.currentTarget.value)} name="system_prompt" data-macros data-i18n="[placeholder]Any contents here will replace the default Main Prompt used for this character. (v2 spec: system_prompt)" placeholder={"Any contents here will replace the default Main Prompt used for this character.\n(v2 spec: system_prompt)"} form="form_create" className="text_pole" autoComplete="off" rows={3}></textarea>
-                        <div className="extension_token_counter">
-                            <span >{translate('Tokens:')}</span> <span data-token-counter="system_prompt_textarea">counting...</span>
-                        </div>
-                    </div>
-                    <div>
-                        <h4 className="flex-container alignItemsBaseline">
-                            <span >{translate('Post-History Instructions')}</span>
-                            <ContractIconButton className="editor_maximize right_menu_button" xstyle={styles.maximizeButton} data-for="post_history_instructions_textarea" label="Expand the editor" nativeTitle title="Expand the editor" icon={<i className="fa-solid fa-expand" aria-hidden="true" />} />
-                        </h4>
-                        <textarea id="post_history_instructions_textarea" onInput={event => onFieldInput?.(event.currentTarget.id, event.currentTarget.value)} name="post_history_instructions" data-macros data-i18n="[placeholder]Any contents here will replace the default Post-History Instructions used for this character. (v2 spec: post_history_instructions)" placeholder={"Any contents here will replace the default Post-History Instructions used for this character.\n(v2 spec: post_history_instructions)"} form="form_create" className="text_pole" autoComplete="off" rows={3}></textarea>
-                        <div className="extension_token_counter">
-                            <span >{translate('Tokens:')}</span> <span data-token-counter="post_history_instructions_textarea">counting...</span>
-                        </div>
-                    </div>
+                    <PromptField id="system_prompt_textarea" name="system_prompt" label="Main Prompt" placeholder={"Any contents here will replace the default Main Prompt used for this character.\n(v2 spec: system_prompt)"} rows={3} onFieldInput={onFieldInput} />
+                    <PromptField id="post_history_instructions_textarea" name="post_history_instructions" label="Post-History Instructions" placeholder={"Any contents here will replace the default Post-History Instructions used for this character.\n(v2 spec: post_history_instructions)"} rows={3} onFieldInput={onFieldInput} />
                 </div>
             </div>
             <hr />

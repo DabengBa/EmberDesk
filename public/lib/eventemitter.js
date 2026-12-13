@@ -43,7 +43,6 @@ var EventEmitter = function (autoFireAfterEmit = [], diagnostics = console) {
  * @returns
  */
 EventEmitter.prototype.on = function (event, listener) {
-    // Unknown event used by external libraries?
     if (event === undefined) {
         this.diagnostics.trace('EventEmitter: Cannot listen to undefined event');
         return;

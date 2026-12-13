@@ -1,0 +1,193 @@
+import * as stylex from '@stylexjs/stylex';
+
+export const characterEditorStyles = stylex.create({
+    createBlock: {
+        display: 'none',
+        overflowY: 'auto',
+        height: '100%',
+    },
+    panel: {
+        gap: '10px',
+    },
+    form: {
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        overflowY: 'auto',
+        padding: '0 2px',
+        gap: '10px',
+    },
+    formHidden: {
+        display: 'none',
+    },
+    identity: {
+        display: 'grid',
+        gridTemplateColumns: 'minmax(0, 1fr)',
+        gridTemplateAreas: '"name" "media" "tags"',
+        gap: '8px',
+        alignItems: 'start',
+        padding: '6px 0 9px',
+        borderBottom: '1px solid color-mix(in srgb, var(--SmartThemeBorderColor) 72%, transparent)',
+    },
+    name: {
+        gridArea: 'name',
+        minWidth: 0,
+        width: '100%',
+    },
+    nameInput: {
+        marginBottom: 0,
+        fontSize: 'calc(var(--mainFontSize) * 1.08)',
+        fontWeight: 600,
+        backgroundColor: 'color-mix(in srgb, var(--SmartThemeBlurTintColor) 50%, transparent)',
+    },
+    nameMeta: {
+        marginBottom: 0,
+        textAlign: 'left',
+        fontSize: 'calc(var(--mainFontSize) * 0.88)',
+        opacity: 0.72,
+    },
+    main: {
+        minWidth: 0,
+        display: 'contents',
+    },
+    hero: {
+        gridArea: 'media',
+        minWidth: 0,
+        width: '100%',
+        height: 'auto',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'flex-start',
+        gap: '8px',
+    },
+    avatar: {
+        width: 'min(9.5rem, 48%)',
+        aspectRatio: '3 / 4',
+        height: 'auto',
+        margin: 0,
+        borderRadius: '10px',
+        background: 'color-mix(in srgb, var(--SmartThemeBlurTintColor) 24%, transparent)',
+    },
+    avatarImage: {
+        width: '100%',
+        height: '100%',
+        objectFit: 'cover',
+        borderRadius: 'inherit',
+    },
+    avatarUploadTrigger: {
+        position: 'absolute',
+        inset: 0,
+        zIndex: 2,
+        width: '100%',
+        height: '100%',
+        margin: 0,
+        padding: 0,
+        border: 0,
+        opacity: 0,
+        cursor: 'pointer',
+        outline: { ':focus-visible': '2px solid var(--active)' },
+        outlineOffset: { ':focus-visible': '1px' },
+    },
+    avatarControls: {
+        height: 'auto',
+        width: '100%',
+        flexGrow: 1,
+        flexFlow: 'column',
+        justifyContent: 'flex-start',
+        padding: 0,
+        gap: '6px',
+    },
+    primaryActions: {
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: '4px',
+        alignItems: 'center',
+        justifyContent: 'center',
+        margin: 0,
+    },
+    primaryAction: {
+        flex: '0 0 auto',
+        margin: 0,
+    },
+    actionIcons: {
+        display: 'flex',
+        flex: '0 0 auto',
+        gap: '4px',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    actionIcon: {
+        minWidth: '2.15rem',
+        aspectRatio: 1,
+    },
+    moreMenu: {
+        display: 'block',
+        flex: '1 1 9rem',
+        maxWidth: '13rem',
+        minWidth: '9rem',
+        margin: 0,
+    },
+    moreSelect: {
+        margin: 0,
+    },
+    tags: {
+        gridArea: 'tags',
+        minWidth: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '6px',
+        paddingTop: '2px',
+    },
+    hiddenActions: {
+        display: 'none',
+    },
+    editAction: {
+        display: 'none',
+    },
+    section: {
+        borderTop: '1px solid color-mix(in srgb, var(--SmartThemeBorderColor) 60%, transparent)',
+        paddingTop: '8px',
+        gap: '6px',
+    },
+    sectionHeader: {
+        gap: '6px',
+        alignItems: 'center',
+    },
+    sectionTextarea: {
+        backgroundColor: 'color-mix(in srgb, var(--black30a) 50%, transparent)',
+        borderColor: 'transparent',
+        boxShadow: 'none',
+        minHeight: '8.5rem',
+        padding: '8px 10px',
+    },
+    description: {
+        height: '17dvh',
+        minHeight: '10rem',
+    },
+    firstMessage: {
+        minHeight: '10rem',
+    },
+    tokenCounter: {
+        marginBottom: 0,
+        color: 'var(--SmartThemeBodyColor)',
+        opacity: 0.72,
+    },
+    notes: {
+        paddingLeft: 0,
+        paddingRight: 0,
+    },
+    iconLabel: {
+        display: 'none',
+    },
+    iconButton: {
+        minWidth: '2rem',
+        justifyContent: 'center',
+        paddingLeft: '0.4rem',
+        paddingRight: '0.4rem',
+        gap: 0,
+    },
+    emptyNotes: {
+        display: 'none',
+    },
+});

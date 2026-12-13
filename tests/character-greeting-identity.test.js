@@ -5,6 +5,7 @@ jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default:
 const state = { settingsReady: true, create_save: {}, characters: [{ avatar: 'a', canonical_card_version: 'v1' }], this_chid: 0, favsToHotswap: jest.fn(), chat: [], chat_metadata: {} };
 const shell = {
     state,
+    getCharacterWorldDraftIdentity: () => state.create_save,
     t: strings => strings.join(''),
     getCurrentCharacterAuthoringMode: () => 'edit',
     getCurrentCharacterAuthoringSource: () => state.characters[0],

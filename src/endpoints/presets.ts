@@ -18,7 +18,6 @@ import {
 } from './presets-store.ts';
 
 type PresetRequest = Request & { user: Request['user'] & { handle?: string } };
-// Describes the existing request contract; it does not add runtime validation.
 type PresetBody = { name: string; apiId?: unknown; preset?: unknown; expectedRevision?: unknown };
 type PresetWriteState =
     | { ok: true; db: DatabaseSync; handle: string }

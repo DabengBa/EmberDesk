@@ -125,7 +125,7 @@ describe('character tag service', () => {
 
 describe('legacy tag association regression', () => {
     test('removing an absent tag does not delete the last association', () => {
-        const source = fs.readFileSync(new URL('../public/scripts/tags.js', import.meta.url), 'utf8');
+        const source = fs.readFileSync(new URL('../public/scripts/character-tags-model.js', import.meta.url), 'utf8');
         const start = source.indexOf('function removeTagFromMap(');
         const end = source.indexOf('\n}', start) + 2;
         expect(start).toBeGreaterThanOrEqual(0);
@@ -148,7 +148,7 @@ describe('legacy tag association regression', () => {
 
 describe('tag runtime snapshots', () => {
     test('snapshot references remain stable until published and unsubscribe stops notifications', () => {
-        const source = fs.readFileSync(new URL('../public/scripts/tags.js', import.meta.url), 'utf8');
+        const source = fs.readFileSync(new URL('../public/scripts/character-tags-core.js', import.meta.url), 'utf8');
         const start = source.indexOf('function createTagRuntime(');
         const end = source.indexOf('\nfunction getTagViews(', start);
         const context = vm.createContext({ tagRevision: 0, tagListeners: new Set() });
@@ -170,7 +170,7 @@ describe('tag runtime snapshots', () => {
 
 describe('folder navigation', () => {
     test('opens folders and goes back through filter commands without reading React DOM', () => {
-        const source = fs.readFileSync(new URL('../public/scripts/tags.js', import.meta.url), 'utf8');
+        const source = fs.readFileSync(new URL('../public/scripts/character-tags-filters.js', import.meta.url), 'utf8');
         const start = source.indexOf('function chooseBogusFolder(');
         const end = source.indexOf('\n/**', start);
         const calls = [];

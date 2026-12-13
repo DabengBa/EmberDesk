@@ -4,9 +4,17 @@ import { runInNewContext } from 'node:vm';
 import { createAlternateGreetingsEditor } from '../app/lib/characters/authoring-ops.js';
 import { createCharacterListPublication } from '../app/lib/characters/character-list-publication.js';
 import { installCharacterLibrarySearch } from '../app/lib/characters/character-library-owner.js';
+import { createCharacterLibraryPanelBridge } from '../app/lib/characters/library-panel-bridge.js';
+import { createCharacterLibraryRuntimeDom } from '../app/lib/characters/library-runtime-dom.js';
 
-const librarySource = readFileSync(new URL('../app/lib/characters/library-runtime.js', import.meta.url), 'utf8');
 const authoringSource = readFileSync(new URL('../app/lib/characters/authoring-runtime.js', import.meta.url), 'utf8');
+const selectionSource = readFileSync(new URL('../app/lib/characters/authoring-selection.js', import.meta.url), 'utf8').replace(/\nexport function /g, '\nfunction ') + '\nEND_SELECTION';
+function bridgeFor(context) {
+    return createCharacterLibraryPanelBridge({ globalObject: context.globalThis, documentObject: context.document,
+        overlay: context.characterGroupOverlay, openFilePicker: context.openCharacterFilePicker,
+        openExternalDialog: context.openCharacterLibraryExternalImportDialog,
+        updateToolbarStateOwner: context.updateCharacterLibraryToolbarStateOwner, syncToolbarState: context.syncReactCharacterLibraryToolbarState });
+}
 function extractFrom(source, start, end, context) {
     const from = source.indexOf(start), to = source.indexOf(end, from);
     expect(from).toBeGreaterThanOrEqual(0); expect(to).toBeGreaterThan(from);
@@ -21,11 +29,11 @@ test('React bulk toggle follows the live list class without jQuery', () => {
         openCharacterFilePicker: jest.fn(), openExternalCharacterImport: jest.fn(),
         openCharacterLibraryExternalImportDialog: jest.fn(),
         $: () => { throw new Error('bulk toggle must not use jQuery'); } };
-    const bridge = extractFrom(librarySource, 'function getReactCharacterLibraryPanelBridge()', 'function getCharacterLibraryEntityTags(', context)();
+    const bridge = bridgeFor(context);
     bridge.toggleBulkEdit(); expect(overlay.selectState).toHaveBeenCalledTimes(1);
     active = true; bridge.toggleBulkEdit(); expect(overlay.browseState).toHaveBeenCalledTimes(1);
     list = null; bridge.toggleBulkEdit(); expect(overlay.selectState).toHaveBeenCalledTimes(2);
-    context.characterGroupOverlay = null; bridge.toggleBulkEdit(); expect(overlay.browseState).toHaveBeenCalledTimes(1);
+    context.characterGroupOverlay = null; bridgeFor({ ...context, globalThis: {} }).toggleBulkEdit(); expect(overlay.browseState).toHaveBeenCalledTimes(1);
 });
 
 test('React external-import command opens the declarative dialog state without loading a native mount', () => {
@@ -39,7 +47,7 @@ test('React external-import command opens the declarative dialog state without l
         openCharacterLibraryExternalImportDialog: openDialog,
         $: () => { throw new Error('external import must not use jQuery'); },
     };
-    const bridge = extractFrom(librarySource, 'function getReactCharacterLibraryPanelBridge()', 'function getCharacterLibraryEntityTags(', context)();
+    const bridge = bridgeFor(context);
 
     bridge.openExternalCharacterImport();
     expect(openDialog).toHaveBeenCalledTimes(1);
@@ -54,7 +62,7 @@ test('real favorite mirror updates selected and draft states without jQuery or i
     const context = { fav_ch_checked: false, document: { getElementById: id => id === 'fav_checkbox' ? checkbox : id === 'favorite_button' ? button : null },
         writeFavChChecked: value => { context.fav_ch_checked = value; },
         $: () => { throw new Error('favorite mirror must not use jQuery'); } };
-    const update = extractFrom(authoringSource, 'function updateFavButtonState(', 'export async function setCharacterSettingsOverrides()', context);
+    const update = extractFrom(selectionSource, 'function updateFavButtonState(', 'END_SELECTION', context);
     update(true); expect(context.fav_ch_checked).toBe(true); expect(checkbox.checked).toBe(true);
     expect(classes.has('fav_on')).toBe(true); expect(classes.has('fav_off')).toBe(false);
     update(false); expect(context.fav_ch_checked).toBe(false); expect(checkbox.checked).toBe(false);
@@ -76,7 +84,7 @@ test('created character navigation scrolls and highlights its React row without 
         getEntitiesList: () => [{ item: { avatar: 'alice.png' } }], accountStorage: { getItem: () => '10' }, per_page_default: 10,
         createCharacterListEntitySnapshot: x => x, currentCharacterListEntitySnapshot: null, writeCurrentCharacterListEntitySnapshot: jest.fn(), requestCharacterListPage: request,
         waitUntilCondition: async fn => fn(), flashHighlight: flash, console };
-    const info = extractFrom(authoringSource, 'function select_rm_info(', 'function select_rm_create(', context);
+    const info = extractFrom(selectionSource, 'function select_rm_info(', 'function select_rm_create(', context);
     info('char_create', 'alice.png'); timer(); await Promise.resolve();
     expect(request).toHaveBeenCalledWith(1); expect(list.scrollTop).toBe(120); expect(flash).toHaveBeenCalledWith(row, 5000);
 });
@@ -91,7 +99,7 @@ test('create mode restores authoring mirrors and presentation without jQuery or 
         default_avatar: 'default.png', formatCreatorNotes: notes => `<b>${notes}</b>`, DOMPurify: { sanitize: html => html },
         setMenuType: jest.fn(), selectRightMenuWithAnimation: jest.fn(), writeFavChChecked: jest.fn(), setCharacterSelectionVisibility: jest.fn(),
         setWorldInfoButtonClass: jest.fn(), updateFavButtonState: jest.fn(), checkEmbeddedWorld: jest.fn() };
-    extractFrom(authoringSource, 'function select_rm_create(', 'function updateFavButtonState(', context)({ switchMenu: false });
+    extractFrom(selectionSource, 'function select_rm_create(', 'function updateFavButtonState(', context)({ switchMenu: false });
     expect(elements.character_name_pole.value).toBe('Alice'); expect(elements.description_textarea.value).toBe('');
     expect(elements.tags_textarea.value).toBe('a,b'); expect(elements.depth_prompt_depth.value).toBe('0');
     expect(elements.character_world.value).toBe('W'); expect(elements.creator_notes_spoiler.innerHTML).toBe('<b>notes</b>');
@@ -116,7 +124,7 @@ test('React search bridge feeds the actual input handler and debounce without jQ
         eventSource: { on: jest.fn() }, event_types: { APP_READY: 'ready' } };
     installCharacterLibrarySearch({ document: context.document, scope: context.globalThis, debounce: context.debounce,
         applyFilter: value => filter.setFilterData('search', value) });
-    const bridge = extractFrom(librarySource, 'function getReactCharacterLibraryPanelBridge()', 'function getCharacterLibraryEntityTags(', context)();
+    const bridge = bridgeFor(context);
     bridge.applySearchQuery('alice'); expect(owner).toHaveBeenCalledWith({ searchQuery: 'alice' });
     expect(input.attributes['aria-busy']).toBe('true'); expect(status.hidden).toBe(false); expect(sync).toHaveBeenCalledTimes(1);
     expect(filter.setFilterData).not.toHaveBeenCalled(); pending(); expect(filter.setFilterData).toHaveBeenCalledWith('search', 'alice');
@@ -138,8 +146,13 @@ test('React list and toolbar snapshots read the live bulk class without jQuery',
         getCharacterLibraryToolbarSearchQuery: () => '', getCharacterLibraryToolbarSortValue: () => '',
         getCharacterLibrarySortOptions: () => [], createCharacterTagFilterViewState: () => ({}),
     };
-    const panel = extractFrom(librarySource, 'function createCharacterLibraryPanelStateSnapshot(', 'function createCharacterLibraryToolbarStateSnapshot()', context);
-    const toolbar = extractFrom(librarySource, 'function createCharacterLibraryToolbarStateSnapshot()', 'function publishCharacterLibraryState(', context);
+    const { createPanelStateSnapshot: panel, createToolbarStateSnapshot: toolbar } = createCharacterLibraryRuntimeDom({
+        documentObject: context.document, globalObject: {}, overlay: context.characterGroupOverlay,
+        currentSnapshot: () => context.currentCharacterListEntitySnapshot, entitiesFilter: context.entitiesFilter,
+        getActiveCharacterId: () => context.this_chid, getToolbarSearchQuery: context.getCharacterLibraryToolbarSearchQuery,
+        getToolbarSortValue: context.getCharacterLibraryToolbarSortValue, getSortOptions: context.getCharacterLibrarySortOptions,
+        createCharacterTagFilterViewState: context.createCharacterTagFilterViewState,
+    });
     const args = { listElement: list, pageEntities: [], renderPlan: {}, currentPage: 1, pageSize: 10 };
     expect(panel(args).bulkMode).toBe(false); expect(toolbar().isBulkEdit).toBe(false);
     active = true;
@@ -169,7 +182,7 @@ test('create mode restores the world mirror without emitting events', () => {
         selected_button: '', create_save: { world: 'Story' }, default_avatar: '', formatCreatorNotes: () => '',
         setMenuType: jest.fn(), selectRightMenuWithAnimation: jest.fn(), writeFavChChecked: jest.fn(),
         setWorldInfoButtonClass: jest.fn(), updateFavButtonState: jest.fn(), checkEmbeddedWorld: jest.fn(), setCharacterSelectionVisibility: jest.fn() };
-    const create = extractFrom(authoringSource, 'function select_rm_create(', 'function updateFavButtonState(', context);
+    const create = extractFrom(selectionSource, 'function select_rm_create(', 'function updateFavButtonState(', context);
     create({ switchMenu: false });
     expect(field.value).toBe('Story'); expect(event).not.toHaveBeenCalled();
     context.create_save.world = undefined; create({ switchMenu: false }); expect(field.value).toBe('');

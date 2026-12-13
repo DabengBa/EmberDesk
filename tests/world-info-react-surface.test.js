@@ -43,7 +43,7 @@ describe('World Info drawer React surface', () => {
             expect(panel).toContain(`id="${id}"`);
         }
         expect(panel).not.toContain('id="world_info"');
-        const workbench = readRepoFile('app/world-info-workbench.tsx');
+        const workbench = readRepoFile('app/world-info-workbench-panel.tsx');
         expect(workbench).toContain('<WorldInfoGlobalSelector runtime={bridgeState.selectorRuntime} />');
     });
 

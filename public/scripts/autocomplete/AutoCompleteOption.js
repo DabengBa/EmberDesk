@@ -1,6 +1,19 @@
 /** @import { AutoCompleteFuzzyScore } from './AutoCompleteFuzzyScore.js' */
 import { DOMPurify } from '../../lib.js';
 
+function appendArgumentChoices(argItem, arg) {
+    const hasEnums = arg.enumList.length > 0;
+    const choices = document.createElement('span');
+    choices.classList.add(hasEnums ? 'argument-enums' : 'argument-types');
+    for (const value of hasEnums ? arg.enumList : arg.typeList) {
+        const choice = document.createElement('span');
+        choice.classList.add(hasEnums ? 'argument-enum' : 'argument-type');
+        choice.textContent = value;
+        choices.append(choice);
+    }
+    argItem.append(choices);
+}
+
 
 export class AutoCompleteOption {
     /** @type {string} */ name;
@@ -95,31 +108,7 @@ export class AutoCompleteOption {
                                     name.textContent = arg.name;
                                     argItem.append(name);
                                 }
-                                if (arg.enumList.length > 0) {
-                                    const enums = document.createElement('span'); {
-                                        enums.classList.add('argument-enums');
-                                        for (const e of arg.enumList) {
-                                            const enumItem = document.createElement('span'); {
-                                                enumItem.classList.add('argument-enum');
-                                                enumItem.textContent = e;
-                                                enums.append(enumItem);
-                                            }
-                                        }
-                                        argItem.append(enums);
-                                    }
-                                } else {
-                                    const types = document.createElement('span'); {
-                                        types.classList.add('argument-types');
-                                        for (const t of arg.typeList) {
-                                            const type = document.createElement('span'); {
-                                                type.classList.add('argument-type');
-                                                type.textContent = t;
-                                                types.append(type);
-                                            }
-                                        }
-                                        argItem.append(types);
-                                    }
-                                }
+                                appendArgumentChoices(argItem, arg);
                                 args.append(argItem);
                             }
                         }
@@ -129,31 +118,7 @@ export class AutoCompleteOption {
                                 argItem.classList.add('unnamedArgument');
                                 if (!arg.isRequired || (arg.defaultValue ?? false)) argItem.classList.add('optional');
                                 if (arg.acceptsMultiple) argItem.classList.add('multiple');
-                                if (arg.enumList.length > 0) {
-                                    const enums = document.createElement('span'); {
-                                        enums.classList.add('argument-enums');
-                                        for (const e of arg.enumList) {
-                                            const enumItem = document.createElement('span'); {
-                                                enumItem.classList.add('argument-enum');
-                                                enumItem.textContent = e;
-                                                enums.append(enumItem);
-                                            }
-                                        }
-                                        argItem.append(enums);
-                                    }
-                                } else {
-                                    const types = document.createElement('span'); {
-                                        types.classList.add('argument-types');
-                                        for (const t of arg.typeList) {
-                                            const type = document.createElement('span'); {
-                                                type.classList.add('argument-type');
-                                                type.textContent = t;
-                                                types.append(type);
-                                            }
-                                        }
-                                        argItem.append(types);
-                                    }
-                                }
+                                appendArgumentChoices(argItem, arg);
                                 args.append(argItem);
                             }
                         }

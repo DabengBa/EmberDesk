@@ -13,8 +13,8 @@ function read(relativePath) {
 }
 
 function extractFunctionSource(source, functionName) {
-    const functionStart = Math.max(
-        source.indexOf(`function ${functionName}(`),
+    const declaration = source.indexOf(`function ${functionName}(`);
+    const functionStart = declaration >= 0 ? declaration : Math.max(
         source.indexOf(`const ${functionName} =`),
     );
     expect(functionStart).toBeGreaterThanOrEqual(0);
@@ -97,7 +97,7 @@ describe('character list structure', () => {
     });
 
     test('does not reintroduce retired group or folder actionable filters', () => {
-        const tagsSource = read('public/scripts/tags.js');
+        const tagsSource = read('public/scripts/tags.js') + read('public/scripts/character-tags-filters.js');
 
         expect(tagsSource).not.toContain('ACTIONABLE_TAGS.FOLDER');
         expect(tagsSource).not.toContain('FILTER_TYPES.FOLDER');
@@ -106,7 +106,7 @@ describe('character list structure', () => {
     });
 
     test('keeps character tag filter chips React-owned with legacy command bridges', () => {
-        const tagsSource = read('public/scripts/tags.js');
+        const tagsSource = read('public/scripts/tags.js') + read('public/scripts/character-tags-filters.js');
         const librarySource = read('app/lib/characters/library-runtime.js');
         const toolbarSource = read('app/components/character-library/CharacterLibraryToolbar.tsx');
         const rightNavSource = read('app/components/right-nav/RightNavPanel.tsx');
@@ -128,12 +128,18 @@ describe('character list structure', () => {
         expect(tagsSource).toContain('filterHelper.setFilterData(FILTER_TYPES.TAG, characterTagsService.filterState(');
 
         // Bridge routes React chip events back into the filter pipeline.
-        expect(librarySource).toContain('tagFilters: createCharacterTagFilterViewState(entitiesFilter)');
-        expect(librarySource).toContain('cycleCharacterTagFilterState(String(tagId), entitiesFilter)');
-        expect(librarySource).toContain('setCharacterTagFilterState(String(tagId)');
-        expect(librarySource).toContain('onClearAllFiltersClick(entitiesFilter)');
-        expect(librarySource).toContain('openCharacterTagManager()');
-        expect(librarySource).toContain('runCharacterTagFilterAction(String(tagId), entitiesFilter)');
+        const bridgeSource = read('app/lib/characters/library-panel-bridge.js');
+        expect(read('app/lib/characters/library-runtime-dom.js')).toContain('tagFilters: ports.createCharacterTagFilterViewState(ports.entitiesFilter)');
+        expect(bridgeSource).toContain('cycleTagFilterStateFn(String(tagId), entitiesFilterBridge)');
+        expect(bridgeSource).toContain('setTagFilterStateFn(String(tagId)');
+        expect(bridgeSource).toContain('clearAllFiltersFn(entitiesFilterBridge)');
+        expect(bridgeSource).toContain('openCharacterTagManagerFn()');
+        expect(bridgeSource).toContain('runTagFilterActionFn(String(tagId), entitiesFilterBridge)');
+        expect(librarySource).toContain('cycleTagFilterStateFn: cycleCharacterTagFilterState');
+        expect(librarySource).toContain('setTagFilterStateFn: setCharacterTagFilterState');
+        expect(librarySource).toContain('clearAllFiltersFn: onClearAllFiltersClick');
+        expect(librarySource).toContain('openCharacterTagManagerFn: openCharacterTagManager');
+        expect(librarySource).toContain('runTagFilterActionFn: runCharacterTagFilterAction');
 
         // Toolbar renders chips into the contract containers and keeps
         // data-toggle-state/class semantics that legacy DOM readers rely on.
@@ -151,8 +157,8 @@ describe('character list structure', () => {
     });
 
     test('keeps character-detail management actions bridged through the legacy dropdown host', () => {
-        const authoringSource = read('app/lib/characters/authoring-runtime.js');
-        const workspacePanelsSource = read('app/components/authoring/AuthoringWorkspacePanel.tsx');
+        const authoringSource = read('app/lib/characters/authoring-runtime.js') + read('app/lib/characters/authoring-bridge.js') + read('app/lib/characters/authoring-react-commands.js');
+        const workspacePanelsSource = read('app/components/authoring/AuthoringWorkspacePanel.tsx') + read('app/components/authoring/AuthoringWorkspacePanelParts.tsx');
         const rightNavSource = read('app/components/right-nav/RightNavPanel.tsx');
         const commandsSource = read('app/compat/workspace-commands.ts');
 
@@ -187,14 +193,16 @@ describe('character list structure', () => {
         // retired group row component
         expect(folderRowSource).toContain('className={className}');
         expect(folderRowSource).toContain('{...{ tagid: String(id) }}');
-        const lifecycleSource = read('app/lib/characters/character-lifecycle-service.js');
+        const lifecycleSource = read('app/lib/characters/character-lifecycle-navigation.js');
         const syncSource = extractFunctionSource(librarySource, 'syncReactCharacterLibraryToolbarState');
-        const snapshotSource = extractFunctionSource(librarySource, 'createCharacterLibraryPanelStateSnapshot');
+        const snapshotSource = extractFunctionSource(read('app/lib/characters/library-runtime-dom.js'), 'createPanelStateSnapshot');
         expect(lifecycleSource).toContain('dataset.reactCharacterLibraryOwner === \'react\'');
-        expect(lifecycleSource).toContain('void shell().syncReactCharacterLibraryToolbarState();');
+        expect(lifecycleSource).toContain('void syncReactCharacterLibraryToolbarState();');
+        expect(read('app/lib/characters/character-lifecycle-context.js')).toContain('shell().syncReactCharacterLibraryToolbarState(...args)');
         expect(syncSource).toContain('createCharacterLibraryPanelStateSnapshot({');
         expect(syncSource).toContain('publishCharacterLibraryState(panelState)');
-        expect(snapshotSource).toContain('activeCharacterId: this_chid');
+        expect(snapshotSource).toContain('activeCharacterId: ports.getActiveCharacterId()');
+        expect(librarySource).toContain('getActiveCharacterId: () => this_chid');
         expect(lifecycleSource).toContain('querySelectorAll(\'.character_select\').forEach(row => row.classList.remove(\'is_active\'))');
         expect(lifecycleSource).toContain('document.getElementById(`CharID${chid}`)?.classList.add(\'is_active\')');
 
@@ -204,15 +212,16 @@ describe('character list structure', () => {
 
     test('keeps character-library perf-only search measurement hook wired', () => {
         const librarySource = read('app/lib/characters/library-runtime.js');
-        const hookSource = extractFunctionSource(librarySource, 'measureCharacterSearchForPerf');
+        const hookSource = extractFunctionSource(read('app/lib/characters/library-search-perf.js'), 'measureCharacterSearchForPerf');
         const resetSource = extractFunctionSource(librarySource, 'resetCharacterLibraryPanelForPerf');
 
         expect(read('app/lib/workspace-perf-hooks.js')).toMatch(/globalThis\.__emberDeskPerf = \{[\s\S]*measureCharacterSearchForPerf,[\s\S]*openCharacterLibraryForPerf: openWorkspaceShellCharacterLibrary,[\s\S]*resetCharacterLibraryPanelForPerf,[\s\S]*printCharacters,/);
-        expect(hookSource).toContain('const timer = setTimeout(() => {');
+        expect(hookSource).toContain('const timer = ports.timerFunctions.setTimeout(() => {');
         expect(hookSource).toContain('resolve(null);');
         expect(hookSource).toContain('pageLoaded: pageLoadedAt !== null');
-        expect(hookSource).toContain('entitiesFilter.setFilterData(FILTER_TYPES.SEARCH, normalizedQuery, true);');
-        expect(hookSource).toContain('await printCharacters(false);');
+        expect(hookSource).toContain('ports.entitiesFilter.setFilterData(ports.searchFilterType, normalizedQuery, true);');
+        expect(hookSource).toContain('await ports.printCharacters(false);');
+        expect(librarySource).toContain('searchFilterType: FILTER_TYPES.SEARCH');
         expect(hookSource).toContain('filterInputToBusyClearMs');
         expect(hookSource).toContain('filterInputToPageLoadedMs');
         expect(resetSource).toContain('clearCharacterLibraryPanelProps();');
@@ -276,14 +285,17 @@ describe('character list structure', () => {
         expect(printCharactersSource).toContain('await renderCharacterListPageInternal(entitySnapshot, {');
         expect(renderCharacterListPageSource).toContain('getPageEntities(entitySnapshot, currentPage, pageSize)');
         expect(renderCharacterListPageSource).toContain('createPageRenderPlan({');
-        expect(librarySource).toContain('let currentCharacterListPageEntities = [];');
-        expect(librarySource).toContain('renderPanel: renderCharacterListPageReact');
+        expect(read('app/lib/characters/library-list-shell.js')).toContain('currentCharacterListPageEntities: [],');
+        expect(librarySource).toContain('renderPanel: publishCharacterLibraryState');
         expect(publicationSource).toContain('Character list container #rm_print_characters_block is missing.');
-        expect(librarySource).toContain('publishCharacterLibraryPanelProps(');
+        expect(read('app/lib/characters/library-runtime-dom.js')).toContain('ports.publishPanelProps(');
+        expect(librarySource).toContain('publishPanelProps: publishCharacterLibraryPanelProps');
         expect(renderStateSource).toMatch(/const displayCount = pageEntities\.filter\(entity => entity\.type === 'character'\)\.length;/);
         expect(renderStateSource).toMatch(/const hiddenCount = totalCharacters - displayCount;/);
-        expect(read('app/lib/characters/import-export.js')).toContain('searchInput.dispatchEvent(new Event(\'input\', { bubbles: true }))');
-        expect(librarySource).toContain('onClearAllFiltersClick(entitiesFilter)');
+        expect(read('app/lib/characters/character-import-request.js')).toContain('searchInput.dispatchEvent(ports.createInputEvent())');
+        expect(read('app/lib/characters/import-export.js')).toContain("new globalThis.Event('input', { bubbles: true })");
+        expect(read('app/lib/characters/library-panel-bridge.js')).toContain('clearAllFiltersFn(entitiesFilterBridge)');
+        expect(librarySource).toContain('clearAllFiltersFn: onClearAllFiltersClick');
         expect(statusBlockSource).toContain('empty_block_message');
         expect(statusBlockSource).toContain('menu_button clear_character_filters');
         expect(rowHelperSource).toContain('tagsDisplayLimit = 50');
@@ -292,7 +304,10 @@ describe('character list structure', () => {
     });
 
     test('keeps character list controls readable on narrow screens', () => {
-        const styleSource = read('app/styles/character-contract.styles.ts');
+        const styleSource = [
+            'app/styles/character-contract.character-shell-styles.styles.ts',
+            'app/styles/character-contract.character-list-styles.styles.ts',
+        ].map(stylePath => read(stylePath)).join('\n');
 
         expect(styleSource).toMatch(/buttonBar:\s*\{[\s\S]*display:\s*'grid'/);
         expect(styleSource).toMatch(/gridTemplateAreas:\s*\{[\s\S]*default:\s*'"?create sort"?/);
@@ -311,7 +326,7 @@ describe('character list structure', () => {
     });
 
     test('keeps ordinary character type badges quiet', () => {
-        const styleSource = read('app/styles/character-contract.styles.ts');
+        const styleSource = read('app/styles/character-contract.character-list-styles.styles.ts');
 
         const characterBadgeRule = styleSource.match(/characterTypeBadge:\s*\{(?<body>[^}]+)\}/)?.groups?.body;
 
@@ -321,16 +336,21 @@ describe('character list structure', () => {
     test('publishes the full filtered list without exposing the internal pagination state as controls', () => {
         const librarySource = read('app/lib/characters/library-runtime.js');
         const publicationSource = read('app/lib/characters/character-list-publication.js');
-        const renderCharacterListPageSource = extractFunctionSource(publicationSource, 'renderCharacterListPageInternal');
+        const renderCharacterListPageSource = [
+            extractFunctionSource(publicationSource, 'renderCharacterListPageInternal'),
+
+        ].join('\n');
         expect(publicationSource).not.toContain('$(\'#rm_print_characters_pagination\').pagination(');
         expect(librarySource).not.toContain('$(\'#rm_print_characters_pagination\').pagination(');
-        const snapshotSource = extractFunctionSource(librarySource, 'createCharacterLibraryPanelStateSnapshot');
+        const snapshotSource = extractFunctionSource(read('app/lib/characters/library-runtime-dom.js'), 'createPanelStateSnapshot');
         expect(renderCharacterListPageSource).toContain('const pageSize = getCharacterListCurrentPageSize();');
-        expect(snapshotSource).toContain('enrichCharacterLibraryPageEntities(currentCharacterListEntitySnapshot?.entities ?? pageEntities)');
+        expect(snapshotSource).toContain('enrichPageEntities(ports.currentSnapshot()?.entities ?? pageEntities)');
+        expect(librarySource).toContain('currentSnapshot: () => shellState.currentCharacterListEntitySnapshot');
         expect(snapshotSource).not.toContain('pagination:');
         expect(renderCharacterListPageSource).toContain('state.saveCharactersPage = currentPage;');
-        expect(librarySource).toContain('accountStorage.setItem(\'Characters_PerPage\', String(nextSize));');
-        expect(librarySource).toContain('void requestCharacterListPage(1);');
+        expect(read('app/lib/characters/library-panel-bridge.js')).toContain('accountStorageBridge.setItem(\'Characters_PerPage\', String(nextSize));');
+        expect(read('app/lib/characters/library-panel-bridge.js')).toContain('void requestPage(1);');
+        expect(librarySource).toContain('requestPage: requestCharacterListPage');
         expect(librarySource).not.toContain('updateCharacterListPaginationState');
 
     });
@@ -347,8 +367,8 @@ describe('character list structure', () => {
         expect(publicationSource).toContain('createDeleteReconcilePlan');
         expect(publicationSource).toContain('createBulkDeletePagePlan');
         expect(librarySource).not.toContain('syncCharacterListRowIdentity');
-        expect(librarySource).toContain('let isCharacterDeleteReconcileInProgress = false;');
-        expect(librarySource).toContain('let characterDeleteReconcileGeneration = 0;');
+        expect(read('app/lib/characters/library-list-shell.js')).toContain('isCharacterDeleteReconcileInProgress: false,');
+        expect(read('app/lib/characters/library-list-shell.js')).toContain('characterDeleteReconcileGeneration: 0,');
         expect(librarySource).not.toContain('suppressCharacterDeleteListReprintUntil');
         expect(librarySource).not.toContain('CHARACTER_DELETE_REPRINT_SUPPRESSION_MS');
         expect(printCharactersSource).toContain('const deleteReconcileGenerationAtStart = state.characterDeleteReconcileGeneration;');
@@ -357,7 +377,7 @@ describe('character list structure', () => {
         expect(printCharactersSource).toMatch(/if \(shouldSuppressCharacterDeleteListReprint\(deleteReconcileGenerationAtStart, \{ allowDuringDelete: allowDuringCharacterDelete \}\)\) \{\s+return;\s+\}/);
         expect(printCharactersSource).toContain('deleteReconcileGeneration: deleteReconcileGenerationAtStart');
         expect(printCharactersSource).toContain('allowDuringDelete: allowDuringCharacterDelete');
-        const lifecycleSource = read('app/lib/characters/character-lifecycle-service.js');
+        const lifecycleSource = read('app/lib/characters/character-lifecycle-deletion.js');
         const deleteCharacterSource = extractFunctionSource(lifecycleSource, 'deleteCharacter');
         expect(deleteCharacterSource).toContain('deleteContext = null');
         expect(deleteCharacterSource.indexOf('state.isCharacterDeleteReconcileInProgress = true;')).toBeLessThan(deleteCharacterSource.indexOf('const closeChatResult = await closeCurrentChatForDelete();'));
@@ -382,12 +402,12 @@ describe('character list structure', () => {
 
     test('keeps temporary-chat warning integrated into character delete confirmation', () => {
         const sessionSource = read('app/lib/chat/session-runtime.js');
-        const authoringSource = read('app/lib/characters/authoring-runtime.js');
-        const styleSource = read('app/styles/character-contract.styles.ts');
+        const authoringSource = read('app/lib/characters/authoring-react-commands.js');
+        const styleSource = read('app/styles/character-contract.character-shell-styles.styles.ts');
         const overlaySource = read('public/scripts/BulkEditOverlay.js');
         const cascadeDialogSource = read('public/scripts/world-cascade-dialog.js');
         const zhCnLocale = read('public/locales/zh-cn.json');
-        const lifecycleSource = read('app/lib/characters/character-lifecycle-service.js');
+        const lifecycleSource = read('app/lib/characters/character-lifecycle-deletion.js');
         const rightNavSource = read('app/components/right-nav/RightNavPanel.tsx');
         const deleteCharacterSource = extractFunctionSource(lifecycleSource, 'deleteCharacter');
         const deleteDialogTitleSource = extractFunctionSource(lifecycleSource, 'getCharacterDeleteDialogTitle');
@@ -437,7 +457,7 @@ describe('character list structure', () => {
     });
 
     test('keeps selected-character navigation safe when the current character was deleted', () => {
-        const lifecycleSource = read('app/lib/characters/character-lifecycle-service.js');
+        const lifecycleSource = read('app/lib/characters/character-lifecycle-navigation.js') + read('app/lib/characters/character-lifecycle-shell-state.js');
         const selectSelectedCharacterSource = extractFunctionSource(lifecycleSource, 'select_selected_character');
 
         expect(selectSelectedCharacterSource).toContain('const character = state.characters[chid];');
@@ -447,7 +467,7 @@ describe('character list structure', () => {
         expect(form).toContain('document.getElementById(\'rm_button_selected_ch\')?.querySelectorAll(\':scope > h2\')');
         expect(form).toContain('heading.textContent = character.name ?? \'\';');
         expect(lifecycleSource).not.toContain('$(\'#rm_button_selected_ch\').children(\'h2\').text(characters[chid].name);');
-        expect(lifecycleSource).toMatch(/if \(action === 'current' && state\.this_chid !== undefined && state\.characters\[state\.this_chid\]\) \{\s+state\.selected_button = 'character_edit';\s+select_selected_character\(state\.this_chid\);\s+\} else \{\s+state\.selected_button = 'characters';\s+select_rm_characters\(\);\s+\}/);
+        expect(read('app/lib/characters/character-lifecycle-workspace.js')).toMatch(/if \(action === 'current' && state\.this_chid !== undefined && state\.characters\[state\.this_chid\]\) \{\s+state\.selected_button = 'character_edit';\s+select_selected_character\(state\.this_chid\);\s+\} else \{\s+state\.selected_button = 'characters';\s+select_rm_characters\(\);\s+\}/);
     });
 
     test('keeps the selected-character delete action directly discoverable and keyboard reachable', () => {
@@ -461,7 +481,10 @@ describe('character list structure', () => {
     test('keeps search feedback, grid labels, and bulk selection semantics wired', () => {
         const librarySource = read('app/lib/characters/library-runtime.js');
         const overlaySource = read('public/scripts/BulkEditOverlay.js');
-        const characterStyles = read('app/styles/character-contract.styles.ts');
+        const characterStyles = [
+            'app/styles/character-contract.character-list-styles.styles.ts',
+            'app/styles/character-contract.character-shell-styles.styles.ts',
+        ].map(stylePath => read(stylePath)).join('\n');
         const stateSource = read('public/scripts/character-list-state.js');
         const zhCnLocale = read('public/locales/zh-cn.json');
         const powerUserSource = read('public/scripts/power-user.js');
@@ -478,9 +501,10 @@ describe('character list structure', () => {
         expect(toolbarSource).toContain('translate(\'Sort characters\')');
         expect(toolbarSource).toContain('data-character-library-command="bulk-selected-count"');
         expect(toolbarSource).toContain('command="bulk-toggle"');
-        expect(librarySource).toContain('setAttribute(\'aria-busy\', \'true\')');
-        expect(librarySource).toContain('setAttribute(\'aria-busy\', \'false\')');
-        expect(librarySource).toContain('renderCharacterListPageReact');
+        expect(read('app/lib/characters/library-panel-bridge.js')).toContain('setAttribute(\'aria-busy\', \'true\')');
+        expect(read('app/lib/characters/character-library-owner.js')).toContain('setAttribute(\'aria-busy\', String(busy))');
+        expect(read('app/lib/characters/character-library-owner.js')).toContain('setBusy(false)');
+        expect(librarySource).toContain('renderPanel: publishCharacterLibraryState');
         expect(librarySource).not.toContain('const desiredElementSet = new Set(desiredElements);');
         expect(powerUserSource).not.toContain('.autocomplete(');
         expect(rowSource).toContain('className="bulk_select_checkbox"');
@@ -489,8 +513,10 @@ describe('character list structure', () => {
         expect(rowSource).toContain('onBulkToggle?.(model.id, !selected)');
         expect(rowSource).toContain('checked={selected}');
         expect(rowSource).toContain('aria-checked={selected}');
-        expect(librarySource).toContain('const pageCharacterIds = (currentCharacterListEntitySnapshot?.entities ?? currentCharacterListPageEntities)');
-        expect(librarySource).toContain('.filter(entity => entity?.type === \'character\')');
+        expect(read('app/lib/characters/library-panel-bridge.js')).toContain('const pageCharacterIds = (currentSnapshot()?.entities ?? currentEntities())');
+        expect(read('app/lib/characters/library-panel-bridge.js')).toContain('.filter(entity => entity?.type === \'character\')');
+        expect(librarySource).toContain('currentEntities: () => shellState.currentCharacterListPageEntities');
+        expect(librarySource).toContain('currentSnapshot: () => shellState.currentCharacterListEntitySnapshot');
         expect(librarySource).toContain('void syncReactCharacterLibraryToolbarState();');
         expect(librarySource).not.toContain('document.querySelectorAll(\'#rm_print_characters_block .character_select\')');
         expect(overlaySource).not.toContain('character.setAttribute(\'aria-selected\'');

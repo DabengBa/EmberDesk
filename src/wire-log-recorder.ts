@@ -1,13 +1,4 @@
-/**
- * Wire log runtime.
- *
- * Wraps one upstream generation in a record session. Every entry point is
- * failure-tolerant by construction: a logging problem must degrade to "no
- * log" and never reach the caller's control flow.
- *
- * The recorder never inspects or rewrites the request; it only observes what
- * the chat-completions endpoint already computed.
- */
+// Logging failures degrade to no record without changing caller control flow.
 
 import { createWireRecord, purgeExpired, purgeExpiredRecords, truncateBody, writeRecord } from './wire-log-store.ts';
 import { createRecordTrace, createSseAssembler, sanitizeUsage } from './wire-log-tap.ts';

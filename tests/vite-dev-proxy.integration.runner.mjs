@@ -106,7 +106,10 @@ try {
     assert.match(await fetchWorkspaceEntry('drawer-domain', '/app/lib/workspace-drawer-domain.ts'), /createWorkspaceDrawerService/);
     assert.match(await fetchWorkspaceEntry('generation-compat', '/app/compat/workspace-generation-compat.js'), /\/app\/lib\/generation\/shared-state\.ts/);
     const generationSource = await fetchWorkspaceEntry('generation-service', '/app/lib/generation/service.ts');
-    assert.match(generationSource, /from ["']\/scripts\/generation-shell-context\.js["']/);
+    assert.match(generationSource, /\/app\/lib\/generation\/service-shell\.ts/);
+    const generationShell = await fetch(`${origin}/app/lib/generation/service-shell.ts`);
+    assert.equal(generationShell.status, 200);
+    assert.match(await generationShell.text(), /from ["']\/scripts\/generation-shell-context\.js["']/);
     assert.match(generationSource, /\/app\/lib\/generation\/shared-state\.ts/);
     assert.match(await fetchWorkspaceEntry('generation-attempt', '/app/lib/generation/attempt-executor.ts'), /createGenerationLifecycleService/);
     const actionLoaderSource = await fetchWorkspaceEntry('action-loader', '/app/compat/workspace-action-loader.js');
