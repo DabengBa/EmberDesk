@@ -1,4 +1,5 @@
 allowBuilds:
+  '@astryxdesign/cli': false
   '@astryxdesign/core': false
   protobufjs: false
 overrides:

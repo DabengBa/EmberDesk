@@ -30,33 +30,6 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
         expect(library).not.toContain('character-library-panel.css');
     });
 
-    test('theme token bridge maps SmartTheme runtime variables to Astryx tokens', () => {
-        const themeTokens = readRepoFile('app/lib/theme-tokens.ts');
-
-        expect(themeTokens).toContain('defineTheme');
-        for (const smartVar of [
-            '--SmartThemeBodyColor',
-            '--SmartThemeFadedColor',
-            '--SmartThemeBorderColor',
-            '--SmartThemeBlurTintColor',
-            '--SmartThemeShadowColor',
-            '--SmartThemeChatTintColor',
-        ]) {
-            expect(themeTokens).toContain(smartVar);
-        }
-        for (const astryxToken of [
-            '--color-accent',
-            '--color-text-primary',
-            '--color-text-secondary',
-            '--color-background-surface',
-            '--color-background-body',
-            '--color-border',
-            '--color-shadow',
-        ]) {
-            expect(themeTokens).toContain(astryxToken);
-        }
-    });
-
     test('the app and portal surfaces apply the EmberDesk Astryx theme', () => {
         const client = readRepoFile('app/client.tsx');
         const workspacePanels = readRepoFile('app/workspace-panels.tsx');
@@ -99,20 +72,41 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
         }
     });
 
+    test('ships a built EmberDesk theme with Neutral styles and live user preferences', async () => {
+        const { emberdeskTheme } = await import('../app/lib/generated/emberdesk.js');
+        const css = readRepoFile('app/lib/generated/emberdesk.css');
+        expect(emberdeskTheme.name).toBe('emberdesk');
+        expect(emberdeskTheme.icons).toBeUndefined();
+        expect(emberdeskTheme.tokens['--color-on-accent']).toBe('#FFFFFF');
+        expect(css).toContain('[data-astryx-theme="emberdesk"]');
+        expect(css).not.toContain('@font-face');
+        for (const [token, variable] of Object.entries({
+            '--color-accent': '--SmartThemeBorderColor',
+            '--color-border': '--SmartThemeBorderColor',
+            '--color-shadow': '--SmartThemeShadowColor',
+            '--color-background-body': '--SmartThemeBlurTintColor',
+            '--color-background-muted': '--SmartThemeChatTintColor',
+            '--color-text-secondary': '--SmartThemeFadedColor',
+            '--color-text-primary': '--SmartThemeBodyColor',
+            '--color-background-surface': '--SmartThemeBlurTintColor',
+            '--font-family-body': '--mainFontFamily',
+            '--font-size-base': '--mainFontSize',
+            '--duration-fast': '--animation-duration',
+        })) {
+            expect(css).toContain(`${token}: var(${variable},`);
+        }
+    });
+
     test('renders an Astryx component inside the bridged theme (SSR smoke)', async () => {
         const React = await import('react');
         const { renderToString } = await import('react-dom/server');
-        const { Button, Theme, defineTheme } = await import('@astryxdesign/core');
-
-        const theme = defineTheme({
-            name: 'smoke',
-            tokens: { '--color-accent': 'var(--SmartThemeBorderColor, #2694FE)' },
-        });
+        const { Button, Theme } = await import('@astryxdesign/core');
+        const { emberdeskTheme: theme } = await import('../app/lib/generated/emberdesk.js');
         const html = renderToString(
             React.createElement(Theme, { theme, mode: 'dark' }, React.createElement(Button, null, 'OK')),
         );
 
-        expect(html).toContain('data-astryx-theme="smoke"');
+        expect(html).toContain('data-astryx-theme="emberdesk"');
         expect(html).toContain('data-theme="dark"');
         expect(html).toContain('astryx-button');
         expect(html).toContain('>OK<');

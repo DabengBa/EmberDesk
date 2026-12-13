@@ -102,6 +102,7 @@
         "dev:express": "node server.js",
         "dev:all": "concurrently \"pnpm run dev:express\" \"pnpm run dev\"",
         "build:lib": "vite build --mode lib",
+        "build:theme": "astryx theme build app/lib/emberdesk.theme.ts --out app/lib/generated/emberdesk.css",
         "build:react": "vite build --mode login",
         "preview": "vite preview",
         "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
@@ -127,6 +128,8 @@
     },
     "main": "server.js",
     "devDependencies": {
+        "@astryxdesign/cli": "0.7.23",
+        "@astryxdesign/theme-neutral": "0.7.23",
         "@eslint/js": "10.0.1",
         "@stylexjs/stylex": "0.19.2",
         "@stylexjs/unplugin": "0.19.2",
