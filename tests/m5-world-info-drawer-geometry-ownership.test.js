@@ -2,8 +2,8 @@ import { expect, test } from '@jest/globals';
 import { readRepoFile } from './helpers/frontend-compatibility-contract.js';
 
 test('World Info drawer/holder geometry lives in StyleX and keeps native ownership classes', () => {
-    const styles = readRepoFile('app/styles/world-info-workbench.styles.ts');
-    const host = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
+    const styles = (readRepoFile('app/styles/world-info-workbench.world-info-native-popup-styles.styles.ts') + readRepoFile('app/styles/world-info-workbench.world-info-drawer-geometry-styles.styles.ts') + readRepoFile('app/styles/world-info-workbench.world-info-native-editor-styles.styles-part1.ts') + readRepoFile('app/styles/world-info-workbench.world-info-native-editor-styles.styles-part2.ts') + readRepoFile('app/styles/world-info-workbench.world-info-native-editor-styles.styles-part3.ts'));
+    const host = (readRepoFile('app/components/workspace/WorkspaceHost.tsx') + readRepoFile('app/components/workspace/WorkspaceHostTemplates.tsx') + readRepoFile('app/components/workspace/WorkspaceHostSelectChatPopup.tsx'));
     const panel = readRepoFile('app/components/panels/WorldInfoPanel.tsx');
     const worldInfo = readRepoFile('public/scripts/world-info.js');
     const menuUi = readRepoFile('public/scripts/world-info-panel-ui.js');
@@ -17,7 +17,7 @@ test('World Info drawer/holder geometry lives in StyleX and keeps native ownersh
     expect(worldInfo).toContain('hideLegacyWorkbench(true)');
     expect(owner).toContain('workbench.classList.toggle(\'wi-workbench-react-owned\', hidden)');
     expect(owner).toContain('workbench.dataset.worldInfoVisibleOwner = hidden ? \'react\' : \'legacy\'');
-    const editorStyles = readRepoFile('app/styles/world-info-workbench.styles.ts');
+    const editorStyles = (readRepoFile('app/styles/world-info-workbench.world-info-native-popup-styles.styles.ts') + readRepoFile('app/styles/world-info-workbench.world-info-drawer-geometry-styles.styles.ts') + readRepoFile('app/styles/world-info-workbench.world-info-native-editor-styles.styles-part1.ts') + readRepoFile('app/styles/world-info-workbench.world-info-native-editor-styles.styles-part2.ts') + readRepoFile('app/styles/world-info-workbench.world-info-native-editor-styles.styles-part3.ts'));
     expect(editorStyles).toContain('\':is(.wi-workbench.wi-workbench-react-owned)\'');
     expect(editorStyles).toContain('[data-legacy-world-info-hidden-by-react="true"]');
 

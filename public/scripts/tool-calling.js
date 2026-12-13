@@ -15,6 +15,10 @@ import { Popup } from './popup.js';
 import { hasEnabledToolBindings } from './tool-bindings-core.js';
 import { formatPipelineTagMarkup, getPipelineRunState, validatePipelineToolCalls } from './reply-pipeline-core.js';
 
+import { ToolDefinition } from './tool-definition.js';
+import { pipelineCardDisplay, formatToolInvocationMessage } from './tool-invocation-card.js';
+import { parseToolCalls as parseToolCallsInto, getToolCallsFromData, isToolCallingSupported as isToolCallingSupportedFor } from './tool-call-parsing.js';
+import { invokeFunctionTools as invokeFunctionToolsInto } from './tool-invocation-dispatch.js';
 /**
  * @typedef {object} ToolInvocation
  * @property {string} id - A unique identifier for the tool invocation.
@@ -57,158 +61,6 @@ import { formatPipelineTagMarkup, getPipelineRunState, validatePipelineToolCalls
  */
 
 /**
- * Tries to parse a string as JSON, returning the original string if parsing fails.
- * @param {string} str The string to try to parse
- * @returns {object|string} Parsed JSON or the original string
- */
-function tryParse(str) {
-    try {
-        return JSON.parse(str);
-    } catch {
-        return str;
-    }
-}
-
-/**
- * Stringifies an object if it is not already a string.
- * @param {any} obj The object to stringify
- * @returns {string} A JSON string representation of the object.
- */
-function stringify(obj) {
-    return typeof obj === 'string' ? obj : JSON.stringify(obj);
-}
-
-/**
- * A class that represents a tool definition.
- */
-class ToolDefinition {
-    /**
-     * A unique name for the tool.
-     * @type {string}
-     */
-    #name;
-
-    /**
-     * A user-friendly display name for the tool.
-     * @type {string}
-     */
-    #displayName;
-
-    /**
-     * A description of what the tool does.
-     * @type {string}
-     */
-    #description;
-
-    /**
-     * A JSON schema for the parameters that the tool accepts.
-     * @type {object}
-     */
-    #parameters;
-
-    /**
-     * A function that will be called when the tool is executed.
-     * @type {function}
-     */
-    #action;
-
-    /**
-     * A function that will be called to format the tool call toast.
-     * @type {function}
-     */
-    #formatMessage;
-
-    /**
-     * A function that will be called to determine if the tool should be registered.
-     * @type {function}
-     */
-    #shouldRegister;
-
-    /**
-     * A tool call result will not be shown in the chat. No follow-up generation will be performed.
-     * @type {boolean}
-     */
-    #stealth;
-
-    /**
-     * Creates a new ToolDefinition.
-     * @param {string} name A unique name for the tool.
-     * @param {string} displayName A user-friendly display name for the tool.
-     * @param {string} description A description of what the tool does.
-     * @param {object} parameters A JSON schema for the parameters that the tool accepts.
-     * @param {function} action A function that will be called when the tool is executed.
-     * @param {function} formatMessage A function that will be called to format the tool call toast.
-     * @param {function} shouldRegister A function that will be called to determine if the tool should be registered.
-     * @param {boolean} stealth A tool call result will not be shown in the chat. No follow-up generation will be performed.
-     */
-    constructor(name, displayName, description, parameters, action, formatMessage, shouldRegister, stealth) {
-        this.#name = name;
-        this.#displayName = displayName;
-        this.#description = description;
-        this.#parameters = parameters;
-        this.#action = action;
-        this.#formatMessage = formatMessage;
-        this.#shouldRegister = shouldRegister;
-        this.#stealth = stealth;
-    }
-
-    /**
-     * Converts the ToolDefinition to an OpenAI API representation
-     * @returns {ToolDefinitionOpenAI} OpenAI API representation of the tool.
-     */
-    toFunctionOpenAI() {
-        const tool = {
-            type: 'function',
-            function: {
-                name: this.#name,
-                description: this.#description,
-                parameters: this.#parameters,
-            },
-        };
-        Object.defineProperty(tool, 'toString', {
-            value: function () {
-                return `<div><b>${this.function.name}</b></div><div><small>${this.function.description}</small></div><pre class="justifyLeft wordBreakAll"><code class="flex padding5">${JSON.stringify(this.function.parameters, null, 2)}</code></pre><hr>`;
-            },
-        });
-        return tool;
-    }
-
-    /**
-     * Invokes the tool with the given parameters.
-     * @param {object} parameters The parameters to pass to the tool.
-     * @returns {Promise<any>} The result of the tool's action function.
-     */
-    async invoke(parameters) {
-        return await this.#action(parameters);
-    }
-
-    /**
-     * Formats a message with the tool invocation.
-     * @param {object} parameters The parameters to pass to the tool.
-     * @returns {Promise<string>} The formatted message.
-     */
-    async formatMessage(parameters) {
-        return typeof this.#formatMessage === 'function'
-            ? await this.#formatMessage(parameters)
-            : `Invoking tool: ${this.#displayName || this.#name}`;
-    }
-
-    async shouldRegister() {
-        return typeof this.#shouldRegister === 'function'
-            ? await this.#shouldRegister()
-            : true;
-    }
-
-    get displayName() {
-        return this.#displayName;
-    }
-
-    get stealth() {
-        return this.#stealth;
-    }
-}
-
-/**
  * A class that manages the registration and invocation of tools.
  */
 export class ToolManager {
@@ -217,8 +69,6 @@ export class ToolManager {
      * @type {Map<string, ToolDefinition>}
      */
     static #tools = new Map();
-
-    static #INPUT_DELTA_KEY = '__input_json_delta';
 
     /**
      * The maximum number of times to recurse when parsing tool calls.
@@ -397,154 +247,10 @@ export class ToolManager {
      * @returns {void}
      */
     static parseToolCalls(toolCalls, parsed, toolSignatures = {}) {
-        if (!this.isToolCallingSupported()) {
-            return;
-        }
-        if (Array.isArray(parsed?.choices)) {
-            for (const choice of parsed.choices) {
-                const choiceIndex = (typeof choice.index === 'number') ? choice.index : null;
-                const choiceDelta = choice.delta;
-
-                if (choiceIndex === null || !choiceDelta) {
-                    continue;
-                }
-
-                const toolCallDeltas = choiceDelta?.tool_calls;
-
-                if (!Array.isArray(toolCallDeltas)) {
-                    continue;
-                }
-
-                if (!Array.isArray(toolCalls[choiceIndex])) {
-                    toolCalls[choiceIndex] = [];
-                }
-
-                for (const toolCallDelta of toolCallDeltas) {
-                    const toolCallIndex = toolCallDelta?.index >= 0 ? toolCallDelta.index : toolCallDeltas.indexOf(toolCallDelta);
-
-                    if (isNaN(toolCallIndex)) {
-                        continue;
-                    }
-
-                    if (toolCalls[choiceIndex][toolCallIndex] === undefined) {
-                        toolCalls[choiceIndex][toolCallIndex] = {};
-                    }
-
-                    const targetToolCall = toolCalls[choiceIndex][toolCallIndex];
-
-                    ToolManager.#applyToolCallDelta(targetToolCall, toolCallDelta);
-
-                    // Transfer thought signature if available
-                    if (Object.hasOwn(toolSignatures, targetToolCall.id)) {
-                        targetToolCall.signature = toolSignatures[targetToolCall.id];
-                    }
-                }
-            }
-        }
-        const cohereToolEvents = ['message-start', 'tool-call-start', 'tool-call-delta', 'tool-call-end'];
-        if (cohereToolEvents.includes(parsed?.type) && typeof parsed?.delta?.message === 'object') {
-            const choiceIndex = 0;
-            const toolCallIndex = parsed?.index ?? 0;
-
-            if (!Array.isArray(toolCalls[choiceIndex])) {
-                toolCalls[choiceIndex] = [];
-            }
-
-            if (toolCalls[choiceIndex][toolCallIndex] === undefined) {
-                toolCalls[choiceIndex][toolCallIndex] = {};
-            }
-
-            const targetToolCall = toolCalls[choiceIndex][toolCallIndex];
-            ToolManager.#applyToolCallDelta(targetToolCall, parsed.delta.message);
-        }
-        if (typeof parsed?.content_block === 'object') {
-            const choiceIndex = 0;
-            const toolCallIndex = parsed?.index ?? 0;
-
-            if (parsed?.content_block?.type === 'tool_use') {
-                if (!Array.isArray(toolCalls[choiceIndex])) {
-                    toolCalls[choiceIndex] = [];
-                }
-                if (toolCalls[choiceIndex][toolCallIndex] === undefined) {
-                    toolCalls[choiceIndex][toolCallIndex] = {};
-                }
-                const targetToolCall = toolCalls[choiceIndex][toolCallIndex];
-                ToolManager.#applyToolCallDelta(targetToolCall, parsed.content_block);
-            }
-        }
-        if (typeof parsed?.delta === 'object') {
-            const choiceIndex = 0;
-            const toolCallIndex = parsed?.index ?? 0;
-            const targetToolCall = toolCalls[choiceIndex]?.[toolCallIndex];
-            if (targetToolCall) {
-                if (parsed?.delta?.type === 'input_json_delta') {
-                    const jsonDelta = parsed?.delta?.partial_json;
-                    if (!targetToolCall[this.#INPUT_DELTA_KEY]) {
-                        targetToolCall[this.#INPUT_DELTA_KEY] = '';
-                    }
-                    targetToolCall[this.#INPUT_DELTA_KEY] += jsonDelta;
-                }
-            }
-        }
-        if (parsed?.type === 'content_block_stop') {
-            const choiceIndex = 0;
-            const toolCallIndex = parsed?.index ?? 0;
-            const targetToolCall = toolCalls[choiceIndex]?.[toolCallIndex];
-            if (targetToolCall) {
-                const jsonDeltaString = targetToolCall[this.#INPUT_DELTA_KEY];
-                if (jsonDeltaString) {
-                    try {
-                        const jsonDelta = { input: JSON.parse(jsonDeltaString) };
-                        delete targetToolCall[this.#INPUT_DELTA_KEY];
-                        ToolManager.#applyToolCallDelta(targetToolCall, jsonDelta);
-                    } catch (error) {
-                        console.warn('[ToolManager] Failed to apply input JSON delta:', error);
-                    }
-                }
-            }
-        }
-    }
-
-    /**
-     * Apply a tool call delta to a target object.
-     * @param {object} target The target object to apply the delta to
-     * @param {object} delta The delta object to apply
-     */
-    static #applyToolCallDelta(target, delta) {
-        for (const key in delta) {
-            if (!Object.prototype.hasOwnProperty.call(delta, key)) continue;
-            if (key === '__proto__' || key === 'constructor') continue;
-
-            const deltaValue = delta[key];
-            const targetValue = target[key];
-
-            if (deltaValue === null || deltaValue === undefined) {
-                // Don't reset the value if it already exists
-                if (targetValue) {
-                    continue;
-                }
-                target[key] = deltaValue;
-                continue;
-            }
-
-            if (typeof deltaValue === 'string') {
-                if (typeof targetValue === 'string') {
-                    // Concatenate strings
-                    target[key] = targetValue + deltaValue;
-                } else {
-                    target[key] = deltaValue;
-                }
-            } else if (typeof deltaValue === 'object' && !Array.isArray(deltaValue)) {
-                if (typeof targetValue !== 'object' || targetValue === null || Array.isArray(targetValue)) {
-                    target[key] = {};
-                }
-                // Recursively apply deltas to nested objects
-                ToolManager.#applyToolCallDelta(target[key], deltaValue);
-            } else {
-                // Assign other types directly
-                target[key] = deltaValue;
-            }
-        }
+        parseToolCallsInto(toolCalls, parsed, toolSignatures, {
+            isToolCallingSupported: () => ToolManager.isToolCallingSupported(),
+            console,
+        });
     }
 
     /**
@@ -554,59 +260,16 @@ export class ToolManager {
      * @returns {boolean} Whether tool calling is supported for the given type
      */
     static isToolCallingSupported(settings = null, model = null) {
-        settings = settings ?? oai_settings;
-        model = model ?? getChatCompletionModel(settings);
-
-        if (main_api !== 'openai' || (!settings.reply_pipeline?.enabled && !getPipelineRunState())
-            || !hasEnabledToolBindings(feature_settings.tool_bindings)) {
-            return false;
-        }
-
-        const currentModel = Array.isArray(model_list) ? model_list.find(m => m.id === model) : null;
-        if (currentModel) {
-            switch (settings.chat_completion_source) {
-                case chat_completion_sources.POLLINATIONS:
-                    return currentModel.tools;
-                case chat_completion_sources.FIREWORKS:
-                    return currentModel.supports_tools;
-                case chat_completion_sources.OPENROUTER:
-                    return currentModel.supported_parameters?.includes('tools');
-                case chat_completion_sources.MISTRALAI:
-                    return currentModel.capabilities?.function_calling;
-                case chat_completion_sources.AIMLAPI:
-                    return currentModel.features?.includes('openai/chat-completion.function');
-                case chat_completion_sources.CHUTES:
-                    return currentModel.supported_features?.includes('tools');
-                case chat_completion_sources.ELECTRONHUB:
-                    return currentModel.metadata?.function_call;
-                case chat_completion_sources.WORKERS_AI:
-                    return Array.isArray(currentModel.properties) && currentModel.properties.some(p => p.property_id === 'function_calling' && p.value === 'true');
-            }
-        }
-
-        const supportedSources = [
-            chat_completion_sources.OPENAI,
-            chat_completion_sources.MISTRALAI,
-            chat_completion_sources.AIMLAPI,
-            chat_completion_sources.GROQ,
-            chat_completion_sources.COHERE,
-            chat_completion_sources.DEEPSEEK,
-            chat_completion_sources.AI21,
-            chat_completion_sources.XAI,
-            chat_completion_sources.POLLINATIONS,
-            chat_completion_sources.MOONSHOT,
-            chat_completion_sources.FIREWORKS,
-            chat_completion_sources.COMETAPI,
-            chat_completion_sources.CHUTES,
-            chat_completion_sources.ELECTRONHUB,
-            chat_completion_sources.AZURE_OPENAI,
-            chat_completion_sources.ZAI,
-            chat_completion_sources.SILICONFLOW,
-            chat_completion_sources.NANOGPT,
-            chat_completion_sources.WORKERS_AI,
-            chat_completion_sources.MINIMAX,
-        ];
-        return supportedSources.includes(settings.chat_completion_source);
+        return isToolCallingSupportedFor(settings, model, {
+            oai_settings,
+            getChatCompletionModel,
+            main_api,
+            getPipelineRunState,
+            hasEnabledToolBindings,
+            feature_settings,
+            chat_completion_sources,
+            model_list,
+        });
     }
 
     /**
@@ -630,43 +293,7 @@ export class ToolManager {
      * @returns {any[]} Tool calls from the response data
      */
     static #getToolCallsFromData(data) {
-        // Parsed tool calls from streaming data
-        if (Array.isArray(data) && data.length > 0 && Array.isArray(data[0])) {
-            if (typeof data[0]?.[0]?.tool_calls === 'object') {
-                return Array.isArray(data[0]?.[0]?.tool_calls) ? data[0][0].tool_calls : [data[0][0].tool_calls];
-            }
-
-            return data[0];
-        }
-
-        // Parsed tool calls from non-streaming data
-        if (Array.isArray(data?.choices)) {
-            // Find a choice with 0-index
-            const choice = data.choices.find(choice => choice.index === 0);
-
-            // Malformed call containers must not be mistaken for text-only steps.
-            if (getPipelineRunState() && choice?.message?.tool_calls != null && !Array.isArray(choice.message.tool_calls)) {
-                return [choice.message.tool_calls];
-            }
-            if (choice && typeof choice.message === 'object' && Array.isArray(choice.message.tool_calls)) {
-                // Add OpenRouter signatures
-                if (Array.isArray(choice.message.reasoning_details)) {
-                    for (const toolCall of choice.message.tool_calls) {
-                        const reasoningDetail = choice.message.reasoning_details.find(rd => rd.id === toolCall.id);
-                        if (reasoningDetail && reasoningDetail.type === 'reasoning.encrypted' && reasoningDetail.data) {
-                            toolCall.signature = reasoningDetail.data;
-                        }
-                    }
-                }
-
-                return choice.message.tool_calls;
-            }
-        }
-
-        // Cohere tool calls
-        if (typeof data?.message?.tool_calls === 'object') {
-            return Array.isArray(data?.message?.tool_calls) ? data.message.tool_calls : [data.message.tool_calls];
-        }
+        return getToolCallsFromData(data, { getPipelineRunState });
     }
 
     /**
@@ -685,293 +312,25 @@ export class ToolManager {
      * @returns {Promise<ToolInvocationResult>} Successful tool invocations
      */
     static async invokeFunctionTools(data, { reasoningText = null, assistantMessage = null, ownsRun = () => true } = {}) {
-        /** @type {ToolInvocationResult} */
-        const result = {
-            invocations: [],
-            errors: [],
-            stealthCalls: [],
-        };
-        const toolCalls = ToolManager.#getToolCallsFromData(data);
-
-        if (!Array.isArray(toolCalls) || !ownsRun()) {
-            return result;
-        }
-        const assistant = assistantMessage ?? data?.choices?.find(choice => choice.index === 0)?.message ?? data?.message
-            ?? { role: 'assistant', content: null, ...(reasoningText ? { reasoning: reasoningText } : {}), tool_calls: toolCalls };
-        validatePipelineToolCalls(toolCalls, assistant);
-
-
-        for (const toolCall of toolCalls) {
-            if (!ownsRun()) return result;
-            if (!toolCall || !toolCall.function || typeof toolCall.function !== 'object') {
-                continue;
-            }
-
-            console.log('[ToolManager] Function tool call:', toolCall);
-            const id = toolCall.id;
-            const parameters = toolCall.function.arguments;
-            const name = toolCall.function.name;
-            if (getPipelineRunState()) {
-                const args = typeof parameters === 'string' ? JSON.parse(parameters) : parameters;
-                result.invocations.push({ id, displayName: getPipelineRunState().steps[getPipelineRunState().index].tool, name: 'submit_story', parameters: stringify(parameters), result: args.content, error: false, signature: toolCall.signature || null, reasoning: reasoningText || null });
-                continue;
-            }
-            const displayName = ToolManager.getDisplayName(name);
-            const isStealth = !getPipelineRunState() && ToolManager.isStealthTool(name);
-            const message = await ToolManager.formatToolCallMessage(name, parameters);
-            if (!ownsRun()) return result;
-            const toast = message && toastr.info(message, 'Tool Calling', { timeOut: 0 });
-            let toolResult;
-            try {
-                toolResult = await ToolManager.invokeFunctionTool(name, parameters);
-            } finally {
-                toastr.clear(toast);
-            }
-            if (!ownsRun()) return result;
-            console.log('[ToolManager] Function tool result:', result);
-
-            // Handle tool errors — still create an invocation so the LLM sees the failure
-            if (toolResult instanceof Error) {
-                result.errors.push(toolResult);
-                if (isStealth) {
-                    result.stealthCalls.push(name);
-                } else {
-                    result.invocations.push({
-                        id,
-                        displayName,
-                        name,
-                        parameters: stringify(parameters),
-                        result: toolResult.toString(),
-                        error: true,
-                        signature: toolCall.signature || null,
-                        reasoning: reasoningText || null,
-                    });
-                }
-                continue;
-            }
-
-            // Don't save stealth tool invocations
-            if (isStealth) {
-                result.stealthCalls.push(name);
-                continue;
-            }
-
-            const invocation = {
-                id,
-                displayName,
-                name,
-                parameters: stringify(parameters),
-                result: toolResult,
-                error: false,
-                signature: toolCall.signature || null,
-                reasoning: reasoningText || null,
-            };
-            result.invocations.push(invocation);
-        }
-
-        return result;
+        return invokeFunctionToolsInto(data, { reasoningText, assistantMessage, ownsRun }, {
+            validatePipelineToolCalls,
+            getPipelineRunState,
+            toastr,
+            getDisplayName: name => ToolManager.getDisplayName(name),
+            isStealthTool: name => ToolManager.isStealthTool(name),
+            formatToolCallMessage: (name, params) => ToolManager.formatToolCallMessage(name, params),
+            invokeFunctionTool: (name, params) => ToolManager.invokeFunctionTool(name, params),
+        });
     }
 
-    /**
-     * Groups tool names by count.
-     * @param {string[]} toolNames Tool names
-     * @returns {string} Grouped tool names
-     */
-    static #groupToolNames(toolNames) {
-        const toolCounts = toolNames.reduce((acc, name) => {
-            acc[name] = (acc[name] || 0) + 1;
-            return acc;
-        }, {});
-        return Object.entries(toolCounts).map(([name, count]) => count > 1 ? `${name} (${count})` : name).join(', ');
-    }
-
-    /**
-     * Formats a message with tool invocations.
-     * @param {ToolInvocation[]} invocations Tool invocations.
-     * @returns {string} Formatted message with tool invocations.
-     */
-    /**
-     * Renders one tool-invocation parameter value as a readable block.
-     * @param {*} value Parameter value (already JSON-parsed)
-     * @returns {HTMLElement} Rendered element
-     */
-    static #renderInvocationValue(value) {
-        const container = document.createElement('div');
-        if (typeof value === 'string') {
-            container.classList.add('tool-invocation-text');
-            container.setAttribute('data-tool-invocation-text', '');
-            container.textContent = value;
-            return container;
-        }
-        if (Array.isArray(value)) {
-            container.classList.add('tool-invocation-list');
-            for (const item of value) {
-                container.append(this.#renderOptionChip(item));
-            }
-            return container;
-        }
-        container.classList.add('tool-invocation-text');
-        container.setAttribute('data-tool-invocation-text', '');
-        container.textContent = JSON.stringify(value);
-        return container;
-    }
-
-    /**
-     * Renders one option-chip element. data-* hooks survive the
-     * MESSAGE_SANITIZE class rewrite (custom-*) — CSS and the click
-     * delegation target these.
-     * @param {*} item Option value
-     * @returns {HTMLElement} Chip element
-     */
-    static #renderOptionChip(item) {
-        const line = document.createElement('div');
-        line.classList.add('tool-invocation-item', 'respond-option');
-        line.setAttribute('data-respond-option', '');
-        line.setAttribute('role', 'button');
-        line.setAttribute('tabindex', '0');
-        line.textContent = `▸ ${typeof item === 'string' ? item : JSON.stringify(item)}`;
-        return line;
-    }
-
-    /**
-     * Run-level card display: the row hides only when every step is hidden
-     * AND no option chips would render outside the fold.
-     * @param {ToolInvocation[]} invocations Merged run invocations
-     * @returns {'hidden'|'summary'}
-     */
+    /** Run-level card display, delegated to the dedicated card renderer. */
     static #pipelineCardDisplay(invocations) {
-        const allStepsHidden = invocations
-            .filter(invocation => invocation?.pipeline)
-            .every(invocation => invocation.pipeline.display === 'hidden');
-        const hasChips = invocations.some(invocation => {
-            const params = typeof invocation?.parameters === 'string' ? tryParse(invocation.parameters) : invocation?.parameters;
-            return params && typeof params === 'object' && Object.values(params).some(Array.isArray);
-        });
-        return allStepsHidden && !hasChips ? 'hidden' : 'summary';
+        return pipelineCardDisplay(invocations);
     }
 
-    /**
-     * Formats a message with tool invocations.
-     *
-     * Pipeline runs render as ONE card: `<details data-pipeline-run>` carries
-     * a summary line and one `<section data-pipeline-step>` block per round,
-     * with `data-pipeline-display` marking each step's visibility. Array
-     * params of pipeline steps lift to a footer chip row outside the fold so
-     * options stay clickable while collapsed. All `data-*` attributes are
-     * regex/sanitizer-stable anchors.
-     *
-     * @param {ToolInvocation[]} invocations Tool invocations.
-     * @returns {string} Formatted message with tool invocations.
-     */
+    /** Formats tool invocations as one card, delegated to the dedicated card renderer. */
     static #formatToolInvocationMessage(invocations) {
-        const data = structuredClone(invocations);
-        data.forEach(i => {
-            i.parameters = tryParse(i.parameters);
-            i.result = tryParse(i.result);
-        });
-
-        const runId = data.find(invocation => invocation?.pipeline?.runId)?.pipeline?.runId ?? null;
-
-        const root = document.createElement('details');
-        root.classList.add('tool-invocations');
-        root.setAttribute('data-tool-invocations', '');
-        if (runId) {
-            root.setAttribute('data-pipeline-run', runId);
-        }
-        if (data.some(invocation => invocation?.pipeline?.display === 'full')) {
-            root.setAttribute('open', '');
-        }
-        const outerSummary = document.createElement('summary');
-        const toolNames = data.map(i => i.displayName || i.name);
-        outerSummary.textContent = `Tool calls: ${this.#groupToolNames(toolNames)}`;
-        root.append(outerSummary);
-
-        const optionChips = [];
-        for (const invocation of data) {
-            // div, not section: <section data-pipeline-card> must stay the only
-            // section in the markup so prompt-side strip can match it exactly.
-            const item = document.createElement('div');
-            item.classList.add('tool-invocation');
-            item.setAttribute('data-tool-invocation', '');
-            if (invocation.pipeline) {
-                item.setAttribute('data-pipeline-step', invocation.pipeline.tool ?? invocation.name);
-                item.setAttribute('data-pipeline-display', invocation.pipeline.display ?? 'summary');
-            }
-            if (invocation.error) {
-                item.classList.add('tool-invocation-error');
-                item.setAttribute('data-tool-invocation-error', '');
-            }
-            const header = document.createElement('div');
-            header.classList.add('tool-invocation-name');
-            header.setAttribute('data-tool-invocation-name', '');
-            header.textContent = invocation.displayName || invocation.name;
-            item.append(header);
-
-            const params = invocation.parameters;
-            if (params && typeof params === 'object' && !Array.isArray(params)) {
-                const entries = Object.entries(params);
-                for (const [key, value] of entries) {
-                    if (invocation.pipeline && Array.isArray(value)) {
-                        optionChips.push(...value);
-                        continue;
-                    }
-                    if (entries.length > 1) {
-                        const label = document.createElement('div');
-                        label.classList.add('tool-invocation-key');
-                        label.setAttribute('data-tool-invocation-key', '');
-                        label.textContent = key;
-                        item.append(label);
-                    }
-                    item.append(this.#renderInvocationValue(value));
-                }
-            } else {
-                item.append(this.#renderInvocationValue(params));
-            }
-
-            if (invocation.error) {
-                const resultLine = document.createElement('div');
-                resultLine.classList.add('tool-invocation-result');
-                resultLine.setAttribute('data-tool-invocation-result', '');
-                resultLine.textContent = typeof invocation.result === 'string' ? invocation.result : JSON.stringify(invocation.result);
-                item.append(resultLine);
-            }
-            root.append(item);
-        }
-
-        const detailsElement = document.createElement('details');
-        detailsElement.classList.add('tool-invocations-raw');
-        detailsElement.setAttribute('data-tool-invocations-raw', '');
-        const summaryElement = document.createElement('summary');
-        const preElement = document.createElement('pre');
-        const codeElement = document.createElement('code');
-        codeElement.classList.add('language-json');
-        codeElement.textContent = JSON.stringify(data, null, 2);
-        summaryElement.textContent = 'Raw';
-        preElement.append(codeElement);
-        detailsElement.append(summaryElement, preElement);
-        root.append(detailsElement);
-
-        if (runId) {
-            // Pipeline markup gets a single root so it can be embedded into the
-            // final reply message and stripped from prompt sends by truncating
-            // on this marker (the card always sits at the end of `mes`).
-            const section = document.createElement('section');
-            section.setAttribute('data-pipeline-card', '');
-            section.append(root);
-            if (optionChips.length) {
-                section.append(this.#renderOptionChipRow(optionChips));
-            }
-            return section.outerHTML;
-        }
-
-        if (!optionChips.length) {
-            return root.outerHTML;
-        }
-        const wrapper = document.createElement('div');
-        wrapper.setAttribute('data-invocation-card', '');
-        wrapper.append(root);
-        wrapper.append(this.#renderOptionChipRow(optionChips));
-        return wrapper.outerHTML;
+        return formatToolInvocationMessage(invocations);
     }
 
     /**
@@ -989,20 +348,6 @@ export class ToolManager {
      */
     static formatPipelineTagMarkup(invocations, finalText = '') {
         return formatPipelineTagMarkup(invocations, finalText);
-    }
-
-    /**
-     * Renders the option-chip row element.
-     * @param {Array} items Option values
-     * @returns {HTMLElement} Chip row element
-     */
-    static #renderOptionChipRow(items) {
-        const chipRow = document.createElement('div');
-        chipRow.setAttribute('data-respond-options', '');
-        for (const item of items) {
-            chipRow.append(this.#renderOptionChip(item));
-        }
-        return chipRow;
     }
 
     /** Build the same card for persisted tool calls and transient Pipeline progress. */

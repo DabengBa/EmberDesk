@@ -53,8 +53,8 @@ function resolveConnection(preset: RecordView, settings: RecordView) {
     const baseUrl = resolveGenerationModelBaseUrl(settings.custom_url ?? settings.reverse_proxy ?? '');
     if (!baseUrl) invalid('Invalid model base URL');
 
-    const getNumber = (value: unknown, fallback: number, field: string, min: number, max: number) => {
-        const result = value ?? fallback;
+    const getNumber = (value: unknown, absentValue: number, field: string, min: number, max: number) => {
+        const result = value ?? absentValue;
         if (typeof result !== 'number' || !Number.isFinite(result) || result < min || result > max) invalid(`Invalid ${field}`);
         return result;
     };

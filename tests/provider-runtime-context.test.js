@@ -28,7 +28,7 @@ function providerScope(extra = {}) {
 }
 
 test('provider owns the original defaults and live generation settings', () => {
-    const source = readFileSync(new URL('../public/scripts/openai.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../public/scripts/openai-context.js', import.meta.url), 'utf8');
     const root = readFileSync(new URL('../app/lib/settings/runtime.js', import.meta.url), 'utf8');
     const start = source.indexOf('export let amount_gen');
     const end = source.indexOf('export function installOpenAIContext', start);
@@ -49,7 +49,7 @@ test('provider owns the original defaults and live generation settings', () => {
 });
 
 test('provider initialization does not bind retired preset textareas or Azure inputs', () => {
-    const source = readFileSync(new URL('../public/scripts/openai.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../public/scripts/openai-connection.js', import.meta.url), 'utf8');
     const initialization = source.slice(source.indexOf('export function initOpenAI()'));
     expect(/\$\(['"]#azure_(?:base_url|deployment_name|api_version)['"]\)/.test(initialization)).toBe(false);
     expect(initialization).not.toContain("'#openai_settings .autoSetHeight'");
@@ -60,7 +60,7 @@ test('provider initialization does not bind retired preset textareas or Azure in
 });
 
 test('retired provider feature flag elements are not written; capability APIs remain exported', () => {
-    const source = readFileSync(new URL('../public/scripts/openai.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../public/scripts/openai-parameters.js', import.meta.url), 'utf8');
     expect(source.includes('element.dataset.ccToggle')).toBe(false);
     expect(source).toContain('export function isImageInliningSupported()');
     expect(source).toContain('export function isAudioInliningSupported()');
@@ -68,20 +68,22 @@ test('retired provider feature flag elements are not written; capability APIs re
 });
 
 test('the provider runtime uses the currently installed shell state, including a replaced abort controller', async () => {
-    const source = readFileSync(new URL('../public/scripts/openai.js', import.meta.url), 'utf8');
-    expect(/from\s+['"]\.\.\/script\.js['"]/.test(source)).toBe(false);
-    const contextStart = source.indexOf('let openAIContext;');
-    const contextEnd = source.indexOf('const presetDialogs', contextStart);
+    const contextSource = readFileSync(new URL('../public/scripts/openai-context.js', import.meta.url), 'utf8');
+    const connectionSource = readFileSync(new URL('../public/scripts/openai-connection.js', import.meta.url), 'utf8');
+    expect(/from\s+['"]\.\.\/script\.js['"]/.test(contextSource)).toBe(false);
+    const contextStart = contextSource.indexOf('export let openAIContext;');
+    const contextEnd = contextSource.indexOf('export const presetDialogs', contextStart);
     expect(contextStart).toBeGreaterThan(-1);
-    const start = source.indexOf('let providerConnectionService;');
-    const end = source.indexOf('/**\n * Check if the model supports image inlining', start);
+    const start = connectionSource.indexOf('let providerConnectionService;');
+    const end = connectionSource.length;
+    expect(start).toBeGreaterThan(-1);
     const { scope, owner } = providerScope({
         oai_settings: { custom_url: 'http://saved/v1', openai_model: 'saved', chat_completion_source: 'openai' },
         secret_state: {}, SECRET_KEYS: { OPENAI: 'openai' }, getRequestHeaders: () => ({}),
         fetch: jest.fn(), model_list: [], console,
     });
-    vm.runInContext(stripExportBindings(source.slice(contextStart, contextEnd))
-        + stripExportBindings(source.slice(start, end))
+    vm.runInContext(stripExportBindings(contextSource.slice(contextStart, contextEnd))
+        + stripExportBindings(connectionSource.slice(start, end))
         + '\nglobalThis.api = { installOpenAIContext, installProviderConnectionService, connectProviderConnection, reconnectOpenAi };', scope);
     const initialController = owner.getAbortStatusCheck();
     let mainApi = 'other';

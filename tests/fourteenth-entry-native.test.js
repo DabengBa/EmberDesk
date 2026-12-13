@@ -13,6 +13,8 @@ import { createDialogueController, createLegacyDialogueRuntime } from '../app/li
 import { createChatViewCommands } from '../app/lib/chat/view-commands.js';
 import { createGenerationParamsController } from '../app/lib/settings/generation-params.ts';
 import { createBackgroundSettingsController } from '../app/lib/settings/background.ts';
+import { createCharacterImportExportOperations } from '../app/lib/characters/import-export.js';
+import { createCharacterLibrarySearchPerf } from '../app/lib/characters/library-search-perf.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 function probe(expression) {
@@ -24,6 +26,9 @@ function probe(expression) {
 }
 
 const messageRuntimeSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime.js', import.meta.url), 'utf8');
+const messageCommandsSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-message-commands.js', import.meta.url), 'utf8');
+const messageUiSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-message-ui.js', import.meta.url), 'utf8');
+const authoringBridgeSource = readFileSync(new URL('../app/lib/characters/authoring-bridge.js', import.meta.url), 'utf8');
 const sessionRuntimeSource = readFileSync(new URL('../app/lib/chat/session-runtime.js', import.meta.url), 'utf8');
 const authoringRuntimeSource = readFileSync(new URL('../app/lib/characters/authoring-runtime.js', import.meta.url), 'utf8');
 const libraryRuntimeSource = readFileSync(new URL('../app/lib/characters/library-runtime.js', import.meta.url), 'utf8');
@@ -65,7 +70,7 @@ test('native chat facade wires message-id and editor commands through the app ch
     const chatStoreSource = readFileSync(new URL('../app/stores/chat-store.ts', import.meta.url), 'utf8');
     expect(chatStoreSource).toContain('setChatMetadata(mergeChatMetadata(chat_metadata, newValues, reset, getChatMetadataSession, chatMetadataSessions));');
     expect(messageRuntimeSource).not.toContain('function saveMetadata(');
-    const chatOpsSource = readFileSync(new URL('../app/lib/chat/chat-ops-service.js', import.meta.url), 'utf8');
+    const chatOpsSource = readFileSync(new URL('../app/lib/chat/chat-ops-history.js', import.meta.url), 'utf8');
     expect(chatOpsSource).toMatch(/export async function saveMetadata\(\)\s*\{\s*return await saveChatConditional\(\);/);
     expect(messageRuntimeSource).toContain('return getChatViewCommands().updateViewMessageIds(startIndex);');
     expect(messageRuntimeSource).toContain('return getChatViewCommands().getFirstDisplayedMessageId();');
@@ -147,8 +152,8 @@ test('temporary chat status updates hidden and aria state without jQuery', () =>
 });
 
 test('bulk delete opens the shared controller only when generation is idle', () => {
-    expect(messageRuntimeSource).toContain('function openMessageDelete() {');
-    expect(messageRuntimeSource).toContain('return messageEditDeleteCommands.openMessageDelete();');
+    expect(messageCommandsSource).toContain('function openMessageDelete() {');
+    expect(messageCommandsSource).toContain('return messageEditDeleteCommands.openMessageDelete();');
     const open = jest.fn();
     const close = jest.fn();
     const makeRun = generating => createMessageEditDeleteCommands({
@@ -170,8 +175,8 @@ test('bulk delete opens the shared controller only when generation is idle', () 
 });
 
 test('edit-text application delegates to the chat-owned command owner', () => {
-    expect(messageRuntimeSource).toContain('function applyMessageEditText(messageId, inputText) {');
-    expect(messageRuntimeSource).toContain('return messageEditDeleteCommands.applyMessageEditText(messageId, inputText);');
+    expect(messageCommandsSource).toContain('function applyMessageEditText(messageId, inputText) {');
+    expect(messageCommandsSource).toContain('return messageEditDeleteCommands.applyMessageEditText(messageId, inputText);');
 });
 
 test('generation preset synchronizes both paired controls, leaving absent values unchanged', () => {
@@ -248,10 +253,10 @@ test('authoring mode and generation progress use native state', () => {
     const form = { getAttribute: () => 'editcharacter' };
     const textarea = { style: {} };
     const document = { getElementById: id => id === 'form_create' ? form : textarea };
-    const modeStart = authoringRuntimeSource.indexOf('function getCurrentCharacterAuthoringMode()');
-    const modeEnd = authoringRuntimeSource.indexOf('\n}', modeStart) + 2;
+    const modeStart = authoringBridgeSource.indexOf('function getCurrentCharacterAuthoringMode()');
+    const modeEnd = authoringBridgeSource.indexOf('\n}', modeStart) + 2;
     expect(modeStart).toBeGreaterThanOrEqual(0);
-    const mode = new Function('document', `${authoringRuntimeSource.slice(modeStart, modeEnd)}; return getCurrentCharacterAuthoringMode;`)(document);
+    const mode = new Function('document', `${authoringBridgeSource.slice(modeStart, modeEnd)}; return getCurrentCharacterAuthoringMode;`)(document);
     const progressStart = generationRuntimeSource.indexOf('export function setGenerationProgress(');
     const progressEnd = generationRuntimeSource.indexOf('\n}', progressStart) + 2;
     expect(progressStart).toBeGreaterThanOrEqual(0);
@@ -281,7 +286,9 @@ test('settings override popup keeps draft edits until affirmative confirmation',
         expect(metadata.scenario).toBe('old');
         return 0;
     });
-    const create = new Function('document', `return ${moduleSource.slice(start, end).replace(/^export /, '')}`)({ createElement: () => wrapper });
+    const avatarListSource = fsRead(path.join(repoRoot, 'app/lib/characters/authoring-ops-avatar-list.js'), 'utf8');
+    const createCharacterAvatarListRenderer = new Function('document', `return ${avatarListSource.replace(/^export /, '').replace(/;\s*$/, '')}`)({ createElement: () => wrapper });
+    const create = new Function('document', 'createCharacterAvatarListRenderer', `return ${moduleSource.slice(start, end).replace(/^export /, '')}`)({ createElement: () => wrapper }, () => createCharacterAvatarListRenderer({ document: { createElement: () => wrapper }, default_avatar: '', getThumbnailUrl: () => '', INTERACTABLE_CONTROL_CLASS: '' }));
     const run = create({
         toastr: { warn: jest.fn() },
         t: strings => strings[0],
@@ -322,12 +329,13 @@ test('debounced save invokes createOrEditCharacter', () => {
 });
 
 test('performance search uses visible native input and clears busy state', async () => {
-    const start = libraryRuntimeSource.indexOf('async function measureCharacterSearchForPerf(');
+    const librarySearchPerfSource = readFileSync(new URL('../app/lib/characters/library-search-perf.js', import.meta.url), 'utf8');
+    const start = librarySearchPerfSource.indexOf('async function measureCharacterSearchForPerf(');
     let braceDepth = 0;
     let end = -1;
-    for (let i = libraryRuntimeSource.indexOf('{', start); i < libraryRuntimeSource.length; i++) {
-        if (libraryRuntimeSource[i] === '{') braceDepth++;
-        else if (libraryRuntimeSource[i] === '}' && --braceDepth === 0) { end = i + 1; break; }
+    for (let i = librarySearchPerfSource.indexOf('{', start); i < librarySearchPerfSource.length; i++) {
+        if (librarySearchPerfSource[i] === '{') braceDepth++;
+        else if (librarySearchPerfSource[i] === '}' && --braceDepth === 0) { end = i + 1; break; }
     }
     expect(start).toBeGreaterThanOrEqual(0);
     expect(end).toBeGreaterThan(start);
@@ -336,7 +344,7 @@ test('performance search uses visible native input and clears busy state', async
     const status = { hidden: true };
     const list = { querySelectorAll: () => [1, 2] };
     let listener;
-    const run = new Function('document', 'eventSource', 'event_types', 'entitiesFilter', 'FILTER_TYPES', 'printCharacters', 'performance', 'setTimeout', 'clearTimeout', `${libraryRuntimeSource.slice(start, end)}; return measureCharacterSearchForPerf;`)({ querySelector: selector => selector === '#rm_print_characters_block' ? list : status, getElementById: () => visible }, { on: (_, fn) => { listener = fn; }, removeListener: jest.fn() }, { CHARACTER_PAGE_LOADED: 'loaded' }, { setFilterData: jest.fn() }, { SEARCH: 'search' }, async () => listener(), { now: () => 1 }, fn => { fn(); return 1; }, jest.fn());
+    const run = createCharacterLibrarySearchPerf({ documentObject: { querySelector: selector => selector === '#rm_print_characters_block' ? list : status, getElementById: () => visible }, eventSource: { on: (_, fn) => { listener = fn; }, removeListener: jest.fn() }, pageLoadedEvent: 'loaded', entitiesFilter: { setFilterData: jest.fn() }, searchFilterType: 'search', printCharacters: async () => listener(), performanceObject: { now: () => 1 }, timerFunctions: { setTimeout: fn => { fn(); return 1; }, clearTimeout: jest.fn() } });
     expect(visible.getClientRects).not.toHaveBeenCalled();
     const result = await run('alice');
     expect(visible.value).toBe('alice');
@@ -398,12 +406,12 @@ test.each([
 });
 
 test('authoring bridge reads title and token summaries from native shell nodes', () => {
-    const start = authoringRuntimeSource.indexOf('function getCharacterAuthoringReactBridgeState(');
-    const end = authoringRuntimeSource.indexOf('/**', start);
+    const start = authoringBridgeSource.indexOf('function getCharacterAuthoringReactBridgeState(');
+    const end = authoringBridgeSource.indexOf('/**', start);
     expect(start).toBeGreaterThanOrEqual(0);
     const nodes = { 'character_popup-button-h3': { textContent: '  Legacy title  ' }, result_info_total_tokens: { textContent: ' 42 ' }, result_info_permanent_tokens: { textContent: ' 5 ' } };
     const draft = { name: '', avatar: '', unsupportedFields: [] };
-    const run = new Function('document', 'createCharacterAuthoringDraft', 'createCharacterAuthoringDraftFromCreateState', 'getCharacterAuthoringDirtyFields', 'getCharacterManagementDropdownActions', 'getAuthoringAuxWorldNames', 'isCharacterExternalMediaAllowed', 'getThumbnailUrl', `let create_save = {}, world_names = [], power_user = {}; function getCurrentCharacterAuthoringMode(){return 'create';} function getCurrentCharacterAuthoringSource(){return null;} ${authoringRuntimeSource.slice(start, end)}; return getCharacterAuthoringReactBridgeState;`)({ getElementById: id => nodes[id] }, () => draft, () => draft, () => [], () => [], () => [], () => false, jest.fn());
+    const run = new Function('document', 'createCharacterAuthoringDraft', 'createCharacterAuthoringDraftFromCreateState', 'getCharacterAuthoringDirtyFields', 'getCharacterManagementDropdownActions', 'getAuthoringAuxWorldNames', 'isCharacterExternalMediaAllowed', 'getThumbnailUrl', `let create_save = {}, world_names = [], power_user = {}; function getCurrentCharacterAuthoringMode(){return 'create';} function getCurrentCharacterAuthoringSource(){return null;} ${authoringBridgeSource.slice(start, end)}; return getCharacterAuthoringReactBridgeState;`)({ getElementById: id => nodes[id] }, () => draft, () => draft, () => [], () => [], () => [], () => false, jest.fn());
     const state = run();
     expect(state.title).toBe('Legacy title');
     expect(state.tokenSummary).toEqual({ total: '42', permanent: '5' });
@@ -440,7 +448,7 @@ test.each([false, true])('replace current chat honors session changes during the
 });
 
 test('closing a chat clears the direct character heading and emits chat change', async () => {
-    const serviceSource = readFileSync(new URL('../app/lib/chat/chat-ops-service.js', import.meta.url), 'utf8');
+    const serviceSource = readFileSync(new URL('../app/lib/chat/chat-ops-lifecycle.js', import.meta.url), 'utf8');
     let start = serviceSource.indexOf('export async function closeCurrentChat()');
     expect(start).toBeGreaterThanOrEqual(0);
     let braceDepth = 0;
@@ -474,14 +482,15 @@ test('closing a chat clears the direct character heading and emits chat change',
 test('character import normalizes the native file type and sends matching multipart field', async () => {
     const moduleSource = fsRead(path.join(repoRoot, 'app/lib/characters/import-export.js'), 'utf8');
     const start = moduleSource.indexOf('export function createCharacterImportExportOperations(ports)');
-    const end = moduleSource.length;
     const input = { value: '' };
     const fields = [];
     class FormData { append(...args) { fields.push(args); } }
-    const create = new Function('document', 'FormData', `return ${moduleSource.slice(start, end).replace(/^export /, '')}`)({ getElementById: () => input }, FormData);
+    expect(start).toBeGreaterThanOrEqual(0);
+    const create = createCharacterImportExportOperations;
     const run = create({
         t: strings => strings[0],
         document: { getElementById: () => input },
+
         fetch: async () => ({ ok: true, json: async () => ({}) }),
         getRequestHeaders: () => ({}),
         toastr: {},
@@ -491,18 +500,28 @@ test('character import normalizes the native file type and sends matching multip
         getName1: () => 'User',
         getIsSendPress: () => false,
     }).importCharacter;
-    await run({ name: 'CARD.JSON' });
+    const oldDocument = globalThis.document;
+    const oldFormData = globalThis.FormData;
+    try {
+        globalThis.document = { getElementById: () => input };
+        globalThis.FormData = FormData;
+        await run({ name: 'CARD.JSON' });
+    } finally {
+        if (oldDocument === undefined) delete globalThis.document;
+        else globalThis.document = oldDocument;
+        globalThis.FormData = oldFormData;
+    }
     expect(input.value).toBe('json');
     expect(fields).toContainEqual(['file_type', 'json']);
 });
 
 test('removing the last message uses the native row and resolves after motion', async () => {
-    const start = messageRuntimeSource.indexOf('function removeLastMessage()');
-    const end = messageRuntimeSource.indexOf('\n}\n', start) + 2;
+    const start = messageUiSource.indexOf('function removeLastMessage()');
+    const end = messageUiSource.indexOf('\n    }', start) + 6;
     expect(start).toBeGreaterThanOrEqual(0);
     const row = { matches: selector => selector === '.mes', remove: jest.fn() };
     const motion = jest.fn((element, options) => { options.complete(); options.settled(); });
-    const run = new Function('chatElement', 'transitionOpacity', 'animation_duration', `${messageRuntimeSource.slice(start, end)}; return removeLastMessage;`)({ children: [{ matches: () => false }, row] }, motion, 10);
+    const run = new Function('getChatElement', 'transitionOpacity', 'animation_duration', `${messageUiSource.slice(start, end)}; return removeLastMessage;`)(() => ({ children: [{ matches: () => false }, row] }), motion, 10);
     await run();
     expect(motion).toHaveBeenCalledWith(row, expect.objectContaining({ opacity: 0, duration: 10 }));
     expect(row.remove).toHaveBeenCalledTimes(1);

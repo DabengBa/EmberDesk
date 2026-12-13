@@ -1,8 +1,8 @@
 import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 
-const source = readFileSync(new URL('../public/scripts/message-service.js', import.meta.url), 'utf8');
-const code = source.slice(source.indexOf('export function appendMediaToMessage('), source.indexOf('export function addCopyToCodeBlocks(')).replace('export ', '');
+const source = readFileSync(new URL('../public/scripts/message-service-media.js', import.meta.url), 'utf8');
+const code = source.slice(source.indexOf('export function appendMediaToMessage(')).replace('export ', '');
 
 test('media adapter normalizes the message and schedules a React refresh without accessing the legacy row', () => {
     const refresh = jest.fn();

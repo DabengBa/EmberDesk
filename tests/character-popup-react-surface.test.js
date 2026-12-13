@@ -40,7 +40,8 @@ describe('Advanced Definitions popup React surface', () => {
         // form= association with the character form is a live contract.
         expect(popup).toContain('form="form_create"');
         // editor_maximize uses data-for to locate its target textarea.
-        expect(popup).toContain('data-for="system_prompt_textarea"');
+        expect(popup).toContain('<PromptField id="system_prompt_textarea"');
+        expect(popup).toContain('data-for={id}');
         expect(popup).toContain('data-macros');
     });
 

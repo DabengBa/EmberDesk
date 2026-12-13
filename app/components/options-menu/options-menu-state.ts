@@ -15,7 +15,7 @@ export function subscribeOptionsMenuBranchVisibility(listener: () => void): () =
 }
 
 export function setOptionsMenuBranchVisibility(show: boolean): boolean {
-    const showBackToMain = Boolean(show);
+    const showBackToMain = show;
     state = { showBackToMain };
     listeners.forEach(listener => listener());
     return true;

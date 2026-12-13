@@ -48,7 +48,7 @@ function withUpdatedCsrfHeader(headers, nextToken) {
         const filtered = headers.filter(([key]) => String(key).toLowerCase() !== 'x-csrf-token');
         return [...filtered, ['X-CSRF-Token', nextToken]];
     }
-    const next = { ...(headers ?? {}) };
+    const next = { ...headers };
     for (const key of Object.keys(next)) {
         if (key.toLowerCase() === 'x-csrf-token') delete next[key];
     }

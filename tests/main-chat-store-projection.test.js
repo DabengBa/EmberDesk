@@ -320,12 +320,12 @@ describe('main chat store projection', () => {
     });
 
     test('is connected to the main-chat composition root as a data snapshot', () => {
-        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime.js'), 'utf8');
+        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime-bridge-state.js'), 'utf8');
 
         expect(scriptSource).toContain("from '/react/login/workspace/chat-render-model.js';");
-        expect(scriptSource).toContain('const mainChatSnapshot = buildMainChatSnapshotFromLegacyChat({');
-        expect(scriptSource).toContain('mainChatSnapshot,');
-        expect(scriptSource).toContain('chat,');
+        expect(scriptSource).toContain('const mainChatSnapshot = buildMainChatSnapshot(deps, proj);');
+        expect(scriptSource).toContain('messageCount: mainChatSnapshot.orderedMessageIds.length,');
+        expect(scriptSource).toContain('chat: projectedChat,');
         expect(scriptSource).toContain('formatMessage: messageFormatting,');
     });
 

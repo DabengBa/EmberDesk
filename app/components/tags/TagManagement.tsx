@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { styles } from './tag-management.styles';
 import { ContractButton } from '../contract/ContractButton';
@@ -14,6 +14,28 @@ function reportFailure(action: string, error: unknown) {
     console.error(`[TagManagement] ${action} failed`, error);
     const toastr = (globalThis as { emberDeskNotifications?: ToastrLike }).emberDeskNotifications;
     toastr?.error?.(translate('Tag operation failed.'));
+}
+
+type HeaderButtonProps = {
+    disabled: boolean;
+    stopLegacy: (event: { stopPropagation(): void }) => void;
+    className: string;
+    label: string;
+    title: string;
+    icon: ReactNode;
+    onClick: () => void;
+};
+
+function HeaderButton({ disabled, stopLegacy, className, label, title, icon, onClick }: HeaderButtonProps) {
+    return <ContractButton
+        className={className}
+        label={label}
+        nativeTitle
+        title={title}
+        disabled={disabled}
+        icon={icon}
+        onClick={event => { stopLegacy(event); onClick(); }}
+    />;
 }
 
 export interface TagManagementProps {
@@ -120,60 +142,17 @@ export function TagManagement({ runtime, bogusFolders = true }: TagManagementPro
     // tags.js still registers document-level delegates for the legacy
     // .tag_view_* classes; stop them before they double-run a command.
     const stopLegacy = (event: { stopPropagation(): void }) => event.stopPropagation();
+    const restoreClick = () => { restoreInputRef.current?.click(); };
 
     return (
         <>
             <div className={`title_restorable alignItemsBaseline ${stylex.props(styles.header).className}`}>
                 <h3>{translate('Tag Management')}</h3>
                 <div className={`flex-container alignItemsBaseline ${stylex.props(styles.actions).className}`}>
-                    <ContractButton
-                        className="menu_button menu_button_icon tag_view_prune"
-                        label="Prune"
-                        nativeTitle
-                        title="Remove unused tags"
-                        disabled={disabled}
-                        icon={<i className="fa-solid fa-scissors" aria-hidden="true" />}
-                        onClick={event => {
-                            stopLegacy(event);
-                            handlePrune();
-                        }}
-                    />
-                    <ContractButton
-                        className="menu_button menu_button_icon tag_view_backup"
-                        label="Backup"
-                        nativeTitle
-                        title="Save your tags to a file"
-                        disabled={disabled}
-                        icon={<i className="fa-solid fa-file-export" aria-hidden="true" />}
-                        onClick={event => {
-                            stopLegacy(event);
-                            commands.backupTags();
-                        }}
-                    />
-                    <ContractButton
-                        className="menu_button menu_button_icon tag_view_restore"
-                        label="Restore"
-                        nativeTitle
-                        title="Restore tags from a file"
-                        disabled={disabled}
-                        icon={<i className="fa-solid fa-file-import" aria-hidden="true" />}
-                        onClick={event => {
-                            stopLegacy(event);
-                            restoreInputRef.current?.click();
-                        }}
-                    />
-                    <ContractButton
-                        className="menu_button menu_button_icon tag_view_create"
-                        label="Create"
-                        nativeTitle
-                        title="Create a new tag"
-                        disabled={disabled}
-                        icon={<i className="fa-solid fa-plus" aria-hidden="true" />}
-                        onClick={event => {
-                            stopLegacy(event);
-                            handleCreate();
-                        }}
-                    />
+                    <HeaderButton disabled={disabled} stopLegacy={stopLegacy} className="menu_button menu_button_icon tag_view_prune" label="Prune" title="Remove unused tags" icon={<i className="fa-solid fa-scissors" aria-hidden="true" />} onClick={handlePrune} />
+                    <HeaderButton disabled={disabled} stopLegacy={stopLegacy} className="menu_button menu_button_icon tag_view_backup" label="Backup" title="Save your tags to a file" icon={<i className="fa-solid fa-file-export" aria-hidden="true" />} onClick={() => commands.backupTags()} />
+                    <HeaderButton disabled={disabled} stopLegacy={stopLegacy} className="menu_button menu_button_icon tag_view_restore" label="Restore" title="Restore tags from a file" icon={<i className="fa-solid fa-file-import" aria-hidden="true" />} onClick={restoreClick} />
+                    <HeaderButton disabled={disabled} stopLegacy={stopLegacy} className="menu_button menu_button_icon tag_view_create" label="Create" title="Create a new tag" icon={<i className="fa-solid fa-plus" aria-hidden="true" />} onClick={handleCreate} />
                     <input
                         ref={restoreInputRef}
                         type="file"

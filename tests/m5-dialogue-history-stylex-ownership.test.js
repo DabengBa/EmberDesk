@@ -6,7 +6,7 @@ describe('M5 dialogue/history stylesheet ownership', () => {
     test('select-chat popup declarations have one StyleX owner in the React surface', () => {
         const base = read('app/styles/workspace-effects.css');
         const styles = read('app/styles/m3-dialogues.styles.ts');
-        const host = read('app/components/workspace/WorkspaceHost.tsx');
+        const host = read('app/components/workspace/WorkspaceHostSelectChatPopup.tsx');
         const popup = read('app/components/select-chat/SelectChatPopup.tsx');
 
         expect(base).not.toMatch(/#shadow_select_chat_popup|#select_chat_popup|#select_chat_div|#emberdesk-react-select-chat-host/);

@@ -45,7 +45,10 @@ function settings(overrides = {}) {
 
 describe('OpenAI provider capability helpers', () => {
     test('keeps the fallback model field persistent under the four-field contract', () => {
-        const source = fs.readFileSync(path.join(repoRoot, 'public/scripts/openai.js'), 'utf8');
+        const source = [
+            'public/scripts/openai-context.js',
+            'public/scripts/openai-presets.js',
+        ].map(file => fs.readFileSync(path.join(repoRoot, file), 'utf8')).join('\n');
 
         // The field survives in the preset map (NULL_SELECTOR: no drawer input
         // exists anymore; the React Providers tab owns the control).
@@ -77,7 +80,10 @@ describe('OpenAI provider capability helpers', () => {
     });
 
     test('marks fallback ready from the model alone; the primary key covers it', () => {
-        const source = fs.readFileSync(path.join(repoRoot, 'public/scripts/openai.js'), 'utf8');
+        const source = [
+            'public/scripts/openai-presets.js',
+            'public/scripts/openai-request.js',
+        ].map(file => fs.readFileSync(path.join(repoRoot, file), 'utf8')).join('\n');
 
         expect(getFallbackProviderStatus({
             fallback_provider_model: 'fallback-model',
@@ -93,7 +99,7 @@ describe('OpenAI provider capability helpers', () => {
     });
 
     test('builds fallback requests as a model-only override on the primary connection', () => {
-        const source = fs.readFileSync(path.join(repoRoot, 'public/scripts/openai.js'), 'utf8');
+        const source = fs.readFileSync(path.join(repoRoot, 'public/scripts/openai-request.js'), 'utf8');
 
         expect(source).toContain('requestSettings.openai_model = getFallbackOpenAIModel(oai_settings);');
         expect(source).not.toContain('buildFallbackOpenAIRequestOverrides');

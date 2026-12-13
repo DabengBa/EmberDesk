@@ -27,7 +27,7 @@ describe('character detail sidebar structure', () => {
     });
 
     test('character detail panel has a dedicated visual layer', () => {
-        const styleSource = read('app/styles/character-contract.styles.ts');
+        const styleSource = read('app/styles/character-contract.character-editor-styles.styles.ts');
 
         expect(styleSource).toContain('form:');
         expect(styleSource).toContain('identity:');

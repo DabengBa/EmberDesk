@@ -255,7 +255,7 @@ def make_row(message_id):
 
 
 def main():
-    chat_container, row, message_buttons, extra_hint, extra_menu = make_row(12)
+    _chat_container, row, message_buttons, extra_hint, extra_menu = make_row(12)
     row.append(make_action_button("mes_copy", "mes_button"))
     row.append(make_action_button("mes_edit", "mes_button"))
     row.append(make_action_button("mes_edit_delete", "mes_button"))

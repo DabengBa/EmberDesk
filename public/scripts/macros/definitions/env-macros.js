@@ -10,6 +10,14 @@ import { parseMesExamples } from '/react/login/workspace/prompt-runtime.js';
  * environment flags.
  */
 export function registerEnvMacros() {
+    registerNameMacros();
+    registerCharacterMacros();
+    registerCharacterExampleMacros();
+    registerCharacterGreetingMacros();
+    registerSystemMacros();
+}
+
+function registerNameMacros() {
     // Names and participant macros (from MacroEnv.names)
     MacroRegistry.registerMacro('user', {
         category: MacroCategory.NAMES,
@@ -46,7 +54,9 @@ export function registerEnvMacros() {
         returns: 'List of all participants except the current speaker.',
         handler: ({ env }) => env.names.notChar ?? '',
     });
+}
 
+function registerCharacterMacros() {
     // Character card field macros (from MacroEnv.character)
     MacroRegistry.registerMacro('charPrompt', {
         category: MacroCategory.CHARACTER,
@@ -93,7 +103,9 @@ export function registerEnvMacros() {
         returns: 'Character scenario.',
         handler: ({ env }) => env.character.scenario ?? '',
     });
+}
 
+function registerCharacterExampleMacros() {
     MacroRegistry.registerMacro('mesExamplesRaw', {
         category: MacroCategory.CHARACTER,
         description: 'Unformatted dialogue examples from the character card.',
@@ -133,7 +145,9 @@ export function registerEnvMacros() {
         returns: 'Creator notes.',
         handler: ({ env }) => env.character.creatorNotes ?? '',
     });
+}
 
+function registerCharacterGreetingMacros() {
     MacroRegistry.registerMacro('charFirstMessage', {
         aliases: [{ alias: 'greeting' }],
         category: MacroCategory.CHARACTER,
@@ -169,7 +183,9 @@ export function registerEnvMacros() {
         returns: 'Character version number.',
         handler: ({ env }) => env.character.version ?? '',
     });
+}
 
+function registerSystemMacros() {
     // System / env extras macros (from MacroEnv.system / MacroEnv.extra)
     MacroRegistry.registerMacro('model', {
         category: MacroCategory.STATE,

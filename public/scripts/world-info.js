@@ -7,10 +7,6 @@ import { renderTemplateFragment } from './templates.js';
 import { t, translate } from './i18n.js';
 import { accountStorage } from './util/AccountStorage.js';
 import { ensurePanel } from './deferred-panels.js';
-import { publishWorldInfoPanelProps } from '/react/login/workspace/world-info-panel.js';
-import { createWorldInfoOwner } from '/react/login/workspace/characters.js';
-import { createWorkspaceShellPanelResult, getInstalledWorkspaceDrawerService, workspaceChildSlotHostIds } from '/react/login/workspace/drawer-domain.js';
-import { createWorkspacePanelCommandPort } from './workspace-panel-host-controller.js';
 import { showLocalDialog, beginLocalDialogOperation } from './local-dialogs.js';
 import { convertCharacterBook } from './world-info-converters.js';
 import { DragAndDropHandler } from './dragdrop.js';
@@ -27,79 +23,27 @@ import { createWorldInfoEntryCommands } from './world-info-entry-commands.js';
 import { createWorldInfoEditorComposition } from './world-info-editor-composition.js';
 import { createWorldInfoRuntimeInitializer } from './world-info-runtime.js';
 import {
+    sortWorldInfoEntries as domainSortWorldInfoEntries,
+    setWIOriginalDataValue,
+    deleteWIOriginalDataValue,
+} from './world-info-domain.js';
+import {
     getWorldInfoWorkbenchPositionLabel as domainGetWorldInfoWorkbenchPositionLabel,
     buildWorldInfoWorkbenchEntrySummary as domainBuildWorldInfoWorkbenchEntrySummary,
     buildWorldInfoWorkbenchEntryDetail as domainBuildWorldInfoWorkbenchEntryDetail,
-    sortWorldInfoEntries as domainSortWorldInfoEntries,
-    wi_anchor_position,
-    originalWIDataKeyMap,
-    setWIOriginalDataValue,
-    deleteWIOriginalDataValue,
-    splitKeywordsAndRegexes,
-    parseRegexFromString,
-} from './world-info-domain.js';
+} from './world-info-domain-entry-projection.js';
+export * from './world-info-public-exports.js';
+import { createWorldInfoWorkbenchCommands, createWorldInfoWorkbenchSession, resolveWorldInfoSortOption, createWorldInfoMountScheduler } from './world-info-workbench-service.js';
+import { createWorldInfoWorkbenchFacade } from './world-info-workbench-facade.js';
+import { createWorldInfoSelectorRuntime } from './world-info-selector-runtime.js';
+import { shouldRemountWorldInfoCommand } from './world-info-react-commands.js';
+import { createWorkspacePanelCommandPort } from './workspace-panel-host-controller.js';
+import { publishWorldInfoPanelProps } from '/react/login/workspace/world-info-panel.js';
+import { createWorldInfoOwner } from '/react/login/workspace/characters.js';
+import { createWorkspaceShellPanelResult, getInstalledWorkspaceDrawerService, workspaceChildSlotHostIds } from '/react/login/workspace/drawer-domain.js';
 
-export {
-    wi_anchor_position,
-    originalWIDataKeyMap,
-    setWIOriginalDataValue,
-    deleteWIOriginalDataValue,
-    splitKeywordsAndRegexes,
-    parseRegexFromString,
-};
-import { createWorldInfoMountScheduler, createWorldInfoWorkbenchCommands, createWorldInfoWorkbenchSession, resolveWorldInfoSortOption } from './world-info-workbench-service.js';
-export { createWorldInfoWorkbenchSession };
-export {
-    buildWorldInfoReactPanelState,
-    WORLD_INFO_DEFAULT_SORT_OPTIONS,
-    resolveWorldInfoSortOption,
-} from './world-info-workbench-service.js';
-
-import {
-    METADATA_KEY,
-
-    MAX_SCAN_DEPTH,
-
-    world_info,
-    selected_world_info,
-    world_names,
-    world_info_depth,
-    setWorldInfoSetting,
-    setSelectedWorldInfo,
-
-    applyWorldInfoSettings,
-    updateWorldInfoRuntimeSettings,
-} from './world-info-state.js';
-import {
-    WorldInfoBuffer,
-    getSortedEntries,
-    loadWorldInfo,
-} from './world-info-service.js';
-
-export {
-    METADATA_KEY,
-    DEFAULT_DEPTH,
-    DEFAULT_WEIGHT,
-    MAX_SCAN_DEPTH,
-    world_info_insertion_strategy,
-    world_info_logic,
-    scan_state,
-    world_info_position,
-    worldInfoCache,
-    world_info,
-    selected_world_info,
-    world_names,
-    world_info_depth,
-    getWorldInfoSettings,
-} from './world-info-state.js';
-export {
-    checkWorldInfo,
-    getSortedEntries,
-    getWorldInfoPrompt,
-    loadWorldInfo,
-} from './world-info-service.js';
-
-export { convertCharacterBook };
+import { METADATA_KEY, MAX_SCAN_DEPTH, world_info, selected_world_info, world_names, world_info_depth, setWorldInfoSetting, setSelectedWorldInfo, applyWorldInfoSettings, updateWorldInfoRuntimeSettings } from './world-info-state.js';
+import { WorldInfoBuffer, getSortedEntries, loadWorldInfo } from './world-info-service.js';
 
 import { getWorldInfoShell, saveSettings, getRequestHeaders, getCurrentShellCharacterId, getCurrentShellMenuType, saveCharacterDebounced, saveMetadata, getCurrentChatId, createOrEditCharacter, getOneCharacter, select_selected_character, eventSource, event_types, chat_metadata, characters, create_save } from './world-info-shell-adapter.js';
 
@@ -113,42 +57,13 @@ const saveSettingsDebounced = debounce(() => {
 /** @type {FilterHelper} */
 export let worldInfoFilter = null;
 
-/**
- * Returns the World Info list filter helper, creating it on first use.
- * @returns {FilterHelper}
- */
 function getWorldInfoFilter() {
     worldInfoFilter ??= new FilterHelper(() => {});
     return worldInfoFilter;
 }
 export const SORT_ORDER_KEY = 'world_info_sort_order';
 
-// Typedef area
-/**
- * @typedef {object} WIGlobalScanData The chat-independent data to be scanned. Each of
- *     these fields can be enabled for scanning per entry.
- * @property {string} characterDescription Character description
- * @property {string} characterDepthPrompt Character depth prompt (sometimes referred to as character notes)
- * @property {string} scenario Character defined scenario
- * @property {string} creatorNotes Character creator notes
- * @property {string} trigger The type that triggered the scan, e.g. 'normal', 'quiet', etc.
- */
 
-
-/**
- * @typedef {object} WIEntryFieldDefinition
- * @property {any} default - Default value for the field
- * @property {string} type - Type of the field, can be 'string', 'number', 'boolean', 'array', 'enum'
- * @property {boolean} [excludeFromTemplate=false] - Whether to exclude this field from the template
- * @property {(value: any) => boolean} [arrayFilter] - Optional filter function for array fields to filter out unwanted values
- */
-// End typedef area
-
-/**
- * Updates the world info settings.
- * @param {WorldInfoSettings} settings - Settings object
- * @param {string[]} [activeWorldInfo] - Optional array of active world info names
- */
 export function updateWorldInfoSettings(settings, activeWorldInfo) {
     console.debug('[WI] Updating world info settings', settings, activeWorldInfo);
 
@@ -195,11 +110,6 @@ export function rehydrateWorldInfoPanel({ resetEmptyEditor = true } = {}) {
     }
 }
 
-/**
- * Reloads the editor with the specified world info file
- * @param {string} file - The file to load in the editor
- * @param {boolean} [loadIfNotSelected=false] - Indicates whether to load the file even if it's not currently selected
- */
 export async function reloadEditor(file, loadIfNotSelected = false) {
     const currentName = getSelectedWorldInfoEditorName();
     if (world_names.includes(file) && (loadIfNotSelected || currentName === file)) {
@@ -212,11 +122,6 @@ function getSelectedWorldInfoEditorName() {
     return getWorldInfoWorkbenchSession().getSelectedWorldName();
 }
 
-/**
- * Selects a world book in the editor by file name. The workbench session holds
- * the canonical selection; React subscribes to its read-only snapshot.
- * @param {string} worldName empty string clears the selection
- */
 export async function selectWorldInfoEditorName(worldName) {
     const name = String(worldName ?? '');
     const session = getWorldInfoWorkbenchSession();
@@ -229,11 +134,6 @@ export async function selectWorldInfoEditorName(worldName) {
     return false;
 }
 
-/**
- * Legacy entry point: accepts the old positional index or a world file name.
- * Names win over indexes so integer-named books ('1', '2') keep working.
- * @param {string|number} worldIndex index into world_names, or a world name
- */
 export async function selectWorldInfoEditorIndex(worldIndex) {
     const selectedValue = String(worldIndex ?? '');
     const asIndex = Number(selectedValue);
@@ -252,21 +152,10 @@ export function applyWorldInfoSortOption(sortValue) {
     return worldInfoWorkbenchCommands.applySortOption(sortValue);
 }
 
-/**
- * Updates globally activated World Info books without replaying the legacy selector.
- * @param {string[]} names
- * @returns {string[]}
- */
 export function setWorldInfoGlobalActiveNames(names) {
     return worldInfoWorkbenchCommands.setGlobalActiveNames(names);
 }
 
-/**
- * Updates the global World Info scan depth (the only remaining editable
- * global WI setting) from the React workbench.
- * @param {number|string} value New scan depth
- * @returns {number} The applied depth
- */
 export function updateWorldInfoScanDepth(value) {
     return worldInfoWorkbenchCommands.updateScanDepth(value);
 }
@@ -288,7 +177,7 @@ export function requestWorldInfoImportSelection() {
 }
 
 export function refreshCurrentWorldInfoEditor() {
-    return getWorldInfoWorkbenchSession().getFacadeSnapshot();
+    return getWorldInfoWorkbenchFacadeSnapshot();
 }
 
 export async function openWorldInfoEntryByUid(uid) {
@@ -331,120 +220,42 @@ const worldInfoWorkbenchCommands = createWorldInfoWorkbenchCommands({
     save: saveSettingsDebounced,
     emitUpdated: () => { void eventSource.emit(event_types.WORLDINFO_SETTINGS_UPDATED); },
 });
-/**
- * Human-readable injection position for workbench list/editor display.
- * @param {object} entry
- * @returns {string}
- */
-export function getWorldInfoWorkbenchPositionLabel(entry) {
-    return domainGetWorldInfoWorkbenchPositionLabel(entry);
-}
-
-/**
- * @param {object} entry
- * @returns {object}
- */
-export function buildWorldInfoWorkbenchEntrySummary(entry) {
-    return domainBuildWorldInfoWorkbenchEntrySummary(entry);
-}
-
-/**
- * Clone entry fields for React editor state without advertising retired capabilities.
- * `vectorized` remains in the payload for lossless save round-trips only.
- * @param {object} entry
- * @returns {object|null}
- */
-export function buildWorldInfoWorkbenchEntryDetail(entry) {
-    return domainBuildWorldInfoWorkbenchEntryDetail(entry);
-}
-
-/**
- * @returns {string}
- */
-export function getWorldInfoWorkbenchSelectedEntryUid() {
-    return getWorldInfoWorkbenchSession().getSelectedEntryUid();
-}
-
-/**
- * Select an entry for the React workbench without requiring legacy card expansion.
- * @param {string|number} uid
- * @returns {Promise<boolean>}
- */
-export async function selectWorldInfoWorkbenchEntry(uid) {
-    const session = getWorldInfoWorkbenchSession();
-    return session.selectEntry(uid);
-}
-
-export function setWorldInfoSelectionBlocked(guard) {
-    getWorldInfoWorkbenchSession().setSelectionBlocked(guard);
-}
-
-export function setWorldInfoOperationListener(listener) {
-    getWorldInfoWorkbenchSession().setOperationListener(listener);
-}
-
-/**
- * Update editable entry fields through the World Info facade and preserve compatibility fields.
- * @param {string|number} uid
- * @param {Record<string, unknown>} fields
- * @returns {Promise<boolean>}
- */
-export async function updateWorldInfoWorkbenchEntryFields(uid, fields = {}, sourceWorldName) {
-    const session = getWorldInfoWorkbenchSession();
-    return session.updateEntryFields(uid, fields, sourceWorldName);
-}
-
-/**
- * Build data-backed entry summaries for the current editor book.
- * Falls back to empty when no book is selected.
- * @returns {Promise<object[]>}
- */
-export async function getWorldInfoWorkbenchEntrySummaries() {
-    const session = getWorldInfoWorkbenchSession();
-    return session.getEntrySummaries();
-}
-
-/**
- * Full entry detail for the selected workbench entry.
- * @param {string|number} [uid]
- * @returns {Promise<object|null>}
- */
-export async function getWorldInfoWorkbenchEntryDetail(uid = getWorldInfoWorkbenchSession().getSelectedEntryUid()) {
-    const session = getWorldInfoWorkbenchSession();
-    return session.getSelectedEntryDetail(uid);
-}
-
-/**
- * Snapshot pieces owned by the World Info facade for the React workbench.
- * @returns {Promise<object>}
- */
+export { domainGetWorldInfoWorkbenchPositionLabel as getWorldInfoWorkbenchPositionLabel };
+export { domainBuildWorldInfoWorkbenchEntrySummary as buildWorldInfoWorkbenchEntrySummary };
+export { domainBuildWorldInfoWorkbenchEntryDetail as buildWorldInfoWorkbenchEntryDetail };
 export async function getWorldInfoWorkbenchFacadeSnapshot() {
-    const session = getWorldInfoWorkbenchSession();
-    return session.getFacadeSnapshot();
+    return getWorldInfoWorkbenchSession().getFacadeSnapshot();
 }
-
-/**
- * React panel state built from workbench service (no workbench DOM required).
- * @returns {Promise<object>}
- */
-export async function getWorldInfoReactPanelState(meta = {}) {
-    const session = getWorldInfoWorkbenchSession();
-    const state = await session.getReactPanelState({
-        worldNames: Array.isArray(world_names) ? world_names : [],
-        importBusy: isWorldInfoImportBusy(),
-        scanDepth: world_info_depth,
-        ...meta,
-    });
-    return { ...state, selectorRuntime: worldInfoSelectorRuntime };
+export async function updateWorldInfoWorkbenchEntryFields(uid, fields = {}, sourceWorldName) {
+    return getWorldInfoWorkbenchSession().updateEntryFields(uid, fields, sourceWorldName);
 }
+export async function selectWorldInfoWorkbenchEntry(uid) {
+    return getWorldInfoWorkbenchSession().selectEntry(uid);
+}
+const {
+    getWorldInfoWorkbenchSelectedEntryUid,
+    setWorldInfoSelectionBlocked,
+    setWorldInfoOperationListener,
+    getWorldInfoWorkbenchEntrySummaries,
+    getWorldInfoWorkbenchEntryDetail,
+    getWorldInfoReactPanelState,
+} = createWorldInfoWorkbenchFacade({
+    getSession: getWorldInfoWorkbenchSession,
+    getWorldNames: () => world_names,
+    getDepth: () => world_info_depth,
+    isWorldInfoImportBusy: () => isWorldInfoImportBusy(),
+    getSelectorRuntime: () => worldInfoSelectorRuntime,
+});
+export {
+    getWorldInfoWorkbenchSelectedEntryUid,
+    setWorldInfoSelectionBlocked,
+    setWorldInfoOperationListener,
+    getWorldInfoWorkbenchEntrySummaries,
+    getWorldInfoWorkbenchEntryDetail,
+    getWorldInfoReactPanelState,
+};
 
 
-/**
- * Loads the given world into the World Editor.
- *
- * @param {string} name - The name of the world
- * @return {Promise<void>} A promise that resolves when the world editor is loaded
- */
 export async function showWorldEditor(name) {
     if (!name) {
         await hideWorldEditor();
@@ -463,14 +274,6 @@ async function hideWorldEditor() {
     await getWorldInfoWorkbenchSession().selectWorldName('');
 }
 
-/**
- * Sorts the given data based on the selected sort option
- *
- * @param {any[]} data WI entries
- * @param {object} [options={}] - Optional arguments
- * @param {{sortField?: string, sortOrder?: string, sortRule?: string}} [options.customSort={}] - Custom sort options, instead of the chosen UI sort
- * @returns {any[]} Sorted data
- */
 export function sortWorldInfoEntries(data, { customSort = null } = {}) {
     const resolvedCustomSort = customSort ?? resolveWorldInfoSortOption(getWorldInfoWorkbenchSession().getSortValue());
 
@@ -483,16 +286,6 @@ export function sortWorldInfoEntries(data, { customSort = null } = {}) {
 const { duplicateWorldInfoEntry, deleteWorldInfoEntry, newWorldInfoEntryDefinition, newWorldInfoEntryTemplate, createWorldInfoEntry } = createWorldInfoEntryCommands({ getFreeWorldEntryUid: (...args) => getFreeWorldEntryUid(...args), Popup, t, escapeHtml });
 export { duplicateWorldInfoEntry, deleteWorldInfoEntry, newWorldInfoEntryDefinition, newWorldInfoEntryTemplate, createWorldInfoEntry };
 
-/**
- * Saves the world info
- *
- * This refreshes the cache only after the backend confirms the write.
- *
- * @param {string} name - The name of the world info
- * @param {any} data - The data to be saved
- * @param {boolean} [_immediately=false] - Retained for compatibility; repository writes are queued.
- * @return {Promise<void>} A promise that resolves when the world info is saved
- */
 export async function saveWorldInfo(name, data, _immediately = false) {
     return worldInfoRepository.save(name, data);
 }
@@ -518,10 +311,6 @@ const { importWorldInfo, importWorldInfoFiles, isWorldInfoImportBusy } = createW
     escapeHtml, parseJsonFile, getFileBuffer, extractDataFromPng, getRequestHeaders, t, translate, showLocalDialog, beginLocalDialogOperation,
 });
 export { importWorldInfo, importWorldInfoFiles };
-/**
- * Forces the world info editor to open on a specific world.
- * @param {string} worldName The name of the world to open
- */
 export async function openWorldInfoEditor(worldName) {
     console.log(`Opening lorebook for ${worldName}`);
     if (!world_names?.includes(worldName)) {
@@ -541,17 +330,13 @@ export const initWorldInfo = createWorldInfoPanelUi({
 
 // Created without touching the shell during circular module evaluation.
 // Both React surfaces subscribe to the same lazily resolved session.
-export const worldInfoSelectorRuntime = {
-    getSnapshot: () => getWorldInfoWorkbenchSession().getSelectorSnapshot(),
-    subscribe: listener => getWorldInfoWorkbenchSession().subscribeSelectors(listener),
-    setGlobalActiveNames: names => { setWorldInfoGlobalActiveNames(names); },
-    async selectEditorName(name) {
-        await selectWorldInfoEditorName(name);
-        if (getSelectedWorldInfoEditorName() === name) {
-            await getWorldInfoShell().openWorldInfoPanel();
-        }
-    },
-};
+export const worldInfoSelectorRuntime = createWorldInfoSelectorRuntime({
+    getSession: getWorldInfoWorkbenchSession,
+    selectWorldInfoEditorName,
+    getSelectedWorldInfoEditorName,
+    setWorldInfoGlobalActiveNames,
+    getWorldInfoShell,
+});
 
 function getWorldInfoReactCommands() {
     return createWorkspacePanelCommandPort({
@@ -580,19 +365,7 @@ function getWorldInfoReactCommands() {
             bulkSetEntriesEnabled: (uids, enabled) => bulkSetWorldInfoEntriesEnabled(uids, enabled),
             moveOrCopyEntry: uid => promptMoveOrCopyWorldInfoEntry(uid),
         },
-        shouldRemount(result, commandName, args) {
-            if (commandName === 'setSelectionBlocked' || commandName === 'setOperationListener') return false;
-            if (commandName === 'updateEntryFields') {
-                // The entry-row switch is the sole disable-only writer: remount so
-                // its state repaints from a fresh snapshot. Other field edits keep
-                // local draft focus.
-                const fields = args?.[1];
-                const keys = fields && typeof fields === 'object' ? Object.keys(fields) : [];
-                return result !== false && keys.length > 0 && keys.every(key => key === 'disable');
-            }
-            // Field edits keep local draft focus; the scan depth input commits on blur.
-            return commandName !== 'setScanDepth';
-        },
+        shouldRemount: shouldRemountWorldInfoCommand,
         remount: () => {
             void publishReactWorldInfoPanelSnapshot();
         },

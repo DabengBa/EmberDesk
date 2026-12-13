@@ -100,7 +100,7 @@ describe('chat turn card projection', () => {
     test('marks original message rows for one shared card without a wrapper or moved body', () => {
         const panel = readRepoFile('app/components/main-chat/MainChatMessageListWorkspacePanel.tsx');
         const row = readRepoFile('app/components/main-chat/MainChatMessageRow.tsx');
-        const styles = readRepoFile('app/styles/m3-chat.styles.ts');
+        const styles = (readRepoFile('app/styles/m3-chat.styles.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part1.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part2.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part3.ts') + readRepoFile('app/styles/m3-chat.m3-frame-styles.styles.ts'));
         const css = readRepoFile('app/styles/workspace-effects.css');
 
         expect(panel).toContain('projectChatTurnCards(cardEntries)');
@@ -118,7 +118,7 @@ describe('chat turn card projection', () => {
 
     test('keeps the delete-mode selection highlight visible inside a turn card', () => {
         const css = readRepoFile('app/styles/workspace-effects.css');
-        const rowStyles = readRepoFile('app/styles/m3-chat.styles.ts');
+        const rowStyles = (readRepoFile('app/styles/m3-chat.styles.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part1.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part2.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part3.ts') + readRepoFile('app/styles/m3-chat.m3-frame-styles.styles.ts'));
         const selectedStyle = rowStyles.match(/\n    rowSelected: \{[\s\S]*?\n    \},/)?.[0] ?? '';
         const row = readRepoFile('app/components/main-chat/MainChatMessageRow.tsx');
         const cardSurfaceStyle = rowStyles.match(/\n    turnCardSurface: \{[\s\S]*?\n    \},/)?.[0] ?? '';

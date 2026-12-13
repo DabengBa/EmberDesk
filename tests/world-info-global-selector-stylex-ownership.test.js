@@ -21,7 +21,7 @@ const RETIRED_SELECTORS = [
 
 describe('World Info global selector StyleX ownership', () => {
     test('global selector presentation lives in component StyleX, not world-info.css', () => {
-        const styles = read('app/styles/world-info-workbench.styles.ts');
+        const styles = read('app/styles/world-info-workbench.global-selector-styles.styles.ts');
         const component = read('app/components/panels/WorldInfoGlobalSelector.tsx');
 
         expect(styles).toContain('export const globalSelectorStyles = stylex.create({');
@@ -49,7 +49,7 @@ describe('World Info global selector StyleX ownership', () => {
     });
 
     test('React editor shell presentation lives in component StyleX, not world-info.css', () => {
-        const styles = read('app/styles/world-info-workbench.styles.ts');
+        const styles = read('app/styles/world-info-workbench.editor-section-styles.styles.ts');
         const panel = read('app/components/panels/WorldInfoPanel.tsx');
 
         expect(styles).toContain('export const editorSectionStyles = stylex.create({');
@@ -59,8 +59,8 @@ describe('World Info global selector StyleX ownership', () => {
     });
 
     test('React workbench finishing controls live in StyleX, not world-info.css', () => {
-        const styles = read('app/styles/world-info-workbench.styles.ts');
-        const workbench = read('app/world-info-workbench.tsx');
+        const styles = read('app/styles/world-info-workbench.world-info-workbench-styles.styles-part1.ts') + read('app/styles/world-info-workbench.world-info-workbench-styles.styles-part2.ts') + read('app/styles/world-info-workbench.world-info-workbench-styles.styles-part3.ts');
+        const workbench = read('app/world-info-workbench-panel.tsx') + read('app/world-info-workbench-entry-editor.tsx');
 
         const finishStyleKeys = [
             'flexInput',

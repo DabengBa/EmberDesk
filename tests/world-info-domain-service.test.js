@@ -322,9 +322,9 @@ describe('world info domain and workbench services', () => {
     test('public world-info barrel re-exports domain and workbench service without re-owning pure projection logic', () => {
         const source = read('public/scripts/world-info.js');
         // Pure projection helpers are thin wrappers over domain module.
-        expect(source).toContain('return domainGetWorldInfoWorkbenchPositionLabel(entry);');
-        expect(source).toContain('return domainBuildWorldInfoWorkbenchEntrySummary(entry);');
-        expect(source).toContain('return domainBuildWorldInfoWorkbenchEntryDetail(entry);');
+        expect(source).toContain('export { domainGetWorldInfoWorkbenchPositionLabel as getWorldInfoWorkbenchPositionLabel };');
+        expect(source).toContain('export { domainBuildWorldInfoWorkbenchEntrySummary as buildWorldInfoWorkbenchEntrySummary };');
+        expect(source).toContain('export { domainBuildWorldInfoWorkbenchEntryDetail as buildWorldInfoWorkbenchEntryDetail };');
         expect(source).toContain('return domainSortWorldInfoEntries(data,');
         expect(source).toContain('createWorldInfoWorkbenchSession');
         expect(source).toContain('getWorldInfoReactPanelState');
@@ -338,7 +338,7 @@ describe('world info domain and workbench services', () => {
         expect(editorUi).toContain('worldInfoRepository.mutate(worldName, async save =>');
         expect(editorUi).toContain('await save(data);');
         expect(editorUi).toContain('await session.selectEntry(entry.uid);');
-        expect(source).toContain('session.getFacadeSnapshot()');
+        expect(source).toContain('getWorldInfoWorkbenchSession().getFacadeSnapshot()');
         // Shell context remains the only shell dependency seam (no script.js import).
         expect(source).toContain("from './world-info-shell-adapter.js'");
         expect(source).not.toContain("from '../script.js'");

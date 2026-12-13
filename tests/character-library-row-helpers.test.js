@@ -16,7 +16,10 @@ describe('character library React row helpers', () => {
         const helperSource = fs.readFileSync(path.join(repoRoot, 'app/lib/character-library-row-helpers.ts'), 'utf8');
         const rowSource = fs.readFileSync(path.join(repoRoot, 'app/components/character-library/CharacterLibraryCharacterRow.tsx'), 'utf8');
         const panelSource = fs.readFileSync(path.join(repoRoot, 'app/components/character-library/CharacterLibraryPanel.tsx'), 'utf8');
-        const styleSource = fs.readFileSync(path.join(repoRoot, 'app/styles/character-contract.styles.ts'), 'utf8');
+        const styleSource = [
+            'app/styles/character-contract.styles.ts',
+            'app/styles/character-contract.character-list-styles.styles.ts',
+        ].map(stylePath => fs.readFileSync(path.join(repoRoot, stylePath), 'utf8')).join('\n');
 
         expect(helperSource).toContain('export function buildCharacterRowClassName');
         expect(helperSource).toContain('export function buildCharacterRowDomId');

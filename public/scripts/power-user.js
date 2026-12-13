@@ -1,5 +1,9 @@
 import toastr from './notifications.js';
-import { DOMPurify, Fuse, Handlebars } from '../lib.js';
+import { validateStoryString } from './power-user-story-validation.js';
+import { stripRetiredPowerUserKeys } from './power-user-retired-settings.js';
+import { performFuzzySearch, fuzzySearchWorldInfo } from './power-user-fuzzy.js';
+export { performFuzzySearch, fuzzySearchWorldInfo };
+import { DOMPurify, Handlebars } from '../lib.js';
 import { markCharacterSortChanged } from './character-sort-save-guard.js';
 
 
@@ -9,14 +13,13 @@ import { ANIMATION_DURATION_DEFAULT, setAnimationDuration } from '/react/login/w
 import { requestSettingsSave } from '/react/login/workspace/settings.js';
 import { extension_prompt_types, reloadMarkdownProcessor, substituteParams as substituteWorkspaceParams } from '/react/login/workspace/prompt-runtime.js';
 import { scrollChatToBottom, messageFormatting } from './message-service.js';
-import { entitiesFilter, FILTER_TYPES, fuzzySearchCategories } from './filters.js';
+import { entitiesFilter, FILTER_TYPES } from './filters.js';
 import { requireCharacterTagsShellContext } from './character-tags-shell-context.js';
 import { favsToHotswap } from './RossAscends-mods.js';
 
 import { tag_sort_mode } from './tags.js';
 
-import { debounce, getStringHash, shuffle, sortMoments, timestampToMoment } from './utils.js';
-import { accountStorage } from './util/AccountStorage.js';
+import { debounce, shuffle, sortMoments, timestampToMoment } from './utils.js';
 import { fixToastrForDialogs } from './popup.js';
 import { DEFAULT_FRONTEND_FRAME_SETTINGS, normalizeFrontendFramesSettings } from './frontend-frame.js';
 
@@ -61,10 +64,6 @@ export const power_user = {
     servers: [],
     show_tag_filters: false,
     auto_connect: true,
-};
-
-const storage_keys = {
-    storyStringValidationCache: 'StoryStringValidationCache',
 };
 
 
@@ -169,41 +168,7 @@ export async function loadPowerUserSettings(settings) {
             settings.power_user.tag_sort_mode = settings.power_user.auto_sort_tags ? tag_sort_mode.ALPHABETICAL : tag_sort_mode.MANUAL;
             delete settings.power_user.auto_sort_tags;
         }
-        // Retired settings keys: drop them on load so legacy saves do not
-        // round-trip dead configuration back into the stored document.
-        for (const key of [
-            'toastr_position', 'avatar_style', 'timer_enabled', 'timestamp_model_icon',
-            'mesIDDisplay_enabled', 'hideChatAvatars_enabled', 'expand_message_actions',
-            'enableZenSliders', 'enableLabMode', 'show_swipe_num_all_messages',
-            'hotswap_enabled', 'zoomed_avatar_magnification', 'bogus_folders',
-            'click_to_edit', 'blur_strength', 'shadow_width', 'main_text_color',
-            'italics_text_color', 'underline_text_color', 'quote_text_color',
-            'blur_tint_color', 'chat_tint_color', 'user_mes_blur_tint_color',
-            'bot_mes_blur_tint_color', 'shadow_color', 'border_color',
-            'play_message_sound', 'play_sound_unfocused', 'relaxed_api_urls',
-            'world_import_dialog', 'enable_auto_select_input', 'enable_md_hotkeys',
-            'restore_user_input', 'continue_on_send', 'quick_continue',
-            'quick_impersonate', 'gestures', 'auto_load_chat',
-            'auto_scroll_chat_to_bottom', 'auto_save_msg_edits', 'confirm_message_delete',
-            'allow_name1_display', 'allow_name2_display', 'encode_tags',
-            'console_log_prompts', 'pin_styles', 'fuzzy_search',
-            'prefer_character_prompt', 'prefer_character_jailbreak',
-            'never_resize_avatars', 'show_card_avatar_urls', 'spoiler_free_mode',
-            'image_overswipe', 'aux_field', 'tag_import_setting',
-            'auto_swipe', 'auto_swipe_minimum_length', 'auto_swipe_blacklist',
-            'auto_swipe_blacklist_threshold', 'custom_stopping_strings_macro',
-            'experimental_macro_engine', 'auto_continue',
-            'streaming_fps', 'smooth_streaming_no_think', 'smooth_streaming_speed',
-            'stream_fade_in', 'collapse_newlines', 'trim_sentences', 'single_line',
-            'markdown_escape_strings', 'show_user_prompt_bias',
-            'chat_width', 'font_scale', 'fast_ui_mode', 'reduced_motion',
-            'noShadows', 'chat_display', 'timestamps_enabled',
-            'compact_input_area', 'media_display', 'send_on_enter',
-            'auto_fix_generated_markdown', 'forbid_external_media',
-            'message_token_count_enabled',
-        ]) {
-            delete settings.power_user[key];
-        }
+        stripRetiredPowerUserKeys(settings.power_user);
         Object.assign(power_user, settings.power_user);
     }
 
@@ -254,65 +219,6 @@ export function loadMovingUIState() {
 
 
 /**
- * Common function to perform fuzzy search with optional caching
- * @template T
- * @param {string} type - Type of search from fuzzySearchCategories
- * @param {T[]} data - Data array to search in
- * @param {Array<{name: string, weight: number, getFn?: (obj: T) => string}>} keys - Fuse.js keys configuration
- * @param {string} searchValue - The search term
- * @param {Object.<string, { resultMap: Map<string, any> }>} [fuzzySearchCaches=null] - Optional fuzzy search caches
- * @returns {import('fuse.js').FuseResult<T>[]} Results as items with their score
- */
-export function performFuzzySearch(type, data, keys, searchValue, fuzzySearchCaches = null) {
-    // Check cache if provided
-    if (fuzzySearchCaches) {
-        const cache = fuzzySearchCaches[type];
-        if (cache?.resultMap.has(searchValue)) {
-            return cache.resultMap.get(searchValue);
-        }
-    }
-
-    const fuse = new Fuse(data, {
-        keys: keys,
-        includeScore: true,
-        ignoreLocation: true,
-        useExtendedSearch: true,
-        threshold: 0.2,
-    });
-
-    const results = fuse.search(searchValue);
-
-    // Store in cache if provided
-    if (fuzzySearchCaches) {
-        fuzzySearchCaches[type].resultMap.set(searchValue, results);
-    }
-    return results;
-}
-
-
-/**
- * Fuzzy search world info entries by a search term
- * @param {*[]} data - WI items data array
- * @param {string} searchValue - The search term
- * @param {Object.<string, { resultMap: Map<string, any> }>} [fuzzySearchCaches=null] - Optional fuzzy search caches
- * @returns {import('fuse.js').FuseResult<any>[]} Results as items with their score
- */
-export function fuzzySearchWorldInfo(data, searchValue, fuzzySearchCaches = null) {
-    const keys = [
-        { name: 'key', weight: 20 },
-        { name: 'group', weight: 15 },
-        { name: 'comment', weight: 10 },
-        { name: 'keysecondary', weight: 10 },
-        { name: 'content', weight: 3 },
-        { name: 'uid', weight: 1 },
-        { name: 'automationId', weight: 1 },
-    ];
-
-    return performFuzzySearch(fuzzySearchCategories.worldInfo, data, keys, searchValue, fuzzySearchCaches);
-}
-
-
-/**
  * Renders a story string template with the given parameters.
  * @param {object} params Template parameters.
  * @param {object} [options] Additional options.
@@ -354,53 +260,6 @@ export function renderStoryString(params, { customStoryString = null, customCont
         throw e; // rethrow the error
     }
 }
-
-/**
- * Validate the story string for possible warnings or issues
- *
- * @param {string} storyString - The story string
- * @param {Object} params - The story string parameters
- */
-function validateStoryString(storyString, params) {
-    /** @type {{hashCache: {[hash: string]: {fieldsWarned: {[key: string]: boolean}}}}} */
-    const cache = JSON.parse(accountStorage.getItem(storage_keys.storyStringValidationCache)) ?? { hashCache: {} };
-
-    const hash = getStringHash(storyString);
-
-    // Initialize the cache for the current hash if it doesn't exist
-    if (!cache.hashCache[hash]) {
-        cache.hashCache[hash] = { fieldsWarned: {} };
-    }
-
-    const currentCache = cache.hashCache[hash];
-    const fieldsToWarn = [];
-
-    function validateMissingField(field, fallbackLegacyField = null) {
-        const contains = storyString.includes(`{{${field}}}`) || (!!fallbackLegacyField && storyString.includes(`{{${fallbackLegacyField}}}`));
-        if (!contains && params[field]) {
-            const wasLogged = currentCache.fieldsWarned[field];
-            if (!wasLogged) {
-                fieldsToWarn.push(field);
-                currentCache.fieldsWarned[field] = true;
-            }
-            console.warn(`The story string does not contain {{${field}}}, but it would contain content:\n`, params[field]);
-        }
-    }
-
-    validateMissingField('description');
-    validateMissingField('scenario');
-    // validateMissingField('system');
-    validateMissingField('wiBefore', 'loreBefore');
-    validateMissingField('wiAfter', 'loreAfter');
-
-    if (fieldsToWarn.length > 0) {
-        const fieldsList = fieldsToWarn.map(field => `{{${field}}}`).join(', ');
-        toastr.warning(`The story string does not contain the following fields, but they would contain content: ${fieldsList}`, 'Story String Validation');
-    }
-
-    accountStorage.setItem(storage_keys.storyStringValidationCache, JSON.stringify(cache));
-}
-
 
 const sortFunc = (a, b) => power_user.sort_order == 'asc' ? compareFunc(a, b) : compareFunc(b, a);
 const compareFunc = (first, second) => {

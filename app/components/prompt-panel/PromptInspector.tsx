@@ -326,6 +326,55 @@ function MessageRow({ row, filtered, isLast }: { row: ReturnType<typeof messageR
  * The inspector body. Fetches via TanStack Query on mount and round/action
  * switches; keeps only transient UI state (open rows, copy feedback).
  */
+function usePromptInspectorView(previewQuery: ReturnType<typeof usePromptPreviewQuery>, action: PreviewAction, lastPreview: { action: PreviewAction; data: PromptInspectorResult } | null, raw: boolean, query: string, setCopied: (value: string | null) => void, setLastPreview: (value: { action: PreviewAction; data: PromptInspectorResult } | null) => void) {
+const snapshot = previewQuery.data ?? null;
+if (snapshot?.kind === 'prompt-preview' && (lastPreview?.action !== action || lastPreview.data !== snapshot)) {
+    setLastPreview({ action, data: snapshot });
+}
+
+const status: 'loading' | 'ready' | 'error' = previewQuery.isFetching
+    ? 'loading'
+    : previewQuery.isError
+        ? 'error'
+        : 'ready';
+const errorText = previewQuery.error instanceof Error
+    ? previewQuery.error.message
+    : previewQuery.error
+        ? String(previewQuery.error)
+        : null;
+const result = status === 'ready' && snapshot?.kind === 'prompt-preview' ? snapshot : null;
+const empty = status === 'ready' && snapshot?.kind === 'prompt-preview-empty' ? snapshot : null;
+const previous = result ?? (lastPreview?.action === action ? lastPreview.data : null);
+const pipeline = previous?.pipeline ?? null;
+const refreshPreview = () => {
+    setCopied(null);
+    void previewQuery.refetch();
+};
+const rows = useMemo(() => result && !raw ? messageRows(result) : [], [result, raw]);
+const term = query.trim().toLowerCase();
+const indexQuery = /^#?(\d+)$/.exec(term);
+const index = indexQuery ? Number(indexQuery[1]) : -1;
+const onlyIndex = Boolean(indexQuery && term.startsWith('#'));
+const visibleRows = !term ? rows : rows.filter(row => (index >= row.index && index <= row.end)
+    || (!onlyIndex && row.searchable.includes(term)));
+const roundOptions = useMemo(() => {
+    if (!pipeline) {
+        return [];
+    }
+    const options = pipeline.rounds.map(entry => ({
+        value: entry.index,
+        label: translate('Round ${0}/${1} · ${2}')
+            .replace('${0}', String(entry.index + 1))
+            .replace('${1}', String(pipeline.total))
+            .replace('${2}', entry.tool),
+    }));
+    options.push({ value: pipeline.total, label: translate('Fallback (if no usable final reply)') });
+    return options;
+}, [pipeline]);
+
+    return { status, errorText, result, empty, previous, pipeline, refreshPreview, visibleRows, roundOptions, rows, term };
+}
+
 export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
     useTranslated('');
     const [round, setRound] = useState(0);
@@ -368,50 +417,7 @@ export function PromptInspector({ bridge }: { bridge: PromptInspectorBridge }) {
         }
     };
 
-    const snapshot = previewQuery.data ?? null;
-    if (snapshot?.kind === 'prompt-preview' && (lastPreview?.action !== action || lastPreview.data !== snapshot)) {
-        setLastPreview({ action, data: snapshot });
-    }
-
-    const status: 'loading' | 'ready' | 'error' = previewQuery.isFetching
-        ? 'loading'
-        : previewQuery.isError
-            ? 'error'
-            : 'ready';
-    const errorText = previewQuery.error instanceof Error
-        ? previewQuery.error.message
-        : previewQuery.error
-            ? String(previewQuery.error)
-            : null;
-    const result = status === 'ready' && snapshot?.kind === 'prompt-preview' ? snapshot : null;
-    const empty = status === 'ready' && snapshot?.kind === 'prompt-preview-empty' ? snapshot : null;
-    const previous = result ?? (lastPreview?.action === action ? lastPreview.data : null);
-    const pipeline = previous?.pipeline ?? null;
-    const refreshPreview = () => {
-        setCopied(null);
-        void previewQuery.refetch();
-    };
-    const rows = useMemo(() => result && !raw ? messageRows(result) : [], [result, raw]);
-    const term = query.trim().toLowerCase();
-    const indexQuery = /^#?(\d+)$/.exec(term);
-    const index = indexQuery ? Number(indexQuery[1]) : -1;
-    const onlyIndex = Boolean(indexQuery && term.startsWith('#'));
-    const visibleRows = !term ? rows : rows.filter(row => (index >= row.index && index <= row.end)
-        || (!onlyIndex && row.searchable.includes(term)));
-    const roundOptions = useMemo(() => {
-        if (!pipeline) {
-            return [];
-        }
-        const options = pipeline.rounds.map(entry => ({
-            value: entry.index,
-            label: translate('Round ${0}/${1} · ${2}')
-                .replace('${0}', String(entry.index + 1))
-                .replace('${1}', String(pipeline.total))
-                .replace('${2}', entry.tool),
-        }));
-        options.push({ value: pipeline.total, label: translate('Fallback (if no usable final reply)') });
-        return options;
-    }, [pipeline]);
+    const { status, errorText, result, empty, pipeline, refreshPreview, visibleRows, roundOptions, rows, term } = usePromptInspectorView(previewQuery, action, lastPreview, raw, query, setCopied, setLastPreview);
 
     return (
         <dialog ref={dialogRef} {...mergeSx('prompt-inspector-overlay', styles.overlay)} aria-label={translate('Prompt preview')}

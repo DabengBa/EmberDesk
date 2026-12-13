@@ -227,8 +227,7 @@ export function getCanonicalSettingsDocument(db: DatabaseSync, { userId }: UserO
     };
 }
 
-// Caller owns the surrounding transaction. Used by character lifecycle writes
-// so an avatar key can never be reused before its grants are moved/removed.
+// The caller owns the transaction; enforce avatar key uniqueness across grants here.
 export function mutateCharacterMediaAuthorizationInTransaction(db: DatabaseSync, { userId, characterId, canonicalId = null, allowed, newCharacterId = null }: MediaOptions = {}) {
     const doc = getCanonicalSettingsDocument(db, { userId });
     if (!doc) throw new Error('settings_document_missing');

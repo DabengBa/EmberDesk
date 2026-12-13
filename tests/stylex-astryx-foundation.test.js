@@ -22,7 +22,7 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
 
     test('panel styles are built with the SPA rather than injected by the loader', () => {
         const bridge = readRepoFile('public/scripts/workspace-panels-react-bridge.js');
-        const library = readRepoFile('app/lib/characters/library-runtime.js');
+        const library = (readRepoFile('app/lib/characters/library-runtime.js') + readRepoFile('app/lib/characters/library-panel-bridge.js'));
         const root = readRepoFile('app/routes/__root.tsx');
 
         expect(root).toContain("import '@astryxdesign/core/astryx.css'");
@@ -56,7 +56,7 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
     test('workspace drawer base presentation is owned by StyleX', () => {
         const legacyCss = readPublicOrRepoStyle();
         const workspaceHost = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
-        const workspaceStyles = readRepoFile('app/styles/workspace-panels.styles.ts');
+        const workspaceStyles = (readRepoFile('app/styles/workspace-panels.styles.ts') + readRepoFile('app/styles/workspace-shell.styles.ts') + readRepoFile('app/styles/workspace-panels.drawer-chrome-styles.styles.ts') + readRepoFile('app/styles/workspace-panels.workspace-panel-styles.styles.ts'));
 
         expect(legacyCss).not.toMatch(/\.drawer-content\s*\{/);
         expect(workspaceHost.match(/shellStyles\.drawerContent/g)).toHaveLength(5);
@@ -118,7 +118,7 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
     });
 
     test('keeps protected character-list and extension contracts untouched', () => {
-        const library = readRepoFile('app/lib/characters/library-runtime.js');
+        const library = (readRepoFile('app/lib/characters/library-runtime.js') + readRepoFile('app/lib/characters/library-panel-bridge.js') + readRepoFile('app/components/character-library/CharacterLibraryCharacterRow.tsx'));
         const context = readRepoFile('public/scripts/st-context.js');
         const legacyCss = readPublicOrRepoStyle() + readRepoFile('app/styles/character-contract.styles.ts');
         const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');

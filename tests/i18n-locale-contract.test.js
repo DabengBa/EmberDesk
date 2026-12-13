@@ -156,7 +156,7 @@ describe('i18n engine wiring', () => {
         // Both consumers import the authority instead of duplicating the rules.
         expect(i18nSource).toContain('readStoredUiLocale');
         expect(fs.readFileSync(path.join(repoRoot, 'app', 'client.tsx'), 'utf8')).toContain('readStoredUiLocale');
-        expect(fs.readFileSync(path.join(repoRoot, 'app', 'components', 'settings', 'SettingsSurface.tsx'), 'utf8'))
+        expect(fs.readFileSync(path.join(repoRoot, 'app', 'components', 'settings', 'SettingsSurfaceSections.tsx'), 'utf8'))
             .toContain('setUiLocale');
     });
 });
@@ -184,7 +184,7 @@ describe('mixed-language regressions', () => {
     });
 
     test('the settings surface offers the language selector backed by the shared storage key', () => {
-        const surface = read('app/components/settings/SettingsSurface.tsx');
+        const surface = read('app/components/settings/SettingsSurfaceSections.tsx');
         expect(surface).toContain('id="settings-ui-language"');
         expect(surface).toContain('value={uiLocale}');
         expect(surface).toContain('onChange={event => setUiLocale(event.target.value)}');
@@ -205,7 +205,7 @@ describe('mixed-language regressions', () => {
         // Text-mode React copy resolves through translate()/useTranslated() at
         // render time, so switching locale re-renders it without the observer
         // writing textContent over React's children.
-        const composer = read('app/components/composer/ChatComposer.tsx');
+        const composer = read('app/components/composer/ChatComposer.tsx') + read('app/components/composer/ChatComposerFields.tsx');
         expect(composer).toContain("translate('Connect an API to send messages')");
         expect(composer).not.toContain('data-react-i18n-children=""');
 

@@ -10,7 +10,7 @@ describe('chat backups React surface (Wave A)', () => {
     test('workspace-owned history presentation receives backup restore commands directly', () => {
         const adapter = readRepoFile('public/scripts/chat-backups.js');
         const history = readRepoFile('app/components/select-chat/SelectChatPopup.tsx');
-        const host = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
+        const host = (readRepoFile('app/components/workspace/WorkspaceHost.tsx') + readRepoFile('app/components/workspace/WorkspaceHostTemplates.tsx') + readRepoFile('app/components/workspace/WorkspaceHostSelectChatPopup.tsx'));
 
         expect(adapter).toContain('restoreChatBackup');
         expect(adapter).not.toContain('loadWorkspacePanelsModule');
@@ -40,7 +40,7 @@ describe('chat backups React surface (Wave A)', () => {
     });
 
     test('React component owns list rendering and keeps popup action contracts', () => {
-        const component = readRepoFile('app/components/chat-backups/ChatBackupsBrowser.tsx');
+        const component = (readRepoFile('app/components/chat-backups/ChatBackupsBrowser.tsx') + readRepoFile('app/components/chat-backups/ChatBackupsBrowserList.tsx'));
         const styles = readRepoFile('app/styles/chat-backups.styles.ts');
 
         expect(component).toContain('import * as stylex from \'@stylexjs/stylex\'');

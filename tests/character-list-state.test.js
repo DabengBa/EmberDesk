@@ -17,6 +17,27 @@ else globalThis.MutationObserver = originalMutationObserver;
 
 /* global globalThis */
 
+test('a selection change during refresh reports the successful republication', async () => {
+    const characters = [{ avatar: 'a.png' }];
+    let active = 'a.png';
+    const publishSnapshotEvent = jest.fn();
+    const lifecycle = createCharacterListLifecycle({
+        getCharacters: () => characters,
+        getActiveAvatar: () => active,
+        isRealtimeRefreshBlocked: () => false,
+        fetchSnapshot: async () => [{ avatar: 'b.png' }],
+        prepareChatTransition: async () => { active = 'b.png'; },
+        preserveLoadedCharacterChat: jest.fn(),
+        setCharacterId: jest.fn(),
+        selectCharacterById: jest.fn(),
+        printCharacters: jest.fn(),
+        publishSnapshotEvent,
+    });
+    await expect(lifecycle.refresh({ reportStatus: true })).resolves.toBe(true);
+    expect(publishSnapshotEvent).toHaveBeenCalledTimes(1);
+    expect(characters).toEqual([{ avatar: 'b.png' }]);
+});
+
 test('serializes reads through asynchronous publication without replacing the live array', async () => {
     const characters = [];
     const entered = Promise.withResolvers();

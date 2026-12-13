@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 
 import { expect, test } from '@playwright/test';
 
@@ -52,7 +51,6 @@ async function installFrameSchedulingProbe(page) {
 
 async function mountRaceFrame(page) {
     await installFrameSchedulingProbe(page);
-    const moduleSource = await readFile(new URL('../public/scripts/frontend-frame.js', import.meta.url), 'utf8');
     const framePresentationCss = `
         .ed-frontend-frame { display: block; max-width: 100%; margin: 0.5em 0; border: 0; }
         .ed-frontend-frame__iframe { display: block; width: 100%; height: clamp(12rem, 50vh, 32rem); border: 0; background: transparent; }
@@ -61,12 +59,9 @@ async function mountRaceFrame(page) {
         contentType: 'text/html',
         body: `<!doctype html><html><head><style>${framePresentationCss}</style></head><body><div class="mes" mesid="7"><div class="mes_text"><pre></pre></div></div></body></html>`,
     }));
-    await page.route('**/__frame_module__.js', route => route.fulfill({
-        contentType: 'text/javascript', body: moduleSource,
-    }));
     await page.goto('/__frame_host__');
     await page.evaluate(async frameSource => {
-        const frameModule = await import('/__frame_module__.js');
+        const frameModule = await import('/scripts/frontend-frame.js');
         const root = document.querySelector('.mes_text');
         root.querySelector('pre').textContent = frameSource;
         frameModule.mountFrontendFrames(root, { messageId: '7', frameIdSeed: 'race-7' });
@@ -155,7 +150,6 @@ test.describe('frontend frame height feedback', () => {
 
 for (const useBlobUrl of [false, true]) {
     test(`fits an isolated card to its changing content (legacy blob preference: ${useBlobUrl})`, async ({ page }) => {
-        const moduleSource = await readFile(new URL('../public/scripts/frontend-frame.js', import.meta.url), 'utf8');
         // The framed-card DOM contract stays native here; the compiled StyleX
         // presentation owner supplies these equivalents in the real app.
         const framePresentationCss = `
@@ -166,12 +160,9 @@ for (const useBlobUrl of [false, true]) {
             contentType: 'text/html',
             body: `<!doctype html><html><head><style>${framePresentationCss}</style></head><body data-frame-write="untouched"><div class="mes" mesid="7"><div class="mes_text"><pre></pre></div></div></body></html>`,
         }));
-        await page.route('**/__frame_module__.js', route => route.fulfill({
-            contentType: 'text/javascript', body: moduleSource,
-        }));
         await page.goto('/__frame_host__');
         const mounted = await page.evaluate(async ({ source, useBlobUrl }) => {
-            const frameModule = await import('/__frame_module__.js');
+            const frameModule = await import('/scripts/frontend-frame.js');
             window.SillyTavern = { marker: 'untouched' };
             window.jQuery = function parentJQuery() {};
             const root = document.querySelector('.mes_text');

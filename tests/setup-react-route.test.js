@@ -112,19 +112,22 @@ describe('setup React sole owner route', () => {
 
     test('wires the React setup route through shared helpers and TanStack Form/Query/Zod', () => {
         const routeSource = fs.readFileSync(path.join(repoRoot, 'app', 'routes', 'setup.tsx'), 'utf8');
+        const partsSource = fs.readFileSync(path.join(repoRoot, 'app', 'routes', '-setup-page-parts.ts'), 'utf8');
         const helperSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'setup-helpers.ts'), 'utf8');
         const sharedSource = fs.readFileSync(path.join(repoRoot, 'public', 'scripts', 'setup-shared.js'), 'utf8');
 
-        expect(routeSource).toContain("import { useForm } from '@tanstack/react-form';");
-        expect(routeSource).toContain("import { useMutation, useQuery } from '@tanstack/react-query';");
-        expect(routeSource).toContain("import { z } from 'zod';");
-        expect(routeSource).toContain("import { buildSetupRequestBody, getSetupErrorMessage, setupMessages } from '@/lib/setup-helpers';");
-        expect(routeSource).toContain('const freshSchema = z.object(');
-        expect(routeSource).toContain('const setPasswordSchema = z.object(');
-        expect(routeSource).toContain('const setupModeQuery = useQuery(');
-        expect(routeSource).toContain('const csrfTokenQuery = useQuery(');
-        expect(routeSource).toContain('const setupMutation = useMutation(');
-        expect(routeSource).toContain('const setupForm = useForm(');
+        expect(partsSource).toContain("import { useForm } from '@tanstack/react-form';");
+        expect(partsSource).toContain("import { useMutation, useQuery } from '@tanstack/react-query';");
+        expect(partsSource).toContain("import { z } from 'zod';");
+        expect(partsSource).toContain("import { buildSetupRequestBody, getSetupErrorMessage, setupMessages } from '@/lib/setup-helpers';");
+        expect(partsSource).toContain('export const freshSchema = z.object(');
+        expect(partsSource).toContain('export const setPasswordSchema = z.object(');
+        expect(routeSource).toContain('const setupModeQuery = useSetupModeQuery();');
+        expect(partsSource).toContain('export function useSetupModeQuery()');
+        expect(routeSource).toContain('const { ensure: ensureCsrfToken } = useSetupCsrfToken();');
+        expect(routeSource).toContain('const setupMutation = useSetupMutation(');
+        expect(routeSource).toContain('const setupForm = useSetupForm(');
+        expect(partsSource).toContain('return useForm({');
         // React reads lazily-resolved messages from auth-messages.ts, which the
         // shared legacy module owns the copy for.
         expect(helperSource).toContain("from './auth-messages.js';");

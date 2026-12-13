@@ -16,6 +16,62 @@ type RecoveryFormProps = {
     onCancel: () => void;
 };
 
+type RecoveryFieldProps = {
+    form: any;
+    name: string;
+    id: string;
+    label: string;
+    inputType: string;
+    autoComplete: string;
+    placeholder: string;
+    disabled: boolean;
+    invalid?: boolean;
+    describedBy?: string;
+    extraInputProps?: Record<string, unknown>;
+    onChange: (value: string) => void;
+};
+
+function RecoveryField({
+    form,
+    name,
+    id,
+    label,
+    inputType,
+    autoComplete,
+    placeholder,
+    disabled,
+    invalid,
+    describedBy,
+    extraInputProps,
+    onChange,
+}: RecoveryFieldProps) {
+    return <form.Field name={name}>
+        {(field: any) => (
+            <div {...stylex.props(loginStyles.field)}>
+                <label htmlFor={id} {...stylex.props(loginStyles.fieldLabel)}>{translate(label)}</label>
+                <input
+                    {...stylex.props(loginStyles.input)}
+                    id={id}
+                    name={id}
+                    type={inputType}
+                    autoComplete={autoComplete}
+                    placeholder={translate(placeholder)}
+                    aria-invalid={invalid || undefined}
+                    aria-describedby={describedBy}
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    disabled={disabled}
+                    onChange={event => {
+                        field.handleChange(event.target.value);
+                        onChange(event.target.value);
+                    }}
+                    {...extraInputProps}
+                />
+            </div>
+        )}
+    </form.Field>;
+}
+
 export function RecoveryForm({
     form,
     recoveryVisible,
@@ -39,32 +95,11 @@ export function RecoveryForm({
 
             <form id="recoveryForm" {...stylex.props(loginStyles.form)} noValidate onSubmit={onSubmit}>
                 <div {...stylex.props(loginStyles.fieldStack)}>
-                    <form.Field name="handle">
-                        {(field: any) => (
-                            <div {...stylex.props(loginStyles.field)}>
-                                <label htmlFor="recoverHandle" {...stylex.props(loginStyles.fieldLabel)}>{translate('Username')}</label>
-                                <input
-                                    {...stylex.props(loginStyles.input)}
-                                    id="recoverHandle"
-                                    name="recoverHandle"
-                                    type="text"
-                                    autoComplete="username"
-                                    placeholder={translate('Please enter a username')}
-                                    required
-                                    aria-required="true"
-                                    aria-invalid={invalidField === 'handle' || undefined}
-                                    aria-describedby={invalidField === 'handle' ? 'recoveryError' : undefined}
-                                    value={field.state.value}
-                                    onBlur={field.handleBlur}
-                                    disabled={isSubmitting || currentStep === 2}
-                                    onChange={event => {
-                                        field.handleChange(event.target.value);
-                                        onHandleChange();
-                                    }}
-                                />
-                            </div>
-                        )}
-                    </form.Field>
+                    <RecoveryField form={form} name="handle" id="recoverHandle" label="Username" inputType="text" autoComplete="username" placeholder="Please enter a username"
+                        disabled={isSubmitting || currentStep === 2} invalid={invalidField === 'handle'}
+                        describedBy={invalidField === 'handle' ? 'recoveryError' : undefined}
+                        extraInputProps={{ required: true, 'aria-required': 'true' }}
+                        onChange={onHandleChange} />
                 </div>
 
                 <p {...stylex.props(loginStyles.recoveryNote)} id="recoveryCodeHint">
@@ -77,56 +112,16 @@ export function RecoveryForm({
 
                 <div id="recoveryStep2" style={{ display: currentStep === 2 ? 'block' : 'none' }}>
                     <div {...stylex.props(loginStyles.fieldStack)}>
-                        <form.Field name="code">
-                            {(field: any) => (
-                                <div {...stylex.props(loginStyles.field)}>
-                                    <label htmlFor="recoveryCode" {...stylex.props(loginStyles.fieldLabel)}>{translate('Recovery code')}</label>
-                                    <input
-                                        {...stylex.props(loginStyles.input)}
-                                        id="recoveryCode"
-                                        name="recoveryCode"
-                                        type="text"
-                                        autoComplete="one-time-code"
-                                        inputMode="numeric"
-                                        placeholder="000000"
-                                        maxLength={6}
-                                        aria-invalid={invalidField === 'code' || undefined}
-                                        aria-describedby={invalidField === 'code' ? 'recoveryError recoveryCodeHint' : 'recoveryCodeHint'}
-                                        value={field.state.value}
-                                        onBlur={field.handleBlur}
-                                        disabled={isSubmitting}
-                                        onChange={event => {
-                                            field.handleChange(event.target.value);
-                                            onCodeChange();
-                                        }}
-                                    />
-                                </div>
-                            )}
-                        </form.Field>
-                        <form.Field name="newPassword">
-                            {(field: any) => (
-                                <div {...stylex.props(loginStyles.field)}>
-                                    <label htmlFor="newPassword" {...stylex.props(loginStyles.fieldLabel)}>{translate('New password')}</label>
-                                    <input
-                                        {...stylex.props(loginStyles.input)}
-                                        id="newPassword"
-                                        name="newPassword"
-                                        type="password"
-                                        autoComplete="new-password"
-                                        placeholder={translate('Please enter a new password')}
-                                        aria-invalid={invalidField === 'newPassword' || undefined}
-                                        aria-describedby={invalidField === 'newPassword' ? 'recoveryError' : undefined}
-                                        value={field.state.value}
-                                        onBlur={field.handleBlur}
-                                        disabled={isSubmitting}
-                                        onChange={event => {
-                                            field.handleChange(event.target.value);
-                                            onNewPasswordChange();
-                                        }}
-                                    />
-                                </div>
-                            )}
-                        </form.Field>
+                        <RecoveryField form={form} name="code" id="recoveryCode" label="Recovery code" inputType="text" autoComplete="one-time-code" placeholder="000000"
+                            disabled={isSubmitting} invalid={invalidField === 'code'}
+                            describedBy={invalidField === 'code' ? 'recoveryError recoveryCodeHint' : 'recoveryCodeHint'}
+                            extraInputProps={{ inputMode: 'numeric', maxLength: 6 }}
+                            onChange={onCodeChange} />
+                        <RecoveryField form={form} name="newPassword" id="newPassword" label="New password" inputType="password" autoComplete="new-password" placeholder="Please enter a new password"
+                            disabled={isSubmitting} invalid={invalidField === 'newPassword'}
+                            describedBy={invalidField === 'newPassword' ? 'recoveryError' : undefined}
+                            extraInputProps={{}}
+                            onChange={onNewPasswordChange} />
                     </div>
                     <div {...stylex.props(loginStyles.actions)}>
                         <button type="submit" {...stylex.props(loginStyles.btn)} id="resetBtn" disabled={isSubmitting}>{translate('Reset password')}</button>

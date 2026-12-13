@@ -5,7 +5,12 @@ const read = relativePath => fs.readFileSync(`../${relativePath}`, 'utf8');
 describe('M5 workspace drawer chrome StyleX ownership', () => {
     test('top-center drawer chrome and settings shell declarations have React owners', () => {
         const base = read('app/styles/workspace-effects.css');
-        const styles = read('app/styles/workspace-panels.styles.ts');
+        const styles = [
+            read('app/styles/workspace-panels.styles.ts'),
+            read('app/styles/workspace-shell.styles.ts'),
+            read('app/styles/workspace-panels.drawer-chrome-styles.styles.ts'),
+            read('app/styles/workspace-panels.settings-drawer-styles.styles.ts'),
+        ].join('\n');
         const chrome = read('app/components/panels/WorkspacePanelChrome.tsx');
         const settings = read('app/components/workspace/WorkspaceSettingsPanel.tsx');
         const host = read('app/components/workspace/WorkspaceHost.tsx');

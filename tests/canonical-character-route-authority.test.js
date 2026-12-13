@@ -198,10 +198,13 @@ async function callCardImport(directories, uploadName) {
 }
 
 function sliceImportCharacterOps(context) {
+    const operations = ['character-import-tags', 'character-import-request', 'character-import-core', 'character-import-flows']
+        .map(name => fs.readFileSync(path.join(repoRoot, 'app/lib/characters', name + '.js'), 'utf8'))
+        .join('\n').replace(/^import .*;$/gm, '').replace(/^export /gm, '');
     const source = fs.readFileSync(path.join(repoRoot, 'app/lib/characters/import-export.js'), 'utf8');
     const start = source.indexOf('export function createCharacterImportExportOperations(ports)');
     const end = source.length;
-    const create = runInNewContext(`(${source.slice(start, end).replace(/^export /, '').replace(/\n$/, '')})`, context);
+    const create = runInNewContext(`${operations};(${source.slice(start, end).replace(/^export /, '').replace(/\n$/, '')})`, context);
     return create({
         ...context,
         getCharacters: context.getCharacters ?? (() => {}),

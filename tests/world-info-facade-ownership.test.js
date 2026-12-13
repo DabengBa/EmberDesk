@@ -8,9 +8,10 @@ test('import feedback has an explicit owner outside the World Info facade', () =
     const facade = fs.readFileSync(path.join(root, 'public/scripts/world-info.js'), 'utf8');
     expect(facade).not.toContain('function showWorldInfoBatchConflictPopup');
     expect(facade).not.toContain('function updateWorldInfoBatchProgress');
-    const owner = fs.readFileSync(path.join(root, 'public/scripts/world-info-import-ui.js'), 'utf8');
-    expect(owner).toContain('function showWorldInfoBatchConflictPopup');
-    expect(owner).toContain('function updateWorldInfoBatchProgress');
+    const conflictOwner = fs.readFileSync(path.join(root, 'public/scripts/world-info-import-runtime-conflicts.js'), 'utf8');
+    const progressOwner = fs.readFileSync(path.join(root, 'public/scripts/world-info-import-runtime-progress.js'), 'utf8');
+    expect(conflictOwner).toContain('function showWorldInfoBatchConflictPopup');
+    expect(progressOwner).toContain('function updateWorldInfoBatchProgress');
 });
 
 test('book lifecycle and character/chat commands have an owner outside the facade', () => {

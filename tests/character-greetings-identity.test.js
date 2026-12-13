@@ -2,7 +2,7 @@ import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-const source = readFileSync(new URL('../app/lib/characters/authoring-runtime.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../app/lib/characters/authoring-selection.js', import.meta.url), 'utf8');
 const extract = (start, end, context) => {
     const from = source.indexOf(start), to = source.indexOf(end, from);
     expect(from).toBeGreaterThan(-1);
@@ -10,7 +10,7 @@ const extract = (start, end, context) => {
     return runInNewContext(`(${source.slice(from, to).replace(/\/\*\*[\s\S]*?\*\/\s*$/, '')})`, context);
 };
 
-const authoringModuleSource = readFileSync(new URL('../app/lib/characters/authoring-ops.js', import.meta.url), 'utf8');
+const authoringModuleSource = readFileSync(new URL('../app/lib/characters/authoring-ops-greetings.js', import.meta.url), 'utf8');
 const createAlternateGreetingsEditorFromModule = context => {
     const from = authoringModuleSource.indexOf('export function createAlternateGreetingsEditor({');
     expect(from).toBeGreaterThan(-1);
@@ -32,7 +32,7 @@ test('create mode resets each greeting identity to the minus-one sentinel', () =
         DOMPurify: { sanitize: value => value }, setMenuType: jest.fn(), selectRightMenuWithAnimation: jest.fn(),
         writeFavChChecked: jest.fn(),
     };
-    const create = extract('function select_rm_create(', 'function updateFavButtonState(', context);
+    const create = extract('function select_rm_create(', 'export function updateFavButtonState(', context);
     expect(() => create({ switchMenu: false })).toThrow(stop);
     expect(controls.map(control => control.dataset.chid)).toEqual(['-1', '-1']);
 });

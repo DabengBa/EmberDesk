@@ -128,10 +128,10 @@ export async function writeExtensionField(characterId, key, value, options = {})
     }
     const extensionPath = `data.extensions.${key}`;
     const isUnset = value === UNSET_VALUE;
-    const pathParts = extensionPath.split('.');
-    const parentAtPath = (root = character) => pathParts.slice(0, -1).reduce((object, part) => object?.[part], root);
-    const leaf = pathParts.at(-1);
-    const previousParent = parentAtPath();
+    const parts = extensionPath.split('.');
+    const leaf = parts.at(-1);
+    const parentAt = (root = character) => parts.slice(0, -1).reduce((object, part) => object?.[part], root);
+    const previousParent = parentAt();
     const hadPrevious = previousParent != null && Object.hasOwn(previousParent, leaf);
     const previousValue = previousParent?.[leaf];
     const previousJson = character.json_data;
@@ -140,96 +140,65 @@ export async function writeExtensionField(characterId, key, value, options = {})
     if (!writes) extensionFieldWrites.set(character, writes = new Map());
     const writeToken = {};
     writes.set(extensionPath, writeToken);
-
-    if (isUnset) {
-        deleteValueByPath(character, extensionPath);
-    } else {
-        setValueByPath(character, extensionPath, value);
-    }
-
-    const stagedParent = parentAtPath();
-    let stagedJson;
-    try {
-        // Process JSON data
-        if (character.json_data) {
-            const jsonData = JSON.parse(character.json_data);
-            if (isUnset) {
-                deleteValueByPath(jsonData, extensionPath);
-            } else {
-                setValueByPath(jsonData, extensionPath, value);
-            }
-            character.json_data = JSON.stringify(jsonData);
-            stagedJson = character.json_data;
-
-            // Make sure the data doesn't get lost when saving the current character
-            if (Number(characterId) === Number(context.characterId)) {
-                const field = document.getElementById('character_json_data');
-                if (field?.value === previousJson) field.value = character.json_data;
-            }
+    if (isUnset) deleteValueByPath(character, extensionPath);
+    else setValueByPath(character, extensionPath, value);
+    const stagedParent = parentAt();
+    const syncField = (expected, next) => {
+        const live = getContext();
+        const field = live.characters[live.characterId] === character ? document.getElementById('character_json_data') : null;
+        if (field?.value === expected) field.value = next;
+    };
+    const stageJson = () => {
+        if (!character.json_data) return;
+        const data = JSON.parse(character.json_data);
+        if (isUnset) deleteValueByPath(data, extensionPath);
+        else setValueByPath(data, extensionPath, value);
+        character.json_data = JSON.stringify(data);
+        if (Number(characterId) === Number(context.characterId)) syncField(previousJson, character.json_data);
+        return character.json_data;
+    };
+    const restoreJson = (stagedJson) => {
+        try {
+            const currentJson = character.json_data;
+            const [current, staged, original] = [currentJson, stagedJson, previousJson].map(JSON.parse);
+            const [cur, stg, org] = [current, staged, original].map(parentAt);
+            if (!cur || !stg || !Object.hasOwn(cur, leaf) || JSON.stringify(cur[leaf]) !== JSON.stringify(stg[leaf])) return;
+            if (org && Object.hasOwn(org, leaf)) cur[leaf] = org[leaf];
+            else delete cur[leaf];
+            character.json_data = currentJson === stagedJson ? previousJson : JSON.stringify(current);
+            syncField(currentJson, character.json_data);
+        } catch {
+            // Preserve any newer malformed or otherwise unreadable draft.
         }
-
-        // Save data to the server
-        const saveDataRequest = {
-            avatar: character.avatar,
-            expected_card_json: await getCharacterPatchVersion(character),
-            data: {
-                extensions: {
-                    [key]: value,
-                },
-            },
-        };
-        const mergeResponse = await fetch('/api/characters/merge-attributes', {
-            method: 'POST',
-            headers: getRequestHeaders(),
-            body: JSON.stringify(saveDataRequest),
-        });
-
-        if (!mergeResponse.ok) {
-            console.error('Failed to save extension field', mergeResponse.statusText);
-            if (options.strict) throw new Error(`Failed to save extension field: ${mergeResponse.statusText}`);
-        } else {
-            character.canonical_card_version = (await mergeResponse.json()).canonical_card_version;
-            acknowledgeLegacyCharacterWrite(saveDataRequest.avatar, saveDataRequest.expected_card_json, character.canonical_card_version);
-        }
-    } catch (error) {
+    };
+    const rollback = (stagedJson) => {
         // Only undo a value we still own, including its contents: another
         // controller may have replaced or edited the array during the request.
-        if (options.strict && !isUnset && writes.get(extensionPath) === writeToken && parentAtPath() === stagedParent && stagedParent?.[leaf] === value && JSON.stringify(value) === stagedValue) {
-            if (hadPrevious) stagedParent[leaf] = previousValue;
-            else delete stagedParent[leaf];
-            if (stagedJson !== undefined) {
-                // Other card fields may have changed meanwhile. Undo just this
-                // field if its JSON value still matches our staged write.
-                try {
-                    const currentJson = character.json_data;
-                    const currentData = JSON.parse(currentJson);
-                    const stagedData = JSON.parse(stagedJson);
-                    const originalData = JSON.parse(previousJson);
-                    const currentParent = parentAtPath(currentData);
-                    const stagedJsonParent = parentAtPath(stagedData);
-                    const originalParent = parentAtPath(originalData);
-                    if (currentParent && stagedJsonParent && Object.hasOwn(currentParent, leaf) &&
-                        JSON.stringify(currentParent[leaf]) === JSON.stringify(stagedJsonParent[leaf])) {
-                        if (originalParent && Object.hasOwn(originalParent, leaf)) currentParent[leaf] = originalParent[leaf];
-                        else delete currentParent[leaf];
-                        character.json_data = currentJson === stagedJson ? previousJson : JSON.stringify(currentData);
-                        const currentContext = getContext();
-                        const field = document.getElementById('character_json_data');
-                        if (currentContext.characters[currentContext.characterId] === character && field?.value === currentJson) {
-                            field.value = character.json_data;
-                        }
-                    }
-                } catch {
-                    // Preserve any newer malformed or otherwise unreadable draft.
-                }
-            }
+        if (!options.strict || isUnset || writes.get(extensionPath) !== writeToken || parentAt() !== stagedParent ||
+            stagedParent?.[leaf] !== value || JSON.stringify(value) !== stagedValue) return;
+        if (hadPrevious) stagedParent[leaf] = previousValue;
+        else delete stagedParent[leaf];
+        if (stagedJson !== undefined) restoreJson(stagedJson);
+    };
+    let stagedJson;
+    try {
+        stagedJson = stageJson();
+        const request = { avatar: character.avatar, expected_card_json: await getCharacterPatchVersion(character), data: { extensions: { [key]: value } } };
+        const response = await fetch('/api/characters/merge-attributes', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify(request) });
+        if (!response.ok) {
+            console.error('Failed to save extension field', response.statusText);
+            if (options.strict) throw new Error(`Failed to save extension field: ${response.statusText}`);
+        } else {
+            character.canonical_card_version = (await response.json()).canonical_card_version;
+            acknowledgeLegacyCharacterWrite(request.avatar, request.expected_card_json, character.canonical_card_version);
         }
+    } catch (error) {
+        rollback(stagedJson);
         throw error;
     } finally {
         if (writes.get(extensionPath) === writeToken) writes.delete(extensionPath);
     }
 }
-
 /**
  * @typedef {object} BulkExtensionFieldResult
  * @property {string[]} updated  Avatar filenames that were successfully updated

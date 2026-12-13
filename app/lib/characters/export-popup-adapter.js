@@ -34,27 +34,16 @@ export function createCharacterExportPopupAdapter(ports) {
     }
 
     function getController() {
-        if (!controller) {
-            controller = createExportPopupController({
-                position: reference => {
-                    exportPopper?.destroy();
-                    exportPopper = Popper.createPopper(reference, getPopup(), { placement: 'left' });
-                },
-                show: () => {
-                    const popup = getPopup();
-                    if (popup) popup.style.display = 'block';
-                },
-                hide: () => {
-                    const popup = getPopup();
-                    if (popup) popup.style.display = 'none';
-                },
-                update: updateCharacterExportPopupPosition,
-                focusFirst: () => document.querySelector('#export_format_popup .export_format')?.focus(),
-                restoreFocus: trigger => {
-                    if (trigger instanceof HTMLElement && document.contains(trigger)) trigger.focus();
-                },
-            });
-        }
+        controller ??= createExportPopupControllerFor({
+            document,
+            HTMLElement,
+            Popper,
+            createExportPopupController,
+            getPopup,
+            updatePosition: updateCharacterExportPopupPosition,
+            setPopper: popper => { exportPopper = popper; },
+            getPopper: () => exportPopper,
+        });
         return controller;
     }
 
@@ -78,15 +67,7 @@ export function createCharacterExportPopupAdapter(ports) {
     }
 
     function getVisibleCharacterExportTrigger() {
-        const authoringPanel = document.querySelector('[data-react-authoring-owner="characterAuthoring"]');
-        const reactExportButton = document.querySelector('#right-nav-panel-tabs button[data-character-export-trigger]')
-            ?? authoringPanel?.querySelector('button[data-character-export-trigger]')
-            ?? [...(authoringPanel?.querySelectorAll('button') ?? [])]
-                .find(button => button.textContent?.trim() === 'Export');
-
-        return reactExportButton instanceof HTMLElement
-            ? reactExportButton
-            : getDefaultTrigger();
+        return findVisibleCharacterExportTrigger({ document, HTMLElement, getDefaultTrigger });
     }
 
     return {
@@ -98,4 +79,40 @@ export function createCharacterExportPopupAdapter(ports) {
         getExportPopupTarget: () => target,
         getExportPopupOpen: () => controller?.isOpen() ?? false,
     };
+}
+
+function createExportPopupControllerFor(deps) {
+    const { document, HTMLElement, Popper, createExportPopupController, getPopup, updatePosition, setPopper, getPopper } = deps;
+    return createExportPopupController({
+        position: reference => {
+            getPopper()?.destroy();
+            setPopper(Popper.createPopper(reference, getPopup(), { placement: 'left' }));
+        },
+        show: () => {
+            const popup = getPopup();
+            if (popup) popup.style.display = 'block';
+        },
+        hide: () => {
+            const popup = getPopup();
+            if (popup) popup.style.display = 'none';
+        },
+        update: updatePosition,
+        focusFirst: () => document.querySelector('#export_format_popup .export_format')?.focus(),
+        restoreFocus: trigger => {
+            if (trigger instanceof HTMLElement && document.contains(trigger)) trigger.focus();
+        },
+    });
+}
+
+function findVisibleCharacterExportTrigger(deps) {
+    const { document, HTMLElement, getDefaultTrigger } = deps;
+    const authoringPanel = document.querySelector('[data-react-authoring-owner="characterAuthoring"]');
+    const reactExportButton = document.querySelector('#right-nav-panel-tabs button[data-character-export-trigger]')
+        ?? authoringPanel?.querySelector('button[data-character-export-trigger]')
+        ?? [...(authoringPanel?.querySelectorAll('button') ?? [])]
+            .find(button => button.textContent?.trim() === 'Export');
+
+    return reactExportButton instanceof HTMLElement
+        ? reactExportButton
+        : getDefaultTrigger();
 }

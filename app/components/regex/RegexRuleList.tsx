@@ -55,40 +55,15 @@ export function useRegexList(bridge: RegexListBridge) {
             const group = snapshot.groups.find(item => item.key === key);
             return group ? `${translate(scopeName(group.type))} (${key})` : key;
         });
-        const failureKey = (key: string, stage = 'save') => `${key}::${stage}`;
         try {
             const result = await bridge.execute(action);
             if (result === 'saved') {
-                setFailures(previous => {
-                    const next = { ...previous };
-                    keys.forEach(key => { delete next[failureKey(key)]; delete next[failureKey(key, 'conflict')]; });
-                    // Only an action that actually attempted authorization may
-                    // clear an authorization failure for the bound target.
-                    if (action.kind === 'enable' && action.authorize === true) {
-                        keys.forEach(key => { delete next[failureKey(key, 'authorize')]; });
-                    }
-                    if (action.kind === 'move' && destinationKey) {
-                        delete next[failureKey(destinationKey, 'authorize')];
-                    }
-                    return next;
-                });
+                setFailures(previous => clearSavedFailures(previous, keys, action, destinationKey));
                 setSaved(`${translate('Saved')}: ${labels.join(', ')}`);
             }
         } catch (error) {
             console.error('Regex list operation failed', error);
-            const detail = error as { stage?: string; groupKey?: string };
-            setFailures(previous => {
-                const next = { ...previous };
-                if (detail?.groupKey) {
-                    const stage = detail.stage ?? 'save';
-                    const group = snapshot.groups.find(item => item.key === detail.groupKey);
-                    const label = group ? `${translate(scopeName(group.type))} (${group.key})` : detail.groupKey;
-                    next[failureKey(detail.groupKey, stage)] = { label, stage };
-                } else {
-                    [...keys].forEach((key, index) => { next[failureKey(key)] = { label: labels[index], stage: 'save' }; });
-                }
-                return next;
-            });
+            setFailures(previous => recordFailure(previous, error, keys, labels, snapshot.groups));
         } finally {
             busy.current = false;
             setPending(false);
@@ -107,6 +82,38 @@ export function useRegexList(bridge: RegexListBridge) {
 }
 
 type List = ReturnType<typeof useRegexList>;
+
+type FailureMap = Record<string, { label: string; stage: string }>;
+
+const failureKey = (key: string, stage = 'save') => `${key}::${stage}`;
+
+function clearSavedFailures(previous: FailureMap, keys: Set<string>, action: RegexListAction, destinationKey: string | undefined): FailureMap {
+    const next = { ...previous };
+    keys.forEach(key => { delete next[failureKey(key)]; delete next[failureKey(key, 'conflict')]; });
+    // Only an action that actually attempted authorization may
+    // clear an authorization failure for the bound target.
+    if (action.kind === 'enable' && action.authorize === true) {
+        keys.forEach(key => { delete next[failureKey(key, 'authorize')]; });
+    }
+    if (action.kind === 'move' && destinationKey) {
+        delete next[failureKey(destinationKey, 'authorize')];
+    }
+    return next;
+}
+
+function recordFailure(previous: FailureMap, error: unknown, keys: Set<string>, labels: string[], groups: RegexListGroup[]): FailureMap {
+    const next = { ...previous };
+    const detail = error as { stage?: string; groupKey?: string };
+    if (detail?.groupKey) {
+        const stage = detail.stage ?? 'save';
+        const group = groups.find(item => item.key === detail.groupKey);
+        const label = group ? `${translate(scopeName(group.type))} (${group.key})` : detail.groupKey;
+        next[failureKey(detail.groupKey, stage)] = { label, stage };
+    } else {
+        [...keys].forEach((key, index) => { next[failureKey(key)] = { label: labels[index], stage: 'save' }; });
+    }
+    return next;
+}
 
 export function RegexBulkControls({ list }: { list: List }) {
     const { selected, pending, snapshot } = list;

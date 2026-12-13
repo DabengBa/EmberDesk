@@ -1,4 +1,5 @@
-import { cancelOpacity, transitionOpacity } from './chat-ui-motion.js';
+import { transitionOpacity } from './chat-ui-motion.js';
+import { createMessageActionMenuController } from './chat-message-actions-controller-menu.js';
 
 export const MESSAGE_ACTION_TIERS = Object.freeze({
     highFrequency: ['extraMesButtonsHint', 'mes_copy', 'mes_edit'],
@@ -6,10 +7,6 @@ export const MESSAGE_ACTION_TIERS = Object.freeze({
     danger: ['mes_edit_delete', 'mes_reasoning_delete'],
 });
 
-const EXTRA_ACTIONS_HINT_SELECTOR = '.extraMesButtonsHint';
-const EXTRA_ACTIONS_SELECTOR = '.extraMesButtons';
-const EXTRA_ACTIONS_OPEN_SELECTOR = '.extraMesButtons.visible';
-const EXTRA_ACTIONS_CLICK_AREA_SELECTOR = '.extraMesButtons, .extraMesButtonsHint';
 const MESSAGE_ACTION_SNAPSHOT_SCHEMA = 'mainChatMessageActionSnapshotSchema';
 const GENERIC_MESSAGE_ACTION_CLASSES = new Set([
     'mes_button',
@@ -114,12 +111,6 @@ export function buildMessageActionSnapshot(messageRow, dependencyOverrides = {})
 }
 
 
-function findExtraButtonsForHint(hint) {
-    return hint.closest?.('.mes_buttons')?.querySelector?.(EXTRA_ACTIONS_SELECTOR)
-        ?? hint.parentElement?.querySelector?.(EXTRA_ACTIONS_SELECTOR)
-        ?? null;
-}
-
 /**
  * Creates a root-scoped controller for low-risk message action menu affordances.
  * @param {Document|HTMLElement} root Event root
@@ -146,163 +137,5 @@ export function createChatMessageActionsController(root = globalThis.document, d
         onReactOwnedOutsideClick: () => {},
         ...dependencyOverrides,
     };
-    let abortController = null;
-    let initialized = false;
-    let epoch = 0;
-    const versions = new WeakMap();
-    const animated = new Set();
-    const pendingHints = new Set();
-
-    function isLegacyElement(element) {
-        return root.contains?.(element) !== false && !element.closest?.('[data-main-chat-message-row-owner="react"]');
-    }
-
-    function invalidate(element) {
-        versions.set(element, (versions.get(element) ?? 0) + 1);
-        cancelOpacity(element);
-        animated.delete(element);
-    }
-
-    function transitionElement(element, options) {
-        invalidate(element);
-        const version = versions.get(element);
-        const currentEpoch = epoch;
-        animated.add(element);
-        dependencies.transitionElement(element, {
-            duration: dependencies.animationDuration,
-            easing: dependencies.animationEasing,
-            ...options,
-            isCurrent: () => currentEpoch === epoch && versions.get(element) === version && isLegacyElement(element),
-            complete() {
-                if (currentEpoch !== epoch || versions.get(element) !== version || !isLegacyElement(element)) return;
-                animated.delete(element);
-                options.complete?.call(element);
-            },
-            settled() {
-                if (versions.get(element) !== version) return;
-                animated.delete(element);
-                pendingHints.delete(element);
-            },
-        });
-    }
-
-    function openExtraActions(hint) {
-        const buttons = findExtraButtonsForHint(hint);
-
-        if (!buttons || hint.closest?.('[data-main-chat-message-row-owner="react"]')) {
-            return;
-        }
-
-        invalidate(buttons);
-        pendingHints.add(hint);
-        transitionElement(hint, {
-            opacity: 0,
-            complete() {
-                pendingHints.delete(hint);
-                if (!isLegacyElement(buttons) || findExtraButtonsForHint(hint) !== buttons) return;
-                hint.style.display = 'none';
-                buttons.classList.add('visible');
-                buttons.style.opacity = '0';
-                buttons.style.display = 'flex';
-                transitionElement(buttons, { opacity: 1 });
-                dependencies.onStateChanged();
-            },
-        });
-    }
-
-    function closeExtraActions() {
-        for (const hint of pendingHints) {
-            invalidate(hint);
-            if (isLegacyElement(hint)) hint.style.opacity = '';
-        }
-        pendingHints.clear();
-        const visibleButtons = Array.from(root.querySelectorAll?.(EXTRA_ACTIONS_OPEN_SELECTOR) ?? [])
-            .filter(button => !button.closest?.('[data-main-chat-message-row-owner="react"]'));
-
-        if (visibleButtons.length === 0) {
-            return;
-        }
-
-        const hiddenHints = Array.from(root.querySelectorAll?.(EXTRA_ACTIONS_HINT_SELECTOR) ?? [])
-            .filter(hint => (
-                hint.style.display === 'none'
-                && !hint.closest?.('[data-main-chat-message-row-owner="react"]')
-            ));
-        let remainingVisibleButtons = visibleButtons.length;
-
-        for (const buttons of visibleButtons) {
-            transitionElement(buttons, {
-                opacity: 0,
-                complete() {
-                    buttons.style.display = 'none';
-                    buttons.classList.remove('visible');
-
-                    for (const hint of hiddenHints) {
-                        if (!isLegacyElement(hint)) continue;
-                        hint.style.display = '';
-                        transitionElement(hint, {
-                            opacity: 0.3,
-                            complete() {
-                                hint.style.opacity = '';
-                            },
-                        });
-                    }
-
-                    remainingVisibleButtons -= 1;
-                    if (remainingVisibleButtons === 0) {
-                        dependencies.onStateChanged();
-                    }
-                },
-            });
-        }
-    }
-
-    function handleClick(event) {
-        const target = event.target;
-        if (target?.closest?.('[data-main-chat-message-row-owner="react"]')) {
-            return;
-        }
-
-        const hint = target?.closest?.(EXTRA_ACTIONS_HINT_SELECTOR);
-
-        if (hint) {
-            openExtraActions(hint);
-            return;
-        }
-
-        if (dependencies.getExpandMessageActions()) {
-            return;
-        }
-
-        if (!target?.closest?.(EXTRA_ACTIONS_CLICK_AREA_SELECTOR)) {
-            if (event.isTrusted === false) {
-                return;
-            }
-
-            dependencies.onReactOwnedOutsideClick();
-            closeExtraActions();
-        }
-    }
-
-    return {
-        init() {
-            if (initialized) {
-                return;
-            }
-
-            abortController = new AbortController();
-            root.addEventListener('click', handleClick, { signal: abortController.signal });
-            initialized = true;
-        },
-        cleanup() {
-            epoch++;
-            for (const element of animated) invalidate(element);
-            pendingHints.clear();
-            abortController?.abort();
-            abortController = null;
-            initialized = false;
-        },
-        openExtraActions,
-        closeExtraActions,
-    };
+    return createMessageActionMenuController(root, dependencies);
 }

@@ -1,199 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type TextareaHTMLAttributes } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation } from '@tanstack/react-query';
 import * as stylex from '@stylexjs/stylex';
-import type { StyleXStyles } from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../compat/i18n.js';
 import type { AuthoringCommands } from '../../compat/workspace-commands';
 import { createCharacterAuthoringSession, shouldApplyCharacterAuthoringSaveResult } from '../../../public/scripts/character-authoring.js';
-import { resolveBoundWorldInfoBookName } from '../../../public/scripts/world-info-bound-book.js';
 import { CharacterTagManagerDialog } from '../fields/CharacterTagManagerDialog';
-import { useAutosizeTextareaRef } from '../../lib/autosize-textarea';
 import { authoringStyles } from '../../styles/workspace-panels.styles.js';
-import { chipInputStyles } from '../../styles/fields.styles.js';
-import { characterEditorStyles } from '../../styles/character-contract.styles';
 import { WorkspacePanelShell } from '../panels/WorkspacePanelShell';
 import { CharacterAuthoringTextReplaceDialog } from './CharacterAuthoringTextReplaceDialog';
-
-interface AuthoringWorkspacePanelState {
-    externalMediaAllowed?: boolean;
-    mode?: 'create' | 'edit';
-    title?: string;
-    subtitle?: string;
-    dirty?: boolean;
-    unsupportedFields?: string[];
-    draft?: Record<string, unknown>;
-    avatarUrl?: string;
-    tokenSummary?: { total?: string; permanent?: string };
-    candidates?: AuthoringCandidateState[];
-    tagOptions?: AuthoringCandidateState[];
-    managementActions?: AuthoringManagementAction[];
-    worldNames?: string[];
-    auxWorldNames?: string[];
-}
-
-interface AuthoringManagementAction {
-    id: string;
-    label: string;
-    danger?: boolean;
-    editAction?: boolean;
-}
-
-interface AuthoringCandidateState {
-    id: string;
-    label: string;
-}
-
+import { resolveBoundWorldInfoBookName } from '../../../public/scripts/world-info-bound-book.js';
+import { type AuthoringManagementAction, type AuthoringWorkspacePanelState, AuthoringActionsMenu, AuthoringFieldLabel, AuthoringTextarea } from './AuthoringWorkspacePanelParts';
 
 const EMPTY_AUTHORING_STATE: AuthoringWorkspacePanelState = {};
-
-function AuthoringActionsMenu({
-    actions,
-    disabled,
-    onRun,
-    onOpen,
-}: {
-    actions: AuthoringManagementAction[];
-    disabled: boolean;
-    onRun: (actionId: string) => void;
-    onOpen?: () => void;
-}) {
-    const [open, setOpen] = useState(false);
-    const wrapRef = useRef<HTMLDivElement>(null);
-    const menuRef = useRef<HTMLDivElement>(null);
-    const triggerRef = useRef<HTMLButtonElement>(null);
-    const orderedActions = useMemo(
-        () => [...actions.filter(action => !action.danger), ...actions.filter(action => action.danger)],
-        [actions],
-    );
-
-    useEffect(() => {
-        if (!open) {
-            return;
-        }
-        const firstItem = menuRef.current?.querySelector('button');
-        if (firstItem instanceof HTMLElement) {
-            firstItem.focus({ preventScroll: true });
-        }
-        const onPointerDown = (event: PointerEvent) => {
-            if (!wrapRef.current?.contains(event.target as Node)) {
-                setOpen(false);
-            }
-        };
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                event.stopPropagation();
-                setOpen(false);
-                triggerRef.current?.focus({ preventScroll: true });
-            }
-        };
-        document.addEventListener('pointerdown', onPointerDown, true);
-        document.addEventListener('keydown', onKeyDown, true);
-        return () => {
-            document.removeEventListener('pointerdown', onPointerDown, true);
-            document.removeEventListener('keydown', onKeyDown, true);
-        };
-    }, [open]);
-
-    if (orderedActions.length === 0) {
-        return null;
-    }
-
-    return (
-        <div ref={wrapRef} {...stylex.props(authoringStyles.actionMenuWrap)}>
-            <button
-                ref={triggerRef}
-                type="button"
-                className={`menu_button ${stylex.props(authoringStyles.toolAction, authoringStyles.toolbarButton).className ?? ''}`}
-                disabled={disabled}
-                title="More character actions"
-                aria-label="More character actions"
-                aria-haspopup="menu"
-                aria-expanded={open}
-                data-i18n="[title]More...;[aria-label]More..."
-                onClick={() => {
-                    const next = !open;
-                    if (next) {
-                        onOpen?.();
-                    }
-                    setOpen(next);
-                }}
-            >
-                <i className="fa-solid fa-ellipsis" aria-hidden="true" />
-            </button>
-            {open ? (
-                <div ref={menuRef} role="menu" {...stylex.props(authoringStyles.actionMenu)}>
-                    {orderedActions.map(action => (
-                        <button
-                            key={action.id}
-                            type="button"
-                            role="menuitem"
-                            {...stylex.props(authoringStyles.actionMenuItem, action.danger ? authoringStyles.actionMenuItemDanger : null)}
-                            onClick={() => {
-                                setOpen(false);
-                                triggerRef.current?.focus({ preventScroll: true });
-                                onRun(action.id);
-                            }}
-                        >
-                            {action.label}
-                        </button>
-                    ))}
-                </div>
-            ) : null}
-        </div>
-    );
-}
-
-function AuthoringFieldLabel({ text, dirty, meta, onExpand }: { text: string; dirty?: boolean; meta?: string; onExpand?: () => void }) {
-    useTranslated('');
-    return (
-        <span {...stylex.props(authoringStyles.fieldLabel)}>
-            {translate(text)}
-            {dirty ? <span {...stylex.props(authoringStyles.dirtyDot)} title={translate('Unsaved change')} aria-label={translate('Unsaved change')} /> : null}
-            {meta ? <span {...stylex.props(authoringStyles.fieldMeta)}>{meta}</span> : null}
-            {onExpand ? (
-                <button
-                    type="button"
-                    {...stylex.props(authoringStyles.iconAction, authoringStyles.fieldExpandButton)}
-                    title={translate('Maximize editing')}
-                    aria-label={translate('Maximize editing ${0}').replace('${0}', translate(text))}
-                    onClick={onExpand}
-                >
-                    <i className="fa-solid fa-expand" aria-hidden="true" />
-                </button>
-            ) : null}
-        </span>
-    );
-}
-
-function AuthoringTextarea({
-    value,
-    onChange,
-    rows = 2,
-    fill = false,
-    xstyle,
-    ...rest
-}: {
-    value: string;
-    rows?: number;
-    fill?: boolean;
-    xstyle?: StyleXStyles;
-    onChange: (event: ChangeEvent<HTMLTextAreaElement>) => void;
-} & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'onChange' | 'rows'>) {
-    const autosizeRef = useAutosizeTextareaRef<HTMLTextAreaElement>(value);
-
-    return (
-        <textarea
-            ref={fill ? undefined : autosizeRef}
-            className="text_pole"
-            rows={rows}
-            value={value}
-            onChange={onChange}
-            {...stylex.props(authoringStyles.control, fill ? authoringStyles.textareaFit : authoringStyles.textareaAuto, xstyle)}
-            {...rest}
-        />
-    );
-}
+import { AuthoringWorkspacePanelBasics } from './AuthoringWorkspacePanelBasics';
+import { AuthoringWorkspacePanelAdvanced } from './AuthoringWorkspacePanelAdvanced';
 
 export function AuthoringWorkspacePanel({
     kind,
@@ -554,218 +375,31 @@ export function AuthoringWorkspacePanel({
                     {...stylex.props(authoringStyles.fields)}
                     style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}
                 >
-                    <div {...stylex.props(authoringStyles.section, authoringStyles.sectionFirst)} data-react-authoring-section="basics">
-                        <div {...stylex.props(authoringStyles.heroRow)}>
-                            <label {...stylex.props(authoringStyles.heroAvatar)} title={translate("Change avatar")} data-react-authoring-field="avatar">
-                                <input
-                                    type="button"
-                                    className={`avatar-upload-trigger ${stylex.props(characterEditorStyles.avatarUploadTrigger).className ?? ''}`}
-                                    aria-label={translate("Change character avatar")}
-                                    onClick={event => {
-                                        event.preventDefault();
-                                        document.getElementById('authoring-avatar-file')?.click();
-                                    }}
-                                />
-                                <img
-                                    {...stylex.props(authoringStyles.heroAvatarImg)}
-                                    src={avatarPreviewSrc}
-                                    alt={translate("Character avatar")}
-                                    onError={(event) => {
-                                        const img = event.currentTarget;
-                                        if (!img.dataset.fallbackApplied) {
-                                            img.dataset.fallbackApplied = 'true';
-                                            img.src = 'img/ai4.png';
-                                        }
-                                    }}
-                                />
-                                <span {...stylex.props(authoringStyles.heroAvatarOverlay)} aria-hidden="true">
-                                    <i className="fa-solid fa-camera" />
-                                </span>
-                                <input
-                                    id="authoring-avatar-file"
-                                    hidden
-                                    type="file"
-                                    accept="image/*"
-                                    aria-label={translate("Upload character avatar")}
-                                    onChange={async (event) => {
-                                        const file = event.currentTarget.files?.[0];
-                                        event.currentTarget.value = '';
-                                        if (file) {
-                                            const preview = await commands?.processAvatarFile?.(file);
-                                            if (!preview) return;
-                                            setAvatarPreviewOverride(preview);
-
-                                        }
-                                    }}
-                                />
-                            </label>
-                            <div {...stylex.props(authoringStyles.heroMain)}>
-                                <div {...stylex.props(authoringStyles.heroNameField)} data-react-authoring-field="name">
-                                    <div {...stylex.props(authoringStyles.heroNameRow)}>
-                                    <label htmlFor="authoring-character-name">{translate('Name')}</label>
-                                    {!isCreateMode ? (
-                                        <span {...stylex.props(authoringStyles.footerStatus, authoringStyles.heroSaveStatus)} aria-live="polite">
-                                            <i
-                                                {...stylex.props(
-                                                    authoringStyles.footerDot,
-                                                    authoringStyles.footerDotSuccess,
-                                                    authoringCommandMutation.isError
-                                                        ? authoringStyles.footerDotError
-                                                        : (authoringCommandMutation.isPending || authoringSession.dirty)
-                                                            ? authoringStyles.footerDotBusy
-                                                            : null,
-                                                )}
-                                                aria-hidden="true"
-                                            />
-                                            {authoringCommandMutation.isPending
-                                                ? translate('Saving…')
-                                                : authoringCommandMutation.isError
-                                                    ? translate('Save failed')
-                                                    : authoringSession.dirty
-                                                        ? translate('${0} unsaved').replace('${0}', String(dirtyFieldSet.size))
-                                                        : translate('Saved')}
-                                        </span>
-                                    ) : null}
-                                    {!isCreateMode || tokenTotal ? (
-                                        <span
-                                            data-character-token-count=""
-                                            {...stylex.props(authoringStyles.metaChip, authoringStyles.heroTokenChip, authoringSession.dirty ? authoringStyles.metaChipStale : null)}
-                                        >
-                                            {!isCreateMode && <span {...stylex.props(authoringStyles.heroStatusSeparator)} aria-hidden="true">·</span>}{' '}
-                                            <span {...stylex.props(authoringStyles.heroTokenValue)} title={tokenPending ? translate('Calculating...') : authoringSession.dirty
-                                                ? `${tokenTotal} ${translate('Tokens at last save; recount on next save')}`
-                                                : `${tokenTotal} ${translate('Tokens at last save')} (${tokenPermanent} ${translate('Permanent tokens')})`}>
-                                                <span {...stylex.props(tokenPending && authoringStyles.heroTokenPending)}>{tokenPending ? '···' : authoringSession.dirty ? `~${tokenTotal}` : tokenTotal}</span>{' '}{translate('tok')}
-                                            </span>{' '}
-                                        </span>
-                                    ) : null}
-                                    </div>
-                                    <input id="authoring-character-name" {...stylex.props(authoringStyles.heroNameInput, authoringStyles.control)} value={nameValue} placeholder={translate('Character name')} aria-invalid={fieldErrors.name ? 'true' : 'false'} onChange={event => updateDraft({ name: event.target.value })} />
-                                    {fieldErrors.name ? <small role="alert" {...stylex.props(authoringStyles.fieldWarning)}>{fieldErrors.name}</small> : null}
-                                </div>
-                                <div {...stylex.props(authoringStyles.heroMetaRow)}>
-                                    <button
-                                        type="button"
-                                        {...stylex.props(authoringStyles.heroMetaToggle, draft.favorite ? authoringStyles.heroMetaToggleActive : null)}
-                                        aria-pressed={Boolean(draft.favorite)}
-                                        aria-label={translate("Favorite")}
-                                        title={translate("Toggle favorite")}
-                                        data-react-authoring-field="favorite"
-                                        onClick={() => updateDraft({ favorite: !draft.favorite })}
-                                    >
-                                        <i className={`fa-${draft.favorite ? 'solid' : 'regular'} fa-star`} aria-hidden="true" />
-                                        {translate('Favorite')}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        {...stylex.props(authoringStyles.heroMetaToggle)}
-                                        data-react-authoring-field="tags"
-                                        aria-label={translate('Manage tags')}
-                                        onClick={() => setTagManagerOpen(true)}
-                                    >
-                                        <i className="fa-solid fa-tag" aria-hidden="true" />
-                                        <span>{translate('Tags')} · {tagsList.length}</span>
-                                        {isFieldDirty('tags') ? <span {...stylex.props(authoringStyles.dirtyDot)} title={translate('Unsaved change')} /> : null}
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                        <div {...stylex.props(authoringStyles.worldBooks)} data-react-authoring-field="characterWorld">
-                            <div {...stylex.props(authoringStyles.worldBookBlock)}>
-                                <span title={translate('Travels with card')}><AuthoringFieldLabel text="Primary world book" dirty={isFieldDirty('characterWorld')} /></span>
-                                <div {...stylex.props(authoringStyles.fieldInputRow)}>
-                                    <select
-                                        className="text_pole"
-                                        {...stylex.props(authoringStyles.control, authoringStyles.fieldInput, authoringStyles.worldSelect)}
-                                        value={stringDraft('characterWorld')}
-                                        aria-label={translate("Bound World Info file")}
-                                        aria-invalid={Boolean(stringDraft('characterWorld').trim()) && worldNames.length > 0 && !worldNames.includes(stringDraft('characterWorld').trim()) ? 'true' : undefined}
-                                        onChange={(event) => {
-                                            const value = event.target.value;
-                                            if (value === '__create_new_world__') {
-                                                void (async () => {
-                                                    const created = await commands?.createBoundWorldInfo?.(characterToolActionPayload) as string | false | null;
-                                                    if (typeof created === 'string' && created) {
-                                                        updateDraft({ characterWorld: created });
-                                                    }
-                                                })();
-                                            } else {
-                                                updateDraft({ characterWorld: value });
-                                            }
-                                        }}
-                                    >
-                                        <option value="">{translate("(no binding)")}</option>
-                                        {worldNames.map(name => (
-                                            <option key={name} value={name}>{name}</option>
-                                        ))}
-                                        {stringDraft('characterWorld').trim() && worldNames.length > 0 && !worldNames.includes(stringDraft('characterWorld').trim()) ? (
-                                            <option value={stringDraft('characterWorld')}>
-                                                {translate("Not found")}: {stringDraft('characterWorld')}
-                                            </option>
-                                        ) : null}
-                                        <option value="__create_new_world__">{translate("+ Create new world book...")}</option>
-                                    </select>
-                                    <button
-                                        type="button"
-                                        className={`menu_button ${stylex.props(authoringStyles.toolAction, authoringStyles.fieldRowAction).className ?? ''}`}
-                                        data-react-authoring-action="openBoundWorldInfo"
-                                        disabled={!boundWorldInfoBookName || isActionPending}
-                                        title={boundWorldInfoBookName
-                                            ? translate('Open bound World Info book')
-                                            : translate('No bound world book to open')}
-                                        aria-label={boundWorldInfoBookName
-                                            ? translate('Open bound World Info book')
-                                            : translate('No bound world book to open')}
-                                        onClick={() => void commands?.openBoundWorldInfo?.(characterToolActionPayload)}
-                                    >
-                                        <i className="fa-solid fa-book-open" aria-hidden="true" />
-                                    </button>
-                                </div>
-                                {stringDraft('characterWorld').trim() && worldNames.length > 0 && !worldNames.includes(stringDraft('characterWorld').trim()) ? (
-                                    <small {...stylex.props(authoringStyles.fieldWarning, authoringStyles.worldWarning)}>{translate("No world file with this name — the link will be ignored.")}</small>
-                                ) : null}
-                            </div>
-                            <div {...stylex.props(authoringStyles.worldBookBlock)}>
-                                <span title={translate('Local only')}><AuthoringFieldLabel text="Auxiliary books" /></span>
-                                <select
-                                    className="text_pole"
-                                    {...stylex.props(authoringStyles.control, authoringStyles.auxBookSelect)}
-                                    value=""
-                                    aria-label={translate("Add auxiliary book")}
-                                    onChange={event => {
-                                        const name = event.target.value;
-                                        if (name) {
-                                            applyAuxBooks([...auxBooks, name]);
-                                        }
-                                    }}
-                                >
-                                    <option value="">+ {translate('Add auxiliary book')}</option>
-                                    {worldNames
-                                        .filter(name => !auxBooks.includes(name) && name !== boundWorldInfoBookName)
-                                        .map(name => (
-                                            <option key={name} value={name}>{name}</option>
-                                        ))}
-                                </select>
-                                {auxBooks.length > 0 ? (
-                                    <div {...stylex.props(chipInputStyles.box, authoringStyles.auxBox)}>
-                                        {auxBooks.map(name => (
-                                            <span key={name} {...stylex.props(chipInputStyles.chip)}>
-                                                <span {...stylex.props(authoringStyles.auxChipName)} title={name}>{name}</span>
-                                                <button
-                                                    type="button"
-                                                    {...stylex.props(chipInputStyles.chipRemove)}
-                                                    aria-label={translate("Remove auxiliary book ${0}").replace('${0}', name)}
-                                                    onClick={() => applyAuxBooks(auxBooks.filter(book => book !== name))}
-                                                >
-                                                    ×
-                                                </button>
-                                            </span>
-                                        ))}
-                                    </div>
-                                ) : null}
-                            </div>
-                        </div>
-                    </div>
+                    <AuthoringWorkspacePanelBasics
+                    draft={draft}
+                    worldNames={worldNames}
+                    auxBooks={auxBooks}
+                    nameValue={nameValue}
+                    dirty={authoringSession.dirty}
+                    savePending={authoringCommandMutation.isPending}
+                    saveError={authoringCommandMutation.isError}
+                    isCreateMode={isCreateMode}
+                    isActionPending={isActionPending}
+                    tokenTotal={tokenTotal}
+                    tokenPermanent={tokenPermanent}
+                    tokenPending={tokenPending}
+                    dirtyFieldSet={dirtyFieldSet}
+                    fieldErrors={fieldErrors}
+                    avatarPreviewSrc={avatarPreviewSrc}
+                    boundWorldInfoBookName={boundWorldInfoBookName}
+                    commands={commands}
+                    characterToolActionPayload={characterToolActionPayload}
+                    updateDraft={updateDraft}
+                    applyAuxBooks={applyAuxBooks}
+                    setAvatarPreviewOverride={setAvatarPreviewOverride}
+                    setTagManagerOpen={setTagManagerOpen}
+                    isFieldDirty={isFieldDirty}
+                />
                     <div {...stylex.props(authoringStyles.section, authoringStyles.sectionFit)} data-react-authoring-section="content">
                         <label {...stylex.props(authoringStyles.field, authoringStyles.fieldFit)} htmlFor="authoring-description" data-react-authoring-field="description">
                             <AuthoringFieldLabel
@@ -818,198 +452,23 @@ export function AuthoringWorkspacePanel({
 
                         </div>
                     </div>
-                    <section {...stylex.props(authoringStyles.advancedSection)} data-react-authoring-section="advanced">
-                        <div {...stylex.props(authoringStyles.advancedHead)}>
-                            <button
-                                type="button"
-                                {...stylex.props(authoringStyles.advancedToggle)}
-                                aria-expanded={advancedOpen}
-                                aria-controls="character-authoring-advanced-body"
-                                onClick={() => setAdvancedOpen(open => !open)}
-                            >
-                                <i
-                                    className={`fa-solid fa-chevron-down ${stylex.props(authoringStyles.advancedToggleIcon, advancedOpen ? authoringStyles.advancedToggleIconOpen : null).className ?? ''}`}
-                                    aria-hidden="true"
-                                />
-                                <span>{translate("Advanced")}</span>
-                            </button>
-                            {advancedChips.length > 0 ? (
-                                <span
-                                    {...stylex.props(authoringStyles.advancedChips)}
-                                    title={advancedChips.map(chip => chip.label).join(' · ')}
-                                >
-                                    {advancedChips.slice(0, 3).map(chip => (
-                                        <button
-                                            key={chip.field}
-                                            type="button"
-                                            {...stylex.props(authoringStyles.advancedChipButton)}
-                                            title={translate('Jump to ${0}').replace('${0}', chip.label)}
-                                            onClick={() => jumpToAdvancedField(chip.field)}
-                                        >
-                                            {chip.label}
-                                        </button>
-                                    ))}
-                                    {advancedChips.length > 3 ? (
-                                        <button
-                                            type="button"
-                                            {...stylex.props(authoringStyles.advancedChipButton)}
-                                            title={translate('Show ${0} more — jump to ${1}').replace('${0}', String(advancedChips.length - 3)).replace('${1}', advancedChips[3].label)}
-                                            onClick={() => jumpToAdvancedField(advancedChips[3].field)}
-                                        >
-                                            +{advancedChips.length - 3}
-                                        </button>
-                                    ) : null}
-                                </span>
-                            ) : null}
-                        </div>
-                        <div {...stylex.props(authoringStyles.advancedClip, advancedOpen ? authoringStyles.advancedClipOpen : null)}>
-                            <div
-                                id="character-authoring-advanced-body"
-                                inert={!advancedOpen}
-                                aria-hidden={!advancedOpen}
-                                {...stylex.props(authoringStyles.advancedBody)}
-                            >
-                                {!isCreateMode && typeof draft.avatar === 'string' && draft.avatar ? (
-                                    <label {...stylex.props(authoringStyles.checkboxLabel)}>
-                                        <input {...stylex.props(authoringStyles.checkbox)} type="checkbox" checked={externalMediaAllowed} disabled={externalMediaSaving} onChange={event => {
-                                            const allowed = event.target.checked;
-                                            const characterId = draft.avatar as string;
-                                            setExternalMediaAllowed(allowed);
-                                            setExternalMediaSaving(true);
-                                            void Promise.resolve(commands?.setExternalMediaAllowed?.({ characterId, allowed })).then(result => {
-                                                if (result === false) setExternalMediaAllowed(!allowed);
-                                            }).catch(() => setExternalMediaAllowed(!allowed)).finally(() => setExternalMediaSaving(false));
-                                        }} />
-                                        {translate('Allow external CSS resources for this character')}
-                                    </label>
-                                ) : null}
-                                <div {...stylex.props(authoringStyles.advancedSubgroup)}>
-                                    <h4 {...stylex.props(authoringStyles.subsectionLabel)}>{translate("Prompt overrides")}</h4>
-                                    <label {...stylex.props(authoringStyles.field)} htmlFor="authoring-system-prompt" data-react-authoring-field="systemPrompt">
-                                        <AuthoringFieldLabel text="System prompt" dirty={isFieldDirty('systemPrompt')} meta={stringDraft('systemPrompt').trim() ? translate('${0} characters').replace('${0}', String(stringDraft('systemPrompt').length)) : undefined} onExpand={() => setExpandedField({ key: 'systemPrompt', label: translate('System prompt') })} />
-                                        <AuthoringTextarea
-                                            id="authoring-system-prompt"
-                                            rows={2}
-                                            value={stringDraft('systemPrompt')}
-                                            placeholder={translate("Replaces the default main prompt. Use {{original}} to include it.")}
-                                            onChange={(event) => updateDraft({ systemPrompt: event.target.value })}
-                                        />
-                                    </label>
-                                    <label {...stylex.props(authoringStyles.field)} htmlFor="authoring-post-history-instructions" data-react-authoring-field="postHistoryInstructions">
-                                        <AuthoringFieldLabel text="Post-history instructions" dirty={isFieldDirty('postHistoryInstructions')} meta={stringDraft('postHistoryInstructions').trim() ? translate('${0} characters').replace('${0}', String(stringDraft('postHistoryInstructions').length)) : undefined} onExpand={() => setExpandedField({ key: 'postHistoryInstructions', label: 'Post-history instructions' })} />
-                                        <AuthoringTextarea
-                                            id="authoring-post-history-instructions"
-                                            rows={2}
-                                            value={stringDraft('postHistoryInstructions')}
-                                            placeholder={translate("Replaces the default post-history instructions. Use {{original}} to include it.")}
-                                            onChange={(event) => updateDraft({ postHistoryInstructions: event.target.value })}
-                                        />
-                                    </label>
-                                </div>
-                                <div {...stylex.props(authoringStyles.advancedSubgroup)}>
-                                    <h4 {...stylex.props(authoringStyles.subsectionLabel)}>{translate("Definition")}</h4>
-                                    <label {...stylex.props(authoringStyles.field)} htmlFor="authoring-scenario" data-react-authoring-field="scenario">
-                                        <AuthoringFieldLabel text="Scenario" dirty={isFieldDirty('scenario')} meta={stringDraft('scenario').trim() ? translate('${0} characters').replace('${0}', String(stringDraft('scenario').length)) : undefined} onExpand={() => setExpandedField({ key: 'scenario', label: translate('Scenario') })} />
-                                        <AuthoringTextarea
-                                            id="authoring-scenario"
-                                            rows={2}
-                                            value={stringDraft('scenario')}
-                                            onChange={(event) => updateDraft({ scenario: event.target.value })}
-                                        />
-                                    </label>
-                                </div>
-                                <div {...stylex.props(authoringStyles.advancedSubgroup)}>
-                                    <h4 {...stylex.props(authoringStyles.subsectionLabel)}>{translate("Character's note")}</h4>
-                                    <label {...stylex.props(authoringStyles.field)} htmlFor="authoring-depth-prompt" data-react-authoring-field="depthPrompt.prompt">
-                                        <AuthoringFieldLabel text="Depth prompt" dirty={isFieldDirty('depthPrompt')} meta={depthPrompt.prompt?.trim() ? translate('${0} characters').replace('${0}', String(depthPrompt.prompt.length)) : undefined} onExpand={() => setExpandedField({ key: 'depthPrompt.prompt', label: 'Depth prompt' })} />
-                                        <AuthoringTextarea
-                                            id="authoring-depth-prompt"
-                                            rows={2}
-                                            value={depthPrompt.prompt ?? ''}
-                                            placeholder={translate("Inserted in-chat at the chosen depth and role.")}
-                                            onChange={(event) => updateDraft({
-                                                depthPrompt: { ...depthPrompt, prompt: event.target.value },
-                                            })}
-                                        />
-                                    </label>
-                                    <div {...stylex.props(authoringStyles.fieldRow)}>
-                                        <div {...stylex.props(authoringStyles.fieldRowItem)}>
-                                            <label {...stylex.props(authoringStyles.field)} data-react-authoring-field="depthPrompt.depth">
-                                                <AuthoringFieldLabel text="Depth" dirty={isFieldDirty('depthPrompt')} />
-                                                <input
-                                                    className="text_pole"
-                                                    {...stylex.props(authoringStyles.control)}
-                                                    type="number"
-                                                    min={0}
-                                                    value={depthPrompt.depth ?? ''}
-                                                    onChange={(event) => updateDraft({
-                                                        depthPrompt: {
-                                                            ...depthPrompt,
-                                                            depth: event.target.value === '' ? null : Number(event.target.value),
-                                                        },
-                                                    })}
-                                                />
-                                            </label>
-                                        </div>
-                                        <div {...stylex.props(authoringStyles.fieldRowItem)}>
-                                            <label {...stylex.props(authoringStyles.field)} data-react-authoring-field="depthPrompt.role">
-                                                <AuthoringFieldLabel text="Depth role" dirty={isFieldDirty('depthPrompt')} />
-                                                <select
-                                                    className="text_pole"
-                                                    {...stylex.props(authoringStyles.control)}
-                                                    value={String(depthPrompt.role ?? 'system')}
-                                                    onChange={(event) => updateDraft({
-                                                        depthPrompt: { ...depthPrompt, role: event.target.value },
-                                                    })}
-                                                >
-                                                    <option value="system">{translate("System")}</option>
-                                                    <option value="user">{translate("User")}</option>
-                                                    <option value="assistant">{translate("Assistant")}</option>
-                                                </select>
-                                            </label>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div {...stylex.props(authoringStyles.advancedSubgroup)}>
-                                    <h4 {...stylex.props(authoringStyles.subsectionLabel)}>{translate("Creator metadata")}</h4>
-                                    <div {...stylex.props(authoringStyles.fieldRow)}>
-                                        <div {...stylex.props(authoringStyles.fieldRowItem)}>
-                                            <label {...stylex.props(authoringStyles.field)} data-react-authoring-field="creator">
-                                                <AuthoringFieldLabel text="Creator" dirty={isFieldDirty('creator')} />
-                                                <input
-                                                    className="text_pole"
-                                                    {...stylex.props(authoringStyles.control)}
-                                                    value={stringDraft('creator')}
-                                                    onChange={(event) => updateDraft({ creator: event.target.value })}
-                                                />
-                                            </label>
-                                        </div>
-                                        <div {...stylex.props(authoringStyles.fieldRowItem)}>
-                                            <label {...stylex.props(authoringStyles.field)} data-react-authoring-field="characterVersion">
-                                                <AuthoringFieldLabel text="Character version" dirty={isFieldDirty('characterVersion')} />
-                                                <input
-                                                    className="text_pole"
-                                                    {...stylex.props(authoringStyles.control)}
-                                                    value={stringDraft('characterVersion')}
-                                                    onChange={(event) => updateDraft({ characterVersion: event.target.value })}
-                                                />
-                                            </label>
-                                        </div>
-                                    </div>
-                                    <label {...stylex.props(authoringStyles.field)} htmlFor="authoring-creator-notes" data-react-authoring-field="creatorNotes">
-                                        <AuthoringFieldLabel text="Creator notes" dirty={isFieldDirty('creatorNotes')} meta={stringDraft('creatorNotes').trim() ? translate('${0} characters').replace('${0}', String(stringDraft('creatorNotes').length)) : undefined} onExpand={() => setExpandedField({ key: 'creatorNotes', label: 'Creator notes' })} />
-                                        <AuthoringTextarea
-                                            id="authoring-creator-notes"
-                                            rows={2}
-                                            value={stringDraft('creatorNotes')}
-                                            placeholder={translate("Shown in the character list. Not sent to the model.")}
-                                            onChange={(event) => updateDraft({ creatorNotes: event.target.value })}
-                                        />
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
+                    <AuthoringWorkspacePanelAdvanced
+                    draft={draft}
+                    depthPrompt={depthPrompt}
+                    advancedOpen={advancedOpen}
+                    advancedChips={advancedChips}
+                    externalMediaAllowed={externalMediaAllowed}
+                    externalMediaSaving={externalMediaSaving}
+                    setExternalMediaAllowed={setExternalMediaAllowed}
+                    setExternalMediaSaving={setExternalMediaSaving}
+                    isCreateMode={isCreateMode}
+                    isFieldDirty={isFieldDirty}
+                    setAdvancedOpen={setAdvancedOpen}
+                    setExpandedField={setExpandedField}
+                    updateDraft={updateDraft}
+                    jumpToAdvancedField={jumpToAdvancedField}
+                    commands={commands}
+                />
                 </fieldset>
                 {isCreateMode ? (
                     <div {...stylex.props(authoringStyles.panelActions)}>

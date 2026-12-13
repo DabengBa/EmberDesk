@@ -2,9 +2,9 @@ import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 import { EventEmitter } from '../public/lib/eventemitter.js';
 
-const source = readFileSync(new URL('../public/scripts/chats.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../public/scripts/chat-interactions.js', import.meta.url), 'utf8');
 const functionSource = source.slice(source.indexOf('async function onImageSwiped('), source.indexOf('\nlet openAttachmentPicker'));
-const initSource = source.slice(source.indexOf('export function initChatUtilities('));
+const initSource = source.slice(source.indexOf('function delegateClick('), source.indexOf('export async function onImageSwiped('));
 
 function setup({ count = 2, animating = false, gallery = true } = {}) {
     const message = { extra: { media: Array.from({ length: count }, (_, index) => ({ url: String(index) })), media_index: 0 } };

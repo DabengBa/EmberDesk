@@ -1,0 +1,114 @@
+import { registerMessageShellContext } from '/scripts/message-shell-context.js';
+import { substituteParams, name1, getStoppingStrings, converter } from '/react/login/workspace/prompt-runtime.js';
+import { characters, this_chid, name2, default_user_avatar, getThumbnailUrl } from '/react/login/workspace/characters.js';
+import { moment, DOMPurify, hljs, SVGInject } from '/lib.js';
+import { getMessageTimeStamp } from '/scripts/RossAscends-mods.js';
+import { collapseNewlines, power_user } from '/scripts/power-user.js';
+import { main_api } from '/scripts/openai.js';
+import {
+    delay,
+    trimToEndSentence,
+    timestampToMoment,
+    isDataURL,
+    escapeRegex,
+    onlyUnique,
+    humanFileSize,
+    copyText,
+    escapeHtml,
+    saveBase64AsFile,
+    canUseNegativeLookbehind,
+} from '/scripts/utils.js';
+import { default_avatar, systemUserName, system_avatar } from '/scripts/constants.js';
+import { applyCharacterTagsToMessageDivs } from '/scripts/tags.js';
+import { getRegexedString, regex_placement } from '/scripts/extensions/regex/engine.js';
+import { t } from '/scripts/i18n.js';
+import { getTokenCountAsync } from '/scripts/tokenizers.js';
+import { decodeStyleTags, encodeStyleTags, normalizeStyleTagsForMarkdown } from '/scripts/chats.js';
+import { PromptReasoning, updateReasoningUI } from '/scripts/reasoning.js';
+import { AudioPlayer } from '/scripts/audio-player.js';
+import {
+    itemizedPrompts,
+    getGeneratingApi,
+    getGeneratingModel,
+} from '../../lib/generation/runtime.js';
+import { saveChatDebounced } from '/scripts/chat-ops-service.js';
+import { updateEditArrowClasses } from '/react/login/workspace/generation-service.js';
+import {
+    chat,
+    chat_metadata,
+} from '/react/login/workspace/chat-state.js';
+
+export function installMainChatRuntimeMessageShellContext(deps) {
+    const {
+        getChatMessageCommands,
+        addOneMessage,
+        getChatElement,
+        getMesForShowdownParse,
+        setMesForShowdownParse,
+        mountMessageList,
+        scheduleRefresh,
+        saveImageToMessage,
+    } = deps;
+    registerMessageShellContext({
+        getChatMessageCommands,
+        addOneMessage,
+        saveChatDebounced: (...args) => saveChatDebounced(...args),
+        state: {
+            get chat() { return chat; },
+            get chat_metadata() { return chat_metadata; },
+            get characters() { return characters; },
+            get chatElement() { return getChatElement(); },
+            get converter() { return converter; },
+            get default_avatar() { return default_avatar; },
+            get default_user_avatar() { return default_user_avatar; },
+            get generation_started() { return deps.getGenerationStarted(); },
+            get main_api() { return main_api; },
+            get mesForShowdownParse() { return getMesForShowdownParse(); },
+            set mesForShowdownParse(value) { setMesForShowdownParse(value); },
+            get name1() { return name1; },
+            get name2() { return name2; },
+            get systemUserName() { return systemUserName; },
+            get system_avatar() { return system_avatar; },
+            get this_chid() { return this_chid; },
+            get itemizedPrompts() { return itemizedPrompts; },
+            get power_user() { return power_user; },
+            get PromptReasoning() { return PromptReasoning; },
+            get DOMPurify() { return DOMPurify; },
+            get SVGInject() { return SVGInject; },
+            get hljs() { return hljs; },
+            get moment() { return moment; },
+            get AudioPlayer() { return AudioPlayer; },
+            get regex_placement() { return regex_placement; },
+        },
+        getRegexedString: (...args) => getRegexedString(...args),
+        t: (strings, ...values) => t(strings, ...values),
+        applyCharacterTagsToMessageDivs: (...args) => applyCharacterTagsToMessageDivs(...args),
+        canUseNegativeLookbehind: (...args) => canUseNegativeLookbehind(...args),
+        collapseNewlines: (...args) => collapseNewlines(...args),
+        copyText: (...args) => copyText(...args),
+        decodeStyleTags: (...args) => decodeStyleTags(...args),
+        delay: (...args) => delay(...args),
+        encodeStyleTags: (...args) => encodeStyleTags(...args),
+        normalizeStyleTagsForMarkdown: (...args) => normalizeStyleTagsForMarkdown(...args),
+        escapeHtml: (...args) => escapeHtml(...args),
+        escapeRegex: (...args) => escapeRegex(...args),
+        getGeneratingApi: (...args) => getGeneratingApi(...args),
+        getGeneratingModel: (...args) => getGeneratingModel(...args),
+        getMessageTimeStamp: (...args) => getMessageTimeStamp(...args),
+        getStoppingStrings: (...args) => getStoppingStrings(...args),
+        getThumbnailUrl: (...args) => getThumbnailUrl(...args),
+        getTokenCountAsync: (...args) => getTokenCountAsync(...args),
+        humanFileSize: (...args) => humanFileSize(...args),
+        isDataURL: (...args) => isDataURL(...args),
+        mountReactMainChatMessageListPanel: (...args) => mountMessageList(...args),
+        onlyUnique: (...args) => onlyUnique(...args),
+        saveBase64AsFile: (...args) => saveBase64AsFile(...args),
+        saveImageToMessage: (...args) => saveImageToMessage(...args),
+        scheduleMainChatMessageListPanelRefresh: (...args) => scheduleRefresh(...args),
+        substituteParams: (...args) => substituteParams(...args),
+        timestampToMoment: (...args) => timestampToMoment(...args),
+        trimToEndSentence: (...args) => trimToEndSentence(...args),
+        updateEditArrowClasses: (...args) => updateEditArrowClasses(...args),
+        updateReasoningUI: (...args) => updateReasoningUI(...args),
+    });
+}

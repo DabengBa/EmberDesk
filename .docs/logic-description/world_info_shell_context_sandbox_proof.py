@@ -79,7 +79,7 @@ def test_extension_prompt_roles_are_lazy():
 def test_event_source_non_function_values_passthrough():
     registry = ShellContextRegistry()
     event_source = EventSource()
-    registry.register(LazyShellContext(event_source, lambda: {}))
+    registry.register(LazyShellContext(event_source, dict))
 
     assert registry.get_event_source_property("version") == "shell-emitter"
 
@@ -87,7 +87,7 @@ def test_event_source_non_function_values_passthrough():
 def test_event_source_methods_keep_source_binding():
     registry = ShellContextRegistry()
     event_source = EventSource()
-    registry.register(LazyShellContext(event_source, lambda: {}))
+    registry.register(LazyShellContext(event_source, dict))
 
     listener = object()
     on = registry.get_event_source_property("on")

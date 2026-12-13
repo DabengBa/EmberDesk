@@ -101,7 +101,7 @@ test.each(['old-chat', 'draft-chat'])('recent-chat merge rebases the legacy edit
     globalThis.fetch = jest.fn()
         .mockResolvedValueOnce({ ok: true, json: async () => ({ canonical_card_version: next }) })
         .mockResolvedValueOnce({ ok: false, status: 409 });
-    const source = readFileSync(new URL('../app/lib/chat/chat-ops-service.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/chat/chat-ops-lifecycle.js', import.meta.url), 'utf8');
     const start = source.indexOf('export async function updateRemoteChatName(');
     const updateRemoteChatName = runInNewContext(`(${source.slice(start + 'export '.length, source.indexOf('\n}', start) + 2)})`, {
         state: { characters: state.characters }, fetch, getRequestHeaders: () => ({}),

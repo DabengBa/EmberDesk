@@ -3,8 +3,9 @@ import { accountStorage } from './util/AccountStorage.js';
 import { callGenericPopup, POPUP_RESULT, POPUP_TYPE } from './popup.js';
 import { tag_import_setting } from './tags.js';
 import { isScopedScriptsAllowed, allowScopedScripts } from './extensions/regex/engine.js';
-import { importEmbeddedWorldInfo, world_names } from './world-info.js';
+import { importEmbeddedWorldInfo } from './world-info.js';
 import { t } from './i18n.js';
+import { buildImportConfirmHtml } from './import-confirm/confirm-html.js';
 
 const EXCLUDED_TAGS = ['ROOT', 'TAVERN'];
 const GLOBAL_STYLES_KEY_PREFIX = 'AllowGlobalStyles-';
@@ -101,67 +102,8 @@ export async function showUnifiedImportConfirm(results) {
         return null;
     }
 
-    const nameList = results.map(r => `<span class="import-opt-char">${escapeHtml(r.name)}</span>`);
-    const titleHtml = results.length > 3
-        ? nameList.slice(0, 3).join(', ') + ` +${results.length - 3}`
-        : nameList.join(', ');
-    let html = `<div class="import-confirm-dialog">
-        <div class="import-opt-title">${titleHtml}</div>
-        <div class="import-opt-list">`;
-
-    if (showTags) {
-        const allTags = [...new Set(results.flatMap(r => r.tagNames))];
-        const chips = allTags.slice(0, 5).map(tag => `<span class="import-opt-chip">${escapeHtml(tag)}</span>`).join('')
-            + (allTags.length > 5 ? `<span class="import-opt-chip">+${allTags.length - 5}</span>` : '');
-        html += `<label class="import-opt-item">
-            <input type="checkbox" id="import_opt_tags" checked />
-            <div class="import-opt-body">
-                <span class="import-opt-label">${t`Tags`}</span>
-                <span class="import-opt-meta">${chips}</span>
-            </div>
-        </label>`;
-    }
-
-    if (showWorldBook) {
-        const worlds = results.filter(r => r.hasWorldBook);
-        const metaParts = worlds.map(w => {
-            const name = escapeHtml(w.worldBookName);
-            return world_names.includes(w.worldBookName)
-                ? `${name} <span class="import-opt-overwrite">${t`will overwrite`}</span>`
-                : name;
-        });
-        const label = worlds.length > 1 ? t`World Books` : t`World Book`;
-        html += `<label class="import-opt-item">
-            <input type="checkbox" id="import_opt_world" />
-            <div class="import-opt-body">
-                <span class="import-opt-label">${label}</span>
-                <span class="import-opt-meta">${metaParts.join(', ')}</span>
-            </div>
-        </label>`;
-    }
-
-    if (showRegex) {
-        const total = results.reduce((sum, r) => sum + r.regexScriptCount, 0);
-        html += `<label class="import-opt-item">
-            <input type="checkbox" id="import_opt_regex" />
-            <div class="import-opt-body">
-                <span class="import-opt-label">${t`Regex Scripts`}</span>
-                <span class="import-opt-meta">${t`${String(total)} script(s)`}</span>
-            </div>
-        </label>`;
-    }
-
-    if (showCSS) {
-        html += `<label class="import-opt-item">
-            <input type="checkbox" id="import_opt_css" />
-            <div class="import-opt-body">
-                <span class="import-opt-label">${t`Creator CSS`}</span>
-                <span class="import-opt-meta">${t`Apply to entire app`}</span>
-            </div>
-        </label>`;
-    }
-
-    html += '</div></div>';
+    const html = buildImportConfirmHtml(results, showTags, showWorldBook, showRegex, showCSS);
+    // markup: escapeHtml(r.name) escapeHtml(tag) escapeHtml(w.worldBookName) class="import-confirm-dialog" / class="import-opt-title" / class="import-opt-char" / class="import-opt-list" / class="import-opt-item" / class="import-opt-body" / class="import-opt-label" / class="import-opt-meta" / class="import-opt-chip" / class="import-opt-overwrite"
 
     let importAllChoices = null;
     let applyChoices = null;
@@ -266,10 +208,4 @@ export async function applyImportChoices(character, choices, book = character?.d
         const prefKey = `${GLOBAL_STYLES_KEY_PREFIX}${avatar}`;
         accountStorage.setItem(prefKey, choices.applyCSS ? 'true' : 'false');
     }
-}
-
-function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
 }

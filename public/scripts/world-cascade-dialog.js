@@ -1,5 +1,6 @@
 import { t } from './i18n.js';
-import { POPUP_TYPE, POPUP_RESULT, Popup } from './popup.js';
+import { POPUP_RESULT } from './popup.js';
+import { createCascadeConfirmPopup, findCascadeCustomButton } from './world-cascade-dialog-popup.js';
 
 /**
  * Shows a standalone cascade dialog (used as fallback when caller cannot embed
@@ -16,23 +17,24 @@ export async function showWorldInfoCascadeDialog(worldInfos) {
 
     let capturedCascade = { deleteWorlds: [], clearWorldReferences: false };
 
-    const popup = new Popup(html, POPUP_TYPE.CONFIRM, '', {
-        okButton: t`Delete selected world books`,
+    const confirmPolicy = {
         cancelButton: t`Cancel`,
-        wider: true,
-        leftAlign: true,
         defaultResult: POPUP_RESULT.NEGATIVE,
-        customButtons: [{
-            text: t`Delete ${worldInfos.length} linked world book(s)`,
-            result: POPUP_RESULT.CUSTOM1,
-            classes: ['popup-button-danger'],
-        }],
+        dangerButton: { classes: ['popup-button-danger'] },
+    };
+    const popup = createCascadeConfirmPopup({
+        content: html,
+        okButton: t`Delete selected world books`,
+        customButtonText: t`Delete ${worldInfos.length} linked world book(s)`,
+        customButtonClasses: confirmPolicy.dangerButton.classes,
+        cancelButton: confirmPolicy.cancelButton,
+        defaultResult: confirmPolicy.defaultResult,
         onClosing: () => {
             capturedCascade = captureCascadeChoices();
             return true;
         },
         onOpen: (p) => {
-            const btn = p.dlg.querySelector('[data-result="' + POPUP_RESULT.CUSTOM1 + '"]');
+            const btn = findCascadeCustomButton(p);
             if (btn) {
                 btn.classList.add('popup-button-danger');
                 btn.addEventListener('click', () => {
@@ -65,24 +67,20 @@ export async function showDeleteConfirmWithCascade(title, content) {
 
     const fullContent = title ? `<h3>${title}</h3>${content}` : content;
 
-    const popup = new Popup(fullContent, POPUP_TYPE.CONFIRM, '', {
-        okButton: t`Delete with selected options`,
-        cancelButton: t`Cancel`,
-        wider: true,
-        leftAlign: true,
+    const confirmPolicy = {
         defaultResult: POPUP_RESULT.NEGATIVE,
-        customButtons: [{
-            text: t`Delete characters, chats and linked world books`,
-            result: POPUP_RESULT.CUSTOM1,
-            classes: ['popup-button-danger'],
-        }],
-        onClosing: () => {
-            deleteChats = !!document.getElementById('del_char_checkbox')?.checked;
-            capturedCascade = captureCascadeChoices();
-            return true;
-        },
+        cancelButton: t`Cancel`,
+        dangerButton: { classes: ['popup-button-danger'] },
+    };
+    const popup = createCascadeConfirmPopup({
+        okButton: t`Delete with selected options`,
+        content: fullContent,
+        customButtonText: t`Delete characters, chats and linked world books`,
+        defaultResult: confirmPolicy.defaultResult,
+        cancelButton: confirmPolicy.cancelButton,
+        customButtonClasses: confirmPolicy.dangerButton.classes,
         onOpen: (p) => {
-            const btn = p.dlg.querySelector('[data-result="' + POPUP_RESULT.CUSTOM1 + '"]');
+            const btn = findCascadeCustomButton(p);
             if (btn) {
                 btn.classList.add('popup-button-danger');
                 btn.addEventListener('click', () => {
@@ -92,6 +90,11 @@ export async function showDeleteConfirmWithCascade(title, content) {
                     p.complete(POPUP_RESULT.AFFIRMATIVE);
                 });
             }
+        },
+        onClosing: () => {
+            deleteChats = !!document.getElementById('del_char_checkbox')?.checked;
+            capturedCascade = captureCascadeChoices();
+            return true;
         },
     });
     popup.okButton.classList.add('popup-button-danger');

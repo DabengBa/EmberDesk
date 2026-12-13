@@ -1,175 +1,24 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import DOMPurify from 'dompurify';
-import type { KeyboardEvent, MouseEvent } from 'react';
+import { memo, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { MouseEvent } from 'react';
 import * as stylex from '@stylexjs/stylex';
-import type { CompiledStyles, StyleXStyles } from '@stylexjs/stylex';
 import type { MainChatCommands } from '../../compat/workspace-commands';
 import type { MainChatMessageRecord } from '../../stores/chat-store';
 import { translate, useTranslated } from '../../compat/i18n.js';
 import { useFrontendFrames } from '../../compat/frontend-frames';
 import { getWorkspaceBulkDeleteController } from '../../lib/dialogue-service';
 import { m3ChatStyles } from '../../styles/m3-chat.styles';
-import { MacroBrowserPanel } from '../macros/MacroBrowser';
-import type { MacroBrowserProps } from '../macros/MacroBrowser';
-
-function MacroHelp() {
-    const [props, setProps] = useState<MacroBrowserProps | null>(null);
-    useEffect(() => {
-        let active = true;
-        const registryPath = '/scripts/macros/engine/MacroRegistry.js';
-        const browserPath = '/scripts/macros/engine/MacroBrowser.js';
-        void Promise.all([
-            import(/* @vite-ignore */ registryPath) as Promise<typeof import('../../../public/scripts/macros/engine/MacroRegistry.js')>,
-            import(/* @vite-ignore */ browserPath) as Promise<typeof import('../../../public/scripts/macros/engine/MacroBrowser.js')>,
-        ]).then(([{ MacroRegistry }, { CATEGORY_CONFIG, formatMacroSignature }]) => {
-            if (active) setProps({
-                macros: MacroRegistry.getAllMacros({ excludeHiddenAliases: true }),
-                searchCorpus: MacroRegistry.getAllMacros(),
-                helpers: { formatMacroSignature },
-                categoryConfig: CATEGORY_CONFIG,
-            });
-        });
-        return () => { active = false; };
-    }, []);
-    return props ? <MacroBrowserPanel {...props} /> : null;
-}
-
-type AppendStyle = StyleXStyles | CompiledStyles | false | null | undefined;
-
-const appendSx = (legacyClassName: string, ...styles: ReadonlyArray<AppendStyle>) => {
-    const sx = stylex.props(...styles);
-    return sx.className ? `${legacyClassName} ${sx.className}` : legacyClassName;
-};
-
-const roleBubbleStyle = (message: MainChatMessageRecord) => message.role === 'user'
-    ? m3ChatStyles.userBubble
-    : message.role === 'system'
-        ? m3ChatStyles.systemBubble
-        : m3ChatStyles.botBubble;
-
-const roleNameStyle = (message: MainChatMessageRecord) => message.role === 'user'
-    ? m3ChatStyles.userName
-    : message.role === 'system'
-        ? m3ChatStyles.systemName
-        : m3ChatStyles.botName;
-
-type MessageTagRuntime = {
-    subscribe: (listener: () => void) => () => void;
-    getSnapshot: () => number;
-    getAttributes: (avatarSrc: string) => Record<string, string>;
-};
-const getMessageTagRuntime = () => (globalThis as typeof globalThis & { [key: symbol]: MessageTagRuntime | undefined })[Symbol.for('emberdesk.messageTagRuntime')];
-const subscribeMessageTags = (listener: () => void) => getMessageTagRuntime()?.subscribe(listener) ?? (() => {});
-const getMessageTagRevision = () => getMessageTagRuntime()?.getSnapshot() ?? 0;
-
-const EMPTY_RENDER = {
-    messageHtml: '',
-    reasoningHtml: '',
-    mediaHtml: '',
-    fileHtml: '',
-    biasHtml: '',
-};
-
-/**
- * Install sanitized rendered fragments without disturbing externally mounted frames.
- *
- * react-dom 19 diffs `dangerouslySetInnerHTML` by object reference, so a fresh
- * `{__html}` literal rewrites innerHTML on every commit — even for identical
- * strings — destroying externally-mounted children (frontend frames). This
- * component owns its subtree imperatively and updates it only when HTML changes.
- * The formatter already applies the message CSS/resource policy before producing
- * these strings. Preserve its scoped style elements; this second pass is a
- * defense against executable markup, not a replacement for that policy.
- */
-function StaticHtml({ html, className }: { html: string; className?: string }) {
-    const ref = useRef<HTMLDivElement>(null);
-    useLayoutEffect(() => {
-        const element = ref.current;
-        if (!element) {
-            return;
-        }
-        const last = element as HTMLDivElement & { __edHtml?: string };
-        if (last.__edHtml !== html) {
-            const fragment = DOMPurify.sanitize(html, {
-                RETURN_DOM_FRAGMENT: true,
-                ADD_TAGS: ['style'],
-                ADD_ATTR: ['target'],
-            });
-            if (!fragment) {
-                element.replaceChildren();
-                delete last.__edHtml;
-                return;
-            }
-            for (const anchor of fragment.querySelectorAll<HTMLAnchorElement>('a[target]')) {
-                if (anchor.getAttribute('target')?.toLowerCase() === '_blank') {
-                    anchor.relList.add('noopener');
-                }
-            }
-            element.replaceChildren(fragment);
-            last.__edHtml = html;
-        }
-    }, [html]);
-    return <div ref={ref} className={className} />;
-}
-
-/**
- * Uncontrolled draft editor for message/reasoning editing.
- *
- * A controlled `value` prop makes React synchronize `node.defaultValue = value`
- * on every commit; Blink resets the caret to the end of the text on each
- * defaultValue assignment, which steals the caret position mid-typing. The
- * initial text is frozen via useState so the prop never changes — React never
- * writes the DOM value again, while every keystroke still flows to the ui-state
- * map through onChange.
- */
-function DraftTextarea({
-    id,
-    className,
-    ariaLabel,
-    initialText,
-    onEdit,
-}: {
-    id?: string;
-    className: string;
-    ariaLabel: string;
-    initialText: string;
-    onEdit: (text: string) => void;
-}) {
-    const [frozenInitial] = useState(initialText);
-    return (
-        <textarea
-            id={id}
-            className={className}
-            data-i18n={`[aria-label]${ariaLabel}`}
-            aria-label={ariaLabel}
-            defaultValue={frozenInitial}
-            onChange={event => {
-                event.stopPropagation();
-                onEdit(event.target.value);
-            }}
-        />
-    );
-}
-
-function normalizeClassNames(message: MainChatMessageRecord, isLast: boolean) {
-    return [
-        'mes',
-        ...message.rootClassNames.filter(className => className !== 'mes' && className !== 'selected'),
-        ...(message.role === 'user' ? ['is_user'] : []),
-        ...(message.lastInContext ? ['lastInContext'] : []),
-        ...(isLast ? ['last_mes'] : []),
-    ].join(' ');
-}
-
-// Native buttons dispatch their own click for Enter/Space; keep those keydowns
-// from reaching the document-level interactable shim (public/scripts/keyboard.js),
-// which fires a second click() on elements matching its selectors
-// (.mes_button, .menu_button).
-const stopActivationKeyPropagation = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-        event.stopPropagation();
-    }
-};
+import {
+    appendSx,
+    roleBubbleStyle,
+    roleNameStyle,
+    EMPTY_RENDER,
+    normalizeClassNames,
+    stopActivationKeyPropagation,
+    subscribeMessageTags,
+    getMessageTagRevision,
+    getMessageTagAttributes,
+} from './message-row-presentation';
+import { StaticHtml, DraftTextarea, MacroHelp } from './MainChatMessageRowFragments';
 
 // Clicks inside the reasoning disclosure must not bubble to document-level
 // delegated handlers. The inner controls each call event.stopPropagation() in
@@ -383,7 +232,7 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
     const [failedAvatarSrc, setFailedAvatarSrc] = useState<string | null>(null);
     const avatarFailed = failedAvatarSrc === avatarSrc;
     useSyncExternalStore(subscribeMessageTags, getMessageTagRevision, getMessageTagRevision);
-    const messageTagAttributes = avatarFailed ? {} : getMessageTagRuntime()?.getAttributes(avatarSrc) ?? {};
+    const messageTagAttributes = avatarFailed ? {} : getMessageTagAttributes(avatarSrc);
     const setReasoningOpen = (open: boolean) => {
         if (canAddressMessage && hasReasoning) {
             void commands?.setMessageReasoningOpen(messageUid, open);
@@ -535,23 +384,23 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                             />
                             <button
                                 type="button"
+                                onKeyDown={stopActivationKeyPropagation}
                                 className={appendSx('mes_edit_up menu_button fa-solid fa-chevron-up', m3ChatStyles.editButton)}
                                 title="Move message up"
                                 data-i18n="[title]Move message up;[aria-label]Move message up"
                                 aria-label="Move message up"
                                 tabIndex={0}
                                 onClick={editAction(() => commands?.moveMessage(messageUid, 'up'))}
-                                onKeyDown={stopActivationKeyPropagation}
                             />
                             <button
                                 type="button"
                                 className={appendSx('mes_edit_down menu_button fa-solid fa-chevron-down', m3ChatStyles.editButton)}
                                 title="Move message down"
+                                onKeyDown={stopActivationKeyPropagation}
                                 data-i18n="[title]Move message down;[aria-label]Move message down"
                                 aria-label="Move message down"
                                 tabIndex={0}
                                 onClick={editAction(() => commands?.moveMessage(messageUid, 'down'))}
-                                onKeyDown={stopActivationKeyPropagation}
                             />
                             <button
                                 type="button"
@@ -653,13 +502,13 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                             />
                             <button
                                 type="button"
+                                onPointerUp={event => event.stopPropagation()}
                                 className={appendSx('mes_reasoning_copy mes_button fa-solid fa-copy', m3ChatStyles.actionButton)}
                                 hidden={message.reasoningEditing || !message.render?.reasoningHtml}
                                 title="Copy reasoning"
                                 data-i18n="[title]Copy reasoning;[aria-label]Copy reasoning"
                                 aria-label="Copy reasoning"
                                 tabIndex={0}
-                                onPointerUp={event => event.stopPropagation()}
                                 onClick={event => {
                                     event.preventDefault();
                                     event.stopPropagation();
@@ -668,9 +517,9 @@ export const MainChatMessageRow = memo(function MainChatMessageRow({
                             />
                             <button
                                 type="button"
+                                title="Edit reasoning"
                                 className={appendSx('mes_reasoning_edit mes_button fa-solid fa-pencil', m3ChatStyles.actionButton)}
                                 hidden={message.reasoningEditing}
-                                title="Edit reasoning"
                                 data-i18n="[title]Edit reasoning;[aria-label]Edit reasoning"
                                 aria-label="Edit reasoning"
                                 tabIndex={0}

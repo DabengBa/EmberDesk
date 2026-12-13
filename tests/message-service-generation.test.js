@@ -198,7 +198,7 @@ test('empty or disconnected native message rows preserve call order without jQue
 });
 
 test('React swipe reaches the real media service without a global jQuery binding', async () => {
-    const source = readFileSync(new URL('../public/scripts/chats.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../public/scripts/chat-interactions.js', import.meta.url), 'utf8');
     const code = source.slice(source.indexOf('async function onImageSwiped('), source.indexOf('\nlet openAttachmentPicker'));
     const refresh = jest.fn();
     const save = jest.fn(async () => {});

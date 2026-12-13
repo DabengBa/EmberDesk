@@ -38,7 +38,13 @@ test('bulk message checkbox selects a deletion range with Space', async ({ page 
 test('tool editor controller uses latest draft and is cleared on unmount', async ({ page }) => {
     await openWorkspacePanelFixture(page);
     await page.evaluate(async () => {
-        window.editorController = { submit: () => null };
+        window.editorController = {
+            submit: () => null,
+            registerSubmit(handler) {
+                this.submit = handler;
+                return () => { this.submit = () => null; };
+            },
+        };
         const { openWorkspacePopupPanel } = await import('/react/login/workspace/popup-panels.js');
         window.editorHost = document.createElement('div');
         document.body.append(window.editorHost);
@@ -60,7 +66,13 @@ test('tool editor controller uses latest draft and is cleared on unmount', async
 test('tool editor releases its controller when the connected host is removed', async ({ page }) => {
     await openWorkspacePanelFixture(page);
     await page.evaluate(async () => {
-        window.editorController = { submit: () => null };
+        window.editorController = {
+            submit: () => null,
+            registerSubmit(handler) {
+                this.submit = handler;
+                return () => { this.submit = () => null; };
+            },
+        };
         const { openWorkspacePopupPanel } = await import('/react/login/workspace/popup-panels.js');
         window.editorHost = document.createElement('div');
         document.body.append(window.editorHost);

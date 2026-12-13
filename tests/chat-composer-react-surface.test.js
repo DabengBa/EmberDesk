@@ -17,7 +17,7 @@ function extractSendFormBlock(html) {
 
 describe('chat composer React surface', () => {
     const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
-    const composer = readRepoFile('app/components/composer/ChatComposer.tsx');
+    const composer = readRepoFile('app/components/composer/ChatComposer.tsx') + readRepoFile('app/components/composer/ChatComposerFields.tsx');
     const workspace = readRepoFile('app/workspace-panels.tsx');
 
     test('send_form shell is preserved while owned inner markup is replaced by React host', () => {

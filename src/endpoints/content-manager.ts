@@ -25,10 +25,17 @@ import { getCanonicalStorageSlice } from '../canonical-storage-slice-registry.ts
 import { ensureCanonicalPreset, PRESETS_OPENAI_API_ID } from './presets-store.ts';
 import {
     fetchExternalResource,
-    getHostFromUrl as getExternalHostFromUrl,
     isHostWhitelisted as isExternalHostWhitelisted,
 } from './external-content-import-service.ts';
 import type { Downloader, ExternalContentSource, FetchRequest, FetchResource } from './external-content-import-service.ts';
+import {
+    CHUB_API_ENDPOINT,
+    CHUB_PROJECT_RAW_FILE_ENDPOINT,
+    PYGMALION_CHARACTER_DOWNLOAD_ENDPOINT,
+    JANNY_DOWNLOAD_ENDPOINT,
+    AICC_CHARACTER_DOWNLOAD_ENDPOINT,
+    RISU_CHARACTER_DOWNLOAD_ENDPOINT,
+} from './content-manager-provider-urls.ts';
 
 export type ContentItem = { filename: string; type: string; name?: string; folder?: string | null };
 type ContentType = string;
@@ -596,7 +603,7 @@ async function downloadChubLorebook(id: string, dependencies: DownloadDependenci
     const fetchResource = dependencies.fetchExternalResource ?? fetchExternalResource;
     const [lorebooks, creatorName, projectName] = id.split('/');
     const result = await fetchProviderResource({
-        url: `https://api.chub.ai/api/${lorebooks}/${creatorName}/${projectName}`,
+        url: `${CHUB_API_ENDPOINT}${lorebooks}/${creatorName}/${projectName}`,
         options: {
             method: 'GET',
             headers: { 'Accept': 'application/json', 'User-Agent': USER_AGENT },
@@ -621,7 +628,7 @@ async function downloadChubLorebook(id: string, dependencies: DownloadDependenci
         throw new Error('Project ID not found in lorebook metadata');
     }
 
-    const downloadUrl = `https://api.chub.ai/api/v4/projects/${projectId}/repository/files/raw%252Fsillytavern_raw.json/raw`;
+    const downloadUrl = `${CHUB_PROJECT_RAW_FILE_ENDPOINT.replace('projects/', `projects/${projectId}/`)}repository/files/raw%252Fsillytavern_raw.json/raw`;
     const downloadResult = await fetchProviderResource({
         url: downloadUrl,
         options: {
@@ -652,7 +659,7 @@ async function downloadChubCharacter(id: string, dependencies: DownloadDependenc
     const fetchResource = dependencies.fetchExternalResource ?? fetchExternalResource;
     const [creatorName, projectName] = id.split('/');
     const result = await fetchProviderResource({
-        url: `https://api.chub.ai/api/characters/${creatorName}/${projectName}?full=true`,
+        url: `${CHUB_API_ENDPOINT}characters/${creatorName}/${projectName}?full=true`,
         options: {
             method: 'GET',
             headers: { 'Accept': 'application/json', 'User-Agent': USER_AGENT },
@@ -732,7 +739,7 @@ async function downloadChubCharacter(id: string, dependencies: DownloadDependenc
 async function downloadPygmalionCharacter(id: string, dependencies: DownloadDependencies = {}) {
     const fetchResource = dependencies.fetchExternalResource ?? fetchExternalResource;
     const result = await fetchProviderResource({
-        url: `https://server.pygmalion.chat/api/export/character/${id}/v2`,
+        url: `${PYGMALION_CHARACTER_DOWNLOAD_ENDPOINT}/${id}/v2`,
         source: 'pygmalion_character',
         stage: 'metadata',
         requireOk: true,
@@ -797,7 +804,7 @@ async function downloadJannyCharacter(uuid: string, dependencies: DownloadDepend
     // So hosted ST on Azure/AWS/GCP/Collab might get blocked by IP
     // Should work normally on self-host PC/Android
     const result = await fetchProviderResource({
-        url: 'https://api.jannyai.com/api/v1/download',
+        url: JANNY_DOWNLOAD_ENDPOINT,
         options: {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -841,7 +848,7 @@ async function downloadJannyCharacter(uuid: string, dependencies: DownloadDepend
 //Download Character Cards from AICharactersCards.com (AICC) API.
 async function downloadAICCCharacter(id: string, dependencies: DownloadDependencies = {}) {
     const fetchResource = dependencies.fetchExternalResource ?? fetchExternalResource;
-    const apiURL = `https://aicharactercards.com/wp-json/pngapi/v1/image/${id}`;
+    const apiURL = `${AICC_CHARACTER_DOWNLOAD_ENDPOINT}/${id}`;
     try {
         const response = await fetchProviderResource({
             url: apiURL,
@@ -920,7 +927,7 @@ async function downloadGenericPng(url: string, dependencies: DownloadDependencie
 async function downloadRisuCharacter(uuid: string, dependencies: DownloadDependencies = {}) {
     const fetchResource = dependencies.fetchExternalResource ?? fetchExternalResource;
     const result = await fetchProviderResource({
-        url: `https://realm.risuai.net/api/v1/download/png-v3/${uuid}?non_commercial=true`,
+        url: `${RISU_CHARACTER_DOWNLOAD_ENDPOINT}/${uuid}?non_commercial=true`,
         source: 'risu_character',
         stage: 'artifact',
         fetchResource,
@@ -1114,7 +1121,11 @@ async function fetchPerchanceAvatar(avatarUrl: string, isAvatarBase64: boolean, 
  * @returns {String} Domain name
  */
 export function getHostFromUrl(url: string) {
-    return getExternalHostFromUrl(url);
+    try {
+        return new URL(url).hostname.trim().toLowerCase().replace(/\.$/, '');
+    } catch {
+        return '';
+    }
 }
 
 /**

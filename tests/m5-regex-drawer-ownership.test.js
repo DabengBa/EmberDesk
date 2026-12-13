@@ -33,6 +33,6 @@ test('public regex command and deferred feature timing are preserved', () => {
     expect(readRepoFile('app/compat/workspace-startup-native.ts')).toContain('emitAppReady: () => eventSource.emit(event_types.APP_READY)');
     expect(entry).toContain('hydrateRoute: () => completeWorkspaceRouteHydration(');
     expect(script).not.toContain('createWorkspaceReadyBindings');
-    expect(entry).toContain('startDeferred: deferredStartup.start');
+    expect(entry).toContain('startDeferred: deps.deferredStartup.start');
     expect(script).not.toContain('createDeferredWorkspaceStartup({');
 });

@@ -1,7 +1,7 @@
 import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 
-const source = readFileSync(new URL('../app/lib/chat/chat-ops-service.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../app/lib/chat/chat-ops-history.js', import.meta.url), 'utf8');
 const code = source.slice(source.indexOf('export async function loadEarlierChatMessages('), source.indexOf('export async function printMessages()')).replace('export ', '');
 
 test.each([[['4', '5'], 2, 2], [['1'], 5, 0], [[], null, 1]])('load earlier expands the React window and emits the event', async (ids, count, expected) => {

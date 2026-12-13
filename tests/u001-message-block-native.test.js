@@ -2,7 +2,7 @@ import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../public/scripts/message-service.js', import.meta.url), 'utf8');
-const code = source.slice(source.indexOf('export function updateMessageBlock('), source.indexOf('/**\n * Ensures that the message media properties are arrays')).replace('export ', '');
+const code = source.slice(source.indexOf('export function updateMessageBlock('), source.indexOf('export function addCopyToCodeBlocks(')).replace('export ', '');
 
 test.each([true, false])('message block refresh updates the model and schedules React with rerenderMessage=%s', rerenderMessage => {
     const state = { chat: [{}], get chatElement() { throw Error('React owns the list'); } };

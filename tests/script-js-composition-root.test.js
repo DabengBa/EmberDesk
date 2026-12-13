@@ -244,7 +244,7 @@ describe('workspace bootstrap contract', () => {
         expect(native).toContain('initSecrets, readSecretState, initSystemMessages, initTokenizers, initPresetManager,');
         expect(native).toContain('initChatUtilities(mergeAttachmentFiles)');
         expect(native).toContain('initOpenAI()');
-        expect(entry).toContain('lateFeatureInit: initLateNativeFeatures');
+        expect(entry).toContain('lateFeatureInit: deps.initLateNativeFeatures');
         expect(entry).toContain('bindDismissal: bindWorkspaceDismissal');
 
     });
@@ -253,7 +253,7 @@ test('React initialization installs native UI contexts through the app startup o
     const entry = fs.readFileSync(new URL('../app/components/workspace/workspace-entry.ts', import.meta.url), 'utf8');
     const nativeStartup = fs.readFileSync(new URL('../app/compat/workspace-startup-native.ts', import.meta.url), 'utf8');
     expect(entry).toContain('loadSettings: () => getInstalledWorkspaceSettingsLifecycle().getSettings()');
-    expect(entry).toContain('installContexts: () => installUiContexts(refreshMainChatPresentation)');
+    expect(entry).toContain('installContexts: () => deps.installUiContexts(refreshMainChatPresentation)');
     expect(entry).toContain('mountChat: refreshMainChatPresentation');
     expect(entry).toContain('scheduleChatPresentation: scheduleMainChatMessageListPanelRefresh');
     expect(entry).toMatch(/import \{[^}]*scheduleMainChatMessageListPanelRefresh[^}]*\} from '\.\.\/\.\.\/compat\/workspace-main-chat';/);

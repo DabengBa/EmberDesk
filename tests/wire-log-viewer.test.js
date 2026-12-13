@@ -94,7 +94,7 @@ describe('wire log viewer contract', () => {
     });
 
     test('reads the API paths the router actually registers', () => {
-        const browser = sources['app/components/wire-log/WireLogBrowser.tsx'];
+        const browser = sources['app/components/wire-log/WireLogBrowserRequests.ts'];
 
         expect(browser).toContain('apiFetch(`/api/wire-logs?${params.toString()}`');
         expect(browser).toContain('apiFetch(\'/api/wire-logs/config\'');
@@ -103,18 +103,19 @@ describe('wire log viewer contract', () => {
         // Server-side filters must be the ones the route parses.
         expect(browser).toContain('params.set(\'status\', statusFilter)');
         expect(browser).toContain('params.set(\'date\', dateFilter)');
-        expect(browser).toContain('new URLSearchParams({ limit: String(LIST_LIMIT) })');
+        expect(browser).toContain("new URLSearchParams({ limit: '200' })");
         expect(browser).not.toContain('params.set(\'q\'');
     });
 
     test('defaults the list to the active chat session', () => {
         const browser = sources['app/components/wire-log/WireLogBrowser.tsx'];
+        const requests = sources['app/components/wire-log/WireLogBrowserRequests.ts'];
         const panel = sources['app/components/wire-log/WireLogPanel.tsx'];
 
         // The default scope is the current chat; the panel owns that choice.
         expect(browser).toContain('chatId?: string | null;');
-        expect(browser).toContain('params.set(\'chatId\', chatId)');
-        expect(browser).toContain('[chatId, dateFilter, statusFilter]');
+        expect(requests).toContain('params.set(\'chatId\', chatId)');
+        expect(requests).toContain('[chatId, dateFilter, statusFilter]');
         // Panel opens scoped when the workspace shows a chat, and can clear it.
         expect(panel).toContain('const [chatId] = useState(() => bridge.getChatId());');
         expect(panel).toContain('useState(Boolean(chatId))');
@@ -155,7 +156,7 @@ describe('wire log viewer contract', () => {
     });
 
     test('offers a real JSON download next to the clipboard copy', () => {
-        const detail = sources['app/components/wire-log/WireLogDetail.tsx'];
+        const detail = sources['app/components/wire-log/WireLogDetailToolbar.tsx'];
         const helpers = sources['app/components/wire-log/wire-log-helpers.ts'];
 
         expect(helpers).toContain('export function downloadJson(');
@@ -197,6 +198,7 @@ describe('wire log viewer contract', () => {
     test('shows token usage in the structured detail grid and the list row', () => {
         const detail = sources['app/components/wire-log/WireLogDetail.tsx'];
         const browser = sources['app/components/wire-log/WireLogBrowser.tsx'];
+        const parts = sources['app/components/wire-log/WireLogBrowserParts.tsx'];
         const types = sources['app/components/wire-log/types.ts'];
         const helpers = sources['app/components/wire-log/wire-log-helpers.ts'];
 
@@ -207,7 +209,7 @@ describe('wire log viewer contract', () => {
         expect(detail).toContain('label={translate(\'Token usage\')}');
         expect(detail).toContain('value={formatUsage(record.response?.usage)}');
         // List row: counts stay visible while scanning.
-        expect(browser).toContain('formatUsage(entry.response?.usage)');
+        expect(parts).toContain('formatUsage(entry.response?.usage)');
     });
 });
 

@@ -9,9 +9,9 @@
 import { createChatSaveGuard, createReloadOperations } from './reload-ops.js';
 import { createUserMessageService } from './user-message-service.js';
 
-export function createChatPublicationAccessors(ports) {
+function createUserMessagePorts(ports, reloadPorts, reload) {
     const {
-        getName1 = () => undefined,
+        getChat,
         getComposerSnapshot,
         regexUserInput,
         timestamp,
@@ -24,15 +24,18 @@ export function createChatPublicationAccessors(ports) {
         emitSent,
         emitRendered,
         addMessage,
-        cancelDebouncedMetadataSave = () => {},
-        refreshChat,
-        clearTimeout,
-        getChat,
-        reloadChat,
-        ...reloadPorts
     } = ports;
+    return {
+        getChat, getComposerSnapshot, regexUserInput, timestamp, substitute, uuid,
+        removeMacros, populateAttachment, taint, save, emitSent, emitRendered,
+        addMessage, reload,
+        getChatSaveTimeout: reloadPorts.getChatSaveTimeout,
+        setChatSaveTimeout: reloadPorts.setChatSaveTimeout,
+    };
+}
 
-    const reloadOperations = createReloadOperations({ getChat: reloadChat, ...reloadPorts });
+function createReloadCoordinator({ reloadChat, cancelDebouncedMetadataSave, clearTimeout, refreshChat, ...reloadPorts }) {
+    const reloadOperations = createReloadOperations({ ...reloadPorts, getChat: reloadChat });
     const chatSaveGuard = createChatSaveGuard({
         getChatSaveTimeout: reloadPorts.getChatSaveTimeout,
         setChatSaveTimeout: reloadPorts.setChatSaveTimeout,
@@ -45,46 +48,53 @@ export function createChatPublicationAccessors(ports) {
         return reloadOperations.reloadCurrentChatUnsafe();
     }
 
-    async function reloadCurrentChat() {
-        if (reloadBusy) return;
+    async function withGuard(work, busyValue) {
+        if (reloadBusy) return busyValue;
         reloadBusy = true;
         try {
-            return await reloadCurrentChatUnsafe();
+            return await work();
         } finally {
             reloadBusy = false;
         }
     }
 
-    async function refreshAfterCharacterTextReplace() {
-        if (reloadBusy) return false;
-        reloadBusy = true;
-        try {
-            chatSaveGuard.cancelDebouncedChatSave();
-            cancelDebouncedMetadataSave();
-            const result = await refreshChat();
-            return result !== false;
-        } catch {
-            return false;
-        } finally {
-            reloadBusy = false;
-        }
-    }
+    return {
+        reloadCurrentChatUnsafe,
+        reloadCurrentChat: () => withGuard(reloadCurrentChatUnsafe, undefined),
+        refreshAfterCharacterTextReplace: () => withGuard(async () => {
+            try {
+                chatSaveGuard.cancelDebouncedChatSave();
+                cancelDebouncedMetadataSave();
+                const result = await refreshChat();
+                return result !== false;
+            } catch {
+                return false;
+            }
+        }, false),
+        cancelDebouncedChatSave: chatSaveGuard.cancelDebouncedChatSave,
+    };
+}
+
+export function createChatPublicationAccessors(ports) {
+    const {
+        getName1 = () => undefined,
+        reloadChat,
+        cancelDebouncedMetadataSave = () => {},
+        refreshChat,
+        clearTimeout,
+        ...reloadPorts
+    } = ports;
+
+    const reloadCoordinator = createReloadCoordinator({
+        reloadChat,
+        cancelDebouncedMetadataSave,
+        clearTimeout,
+        refreshChat,
+        ...reloadPorts,
+    });
 
     const userMessageService = createUserMessageService({
-        getChat,
-        getComposerSnapshot,
-        regexUserInput,
-        timestamp,
-        substitute,
-        uuid,
-        removeMacros,
-        populateAttachment,
-        taint,
-        save,
-        emitSent,
-        emitRendered,
-        reload: reloadCurrentChat,
-        addMessage,
+        ...createUserMessagePorts(ports, reloadPorts, reloadCoordinator.reloadCurrentChat),
     });
 
     async function buildUserMessage(messageText, messageBias, { compact = false, name = getName1() } = {}) {
@@ -98,9 +108,9 @@ export function createChatPublicationAccessors(ports) {
     return {
         buildUserMessage,
         sendMessageAsUser,
-        reloadCurrentChat,
-        reloadCurrentChatUnsafe,
-        refreshAfterCharacterTextReplace,
-        cancelDebouncedChatSave: chatSaveGuard.cancelDebouncedChatSave,
+        reloadCurrentChat: reloadCoordinator.reloadCurrentChat,
+        reloadCurrentChatUnsafe: reloadCoordinator.reloadCurrentChatUnsafe,
+        refreshAfterCharacterTextReplace: reloadCoordinator.refreshAfterCharacterTextReplace,
+        cancelDebouncedChatSave: reloadCoordinator.cancelDebouncedChatSave,
     };
 }

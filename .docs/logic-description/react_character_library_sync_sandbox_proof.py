@@ -38,7 +38,7 @@ def parse_character_library_fetch_response(response):
 
     try:
         data = response.json()
-    except Exception:
+    except ValueError:
         data = None
 
     raise CharacterLibraryFetchError(response, data)

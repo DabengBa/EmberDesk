@@ -141,7 +141,12 @@ export function createPromptPanelService(ports: PromptPanelPorts) {
             return () => { listeners.delete(listener); };
         },
         getState() { return cachedState ??= buildState(); },
-        setPromptEnabled(identifier: string, enabled: boolean) { const entry = ports.order().find(item => item.identifier === identifier); if (!entry) return; entry.enabled = Boolean(enabled); persist(); },
+        setPromptEnabled(identifier: string, enabled: boolean) {
+            const entry = ports.order().find(item => item.identifier === identifier);
+            if (!entry) return;
+            entry.enabled = enabled;
+            persist();
+        },
         movePrompt(identifier: string, targetIndex: number) { const order = ports.order(); const index = order.findIndex(item => item.identifier === identifier); if (index < 0 || !Number.isInteger(targetIndex) || targetIndex < 0 || targetIndex >= order.length || index === targetIndex) return; order.splice(targetIndex, 0, ...order.splice(index, 1)); persist(); },
         updatePrompt(identifier: string, patch: Partial<PromptRecord>, expected?: { presetName?: string }) {
             if (expected && expected.presetName !== identity()) return;
@@ -152,7 +157,12 @@ export function createPromptPanelService(ports: PromptPanelPorts) {
         },
         addPrompt() { const settings = ports.settings(); if (!Array.isArray(settings.prompts)) settings.prompts = []; const identifier = ports.uuid(); settings.prompts.push({ identifier, name: 'New Prompt', role: 'system', system_prompt: false, marker: false, content: '', injection_position: 0, injection_depth: 4, injection_order: 100, injection_trigger: ['all'] }); ports.ensureOrder().push({ identifier, enabled: true }); persist(); return identifier; },
         deletePrompt(identifier: string) { const settings = ports.settings(); const prompts = Array.isArray(settings.prompts) ? settings.prompts : []; const prompt = prompts.find(item => item?.identifier === identifier); if (!prompt || prompt.marker) return; settings.prompts = prompts.filter(item => item?.identifier !== identifier); const order = ports.order(); const index = order.findIndex(item => item.identifier === identifier); if (index >= 0) order.splice(index, 1); persist(); },
-        setPipelineEnabled(enabled: boolean) { const pipeline = ensurePipeline(); pipeline.enabled = Boolean(enabled); if (enabled) ports.syncTools(pipeline.steps.map(step => String(step.tool ?? '')), { activate: true }); persist(); },
+        setPipelineEnabled(enabled: boolean) {
+            const pipeline = ensurePipeline();
+            pipeline.enabled = enabled;
+            if (enabled) ports.syncTools(pipeline.steps.map(step => String(step.tool ?? '')), { activate: true });
+            persist();
+        },
         addPipelineStep() { const pipeline = ensurePipeline(); pipeline.steps.push({ id: `step-${ports.uuid().slice(0, 8)}`, tool: '', prompt: '' }); if (pipeline.steps.length === 1) pipeline.enabled = true; syncFinal(pipeline); persist(); },
         updatePipelineStep(index: number, patch: Partial<StepRow>) { const pipeline = ensurePipeline(); const step = pipeline.steps[index]; if (!step) return; if (Object.prototype.hasOwnProperty.call(patch, 'tool')) { step.tool = String(patch.tool ?? ''); syncFinal(pipeline); } if (Object.prototype.hasOwnProperty.call(patch, 'prompt')) step.prompt = String(patch.prompt ?? ''); if (Object.prototype.hasOwnProperty.call(patch, 'model')) step.model = String(patch.model ?? ''); persist(); },
         commitPipelineStepTool(index: number, name: string, expected: { presetName?: string; id: string; tool: string }) { const current = rows()[index]; if (!expected || expected.presetName !== identity() || current?.id !== expected.id || current?.tool !== expected.tool) return; const pipeline = ensurePipeline(); if (!pipeline.steps[index]) return; pipeline.steps[index].tool = String(name ?? '').trim(); syncFinal(pipeline); ports.syncTools([pipeline.steps[index].tool!], { activate: true }); persist(); },

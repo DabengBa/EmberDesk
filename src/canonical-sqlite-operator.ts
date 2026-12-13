@@ -253,21 +253,10 @@ async function repairSingleProjection({ db, directories, repair, nowMs = Date.no
     return { repairKey: repair.repairKey, status: 'repaired', operation };
 }
 
-export function listCanonicalRepairs(db: DatabaseSync) {
-    return listOpenProjectionRepairs(db);
-}
-
-export function listCanonicalWorldInfoRepairs(db: DatabaseSync) {
-    return listOpenWorldInfoProjectionRepairs(db);
-}
-
-export function listCanonicalManagedMediaRepairs(db: DatabaseSync) {
-    return listOpenCanonicalManagedMediaRepairs(db);
-}
-
-export function listCanonicalChatRepairs(db: DatabaseSync) {
-    return listOpenCanonicalChatProjectionRepairs(db);
-}
+export const listCanonicalRepairs = listOpenProjectionRepairs;
+export const listCanonicalWorldInfoRepairs = listOpenWorldInfoProjectionRepairs;
+export const listCanonicalManagedMediaRepairs = listOpenCanonicalManagedMediaRepairs;
+export const listCanonicalChatRepairs = listOpenCanonicalChatProjectionRepairs;
 
 export function explainCanonicalRolloutBlockers({
     db,
@@ -285,11 +274,9 @@ export function explainCanonicalRolloutBlockers({
         });
     }
 
-    // The JS dependency's inferred defaults omit accepted audit/flag values.
-    const buildBlockers = buildCanonicalRollbackBlockers as unknown as (options: { db: DatabaseSync; featureFlags?: Record<string, unknown> | null; persistedAuditStatus: ReturnType<typeof getPersistedCanonicalAuditStatus>; phase: string }) => RollbackResult;
-    const result = buildBlockers({
+    const result: RollbackResult = buildCanonicalRollbackBlockers({
         db,
-        featureFlags,
+        featureFlags: (featureFlags ?? undefined) as NonNullable<Parameters<typeof buildCanonicalRollbackBlockers>[0]>['featureFlags'],
         persistedAuditStatus: getPersistedCanonicalAuditStatus(db),
         phase,
     });
@@ -845,9 +832,7 @@ async function runCanonicalSecretsAudit({ handle, directories, db, auditedAtMs =
     });
 }
 
-export function listCanonicalSecretRepairs(db: DatabaseSync) {
-    return listOpenSecretProjectionRepairs(db);
-}
+export const listCanonicalSecretRepairs = listOpenSecretProjectionRepairs;
 
 export async function repairCanonicalSecretProjection({
     db,

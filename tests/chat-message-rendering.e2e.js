@@ -470,7 +470,13 @@ async function closePromptDrawer(page) {
 
 async function openChatOptionsForDeletion(page) {
     await closePromptDrawer(page);
-    await page.getByRole('button', { name: /^(Chat options|聊天选项)$/ }).click();
+    await page.locator('#left-nav-panel').evaluate(async panel => {
+        await Promise.allSettled(panel.getAnimations().map(animation => animation.finished));
+    });
+    const trigger = page.locator('#send_form').getByRole('button', { name: /^(Chat options|聊天选项)$/ });
+    await trigger.click();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#options')).toHaveCSS('opacity', '1');
 }
 
 test.describe('chat message rendering', () => {
@@ -793,7 +799,7 @@ test.describe('chat message rendering', () => {
         await expectReactMessageRowState(page, assistantMessageIndex, true);
 
         await openChatOptionsForDeletion(page);
-        await page.getByRole('button', { name: '删除消息' }).click();
+        await page.locator('#options').getByRole('button', { name: '删除消息' }).click();
         await expect(page.locator('#dialogue_del_mes')).toBeVisible();
         await expect(page.locator('#dialogue_del_mes_ok')).toBeDisabled();
         await expect(page.locator('#dialogue_del_mes_summary')).toContainText(/Select a message|选择一条消息/);
@@ -924,7 +930,7 @@ test.describe('chat message rendering', () => {
             });
         });
         await openChatOptionsForDeletion(page);
-        await page.getByRole('button', { name: '删除消息' }).click();
+        await page.locator('#options').getByRole('button', { name: '删除消息' }).click();
         await expect(page.locator('#chat .mes[mesid="10"] .del_checkbox')).toBeVisible();
         await retainedRow.locator('.mes_edit').evaluate(element => element.click());
         await retainedRow.locator('.edit_textarea').fill('unsaved retained draft');
@@ -995,7 +1001,7 @@ test.describe('chat message rendering', () => {
             });
         });
         await openChatOptionsForDeletion(page);
-        await page.getByRole('button', { name: '删除消息' }).click();
+        await page.locator('#options').getByRole('button', { name: '删除消息' }).click();
         await expect(page.locator('#chat .mes[mesid="10"] .del_checkbox')).toBeVisible();
         await page.locator('#chat .mes[mesid="10"]').evaluate(row => row.click());
         await page.locator('#dialogue_del_mes_ok').click();
@@ -1019,7 +1025,7 @@ test.describe('chat message rendering', () => {
             });
         }, { source, target });
         await openChatOptionsForDeletion(page);
-        await page.getByRole('button', { name: '删除消息' }).click();
+        await page.locator('#options').getByRole('button', { name: '删除消息' }).click();
         await expect(page.locator('#chat .mes[mesid="10"] .del_checkbox')).toBeVisible();
         await page.locator('#chat .mes[mesid="10"]').evaluate(row => row.click());
         await page.locator('#dialogue_del_mes_ok').click();
@@ -1029,13 +1035,15 @@ test.describe('chat message rendering', () => {
     });
 
     test('bulk deletion preserves an expanded long chat window and its draft', async ({ page }) => {
+        test.slow(); // Mount and update all 130 message rows, including the expanded history.
         const name = 'Bulk Delete Long Window';
         await prepareChat(page, { chatName: name, disableMemory: true, seed: { name, chat: buildLongChatFixture(seededChatPath(), 130) } });
         await page.locator('#show_more_messages').evaluate(element => element.click());
         await expect(page.locator('#chat .mes[mesid="3"]')).toBeVisible();
+        await expect(page.locator('#show_more_messages')).toHaveCount(0);
         await openChatOptionsForDeletion(page);
-        await page.getByRole('button', { name: '删除消息' }).click();
-        await expect(page.locator('#chat .mes[mesid="120"] .del_checkbox')).toBeVisible();
+        await page.locator('#options').getByRole('button', { name: '删除消息' }).click();
+        await expect(page.locator('#chat .mes[mesid="120"] .del_checkbox')).toBeVisible({ timeout: 15000 });
         await page.locator('#chat .mes[mesid="3"] .mes_edit').evaluate(element => element.click());
         await page.locator('#chat .mes[mesid="3"] .edit_textarea').fill('old message draft');
         await page.locator('#chat .mes[mesid="120"]').evaluate(row => row.click());

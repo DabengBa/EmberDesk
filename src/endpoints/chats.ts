@@ -226,7 +226,10 @@ function sendCanonicalChatReadBlocked(response: Response, readState: { reason?: 
 function reconcileCanonicalChatLocator(db: Database, directories: Directories, locator: Locator) {
     reconcileCanonicalChatSources({
         db,
-        directories: directories as unknown as NonNullable<Parameters<typeof reconcileCanonicalChatSources>[0]>['directories'],
+        directories: {
+            root: directories.root,
+            chats: directories.chats,
+        },
         ownerType: locator.ownerType,
         ownerId: locator.ownerId,
         filePaths: [path.join(directories.root, locator.sourcePath)],
@@ -352,7 +355,7 @@ function updateCanonicalCharacterChatStats(handle: string | null, directories: D
     const chatsSlice = getCanonicalStorageSlice('chats');
     const chatsFlags = chatsSlice.getFeatureFlags();
     const stats = chatsFlags.enabled && chatsFlags.writes && chatsSlice.getProjectionMode() === 'off'
-        ? calculateCanonicalCharacterChatStats(db, String(avatar).replace(/\.png$/i, ''))
+        ? calculateCanonicalCharacterChatStats(db, avatar.replace(/\.png$/i, ''))
         : calculateCharacterChatStats(getCharacterChatDirectory(directories, avatar));
     const nowMs = Date.now();
     const result = withCanonicalTransaction(db, txnDb => txnDb.prepare(`
@@ -677,7 +680,7 @@ export const chatRouteContext = {
     createCharacterChatImportPlan,
     CHAT_IMPORT_UPLOAD_CLEANUP,
     warnAboutChatImportFailure,
-    reconcileCanonicalChatSources: reconcileCanonicalChatSources as unknown as (options: { db: Database; directories: Directories; ownerType: 'character'; ownerId: string }) => ReturnType<typeof reconcileCanonicalChatSources>,
+    reconcileCanonicalChatSources,
     searchCanonicalChatPayload,
     readCanonicalRecentChatPayload,
     getChatInfo,

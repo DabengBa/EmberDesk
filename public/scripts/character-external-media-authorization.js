@@ -1,5 +1,6 @@
 const operationVersions = new WeakMap();
 const pendingOperations = new WeakMap();
+import { reconcileFailedAuthorization } from './character-external-media-authorization-operation.js';
 
 // Capture the local lifecycle clock before issuing a rename request. The
 // destination is not known until the response arrives.
@@ -73,11 +74,11 @@ export async function setCharacterExternalMediaAuthorization({ settings, charact
         ? canonicalId
         : null;
     const identityChanged = () => identity !== null && getCurrentCharacterCanonicalId(characterId) !== identity;
-    const previousAllowed = settings.external_media_allowed_overrides;
-    const previousForbidden = settings.external_media_forbidden_overrides;
     const previousIdentities = settings.external_media_authorization_canonical_ids;
     const hadPreviousIdentity = previousIdentities && typeof previousIdentities === 'object' && !Array.isArray(previousIdentities) && Object.hasOwn(previousIdentities, characterId);
     const previousIdentity = hadPreviousIdentity ? previousIdentities[characterId] : undefined;
+    const previousAllowed = settings.external_media_allowed_overrides;
+    const previousForbidden = settings.external_media_forbidden_overrides;
     const grants = Array.isArray(settings.external_media_allowed_overrides) ? settings.external_media_allowed_overrides : [];
     settings.external_media_allowed_overrides = grants.filter(id => id !== characterId);
     if (allowed) settings.external_media_allowed_overrides.push(characterId);
@@ -104,58 +105,11 @@ export async function setCharacterExternalMediaAuthorization({ settings, charact
         await pendingSave;
         return true;
     } catch (error) {
-        const current = versions.get(characterId);
-        const superseded = (current?.version ?? 0) > version;
-        const retired = current?.retired === true;
-        // A route that reports the identity as gone (404) retires the request
-        // exactly like a local rename/delete does.
-        const identityChangedNow = identityChanged() || error?.retireAuthorization === true;
-        const movedTo = typeof current?.newCharacterId === 'string' ? current.newCharacterId : null;
-        // A later operation owns this avatar key, even when this older
-        // request reports that its canonical identity is gone. In particular,
-        // a recreated character can legitimately reuse the same avatar name;
-        // an old 404 must not clear the replacement's successful grant.
-        if (error?.retireAuthorization === true && !superseded) {
-            invalidateCharacterExternalMediaAuthorization(settings, characterId);
-            for (const key of ['external_media_allowed_overrides', 'external_media_forbidden_overrides']) {
-                if (Array.isArray(settings[key])) settings[key] = settings[key].filter(id => id !== characterId);
-            }
-        } else if (superseded && !retired) {
-            // The newer operation's optimistic state and eventual response
-            // are authoritative for this avatar key.
-        } else if (!retired && !identityChangedNow) {
-            // Nothing replaced this request: roll the optimistic write back.
-            for (const key of ['external_media_allowed_overrides', 'external_media_forbidden_overrides']) {
-                const overrides = settings[key];
-                if (!Array.isArray(overrides)) continue;
-                const restored = overrides.filter(id => id !== characterId);
-                if (baseline[key]) restored.push(characterId);
-                settings[key] = restored;
-            }
-            const currentIdentities = settings.external_media_authorization_canonical_ids;
-            const restoredIdentities = currentIdentities && typeof currentIdentities === 'object' && !Array.isArray(currentIdentities) ? { ...currentIdentities } : {};
-            if (hadPreviousIdentity) restoredIdentities[characterId] = previousIdentity;
-            else delete restoredIdentities[characterId];
-            if (Object.keys(restoredIdentities).length) settings.external_media_authorization_canonical_ids = restoredIdentities;
-            else delete settings.external_media_authorization_canonical_ids;
-        } else if ((retired || identityChangedNow) && allowed) {
-            // A lifecycle change retired this avatar while the request was in
-            // flight. Never restore the old avatar key, and undo the optimistic
-            // grant at the renamed successor unless the grant predates it.
-            // A newer operation merely superseding this one owns the local
-            // state and must not be second-guessed here.
-            for (const [key, previous] of [['external_media_allowed_overrides', previousAllowed], ['external_media_forbidden_overrides', previousForbidden]]) {
-                const overrides = settings[key];
-                if (!Array.isArray(overrides)) continue;
-                const heldSuccessor = Array.isArray(previous) && previous.includes(movedTo);
-                const heldOld = Array.isArray(previous) && previous.includes(characterId);
-                settings[key] = overrides.filter(id => {
-                    if (id === characterId) return false;
-                    if (movedTo && id === movedTo) return (versions.get(movedTo)?.version ?? 0) !== current.successorVersion || heldSuccessor || heldOld;
-                    return true;
-                });
-            }
-        }
+        reconcileFailedAuthorization(settings, versions, {
+            characterId, version, identityChanged, baseline, hadPreviousIdentity, previousIdentity,
+            allowed, previousAllowed, previousForbidden,
+            invalidate: invalidateCharacterExternalMediaAuthorization,
+        }, error);
         try {
             await refresh();
         } catch {

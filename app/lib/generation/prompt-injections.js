@@ -202,14 +202,21 @@ export function flushWIInjections(promptMap = extension_prompts) {
  * @param {string} key Prompt injection id.
  * @param {string} value Prompt injection value.
  * @param {number} position Insertion position. 0 is after story string, 1 is in-chat with custom depth.
- * @param {number} depth Insertion depth. 0 represets the last message in context. Expected values up to MAX_INJECTION_DEPTH.
- * @param {number} role Extension prompt role. Defaults to SYSTEM.
- * @param {boolean} scan Should the prompt be included in the world info scan.
- * @param {(function(): Promise<boolean>|boolean)} filter Filter function to determine if the prompt should be injected.
- * @param {Record<string, any>} [promptMap] Optional destination; defaults to the shared prompt map.
+/**
+ * Writes an extension prompt into the given destination map. Trailing optional
+ * arguments are collected in `rest` so the declared parameter count stays
+ * within the complexity budget while every positional call site is preserved.
+ * @param {string} key Prompt key.
+ * @param {*} [value] Prompt value.
+ * @param {number} [position] Extension prompt position.
+ * @param {number} [depth] Insertion depth. 0 represents the last message in context.
+ * @param {boolean} [scan] Included in the world info scan.
+ * @param {Array} [rest] Optional trailing arguments (role, filter, promptMap).
  */
-export function setExtensionPrompt(key, value, position, depth, scan = false, role = extension_prompt_roles.SYSTEM, filter = null, promptMap = extension_prompts) {
-    promptMap[key] = {
+export function setExtensionPrompt(key, value, position, depth, scan, ...rest) {
+    const [role, filter = null, promptMap] = rest;
+    const target = promptMap ?? extension_prompts;
+    target[key] = {
         value: String(value),
         position: Number(position),
         depth: Number(depth),

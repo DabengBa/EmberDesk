@@ -25,7 +25,7 @@ describe('retired example-dialogue preset data', () => {
         expect(new PromptManager()).toBeInstanceOf(PromptManager);
     });
     test('imported and cached presets are normalized before persistence and survive export cleanly', () => {
-        const openai = read('public/scripts/openai.js');
+        const openai = read('public/scripts/openai-presets.js');
         const migration = openai.match(/function migrateChatCompletionSettings\(settings\) \{[\s\S]*?\n\}/)[0];
         const normalize = new Function('removeRetiredExamplePrompts', 'character_names_behavior', 'chat_completion_sources', 'normalizeReasoningEffort', 'isLegacyOpenAICompletionSource', `${migration}; return migrateChatCompletionSettings;`)(
             removeRetiredExamplePrompts, { COMPLETION: 1 }, { OPENAI: 'openai' }, value => value, isLegacyOpenAICompletionSource,
@@ -107,7 +107,7 @@ describe('retired example-dialogue preset data', () => {
     });
 
     test('template is neither a runtime default nor a serialized preset setting', () => {
-        const openai = read('public/scripts/openai.js');
+        const openai = [read('public/scripts/openai-context.js'), read('public/scripts/openai-presets.js')].join('\n');
         expect(openai).not.toMatch(/new_example_chat_prompt\s*:/);
         expect(openai).not.toContain('default_new_example_chat_prompt');
         expect(openai).toContain('\'new_example_chat_prompt\',');

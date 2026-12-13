@@ -29,7 +29,7 @@ test('flash keeps the native class contract and matching local keyframes', () =>
 
 test('legacy pulse migration keeps its keyframe semantics in StyleX', () => {
 
-    const styles = read('app/styles/workspace-panels.styles.ts');
+    const styles = read('app/styles/workspace-panels.drag-drop-styles.styles.ts');
     const host = read('app/components/workspace/WorkspaceHost.tsx');
     const worldInfoPanel = read('app/components/panels/WorldInfoPanel.tsx');
 
@@ -42,7 +42,7 @@ test('legacy pulse migration keeps its keyframe semantics in StyleX', () => {
 });
 
 test('legacy drawer scroll animation keeps its behavior in StyleX', () => {
-    const styles = read('app/styles/workspace-panels.styles.ts');
+    const styles = read('app/styles/workspace-panels.drawer-animation-styles.styles.ts');
     const host = read('app/components/workspace/WorkspaceHost.tsx');
 
     expect(styles).toMatch(/const hideScroll = stylex\.keyframes\(\{\s*'from, to': \{ overflowY: 'hidden' \}/);

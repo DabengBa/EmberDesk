@@ -3,10 +3,10 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 function runtime() {
-    const source = readFileSync(new URL('../public/scripts/openai.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../public/scripts/openai-connection.js', import.meta.url), 'utf8');
     const start = source.indexOf('let providerConnectionService;');
     expect(start).toBeGreaterThan(-1);
-    const end = source.indexOf('/**\n * Check if the model supports image inlining', start);
+    const end = source.length;
     const settings = { custom_url: 'http://saved/v1', openai_model: 'saved', chat_completion_source: 'openai' };
     const status = jest.fn();
     const scope = vm.createContext({

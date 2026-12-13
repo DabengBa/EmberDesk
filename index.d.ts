@@ -1,5 +1,5 @@
-/// <reference path="./src/shared-browser-modules.d.ts" />
-/// <reference path="./src/types/byaf.d.ts" />
+import './src/shared-browser-modules.js';
+import './src/types/byaf.js';
 import { EventEmitter } from 'node:events';
 import type {} from 'cookie-session'; // Load its Express.Request augmentation.
 import { CsrfSyncedToken } from 'csrf-sync';

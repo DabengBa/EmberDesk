@@ -3,9 +3,13 @@ import { readFileSync } from 'node:fs';
 import { createGenerationRecoveryActions } from '../app/lib/generation/recovery-actions.js';
 
 const mainChatRuntimeSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime.js', import.meta.url), 'utf8');
+const messageShellSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-message-shell-context.js', import.meta.url), 'utf8');
 const sessionRuntimeSource = readFileSync(new URL('../app/lib/chat/session-runtime.js', import.meta.url), 'utf8');
 const generationRuntimeSource = readFileSync(new URL('../app/lib/generation/runtime.js', import.meta.url), 'utf8');
 const messageServiceSource = readFileSync(new URL('../public/scripts/message-service.js', import.meta.url), 'utf8');
+const sessionShellStateSource = readFileSync(new URL('../app/lib/chat/session-runtime-shell-state.js', import.meta.url), 'utf8');
+const generationShellContextSource = readFileSync(new URL('../app/lib/generation/runtime-shell-context.js', import.meta.url), 'utf8');
+const messageScrollSource = readFileSync(new URL('../public/scripts/message-service-scroll.js', import.meta.url), 'utf8');
 
 function harness(react = false) {
     const events = [];
@@ -122,10 +126,10 @@ test('React recovery and redisplay retain projection ownership', async () => {
 
 test('message, chat ops, and generation shells all receive the native chat root', () => {
     const root = { name: 'root' };
-    const resolveGetter = snippet => ({ chatRoot: root }[snippet?.match(/get chatElement\(\) \{ return (\w+); \}/)?.[1]]);
-    const messageSnippet = mainChatRuntimeSource.slice(mainChatRuntimeSource.indexOf('registerMessageShellContext({'));
-    const chatOpsSnippet = sessionRuntimeSource.slice(sessionRuntimeSource.indexOf('registerChatOpsShellContext({'));
-    const generationSnippet = generationRuntimeSource.slice(generationRuntimeSource.indexOf('registerGenerationShellContext({'));
+    const resolveGetter = snippet => ({ chatRoot: root, 'liveState().chatRoot': root, 'getChatElement()': root }[snippet?.match(/get chatElement\(\) \{ return ([\w.()]+); \}/)?.[1] ?? snippet?.match(/get chatElement\(\) \{ return ([\w.()]+); \},/)?.[1]]);
+    const messageSnippet = messageShellSource.slice(messageShellSource.indexOf('registerMessageShellContext({'));
+    const chatOpsSnippet = sessionShellStateSource.slice(sessionShellStateSource.indexOf('function createShellState(ports)'));
+    const generationSnippet = generationShellContextSource.slice(generationShellContextSource.indexOf('function createGenerationShellState()'));
     expect(mainChatRuntimeSource).not.toContain('get messageTemplate()');
     expect(mainChatRuntimeSource).not.toContain('registerDomHandlersShellContext');
     expect(resolveGetter(messageSnippet)).toBe(root);
@@ -133,13 +137,13 @@ test('message, chat ops, and generation shells all receive the native chat root'
     expect(resolveGetter(generationSnippet)).toBe(root);
     expect(mainChatRuntimeSource).toMatch(/export const chatElement = chatRoot;/);
     expect(mainChatRuntimeSource).toContain('createGenerationRecoveryActions({');
-    expect(mainChatRuntimeSource).toContain('get chatElement() { return chatRoot; }');
+    expect(mainChatRuntimeSource).toMatch(/installMainChatRuntimeMessageShellContext\(\{[\s\S]*?getChatElement: \(\) => chatRoot/);
+    expect(sessionShellStateSource).toContain('get chatElement() { return chatRoot; }');
 });
 
 test('media-load scrolling observes native media and ignores stale generations', () => {
-    const start = messageServiceSource.indexOf('const mainChatMessageRenderGeneration = 0;');
-    const end = messageServiceSource.indexOf('/**\n * Formats a message according to user settings', start);
-    const mediaCode = messageServiceSource.slice(start, end).replace('export ', '');
+    const start = messageScrollSource.indexOf('const mainChatMessageRenderGeneration = 0;');
+    const mediaCode = messageScrollSource.slice(start).replace('export ', '');
     class Image { constructor() { this.complete = false; this.listeners = {}; } addEventListener(type, handler) { this.listeners[type] = handler; } }
     class Media {} Media.HAVE_CURRENT_DATA = 2;
     const image = new Image(); const root = { querySelectorAll: () => [image] }; const scroll = jest.fn();

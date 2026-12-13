@@ -15,7 +15,9 @@ const NATIVE_DOMAIN_OWNERS = new Set([
     'app/lib/characters/world-info-runtime.js',
     'app/lib/chat/history-runtime.js',
     'app/lib/chat/session-runtime.js',
+    'app/lib/chat/session-runtime-shell-state.js',
     'app/lib/generation/runtime.js',
+    'app/lib/generation/runtime-shell-context.js',
     'app/lib/settings/runtime.js',
     'app/lib/workspace-connectivity-runtime.js',
 ]);

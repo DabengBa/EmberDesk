@@ -1,0 +1,379 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import * as stylex from '@stylexjs/stylex';
+import { countRegexKeywords } from './lib/world-info-workbench-helpers';
+import { worldInfoWorkbenchStyles as s } from '@/styles/world-info-workbench.styles';
+import { FieldTextArea, FieldTextInput } from '@/components/fields/FieldInputs';
+import { SegmentedControl } from '@/components/fields/SegmentedControl';
+import type { WorldInfoCommands } from './compat/workspace-commands';
+import { translate, useTranslated } from './compat/i18n.js';
+
+import { KeywordField, SectionHeader } from './world-info-workbench-parts';
+import { buttonClass, iconClass, POSITION_OPTIONS, parseFiniteNumber } from './world-info-workbench-fields';
+import type { WorldInfoWorkbenchEntryDetail } from './world-info-workbench-types';
+
+export function EntryEditor({
+    entry: incomingEntry,
+    worldName,
+    commands,
+    onBack,
+    onDirtyChange,
+    onKeywordPendingChange,
+    isSaveBlocked,
+    runCommand,
+    canCreateEntry = false,
+    emptyMessage = translate('Select an entry to start editing'),
+}: {
+    entry: WorldInfoWorkbenchEntryDetail | null;
+    worldName: string;
+    commands: WorldInfoCommands;
+    onBack?: () => void;
+    onDirtyChange: (dirty: boolean) => void;
+    onKeywordPendingChange: (pending: boolean) => void;
+    isSaveBlocked: () => boolean;
+    runCommand: (command: () => Promise<unknown> | unknown) => void;
+    canCreateEntry?: boolean;
+    emptyMessage?: string;
+}) {
+    useTranslated('');
+    const [draft, setDraft] = useState(incomingEntry);
+    const [draftEntry, setDraftEntry] = useState(incomingEntry);
+    const [pendingFields, setPendingFields] = useState<Record<string, unknown>>({});
+    const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+    const [saveError, setSaveError] = useState('');
+    const [keywordPending, setKeywordPending] = useState(false);
+    const saveSeqRef = useRef(0);
+    const titleInputRef = useRef<HTMLInputElement>(null);
+    // Handlers need the latest pending fields synchronously; UI reads the
+    // mirrored state so no ref is touched while rendering.
+    const pendingFieldsRef = useRef(pendingFields);
+    const flushedUidRef = useRef(incomingEntry?.uid);
+    const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const inFlightRef = useRef(0);
+    const latestSucceededRef = useRef(false);
+    // A missing detail with the same selection is not proof of deletion. Keep
+    // the editor, including its draft, until the session changes selection.
+    const entry = incomingEntry ?? draftEntry;
+    const entryUid = entry?.uid;
+    const focusTitleOnOpen = Boolean(onBack);
+    const regexKeywordCount = countRegexKeywords(draft?.key ?? []);
+
+    // Sync draft in render (not an effect) so the editor fields mount in the
+    // same commit that delivers the entry — a downstream focus effect must not
+    // find an unmounted input on its animation frame.
+    if (draftEntry !== entry) {
+        const sameEntry = draftEntry?.uid === entry?.uid;
+        if (!sameEntry) {
+            setPendingFields({});
+            setSaveState('idle');
+        }
+        setDraftEntry(entry);
+        setDraft(entry ? { ...entry, ...(sameEntry ? pendingFields : {}) } as WorldInfoWorkbenchEntryDetail : null);
+    }
+
+    const updatePendingFields = (next: Record<string, unknown>) => {
+        pendingFieldsRef.current = next;
+        setPendingFields(next);
+    };
+
+    // Replacing the entry is an external sync: invalidate stale writes and
+    // clear the timer belonging to the previous session after commit.
+    useLayoutEffect(() => {
+        if (flushedUidRef.current === entryUid) return;
+        flushedUidRef.current = entryUid;
+        pendingFieldsRef.current = {};
+        clearTimeout(timerRef.current);
+        timerRef.current = undefined;
+        ++saveSeqRef.current;
+    }, [entryUid]);
+
+    useEffect(() => {
+        if (!entryUid || !focusTitleOnOpen) {
+            return undefined;
+        }
+
+        const frame = requestAnimationFrame(() => titleInputRef.current?.focus());
+        return () => cancelAnimationFrame(frame);
+    }, [entryUid, focusTitleOnOpen]);
+
+    useEffect(() => () => clearTimeout(timerRef.current), []);
+
+    if (!entry || !draft) {
+        return (
+            <div {...stylex.props(s.editor, s.editorEmpty)} data-world-info-react-editor="empty">
+                <i className={iconClass('fa-pen-to-square', s.emptyIcon)} aria-hidden="true" />
+                <p>{emptyMessage}</p>
+                {worldName && canCreateEntry ? (
+                    <button
+                        type="button"
+                        className={buttonClass(s.button, s.buttonPrimary)}
+                        data-world-info-react-action="new-entry-editor"
+                        onClick={() => runCommand(() => commands.createEntry())}
+                    >
+                        <i className={iconClass('fa-plus', s.buttonIconSlot)} aria-hidden="true" />
+                        {translate('Create the first entry')}
+                    </button>
+                ) : null}
+            </div>
+        );
+    }
+
+    const markFields = (fields: Record<string, unknown>) => {
+        setDraft(current => current ? { ...current, ...fields } as WorldInfoWorkbenchEntryDetail : current);
+        updatePendingFields({ ...pendingFieldsRef.current, ...fields });
+        ++saveSeqRef.current;
+        latestSucceededRef.current = false;
+        onDirtyChange(true);
+        setSaveState('saving');
+    };
+
+    const flush = () => {
+        clearTimeout(timerRef.current);
+        timerRef.current = undefined;
+        if (!Object.keys(pendingFieldsRef.current).length) return;
+        const seq = ++saveSeqRef.current;
+        const fields = { ...pendingFieldsRef.current };
+        latestSucceededRef.current = false;
+        inFlightRef.current++;
+        setSaveError('');
+        setSaveState('saving');
+        Promise.resolve().then(() => commands.updateEntryFields(entry.uid, fields, worldName))
+            .then(result => {
+                if (seq === saveSeqRef.current) {
+                    latestSucceededRef.current = result !== false;
+                    if (result === false) setSaveState('error');
+                }
+            })
+            .catch(error => {
+                if (seq === saveSeqRef.current) {
+                    setSaveError(error instanceof Error && error.message.includes('HTTP 409') ? error.message : '');
+                    setSaveState('error');
+                }
+            })
+            .finally(() => {
+                inFlightRef.current--;
+                if (inFlightRef.current === 0 && latestSucceededRef.current) {
+                    updatePendingFields({});
+                    onDirtyChange(false);
+                    setSaveState('saved');
+                }
+            });
+    };
+
+    const saveFields = (fields: Record<string, unknown>) => {
+        markFields(fields);
+        flush();
+    };
+    const debounceFields = (fields: Record<string, unknown>) => {
+        markFields(fields);
+        clearTimeout(timerRef.current);
+        timerRef.current = setTimeout(flush, 400);
+    };
+
+    return (<>
+        <div {...stylex.props(s.editor)} data-world-info-react-editor="active" data-world-info-react-entry-uid={entry.uid}>
+            {onBack ? (
+                <button
+                    type="button"
+                    className={buttonClass(s.button, s.buttonGhost)}
+                    data-world-info-react-action="back-to-list"
+                    onClick={() => { if (isSaveBlocked()) { flush(); return; } onBack(); }}
+                >
+                    <i className={iconClass('fa-arrow-left', s.buttonIconSlot)} aria-hidden="true" />
+                    {translate('Back to entry list')}
+                </button>
+            ) : null}
+
+            <section {...stylex.props(s.editorSection)} data-world-info-react-section="basic">
+                <SectionHeader icon="fa-id-card" title={translate('Basic info')} />
+                <label {...stylex.props(s.field)}>
+                    <span {...stylex.props(s.fieldLabel)}>{translate('Title')}</span>
+                    <FieldTextInput
+                        ref={titleInputRef}
+                        value={draft.comment}
+                        data-world-info-react-field="comment"
+                        onChange={event => debounceFields({ comment: event.target.value })}
+                        onBlur={() => { if (timerRef.current) flush(); }}
+                    />
+                </label>
+                <div {...stylex.props(s.switchRow)}>
+                    <SegmentedControl<boolean>
+                        ariaLabel={translate('Trigger mode')}
+                        attrs={{ 'data-world-info-react-field': 'constant' }}
+                        value={Boolean(draft.constant)}
+                        options={[
+                            { value: false, label: translate('Triggered by keywords') },
+                            { value: true, label: translate('Always injected (constant)') },
+                        ]}
+                        onSelect={value => saveFields({ constant: value })}
+                    />
+                </div>
+            </section>
+
+            <section {...stylex.props(s.editorSection)} data-world-info-react-section="trigger">
+                <SectionHeader icon="fa-key" title={translate('When to trigger')} />
+                {!draft.constant ? (
+                    <>
+                        <KeywordField
+                            label={translate('Primary keywords')}
+                            values={draft.key ?? []}
+                            field="key"
+                            onCommit={values => saveFields({ key: values })}
+                            onPendingChange={value => {
+                                const pending = Boolean(value.trim());
+                                onKeywordPendingChange(pending);
+                                setKeywordPending(pending);
+                            }}
+                        />
+
+                        {regexKeywordCount > 0 ? (
+                            <p {...stylex.props(s.callout)} data-world-info-react-regex-hint>
+                                <i className={iconClass('fa-circle-info', s.calloutIcon)} aria-hidden="true" />
+                                <span>{translate('Keywords include ${0} regular expressions (/pattern/flags take effect directly)').replace('${0}', String(regexKeywordCount))}</span>
+                            </p>
+                        ) : null}
+                    </>
+                ) : (
+                    <p {...stylex.props(s.callout)}>
+                        <i className={iconClass('fa-circle-info', s.calloutIcon)} aria-hidden="true" />
+                        <span>{translate('Always-injected entries skip keyword matching.')}</span>
+                    </p>
+                )}
+            </section>
+
+            <section {...stylex.props(s.editorSection)} data-world-info-react-section="content">
+                <SectionHeader icon="fa-align-left" title={translate('Injected content')} />
+                <FieldTextArea
+                    sx={s.content}
+                    aria-label={translate('Injected content')}
+                    value={draft.content}
+                    data-world-info-react-field="content"
+                    rows={12}
+                    onChange={event => debounceFields({ content: event.target.value })}
+                    onBlur={() => { if (timerRef.current) flush(); }}
+                />
+            </section>
+
+            <section {...stylex.props(s.editorSection)} data-world-info-react-section="placement">
+                <SectionHeader icon="fa-location-crosshairs" title={translate('Injection position')} />
+                <div {...stylex.props(s.placementGrid)}>
+                    <div {...stylex.props(s.field)}>
+                        <span {...stylex.props(s.fieldLabel)}>{translate('Position')}</span>
+                        <SegmentedControl<number>
+                            ariaLabel={translate('Injection position')}
+                            attrs={{ 'data-world-info-react-field': 'position' }}
+                            value={draft.position}
+                            options={POSITION_OPTIONS}
+                            fallbackLabel={entry.positionLabel
+                                ? translate('${0} (retired)').replace('${0}', entry.positionLabel)
+                                : translate('Retired position ${0}').replace('${0}', String(draft.position))}
+                            onSelect={value => saveFields({ position: value })}
+                        />
+                    </div>
+                    <label {...stylex.props(s.field)}>
+                        <span {...stylex.props(s.fieldLabel)}>{translate('Depth')}</span>
+                        <FieldTextInput
+                            type="number"
+                            value={draft.position === 4 ? draft.depth : ''}
+                            placeholder={draft.position === 4 ? undefined : '—'}
+                            disabled={draft.position !== 4}
+                            data-world-info-react-field="depth"
+                            onChange={event => {
+                                const value = parseFiniteNumber(event.target.value);
+                                if (value !== undefined) {
+                                    debounceFields({ depth: value });
+                                }
+                            }}
+                            onBlur={() => { if (timerRef.current) flush(); }}
+                        />
+                    </label>
+                    <label {...stylex.props(s.field)}>
+                        <span {...stylex.props(s.fieldLabel)}>{translate('Order')}</span>
+                        <FieldTextInput
+                            type="number"
+                            value={draft.order}
+                            data-world-info-react-field="order"
+                            onChange={event => {
+                                const value = parseFiniteNumber(event.target.value);
+                                if (value !== undefined) {
+                                    debounceFields({ order: value });
+                                }
+                            }}
+                            onBlur={() => { if (timerRef.current) flush(); }}
+                        />
+                    </label>
+                    <label {...stylex.props(s.field)}>
+                        <span {...stylex.props(s.fieldLabel)}>{translate('Trigger chance')}</span>
+                        <span {...stylex.props(s.probWrap)}>
+                            <FieldTextInput
+                                sx={s.probInput}
+                                type="number"
+                                min={0}
+                                max={100}
+                                value={draft.probability}
+                                data-world-info-react-field="probability"
+                                onChange={event => {
+                                    const value = parseFiniteNumber(event.target.value);
+                                    if (value !== undefined) {
+                                        debounceFields({ probability: value, useProbability: true });
+                                    }
+                                }}
+                                onBlur={() => { if (timerRef.current) flush(); }}
+                            />
+                            <span {...stylex.props(s.probUnit)} aria-hidden="true">%</span>
+                        </span>
+                    </label>
+                </div>
+            </section>
+
+        </div>
+        <footer {...stylex.props(s.statusBar)} data-world-info-react-section="ops">
+            <button
+                type="button"
+                className={buttonClass(s.button, s.buttonGhost)}
+                data-world-info-react-action="move-copy-entry"
+                onClick={() => { if (isSaveBlocked()) { flush(); return; } void commands.moveOrCopyEntry(entry.uid); }}
+            >
+                <i className={iconClass('fa-folder-tree', s.buttonIconSlot)} aria-hidden="true" />
+                {translate('Move / copy')}
+            </button>
+            <button
+                type="button"
+                className={buttonClass(s.button, s.buttonDanger)}
+                data-world-info-react-action="delete-entry"
+                onClick={() => {
+                    if (isSaveBlocked()) { flush(); return; }
+                    void Promise.resolve(commands.bulkDeleteEntries([entry.uid])).then(deleted => {
+                        if (deleted) {
+                            onBack?.();
+                        }
+                    });
+                }}
+            >
+                <i className={iconClass('fa-trash-can', s.buttonIconSlot)} aria-hidden="true" />
+                {translate('Delete')}
+            </button>
+            <span {...stylex.props(s.statusMeta)} aria-live="polite">
+                <span
+                    {...stylex.props(s.statusDot, saveState === 'error' ? s.statusDotError : draft.disable ? s.statusDotOff : draft.constant ? s.statusDotConstant : null)}
+                    aria-hidden="true"
+                />
+                UID {entry.uid} · {translate('${0} characters').replace('${0}', String((draft.content ?? '').length))}
+                {keywordPending || saveState !== 'idle' ? (
+                    <span {...stylex.props(saveState === 'error' ? s.saveStateError : null)}>
+                        {' · '}{saveState === 'error' ? saveError || translate('Save failed') : keywordPending ? translate('Unsaved change') : saveState === 'saving' ? translate('Saving…') : translate('Saved')}
+                    </span>
+                ) : null}
+            </span>
+            {saveState === 'error' && !saveError ? (
+                <button
+                    type="button"
+                    className={buttonClass(s.button, s.buttonGhost)}
+                    data-world-info-react-action="retry-save"
+                    onClick={() => saveFields(pendingFieldsRef.current)}
+                >
+                    {translate('Retry saving')}
+                </button>
+            ) : null}
+        </footer>
+    </>);
+}

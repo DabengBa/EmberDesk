@@ -7,7 +7,6 @@ Run with:
 import copy
 import json
 
-
 DEFAULT_FORM_VALUES = {
     "providers": {
         "customUrl": "",

@@ -17,10 +17,10 @@ describe('F11 React-owned panel compatibility bridges', () => {
     });
 
     test('uses native input events for the React character search bridge', () => {
-        const source = read('app/lib/characters/library-runtime.js');
+        const source = read('app/lib/characters/library-runtime.js') + read('app/lib/characters/library-runtime-dom.js');
         const init = read('app/lib/characters/character-library-owner.js');
 
-        expect(source).toContain('input.dispatchEvent(new Event(\'input\', { bubbles: true }))');
+        expect(source).toContain('input.dispatchEvent(new globalObject.Event(\'input\', { bubbles: true }))');
         expect(source).not.toContain('$(\'#emberdesk-react-character-search\').val(normalizedQuery).trigger(\'input\')');
         expect(read('app/lib/characters/library-runtime.js')).not.toContain('$(\'#emberdesk-react-character-search\').val(\'\').trigger(\'input\')');
         expect(init).not.toContain('getElementById(\'character_search_bar\')');

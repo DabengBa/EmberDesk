@@ -4,7 +4,7 @@ import { readRepoFile } from './helpers/frontend-structure-contract.js';
 
 describe('workspace shell toolbar', () => {
     test('groups navigation controls and preserves a clear keyboard and responsive hierarchy', () => {
-        const styles = readRepoFile('app/styles/workspace-panels.styles.ts');
+        const styles = readRepoFile('app/styles/workspace-shell.styles.ts');
         const workspaceSource = readRepoFile('app/workspace-panels.tsx');
         const toolbarStyles = styles.match(/export const workspaceShellStyles = stylex\.create\(([\s\S]*?)\n\}\);/)?.[1] ?? '';
         const navStyles = toolbarStyles.match(/\n    nav: \{([\s\S]*?)\n    \},/)?.[1] ?? '';

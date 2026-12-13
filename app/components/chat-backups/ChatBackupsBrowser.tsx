@@ -4,17 +4,12 @@ import * as stylex from '@stylexjs/stylex';
 import { apiFetch } from '../../lib/request';
 import { translate as t } from '../../compat/i18n.js';
 import { chatBackupsStyles as styles } from '../../styles/chat-backups.styles';
+import { ChatBackupsBrowserList, type ChatBackupInfo } from './ChatBackupsBrowserList';
 
 export interface ChatBackupsCommands {
     restoreChatBackup(name: string): Promise<string[] | null>;
 }
 
-interface ChatBackupInfo {
-    file_name: string;
-    last_mes: string | number;
-    file_size: string;
-    chat_items: number;
-}
 
 interface ChatBackupsBrowserProps {
     commands: ChatBackupsCommands;
@@ -195,40 +190,16 @@ export function ChatBackupsBrowser({ commands, triggerStyle }: ChatBackupsBrowse
                             : backups.length === 0 ? <output {...stylex.props(styles.feedback)}>{t('No chat backups yet.')}</output> : null}
                     {busy !== null || status ? <output {...stylex.props(styles.feedback)}>{busy ? t({ view: 'Loading backup preview…', restore: 'Restoring backup…', delete: 'Deleting backup…' }[busy]) : status}</output> : null}
                     {actionError && !confirmingDelete ? <p role="alert" {...stylex.props(styles.feedback)}>{actionError}</p> : null}
-                    {backups?.map(backup => (
-                        <div key={backup.file_name} {...stylex.props(styles.item)}>
-                            <div {...stylex.props(styles.itemName)}>{backup.file_name}</div>
-                            <div {...stylex.props(styles.itemInfo)}>
-                                {`${formatTimestamp(backup.last_mes)} (${backup.file_size}, ${backup.chat_items} 💬)`}
-                            </div>
-                            <div {...stylex.props(styles.itemActions)}>
-                                <button
-                                    type="button"
-                                    className={`right_menu_button fa-solid fa-eye ${stylex.props(styles.itemActionButton).className ?? ''}`}
-                                    title={t('View backup')}
-                                    aria-label={t('View backup')}
-                                    disabled={busy !== null}
-                                    onClick={event => { dialogTriggerRef.current = event.currentTarget; void viewBackup(backup.file_name); }}
-                                />
-                                <button
-                                    type="button"
-                                    className={`right_menu_button fa-solid fa-rotate-left ${stylex.props(styles.itemActionButton).className ?? ''}`}
-                                    title={t('Restore backup')}
-                                    aria-label={t('Restore backup')}
-                                    disabled={busy !== null}
-                                    onClick={() => void restoreBackup(backup.file_name)}
-                                />
-                                <button
-                                    type="button"
-                                    className={`right_menu_button fa-solid fa-trash ${stylex.props(styles.itemActionButton).className ?? ''}`}
-                                    title={t('Delete backup')}
-                                    aria-label={t('Delete backup')}
-                                    disabled={busy !== null}
-                                    onClick={event => { dialogTriggerRef.current = event.currentTarget; setActionError(''); setConfirmingDelete(backup.file_name); }}
-                                />
-                            </div>
-                        </div>
-                    ))}
+                    {backups !== null ? (
+                        <ChatBackupsBrowserList
+                            backups={backups}
+                            busy={busy}
+                            formatTimestamp={formatTimestamp}
+                            viewBackup={(name, trigger) => { dialogTriggerRef.current = trigger; void viewBackup(name); }}
+                            restoreBackup={name => void restoreBackup(name)}
+                            confirmDelete={(name, trigger) => { dialogTriggerRef.current = trigger; setActionError(''); setConfirmingDelete(name); }}
+                        />
+                    ) : null}
                 </section>
             )}
             {viewing !== null && (

@@ -95,8 +95,10 @@ test('loaded character chat previews greetings without writes, persists a select
 
     const saveGreetingWith = async action => {
         const saved = page.waitForResponse(response => response.url().endsWith('/api/chats/save') && response.request().method() === 'POST');
+        await expect(trigger).toBeEnabled();
         await action();
         expect((await saved).ok()).toBe(true);
+        await expect(trigger).toBeEnabled();
     };
 
     await saveGreetingWith(() => nextGreeting.click());

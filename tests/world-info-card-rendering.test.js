@@ -64,7 +64,7 @@ describe('world info card rendering', () => {
     });
     test('React owns entry list rather than the retired DOM renderer', () => {
         const source = read('public/scripts/world-info.js');
-        const workbench = read('app/world-info-workbench.tsx');
+        const workbench = read('app/world-info-workbench-panel.tsx');
         expect(source).not.toContain('displayWorldEntries');
         expect(workbench).toContain('data-world-info-react-entry={entry.uid}');
     });
@@ -78,7 +78,7 @@ describe('world info card rendering', () => {
 
     test('React renders the editable entry instead of a legacy form', () => {
         const source = read('public/scripts/world-info.js');
-        const workbench = read('app/world-info-workbench.tsx');
+        const workbench = read('app/world-info-workbench-entry-editor.tsx');
         expect(source).not.toContain('export async function getWorldEntry');
         expect(workbench).toContain('data-world-info-react-editor="active"');
         expect(workbench).toContain('data-world-info-react-field="content"');
@@ -90,7 +90,7 @@ describe('world info card rendering', () => {
     });
 
     test('entry template exposes the collapsed card shell before edit controls', () => {
-        const host = read('app/components/workspace/WorkspaceHost.tsx');
+        const host = read('app/components/workspace/WorkspaceHostTagViewTemplates.tsx') + read('app/components/workspace/WorkspaceHostTemplates.tsx');
         const templateStart = host.indexOf('<WorldEntryTemplate />');
         const templateEnd = host.indexOf('<div id="character_template"', templateStart);
         const entryTemplate = read('app/components/workspace/WorldEntryTemplate.tsx');
@@ -117,13 +117,13 @@ describe('world info card rendering', () => {
         expect(indexHtml).toContain('name="position"');
         expect(indexHtml).toContain('className="wi-card-active-toggle killSwitch"');
         expect(source).not.toContain('worldEntriesList.find(');
-        expect(read('app/world-info-workbench.tsx')).toContain('data-world-info-react-entry-toggle');
+        expect(read('app/world-info-workbench-parts.tsx')).toContain('data-world-info-react-entry-toggle');
     });
 
     test('React owns global activation separately from editor selection', () => {
         const selector = read('app/components/panels/WorldInfoGlobalSelector.tsx');
         const mirror = read('app/components/panels/WorldInfoEditorMirror.tsx');
-        const workbench = read('app/world-info-workbench.tsx');
+        const workbench = read('app/world-info-workbench-panel.tsx');
         const html = read('public/panels/world-info-body.html');
         expect(selector).toContain('id="world_info"');
         expect(selector).toContain('id="wiGlobalCount"');
@@ -148,7 +148,7 @@ describe('world info card rendering', () => {
 
     test('empty editor state makes new-entry prerequisite visible', () => {
         const panelHtml = read('public/panels/world-info-body.html');
-        const workbench = read('app/world-info-workbench.tsx');
+        const workbench = read('app/world-info-workbench-panel.tsx');
 
         expect(panelHtml).toContain('data-i18n="[title]Create or select a World Info file first"');
         expect(workbench).toContain('disabled={!bridgeState.canCreateEntry}');
@@ -211,7 +211,7 @@ describe('world info card rendering', () => {
     });
 
     test('world info drawer stays reachable on mobile and tablet widths', () => {
-        const styles = read('app/styles/world-info-workbench.styles.ts');
+        const styles = read('app/styles/world-info-workbench.world-info-drawer-geometry-styles.styles.ts');
         const host = read('app/components/workspace/WorkspaceHost.tsx');
         const panel = read('app/components/panels/WorldInfoPanel.tsx');
 
@@ -256,9 +256,9 @@ describe('world info card rendering', () => {
 
     test('entry active toggle color is independent from entry state', () => {
         const source = read('public/scripts/world-info.js');
-        const styles = read('app/styles/world-info-workbench.styles.ts');
+        const styles = read('app/styles/world-info-workbench.world-info-native-editor-styles.styles-part1.ts');
 
-        expect(read('app/world-info-workbench.tsx')).toContain('const enabled = enabledOverride ?? !entry.disabled;');
+        expect(read('app/world-info-workbench-parts.tsx')).toContain('const enabled = enabledOverride ?? !entry.disabled;');
         expect(source).not.toContain('light.addClass(\'wi-status-enabled-constant\');');
         expect(source).not.toContain('light.addClass(\'wi-status-enabled-keyword\');');
         expect(styles).toContain('\':is(.wi-card-active-toggle.wi-status-enabled .wi-card-active-toggle-track)\'');
@@ -268,7 +268,7 @@ describe('world info card rendering', () => {
 
     test('expanded card uses explicit edit affordances and dense content layout', () => {
         const indexHtml = read('app/components/workspace/WorldEntryTemplate.tsx');
-        const styles = read('app/styles/world-info-workbench.styles.ts');
+        const styles = read('app/styles/world-info-workbench.world-info-native-editor-styles.styles-part1.ts') + read('app/styles/world-info-workbench.world-info-native-editor-styles.styles-part2.ts') + read('app/styles/world-info-workbench.world-info-native-editor-styles.styles-part3.ts');
 
         expect(indexHtml).toContain('wi-card-title-edit fa-solid fa-pencil');
         expect(indexHtml).toContain('world_entry_thin_controls wi-content-grid flex2');
@@ -291,7 +291,7 @@ describe('world info card rendering', () => {
     });
 
     test('content remains editable in the React workbench', () => {
-        const source = read('app/world-info-workbench.tsx');
+        const source = read('app/world-info-workbench-entry-editor.tsx');
         expect(source).toContain('data-world-info-react-field="content"');
         expect(source).toContain('translate(\'Injected content\')');
     });
@@ -323,7 +323,7 @@ describe('world info card rendering', () => {
         const script = read('app/lib/characters/world-info-runtime.js');
         const presenter = read('public/scripts/world-info.js');
         const owner = read('app/lib/characters/world-info-owner.js');
-        const styles = read('app/styles/world-info-workbench.styles.ts');
+        const styles = read('app/styles/world-info-workbench.world-info-native-editor-styles.styles-part1.ts');
         const bridge = read('public/scripts/workspace-panels-react-bridge.js');
 
         expect(bridge).not.toContain('groupAuthoring');

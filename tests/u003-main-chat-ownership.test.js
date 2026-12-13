@@ -36,13 +36,15 @@ test('React chat scroll lock keeps the strict five pixel boundary and cleans up 
 test('React row selects via the shared controller and ignores inactive or busy selection', async () => {
     const { createBulkDeleteController } = await loadTsModule('app/lib/dialogue-service.ts');
     const controller = createBulkDeleteController();
-    const script = read('app/components/main-chat/main-chat-runtime.js');
+    const script = read('app/components/main-chat/main-chat-runtime-bridge-commands.js');
     const start = script.indexOf('selectBulkMessage: index => {');
     const end = script.indexOf('\n            },', start);
     expect(start).toBeGreaterThan(-1);
     const command = runInNewContext(`({${script.slice(start, end)}\n}}).selectBulkMessage`, {
-        chat: [0, 1, 2, 3], getWorkspaceBulkDeleteController: () => controller,
-        t: (strings, ...values) => strings.reduce((result, part, i) => result + part + (values[i] ?? ''), ''),
+        deps: {
+            chat: [0, 1, 2, 3], getWorkspaceBulkDeleteController: () => controller,
+            t: (strings, ...values) => strings.reduce((result, part, i) => result + part + (values[i] ?? ''), ''),
+        },
     });
     const row = read('app/components/main-chat/MainChatMessageRow.tsx');
     const rowStart = row.indexOf('onClick={event => {', row.indexOf('data-main-chat-message-row-owner="react"'));
@@ -81,7 +83,11 @@ test('composition commits initial panels before bootstrap and runtime reveal', a
     expect(source).not.toContain('createChatMessageActionsController(document,');
     expect(bootstrap).toBeGreaterThan(prepare);
     expect(ready).toBeGreaterThan(bootstrap);
-    expect(entry.indexOf('reveal: revealWorkspace', ready)).toBeGreaterThan(ready);
+    expect(entry).toContain('reveal: deps.revealWorkspace');
+    expect(entry.indexOf('...createWorkspaceCompletionPorts({', ready)).toBeGreaterThan(ready);
+    const reveal = startup.indexOf('ports.reveal();');
+    expect(reveal).toBeGreaterThan(-1);
+    expect(startup.indexOf("await ports.measure('emitAppReady', ports.emitAppReady);", reveal)).toBeGreaterThan(reveal);
     expect(host).toContain('startWorkspace(value => flushSync(() => setPanels(value))');
     const start = entry.indexOf('commitPanels: () => {', prepare);
     const commitPort = entry.indexOf('commitPanels({', start);

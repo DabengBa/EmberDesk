@@ -111,21 +111,27 @@ describe('login React sole owner route', () => {
     test('wires the React login route through TanStack Form, Query, and Zod', () => {
         const clientSource = fs.readFileSync(path.join(repoRoot, 'app', 'client.tsx'), 'utf8');
         const loginRouteSource = fs.readFileSync(path.join(repoRoot, 'app', 'routes', 'login.tsx'), 'utf8');
+        const loginFormsSource = fs.readFileSync(path.join(repoRoot, 'app', 'routes', '-login-page-forms.ts'), 'utf8');
+        const loginRequestsSource = fs.readFileSync(path.join(repoRoot, 'app', 'routes', '-login-page-requests.ts'), 'utf8');
 
         expect(clientSource).toContain("import { QueryClient, QueryClientProvider } from '@tanstack/react-query';");
         expect(clientSource).toContain('<QueryClientProvider client={queryClient}>');
-        expect(loginRouteSource).toContain("import { useForm } from '@tanstack/react-form';");
-        expect(loginRouteSource).toContain("import { useMutation, useQuery } from '@tanstack/react-query';");
-        expect(loginRouteSource).toContain("import { z } from 'zod';");
-        expect(loginRouteSource).toContain('const loginSchema = z.object(');
-        expect(loginRouteSource).toContain('const recoveryStep1Schema = z.object(');
-        expect(loginRouteSource).toContain('const recoveryStep2Schema = z.object(');
-        expect(loginRouteSource).toContain('const csrfTokenQuery = useQuery(');
-        expect(loginRouteSource).toContain('const loginMutation = useMutation(');
-        expect(loginRouteSource).toContain('const recoveryStep1Mutation = useMutation(');
-        expect(loginRouteSource).toContain('const recoveryStep2Mutation = useMutation(');
-        expect(loginRouteSource).toContain('const loginForm = useForm(');
-        expect(loginRouteSource).toContain('const recoveryForm = useForm(');
+        expect(loginRouteSource).toContain("import { useLoginForm, useRecoveryForm } from './-login-page-forms';");
+        expect(loginRouteSource).toContain("import { useCsrfTokenQuery, useLoginMutation, useRecoveryStep1Mutation, useRecoveryStep2Mutation } from './-login-page-requests';");
+        expect(loginFormsSource).toContain("import { useForm } from '@tanstack/react-form';");
+        expect(loginRequestsSource).toContain("import { useMutation, useQuery } from '@tanstack/react-query';");
+        expect(loginFormsSource).toContain("import { z } from 'zod';");
+        expect(loginFormsSource).toContain('export const loginSchema = z.object(');
+        expect(loginFormsSource).toContain('export const recoveryStep1Schema = z.object(');
+        expect(loginFormsSource).toContain('export const recoveryStep2Schema = z.object(');
+        expect(loginRouteSource).toContain('const { ensure: ensureCsrfToken } = useCsrfTokenQuery();');
+        expect(loginRouteSource).toContain('const loginMutation = useLoginMutation(ensureCsrfToken);');
+        expect(loginRouteSource).toContain('const recoveryStep1Mutation = useRecoveryStep1Mutation(ensureCsrfToken);');
+        expect(loginRouteSource).toContain('const recoveryStep2Mutation = useRecoveryStep2Mutation(ensureCsrfToken);');
+        expect(loginFormsSource).toContain('export function useLoginForm(');
+        expect(loginFormsSource).toContain('export function useRecoveryForm(');
+        expect(loginRouteSource).toContain('const loginForm = useLoginForm(');
+        expect(loginRouteSource).toContain('const recoveryForm = useRecoveryForm(');
     });
 
     test('explains the recovery-code source before the reset flow is submitted', () => {

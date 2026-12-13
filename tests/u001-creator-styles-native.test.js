@@ -1,8 +1,8 @@
 import { expect, jest, test } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 
-const source = readFileSync(new URL('../public/scripts/chats.js', import.meta.url), 'utf8');
-const stylesSource = source.slice(source.indexOf('async function openGlobalStylesPreferenceDialog()'), source.indexOf('/**\n * Extracts the contents of all style elements'));
+const source = readFileSync(new URL('../public/scripts/chat-creator-styles.js', import.meta.url), 'utf8');
+const stylesSource = source.slice(source.indexOf('async function openGlobalStylesPreferenceDialog()')).replaceAll('export ', '');
 
 function setup({ stored = 'false', result = 1001 } = {}) {
     let value = stored;

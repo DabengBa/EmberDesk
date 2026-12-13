@@ -1,6 +1,15 @@
 import { test, expect } from '@playwright/test';
 import { testSetup } from './frontend/frontent-test-utils.js';
 
+test('message styles drop adjacent custom properties without losing ordinary styles', async ({ page }) => {
+    await testSetup.awaitST({ page });
+    const result = await page.evaluate(async () => {
+        const { sanitizeMessageCssDeclarations } = await import('/scripts/message-css-policy.js');
+        return sanitizeMessageCssDeclarations('--first: 1; --second: 2; color: red');
+    });
+    expect(result).toBe('color: red;');
+});
+
 test('unmatched quotes in unquoted style attributes fail closed', async ({ page }) => {
     await testSetup.awaitST({ page });
 

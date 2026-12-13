@@ -1,10 +1,10 @@
 import { readRepoFile } from './helpers/frontend-structure-contract.js';
 
 describe('M6 chat and composer refinements', () => {
-    const composer = readRepoFile('app/components/composer/ChatComposer.tsx');
+    const composer = (readRepoFile('app/components/composer/ChatComposer.tsx') + readRepoFile('app/components/composer/ChatComposerFields.tsx'));
     const composerStyles = readRepoFile('app/styles/composer.styles.ts');
-    const row = readRepoFile('app/components/main-chat/MainChatMessageRow.tsx');
-    const chatStyles = readRepoFile('app/styles/m3-chat.styles.ts');
+    const row = (readRepoFile('app/components/main-chat/MainChatMessageRow.tsx') + readRepoFile('app/components/main-chat/MainChatMessageRowFragments.tsx') + readRepoFile('app/components/main-chat/message-row-presentation.ts'));
+    const chatStyles = (readRepoFile('app/styles/m3-chat.styles.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part1.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part2.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part3.ts') + readRepoFile('app/styles/m3-chat.m3-frame-styles.styles.ts'));
 
     test('disconnected composer renders one status row with an amber connection button', () => {
         expect(composer).toContain('id="composer_disconnected_menu"');

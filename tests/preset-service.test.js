@@ -211,9 +211,9 @@ describe('OpenAI preset persistence', () => {
 });
 
 test('actual OpenAI composition port installs one service and reads cold-loaded state', async () => {
-    const source = fs.readFileSync(new URL('../public/scripts/openai.js', import.meta.url), 'utf8');
+    const source = fs.readFileSync(new URL('../public/scripts/openai-presets.js', import.meta.url), 'utf8');
     const start = source.indexOf('let presetService;');
-    const end = source.indexOf('/** @type {import(\'./PromptManager.js\')', start);
+    const end = source.indexOf('/**\n * Migrate old Chat Completion settings', start);
     const fragment = source.slice(start, end).replaceAll('export function ', 'function ');
     const settings = { preset_settings_openai: 'A', temp_openai: 0.5, openai_model: 'gpt' };
     const names = { A: 0 };
@@ -239,9 +239,9 @@ test('actual OpenAI composition port installs one service and reads cold-loaded 
 });
 
 test('OpenAI preset port forwards revisions for saves and deletes without discarding them on conflicts', async () => {
-    const source = fs.readFileSync(new URL('../public/scripts/openai.js', import.meta.url), 'utf8');
+    const source = fs.readFileSync(new URL('../public/scripts/openai-presets.js', import.meta.url), 'utf8');
     const start = source.indexOf('let presetService;');
-    const end = source.indexOf('/** @type {import(\'./PromptManager.js\')', start);
+    const end = source.indexOf('/**\n * Migrate old Chat Completion settings', start);
     const fragment = source.slice(start, end).replaceAll('export function ', 'function ');
     const requests = [];
     let stored;

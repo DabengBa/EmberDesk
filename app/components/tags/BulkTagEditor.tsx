@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import * as stylex from '@stylexjs/stylex';
-import { characterListStyles } from '../../styles/character-contract.styles';
 import { ContractButton } from '../contract/ContractButton';
 import { t, translate, useTranslated } from '@/compat/i18n.js';
-import { tagSurfaceStyles as s } from '@/styles/tags.styles';
 import { characterOverlayStyles, tagStyles } from '@/styles/character-contract.styles';
-import type { BulkTagEditorRuntime, TagView } from './types';
+import type { BulkTagEditorRuntime } from './types';
+import { BulkTagEditorAvatars, BulkTagEditorInput, BulkTagEditorTagList, type BulkSuggestion } from './BulkTagEditorParts';
 
 type ToastrLike = {
     error?(message: string): void;
@@ -26,11 +25,7 @@ export interface BulkTagEditorProps {
 }
 
 const normalizeName = (value: string) => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-type Suggestion = { type: 'create'; name: string } | { type: 'existing'; tag: TagView };
-
-function suggestionId(suggestion: Suggestion): string {
-    return suggestion.type === 'create' ? 'bulkTagSuggestion-create' : `bulkTagSuggestion-${suggestion.tag.id}`;
-}
+type Suggestion = BulkSuggestion;
 
 /**
  * Bulk tag popup content bound to a set of already-captured characters.
@@ -103,13 +98,7 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
             <small className="bulk_tags_desc m-b-1">
                 {translate('Add or remove the mutual tags of all selected characters. Import all or existing tags for all selected characters.')}
             </small>
-            <div id="bulk_tags_avatars_block" className={`avatars_inline avatars_inline_small tags tags_inline ${stylex.props(tagStyles.tags, tagStyles.tagsInline, characterOverlayStyles.bulkAvatars, characterListStyles.inlineAvatarStrip, characterListStyles.inlineAvatarSmall, characterListStyles.bogusFolderAvatarBlock).className ?? ''}`}>
-                {avatars.map(avatar => (
-                    <div key={avatar.id} className={`avatar inline_avatar flex alignitemscenter textAlignCenter${avatar.isFav ? ' is_fav' : ''} ${stylex.props(characterListStyles.inlineAvatar).className ?? ''}`} title={avatar.name}>
-                        <img className={stylex.props(characterListStyles.inlineAvatarImage).className ?? ''} src={avatar.url} alt={avatar.name} loading="lazy" decoding="async" />
-                    </div>
-                ))}
-            </div>
+            <BulkTagEditorAvatars avatars={avatars} />
             <br />
             <div
                 id="bulk_tags_div"
@@ -117,78 +106,18 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
                 data-character-count={String(snapshot.characterCount)}
             >
                 <div className={`tag_controls ${stylex.props(tagStyles.tagControls).className ?? ''}`}>
-                    <div {...stylex.props(s.suggestionAnchor)}>
-                        <input
-                            ref={inputRef}
-                            id="bulkTagInput"
-                            className="text_pole tag_input wide100p margin0"
-                            placeholder={translate('Search / Create tags')}
-                            aria-label={translate('Search / Create tags')}
-                            aria-controls={showSuggestions && suggestions.length ? 'bulkTagSuggestions' : undefined}
-                            autoComplete="off"
-                            maxLength={25}
-                            type="search"
-                            value={query}
-                            onInput={event => event.stopPropagation()}
-                            onChange={event => {
-                                setQuery(event.target.value);
-                                setActiveIndex(-1);
-                                setShowSuggestions(true);
-                            }}
-                            onFocus={() => setShowSuggestions(true)}
-                            onBlur={() => setShowSuggestions(false)}
-                            onKeyDown={event => {
-                                if (event.nativeEvent.isComposing) {
-                                    return;
-                                }
-                                if (event.key === 'ArrowDown') {
-                                    event.preventDefault();
-                                    setShowSuggestions(true);
-                                    setActiveIndex(current => Math.min(current + 1, suggestions.length - 1));
-                                } else if (event.key === 'ArrowUp') {
-                                    event.preventDefault();
-                                    setActiveIndex(current => Math.max(current - 1, -1));
-                                } else if (event.key === 'Enter') {
-                                    event.preventDefault();
-                                    commitQuery();
-                                } else if (event.key === 'Escape') {
-                                    if (query || showSuggestions) {
-                                        event.preventDefault();
-                                        event.stopPropagation();
-                                        setQuery('');
-                                        setActiveIndex(-1);
-                                        setShowSuggestions(false);
-                                    }
-                                }
-                            }}
-                        />
-                        {showSuggestions && suggestions.length > 0 && (
-                            <div id="bulkTagSuggestions" {...stylex.props(s.suggestionList)}>
-                                <output {...stylex.props(s.activeSuggestion)}>
-                                    {suggestions[activeIndex]?.type === 'existing' ? suggestions[activeIndex].tag.name : activeIndex >= 0 ? `${translate('Create')}: ${query}` : ''}
-                                </output>
-                                {suggestions.map((suggestion, index) => (
-                                    <button
-                                        type="button"
-                                        key={suggestionId(suggestion)}
-                                        id={suggestionId(suggestion)}
-                                        tabIndex={-1}
-                                        onMouseDown={event => event.preventDefault()}
-                                        aria-current={index === activeIndex ? 'true' : undefined}
-                                        {...stylex.props(s.suggestionItem, index === activeIndex && s.suggestionActive)}
-                                        onClick={event => {
-                                            event.preventDefault();
-                                            event.stopPropagation();
-                                            selectSuggestion(suggestion);
-                                            inputRef.current?.focus();
-                                        }}
-                                    >
-                                        {suggestion.type === 'create' ? `${translate('Create')}: ${suggestion.name}` : suggestion.tag.name}
-                                    </button>
-                                ))}
-                            </div>
-                        )}
-                    </div>
+                    <BulkTagEditorInput
+                        inputRef={inputRef}
+                        query={query}
+                        suggestions={suggestions}
+                        activeIndex={activeIndex}
+                        showSuggestions={showSuggestions}
+                        setQuery={setQuery}
+                        setActiveIndex={setActiveIndex}
+                        setShowSuggestions={setShowSuggestions}
+                        commitQuery={commitQuery}
+                        selectSuggestion={selectSuggestion}
+                    />
                     <ContractButton
                         className="tags_view menu_button"
                         label="View all tags"
@@ -204,29 +133,7 @@ export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager
                         }}
                     />
                 </div>
-                <div id="bulkTagList" className={`m-t-1 tags ${stylex.props(tagStyles.tags).className ?? ''}`}>
-                    {snapshot.selectedTags.map(tag => (
-                        <div
-                            key={tag.id}
-                            className={`tag ${stylex.props(tagStyles.tag, tagStyles.tagSelected).className ?? ''}`}
-                            id={tag.id}
-                            style={{ backgroundColor: tag.color, color: tag.color2 }}
-                        >
-                            <span className={`tag_name ${stylex.props(tagStyles.tagName).className ?? ''}`}>{tag.name}</span>
-                            <button
-                                type="button"
-                                className={`fa-solid fa-circle-xmark tag_remove ${stylex.props(s.focusable).className ?? ''}`}
-                                tabIndex={0}
-                                title={translate('Remove tag')}
-                                aria-label={`${translate('Remove tag')}: ${tag.name}`}
-                                onClick={event => {
-                                    event.stopPropagation();
-                                    commands.removeTag(tag.id);
-                                }}
-                            />
-                        </div>
-                    ))}
-                </div>
+                <BulkTagEditorTagList tags={snapshot.selectedTags} removeTag={id => commands.removeTag(id)} />
             </div>
             <div id="dialogue_popup_controls" className="m-t-1">
                 <ContractButton
