@@ -27,10 +27,10 @@ export function setRequestCompressionConfig(config) {
 /**
  * Compresses a Uint8Array using gzip.
  * @param {Uint8Array<ArrayBuffer>} input Uint8Array to compress
- * @returns {{ promise: Promise<Uint8Array<ArrayBuffer>>, terminate: () => void }} Gzip-compressed Uint8Array promise and a terminate function.
+ * @returns {{ promise: Promise<Uint8Array<ArrayBuffer>>, terminate: (() => void) | undefined }} Gzip-compressed Uint8Array promise and a terminate function.
  */
 function gzipBuffer(input) {
-    let terminate = () => {};
+    let terminate;
     const promise = new Promise((resolve, reject) => {
         try {
             terminate = gzip(input, (error, compressed) => {
@@ -124,7 +124,7 @@ export async function compressRequest(request) {
             body: compressedBody,
         };
     } catch (error) {
-        terminate();
+        terminate?.();
         console.warn('Failed to compress request body, using plain request.', error);
         return plainRequest;
     }

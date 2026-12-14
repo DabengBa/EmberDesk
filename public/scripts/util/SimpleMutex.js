@@ -8,16 +8,10 @@ export class SimpleMutex {
     isBusy = false;
 
     /**
-     * @type {Function}
-     */
-    callback = () => {};
-
-    /**
      * Constructs a SimpleMutex.
      * @param {Function} callback Callback function.
      */
     constructor(callback) {
-        this.isBusy = false;
         this.callback = callback;
     }
 

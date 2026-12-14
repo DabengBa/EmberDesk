@@ -153,7 +153,6 @@ const Tokens = Object.freeze({
      */
     Unknown: createToken({ name: 'Unknown', pattern: /([^}]|\}(?!\}))/ }),
 
-    /** TODO: Capture-all rest for now, that is not the macro end or opening of a new macro. Might be replaced later down the line. */
     Text: createToken({ name: 'Text', pattern: /.+(?=\}\}|\{\{)/, line_breaks: true }),
 
     /**

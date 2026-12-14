@@ -8,7 +8,7 @@ import { createCharacterAuthoringMirror, createCharacterSaveScheduler } from '..
 import { createGenerationControls } from '../app/lib/generation/shared-state.ts';
 import { createMessageEditDeleteCommands } from '../app/lib/chat/message-edit-delete.js';
 import { createCharacterExportPopupAdapter } from '../app/lib/characters/export-popup-adapter.js';
-import { createHistoryPanelRuntime } from '../app/lib/chat/history-ops.js';
+import { createHistoryPanelRuntime, createPastChatsPresenter } from '../app/lib/chat/history-ops.js';
 import { createDialogueController, createLegacyDialogueRuntime } from '../app/lib/dialogue-service.ts';
 import { createChatViewCommands } from '../app/lib/chat/view-commands.js';
 import { createGenerationParamsController } from '../app/lib/settings/generation-params.ts';
@@ -375,11 +375,7 @@ test.each([
     [true, false, true, false],
     [true, true, false, false],
 ])('history search focus follows a successful open and data load (%s, %s, %s)', async (mounted, open, rendered, shouldFocus) => {
-    const moduleSource = readFileSync(new URL('../app/lib/chat/history-ops.js', import.meta.url), 'utf8');
-    const ownerStart = moduleSource.indexOf('export function createPastChatsPresenter(');
-    const ownerEnd = moduleSource.length;
-    expect(ownerStart).toBeGreaterThanOrEqual(0);
-    expect(ownerEnd).toBeGreaterThan(ownerStart);
+    expect(createPastChatsPresenter).toBeInstanceOf(Function);
     const calls = [];
     const snapshot = { searchQuery: '', items: [], open };
     const controller = {
@@ -389,14 +385,15 @@ test.each([
     const presentation = { focusSearch: jest.fn(() => calls.push('focus')) };
     const getSelectChatPresentation = jest.fn(() => mounted ? presentation : null);
     const setListState = jest.fn();
-    const createOwner = new Function(`return ${moduleSource.slice(ownerStart, ownerEnd).replace(/^export /, '')}`)();
-    const presenter = createOwner({
+    const presenter = createPastChatsPresenter({
         getCurrentChatDetails: () => ({ sessionName: 'Current chat', avatarImgURL: '/thumbnail' }),
         getSelectChatListBridge: () => ({ controller, setListState }),
         getSelectChatPresentation,
         debounce: fn => fn,
         refreshChatBackupsBrowser: jest.fn(),
     });
+    expect(presenter.getSelectChatSearchCommand()('early')).toBeUndefined();
+    expect(controller.setSearchQuery).not.toHaveBeenCalled();
     expect(await presenter.displayPastChats()).toBe(shouldFocus ? 'selection' : null);
     expect(calls).toEqual(shouldFocus ? ['focus'] : []);
     expect(presentation.focusSearch).toHaveBeenCalledTimes(shouldFocus ? 1 : 0);

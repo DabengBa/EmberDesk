@@ -14,7 +14,6 @@ export const event_types = {
     MESSAGE_REASONING_DELETED: 'message_reasoning_deleted',
     MORE_MESSAGES_LOADED: 'more_messages_loaded',
     CHAT_CHANGED: 'chat_id_changed',
-    // TODO: Naming convention is inconsistent with other events
     CHAT_LOADED: 'chatLoaded',
     GENERATION_AFTER_COMMANDS: 'GENERATION_AFTER_COMMANDS',
     GENERATION_STARTED: 'generation_started',
@@ -58,7 +57,6 @@ export const event_types = {
     CHAT_COMPLETION_SETTINGS_READY: 'chat_completion_settings_ready',
     CHAT_COMPLETION_PROMPT_READY: 'chat_completion_prompt_ready',
     CHARACTER_FIRST_MESSAGE_SELECTED: 'character_first_message_selected',
-    // TODO: Naming convention is inconsistent with other events
     CHARACTER_DELETED: 'characterDeleted',
     CHARACTER_DUPLICATED: 'character_duplicated',
     CHARACTER_RENAMED: 'character_renamed',

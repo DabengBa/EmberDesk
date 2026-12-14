@@ -265,7 +265,6 @@ export class ByafParser {
                 character_version: '',
                 extensions: { ...(character?.displayName && { 'display_name': character?.displayName }) }, // Preserve display name unmodified using extensions. "display_name" is not used by SillyTavern currently.
             },
-            // @ts-ignore Non-standard spec extension
             create_date: new Date().toISOString(),
         };
     }

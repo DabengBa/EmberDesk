@@ -1,3 +1,4 @@
+import { lodash } from '../lib.js';
 import { REASONING_PREFIX, REASONING_SUFFIX, REASONING_SEPARATOR } from './constants.js';
 import { requireMessageShellContext } from './message-shell-context.js';
 import { chat_completion_sources, getChatCompletionModel, oai_settings } from './openai.js';
@@ -117,13 +118,8 @@ export function isHiddenReasoningModel() {
     const isHidden = hiddenReasoningModels.some(({ name, func }) => func(model, name));
     return isHidden;
 }
-/**
- * Updates the Reasoning UI for a specific message
- * @param {number|JQuery<HTMLElement>|HTMLElement} messageIdOrElement The message ID or the message element
- * @param {Object} [options={}] - Optional arguments
- * @param {boolean} [options.reset=false] - Whether to reset state, and not take the current mess properties (for example when swiping)
- */
-export function updateReasoningUI(_messageIdOrElement, _options = {}) {}
+// React owns reasoning updates; extensions still expect this callable on the context.
+export const updateReasoningUI = lodash.noop;
 /**
  * Enum for representing the state of reasoning
  * @readonly

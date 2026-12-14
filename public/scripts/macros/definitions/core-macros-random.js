@@ -104,11 +104,6 @@ function registerDeterministicMacros() {
         category: MacroCategory.RANDOM,
         list: true,
         description: 'Picks a random item from a list, but keeps the choice stable for a given chat and macro position.',
-        // TODO: add expanded documentation once HTML details are supported
-        // descriptionDetails: `
-        //     <p>Picks a random item from a list, but keeps the choice stable for a given chat and macro position.</p>
-
-        // `,
         returns: 'Stable randomly selected item from the list.',
         exampleUsage: ['{{pick::blonde::brown::red::black::blue}}'],
         handler: ({ list, globalOffset, env }) => {

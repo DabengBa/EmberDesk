@@ -1,3 +1,4 @@
+import noop from 'lodash/noop.js';
 import { IGNORE_SYMBOL } from '../../../public/scripts/constants.js';
 import { createHistoryPanelController } from '../history-panel-service';
 
@@ -194,7 +195,7 @@ export function createPastChatsPresenter(ports) {
         notifyError,
     } = ports;
 
-    let selectChatSearchCommand = () => {};
+    let selectChatSearchCommand = noop;
 
     async function displayHistoryCompat(searchQuery, currentChat, avatarImg, highlightNames) {
         let bridge;

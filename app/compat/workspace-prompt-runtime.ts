@@ -6,7 +6,6 @@ export * from '../lib/generation/markdown.js';
 export * from '../lib/generation/response-data.js';
 import { createPromptTokenUtilities } from '../lib/generation/prompt-budget.js';
 import { main_api } from './workspace-settings';
-// @ts-expect-error The native provider exposes live bindings at this URL.
 import { amount_gen, getOpenAIPresetService, max_context, oai_settings } from '/scripts/openai.js';
 
 export { getOpenAIPresetService };
