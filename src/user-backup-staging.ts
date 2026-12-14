@@ -20,7 +20,7 @@ import { getUserDirectories } from './user-directories.ts';
  * replacing only symlinks that collide with canonical output. All other
  * symlinks keep the original no-follow archive behavior.
  */
-export function mergeCanonicalExport(source: string, destination: string): void {
+function mergeCanonicalExport(source: string, destination: string): void {
     for (const entry of fs.readdirSync(source, { withFileTypes: true })) {
         const from = path.join(source, entry.name);
         const to = path.join(destination, entry.name);

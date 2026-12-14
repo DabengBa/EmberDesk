@@ -22,7 +22,7 @@ export interface CharactersState {
 const INITIAL_CHARACTER_ID: string | undefined = undefined;
 const INITIAL_CHARACTER_NAME = 'EmberDesk System';
 
-export function createCharactersStore(): StoreApi<CharactersState> {
+function createCharactersStore(): StoreApi<CharactersState> {
     return createStore<CharactersState>(set => ({
         characters: [],
         characterId: INITIAL_CHARACTER_ID,
@@ -39,7 +39,7 @@ export function createCharactersStore(): StoreApi<CharactersState> {
 
 let sharedCharactersStore: StoreApi<CharactersState> | undefined;
 
-export function getCharactersStore(): StoreApi<CharactersState> {
+function getCharactersStore(): StoreApi<CharactersState> {
     return sharedCharactersStore ??= createCharactersStore();
 }
 
@@ -60,7 +60,7 @@ export interface AuthoringViewState {
     invalidateAuthoringDraft(): void;
 }
 
-export function createAuthoringViewStateStore(
+function createAuthoringViewStateStore(
     createSave: Record<string, any> = createInitialCreateSave(),
 ): StoreApi<AuthoringViewState> {
     return createStore<AuthoringViewState>(set => ({
@@ -75,7 +75,7 @@ export function createAuthoringViewStateStore(
     }));
 }
 
-export function createInitialCreateSave(): Record<string, any> {
+function createInitialCreateSave(): Record<string, any> {
     return {
         name: '',
         description: '',
@@ -101,7 +101,7 @@ export function createInitialCreateSave(): Record<string, any> {
 
 let sharedAuthoringViewStateStore: StoreApi<AuthoringViewState> | undefined;
 
-export function getAuthoringViewStateStore(): StoreApi<AuthoringViewState> {
+function getAuthoringViewStateStore(): StoreApi<AuthoringViewState> {
     return sharedAuthoringViewStateStore ??= createAuthoringViewStateStore();
 }
 

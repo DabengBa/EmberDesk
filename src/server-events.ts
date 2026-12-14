@@ -8,7 +8,6 @@ import type { ServerEventMap } from '../index.d.ts';
  */
 export const serverEvents = new EventEmitter<ServerEventMap>();
 process.serverEvents = serverEvents;
-export default serverEvents;
 
 /**
  * @enum {string}

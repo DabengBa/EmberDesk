@@ -82,7 +82,3 @@ export function beginWorkspaceSessionScope(meta = {}) {
 export function getCurrentWorkspaceSessionScope() {
     return sharedController.getCurrentScope();
 }
-
-export function resetWorkspaceSessionScope() {
-    return sharedController.resetScope();
-}

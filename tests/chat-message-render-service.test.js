@@ -1,7 +1,7 @@
 import { describe, expect, test, jest } from '@jest/globals';
 
 async function importFreshRenderService() {
-    return import(`../public/scripts/chat-message-render-service.js?cacheBust=${Date.now()}-${Math.random()}`);
+    return import('../public/scripts/chat-message-render-service.js');
 }
 
 function createMessage(overrides = {}) {

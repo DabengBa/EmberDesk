@@ -37,7 +37,7 @@ function createRouteHandler(directoryFn: (req: Request) => string): RequestHandl
  * @param {import('express').Request} req Request object
  * @returns {string} File path
  */
-export function getWildcardFilePath(req: Request) {
+function getWildcardFilePath(req: Request) {
     if (Array.isArray(req.params.filePath)) {
         return req.params.filePath.join('/');
     }

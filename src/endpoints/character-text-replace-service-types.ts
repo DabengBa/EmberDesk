@@ -15,6 +15,6 @@ export type WorldBook = { entries: Record<string, JsonObject>; originalData?: Em
 export type ChatMessage = JsonObject & { extra?: JsonObject };
 export type ChatSession = { ok: boolean; reason?: string; db: DatabaseSync; locator: CanonicalChatLocator; filePath: string; cardName: string };
 
-export type AreaResult = { status: string; matches: Match[]; occurrences: number; name?: string | null; fileName?: string | null; boundCharacterCount?: number; embedded?: boolean; projectionFailed?: boolean; repairKey?: string; snapshotRefreshed?: boolean; reason?: string };
+type AreaResult = { status: string; matches: Match[]; occurrences: number; name?: string | null; fileName?: string | null; boundCharacterCount?: number; embedded?: boolean; projectionFailed?: boolean; repairKey?: string; snapshotRefreshed?: boolean; reason?: string };
 export type PreviewVersions = { avatar: string; card: string | null; worldBook: number | null; chat: string | null; chatFile: string | null };
 export type ReplaceResult = { ok: boolean; status?: number; reason?: string; partial?: boolean; outcomeUnknown?: boolean; previewVersions?: PreviewVersions; applied: { card: boolean; worldBook: boolean; chat: boolean }; areas: { card: AreaResult; worldBook: AreaResult; chats: AreaResult }; totals: { occurrences: number; changedTargets: number }; warnings: JsonObject[] };

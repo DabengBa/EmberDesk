@@ -63,7 +63,7 @@ describe('world info domain and workbench services', () => {
     });
 
     test('domain module owns pure entry projection helpers without DOM access', async () => {
-        const domain = await import(`../public/scripts/world-info-domain.js?t=${Date.now()}`);
+        const domain = await import('../public/scripts/world-info-domain.js');
 
         const entry = {
             uid: 3,
@@ -83,7 +83,8 @@ describe('world info domain and workbench services', () => {
             vectorized: true,
         };
 
-        expect(domain.getWorldInfoWorkbenchPositionLabel(entry)).toBe('世界书');
+        const { getWorldInfoWorkbenchPositionLabel } = await import('../public/scripts/world-info-domain-entry-projection.js');
+        expect(getWorldInfoWorkbenchPositionLabel(entry)).toBe('世界书');
         expect(domain.buildWorldInfoWorkbenchEntrySummary(entry)).toMatchObject({
             uid: '3',
             title: 'Hero',
@@ -105,7 +106,7 @@ describe('world info domain and workbench services', () => {
     });
 
     test('domain sort and filter pipeline does not read workbench DOM', async () => {
-        const domain = await import(`../public/scripts/world-info-domain.js?t=${Date.now()}`);
+        const domain = await import('../public/scripts/world-info-domain.js');
 
         const entries = [
             { uid: 1, order: 10, comment: 'B', key: [], keysecondary: [], displayIndex: 1 },

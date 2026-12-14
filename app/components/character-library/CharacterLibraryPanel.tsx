@@ -23,7 +23,7 @@ import { characterLibraryStyles } from '@/styles/workspace-panels.styles';
 import { characterListStyles } from '@/styles/character-contract.styles';
 import { translate, useTranslated } from '../../compat/i18n.js';
 
-export interface CharacterLibraryPanelEntity {
+interface CharacterLibraryPanelEntity {
     type: string;
     id: string | number;
     renderKey?: string;
@@ -39,7 +39,7 @@ export interface CharacterLibraryPanelEntity {
     showAvatarUrl?: boolean;
 }
 
-export interface CharacterLibraryPanelRenderPlan {
+interface CharacterLibraryPanelRenderPlan {
     includeBackBlock: boolean;
     showEmptyBlock: boolean;
     emptyText?: string;

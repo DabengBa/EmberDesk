@@ -77,7 +77,7 @@ export async function deleteWorldInfoWithCascade({
     return true;
 }
 
-export function removeDeletedWorldInfoAuxiliaryReferences(worldName) {
+function removeDeletedWorldInfoAuxiliaryReferences(worldName) {
     if (!world_info.charLore) {
         return false;
     }

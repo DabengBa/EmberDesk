@@ -89,7 +89,7 @@ function writeReactDist() {
 async function createSetupRouteApp({ reactLoginDistRoot } = {}) {
     globalThis.COMMAND_LINE_ARGS = { basicAuthMode: false };
 
-    const usersModule = await import(`../src/user-pages.ts?setupRoute=${Date.now()}-${Math.random()}`);
+    const usersModule = await import('../src/user-pages.ts');
     const middlewareModule = await import(`../src/middleware/react-login-serve.ts?setupRoute=${Date.now()}-${Math.random()}`);
     const basePathModule = await import(`../src/react-login-feature.ts?setupRoute=${Date.now()}-${Math.random()}`);
 

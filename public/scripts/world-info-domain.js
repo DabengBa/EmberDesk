@@ -5,29 +5,19 @@
  */
 
 import { setValueByPath } from './util/primitives.js';
-export { parseRegexFromString, isValidRegex, customTokenizer, splitKeywordsAndRegexes } from './world-info-keywords.js';
+export { parseRegexFromString, splitKeywordsAndRegexes } from './world-info-keywords.js';
 export { WORLD_INFO_POSITION } from './constants.js';
 export {
     normalizeWorldInfoEntryPosition,
-    getWorldInfoWorkbenchPositionLabel,
+
     buildWorldInfoWorkbenchEntrySummary,
     buildWorldInfoWorkbenchEntryDetail,
 } from './world-info-domain-entry-projection.js';
 
-export const WORLD_INFO_LOGIC = {
-    AND_ANY: 0,
-    NOT_ALL: 1,
-    NOT_ANY: 2,
-    AND_ALL: 3,
-};
-
-
-export const DEFAULT_DEPTH = 4;
-export const DEFAULT_WEIGHT = 100;
 
 import { createWorldInfoEntryTemplate } from './world-info-domain-field-defaults.js';
 
-export const NEW_WORLD_INFO_ENTRY_TEMPLATE = createWorldInfoEntryTemplate();
+const NEW_WORLD_INFO_ENTRY_TEMPLATE = createWorldInfoEntryTemplate();
 
 export const WORLD_INFO_WORKBENCH_EDITABLE_FIELDS = new Set([
     'key',

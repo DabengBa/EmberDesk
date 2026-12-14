@@ -1,5 +1,5 @@
 /** Returns unique keys that already exist in the map or match a live avatar. */
-export function getAssignableKeys(keys, { getMap, validKeys }) {
+function getAssignableKeys(keys, { getMap, validKeys }) {
     return [...new Set(keys)].filter(key => key && (Object.hasOwn(getMap(), key) || validKeys([key]).length));
 }
 

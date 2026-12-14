@@ -10,16 +10,16 @@ import { expect } from '@playwright/test';
  * characters back-to-back must retry until the workspace context really moves.
  */
 
-export const characterLibraryNav = page =>
+const characterLibraryNav = page =>
     page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' });
 
-export const characterRows = page =>
+const characterRows = page =>
     page.locator('#rm_print_characters_block .character_select');
 
-export const workspaceContext = page =>
+const workspaceContext = page =>
     page.locator('[data-react-workspace-shell-chrome] [aria-label="Current workspace context"]');
 
-export async function openCharacterLibrary(page) {
+async function openCharacterLibrary(page) {
     await characterLibraryNav(page).click();
     await expect(characterRows(page).first()).toBeVisible();
 }

@@ -70,7 +70,7 @@ describe('main chat composer service', () => {
     });
 
     test('chat identity changes only on actual context changes or active rename', async () => {
-        const service = await importFreshService();
+        const service = await import('../public/scripts/main-chat-composer-service.js');
         service.setComposerDraftContext('a');
         const start = service.getComposerSnapshot().contextRevision;
         service.setComposerValue('typed');

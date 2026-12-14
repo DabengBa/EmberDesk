@@ -16,7 +16,7 @@ export interface PromptData {
     enabled?: boolean;
 }
 
-export interface PromptOrderEntry { identifier: string; enabled: boolean }
+interface PromptOrderEntry { identifier: string; enabled: boolean }
 export interface PromptSettings {
     prompts: PromptData[];
     prompt_order: { character_id: string | number; order: PromptOrderEntry[] }[];

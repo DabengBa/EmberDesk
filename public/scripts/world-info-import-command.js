@@ -89,7 +89,7 @@ export async function runWorldInfoFileImport(file, { overwriteMode = 'confirm', 
     }, createWorldInfoImportResult('cancelled', file, sanitizedWorldName));
 }
 
-export function countWorldInfoEntries(data) {
+function countWorldInfoEntries(data) {
     const entries = data?.entries;
     if (Array.isArray(entries)) return entries.length;
     if (entries && typeof entries === 'object') return Object.keys(entries).length;

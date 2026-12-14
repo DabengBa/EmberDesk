@@ -1,21 +1,21 @@
 import type { ProviderConnectionInput, ProviderConnectionResult } from '@/lib/provider-connection-service';
 import type { SettingsWriteOwner } from '@/lib/settings-write-owner';
 
-export interface RuntimeChatSnapshot {
+interface RuntimeChatSnapshot {
     readonly id: string | null;
     readonly characterId: string | null;
     readonly title: string;
 }
 
-export interface RuntimeGenerationSnapshot {
+interface RuntimeGenerationSnapshot {
     readonly phase: string;
 }
 
-export interface RuntimeProviderSnapshot {
+interface RuntimeProviderSnapshot {
     readonly status: string;
 }
 
-export interface RuntimeSnapshot {
+interface RuntimeSnapshot {
     readonly chat: RuntimeChatSnapshot;
     readonly generation: RuntimeGenerationSnapshot;
     readonly provider: RuntimeProviderSnapshot;

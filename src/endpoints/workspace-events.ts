@@ -1,7 +1,7 @@
 import express from 'express';
 import type { Request, Response } from 'express';
 
-export type WorkspaceSettingsUpdatedEvent = {
+type WorkspaceSettingsUpdatedEvent = {
     type: 'settings.updated';
     revision: number;
     domains?: string[];
@@ -10,7 +10,7 @@ export type WorkspaceSettingsUpdatedEvent = {
     at?: number;
 };
 
-export type WorkspaceChatUpdatedEvent = {
+type WorkspaceChatUpdatedEvent = {
     type: 'chat.updated';
     avatar: string;
     chat: string;
@@ -21,7 +21,7 @@ export type WorkspaceChatUpdatedEvent = {
     at?: number;
 };
 
-export type WorkspaceCharacterUpdatedEvent = {
+type WorkspaceCharacterUpdatedEvent = {
     type: 'character.updated';
     avatar?: string;
     action?: 'create' | 'edit' | 'rename' | 'delete';

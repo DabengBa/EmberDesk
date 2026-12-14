@@ -26,7 +26,7 @@ export function evaluateVariableExpr(macroNode, variableExprNode, context) {
     return executeVariableOperation(name, isGlobal, operation, lazyValue);
 }
 
-export function createLazyValue(operatorChildren, context) {
+function createLazyValue(operatorChildren, context) {
     let cached = null;
     let resolved = false;
 
@@ -39,7 +39,7 @@ export function createLazyValue(operatorChildren, context) {
     };
 }
 
-export function executeVariableOperation(varName, isGlobal, operation, lazyValue) {
+function executeVariableOperation(varName, isGlobal, operation, lazyValue) {
     const ctx = getContext();
     const vars = isGlobal ? ctx.variables.global : ctx.variables.local;
     const normalize = MacroEngine.normalizeMacroResult.bind(MacroEngine);
@@ -139,7 +139,7 @@ function compareNumericOperands(vars, varName, lazyValue, operation) {
     return operators[operation](currentNum, compareNum) ? 'true' : 'false';
 }
 
-export function evaluateVariableValue(operatorChildren, context) {
+function evaluateVariableValue(operatorChildren, context) {
     const { text } = context;
 
     const valueNodes = /** @type {CstNode[]} */ (operatorChildren['Var.value'] || []);

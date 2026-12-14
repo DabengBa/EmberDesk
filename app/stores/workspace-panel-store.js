@@ -127,10 +127,6 @@ function createInitialWorkspacePanelState() {
 
 const workspacePanelStore = createStore(() => createInitialWorkspacePanelState());
 
-export function getWorkspacePanelStore() {
-    return workspacePanelStore;
-}
-
 export function resetWorkspacePanelStore() {
     workspacePanelStore.setState(createInitialWorkspacePanelState(), true);
 }

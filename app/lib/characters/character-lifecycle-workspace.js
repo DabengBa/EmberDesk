@@ -11,9 +11,7 @@ import {
 } from './character-lifecycle-context.js';
 import { select_selected_character, showWorkspaceChildSlotContent } from './character-lifecycle-navigation.js';
 
-export { openCharacterWorldPopup } from './character-lifecycle-world-popup.js';
-
-export async function openCharacterDrawer() {
+async function openCharacterDrawer() {
     const drawer = getInstalledWorkspaceDrawerService();
     if (!drawer) throw new Error('Workspace drawer service is not installed');
     await drawer.open(workspaceChildSlotHostIds.characterLibrary);

@@ -33,7 +33,7 @@
     // 路径别名（与 Vite 保持一致）
     "paths": {
       "/lib.js": ["./public/lib.js"],
-      "/scripts/openai.js": ["./public/scripts/openai.js"],
+      "/scripts/*": ["./public/scripts/*"],
       "@/*": ["./app/*"],
       "@sillytavern/*": ["./public/scripts/*"]
     }

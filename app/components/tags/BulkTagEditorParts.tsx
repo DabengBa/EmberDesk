@@ -90,7 +90,7 @@ export function BulkTagEditorInput({ inputRef, query, suggestions, activeIndex, 
 const suggestionId = (suggestion: BulkSuggestion): string =>
     suggestion.type === 'create' ? 'bulkTagSuggestion-create' : `bulkTagSuggestion-${suggestion.tag.id}`;
 
-export interface BulkTagEditorSuggestionsProps {
+interface BulkTagEditorSuggestionsProps {
     suggestions: BulkSuggestion[];
     activeIndex: number;
     query: string;
@@ -98,7 +98,7 @@ export interface BulkTagEditorSuggestionsProps {
     selectSuggestion(suggestion: BulkSuggestion): void;
 }
 
-export function BulkTagEditorSuggestions({ suggestions, activeIndex, query, inputRef, selectSuggestion }: BulkTagEditorSuggestionsProps) {
+function BulkTagEditorSuggestions({ suggestions, activeIndex, query, inputRef, selectSuggestion }: BulkTagEditorSuggestionsProps) {
     return (
         <div id="bulkTagSuggestions" {...stylex.props(s.suggestionList)}>
             <output {...stylex.props(s.activeSuggestion)}>

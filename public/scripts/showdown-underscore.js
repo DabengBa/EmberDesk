@@ -6,19 +6,12 @@ export const markdownUnderscoreExt = () => {
             return [];
         }
 
+        const pattern = new RegExp('(<code(?:\\s+[^>]*)?>[\\s\\S]*?<\\/code>|<style(?:\\s+[^>]*)?>[\\s\\S]*?<\\/style>)|\\b(?<!_)_(?!_)(.*?)(?<!_)_(?!_)\\b', 'gi');
         return [{
-            type: 'output',
-            regex: new RegExp('(<code(?:\\s+[^>]*)?>[\\s\\S]*?<\\/code>|<style(?:\\s+[^>]*)?>[\\s\\S]*?<\\/style>)|\\b(?<!_)_(?!_)(.*?)(?<!_)_(?!_)\\b', 'gi'),
-            replace: function (match, tagContent, italicContent) {
-                if (tagContent) {
-                    // If it's inside <code> or <style> tags, return unchanged
-                    return match;
-                } else if (italicContent) {
-                    // If it's an italic group, apply the replacement
-                    return '<em>' + italicContent + '</em>';
-                }
-                // If none of the conditions are met, return the original match
-                return match;
+            type: 'listener',
+            listeners: {
+                'makehtml.onEnd': event => event.input.replace(pattern, (match, tag, italic) =>
+                    tag || !italic ? match : '<em>' + italic + '</em>'),
             },
         }];
     } catch (e) {

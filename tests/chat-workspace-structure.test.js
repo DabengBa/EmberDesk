@@ -87,7 +87,7 @@ describe('chat workspace structure', () => {
     });
 
     test('restore selection reads each persisted open flag independently on wide desktop', async () => {
-        const { createWorkspaceDrawerService } = await loadTsModule('app/lib/workspace-drawer-service.ts');
+        const { createWorkspaceDrawerService } = await loadTsModule('app/lib/workspace-drawer-domain.ts');
         const records = new Map([['LNavOpened', 'true'], ['NavOpened', 'false'], ['WINavOpened', 'true']]);
         const service = createWorkspaceDrawerService({
             get: () => null, list: () => [], read: key => records.get(key) ?? null,

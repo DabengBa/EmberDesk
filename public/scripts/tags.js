@@ -1,13 +1,11 @@
 export {
-    TAG_FOLDER_TYPES,
-    TAG_FOLDER_DEFAULT_TYPE,
     tags,
     tag_map,
     tag_filter_type,
     tag_import_setting,
     tag_sort_mode,
 } from './character-tags-core.js';
-export { loadTagsSettings, clearDraftCharacterTags, compareTagsForSort, sortTags } from './character-tags-core.js';
+export { loadTagsSettings, clearDraftCharacterTags, compareTagsForSort } from './character-tags-core.js';
 export { createTagManagementRuntime, createBulkTagEditorRuntime } from './character-tags-management.js';
 export {
     filterByTagState,
@@ -17,13 +15,10 @@ export {
     assignTagIdsToAvatar,
     deleteTagKey,
     getTagsList,
-    getTagKey,
     getTagKeyForEntity,
     getTagKeyForEntityElement,
-    searchCharByName,
     addTagsToEntity,
     removeTagFromEntity,
-    removeTagFromMap,
 } from './character-tags-model.js';
 export { importTags } from './character-tags-import.js';
 export {

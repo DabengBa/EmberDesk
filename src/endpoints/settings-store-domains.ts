@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { hashSettingsPayload, stableSettingsPayloadJson } from './settings-store-payload.ts';
 import type { UserOptions } from './settings-store-payload.ts';
 
-export const SETTINGS_DOMAIN_KEYS = Object.freeze({
+const SETTINGS_DOMAIN_KEYS = Object.freeze({
     provider_oai: Object.freeze(['oai_settings', 'amount_gen', 'max_context', 'main_api'] as const),
     ui_prefs: Object.freeze(['power_user', 'background', 'accountStorage', 'selected_button'] as const),
     world_info: Object.freeze(['world_info_settings'] as const),
@@ -14,7 +14,7 @@ export const SETTINGS_DOMAIN_KEYS = Object.freeze({
 
 export type SettingsDomainName = keyof typeof SETTINGS_DOMAIN_KEYS;
 export const SETTINGS_DOMAINS = Object.freeze(Object.keys(SETTINGS_DOMAIN_KEYS) as SettingsDomainName[]);
-export const NON_CORE_SETTINGS_KEYS = new Set<string>(
+const NON_CORE_SETTINGS_KEYS = new Set<string>(
     SETTINGS_DOMAINS.filter(domain => domain !== 'core').flatMap(domain => [...SETTINGS_DOMAIN_KEYS[domain]]),
 );
 
@@ -22,7 +22,7 @@ export function isSettingsDomainName(value: unknown): value is SettingsDomainNam
     return typeof value === 'string' && Object.hasOwn(SETTINGS_DOMAIN_KEYS, value);
 }
 
-export function extractSettingsDomainPayload(payload: unknown, domain: SettingsDomainName): Record<string, unknown> {
+function extractSettingsDomainPayload(payload: unknown, domain: SettingsDomainName): Record<string, unknown> {
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
         return {};
     }
@@ -52,7 +52,7 @@ export function classifySettingsDomains(payload: unknown): Record<SettingsDomain
     return classified;
 }
 
-export function isMissingSettingsDomainsTableError(error: unknown): boolean {
+function isMissingSettingsDomainsTableError(error: unknown): boolean {
     return String((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: settings_domains');
 }
 

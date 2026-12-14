@@ -135,7 +135,7 @@ test('character library sort snapshots and search commands use React-owned contr
         getElementById: id => id === 'emberdesk-react-character-sort' ? select : id === 'emberdesk-react-character-search' ? searchInput : null,
         querySelectorAll: selector => selector === '#emberdesk-react-character-sort option' ? options : [],
     };
-    const { createCharacterLibraryOwner } = await import(`../app/lib/characters/character-library-owner.js?case=${Date.now()}`);
+    const { createCharacterLibraryOwner } = await import('../app/lib/characters/character-library-owner.js');
     const publish = jest.fn();
     const owner = createCharacterLibraryOwner({
         document: doc,

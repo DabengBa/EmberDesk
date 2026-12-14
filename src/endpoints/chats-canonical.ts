@@ -242,7 +242,7 @@ export function syncCanonicalChatStatsAfterCharacterChatMutation(handle: string 
     );
 }
 
-export function invalidateCanonicalChatStatsAuditSafe(handle: string | null, directories: Directories, avatar: string | undefined, operation: string, featureFlags: Flags, reason = 'audit_stale_after_chat_stats_change') {
+function invalidateCanonicalChatStatsAuditSafe(handle: string | null, directories: Directories, avatar: string | undefined, operation: string, featureFlags: Flags, reason = 'audit_stale_after_chat_stats_change') {
     try {
         if (!featureFlags.enabled) {
             return;
@@ -268,14 +268,14 @@ export function invalidateCanonicalChatStatsAuditSafe(handle: string | null, dir
     }
 }
 
-export function createCanonicalChatStatsError(reason: string, operation: string, avatar: string) {
+function createCanonicalChatStatsError(reason: string, operation: string, avatar: string) {
     const error = new Error(`Canonical chat stats update failed after ${operation} for ${avatar}: ${reason}`) as Error & { reason: string };
     error.name = 'CanonicalChatStatsUpdateError';
     error.reason = reason;
     return error;
 }
 
-export function updateCanonicalCharacterChatStats(handle: string | null, directories: Directories, avatar: string, operation: string, featureFlags: Flags) {
+function updateCanonicalCharacterChatStats(handle: string | null, directories: Directories, avatar: string, operation: string, featureFlags: Flags) {
     const storageStatus = getCanonicalStorageStatus({ handle: handle as string, directories, featureFlags });
     if (!storageStatus.supported || storageStatus.disabledReason === 'migration_blocked') {
         throw createCanonicalChatStatsError(storageStatus.disabledReason ?? 'canonical_runtime_unsupported', operation, avatar);

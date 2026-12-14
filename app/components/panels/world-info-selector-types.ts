@@ -1,4 +1,4 @@
-export type WorldInfoSelectorSnapshot = {
+type WorldInfoSelectorSnapshot = {
     worldNames: readonly string[];
     globalActiveNames: readonly string[];
     editorWorldName: string;

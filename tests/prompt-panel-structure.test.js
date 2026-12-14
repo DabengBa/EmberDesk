@@ -27,7 +27,8 @@ describe('prompt panel + side-nav defaults', () => {
         expect(panel).toContain('bridge.updatePipelineStep(index, { model: event.target.value })');
         expect(panel).toContain('aria-label={translate(\'Step model\')}');
         expect(panel).toContain('list="prompt-panel-pipeline-models"');
-        expect(startup).toContain('openAI.getOpenAIModelList()');
+        expect(startup).toMatch(/const \{[^}]*\bgetOpenAIModelList\b[^}]*\} = openAI;/);
+        expect(startup).toContain('modelNames: () => getOpenAIModelList()');
         const service = read('app/lib/prompt-panel-service.ts');
         expect(service).toContain('step.model = String(patch.model ?? \'\')');
         expect(service).toContain('model: typeof step?.model === \'string\' ? step.model : \'\'');
@@ -54,7 +55,7 @@ describe('prompt panel + side-nav defaults', () => {
         expect(storage).toContain('/^LNavLockOn$/');
         expect(storage).toContain('/^LNavOpened$/');
 
-        const { createWorkspaceDrawerService } = await loadTsModule('app/lib/workspace-drawer-service.ts');
+        const { createWorkspaceDrawerService } = await loadTsModule('app/lib/workspace-drawer-domain.ts');
         const records = new Map();
         const drawer = { id: 'left-nav-panel', open: false, pinned: false };
         const service = createWorkspaceDrawerService({
@@ -91,7 +92,7 @@ describe('prompt panel + side-nav defaults', () => {
     test('side panels seed viewport-aware open+lock defaults without overriding stored preference', async () => {
         const mods = read('public/scripts/RossAscends-mods.js');
         expect(mods).toContain('drawerService.initializePins({ mobile: isMobile(), width: window.innerWidth })');
-        const { createWorkspaceDrawerService } = await loadTsModule('app/lib/workspace-drawer-service.ts');
+        const { createWorkspaceDrawerService } = await loadTsModule('app/lib/workspace-drawer-domain.ts');
         for (const [width, fallback] of [[1200, 'true'], [1000, 'false']]) {
             const records = new Map([['LNavOpened', 'false'], ['NavLockOn', 'false']]);
             const drawers = new Map(['left-nav-panel', 'right-nav-panel'].map(id => [id, { id, open: false, pinned: false }]));

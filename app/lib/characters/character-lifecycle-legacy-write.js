@@ -2,7 +2,7 @@ import { assignTagIdsToAvatar, clearChat, emitCharacterEvent, getCharaFilename, 
 import { shouldRefreshCharacterAfterEdit } from '../../../public/scripts/character-list-state.js';
 import toastr from '../../../public/scripts/notifications.js';
 
-export function parseCanonicalCardVersion(version) {
+function parseCanonicalCardVersion(version) {
     try {
         return JSON.parse(version);
     } catch {
@@ -64,7 +64,7 @@ export function beginCharacterSave(avatar) {
     };
 }
 
-export function resetCharacterDraft() {
+function resetCharacterDraft() {
     document.getElementById('character_cross')?.click();
     const fields = [
         { id: '#character_name_pole', callback: value => state.create_save.name = value },
@@ -101,7 +101,7 @@ export function hasKnownGreetingIdentity(chat) {
         && typeof identity.rendered === 'string' && identity.rendered === chat[0].mes;
 }
 
-export function canRefreshGreeting(message) {
+function canRefreshGreeting(message) {
     return message.mes && !state.chat_metadata.tainted && !state.chat_metadata.greeting &&
         (state.chat.length === 0 || (state.chat.length === 1 && !state.chat[0].is_user && !state.chat[0].is_system));
 }

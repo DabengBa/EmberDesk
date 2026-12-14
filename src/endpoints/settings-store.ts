@@ -30,14 +30,10 @@ import { getSettingsSnapshot } from './settings-store-snapshots.ts';
 import type { DomainUpsertOptions, SettingsPayloadView, UpsertOptions, UserOptions } from './settings-store-payload.ts';
 
 export {
-    SETTINGS_DOMAIN_KEYS,
-    SETTINGS_DOMAINS,
     classifySettingsDomains,
-    extractSettingsDomainPayload,
     getCanonicalSettingsDomains,
     isSettingsDomainName,
 } from './settings-store-domains.ts';
-export type { SettingsDomainName } from './settings-store-domains.ts';
 export {
     getCanonicalSettingsDocument,
     getCanonicalSettingsRevision,

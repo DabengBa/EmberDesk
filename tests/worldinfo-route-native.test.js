@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { expect, test } from '@jest/globals';
 
 test('Node loads the native TypeScript World Info router without a loader', () => {
@@ -9,20 +10,7 @@ test('Node loads the native TypeScript World Info router without a loader', () =
     try {
         const config = path.join(root, 'config.jsonc');
         fs.writeFileSync(config, JSON.stringify({ port: 8000 }));
-        const url = name => new URL(`../src/${name}`, import.meta.url).href;
-        const result = spawnSync(process.execPath, ['--input-type=module', '--eval', `
-            import assert from 'node:assert/strict';
-            const { setConfigFilePath } = await import(process.argv[1]);
-            setConfigFilePath(process.argv[2]);
-            globalThis.DATA_ROOT = process.argv[3];
-            const entry = await import(process.argv[4]);
-
-            for (const name of ['router', 'getCanonicalWorldInfoReadState', 'getCanonicalWorldInfoWriteState', 'readWorldInfoFile', 'writeWorldInfoProjectionFile']) {
-                assert.equal(typeof entry[name], 'function');
-
-            }
-            assert.ok(entry.router.stack.some(layer => layer.route?.path === '/edit' && layer.route.methods.post));
-        `, url('util.ts'), config, root, url('endpoints/worldinfo-routes.ts')], {
+        const result = spawnSync(process.execPath, [fileURLToPath(new URL('./fixtures/worldinfo-route-native.probe.mjs', import.meta.url)), config, root], {
             encoding: 'utf8', timeout: 10_000,
         });
         expect({ status: result.status, stderr: result.status === 0 ? '' : result.stderr })

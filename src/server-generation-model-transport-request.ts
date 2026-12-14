@@ -12,11 +12,11 @@ export type TransportRequest = {
     body: string;
 };
 
-export function responseHeaders(response: { headers: { raw(): Record<string, string[]> } }): Record<string, string> {
+function responseHeaders(response: { headers: { raw(): Record<string, string[]> } }): Record<string, string> {
     return Object.fromEntries(Object.entries(response.headers.raw()).map(([key, values]) => [key, values.join(', ')]));
 }
 
-export function createModelRequestAgent(current: URL, httpAgent: http.Agent, httpsAgent: https.Agent) {
+function createModelRequestAgent(current: URL, httpAgent: http.Agent, httpsAgent: https.Agent) {
     return new class extends Agent {
         async connect(request: http.ClientRequest): Promise<http.Agent> {
             const secure = current.protocol === 'https:';

@@ -83,7 +83,7 @@ export function validateArgTypes(call, def, unnamedArgs) {
  * @param {MacroValueType} type
  * @returns {boolean}
  */
-export function isValueOfType(value, type) {
+function isValueOfType(value, type) {
     const trimmed = value.trim();
 
     if (type === 'string') {

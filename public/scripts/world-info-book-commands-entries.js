@@ -1,19 +1,3 @@
-export function getFreeWorldEntryUid(data) {
-    if (!data || !('entries' in data)) {
-        return null;
-    }
-
-    const MAX_UID = 1_000_000; // <- should be safe enough :)
-    for (let uid = 0; uid < MAX_UID; uid++) {
-        if (uid in data.entries) {
-            continue;
-        }
-        return uid;
-    }
-
-    return null;
-}
-
 export async function moveWorldInfoEntry({ sourceName, targetName, uid, deleteOriginal = true, world_names, toastr, t, runDestructiveOperation, loadWorldInfo, isWorldInfoDeletionBlocked, getFreeWorldEntryUid, deleteWIOriginalDataValue, saveWorldInfo, getSelectedWorldInfoEditorName, reloadEditor, getFreeWorldEntryUidForTarget = getFreeWorldEntryUid }) {
     if (sourceName === targetName) {
         return false;

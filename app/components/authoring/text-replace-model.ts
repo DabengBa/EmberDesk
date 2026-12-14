@@ -34,7 +34,7 @@ export const textReplaceCardFields = TEXT_REPLACE_CARD_FIELDS;
 export const textReplaceWorldFields = TEXT_REPLACE_WORLD_FIELDS;
 export const textReplaceChatFields = TEXT_REPLACE_CHAT_FIELDS;
 
-export interface TextReplaceSample {
+interface TextReplaceSample {
     before: string;
     after: string;
     diff?: { prefix: string; removed: string; inserted: string; suffix: string };
@@ -80,7 +80,7 @@ export interface TextReplaceResult {
     warnings?: { code?: string; name?: string; characters?: number; reason?: string }[];
 }
 
-export function textReplaceFieldLabel(label: unknown, field: string | undefined): string {
+function textReplaceFieldLabel(label: unknown, field: string | undefined): string {
     const key = typeof label === 'string' && label in TEXT_REPLACE_FIELD_LABEL_KEYS ? label : field;
     return key && key in TEXT_REPLACE_FIELD_LABEL_KEYS ? translate(TEXT_REPLACE_FIELD_LABEL_KEYS[key]) : String(label ?? field ?? '');
 }

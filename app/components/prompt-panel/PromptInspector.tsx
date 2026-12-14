@@ -25,7 +25,7 @@ function mergeSx(
  * persists or sends anything.
  */
 
-export interface PromptInspectorEntry {
+interface PromptInspectorEntry {
     index: number;
     collection: string | null;
     identifier: string | null;
@@ -38,7 +38,7 @@ export interface PromptInspectorEntry {
     reasoning?: unknown;
 }
 
-export interface PromptInspectorDroppedEntry {
+interface PromptInspectorDroppedEntry {
     identifier: string;
     role: string | null;
     name: string | null;
@@ -46,7 +46,7 @@ export interface PromptInspectorDroppedEntry {
     hasMedia: boolean;
 }
 
-export interface PromptInspectorSummarizedEntry {
+interface PromptInspectorSummarizedEntry {
     identifier: string;
     role: string;
     turnIndex: number;
@@ -58,14 +58,14 @@ export interface PromptInspectorSummarizedEntry {
     manual: boolean;
 }
 
-export interface PromptInspectorPipelineRound {
+interface PromptInspectorPipelineRound {
     index: number;
     id: string;
     tool: string;
     display: string;
 }
 
-export interface PromptInspectorPipeline {
+interface PromptInspectorPipeline {
     round: number;
     total: number;
     fallback: boolean;
@@ -74,7 +74,7 @@ export interface PromptInspectorPipeline {
     control?: { instruction: string; presets?: Array<{ role: string; content: string }> };
 }
 
-export interface PromptInspectorBudget {
+interface PromptInspectorBudget {
     context: number;
     response: number;
     remaining: number;
@@ -99,7 +99,7 @@ export interface PromptInspectorResult {
     messagesInContext: number;
 }
 
-export interface PromptInspectorEmpty {
+interface PromptInspectorEmpty {
     kind: 'prompt-preview-empty';
     reason: string;
     warnings: string[];

@@ -13,7 +13,7 @@ export const string = (value: unknown) => typeof value === 'string' ? value : ''
 export const array = (value: unknown): unknown[] => Array.isArray(value) ? value : [];
 export const worldInfoSettings = (settings: RecordView) => record(settings.world_info_settings ?? settings);
 
-export type WorldBook = { name: string; scope: 'chat' | 'global' | 'character'; entries: RecordView[] };
+type WorldBook = { name: string; scope: 'chat' | 'global' | 'character'; entries: RecordView[] };
 export type ServerPromptSnapshot = {
     version: string | null;
     character: RecordView;

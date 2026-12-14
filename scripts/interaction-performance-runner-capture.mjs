@@ -1,13 +1,13 @@
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { chromium } from '../tests/node_modules/@playwright/test/index.mjs';
+import { launchPerformanceBrowser } from '../tests/helpers/performance-browser.mjs';
 import { createStreamMarker } from './interaction-performance-fixture.mjs';
 import { validateInteractionPath } from '../src/interaction-performance-report.ts';
 import { markChatStatsDirty, invokeScenarioRequest, invokeDeleteRefreshScenario } from './interaction-performance-runner-requests.mjs';
 import { collectVariantWarnings, collectCharacterLibraryWarnings, collectMainChatWarnings, normalizeSample } from './interaction-performance-runner-samples.mjs';
 
 export async function captureScenarioMeasurements({ scenarioName, variant, url, screenshotRoot, measuredRepeats, targetAvatar, profile }) {
-    const browser = await chromium.launch({ headless: true });
+    const browser = await launchPerformanceBrowser();
     const context = await browser.newContext();
     const page = await context.newPage();
     const consoleMessages = [];

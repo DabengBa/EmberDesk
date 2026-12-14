@@ -80,7 +80,7 @@ export function clearFrontendFrameHeightCache() {
 }
 
 /** @param {HTMLIFrameElement} iframe */
-export function clearPendingShrink(iframe) {
+function clearPendingShrink(iframe) {
     const pending = pendingCardShrinks.get(iframe);
     if (pending) {
         clearTimeout(pending.timerId);

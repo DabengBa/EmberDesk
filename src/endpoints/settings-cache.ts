@@ -1,6 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
-
 /**
  * In-process directory payload cache for /api/settings/get.
  * Key: absolute directory path.
@@ -14,47 +11,6 @@ const MAX_CACHE_ENTRIES = 512;
 const cache = new Map<string, { payload: unknown, inflight: Promise<unknown> | null, timestamp: number }>();
 /** @type {Map<string, number>} */
 const generations = new Map<string, number>();
-
-/**
- * Read and parse all files in a directory (async).
- * @param {string} directoryPath
- * @param {string} [fileExtension='.json']
- * @returns {Promise<Array>}
- */
-export async function readAndParseFromDirectoryAsync(directoryPath: string, fileExtension = '.json') {
-    const entries = await fs.promises.readdir(directoryPath);
-    const files = entries
-        .filter(x => path.parse(x).ext === fileExtension)
-        .sort();
-
-    const results = await Promise.allSettled(
-        files.map(async item => {
-            const content = await fs.promises.readFile(path.join(directoryPath, item), 'utf-8');
-            return fileExtension === '.json' ? JSON.parse(content) : content;
-        }),
-    );
-
-    const parsed = [];
-    for (const r of results) {
-        if (r.status === 'fulfilled') {
-            parsed.push(r.value);
-        }
-    }
-    return parsed;
-}
-
-/**
- * Read world names from the worlds directory (async).
- * @param {string} directoryPath
- * @returns {Promise<string[]>}
- */
-export async function readWorldNamesAsync(directoryPath: string) {
-    const entries = await fs.promises.readdir(directoryPath);
-    const worldFiles = entries
-        .filter(file => path.extname(file).toLowerCase() === '.json')
-        .sort((a, b) => a.localeCompare(b));
-    return worldFiles.map(item => path.parse(item).name);
-}
 
 /**
  * Get cached payload for a directory, rebuilding if needed.

@@ -88,15 +88,6 @@ export async function ensurePanel(id) {
     return promise;
 }
 
-/**
- * Check if a panel is loaded.
- * @param {string} id
- * @returns {boolean}
- */
-export function isPanelLoaded(id) {
-    return panelState.get(id) === 'loaded';
-}
-
 // Auto-wire retry clicks
 document.addEventListener('click', (e) => {
     const retryTarget = e.target.closest('[data-deferred-retry]');

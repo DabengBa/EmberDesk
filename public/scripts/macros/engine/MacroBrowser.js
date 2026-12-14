@@ -72,4 +72,4 @@ export function formatMacroSignature(macro) {
     return `{{${parts.join('::')}}}`;
 }
 
-export { createSourceIndicator, createAliasIndicator, createTypeBadge, renderMacroDetails } from '../../autocomplete/MacroDetailsRenderer.js';
+export { createSourceIndicator, createAliasIndicator, renderMacroDetails } from '../../autocomplete/MacroDetailsRenderer.js';

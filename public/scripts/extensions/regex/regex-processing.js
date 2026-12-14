@@ -23,7 +23,7 @@ export const regex_placement = {
  * @readonly
  * @enum {number} How to substitute parameters in the find regex
  */
-export const substitute_find_regex = {
+const substitute_find_regex = {
     NONE: 0,
     RAW: 1,
     ESCAPED: 2,

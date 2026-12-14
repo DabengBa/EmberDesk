@@ -116,7 +116,7 @@ function createRequestContext(isLoggedIn = true) {
 async function createSettingsRouteApp({ isLoggedIn = true, reactLoginDistRoot } = {}) {
     globalThis.COMMAND_LINE_ARGS = { basicAuthMode: false };
 
-    const usersModule = await import(`../src/user-pages.ts?settingsRoute=${Date.now()}-${Math.random()}`);
+    const usersModule = await import('../src/user-pages.ts');
     const middlewareModule = await import(`../src/middleware/react-login-serve.ts?settingsRoute=${Date.now()}-${Math.random()}`);
     const basePathModule = await import(`../src/react-login-feature.ts?settingsRoute=${Date.now()}-${Math.random()}`);
 
@@ -508,7 +508,7 @@ describe('settings React route flag', () => {
 
     test('keeps generation-default fields out of the React surface while provider field bindings stay intact', async () => {
         const routeSource = readSettingsSurface(repoRoot);
-        const helperModule = await import(`../app/lib/settings-helpers.js?settingsGeneralRetired=${Date.now()}-${Math.random()}`);
+        const helperModule = await import('../app/lib/settings-helpers.js');
         const panelSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'ai-config', 'AiConfigPanel.tsx'), 'utf8');
 
         expect(routeSource).not.toContain('name="general.');
@@ -570,7 +570,7 @@ describe('settings React route flag', () => {
     });
 
     test('owner inventory covers drawer fields with lossless single-field save round-trip', async () => {
-        const helperModule = await import(`../app/lib/settings-helpers.js?settingsInventory=${Date.now()}-${Math.random()}`);
+        const helperModule = await import('../app/lib/settings-helpers.js');
 
         // No legacy-owned settings drawers remain: the user-settings-block
         // Frontend Frames fields merged into the providers tab as bound fields.

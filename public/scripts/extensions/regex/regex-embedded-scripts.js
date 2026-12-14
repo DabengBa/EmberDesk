@@ -12,7 +12,7 @@ const DEPS = [
     'toastr', 'getPresetManager',
 ];
 
-export function purgeEmbeddedRegexScripts(d, { character }) {
+function purgeEmbeddedRegexScripts(d, { character }) {
     const { characters, this_chid, disallowScopedScripts } = d;
     const avatar = character?.avatar;
     if (!avatar) return;
@@ -21,14 +21,14 @@ export function purgeEmbeddedRegexScripts(d, { character }) {
     disallowScopedScripts(characters?.[this_chid]);
 }
 
-export function purgePresetEmbeddedRegexScripts(d, { apiId, name }) {
+function purgePresetEmbeddedRegexScripts(d, { apiId, name }) {
     const { disallowPresetScripts } = d;
     const checkKey = `AlertRegex_${apiId}_${name}`;
     if (accountStorage.getItem(checkKey)) accountStorage.removeItem(checkKey);
     disallowPresetScripts(apiId, name);
 }
 
-export async function checkCharEmbeddedRegexScripts(d) {
+async function checkCharEmbeddedRegexScripts(d) {
     const {
         characters, this_chid, getScriptsByType, SCRIPT_TYPES, isScopedScriptsAllowed,
         renderFeatureTemplateAsync, callGenericPopup, POPUP_TYPE, allowScopedScripts,
@@ -55,7 +55,7 @@ export async function checkCharEmbeddedRegexScripts(d) {
     await loadRegexScripts();
 }
 
-export function notifyReloadCurrentChat(d, presetName) {
+function notifyReloadCurrentChat(d, presetName) {
     const { toastr, escapeHtml, reloadCurrentChat } = d;
     toastr.info(
         t`Reload the chat for regex to take effect` + '<br><u>' + t`Click here to reload immediately` + '</u>',
@@ -63,7 +63,7 @@ export function notifyReloadCurrentChat(d, presetName) {
         { timeOut: 5000, escapeHtml: false, onclick: () => reloadCurrentChat() });
 }
 
-export async function checkPresetEmbeddedRegexScripts(d) {
+async function checkPresetEmbeddedRegexScripts(d) {
     const {
         getCurrentPresetAPI, getCurrentPresetName, getScriptsByType, SCRIPT_TYPES,
         isPresetScriptsAllowed, renderFeatureTemplateAsync, callGenericPopup, POPUP_TYPE,
@@ -91,7 +91,7 @@ export async function checkPresetEmbeddedRegexScripts(d) {
     await loadRegexScripts();
 }
 
-export async function onMainApiChanged(d, { apiId }) {
+async function onMainApiChanged(d, { apiId }) {
     const {
         getPresetManager, getCurrentChatId, isPresetScriptsAllowed, loadRegexScripts,
     } = d;
@@ -105,7 +105,7 @@ export async function onMainApiChanged(d, { apiId }) {
     await loadRegexScripts();
 }
 
-export function onPresetRenamed(d, { apiId, oldName, newName }) {
+function onPresetRenamed(d, { apiId, oldName, newName }) {
     const { isPresetScriptsAllowed, disallowPresetScripts, allowPresetScripts } = d;
     const oldCheckKey = `AlertRegex_${apiId}_${oldName}`;
     const checkKey = `AlertRegex_${apiId}_${newName}`;

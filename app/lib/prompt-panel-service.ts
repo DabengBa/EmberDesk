@@ -1,5 +1,5 @@
 /** The snapshot used for a token recount, captured before async work starts. */
-export interface PromptRecountSnapshot {
+interface PromptRecountSnapshot {
     identity: unknown;
     order: ReadonlyArray<{ identifier: string }>;
     prompts: ReadonlyArray<{ identifier: string; marker?: boolean; role?: string | null; content?: string }>;

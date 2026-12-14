@@ -29,7 +29,7 @@ export const loginMessages = {
 };
 
 /** Server error text → translation key for the same message. */
-export const loginServerErrors = new Map([
+const loginServerErrors = new Map([
     ['Incorrect credentials', 'Incorrect username or password'],
     ['User is disabled', 'This account is disabled'],
     ['User not found', 'User not found'],
@@ -123,7 +123,7 @@ export const setupMessages = {
 };
 
 /** Server error text → translation key for the same message. */
-export const setupServerErrors = new Map([
+const setupServerErrors = new Map([
     ['Setup already completed', 'Setup is already complete. Please sign in.'],
     ['Missing required fields', 'Please fill in the required fields'],
     ['Password must be at least 8 characters long', 'Password must be at least 8 characters long'],

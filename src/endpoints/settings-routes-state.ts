@@ -48,7 +48,7 @@ export async function listCanonicalWorldNamesOrEmpty(request: Request) {
     }
 }
 
-export function canReadCanonicalFeatureFlags() {
+function canReadCanonicalFeatureFlags() {
     if (globalThis.COMMAND_LINE_ARGS != null) {
         return true;
     }

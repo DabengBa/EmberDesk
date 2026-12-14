@@ -22,16 +22,16 @@ import type { UserDirectoryList } from '../user-types.ts';
 import type { CharacterCrop } from './character-write-service.ts';
 
 // With 100 MB limit it would take roughly 3000 characters to reach this limit
-export const memoryCacheCapacity = getConfigValue('performance.memoryCacheCapacity', '100mb');
-export const memoryCache = new MemoryLimitedMap(memoryCacheCapacity);
+const memoryCacheCapacity = getConfigValue('performance.memoryCacheCapacity', '100mb');
+const memoryCache = new MemoryLimitedMap(memoryCacheCapacity);
 // Some Android devices require tighter memory management
-export const isAndroid = process.platform === 'android';
+const isAndroid = process.platform === 'android';
 // Use shallow character data for the character list
 export const useShallowCharacters = !!getConfigValue('performance.lazyLoadCharacters', false, 'boolean');
-export const useDiskCache = !!getConfigValue('performance.useDiskCache', true, 'boolean');
+const useDiskCache = !!getConfigValue('performance.useDiskCache', true, 'boolean');
 
 
-export function isInteractionPerfModeEnabled() {
+function isInteractionPerfModeEnabled() {
     return process.env.EMBERDESK_INTERACTION_PERF_MODE === '1';
 }
 
@@ -45,7 +45,7 @@ export function applyInteractionPerfHeaders(response: Response, pathName: string
     response.set('Server-Timing', `route;dur=${durationMs.toFixed(1)}`);
 }
 
-export class DiskCache {
+class DiskCache {
     /**
      * @type {string}
      * @readonly
@@ -179,7 +179,7 @@ export const diskCache = new DiskCache();
  * @param {string} inputFile - Path to the image file
  * @returns {string} - Cache key
  */
-export function getCacheKey(inputFile: string) {
+function getCacheKey(inputFile: string) {
     if (fs.existsSync(inputFile)) {
         const stat = fs.statSync(inputFile);
         return `${inputFile}-${stat.mtimeMs}`;

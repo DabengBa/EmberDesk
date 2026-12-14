@@ -1,8 +1,4 @@
 export type {
-    WorldInfoReactWorldOption,
-    WorldInfoReactSortOption,
-    WorldInfoReactEntrySummary,
-    WorldInfoWorkbenchEntryDetail,
     WorldInfoWorkspacePanelState,
     WorkspacePanelStatus,
 } from './world-info-workbench-types';

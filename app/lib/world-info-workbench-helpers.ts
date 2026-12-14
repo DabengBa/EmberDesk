@@ -22,7 +22,7 @@ export function getWorldInfoPanelStatus(bridgeState: WorldInfoWorkspacePanelStat
  * Matches world-info-domain `isValidRegex`: `/pattern/flags` literals usable
  * as entry keywords.
  */
-export function isRegexKeyword(token: string): boolean {
+function isRegexKeyword(token: string): boolean {
     const match = token.match(/^\/([\w\W]+?)\/([gimsuy]*)$/);
     if (!match) {
         return false;

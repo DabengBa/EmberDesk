@@ -13,24 +13,6 @@ export const qwen2Tokenizer = new WebTokenizer(`${REMOTE_EXTRA_TOKENIZER_BASE_UR
 export const nemoTokenizer = new WebTokenizer(`${REMOTE_EXTRA_TOKENIZER_BASE_URL}/nemo.json.gz`, `${REMOTE_TOKENIZER_BASE_URL}/llama3.json`);
 export const deepseekTokenizer = new WebTokenizer(`${REMOTE_EXTRA_TOKENIZER_BASE_URL}/deepseek.json.gz`, `${REMOTE_TOKENIZER_BASE_URL}/llama3.json`);
 
-export const sentencepieceTokenizers = [
-    'llama',
-    'mistral',
-    'yi',
-    'gemma',
-    'jamba',
-];
-
-export const webTokenizers = [
-    'claude',
-    'llama3',
-    'command-r',
-    'command-a',
-    'qwen2',
-    'nemo',
-    'deepseek',
-];
-
 /**
  * Gets the Sentencepiece tokenizer by the model name.
  * @param {string} model Sentencepiece model name

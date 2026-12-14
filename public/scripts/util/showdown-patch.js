@@ -1,30 +1,19 @@
-/**
- * Patches showdown to unrestrictedly unhash HTML spans.
- * @param {import('showdown')} showdown The showdown object to patch
- */
+/** Keep sibling spans in long link labels from exhausting Showdown's nesting limit. */
 export function addShowdownPatch(showdown) {
-    showdown.subParser('unhashHTMLSpans', function (text, options, globals) {
-        'use strict';
-        text = globals.converter._dispatch('unhashHTMLSpans.before', text, options, globals);
-
-        for (var i = 0; i < globals.gHtmlSpans.length; ++i) {
-            var repText = globals.gHtmlSpans[i],
-                // limiter to prevent infinite loop (assume 10 as limit for recurse)
-                limit = 0;
-
-            while (/¨C(\d+)C/.test(repText)) {
-                var num = RegExp.$1;
-                repText = repText.replace('¨C' + num + 'C', globals.gHtmlSpans[num]);
-                if (limit === 10000) {
-                    console.error('maximum nesting of 10000 spans reached!!!');
-                    break;
-                }
-                ++limit;
-            }
-            text = text.replace('¨C' + i + 'C', repText);
+    showdown.subParser('makehtml.unhashHTMLSpans', (text, options, globals) => {
+        function dispatch(phase, value) {
+            const event = new showdown.Event(`makehtml.unhashHTMLSpans.${phase}`, value);
+            event.setOutput(value)._setGlobals(globals)._setOptions(options);
+            return globals.converter.dispatch(event).output;
         }
 
-        text = globals.converter._dispatch('unhashHTMLSpans.after', text, options, globals);
-        return text;
+        let html = dispatch('onStart', text);
+        // Resolve all siblings in one pass per level, rather than one pass per span.
+        for (let depth = 0; depth < 10000 && html.includes('¨C'); depth++) {
+            const expanded = html.replace(/¨C(\d+)C/g, (token, index) => globals.gHtmlSpans[index] ?? token);
+            if (expanded === html) break;
+            html = expanded;
+        }
+        return dispatch('onEnd', html);
     });
 }

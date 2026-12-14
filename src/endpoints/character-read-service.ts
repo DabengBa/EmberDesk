@@ -2,10 +2,10 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { UserDirectoryList } from '../user-types.ts';
 
 type MaybePromise<T> = T | Promise<T>;
-export type CharacterReadFilter = { query?: string; tags?: string[]; sort?: string };
-export type CharacterReadPagination = { offset?: number; limit?: number };
-export type CharacterReadLatencyHint = 'instant' | 'fast' | 'slow';
-export type CharacterReadFlags = { enabled: boolean; reads: boolean; strict: boolean; chatStats?: boolean };
+type CharacterReadFilter = { query?: string; tags?: string[]; sort?: string };
+type CharacterReadPagination = { offset?: number; limit?: number };
+type CharacterReadLatencyHint = 'instant' | 'fast' | 'slow';
+type CharacterReadFlags = { enabled: boolean; reads: boolean; strict: boolean; chatStats?: boolean };
 type ReadContext = { handle: string | null; directories: UserDirectoryList; featureFlags: CharacterReadFlags };
 type CharacterPayload = object;
 export type CharacterReadDependencies = {

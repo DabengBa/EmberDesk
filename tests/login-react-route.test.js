@@ -90,7 +90,7 @@ function writeReactDist(label = 'login') {
 async function createLoginRouteApp({ reactLoginDistRoot } = {}) {
     globalThis.COMMAND_LINE_ARGS = { basicAuthMode: false };
 
-    const usersModule = await import(`../src/user-pages.ts?loginRoute=${Date.now()}-${Math.random()}`);
+    const usersModule = await import('../src/user-pages.ts');
     const middlewareModule = await import(`../src/middleware/react-login-serve.ts?loginRoute=${Date.now()}-${Math.random()}`);
     const featureModule = await import(`../src/react-login-feature.ts?loginRoute=${Date.now()}-${Math.random()}`);
 
@@ -122,7 +122,7 @@ describe('login React sole owner route', () => {
         expect(loginRequestsSource).toContain("import { useMutation, useQuery } from '@tanstack/react-query';");
         expect(loginFormsSource).toContain("import { z } from 'zod';");
         expect(loginFormsSource).toContain('export const loginSchema = z.object(');
-        expect(loginFormsSource).toContain('export const recoveryStep1Schema = z.object(');
+        expect(loginFormsSource).toContain('const recoveryStep1Schema = z.object(');
         expect(loginFormsSource).toContain('export const recoveryStep2Schema = z.object(');
         expect(loginRouteSource).toContain('const { ensure: ensureCsrfToken } = useCsrfTokenQuery();');
         expect(loginRouteSource).toContain('const loginMutation = useLoginMutation(ensureCsrfToken);');

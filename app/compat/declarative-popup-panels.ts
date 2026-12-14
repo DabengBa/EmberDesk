@@ -3,9 +3,9 @@ import type { BulkTagEditorProps } from '../components/tags/BulkTagEditor';
 import type { TagManagementProps } from '../components/tags/TagManagement';
 
 export const TAG_MANAGEMENT_PROPS_EVENT = 'emberdesk:tag-management-popup-props';
-export const BULK_TAG_EDITOR_PROPS_EVENT = 'emberdesk:bulk-tag-editor-popup-props';
-export const CHARACTER_WORLD_INFO_EDITOR_PROPS_EVENT = 'emberdesk:character-world-info-editor-popup-props';
-export const WORKSPACE_POPUP_PANELS_TEARDOWN_EVENT = 'emberdesk:workspace-popup-panels-teardown';
+const BULK_TAG_EDITOR_PROPS_EVENT = 'emberdesk:bulk-tag-editor-popup-props';
+const CHARACTER_WORLD_INFO_EDITOR_PROPS_EVENT = 'emberdesk:character-world-info-editor-popup-props';
+const WORKSPACE_POPUP_PANELS_TEARDOWN_EVENT = 'emberdesk:workspace-popup-panels-teardown';
 
 export interface DeclarativePopupSnapshot<T> {
     host: HTMLElement | null;
@@ -163,8 +163,6 @@ export function subscribeTagManagementProps(listener: () => void): () => void {
 export function getTagManagementProps(): DeclarativePopupSnapshot<TagManagementProps>[] {
     return get('tagManagement');
 }
-export const getTagManagementPropsSnapshot = (): DeclarativePopupSnapshot<TagManagementProps>[] => root().tagManagement;
-
 export function publishTagManagementProps(host: HTMLElement, props: TagManagementProps, close?: (() => void) | null): () => void {
     return publish('tagManagement', host, props, close ?? null);
 }
@@ -180,14 +178,8 @@ export function subscribeBulkTagEditorProps(listener: () => void): () => void {
 export function getBulkTagEditorProps(): DeclarativePopupSnapshot<BulkTagEditorProps>[] {
     return get('bulkTagEditor');
 }
-export const getBulkTagEditorPropsSnapshot = (): DeclarativePopupSnapshot<BulkTagEditorProps>[] => root().bulkTagEditor;
-
 export function publishBulkTagEditorProps(host: HTMLElement, props: BulkTagEditorProps, close?: (() => void) | null): () => void {
     return publish('bulkTagEditor', host, props, close ?? null);
-}
-
-export function clearBulkTagEditorProps(): void {
-    clear('bulkTagEditor');
 }
 
 export function subscribeCharacterWorldInfoEditorProps(listener: () => void): () => void {
@@ -197,12 +189,6 @@ export function subscribeCharacterWorldInfoEditorProps(listener: () => void): ()
 export function getCharacterWorldInfoEditorProps(): DeclarativePopupSnapshot<CharacterWorldInfoEditorProps>[] {
     return get('characterWorldInfoEditor');
 }
-export const getCharacterWorldInfoEditorPropsSnapshot = (): DeclarativePopupSnapshot<CharacterWorldInfoEditorProps>[] => root().characterWorldInfoEditor;
-
 export function publishCharacterWorldInfoEditorProps(host: HTMLElement, props: CharacterWorldInfoEditorProps, close?: (() => void) | null): () => void {
     return publish('characterWorldInfoEditor', host, props, close ?? null);
-}
-
-export function clearCharacterWorldInfoEditorProps(): void {
-    clear('characterWorldInfoEditor');
 }

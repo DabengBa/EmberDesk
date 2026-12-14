@@ -4,7 +4,7 @@ export interface HotswapCharacterPorts {
     setActiveCharacter(entityOrKey: unknown): unknown;
 }
 
-export interface HotswapSettingsLifecyclePort {
+interface HotswapSettingsLifecyclePort {
     setActiveCharacter(entityOrKey: unknown): unknown;
 }
 

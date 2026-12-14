@@ -133,21 +133,6 @@ export const AVATAR_WIDTH = 512;
 export const AVATAR_HEIGHT = 768;
 export const DEFAULT_AVATAR_PATH = './public/img/ai4.png';
 
-export const OPENROUTER_HEADERS = {
-    'HTTP-Referer': 'https://github.com/DabengBa/EmberDesk',
-    'X-Title': 'EmberDesk',
-};
-
-export const AIMLAPI_HEADERS = {
-    'HTTP-Referer': 'https://github.com/DabengBa/EmberDesk',
-    'X-Title': 'EmberDesk',
-};
-
-export const FEATHERLESS_HEADERS = {
-    'HTTP-Referer': 'https://github.com/DabengBa/EmberDesk',
-    'X-Title': 'EmberDesk',
-};
-
 
 export const OPENAI_VERBOSITY_MODELS = /^gpt-5/;
 
@@ -239,20 +224,4 @@ export const MEDIA_REQUEST_TYPE = {
     IMAGE: 0b001,
     VIDEO: 0b010,
     AUDIO: 0b100,
-};
-
-
-export const ZAI_ENDPOINT = {
-    COMMON: 'common',
-    CODING: 'coding',
-};
-
-export const SILICONFLOW_ENDPOINT = {
-    GLOBAL: 'global',
-    CN: 'cn',
-};
-
-export const MINIMAX_ENDPOINT = {
-    GLOBAL: 'global',
-    CN: 'cn',
 };

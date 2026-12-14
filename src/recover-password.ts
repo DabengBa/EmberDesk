@@ -27,9 +27,6 @@ async function initStorage() {
 export async function recoverPassword(userAccount: string, userPassword?: string) {
     await initStorage();
 
-    /**
-     * @type {import('./users').User}
-     */
     const user = await storage.get(toKey(userAccount));
 
     if (!user) {

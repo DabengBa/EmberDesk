@@ -49,10 +49,10 @@ describe('World Info global selector StyleX ownership', () => {
     });
 
     test('React editor shell presentation lives in component StyleX, not world-info.css', () => {
-        const styles = read('app/styles/world-info-workbench.editor-section-styles.styles.ts');
+        const styles = read('app/styles/world-info-workbench.world-info-native-popup-styles.styles.ts');
         const panel = read('app/components/panels/WorldInfoPanel.tsx');
 
-        expect(styles).toContain('export const editorSectionStyles = stylex.create({');
+        expect(styles).toContain('export const worldInfoNativePopupStyles = stylex.create({');
         expect(panel).toContain('import { worldInfoDrawerGeometryStyles, worldInfoNativePopupStyles } from \'@/styles/world-info-workbench.styles\';');
         expect(panel).toContain('<section id="wiEditorPanel" hidden>');
         expect(panel).toContain('id="world_popup" data-deferred-panel="world-info-body" {...stylex.props(worldInfoNativePopupStyles.root)}');

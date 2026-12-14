@@ -184,6 +184,6 @@ export function applyChatMemoryToCoreChat(coreChat, { chat = null, dryRun = fals
 export {
     shell, state, maintenance, listeners, runtime,
     serializeMutation, snapshotMemory, notify, sessionToken, ownsSession,
-    recordHistory, saveMutation, getCurrentChatId, isMemoryEligibleChat,
+    saveMutation, getCurrentChatId, isMemoryEligibleChat,
     getSettings, writeBackSummaries, upsertSummaryRecord, flushMemorySave,
 };

@@ -4,7 +4,7 @@ export type ToolBinding = {
     id: string; enabled: boolean; name: string; displayName: string; description: string;
     parameters: object; actionBody: string; formatMessageBody: string; stealth: boolean;
 };
-export type BindingToolRegistration = {
+type BindingToolRegistration = {
     name: string; displayName: string; description: string; parameters: object; stealth: boolean;
     action: (args: object) => Promise<unknown>;
     formatMessage?: (parameters: object) => Promise<string | null>;

@@ -148,7 +148,7 @@ export function findMacroAtCursor(text, cursorPos) {
  * @param {BuildMacroAutoCompleteOptions} [options={}] - Optional pre-computed values.
  * @returns {Promise<AutoCompleteNameResult|null>}
  */
-export async function buildMacroAutoCompleteResult(text, cursorPos, {
+async function buildMacroAutoCompleteResult(text, cursorPos, {
     macro = null,
     textUpToCursor = null,
     unclosedScopes = null,

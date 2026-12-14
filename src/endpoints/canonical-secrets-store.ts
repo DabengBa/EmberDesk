@@ -14,7 +14,7 @@ type ResolveOptions = { repairKey?: unknown; resolvedAtMs?: unknown };
 import { withCanonicalTransaction } from '../canonical-sqlite.ts';
 import { uuidv4 } from '../util.ts';
 
-export const SECRET_MIGRATION_MARKER = 'secret_records_import';
+const SECRET_MIGRATION_MARKER = 'secret_records_import';
 
 function normalizeRecord(row: SecretRow) {
     return {
@@ -102,7 +102,7 @@ export function getSecretMigrationMarker(db: DatabaseSync, markerKey: unknown = 
     }
 }
 
-export function setSecretMigrationMarker(db: DatabaseSync, {
+function setSecretMigrationMarker(db: DatabaseSync, {
     markerKey = SECRET_MIGRATION_MARKER,
     sourceHash = '',
     nowMs = Date.now(),

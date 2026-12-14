@@ -7,7 +7,7 @@ export type ChatDirectories = { root: string; chats: string; groupChats: string;
 export type ChatItem = { ownerType: 'character' | 'group'; ownerId: string; sourcePath: string; filePath: string };
 export type ChatProjection = ReturnType<typeof parseJsonlProjection>;
 
-export function hashIdentity(...parts: unknown[]) {
+function hashIdentity(...parts: unknown[]) {
     const hash = crypto.createHash('sha256');
     for (const part of parts) {
         hash.update(String(part));

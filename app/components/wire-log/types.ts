@@ -9,7 +9,7 @@
 
 export type WireLogStatus = 'pending' | 'completed' | 'error';
 
-export interface WireLogContext {
+interface WireLogContext {
     type?: string;
     model?: string;
     source?: string;
@@ -20,17 +20,6 @@ export interface WireLogContext {
     regenerate?: boolean;
 }
 
-/** Streamed reply rebuilt by `wire-log-tap.js`. */
-export interface WireLogAssembledStream {
-    content: string;
-    reasoning: string;
-    finishReason: string | null;
-    /** Provider token accounting, when the stream carried a usage event. */
-    usage?: WireLogUsage | null;
-    toolCalls?: unknown[];
-    parseErrors?: string[];
-}
-
 /**
  * Token accounting copied from the provider's `usage` block.
  *
@@ -38,21 +27,13 @@ export interface WireLogAssembledStream {
  * it is an object), because providers disagree on the field set. `null` means
  * the provider reported nothing — never "zero tokens".
  */
-export interface WireLogUsage {
+interface WireLogUsage {
     prompt_tokens?: number;
     completion_tokens?: number;
     total_tokens?: number;
     input_tokens?: number;
     output_tokens?: number;
     [key: string]: unknown;
-}
-
-/** Response body of a streamed record: raw SSE plus its assembled reading. */
-export interface WireLogSseBody {
-    kind: 'sse';
-    raw: string;
-    rawTruncated?: boolean;
-    assembled: WireLogAssembledStream;
 }
 
 export interface WireLogListEntry {

@@ -3,7 +3,7 @@ import { tryParse } from './tool-definition.js';
 /** DOM rendering for persisted tool-call cards, shared by write-time and Pipeline progress. */
 
 /** Groups tool names by count. */
-export function groupToolNames(toolNames) {
+function groupToolNames(toolNames) {
     const toolCounts = toolNames.reduce((acc, name) => {
         acc[name] = (acc[name] || 0) + 1;
         return acc;
@@ -12,7 +12,7 @@ export function groupToolNames(toolNames) {
 }
 
 /** Renders one option-chip element. data-* hooks survive the MESSAGE_SANITIZE class rewrite. */
-export function renderOptionChip(item) {
+function renderOptionChip(item) {
     const line = document.createElement('div');
     line.classList.add('tool-invocation-item', 'respond-option');
     line.setAttribute('data-respond-option', '');
@@ -23,7 +23,7 @@ export function renderOptionChip(item) {
 }
 
 /** Renders one tool-invocation parameter value as a readable block. */
-export function renderInvocationValue(value) {
+function renderInvocationValue(value) {
     const container = document.createElement('div');
     if (typeof value === 'string') {
         container.classList.add('tool-invocation-text');
@@ -45,7 +45,7 @@ export function renderInvocationValue(value) {
 }
 
 /** Renders the option-chip row element. */
-export function renderOptionChipRow(items) {
+function renderOptionChipRow(items) {
     const chipRow = document.createElement('div');
     chipRow.setAttribute('data-respond-options', '');
     for (const item of items) {

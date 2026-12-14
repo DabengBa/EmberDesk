@@ -2,7 +2,7 @@ import { describe, expect, test } from '@jest/globals';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadTsModule } from './helpers/load-ts-module.mjs';
+import { buildHomeRedirectUrl, getLoginErrorMessage, getPasswordVisibilityState, getRecoveryStep, loginMessages } from '../app/lib/login-helpers.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -15,7 +15,6 @@ describe('legacy login page controller retirement', () => {
     });
 
     test('exposes working standalone React login helpers', async () => {
-        const { buildHomeRedirectUrl, getLoginErrorMessage, getPasswordVisibilityState, getRecoveryStep, loginMessages } = await loadTsModule('app/lib/login-helpers.ts');
         expect(getLoginErrorMessage('Incorrect credentials')).toBe(loginMessages.incorrectCredentials);
         expect(getLoginErrorMessage(null)).toBe(loginMessages.genericError);
         expect(buildHomeRedirectUrl('https://example.test/login?noauto=1&next=chat')).toBe('https://example.test/?next=chat');

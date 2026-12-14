@@ -1,7 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
 
 async function importFreshDescriptorModule() {
-    return import(`../public/scripts/chat-message-render-descriptor.js?cacheBust=${Date.now()}-${Math.random()}`);
+    return import('../public/scripts/chat-message-render-descriptor.js');
 }
 
 function createMessage(overrides = {}) {

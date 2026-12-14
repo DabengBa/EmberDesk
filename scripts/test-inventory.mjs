@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { buildInventoryReportData } from './test-inventory-report.mjs';
 import { classifyTestLifecycle } from './test-inventory-lifecycle.mjs';
 
-export const TEST_LAYERS = ['unit', 'component', 'integration', 'e2e'];
-export const RESOURCE_KEYS = ['db', 'file', 'network', 'browser', 'realTime', 'worker'];
+const TEST_LAYERS = ['unit', 'component', 'integration', 'e2e'];
+const RESOURCE_KEYS = ['db', 'file', 'network', 'browser', 'realTime', 'worker'];
 
 const TEST_FILE_PATTERN = /\.(?:test|e2e)\.js$/;
 const SKIPPED_DIRECTORY_NAMES = new Set(['node_modules', 'test-results', 'dist']);

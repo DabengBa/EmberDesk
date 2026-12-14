@@ -179,7 +179,7 @@ function SelectChatRow({ item, isCurrent, bridge }: { item: SelectChatListItem; 
     );
 }
 
-export function SelectChatList({ state, bridge }: { state: SelectChatListState; bridge: SelectChatListBridge }) {
+function SelectChatList({ state, bridge }: { state: SelectChatListState; bridge: SelectChatListBridge }) {
     useTranslated('');
     const highlightedItems = useRef<SelectChatListItem[] | null>(null);
     useLayoutEffect(() => {

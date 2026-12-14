@@ -7,5 +7,4 @@ export {
     styleMacroDetails,
     styleMacroAutocompleteItem,
     styleMacroAutocompleteDetails,
-    macroAutocompleteClassMap,
 } from '/react/login/workspace/macro-autocomplete-styles.js';

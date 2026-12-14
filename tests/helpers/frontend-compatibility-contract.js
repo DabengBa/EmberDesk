@@ -17,7 +17,7 @@ const repoRoot = path.resolve(__dirname, '../..');
 const publicRoot = path.join(repoRoot, 'public');
 
 /** Contract families used for failure localization. */
-export const COMPAT_CONTRACT_FAMILIES = Object.freeze([
+const COMPAT_CONTRACT_FAMILIES = Object.freeze([
     'events',
     'aliases',
 
@@ -26,7 +26,7 @@ export const COMPAT_CONTRACT_FAMILIES = Object.freeze([
     'internal-bridge',
 ]);
 
-export const requiredScriptExports = Object.freeze([
+const requiredScriptExports = Object.freeze([
     'characters',
     'chat',
     'eventSource',
@@ -42,13 +42,13 @@ export const requiredScriptExports = Object.freeze([
     'this_chid',
 ]);
 
-export const requiredRegexExports = Object.freeze([
+const requiredRegexExports = Object.freeze([
     'getRegexedString',
     'regex_placement',
 ]);
 
 
-export const requiredRegexPlacements = Object.freeze({
+const requiredRegexPlacements = Object.freeze({
     USER_INPUT: 1,
     AI_OUTPUT: 2,
     SLASH_COMMAND: 3,
@@ -56,7 +56,7 @@ export const requiredRegexPlacements = Object.freeze({
     REASONING: 6,
 });
 
-export const characterRowSelectors = Object.freeze([
+const characterRowSelectors = Object.freeze([
     '.character_select',
     '.bogus_folder_select',
     '[data-chid]',
@@ -68,7 +68,7 @@ export const characterRowSelectors = Object.freeze([
     '.ch_fav',
 ]);
 
-export const messageRowMarkers = Object.freeze([
+const messageRowMarkers = Object.freeze([
     '.mes',
     '.mes_text',
     '.mes_block',
@@ -78,7 +78,7 @@ export const messageRowMarkers = Object.freeze([
 ]);
 
 /** Names that must never appear as public third-party contract entries. */
-export const internalOnlyNames = Object.freeze([
+const internalOnlyNames = Object.freeze([
     '__emberDeskReactCompatibilityBridge',
     'getGlobalCompatibilityBridgeSnapshot',
     'attachGlobalCompatibilityBridge',
@@ -98,7 +98,7 @@ export const internalOnlyNames = Object.freeze([
  *   deletionReadiness: 'not-ready' | 'proof-pending' | 'ready-when-replacement-proven',
  * }>>}
  */
-export const compatibilityContractEntries = Object.freeze([
+const compatibilityContractEntries = Object.freeze([
     {
         id: 'event-source-and-types',
         family: 'events',
@@ -180,117 +180,22 @@ export const frontendCompatibilityContract = Object.freeze({
     }),
 });
 
-export function getContractEntriesByFamily(family) {
-    return compatibilityContractEntries.filter(entry => entry.family === family);
-}
-
-export function getContractEntry(id) {
+function getContractEntry(id) {
     return compatibilityContractEntries.find(entry => entry.id === id) ?? null;
 }
 
-export function formatContractFailure(family, message) {
+function formatContractFailure(family, message) {
     return `[compat:${family}] ${message}`;
 }
 
-export function assertContract(family, condition, message) {
+function assertContract(family, condition, message) {
     if (!condition) {
         throw new Error(formatContractFailure(family, message));
     }
 }
 
-export function readPublicFile(...segments) {
-    return fs.readFileSync(path.join(publicRoot, ...segments), 'utf8');
-}
-
 export function readRepoFile(...segments) {
     return fs.readFileSync(path.join(repoRoot, ...segments), 'utf8');
-}
-
-export function extractFunctionSource(source, functionName) {
-    const functionStart = source.indexOf(`function ${functionName}`);
-    if (functionStart < 0) {
-        throw new Error(formatContractFailure('selectors', `Could not find function ${functionName}`));
-    }
-
-    const bodyStart = source.indexOf('{', functionStart);
-    if (bodyStart < 0) {
-        throw new Error(formatContractFailure('selectors', `Could not find body for ${functionName}`));
-    }
-
-    let depth = 0;
-    for (let i = bodyStart; i < source.length; i++) {
-        if (source[i] === '{') depth++;
-        if (source[i] === '}') depth--;
-        if (depth === 0) {
-            return source.slice(functionStart, i + 1);
-        }
-    }
-
-    throw new Error(formatContractFailure('selectors', `Could not extract function source for ${functionName}`));
-}
-
-export function listSourceFiles(root) {
-    const entries = fs.readdirSync(root, { withFileTypes: true });
-    return entries.flatMap((entry) => {
-        const entryPath = path.join(root, entry.name);
-        if (entry.isDirectory()) {
-            if (entry.name === 'node_modules' || entry.name === 'dist') {
-                return [];
-            }
-            return listSourceFiles(entryPath);
-        }
-        return /\.(js|ts|vue)$/.test(entry.name) ? [entryPath] : [];
-    });
-}
-
-export function sourceHasNamedExport(source, exportName) {
-    const directExportPattern = new RegExp(`export\\s+(?:async\\s+)?(?:function|const|let|var|class)\\s+${exportName}\\b`);
-    const listExportPattern = new RegExp(`export\\s*\\{[\\s\\S]*\\b${exportName}\\b[\\s\\S]*\\}`);
-    return directExportPattern.test(source) || listExportPattern.test(source);
-}
-
-export function expectNamedExports(source, exportNames, { family = 'globals' } = {}) {
-    for (const exportName of exportNames) {
-        assertContract(
-            family,
-            sourceHasNamedExport(source, exportName),
-            `missing public export "${exportName}"`,
-        );
-    }
-}
-
-export function expectObjectLiteralEntries(source, objectName, entries, { family = 'events' } = {}) {
-    assertContract(
-        family,
-        new RegExp(`export\\s+const\\s+${objectName}\\s*=\\s*\\{`).test(source),
-        `missing exported object ${objectName}`,
-    );
-
-    for (const [key, value] of Object.entries(entries)) {
-        const entryPattern = typeof value === 'number'
-            ? new RegExp(`\\b${key}\\s*:\\s*${value}\\b`)
-            : new RegExp(`\\b${key}\\s*:\\s*['"]${value}['"]`);
-        assertContract(
-            family,
-            entryPattern.test(source),
-            `missing ${objectName}.${key} = ${JSON.stringify(value)}`,
-        );
-    }
-}
-
-export function publicManifestIncludesInternalName(name) {
-    return compatibilityContractEntries.some(entry => (
-        entry.id === name
-        || entry.behavior.includes(name)
-        || entry.currentProvider.includes(name)
-        || entry.replacementProvider.includes(name)
-    )) && !internalOnlyNames.includes(name)
-        ? false
-        : compatibilityContractEntries.some(entry => entry.family !== 'internal-bridge' && (
-            entry.behavior.includes(name)
-            || entry.currentProvider.includes(name)
-            || entry.replacementProvider.includes(name)
-        ));
 }
 
 export function assertInternalNamesExcludedFromPublicManifest() {

@@ -38,75 +38,31 @@ export const deferredStartup = createDeferredWorkspaceStartup({
     setClientVersion: version => { CLIENT_VERSION = version; },
     measure: (stage, task) => createWorkspaceStartupProfile(getWorkspaceStartupProfile()).measureStartupStage(stage, task),
     initCoreFeatures: async () => {
-        const path = new URL('/scripts/feature-settings.js', location.href).href;
-        const { initCoreFeatures } = await import(/* @vite-ignore */ path);
+        const { initCoreFeatures } = await import('/scripts/feature-settings.js');
         await initCoreFeatures();
     },
     notifyCoreFailure: async () => {
-        const i18nPath = new URL('/scripts/i18n.js', location.href).href;
-        const notificationsPath = new URL('/scripts/notifications.js', location.href).href;
         const [{ t }, { default: toastr }] = await Promise.all([
-            import(/* @vite-ignore */ i18nPath), import(/* @vite-ignore */ notificationsPath),
+            import('/scripts/i18n.js'), import('/scripts/notifications.js'),
         ]);
         toastr.error(t`Built-in features could not be loaded right now.`, t`Startup failed`);
     },
     logError: (message, error) => console.error(message, error),
     requestIdle: callback => requestIdleCallback(callback),
     ensureWorldInfo: async () => {
-        const path = new URL('/scripts/deferred-panels.js', location.href).href;
-        const { ensurePanel } = await import(/* @vite-ignore */ path);
+        const { ensurePanel } = await import('/scripts/deferred-panels.js');
         await ensurePanel('world-info-body');
     },
 });
 
 function nativeStartupPaths() {
-const eventsPath = new URL('/scripts/events.js', location.href).href;
-const secretsPath = new URL('/scripts/secrets.js', location.href).href;
-const systemMessagesPath = new URL('/scripts/system-messages.js', location.href).href;
-const messageServicePath = new URL('/scripts/message-service.js', location.href).href;
 const promptRuntimePath = new URL('/react/login/workspace/prompt-runtime.js', location.href).href;
-const tokenizersPath = new URL('/scripts/tokenizers.js', location.href).href;
-const keyboardPath = new URL('/scripts/keyboard.js', location.href).href;
-const dynamicStylesPath = new URL('/scripts/dynamic-styles.js', location.href).href;
-const tagsPath = new URL('/scripts/tags.js', location.href).href;
-const branchPath = new URL('/scripts/chat-branch.js', location.href).href;
-const utilsPath = new URL('/scripts/utils.js', location.href).href;
-const chatsPath = new URL('/scripts/chats.js', location.href).href;
-const openAiPath = new URL('/scripts/openai.js', location.href).href;
-const presetsPath = new URL('/scripts/preset-manager.js', location.href).href;
-const promptManagerPath = new URL('/scripts/PromptManager.js', location.href).href;
-const toolBindingsPath = new URL('/scripts/tool-bindings.js', location.href).href;
-const samplersPath = new URL('/scripts/samplerSelect.js', location.href).href;
-const a11yPath = new URL('/scripts/a11y.js', location.href).href;
-const framesPath = new URL('/scripts/frontend-frame-controller.js', location.href).href;
-const composerPath = new URL('/scripts/main-chat-composer-service.js', location.href).href;
-const messageEffectsPath = new URL('/scripts/message-dom-effects.js', location.href).href;
-const popupPath = new URL('/scripts/popup.js', location.href).href;
-const wheelPath = new URL('/scripts/numeric-input-wheel.js', location.href).href;
-const browserFixesPath = new URL('/scripts/browser-fixes.js', location.href).href;
-const autocompletePath = new URL('/scripts/autocomplete/MacroAutoComplete.js', location.href).href;
-const panelsPath = new URL('/scripts/deferred-panels.js', location.href).href;
-const worldInfoPath = new URL('/scripts/world-info.js', location.href).href;
-const bulkEditPath = new URL('/scripts/bulk-edit.js', location.href).href;
-const reasoningPath = new URL('/scripts/reasoning.js', location.href).href;
-const memoryPath = new URL('/scripts/chat-memory-service.js', location.href).href;
-const notificationsPath = new URL('/scripts/notifications.js', location.href).href;
-const rossPath = new URL('/scripts/RossAscends-mods.js', location.href).href;
-const actionsPath = new URL('/scripts/chat-message-actions-controller.js', location.href).href;
-const filtersPath = new URL('/scripts/filters.js', location.href).href;
-const dragDropPath = new URL('/scripts/dragdrop.js', location.href).href;
 const chatOpsPath = new URL('/react/login/workspace/chat-ops.js', location.href).href;
 const characterLifecyclePath = new URL('/react/login/workspace/character-lifecycle.js', location.href).href;
-const chatRecoveryPath = new URL('/scripts/chat-recovery-coordinator.js', location.href).href;
-const interactionCommandsPath = new URL('/scripts/workspace-interaction-commands.js', location.href).href;
-const pipelineCorePath = new URL('/scripts/reply-pipeline-core.js', location.href).href;
-const toolBindingsCorePath = new URL('/scripts/tool-bindings-core.js', location.href).href;
-const featureSettingsPath = new URL('/scripts/feature-settings.js', location.href).href;
-const importConfirmPath = new URL('/scripts/import-confirm-dialog.js', location.href).href;
-    return { eventsPath, secretsPath, systemMessagesPath, messageServicePath, promptRuntimePath, tokenizersPath, keyboardPath, dynamicStylesPath, tagsPath, branchPath, utilsPath, chatsPath, openAiPath, presetsPath, promptManagerPath, toolBindingsPath, samplersPath, a11yPath, framesPath, composerPath, messageEffectsPath, popupPath, wheelPath, browserFixesPath, autocompletePath, panelsPath, worldInfoPath, bulkEditPath, reasoningPath, memoryPath, notificationsPath, rossPath, actionsPath, filtersPath, dragDropPath, chatOpsPath, characterLifecyclePath, chatRecoveryPath, interactionCommandsPath, pipelineCorePath, toolBindingsCorePath, featureSettingsPath, importConfirmPath };
+    return { promptRuntimePath, chatOpsPath, characterLifecyclePath };
 }
 async function importNativeStartupModules() {
-    const { eventsPath, secretsPath, systemMessagesPath, messageServicePath, promptRuntimePath, tokenizersPath, keyboardPath, dynamicStylesPath, tagsPath, branchPath, utilsPath, chatsPath, openAiPath, presetsPath, promptManagerPath, toolBindingsPath, samplersPath, a11yPath, framesPath, composerPath, messageEffectsPath, popupPath, wheelPath, browserFixesPath, autocompletePath, panelsPath, worldInfoPath, bulkEditPath, reasoningPath, memoryPath, notificationsPath, rossPath, actionsPath, filtersPath, dragDropPath, chatOpsPath, characterLifecyclePath, chatRecoveryPath, interactionCommandsPath, pipelineCorePath, toolBindingsCorePath, featureSettingsPath, importConfirmPath } = nativeStartupPaths();
+    const { promptRuntimePath, chatOpsPath, characterLifecyclePath } = nativeStartupPaths();
 const [
     { eventSource, event_types }, { initSecrets, readSecretState }, { initSystemMessages, system_message_types }, { initTokenizers, countTokensOpenAIAsync },
     { initKeyboard }, { initDynamicStyles }, { initTags, importTags, tag_import_setting }, { initBranchUI, showBranchChatButtons }, { delay, debounce, uuidv4, importFromExternalUrl },
@@ -121,43 +77,43 @@ const [
     { installChatRecovery }, { runHistoryRowCommand, runOptionsMenuCommand },
     { openAlternateGreetings, getCharacterPreparationCommands, installCharacterFileOperations },
     { normalizeReplyPipeline, pipelineTriggerTag }, { normalizeToolBindings }, { feature_settings },
-    importConfirm,
+    { scanImportedCharacter, showUnifiedImportConfirm, applyImportChoices, buildSkipAllChoices },
 ] = await Promise.all([
-    import(/* @vite-ignore */ eventsPath),
-    import(/* @vite-ignore */ secretsPath),
-    import(/* @vite-ignore */ systemMessagesPath),
-    import(/* @vite-ignore */ tokenizersPath),
-    import(/* @vite-ignore */ keyboardPath),
-    import(/* @vite-ignore */ dynamicStylesPath),
-    import(/* @vite-ignore */ tagsPath),
-    import(/* @vite-ignore */ branchPath),
-    import(/* @vite-ignore */ utilsPath),
-    import(/* @vite-ignore */ chatsPath), import(/* @vite-ignore */ openAiPath),
-    import(/* @vite-ignore */ presetsPath), import(/* @vite-ignore */ samplersPath),
-    import(/* @vite-ignore */ a11yPath), import(/* @vite-ignore */ framesPath),
-    import(/* @vite-ignore */ composerPath), import(/* @vite-ignore */ messageEffectsPath),
-    import(/* @vite-ignore */ popupPath), import(/* @vite-ignore */ wheelPath), import(/* @vite-ignore */ browserFixesPath),
-    import(/* @vite-ignore */ autocompletePath), import(/* @vite-ignore */ panelsPath), import(/* @vite-ignore */ worldInfoPath),
-    import(/* @vite-ignore */ bulkEditPath), import(/* @vite-ignore */ reasoningPath), import(/* @vite-ignore */ memoryPath),
-    import(/* @vite-ignore */ notificationsPath),
-    import(/* @vite-ignore */ rossPath), import(/* @vite-ignore */ actionsPath),
-    import(/* @vite-ignore */ filtersPath),
-    import(/* @vite-ignore */ dragDropPath), import(/* @vite-ignore */ chatOpsPath),
-    import(/* @vite-ignore */ promptManagerPath), import(/* @vite-ignore */ toolBindingsPath),
-    import(/* @vite-ignore */ messageServicePath), import(/* @vite-ignore */ promptRuntimePath),
-    import(/* @vite-ignore */ chatRecoveryPath),
-    import(/* @vite-ignore */ interactionCommandsPath),
+    import('/scripts/events.js'),
+    import('/scripts/secrets.js'),
+    import('/scripts/system-messages.js'),
+    import('/scripts/tokenizers.js'),
+    import('/scripts/keyboard.js'),
+    import('/scripts/dynamic-styles.js'),
+    import('/scripts/tags.js'),
+    import('/scripts/chat-branch.js'),
+    import('/scripts/utils.js'),
+    import('/scripts/chats.js'), import('/scripts/openai.js'),
+    import('/scripts/preset-manager.js'), import('/scripts/samplerSelect.js'),
+    import('/scripts/a11y.js'), import('/scripts/frontend-frame-controller.js'),
+    import('/scripts/main-chat-composer-service.js'), import('/scripts/message-dom-effects.js'),
+    import('/scripts/popup.js'), import('/scripts/numeric-input-wheel.js'), import('/scripts/browser-fixes.js'),
+    import('/scripts/autocomplete/MacroAutoComplete.js'), import('/scripts/deferred-panels.js'), import('/scripts/world-info.js'),
+    import('/scripts/bulk-edit.js'), import('/scripts/reasoning.js'), import('/scripts/chat-memory-service.js'),
+    import('/scripts/notifications.js'),
+    import('/scripts/RossAscends-mods.js'), import('/scripts/chat-message-actions-controller.js'),
+    import('/scripts/filters.js'),
+    import('/scripts/dragdrop.js'), import(/* @vite-ignore */ chatOpsPath),
+    import('/scripts/PromptManager.js'), import('/scripts/tool-bindings.js'),
+    import('/scripts/message-service.js'), import(/* @vite-ignore */ promptRuntimePath),
+    import('/scripts/chat-recovery-coordinator.js'),
+    import('/scripts/workspace-interaction-commands.js'),
     import(/* @vite-ignore */ characterLifecyclePath),
-    import(/* @vite-ignore */ pipelineCorePath),
-    import(/* @vite-ignore */ toolBindingsCorePath),
-    import(/* @vite-ignore */ featureSettingsPath),
-    import(/* @vite-ignore */ importConfirmPath),
+    import('/scripts/reply-pipeline-core.js'),
+    import('/scripts/tool-bindings-core.js'),
+    import('/scripts/feature-settings.js'),
+    import('/scripts/import-confirm-dialog.js'),
 ]);
-const { initOpenAI, installOpenAIContext, installOpenAIPresetService, installProviderConnectionService } = openAI;
+const { initOpenAI, installOpenAIContext, installOpenAIPresetService, installProviderConnectionService, getOpenAIModelList, isOpenAIPresetDirty } = openAI;
 const { setComposerDraftContext, renameComposerDraftContext, subscribeComposerState, requestComposerFocus } = composer;
 eventSource.on(event_types.CHAT_CHANGED, refreshWorkspaceBackground);
-const characterFiles = installCharacterFileOperations({ importFromExternalUrl, importTags, tag_import_setting, ...importConfirm });
-    return { eventsPath, secretsPath, systemMessagesPath, messageServicePath, promptRuntimePath, tokenizersPath, keyboardPath, dynamicStylesPath, tagsPath, branchPath, utilsPath, chatsPath, openAiPath, presetsPath, promptManagerPath, toolBindingsPath, samplersPath, a11yPath, framesPath, composerPath, messageEffectsPath, popupPath, wheelPath, browserFixesPath, autocompletePath, panelsPath, worldInfoPath, bulkEditPath, reasoningPath, memoryPath, notificationsPath, rossPath, actionsPath, filtersPath, dragDropPath, chatOpsPath, characterLifecyclePath, chatRecoveryPath, interactionCommandsPath, pipelineCorePath, toolBindingsCorePath, featureSettingsPath, importConfirmPath, eventSource, event_types, initSecrets, readSecretState, initSystemMessages, system_message_types, initTokenizers, countTokensOpenAIAsync, initKeyboard, initDynamicStyles, initTags, importTags, tag_import_setting, initBranchUI, showBranchChatButtons, delay, debounce, uuidv4, importFromExternalUrl, initChatUtilities, addDOMPurifyHooks, initPresetManager, installPresetManagerContext, initCustomSelectedSamplers, initAccessibility, initFrontendFrameController, bindMessageEditAutofit, bindMessageAvatarPreview, installPopupRuntime, Popup, bindNumericInputWheel, applyBrowserFixes, initMacroAutoComplete, registerPanelHook, initWorldInfo, rehydrateWorldInfoPanel, openWorkspaceShellWorldInfo, worldInfoSelectorRuntime, importEmbeddedWorldInfo, initBulkEdit, initReasoning, initChatMemory, getChatMemoryView, toastr, initRossMods, createChatMessageActionsController, DragAndDropHandler, loadEarlierChatMessages, installPromptManagerDomain, installToolBindingsServiceFactory, syncPipelineToolBindings, getMediaDisplay, getMediaIndex, name1, extension_prompt_roles, extension_prompt_types, getExtensionPrompt, getExtensionPromptMaxDepth, substituteParams, installChatRecovery, runHistoryRowCommand, runOptionsMenuCommand, openAlternateGreetings, getCharacterPreparationCommands, installCharacterFileOperations, normalizeReplyPipeline, pipelineTriggerTag, normalizeToolBindings, feature_settings, initOpenAI, installOpenAIContext, installOpenAIPresetService, installProviderConnectionService, setComposerDraftContext, renameComposerDraftContext, subscribeComposerState, requestComposerFocus, openAI, composer, filters, importConfirm, characterFiles };
+const characterFiles = installCharacterFileOperations({ importFromExternalUrl, importTags, tag_import_setting, scanImportedCharacter, showUnifiedImportConfirm, applyImportChoices, buildSkipAllChoices });
+    return { promptRuntimePath, chatOpsPath, characterLifecyclePath, eventSource, event_types, initSecrets, readSecretState, initSystemMessages, system_message_types, initTokenizers, countTokensOpenAIAsync, initKeyboard, initDynamicStyles, initTags, importTags, tag_import_setting, initBranchUI, showBranchChatButtons, delay, debounce, uuidv4, importFromExternalUrl, initChatUtilities, addDOMPurifyHooks, initPresetManager, installPresetManagerContext, initCustomSelectedSamplers, initAccessibility, initFrontendFrameController, bindMessageEditAutofit, bindMessageAvatarPreview, installPopupRuntime, Popup, bindNumericInputWheel, applyBrowserFixes, initMacroAutoComplete, registerPanelHook, initWorldInfo, rehydrateWorldInfoPanel, openWorkspaceShellWorldInfo, worldInfoSelectorRuntime, importEmbeddedWorldInfo, initBulkEdit, initReasoning, initChatMemory, getChatMemoryView, toastr, initRossMods, createChatMessageActionsController, DragAndDropHandler, loadEarlierChatMessages, installPromptManagerDomain, installToolBindingsServiceFactory, syncPipelineToolBindings, getMediaDisplay, getMediaIndex, name1, extension_prompt_roles, extension_prompt_types, getExtensionPrompt, getExtensionPromptMaxDepth, substituteParams, installChatRecovery, runHistoryRowCommand, runOptionsMenuCommand, openAlternateGreetings, getCharacterPreparationCommands, installCharacterFileOperations, normalizeReplyPipeline, pipelineTriggerTag, normalizeToolBindings, feature_settings, initOpenAI, installOpenAIContext, installOpenAIPresetService, installProviderConnectionService, getOpenAIModelList, isOpenAIPresetDirty, setComposerDraftContext, renameComposerDraftContext, subscribeComposerState, requestComposerFocus, openAI, composer, filters, characterFiles };
 }
 function createNativeStartupTaskGroup1(deps: Record<string, any>) {
     const { showBranchChatButtons, openWorkspaceShellWorldInfo, worldInfoSelectorRuntime, toastr, requestComposerFocus, composer, characterFiles } = deps;
@@ -183,7 +139,7 @@ requestComposerFocus,
     };
 }
 function createNativeStartupTaskGroup2(deps: Record<string, any>) {
-    const { eventSource, event_types, countTokensOpenAIAsync, uuidv4, syncPipelineToolBindings, normalizeReplyPipeline, pipelineTriggerTag, normalizeToolBindings, feature_settings, openAI } = deps;
+    const { eventSource, event_types, countTokensOpenAIAsync, uuidv4, syncPipelineToolBindings, normalizeReplyPipeline, pipelineTriggerTag, normalizeToolBindings, feature_settings, openAI, getOpenAIModelList, isOpenAIPresetDirty } = deps;
     return {
 createPromptPanelProps() {
     const presetService = openAI.getOpenAIPresetService();
@@ -209,13 +165,13 @@ createPromptPanelProps() {
         save: () => { void openAI.promptManager?.saveServiceSettings(); },
         syncTools: syncPipelineToolBindings,
         uuid: () => openAI.promptManager?.getUuidv4?.() ?? uuidv4(),
-        dirty: openAI.isOpenAIPresetDirty,
+        dirty: isOpenAIPresetDirty,
         normalizePipeline: normalizeReplyPipeline,
         triggerTag: pipelineTriggerTag,
         toolNames: () => normalizeToolBindings(feature_settings.tool_bindings)
             .filter((binding: { enabled: boolean; stealth: boolean }) => binding.enabled && !binding.stealth)
             .map((binding: { name: string }) => binding.name),
-        modelNames: () => openAI.getOpenAIModelList().map((model: { id: unknown }) => model.id)
+        modelNames: () => getOpenAIModelList().map((model: { id: unknown }) => model.id)
             .filter((id: unknown): id is string => typeof id === 'string'),
         count: countTokensOpenAIAsync,
         lastRunCounts: () => openAI.promptManager?.tokenHandler?.getCounts?.() ?? {},

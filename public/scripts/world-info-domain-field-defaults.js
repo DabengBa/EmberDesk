@@ -15,7 +15,7 @@ const WORLD_INFO_LOGIC = {
 
 const DEFAULT_DEPTH = 4;
 
-export const WORLD_INFO_ENTRY_FIELD_DEFINITIONS = {
+const WORLD_INFO_ENTRY_FIELD_DEFINITIONS = {
     key: { default: [], type: 'array' },
     keysecondary: { default: [], type: 'array' },
     comment: { default: '', type: 'string' },

@@ -20,7 +20,7 @@ import { MacroFlagDefinitions, MacroFlagType } from '../macros/engine/MacroFlags
  * @param {string} [opts.paddingAfter=''] - Whitespace to add before closing }}.
  * @returns {AnyMacroAutoCompleteOption[]}
  */
-export function configureOption(option, { value = null, selectable = null, priority = null, alwaysMatch = false }) {
+function configureOption(option, { value = null, selectable = null, priority = null, alwaysMatch = false }) {
     if (value !== null) option.valueProvider = () => value;
     if (selectable !== null) option.makeSelectable = selectable;
     if (priority !== null) option.sortPriority = priority;
@@ -28,11 +28,11 @@ export function configureOption(option, { value = null, selectable = null, prior
     return option;
 }
 
-export function addContextOption(options, option, priority, value = '') {
+function addContextOption(options, option, priority, value = '') {
     options.push(configureOption(option, { value, selectable: false, priority, alwaysMatch: true }));
 }
 
-export function addOperatorContext(options, context, scope, { includeValue = false } = {}) {
+function addOperatorContext(options, context, scope, { includeValue = false } = {}) {
     addContextOption(options, new VariableNameAutoCompleteOption(context.variableName, scope, false), 2);
     if (!context.variableOperator) return;
     const opDef = VariableOperatorDefinitions.get(context.variableOperator);
@@ -41,13 +41,13 @@ export function addOperatorContext(options, context, scope, { includeValue = fal
     if (includeValue) addContextOption(options, new VariableValueContextAutoCompleteOption(opDef, context.variableValue), 4);
 }
 
-export function addPrefixOption(options, context) {
+function addPrefixOption(options, context) {
     const prefixDef = VariableShorthandDefinitions.get(context.variablePrefix);
     if (!prefixDef) return;
     addContextOption(options, new VariableShorthandAutoCompleteOption(prefixDef), 1);
 }
 
-export function addVariableNameOptions(options, context, scope, existingVariables, forIfCondition, paddingAfter) {
+function addVariableNameOptions(options, context, scope, existingVariables, forIfCondition, paddingAfter) {
     for (const varName of existingVariables) {
         const option = new VariableNameAutoCompleteOption(varName, scope, false);
         if (varName === context.variableName) {
@@ -76,7 +76,7 @@ export function addVariableNameOptions(options, context, scope, existingVariable
     }
 }
 
-export function addOperatorSuggestions(options, context) {
+function addOperatorSuggestions(options, context) {
     const partialOp = context.partialOperator || '';
     const currentOp = context.variableOperator || '';
     const filterPrefix = partialOp || currentOp;
@@ -93,13 +93,13 @@ export function addOperatorSuggestions(options, context) {
     }
 }
 
-export function addInvalidNameWarning(options, context, scope) {
+function addInvalidNameWarning(options, context, scope) {
     const fullInvalidName = context.variableName + (context.invalidTrailingChars || '');
     const invalidOption = new VariableNameAutoCompleteOption(fullInvalidName, scope, false, true);
     addContextOption(options, invalidOption, 2);
 }
 
-export function buildVariableShorthandOptions(context, opts = {}) {
+function buildVariableShorthandOptions(context, opts = {}) {
     const { forIfCondition = false, paddingAfter = '' } = opts;
     const options = [];
     const isLocal = context.variablePrefix === '.';
@@ -152,7 +152,7 @@ export function buildVariableShorthandOptions(context, opts = {}) {
  * @param {boolean} [opts.isForced=false] - Whether autocomplete was force-triggered (Ctrl+Space).
  * @returns {AnyMacroAutoCompleteOption[]}
  */
-export function addClosingScopeOptions(options, context, textUpToCursor) {
+function addClosingScopeOptions(options, context, textUpToCursor) {
     const unclosedScopes = findUnclosedScopes(textUpToCursor);
     if (unclosedScopes.length === 0) return unclosedScopes;
     let firstRequiredPriority = 1;
@@ -190,7 +190,7 @@ export function addClosingScopeOptions(options, context, textUpToCursor) {
     return unclosedScopes;
 }
 
-export function addFlagOptions(options, context, unclosedScopes) {
+function addFlagOptions(options, context, unclosedScopes) {
     if (!context.isInFlagsArea) return;
     const lastTypedFlag = context.flags.length > 0 ? context.flags[context.flags.length - 1] : null;
     if (lastTypedFlag) {
@@ -222,7 +222,7 @@ export function addFlagOptions(options, context, unclosedScopes) {
     }
 }
 
-export function macroContextFor(context, isExactMatch, isAliasMatch) {
+function macroContextFor(context, isExactMatch, isAliasMatch) {
     if (isExactMatch || isAliasMatch) return context;
     return /** @type {EnhancedMacroAutoCompleteOptions} */ ({
         paddingAfter: context.paddingBefore,
@@ -232,7 +232,7 @@ export function macroContextFor(context, isExactMatch, isAliasMatch) {
     });
 }
 
-export function addMacroOptions(options, context, shouldShowMatchingMacroDetails, isInsideScopedIf) {
+function addMacroOptions(options, context, shouldShowMatchingMacroDetails, isInsideScopedIf) {
     const allMacros = macroSystem.registry.getAllMacros({ excludeHiddenAliases: true });
     let hasMatchingMacro = false;
     for (const macro of allMacros) {
@@ -250,7 +250,7 @@ export function addMacroOptions(options, context, shouldShowMatchingMacroDetails
     return { allMacros, hasMatchingMacro };
 }
 
-export function addClosingMacroOrNoMatch(options, context) {
+function addClosingMacroOrNoMatch(options, context) {
     const isClosingMacro = context.identifier.startsWith('/');
     const closingMacroName = isClosingMacro ? context.identifier.slice(1) : null;
     const macroDef = closingMacroName ? macroSystem.registry.getPrimaryMacro(closingMacroName) : null;
@@ -309,7 +309,7 @@ export function buildEnhancedMacroOptions(context, textUpToCursor, { isForced: _
  * @param {string} macroInnerText - The text inside the macro braces (e.g., "  if  pers" from "{{  if  pers").
  * @returns {AutoCompleteOption[]}
  */
-export function createInversionOption() {
+function createInversionOption() {
     return new SimpleAutoCompleteOption({
         name: '!',
         symbol: '🔁',
@@ -319,14 +319,14 @@ export function createInversionOption() {
     });
 }
 
-export function addInversionContext(options, inversionOption, typed, priority) {
+function addInversionContext(options, inversionOption, typed, priority) {
     inversionOption.valueProvider = () => typed;
     inversionOption.makeSelectable = typed === '!';
     inversionOption.sortPriority = priority;
     options.push(inversionOption);
 }
 
-export function createVariableShorthandConditionContext(context, prefix, varNameTyped) {
+function createVariableShorthandConditionContext(context, prefix, varNameTyped) {
     return /** @type {MacroAutoCompleteContext} */ ({
         ...context,
         isVariableShorthand: true,
@@ -342,7 +342,7 @@ export function createVariableShorthandConditionContext(context, prefix, varName
     });
 }
 
-export function addVariablePrefixOptions(options) {
+function addVariablePrefixOptions(options) {
     for (const [, prefixDef] of VariableShorthandDefinitions) {
         const prefixOption = new VariableShorthandAutoCompleteOption(prefixDef);
         prefixOption.valueProvider = () => prefixDef.type;
@@ -352,7 +352,7 @@ export function addVariablePrefixOptions(options) {
     }
 }
 
-export function addZeroArgMacroOptions(options, allMacros, paddingAfter) {
+function addZeroArgMacroOptions(options, allMacros, paddingAfter) {
     for (const macro of allMacros) {
         if (macro.minArgs !== 0) continue;
         if (['else', 'noop', 'trim', '//'].includes(macro.name)) continue;

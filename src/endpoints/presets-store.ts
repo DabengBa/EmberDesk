@@ -179,7 +179,7 @@ export function getPresetMigrationMarker(db: DatabaseSync, markerKey: unknown) {
     }
 }
 
-export function setPresetMigrationMarker(db: DatabaseSync, {
+function setPresetMigrationMarker(db: DatabaseSync, {
     markerKey,
     sourceHash = '',
     nowMs = Date.now(),

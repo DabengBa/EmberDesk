@@ -25,10 +25,10 @@ describe('React runtime boundary', () => {
         );
 
         expect(commandsSource).toContain(
-            'export type MainChatGenerationKind = \'submitComposer\' | \'regenerate\' | \'retryReply\';',
+            'type MainChatGenerationKind = \'submitComposer\' | \'regenerate\' | \'retryReply\';',
         );
         expect(commandsSource).toContain('kind: MainChatGenerationKind;');
-        expect(commandsSource).not.toContain('export interface MainChatGenerationCommand {\n    kind: string;');
+        expect(commandsSource).toContain('interface MainChatGenerationCommand {\n    kind: MainChatGenerationKind;');
     });
 
     test('keeps main-chat React state and rendering data-driven', () => {
@@ -264,7 +264,7 @@ describe('React runtime boundary', () => {
         expect(bindingBlock).toContain('submit: sendTextareaMessage');
         expect(bindingBlock).toContain('stop: stopGeneration');
         expect(native).toContain('/scripts/main-chat-composer-service.js');
-        expect(native).toContain('import(/* @vite-ignore */ composerPath)');
+        expect(native).toContain("import('/scripts/main-chat-composer-service.js')");
         expect(bindingBlock).not.toContain('replaceWith');
         expect(scriptSource).not.toContain('bindMainChatReactComposerCommandPort');
     });

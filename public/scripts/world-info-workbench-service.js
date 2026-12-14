@@ -104,7 +104,7 @@ export function resolveWorldInfoSortOption(sortValue, options = WORLD_INFO_DEFAU
  * @param {string[]} worldNames
  * @param {string} selectedWorldName
  */
-export function buildWorldInfoWorldOptions(worldNames, selectedWorldName = '') {
+function buildWorldInfoWorldOptions(worldNames, selectedWorldName = '') {
     return (Array.isArray(worldNames) ? worldNames : []).map((name) => ({
         value: name,
         label: name,

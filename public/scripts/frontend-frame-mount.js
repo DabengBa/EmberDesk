@@ -22,7 +22,7 @@ import { withCardHelpers } from './frontend-frame-scripts.js';
  *   to the real DOM nodes without changing DOM markers or lifecycle.
  */
 
-export function expandedKey(kind, messageId, index) {
+function expandedKey(kind, messageId, index) {
     return `${kind}::${String(messageId)}::${index}`;
 }
 
@@ -32,7 +32,7 @@ export function expandedKey(kind, messageId, index) {
  * @param {string} expandKey
  * @param {(text:string)=>string} translate
  */
-export function decoratePlainCodeBlock(pre, expandKey, translate, presentationClasses) {
+function decoratePlainCodeBlock(pre, expandKey, translate, presentationClasses) {
     if (!(pre instanceof HTMLElement) || pre.hasAttribute(FRONTEND_CODE_COLLAPSED_ATTR)) {
         return;
     }
@@ -65,7 +65,7 @@ export function decoratePlainCodeBlock(pre, expandKey, translate, presentationCl
  * @param {string} frameId
  * @param {FrontendFrameContext['emit']} emit
  */
-export function mountFrontendSlot(pre, frameId, emit, presentationClasses, deferred, translate) {
+function mountFrontendSlot(pre, frameId, emit, presentationClasses, deferred, translate) {
     const slot = document.createElement('div');
     slot.className = FRONTEND_FRAME_SLOT_CLASS;
     appendPresentationClass(slot, presentationClasses?.slot);
@@ -99,7 +99,7 @@ export function mountFrontendSlot(pre, frameId, emit, presentationClasses, defer
     slot.prepend(toggle);
 }
 
-export function renderFrontendFrame(slot, pre, frameId, emit, presentationClasses) {
+function renderFrontendFrame(slot, pre, frameId, emit, presentationClasses) {
     const iframe = document.createElement('iframe');
     iframe.className = FRONTEND_FRAME_IFRAME_CLASS;
     appendPresentationClass(iframe, presentationClasses?.iframe);

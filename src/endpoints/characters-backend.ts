@@ -240,13 +240,11 @@ export function startThumbnailPregeneration(directories: import('../user-types.t
  */
 
 export {
-    getCanonicalChatsDbSafe,
     listCanonicalCharacterChatsSafe,
     writeCanonicalChatSafe,
     writeCanonicalManagedMediaSafe,
 } from './characters-backend-chats.ts';
 export {
-    getCanonicalCharacterAuditTrackingFeatureFlags,
     recordCharacterProjectionLedgerSafe,
     removeCharacterFileLedgerEntrySafe,
     recordCharacterAvatarBlobSafe,

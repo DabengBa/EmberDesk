@@ -211,7 +211,7 @@ export function getValueAtPath(source, path, fallbackValue = undefined) {
     return currentValue ?? fallbackValue;
 }
 
-export function setValueAtPath(target, path, value) {
+function setValueAtPath(target, path, value) {
     const segments = path.split('.');
     let currentValue = target;
 

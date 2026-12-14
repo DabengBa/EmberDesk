@@ -5,7 +5,7 @@ import stylex from '@stylexjs/unplugin/vite';
 import path from 'node:path';
 import { getDevServerConfig } from './vite-dev-server-config.mjs';
 
-const workspaceEntries = {
+export const workspaceEntries = {
     'workspace/action-loader': '/app/compat/workspace-action-loader.js',
     'workspace/notifications': '/app/compat/workspace-notifications.js',
     'workspace/macro-autocomplete-styles': '/app/compat/workspace-macro-autocomplete.js',
@@ -58,6 +58,7 @@ const workspaceEntries = {
 
 function resolveNativeServicePaths() {
     return new Set([
+        'app/compat/workspace-startup-native.ts',
         'app/compat/workspace-prompt-runtime.ts',
         'app/compat/workspace-action-loader.js',
         'app/compat/workspace-notifications.js',
@@ -185,7 +186,8 @@ export default defineConfig(({ mode, command }) => {
                 outDir: 'dist/lib',
                 emptyOutDir: true,
                 rollupOptions: {
-                    external: [],
+                    // Showdown only needs this Node fallback when no browser DOM exists.
+                    external: ['happy-dom'],
                     output: { chunkFileNames: 'highlight-chunks/[name]-[hash].js' },
                 },
             },

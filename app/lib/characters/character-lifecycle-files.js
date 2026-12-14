@@ -19,7 +19,7 @@ import {
     POPUP_RESULT,
 } from './character-lifecycle-context.js';
 
-export let characterFiles;
+let characterFiles;
 
 export function installCharacterFileOperations({ importFromExternalUrl, importTags, tag_import_setting, scanImportedCharacter, showUnifiedImportConfirm, applyImportChoices, buildSkipAllChoices }) {
     if (characterFiles) return characterFiles;

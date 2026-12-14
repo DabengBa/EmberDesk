@@ -2,5 +2,6 @@
     "verbose": true,
     "extensionsToTreatAsEsm": [".ts"],
     "transform": { "^.+\\.ts$": "<rootDir>/helpers/jest-strip-typescript.cjs" },
+    "moduleNameMapper": { "^@/compat/i18n\\.js$": "<rootDir>/../app/compat/i18n.js" },
     "testEnvironment": "node"
 }

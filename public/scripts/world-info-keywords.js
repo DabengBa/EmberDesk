@@ -34,7 +34,7 @@ export function parseRegexFromString(input) {
  * @param {string} input - A delimited regex string
  * @returns {boolean} Whether this would be a valid regex that can be parsed and executed
  */
-export function isValidRegex(input) {
+function isValidRegex(input) {
     return parseRegexFromString(input) !== null;
 }
 

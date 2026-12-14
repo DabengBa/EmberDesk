@@ -2,9 +2,6 @@ import { eventSource, event_types } from './events.js';
 import { uuidv4 } from './utils.js';
 import {
     CHAT_MEMORY_METADATA_KEY,
-    CHAT_MEMORY_ROLES,
-    getDefaultChatMemoryPrompt,
-    getDefaultChatMemoryWrap,
     TURN_SUMMARY_STATUS,
     ensureChatMessageIds,
     getChatMemoryMetadata,
@@ -72,7 +69,7 @@ export function setChatMemoryPinned(turnKey, pinned) {
 export function regenerateChatMemoryTurn(turnKey) { return enqueueTurnAction(turnKey, 'regenerate'); }
 export function retryChatMemoryTurn(turnKey) { return enqueueTurnAction(turnKey, 'retry'); }
 
-export { reconcileActiveChatMemory, applyChatMemoryToCoreChat };
+export { applyChatMemoryToCoreChat };
 export { scheduleMemoryMaintenance };
 export { runImmediateMemoryConsolidation } from './chat-memory-maintenance.js';
 
@@ -209,5 +206,3 @@ export function initChatMemory() {
     eventSource.on(event_types.MESSAGE_UPDATED, handleHistoryMutation);
     eventSource.on(event_types.CHAT_CHANGED, handleChatTeardown);
 }
-
-export { CHAT_MEMORY_ROLES, getDefaultChatMemoryPrompt, getDefaultChatMemoryWrap };

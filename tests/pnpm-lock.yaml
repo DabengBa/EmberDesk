@@ -182,6 +182,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  showdown>happy-dom: ^21.0.4
   protobufjs: 7.6.5
   lodash-es: 4.18.1
   nanoid: 3.3.18
@@ -202,6 +203,9 @@ importers:
 
   .:
     dependencies:
+      '@jest/globals':
+        specifier: ^30.5.2
+        version: 30.5.2(supports-color@8.1.1)
       '@playwright/test':
         specifier: ^1.65.1
         version: 1.65.1

@@ -1,7 +1,3 @@
-
-
-import * as stylex from '@stylexjs/stylex';
-
 export { workspaceShellStyles } from './workspace-shell.styles.ts';
 
 import { authoringStylesPart1 } from './workspace-panels.authoring-styles.styles-part1.ts';
@@ -9,29 +5,6 @@ import { authoringStylesPart1 } from './workspace-panels.authoring-styles.styles
 import { authoringStylesPart2 } from './workspace-panels.authoring-styles.styles-part2.ts';
 
 import { authoringStylesPart3 } from './workspace-panels.authoring-styles.styles-part3.ts';
-
-export const narrowScreen = '@media screen and (max-width: 800px)';
-
-export const mobileScreen = '@media screen and (max-width: 1000px)';
-
-export const legacyDynamicViewportFallback = '@supports not (height: 1dvh)';
-
-export const iosTouch = '@supports (-webkit-touch-callout: none)';
-
-export const webkitScrollbar = '::-webkit-scrollbar';
-
-export const shellChromeNarrow = '@container (max-width: 560px)';
-
-export const motionOk = '@media (prefers-reduced-motion: no-preference)';
-
-export const pulse = stylex.keyframes({
-    '0%, 100%': { transform: 'scale(1)', filter: 'brightness(1.1)' },
-    '50%': { transform: 'scale(1.01)', filter: 'brightness(1.3)' },
-});
-
-export const hideScroll = stylex.keyframes({
-    'from, to': { overflowY: 'hidden' },
-});
 
 export { dragDropStyles } from './workspace-panels.drag-drop-styles.styles.ts';
 

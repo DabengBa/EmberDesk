@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 // SQLite rows and opaque payload views describe existing data, not validation.
 export type ChatSessionRow = { id: string; owner_type: string; owner_id: string; source_key: string; source_path: string; source_jsonl: string; header_payload_json: string; concurrency_token: string | null; created_at_ms: number };
 export type MessageView = { id?: unknown; mesid?: unknown; extra?: { id?: unknown }; name?: unknown; send_date?: unknown };
-export type Attachment = { blobId: string; role: string; compatibility: { path: string; fieldPath: (string | number)[] } };
+type Attachment = { blobId: string; role: string; compatibility: { path: string; fieldPath: (string | number)[] } };
 export type ChatRecord = CanonicalChatLocator & { id: string; sourceKey: string; displayName: string; headerPayloadJson: string; sourceJsonl: string; sourceMtimeMs: number; sourceSizeBytes: number; createdAtMs: number; updatedAtMs: number; messages: { id: string; order: number; identityKey: string; payloadJson: string; createdAtMs: number | null; attachments: Attachment[] }[] };
 export type Operation = { id: string; fingerprint: string };
 export type WriteResult = { id: string; status?: string; sourceJsonl?: string; version?: string | null };
@@ -74,7 +74,7 @@ export function getSessionBySourceKey(db: DatabaseSync, { ownerType, ownerId, so
     `).get(ownerType, ownerId, sourceKey) as ChatSessionRow | undefined ?? null;
 }
 
-export function getGroupSessionBySourceJsonl(db: DatabaseSync, { sourceJsonl }: Pick<ChatRecord, 'sourceJsonl'>): ChatSessionRow | null {
+function getGroupSessionBySourceJsonl(db: DatabaseSync, { sourceJsonl }: Pick<ChatRecord, 'sourceJsonl'>): ChatSessionRow | null {
     const matches = db.prepare(`
         SELECT *
         FROM chat_sessions
@@ -151,7 +151,7 @@ export function getExistingMessageIds(db: DatabaseSync, sessionId: string) {
     `).all(sessionId).map(message => [message.identity_key as string, message.id as string]));
 }
 
-export function getAttachmentSnapshot(db: DatabaseSync, sessionId: string) {
+function getAttachmentSnapshot(db: DatabaseSync, sessionId: string) {
     return db.prepare(`
         SELECT message.identity_key, reference.blob_id, reference.role, reference.compatibility_json
         FROM chat_attachment_refs AS reference
@@ -161,7 +161,7 @@ export function getAttachmentSnapshot(db: DatabaseSync, sessionId: string) {
     `).all(sessionId);
 }
 
-export function getExpectedAttachmentSnapshot(record: ChatRecord) {
+function getExpectedAttachmentSnapshot(record: ChatRecord) {
     return record.messages.flatMap(message => message.attachments.map(attachment => ({
         identity_key: message.identityKey,
         blob_id: attachment.blobId,

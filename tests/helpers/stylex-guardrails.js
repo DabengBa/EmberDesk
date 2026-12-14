@@ -14,7 +14,7 @@ const CSS_IMPORT_RE = /(?<!\*\s*)\bimport\s+(?:[^'"]*\s+from\s+)?['"]([^'"]+\.cs
  * Astryx ships a stylesheet. App components use StyleX instead of importing
  * ordinary CSS; the browser entry owns the workspace-wide effects below.
  */
-export const ALLOWED_CSS_IMPORTS = new Set([
+const ALLOWED_CSS_IMPORTS = new Set([
     '@astryxdesign/core/astryx.css',
 ]);
 

@@ -15,7 +15,7 @@ const throttleInterval = Number(getConfigValue('backups.chat.throttleInterval', 
 export const checkIntegrity = !!getConfigValue('backups.chat.checkIntegrity', true, 'boolean');
 export const CHAT_BACKUPS_PREFIX = 'chat_';
 
-export function getInteractionPerfChatTimestampMs() {
+function getInteractionPerfChatTimestampMs() {
     if (process.env.EMBERDESK_INTERACTION_PERF_MODE !== '1') {
         return null;
     }
@@ -43,7 +43,7 @@ export function applyInteractionPerfChatTimestamp(filePath: string) {
  * @param {string} backupPrefix The file prefix. Typically CHAT_BACKUPS_PREFIX.
  * @returns
  */
-export function backupChat(directory: string, name: string, data: string, backupPrefix: string = CHAT_BACKUPS_PREFIX) {
+function backupChat(directory: string, name: string, data: string, backupPrefix: string = CHAT_BACKUPS_PREFIX) {
     let backupName = name;
     try {
         if (!isBackupEnabled) { return; }

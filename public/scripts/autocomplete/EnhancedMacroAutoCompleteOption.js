@@ -7,9 +7,9 @@ import {
 } from '../macros/engine/MacroBrowser.js';
 import { getArityWarning, renderWarning, renderScopedContentInfo, renderArgumentHint } from './EnhancedMacroDetailsHints.js';
 import { styleMacroAutocompleteDetails, styleMacroAutocompleteItem } from './MacroAutoCompleteStyles.js';
-import { VariableShorthandType, VariableShorthandDefinitions, ValidVariableShorthandSymbols, isValidVariableShorthandName, VariableOperatorDefinitions } from './MacroVariableDefinitions.js';
+import { VariableShorthandDefinitions, isValidVariableShorthandName, VariableOperatorDefinitions } from './MacroVariableDefinitions.js';
 import { parseMacroContext } from './MacroContextParser.js';
-export { VariableShorthandType, VariableShorthandDefinitions, ValidVariableShorthandSymbols, isValidVariableShorthandName, VariableOperatorDefinitions, parseMacroContext };
+export { VariableShorthandDefinitions, isValidVariableShorthandName, VariableOperatorDefinitions, parseMacroContext };
 
 import { MacroFlagAutoCompleteOption, VariableShorthandAutoCompleteOption, VariableOperatorAutoCompleteOption } from './VariableContextAutoCompleteOptions.js';
 import { VariableNameAutoCompleteOption } from './VariableNameAutoCompleteOption.js';

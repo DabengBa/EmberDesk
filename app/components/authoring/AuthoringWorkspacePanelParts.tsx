@@ -29,7 +29,7 @@ export interface AuthoringManagementAction {
     editAction?: boolean;
 }
 
-export type AuthoringCandidateState = { id: string; label: string };
+type AuthoringCandidateState = { id: string; label: string };
 
 export function AuthoringActionsMenu({ actions, disabled, onRun, onOpen }: {
     actions: AuthoringManagementAction[];
