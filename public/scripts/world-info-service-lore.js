@@ -23,7 +23,6 @@ export async function getCharacterLore(deps) {
         worldsToSearch.add(baseWorldName);
     }
 
-    // TODO: Maybe make the utility function not use the window context?
     const fileName = getCharaFilename(getCurrentShellCharacterId());
     const extraCharLore = world_info.charLore?.find((e) => e.name === fileName);
     if (extraCharLore) {

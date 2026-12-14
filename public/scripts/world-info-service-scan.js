@@ -140,7 +140,6 @@ export function buildWorldInfoPromptBuckets(activatedEntries, deps) {
     const WIDepthEntries = [];
 
     // Appends from insertion order 999 to 1. Use unshift for this purpose
-    // TODO (kingbri): Change to use WI Anchor positioning instead of separate top/bottom arrays
     [...activatedEntries.values()].sort(sortFn).forEach((entry) => {
         // Coerce raw/string positions at the generation boundary so imported or
         // script-written values can't silently drop. Unknown values fall back

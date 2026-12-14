@@ -115,14 +115,14 @@ export class DiskCache {
             return this.#instance;
         }
 
-        this.#instance = storage.create({
+        const options: storage.InitOptions & { maxFileDescriptors: number } = {
             dir: this.cachePath,
             ttl: false,
             forgiveParseErrors: true,
             expiredInterval: 0,
-            // @ts-ignore
             maxFileDescriptors: 100,
-        });
+        };
+        this.#instance = storage.create(options);
         await this.#instance.init();
         this.#syncInterval = setInterval(this.#syncCacheEntries.bind(this), DiskCache.SYNC_INTERVAL);
         return this.#instance;

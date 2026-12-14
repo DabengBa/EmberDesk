@@ -373,8 +373,6 @@ async function onRegexEditorOpenClick(existingId, scriptType, target = captureRe
  * Lives in regex-editor-info.js to keep the panel controller focused.
  */
 
-// Common settings migration function. Some parts will eventually be removed
-// TODO: Maybe migrate placement to strings?
 // Workaround for loading in sequence with other extensions
 // NOTE: Always puts extension at the top of the list, but this is fine since it's static
 export async function init() {

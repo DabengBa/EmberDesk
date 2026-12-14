@@ -1,3 +1,4 @@
+import noop from 'lodash/noop.js';
 import { notice } from './runtime-log.ts';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -115,17 +116,16 @@ function discoverPluginCandidates(pluginsPath: string) {
 export async function loadPlugins(app: import('express').Express, pluginsPath: string) {
     try {
         const exitHooks: Array<() => unknown> = [];
-        const emptyFn = () => { };
 
         // Server plugins are disabled.
         if (!getEnableServerPlugins()) {
-            return emptyFn;
+            return noop;
         }
 
         const candidates = discoverPluginCandidates(pluginsPath);
 
         if (candidates.length === 0) {
-            return emptyFn;
+            return noop;
         }
 
         await updatePlugins(pluginsPath);
@@ -142,7 +142,7 @@ export async function loadPlugins(app: import('express').Express, pluginsPath: s
         return () => Promise.all(exitHooks.map(exitFn => exitFn()));
     } catch (error) {
         console.error('Plugin loading failed.', error);
-        return () => { };
+        return noop;
     }
 }
 

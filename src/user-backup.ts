@@ -51,8 +51,6 @@ export async function createBackupArchive(handle: string, response: Response) {
     // Set the archive name
     response.attachment(`${handle}-${timestamp}.zip`);
 
-    // This is the streaming magic
-    // @ts-ignore
     archive.pipe(response);
 
     archive.glob('**/*', { cwd: staging, follow: false, stat: true, dot: true });

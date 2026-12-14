@@ -24,7 +24,7 @@ describe('reasoning message owner', () => {
         const anchor = { getAttribute: () => '_blank', relList: { add: jest.fn() } };
         const fragment = { querySelectorAll: () => [anchor] };
         const sanitize = jest.fn(() => fragment);
-        mock('../public/lib.js', () => ({ moment: {}, DOMPurify: { sanitize } }));
+        mock('../public/lib.js', () => ({ lodash: { noop: jest.fn() }, moment: {}, DOMPurify: { sanitize } }));
 
         mock('../public/scripts/message-service.js', () => ({ messageFormatting: jest.fn(), updateMessageBlock: update }));
 

@@ -1,3 +1,4 @@
+import noop from 'lodash/noop.js';
 import { getConfigValue } from './util-config.ts';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -401,10 +402,10 @@ export function setupLogLevel() {
     const logLevel = getConfigValue('logging.minLogLevel', LOG_LEVELS.DEBUG, 'number');
     setRuntimeLogLevel(logLevel);
 
-    globalThis.console.debug = logLevel <= LOG_LEVELS.DEBUG ? console.debug : () => { /* Suppressed by the configured log level. */ };
-    globalThis.console.info = logLevel <= LOG_LEVELS.INFO ? console.info : () => { /* Suppressed by the configured log level. */ };
-    globalThis.console.warn = logLevel <= LOG_LEVELS.WARN ? console.warn : () => { /* Suppressed by the configured log level. */ };
-    globalThis.console.error = logLevel <= LOG_LEVELS.ERROR ? console.error : () => { /* Suppressed by the configured log level. */ };
+    globalThis.console.debug = logLevel <= LOG_LEVELS.DEBUG ? console.debug : noop;
+    globalThis.console.info = logLevel <= LOG_LEVELS.INFO ? console.info : noop;
+    globalThis.console.warn = logLevel <= LOG_LEVELS.WARN ? console.warn : noop;
+    globalThis.console.error = logLevel <= LOG_LEVELS.ERROR ? console.error : noop;
 }
 
 

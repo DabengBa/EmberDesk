@@ -132,7 +132,6 @@ export function applyWorldInfoSettings(settings, data) {
     updateWorldInfoRuntimeSettings(settings);
 
     // Reset selected world from old string and delete old keys
-    // TODO: Remove next release
     const existingWorldInfo = settings.world_info;
     if (typeof existingWorldInfo === 'string') {
         delete settings.world_info;

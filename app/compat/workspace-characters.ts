@@ -16,7 +16,6 @@ import { getCurrentChatId as selectChatId } from '../lib/chat/chat-operations.js
 import { createCharacterExportPopupAdapter } from '../lib/characters/export-popup-adapter.js';
 import { createExportPopupController } from '../lib/history-panel-service';
 import { getWorkspaceShellChromeState } from '../lib/workspace-shell-chrome';
-// @ts-expect-error The native library bundle does not provide declarations.
 import { Popper } from '/lib.js';
 
 export { exportCharacter } from '../lib/history-panel-service';
