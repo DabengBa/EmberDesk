@@ -1,104 +1,15 @@
-import { getConfig, getConfigValue, hasConfigFilePath, keyToEnv } from './util.ts';
+import {
+    RETIRED_STORAGE_FLAG_NAMES,
+    STORAGE_FLAG_PREFIX,
+    buildGlobalOverrideFlags,
+    getCanonicalSqliteFeatureFlags,
+    getExplicitConfigValue,
+    getStorageFlagNames,
+    parseExplicitBoolean,
+    warnRetiredStorageFlag,
+} from './storage-feature-flags-config.ts';
 
-const STORAGE_FLAG_PREFIX = 'features.storage.canonicalSqlite';
-
-// Staged-rollout flags retired with the P4 cutover: runtime reads/writes are
-// always canonical, chat stats always derive from chat_sessions, and blocked
-// canonical operations fail instead of falling back to files. `enabled` stays
-// as the init-freeze switch and `shadowImport` stays as the import control.
-const RETIRED_STORAGE_FLAG_NAMES = Object.freeze(['reads', 'writes', 'chatStats', 'strict']);
-const BASE_STORAGE_FLAG_NAMES = Object.freeze([
-    'enabled',
-    'shadowImport',
-    'reads',
-    'writes',
-    'strict',
-]);
-
-const warnedRetiredFlagPaths = new Set();
-
-function warnRetiredStorageFlag(configPath: string) {
-    if (warnedRetiredFlagPaths.has(configPath)) {
-        return;
-    }
-    warnedRetiredFlagPaths.add(configPath);
-    console.warn(
-        `Canonical storage flag '${configPath}' is retired and ignored; `
-        + 'runtime reads/writes are always canonical now. Remove it from config/env.',
-    );
-}
-
-function getStorageFlagNames(supportsChatStats: boolean) {
-    return supportsChatStats
-        ? ['enabled', 'shadowImport', 'reads', 'writes', 'chatStats', 'strict']
-        : BASE_STORAGE_FLAG_NAMES;
-}
-
-function getStorageFlag(flagName: string, defaultValue = true) {
-    return getConfigValue(`${STORAGE_FLAG_PREFIX}.${flagName}`, defaultValue, 'boolean');
-}
-
-export function getCanonicalSqliteFeatureFlags() {
-    const enabled = getStorageFlag('enabled');
-    for (const flagName of RETIRED_STORAGE_FLAG_NAMES) {
-        const configPath = `${STORAGE_FLAG_PREFIX}.${flagName}`;
-        if (getExplicitConfigValue(configPath).present) {
-            warnRetiredStorageFlag(configPath);
-        }
-    }
-    return {
-        enabled,
-        shadowImport: enabled && getStorageFlag('shadowImport'),
-        reads: enabled,
-        writes: enabled,
-        chatStats: enabled,
-        strict: enabled,
-    };
-}
-
-function getObjectValue(object: unknown, path: string) {
-    return path.split('.').reduce<unknown>((value, key) => (
-        value != null && Object.prototype.hasOwnProperty.call(value, key)
-            ? (value as Record<string, unknown>)[key]
-            : undefined
-    ), object);
-}
-
-function getExplicitConfigValue(path: string) {
-    const environmentKey = keyToEnv(path);
-    if (Object.prototype.hasOwnProperty.call(process.env, environmentKey)) {
-        return {
-            present: true,
-            value: process.env[environmentKey],
-        };
-    }
-
-    // getConfig() hard-exits without a registered config path (bare CLI use).
-    if (!hasConfigFilePath()) {
-        return { present: false, value: undefined };
-    }
-    const value = getObjectValue(getConfig(), path);
-    return {
-        present: value !== undefined,
-        value,
-    };
-}
-
-function parseExplicitBoolean(value: unknown) {
-    if (typeof value === 'boolean') {
-        return { ok: true, value };
-    }
-    if (typeof value === 'string') {
-        const normalized = value.trim().toLowerCase();
-        if (normalized === 'true') {
-            return { ok: true, value: true };
-        }
-        if (normalized === 'false') {
-            return { ok: true, value: false };
-        }
-    }
-    return { ok: false, value: false };
-}
+export { getCanonicalSqliteFeatureFlags } from './storage-feature-flags-config.ts';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return value != null && typeof value === 'object' && !Array.isArray(value);
@@ -151,35 +62,94 @@ function buildDisabledSnapshot({ flagNames, reasonCode = null, source = 'disable
     };
 }
 
-function buildGlobalOverrideFlags(overrides: Record<string, unknown>, flagNames: readonly string[]) {
-    const values: Record<string, boolean> = {};
-    for (const flagName of flagNames) {
-        const parsed = parseExplicitBoolean(overrides?.[flagName] ?? false);
-        if (!parsed.ok) {
-            return {
-                ok: false,
-                flags: null,
-            };
-        }
-        values[flagName] = parsed.value;
+function resolveExplicitFlagValue({ flagName, sliceOverride, flagKey, overrides }: {
+    flagName: string;
+    sliceOverride: Record<string, unknown> | null | undefined;
+    flagKey: string;
+    overrides: object | null;
+}) {
+    if (overrides == null) {
+        return getExplicitConfigValue(`${STORAGE_FLAG_PREFIX}.slices.${flagKey}.${flagName}`);
     }
+    if (sliceOverride != null && Object.prototype.hasOwnProperty.call(sliceOverride, flagName)) {
+        return { present: true, value: sliceOverride[flagName] };
+    }
+    return null;
+}
 
-    const enabled = values.enabled;
+function mergeFlagValues({ flagNames, sliceOverride, flagKey, overrides, globalFlags, globalSource, sliceSource, fallbackToGlobal }: {
+    flagNames: readonly string[];
+    sliceOverride: Record<string, unknown> | null | undefined;
+    flagKey: string;
+    overrides: object | null;
+    globalFlags: Record<string, boolean>;
+    globalSource: string;
+    sliceSource: string;
+    fallbackToGlobal: boolean;
+}) {
+    const featureFlags: Record<string, boolean> = {};
+    const sources: Record<string, string> = {};
     for (const flagName of flagNames) {
-        if (flagName !== 'enabled') {
-            values[flagName] = enabled && values[flagName];
+        let value = globalFlags[flagName];
+        let source = globalSource;
+        const explicit = resolveExplicitFlagValue({ flagName, sliceOverride, flagKey, overrides });
+
+        if (explicit?.present) {
+            const parsed = parseExplicitBoolean(explicit.value);
+            if (!parsed.ok) {
+                return null;
+            }
+            if (RETIRED_STORAGE_FLAG_NAMES.includes(flagName)) {
+                warnRetiredStorageFlag(`${STORAGE_FLAG_PREFIX}.slices.${flagKey}.${flagName}`);
+            } else {
+                value = parsed.value;
+                source = sliceSource;
+            }
+        } else if (!fallbackToGlobal) {
+            value = false;
+            source = 'default';
         }
+
+        featureFlags[flagName] = value;
+        sources[flagName] = source;
     }
-    return {
-        ok: true,
-        flags: values,
-    };
+    return { featureFlags, sources };
 }
 
 /**
  * Resolve the effective feature flags for one canonical storage slice.
  * Explicit per-slice settings override matching global settings field-by-field.
  */
+function resolveGlobalFlags({ flagNames, overrides }: { flagNames: readonly string[]; overrides: object | null }) {
+    if (overrides != null) {
+        return buildGlobalOverrideFlags(overrides as Record<string, unknown>, flagNames);
+    }
+    const globalFeatureFlags = getCanonicalSqliteFeatureFlags() as Record<string, boolean>;
+    return {
+        ok: true,
+        flags: Object.fromEntries(flagNames.map(flagName => [flagName, globalFeatureFlags[flagName] ?? false])),
+    };
+}
+
+function finalizeFeatureFlags({ flagNames, featureFlags, sources }: { flagNames: readonly string[]; featureFlags: Record<string, boolean>; sources: Record<string, string> }) {
+    // Retired staged-rollout flags always track `enabled`.
+    for (const flagName of RETIRED_STORAGE_FLAG_NAMES) {
+        if (flagName in featureFlags) {
+            featureFlags[flagName] = featureFlags.enabled;
+            sources[flagName] = 'retired';
+        }
+    }
+
+    if (!featureFlags.enabled) {
+        for (const flagName of flagNames) {
+            if (flagName !== 'enabled') {
+                featureFlags[flagName] = false;
+                sources[flagName] = 'disabled_by_enabled';
+            }
+        }
+    }
+}
+
 export function getCanonicalStorageSliceFeatureFlagSnapshot(options: { flagKey: string; supportsChatStats?: boolean; fallbackToGlobal?: boolean; overrides?: object | null }) {
     const {
         flagKey,
@@ -206,16 +176,7 @@ export function getCanonicalStorageSliceFeatureFlagSnapshot(options: { flagKey: 
     const sliceOverride = sliceOverrideResult.value as Record<string, unknown> | null | undefined;
     const globalSource = overrides == null ? 'global' : 'global_override';
     const sliceSource = overrides == null ? 'slice' : 'slice_override';
-    const globalFeatureFlags = overrides == null ? getCanonicalSqliteFeatureFlags() : null;
-    const globalResult = overrides == null
-        ? {
-            ok: true,
-            flags: Object.fromEntries(flagNames.map(flagName => [
-                flagName,
-                (globalFeatureFlags! as Record<string, boolean>)[flagName] ?? false,
-            ])),
-        }
-        : buildGlobalOverrideFlags(overrides as Record<string, unknown>, flagNames);
+    const globalResult = resolveGlobalFlags({ flagNames, overrides });
 
     if (!globalResult.ok) {
         return buildDisabledSnapshot({
@@ -225,62 +186,26 @@ export function getCanonicalStorageSliceFeatureFlagSnapshot(options: { flagKey: 
         });
     }
 
-    const featureFlags: Record<string, boolean> = {};
-    const sources: Record<string, string> = {};
-    for (const flagName of flagNames) {
-        let value = globalResult.flags![flagName];
-        let source = globalSource;
-        let explicit = null;
-
-        if (overrides == null) {
-            explicit = getExplicitConfigValue(`${STORAGE_FLAG_PREFIX}.slices.${flagKey}.${flagName}`);
-        } else if (sliceOverride != null && Object.prototype.hasOwnProperty.call(sliceOverride, flagName)) {
-            explicit = {
-                present: true,
-                value: sliceOverride[flagName],
-            };
-        }
-
-        if (explicit?.present) {
-            const parsed = parseExplicitBoolean(explicit.value);
-            if (!parsed.ok) {
-                return buildDisabledSnapshot({
-                    flagNames,
-                    reasonCode: 'invalid_slice_flag_configuration',
-                    source: 'invalid',
-                });
-            }
-            if (RETIRED_STORAGE_FLAG_NAMES.includes(flagName)) {
-                warnRetiredStorageFlag(`${STORAGE_FLAG_PREFIX}.slices.${flagKey}.${flagName}`);
-            } else {
-                value = parsed.value;
-                source = sliceSource;
-            }
-        } else if (!fallbackToGlobal) {
-            value = false;
-            source = 'default';
-        }
-
-        featureFlags[flagName] = value;
-        sources[flagName] = source;
+    const merged = mergeFlagValues({
+        flagNames,
+        sliceOverride,
+        flagKey,
+        overrides,
+        globalFlags: globalResult.flags!,
+        globalSource,
+        sliceSource,
+        fallbackToGlobal,
+    });
+    if (!merged) {
+        return buildDisabledSnapshot({
+            flagNames,
+            reasonCode: 'invalid_slice_flag_configuration',
+            source: 'invalid',
+        });
     }
 
-    // Retired staged-rollout flags always track `enabled`.
-    for (const flagName of RETIRED_STORAGE_FLAG_NAMES) {
-        if (flagName in featureFlags) {
-            featureFlags[flagName] = featureFlags.enabled;
-            sources[flagName] = 'retired';
-        }
-    }
-
-    if (!featureFlags.enabled) {
-        for (const flagName of flagNames) {
-            if (flagName !== 'enabled') {
-                featureFlags[flagName] = false;
-                sources[flagName] = 'disabled_by_enabled';
-            }
-        }
-    }
+    const { featureFlags, sources } = merged;
+    finalizeFeatureFlags({ flagNames, featureFlags, sources });
 
     return {
         featureFlags,

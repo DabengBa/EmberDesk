@@ -53,6 +53,34 @@ function readSecretsFile(directories: SecretDirectories): { exists: boolean; pay
     }
 }
 
+function normalizeSecretArray(value: unknown[], key: string, nowMs: number, registerRecordId: (id: string) => string) {
+    const records = value
+        .filter((record): record is { value: string; id?: unknown; label?: unknown; active?: unknown } =>
+            !!record && typeof record === 'object' && typeof (record as { value?: unknown }).value === 'string')
+        .map((record, index) => ({
+            id: registerRecordId(typeof record.id === 'string' && record.id ? record.id : uuidv4()),
+            value: record.value,
+            label: typeof record.label === 'string' ? record.label : key,
+            active: Boolean(record.active),
+            createdAtMs: nowMs + index,
+            updatedAtMs: nowMs + index,
+        }));
+    if (records.length > 0 && !records.some(record => record.active)) {
+        records[0].active = true;
+    }
+    if (records.length > 0) {
+        let activeSeen = false;
+        for (const record of records) {
+            if (record.active && activeSeen) {
+                record.active = false;
+            }
+            activeSeen ||= record.active;
+        }
+        return records;
+    }
+    return null;
+}
+
 function normalizeSecretRecords(payload: Record<string, unknown>, nowMs: number, existingByKey: Record<string, { id: string; value: string; active: boolean; createdAtMs?: number }[]> = {}) {
     const recordsByKey: SecretRecords = {};
     const seenRecordIds = new Set<string>();
@@ -72,29 +100,8 @@ function normalizeSecretRecords(payload: Record<string, unknown>, nowMs: number,
             continue;
         }
         if (Array.isArray(value)) {
-            const records = value
-                .filter(record => record && typeof record === 'object' && typeof record.value === 'string')
-                .map((record, index) => ({
-                    id: registerRecordId(typeof record.id === 'string' && record.id ? record.id : uuidv4()),
-                    value: record.value,
-                    label: typeof record.label === 'string' ? record.label : key,
-                    active: Boolean(record.active),
-                    createdAtMs: nowMs + index,
-                    updatedAtMs: nowMs + index,
-                }));
-            if (records.length > 0 && !records.some(record => record.active)) {
-                records[0].active = true;
-            }
-            if (records.length > 0) {
-                let activeSeen = false;
-                for (const record of records) {
-                    if (record.active && activeSeen) {
-                        record.active = false;
-                    }
-                    activeSeen ||= record.active;
-                }
-                recordsByKey[key] = records;
-            }
+            const records = normalizeSecretArray(value, key, nowMs, registerRecordId);
+            if (records) recordsByKey[key] = records;
             continue;
         }
         if (typeof value === 'string' && value.trim()) {

@@ -127,6 +127,87 @@ async function getBlobSource(directories: UserDirectoryList, type: ThumbnailType
 }
 
 /**
+ * Returns the cached thumbnail result when it is still valid, or null when it must be regenerated.
+ * @param {string} pathToCachedFile - Path to the cached thumbnail.
+ * @param {string} pathToSidecar - Path to the cached source hash sidecar.
+ * @param {string} pathToOriginalFile - Path to the original image.
+ * @param {ThumbnailType} type - Type of thumbnail to generate.
+ * @param {{contents: Buffer, contentHash: string, mediaType: string}|null} blobSource - Blob-backed source, if any.
+ * @returns {{path: string, aspectRatio: number, resolution: number}|null} Cached thumbnail result, or null to regenerate.
+ */
+function getCachedThumbnailResult(pathToCachedFile: string, pathToSidecar: string, pathToOriginalFile: string, type: ThumbnailType, blobSource: Awaited<ReturnType<typeof getBlobSource>>) {
+    try {
+        if (blobSource) {
+            // Blob source is content-addressed: regenerate only when the hash moved.
+            const cachedHash = fs.existsSync(pathToSidecar) ? fs.readFileSync(pathToSidecar, 'utf8').trim() : null;
+            if (cachedHash !== blobSource.contentHash) {
+                return null;
+            }
+        } else {
+            // Check if original image was updated after thumbnail creation
+            const originalFileExists = fs.existsSync(pathToOriginalFile);
+            if (originalFileExists) {
+                const originalStat = fs.statSync(pathToOriginalFile);
+                const cachedStat = fs.statSync(pathToCachedFile);
+
+                if (originalStat.mtimeMs > cachedStat.ctimeMs) {
+                    // Original file changed, regenerate thumbnail
+                    return null;
+                }
+            }
+        }
+
+        const buffer = fs.readFileSync(pathToCachedFile);
+        const fileDimensions = sizeOf(buffer);
+        const ratio = (fileDimensions.height > 0) ? (fileDimensions.width / fileDimensions.height) : 1.0;
+        // When a thumbnail exists, return the current resolution from config so the JSON can be updated.
+        const resolution = getThumbnailResolution(type);
+        return { path: pathToCachedFile, aspectRatio: ratio, resolution };
+    } catch {
+        // fall through to regeneration
+    }
+    return null;
+}
+
+/**
+ * Checks animated formats before thumbnailing; animated images are served directly.
+ * @param {string} file - The filename of the image.
+ * @param {string} pathToOriginalFile - Path to the original image.
+ * @param {boolean|null} isKnownAnimated - If false, assumes static and skips this check.
+ * @param {Buffer|null} sourceBuffer - Optional source bytes.
+ * @returns {boolean} Whether the image is animated and generation must be skipped.
+ */
+function isAnimatedImage(file: string, pathToOriginalFile: string, isKnownAnimated: boolean | null, sourceBuffer: Buffer | null) {
+    const fileExtension = path.extname(file).toLowerCase();
+
+    // Animated images are served directly, not flattened into thumbnails.
+    // If isKnownAnimated is false, we assume the caller knows it is static and skip this check.
+    if (fileExtension === '.webp' && isKnownAnimated !== false) {
+        const buffer = sourceBuffer ?? fs.readFileSync(pathToOriginalFile);
+        const isAnimated = isAnimatedWebP(buffer);
+        if (isAnimated) {
+            // The client is expected to handle it.
+            return true;
+        }
+    }
+
+    // For PNG files, check if they are actually APNGs.
+    if (fileExtension === '.png' && isKnownAnimated !== false) {
+        const buffer = sourceBuffer ?? fs.readFileSync(pathToOriginalFile);
+        const isAnimated = isAnimatedApng(buffer);
+        if (isAnimated) {
+            // The client is expected to handle it.
+            return true;
+        }
+    }
+
+    if (SKIPPED_EXTENSIONS.has(fileExtension)) {
+        return true;
+    }
+    return false;
+}
+
+/**
  * Generates or retrieves a thumbnail for a given file.
  * @param {import('../user-types.ts').UserDirectoryList} directories - User's directory configuration.
  * @param {ThumbnailType} type - Type of thumbnail ('avatar').
@@ -153,69 +234,20 @@ export async function generateThumbnail(directories: UserDirectoryList, type: Th
 
         // Check if thumbnail already exists and return it if not forcing regeneration
         if (!forceGenerate && fs.existsSync(pathToCachedFile)) {
-            try {
-                if (blobSource) {
-                    // Blob source is content-addressed: regenerate only when the hash moved.
-                    const cachedHash = fs.existsSync(pathToSidecar) ? fs.readFileSync(pathToSidecar, 'utf8').trim() : null;
-                    if (cachedHash !== blobSource.contentHash) {
-                        forceGenerate = true;
-                    }
-                } else {
-                    // Check if original image was updated after thumbnail creation
-                    const originalFileExists = fs.existsSync(pathToOriginalFile);
-                    if (originalFileExists) {
-                        const originalStat = fs.statSync(pathToOriginalFile);
-                        const cachedStat = fs.statSync(pathToCachedFile);
-
-                        if (originalStat.mtimeMs > cachedStat.ctimeMs) {
-                            // Original file changed, regenerate thumbnail
-                            forceGenerate = true;
-                        }
-                    }
-                }
-
-                if (!forceGenerate) {
-                    const buffer = fs.readFileSync(pathToCachedFile);
-                    const fileDimensions = sizeOf(buffer);
-                    const ratio = (fileDimensions.height > 0) ? (fileDimensions.width / fileDimensions.height) : 1.0;
-                    // When a thumbnail exists, return the current resolution from config so the JSON can be updated.
-                    const resolution = getThumbnailResolution(type);
-                    return { path: pathToCachedFile, aspectRatio: ratio, resolution };
-                }
-            } catch {
-                forceGenerate = true;
+            const cachedResult = getCachedThumbnailResult(pathToCachedFile, pathToSidecar, pathToOriginalFile, type, blobSource);
+            if (cachedResult) {
+                return cachedResult;
             }
         }
+
         if (!blobSource && !fs.existsSync(pathToOriginalFile)) {
             console.error(`[generateThumbnail] Cannot generate thumbnail, original file not found: ${pathToOriginalFile}`);
             return { path: null, aspectRatio: null, resolution: null };
         }
 
-        const fileExtension = path.extname(file).toLowerCase();
         const sourceBuffer = blobSource?.contents ?? null;
 
-        // Animated images are served directly, not flattened into thumbnails.
-        // If isKnownAnimated is false, we assume the caller knows it is static and skip this check.
-        if (fileExtension === '.webp' && isKnownAnimated !== false) {
-            const buffer = sourceBuffer ?? fs.readFileSync(pathToOriginalFile);
-            const isAnimated = isAnimatedWebP(buffer);
-            if (isAnimated) {
-                // The client is expected to handle it.
-                return { path: null, aspectRatio: null, resolution: null };
-            }
-        }
-
-        // For PNG files, check if they are actually APNGs.
-        if (fileExtension === '.png' && isKnownAnimated !== false) {
-            const buffer = sourceBuffer ?? fs.readFileSync(pathToOriginalFile);
-            const isAnimated = isAnimatedApng(buffer);
-            if (isAnimated) {
-                // The client is expected to handle it.
-                return { path: null, aspectRatio: null, resolution: null };
-            }
-        }
-
-        if (SKIPPED_EXTENSIONS.has(fileExtension)) {
+        if (isAnimatedImage(file, pathToOriginalFile, isKnownAnimated, sourceBuffer)) {
             return { path: null, aspectRatio: null, resolution: null };
         }
 

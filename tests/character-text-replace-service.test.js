@@ -602,6 +602,40 @@ describe('runCharacterTextReplace orchestration', () => {
         expect(deps.editCharacterCard).not.toHaveBeenCalled();
     });
 
+    test('a world book snapshot read failure returns the structured text_replace_failed result', async () => {
+        const deps = makeDependencies({
+            getWorldBookSnapshot: jest.fn(() => { throw new Error('snapshot unavailable'); }),
+        });
+        const result = await runCharacterTextReplace({
+            request: makeRequest(fullBody),
+            apply: false,
+            dependencies: deps,
+        });
+        expect(result).toMatchObject({ ok: false, status: 500, reason: 'text_replace_failed', partial: false, outcomeUnknown: false });
+        expect(result.areas.worldBook.status).toBe('failed');
+        expect(result.areas.card.status).toBe('skipped');
+        expect(result.areas.chats.status).toBe('skipped');
+        expect(deps.commitWorldBookWithProjectionIntent).not.toHaveBeenCalled();
+        expect(deps.editCharacterCard).not.toHaveBeenCalled();
+        expect(deps.writeChatSession).not.toHaveBeenCalled();
+    });
+
+    test('a chat snapshot read failure returns the structured text_replace_failed result', async () => {
+        const deps = makeDependencies({
+            readCanonicalChatVersionedPayload: jest.fn(() => { throw new Error('chat snapshot unavailable'); }),
+        });
+        const result = await runCharacterTextReplace({
+            request: makeRequest(fullBody),
+            apply: false,
+            dependencies: deps,
+        });
+        expect(result).toMatchObject({ ok: false, status: 500, reason: 'text_replace_failed', partial: false, outcomeUnknown: false });
+        expect(result.areas.worldBook.status).toBe('failed');
+        expect(deps.commitWorldBookWithProjectionIntent).not.toHaveBeenCalled();
+        expect(deps.editCharacterCard).not.toHaveBeenCalled();
+        expect(deps.writeChatSession).not.toHaveBeenCalled();
+    });
+
     test('missing character returns 404', async () => {
         const deps = makeDependencies({
             getCanonicalCharacterCardJson: jest.fn(async () => null),

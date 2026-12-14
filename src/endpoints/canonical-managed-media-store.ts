@@ -46,8 +46,7 @@ function normalizeReference(row: Row) {
     };
 }
 
-function getReferenceRow(db: DatabaseSync, compatibilityPath: string) {
-    return db.prepare(`
+const REFERENCE_SELECT = `
         SELECT
             media_references.id AS reference_id,
             media_references.blob_id,
@@ -67,6 +66,11 @@ function getReferenceRow(db: DatabaseSync, compatibilityPath: string) {
             managed_blobs.lifecycle_state
         FROM media_references
         JOIN managed_blobs ON managed_blobs.id = media_references.blob_id
+`;
+
+function getReferenceRow(db: DatabaseSync, compatibilityPath: string) {
+    return db.prepare(`
+${REFERENCE_SELECT}
         WHERE media_references.compatibility_path = ?
     `).get(compatibilityPath);
 }
@@ -152,25 +156,7 @@ export function persistCanonicalManagedMediaContents(db: DatabaseSync, storage: 
 
 export function listCanonicalManagedMediaReferences(db: DatabaseSync, { includeDeleted = false } = {}) {
     const rows = db.prepare(`
-        SELECT
-            media_references.id AS reference_id,
-            media_references.blob_id,
-            media_references.owner_type,
-            media_references.owner_id,
-            media_references.role,
-            media_references.display_name,
-            media_references.compatibility_path,
-            media_references.metadata_json,
-            media_references.created_at_ms,
-            media_references.updated_at_ms,
-            media_references.deleted_at_ms,
-            managed_blobs.content_hash,
-            managed_blobs.size_bytes,
-            managed_blobs.media_type,
-            managed_blobs.relative_path,
-            managed_blobs.lifecycle_state
-        FROM media_references
-        JOIN managed_blobs ON managed_blobs.id = media_references.blob_id
+${REFERENCE_SELECT}
         ${includeDeleted ? '' : 'WHERE media_references.deleted_at_ms IS NULL'}
         ORDER BY media_references.compatibility_path COLLATE NOCASE ASC
     `).all();

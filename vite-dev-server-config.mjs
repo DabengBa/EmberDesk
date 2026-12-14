@@ -1,4 +1,7 @@
 import { readFile } from 'node:fs/promises';
+import { Buffer } from 'node:buffer';
+import process from 'node:process';
+import { URL } from 'node:url';
 
 const DEFAULT_BACKEND_ORIGIN = 'http://127.0.0.1:8000';
 const DEFAULT_DEV_PORT = 3001;
@@ -22,25 +25,19 @@ const backendPaths = [
     '/user/images',
 ];
 
-export function getDevServerConfig(env = process.env, getViteServer = () => undefined) {
-    const backendOrigin = env.VITE_BACKEND_ORIGIN ?? DEFAULT_BACKEND_ORIGIN;
-    const devPort = Number(env.VITE_DEV_PORT ?? DEFAULT_DEV_PORT);
-    function stripIdentityHeaders(server) {
-        server.on('proxyReq', proxyReq => {
-            for (const header of proxyReq.getHeaderNames()) {
-                if (header.startsWith('remote-') || header.startsWith('x-authentik-') ||
-                    ['x-forwarded-for', 'x-real-ip', 'cf-connecting-ip', 'forwarded'].includes(header)) {
-                    proxyReq.removeHeader(header);
-                }
+function stripIdentityHeaders(server) {
+    server.on('proxyReq', proxyReq => {
+        for (const header of proxyReq.getHeaderNames()) {
+            if (header.startsWith('remote-') || header.startsWith('x-authentik-') ||
+                ['x-forwarded-for', 'x-real-ip', 'cf-connecting-ip', 'forwarded'].includes(header)) {
+                proxyReq.removeHeader(header);
             }
-        });
-    }
-    const common = { target: backendOrigin, changeOrigin: true, configure: stripIdentityHeaders };
-    const proxy = Object.fromEntries(backendPaths.map(path => [path, {
-        ...common,
-    }]));
+        }
+    });
+}
 
-    const pages = {
+function createPagesProxy(backendOrigin, getViteServer) {
+    return {
         target: backendOrigin,
         changeOrigin: true,
         selfHandleResponse: true,
@@ -106,6 +103,17 @@ export function getDevServerConfig(env = process.env, getViteServer = () => unde
             });
         },
     };
+}
+
+export function getDevServerConfig(env = process.env, getViteServer = () => undefined) {
+    const backendOrigin = env.VITE_BACKEND_ORIGIN ?? DEFAULT_BACKEND_ORIGIN;
+    const devPort = Number(env.VITE_DEV_PORT ?? DEFAULT_DEV_PORT);
+    const common = { target: backendOrigin, changeOrigin: true, configure: stripIdentityHeaders };
+    const proxy = Object.fromEntries(backendPaths.map(path => [path, {
+        ...common,
+    }]));
+
+    const pages = createPagesProxy(backendOrigin, getViteServer);
     return {
         port: devPort,
         proxy: {

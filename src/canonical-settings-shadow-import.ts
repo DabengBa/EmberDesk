@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { auditProjectionlessSlice } from './canonical-settings-shadow-import-audit.ts';
 
-import { getCanonicalMigrationStatus, runCanonicalMigrations } from './canonical-sqlite-migrations.ts';
-import { persistCanonicalAuditStatus } from './canonical-sqlite-shadow-import.ts';
+import { runCanonicalMigrations } from './canonical-sqlite-migrations.ts';
 
 export const SETTINGS_AUDIT_SCOPE = 'settings';
 
@@ -120,62 +120,7 @@ export async function auditCanonicalSettingsShadowImport({
     db,
     auditedAtMs = Date.now(),
 }: { handle: string; db: DatabaseSync; auditedAtMs?: number }) {
-    const migrationStatus = getCanonicalMigrationStatus(db);
-    if (!migrationStatus.ok) {
-        return {
-            ok: false,
-            handle,
-            hasDrift: false,
-            blocking: true,
-            reason: 'migration_blocked',
-            migrationStatus,
-            entries: [],
-        };
-    }
-
-    if (migrationStatus.currentVersion !== migrationStatus.targetVersion) {
-        return {
-            ok: false,
-            handle,
-            hasDrift: false,
-            blocking: true,
-            reason: 'migration_not_applied',
-            migrationStatus,
-            entries: [],
-        };
-    }
-
-    // Settings document tables arrive in migration v4. If older DBs somehow
-    // report target parity without the table, treat as schema not ready.
-    try {
-        db.prepare('SELECT 1 FROM settings_documents LIMIT 1').get();
-    } catch (error) {
-        if (String((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: settings_documents')) {
-            return {
-                ok: false,
-                handle,
-                hasDrift: false,
-                blocking: true,
-                reason: 'migration_not_applied',
-                migrationStatus,
-                entries: [],
-            };
-        }
-        throw error;
-    }
-
-    const result = {
-        ok: true,
-        handle,
-        hasDrift: false,
-        blocking: false,
-        reason: null,
-        migrationStatus,
-        entries: [],
-    };
-    persistCanonicalAuditStatus(db, result, {
-        scope: SETTINGS_AUDIT_SCOPE,
-        auditedAtMs,
-    });
-    return result;
+    // Settings document tables arrive in migration v4; parity alone is not
+    // enough if the table is absent.
+    return auditProjectionlessSlice(db, handle, auditedAtMs, SETTINGS_AUDIT_SCOPE, 'settings_documents');
 }

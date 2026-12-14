@@ -151,6 +151,28 @@ describe('archive utils', () => {
         expect(utilResult?.toString()).toBe('{"name":"card"}');
     });
 
+    test('extractFileFromZipBuffer resolves null when a matching entry stream fails', async () => {
+        const archiveBuffer = await createZipBuffer([
+            { name: 'broken/card.json', data: Buffer.from('{"name":"broken"}') },
+        ]);
+
+        const signature = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
+        const header = archiveBuffer.indexOf(signature);
+        const dataStart = header + 30 + archiveBuffer.readUInt16LE(header + 26) + archiveBuffer.readUInt16LE(header + 28);
+        for (let i = dataStart; i < dataStart + 8 && i < archiveBuffer.length; i += 1) {
+            archiveBuffer[i] ^= 0xff;
+        }
+
+        const originalWarn = console.warn;
+        console.warn = () => {};
+        try {
+            const result = await extractFileFromZipBuffer(archiveBuffer, 'card.json');
+            expect(result).toBeNull();
+        } finally {
+            console.warn = originalWarn;
+        }
+    });
+
     test('extractFilesFromZipBuffer normalizes targets and rejects traversal entries', async () => {
         const archiveBuffer = await createZipBuffer([
             { name: './sprites/happy.png', data: pngBuffer },

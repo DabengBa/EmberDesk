@@ -31,6 +31,7 @@ import {
     clearCanonicalCharacterWorldBinding,
     listCanonicalCharactersBoundToWorld,
 } from './character-store.ts';
+export { readWorldInfoFile } from './worldinfo-routes-files.ts';
 
 function getRequestHandle(request: Request) {
     // Legacy callers may supply a bare user handle rather than a profile.
@@ -158,33 +159,6 @@ function sendCanonicalWorldInfoUnavailable(response: Response, state: { reason?:
     });
 }
 
-
-/**
- * Reads a World Info file and returns its contents
- * @param {import('../user-types.ts').UserDirectoryList} directories User directories
- * @param {string} worldInfoName Name of the World Info file
- * @param {boolean} allowDummy If true, returns an empty object if the file doesn't exist
- * @returns {object} World Info file contents
- */
-export function readWorldInfoFile(directories: UserDirectoryList, worldInfoName: string, allowDummy: boolean) {
-    const dummyObject = allowDummy ? { entries: {} } : null;
-
-    if (!worldInfoName) {
-        return dummyObject;
-    }
-
-    const filename = sanitize(`${worldInfoName}.json`);
-    const pathToWorldInfo = path.join(directories.worlds, filename);
-
-    if (!fs.existsSync(pathToWorldInfo)) {
-        console.error(`World info file ${filename} doesn't exist.`);
-        return dummyObject;
-    }
-
-    const worldInfoText = fs.readFileSync(pathToWorldInfo, 'utf8');
-    const worldInfo = JSON.parse(worldInfoText);
-    return worldInfo;
-}
 
 export const router = express.Router();
 

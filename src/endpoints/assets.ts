@@ -6,7 +6,6 @@ import mime from 'mime-types';
 import express from 'express';
 import sanitize from 'sanitize-filename';
 
-import { UNSAFE_EXTENSIONS } from '../constants.ts';
 import { clientRelativePath, isValidUrl } from '../util.ts';
 import { getImportDomainAllowlist } from './content-manager.ts';
 import { downloadExternalAsset, validateExternalAssetUrl } from './external-content-import-service.ts';
@@ -18,91 +17,11 @@ import {
     deleteCanonicalManagedMediaReference,
     writeCanonicalManagedMedia,
 } from './canonical-managed-media-write-service.ts';
+import { ensureFoldersExist, getFiles } from './assets-folders.ts';
+import { VALID_CATEGORIES, validateAssetFileName } from './assets-validation.ts';
 import { ensureCanonicalSliceBackend } from '../canonical-backend.ts';
 
-const VALID_CATEGORIES = ['bgm', 'ambient', 'blip', 'live2d', 'vrm', 'character', 'temp'];
-
-/**
- * Validates the input filename for the asset.
- * @param {string} inputFilename Input filename
- * @returns {{error: boolean, message?: string}} Whether validation failed, and why if so
- */
-export function validateAssetFileName(inputFilename: string) {
-    if (!/^[a-zA-Z0-9_\-.]+$/.test(inputFilename)) {
-        return {
-            error: true,
-            message: 'Illegal character in filename; only alphanumeric, \'_\', \'-\' are accepted.',
-        };
-    }
-
-    const inputExtension = path.extname(inputFilename).toLowerCase();
-    if (UNSAFE_EXTENSIONS.some(ext => ext === inputExtension)) {
-        return {
-            error: true,
-            message: 'Forbidden file extension.',
-        };
-    }
-
-    if (inputFilename.startsWith('.')) {
-        return {
-            error: true,
-            message: 'Filename cannot start with \'.\'',
-        };
-    }
-
-    if (sanitize(inputFilename) !== inputFilename) {
-        return {
-            error: true,
-            message: 'Reserved or long filename.',
-        };
-    }
-
-    return { error: false };
-}
-
-/**
- * Recursive function to get files
- * @param {string} dir - The directory to search for files
- * @param {string[]} files - The array of files to return
- * @returns {string[]} - The array of files
- */
-function getFiles(dir: string, files: string[] = []): string[] {
-    if (!fs.existsSync(dir)) return files;
-
-    // Get an array of all files and directories in the passed directory using fs.readdirSync
-    const fileList = fs.readdirSync(dir, { withFileTypes: true });
-    // Create the full path of the file/directory by concatenating the passed directory and file/directory name
-    for (const file of fileList) {
-        const name = path.join(dir, file.name);
-        // Check if the current file/directory is a directory using fs.statSync
-        if (file.isDirectory()) {
-            // If it is a directory, recursively call the getFiles function with the directory path and the files array
-            getFiles(name, files);
-        } else {
-            // If it is a file, push the full path to the files array
-            files.push(name);
-        }
-    }
-    return files;
-}
-
-/**
- * Ensure that the asset folders exist.
- * @param {import('../user-types.ts').UserDirectoryList} directories - The user's directories
- */
-function ensureFoldersExist(directories: import('../user-types.ts').UserDirectoryList) {
-    const folderPath = path.join(directories.assets);
-
-    for (const category of VALID_CATEGORIES) {
-        const assetCategoryPath = path.join(folderPath, category);
-        if (fs.existsSync(assetCategoryPath) && !fs.statSync(assetCategoryPath).isDirectory()) {
-            fs.unlinkSync(assetCategoryPath);
-        }
-        if (!fs.existsSync(assetCategoryPath)) {
-            fs.mkdirSync(assetCategoryPath, { recursive: true });
-        }
-    }
-}
+export { VALID_CATEGORIES, validateAssetFileName };
 
 export const router = express.Router();
 
@@ -161,7 +80,6 @@ router.post('/get', async (request, response) => {
                 // VRM assets
                 if (folder == 'vrm') {
                     output[folder] = { 'model': [], 'animation': [] };
-                    // Extract models
                     const vrm_model_folder = path.normalize(path.join(folderPath, 'vrm', 'model'));
                     let files = getFiles(vrm_model_folder);
                     //console.debug("FILE FOUND:",files)
@@ -172,7 +90,6 @@ router.post('/get', async (request, response) => {
                         }
                     }
 
-                    // Extract models
                     const vrm_animation_folder = path.normalize(path.join(folderPath, 'vrm', 'animation'));
                     files = getFiles(vrm_animation_folder);
                     //console.debug("FILE FOUND:",files)
@@ -234,7 +151,6 @@ router.post('/download', async (request, response) => {
             throw new Error(`Unexpected response ${assetValidation.failure?.kind ?? 'external asset validation failed'}`);
         }
 
-        // Check category
         let category = null;
         for (let i of VALID_CATEGORIES)
             if (i == inputCategory)
@@ -245,7 +161,6 @@ router.post('/download', async (request, response) => {
             return response.sendStatus(400);
         }
 
-        // Validate filename
         ensureFoldersExist(request.user.directories);
         const validation = validateAssetFileName(request.body.filename);
         if (validation.error)
@@ -326,7 +241,6 @@ router.post('/download', async (request, response) => {
 router.post('/delete', async (request, response) => {
     const inputCategory = request.body.category;
 
-    // Check category
     let category = null;
     for (let i of VALID_CATEGORIES)
         if (i == inputCategory)
@@ -337,7 +251,6 @@ router.post('/delete', async (request, response) => {
         return response.sendStatus(400);
     }
 
-    // Validate filename
     const validation = validateAssetFileName(request.body.filename);
     if (validation.error)
         return response.status(400).send(validation.message);
@@ -392,7 +305,6 @@ router.post('/character', async (request, response) => {
     const name = sanitize(request.query.name.toString());
     const inputCategory = request.query.category;
 
-    // Check category
     let category = null;
     for (let i of VALID_CATEGORIES)
         if (i == inputCategory)

@@ -3,200 +3,41 @@ import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 
 import mime from 'mime-types';
-import { canonicalSqliteManager, withCanonicalTransaction } from '../canonical-sqlite.ts';
-import { runCanonicalMigrations } from '../canonical-sqlite-migrations.ts';
-import { getPersistedCanonicalAuditStatus, invalidateCanonicalAuditStatus } from '../canonical-sqlite-shadow-import.ts';
+import { withCanonicalTransaction } from '../canonical-sqlite.ts';
 import {
     recordImportLedgerEntry,
     removeImportLedgerEntry,
 } from '../canonical-import-ledger.ts';
-import { getCanonicalStorageSlice } from '../canonical-storage-slice-registry.ts';
-import { uuidv4 } from '../util.ts';
 import {
     getCanonicalManagedMediaReference,
     hasCanonicalManagedMediaConsumers,
     hashCanonicalManagedMediaBuffer,
-    listCanonicalManagedMediaReferences,
-    listOpenCanonicalManagedMediaRepairs,
-    markCanonicalManagedMediaRepairAttempt,
     persistCanonicalManagedMediaContents,
-    recordCanonicalManagedMediaRepair,
     resolveCanonicalManagedMediaRepair,
 } from './canonical-managed-media-store.ts';
+import {
+    assertCompatibilityPath,
+    createRepairKey,
+    getCanonicalManagedMediaWriteState,
+    getContentsBuffer,
+    getReferenceAndManagedPath,
+    projectCompatibilityFile,
+    resolveProjectionMode,
+    saveProjectionRepair,
+} from './canonical-managed-media-write-service-state.ts';
+import type {
+    BaseOptions,
+    ProjectionFile,
+    Reference,
+    RenameProjection,
+} from './canonical-managed-media-write-service-state.ts';
 
-type Directories = import('../user-types.ts').UserDirectoryList;
-type Flags = ReturnType<ReturnType<typeof getCanonicalStorageSlice>['getFeatureFlags']>;
-type OpenOptions = { handle: string | undefined; directories: Directories | undefined; featureFlags: { enabled: boolean; strict: boolean } };
-type Dependencies = {
-    getSlice: () => ReturnType<typeof getCanonicalStorageSlice>;
-    getFeatureFlags: () => Flags;
-    getProjectionMode: () => string;
-    openDatabase: (options: OpenOptions) => DatabaseSync | null;
-    runMigrations: (db: DatabaseSync, options: Parameters<typeof runCanonicalMigrations>[1]) => ReturnType<typeof runCanonicalMigrations>;
-    getAuditStatus: (db: DatabaseSync, options: Parameters<typeof getPersistedCanonicalAuditStatus>[1]) => ReturnType<typeof getPersistedCanonicalAuditStatus>;
-};
-type BaseOptions = { handle?: string; directories: Directories; dependencies?: Partial<Dependencies> };
-type Reference = ReturnType<typeof getCanonicalManagedMediaReference>;
-type ProjectionFile = { managedPath: string; compatibilityPath: string };
-type RenameProjection = { managedPath: string; oldPath: string; newPath: string };
-type Repair = ReturnType<typeof listOpenCanonicalManagedMediaRepairs>[number];
-// Repair details originate in unchecked JSON; preserve the existing property access.
-type RepairDetails = { compatibilityPath: string; previousCompatibilityPath?: string; managedRelativePath?: string };
-// JS audit API accepts these values despite inference from its null defaults.
-
-
-function normalizePath(value: unknown) {
-    return String(value ?? '').split(path.sep).join(path.posix.sep).replace(/^\/+/, '');
-}
-
-function getDefaultDependencies() {
-    const slice = getCanonicalStorageSlice('managed_media');
-    return {
-        getFeatureFlags: () => slice.getFeatureFlags(),
-        getSlice: () => slice,
-        getProjectionMode: () => typeof slice.getProjectionMode === 'function' ? slice.getProjectionMode() : 'sync',
-        openDatabase: (options: OpenOptions): DatabaseSync | null => canonicalSqliteManager.open(options),
-        runMigrations: (db: DatabaseSync, options: Parameters<typeof runCanonicalMigrations>[1]) => runCanonicalMigrations(db, options),
-        getAuditStatus: (db: DatabaseSync, options: Parameters<typeof getPersistedCanonicalAuditStatus>[1]) => getPersistedCanonicalAuditStatus(db, options),
-    };
-}
-
-function resolveProjectionMode(projection: string | null, dependencies: Partial<Dependencies>) {
-    if (projection === 'off' || projection === 'sync') {
-        return projection;
-    }
-    const getProjectionMode = dependencies.getProjectionMode ?? getDefaultDependencies().getProjectionMode;
-    return getProjectionMode();
-}
-
-function blockedWriteState({ reason, featureFlags, strict, details = {} }: { reason: string; featureFlags: Flags; strict: boolean; details?: object }) {
-    if (strict) {
-        throw new Error(`Canonical managed media writes blocked: ${reason}`);
-    }
-    return { ok: false, reason, featureFlags, ...details } as const;
-}
-
-export function getCanonicalManagedMediaWriteState({
-    handle,
-    directories,
-    dependencies = {},
-}: { handle?: string; directories?: Directories; dependencies?: Partial<Dependencies> } = {}) {
-    const defaults = getDefaultDependencies();
-    const slice = (dependencies.getSlice ?? defaults.getSlice)();
-    const featureFlags = (dependencies.getFeatureFlags ?? defaults.getFeatureFlags)();
-    const strict = !!featureFlags.strict;
-
-    if (!featureFlags.enabled) {
-        return blockedWriteState({ reason: 'canonical_storage_disabled', featureFlags, strict });
-    }
-    if (!featureFlags.writes) {
-        return blockedWriteState({ reason: 'canonical_writes_disabled', featureFlags, strict });
-    }
-
-    const db = (dependencies.openDatabase ?? defaults.openDatabase)({
-        handle,
-        directories,
-        featureFlags: { enabled: true, strict },
-    });
-    if (!db) {
-        return blockedWriteState({ reason: 'canonical_storage_unavailable', featureFlags, strict });
-    }
-
-    const migrationStatus = (dependencies.runMigrations ?? defaults.runMigrations)(db, { strict });
-    if (!migrationStatus.ok) {
-        return blockedWriteState({ reason: 'migration_blocked', featureFlags, strict, details: { migrationStatus } });
-    }
-
-    const auditStatus = (dependencies.getAuditStatus ?? defaults.getAuditStatus)(db, { scope: slice.auditScope });
-    if (auditStatus.blocking) {
-        return blockedWriteState({
-            reason: auditStatus.reason ?? 'audit_not_run',
-            featureFlags,
-            strict,
-            details: { auditStatus },
-        });
-    }
-
-    const rollback = slice.getRollbackBlockers({
-        db,
-        featureFlags,
-        phase: 'writes',
-        persistedAuditStatus: auditStatus,
-    });
-    if (!rollback.ok) {
-        return blockedWriteState({
-            reason: rollback.blockers[0]?.code ?? 'managed_media_write_blocked',
-            featureFlags,
-            strict,
-            details: { auditStatus, rollback },
-        });
-    }
-
-    return { ok: true, db, featureFlags, migrationStatus, auditStatus, sliceKey: slice.key } as const;
-}
-
-function assertCompatibilityPath(directories: Directories, compatibilityPath: string) {
-    const normalized = normalizePath(compatibilityPath);
-    const root = path.resolve(directories.root);
-    const absolute = path.resolve(root, normalized);
-    if (!normalized || path.isAbsolute(compatibilityPath) || (absolute !== root && !absolute.startsWith(`${root}${path.sep}`))) {
-        throw new Error(`Managed media compatibility path escapes user root: ${compatibilityPath}`);
-    }
-    return { normalized, absolute };
-}
-
-function getContentsBuffer(contents: unknown) {
-    if (Buffer.isBuffer(contents)) {
-        return contents;
-    }
-    if (contents instanceof Uint8Array) {
-        return Buffer.from(contents);
-    }
-    if (typeof contents === 'string') {
-        return fs.readFileSync(contents);
-    }
-    throw new Error('Managed media contents must be a buffer, Uint8Array, or source path');
-}
-
-function projectCompatibilityFile({ managedPath, compatibilityPath }: ProjectionFile) {
-    fs.mkdirSync(path.dirname(compatibilityPath), { recursive: true });
-    const stagedPath = `${compatibilityPath}.${uuidv4()}.projection`;
-    fs.copyFileSync(managedPath, stagedPath);
-    fs.renameSync(stagedPath, compatibilityPath);
-}
-
-function createRepairKey(operation: string, referenceId: string) {
-    return `managed_media:${operation}:${referenceId}:${uuidv4()}`;
-}
-
-function getReferenceAndManagedPath(db: DatabaseSync, directories: Directories, compatibilityPath: string) {
-    const reference = getCanonicalManagedMediaReference(db, compatibilityPath);
-    if (!reference) {
-        return { reference: null, managedPath: null };
-    }
-    const managedPath = path.resolve(directories.storage, reference.managedRelativePath);
-    const storageRoot = path.resolve(directories.storage);
-    if (managedPath !== storageRoot && !managedPath.startsWith(`${storageRoot}${path.sep}`)) {
-        throw new Error(`Managed media path escapes storage root: ${reference.managedRelativePath}`);
-    }
-    return { reference, managedPath };
-}
-
-function saveProjectionRepair(db: DatabaseSync, { repairKey, reference, operation, compatibilityPath, previousCompatibilityPath = null, reason, nowMs }: { repairKey: string | null; reference: Reference; operation: string; compatibilityPath: string; previousCompatibilityPath?: string | null; reason: string; nowMs: number }) {
-    recordCanonicalManagedMediaRepair(db, {
-        repairKey,
-        blobId: reference?.blobId ?? null,
-        mediaReferenceId: reference?.id ?? null,
-        operation,
-        reason,
-        details: {
-            compatibilityPath,
-            previousCompatibilityPath,
-            managedRelativePath: reference?.managedRelativePath ?? null,
-        },
-        nowMs,
-    });
-}
+export { getCanonicalManagedMediaWriteState };
+export {
+    collectCanonicalManagedMediaGarbage,
+    invalidateCanonicalManagedMediaAudit,
+    repairCanonicalManagedMediaProjection,
+} from './canonical-managed-media-write-service-repair.ts';
 
 export async function writeCanonicalManagedMedia({
     handle,
@@ -444,201 +285,4 @@ export async function renameCanonicalManagedMediaReference({
         }));
         return { ok: false, authorityCommitted: true, reason: 'projection_failed', repairKey, reference: renamed };
     }
-}
-
-function projectRepair({ directories, repair }: { directories: Directories; repair: Repair }) {
-    const details = repair.details as RepairDetails;
-    const compatibilityPath = assertCompatibilityPath(directories, details.compatibilityPath);
-    const managedRelativePath = normalizePath(details.managedRelativePath);
-    const managedPath = path.resolve(directories.storage, managedRelativePath);
-    if (!managedRelativePath || !fs.existsSync(managedPath)) {
-        throw new Error('missing_managed_media_content');
-    }
-    if (repair.operation === 'delete') {
-        fs.rmSync(compatibilityPath.absolute, { force: true });
-        return;
-    }
-    projectCompatibilityFile({ managedPath, compatibilityPath: compatibilityPath.absolute });
-    if (repair.operation === 'rename' && details.previousCompatibilityPath) {
-        const previous = assertCompatibilityPath(directories, details.previousCompatibilityPath);
-        fs.rmSync(previous.absolute, { force: true });
-    }
-}
-
-export async function repairCanonicalManagedMediaProjection({
-    db,
-    directories,
-    repairKeys = null,
-    nowMs = Date.now(),
-}: { db: DatabaseSync; directories: Directories; repairKeys?: string[] | null; nowMs?: number } = {} as { db: DatabaseSync; directories: Directories }) {
-    const requested = repairKeys ? new Set(repairKeys) : null;
-    const results = [];
-    for (const repair of listOpenCanonicalManagedMediaRepairs(db)) {
-        if (requested && !requested.has(repair.repairKey)) {
-            continue;
-        }
-        markCanonicalManagedMediaRepairAttempt(db, { repairKey: repair.repairKey, attemptedAtMs: nowMs });
-        try {
-            withCanonicalTransaction(db, (txn: DatabaseSync) => {
-                const latest = listOpenCanonicalManagedMediaRepairs(txn)
-                    .find(item => item.repairKey === repair.repairKey);
-                if (!latest) return;
-                const details = latest.details as RepairDetails | null;
-                const compatibilityPath = normalizePath(details?.compatibilityPath);
-                const previousCompatibilityPath = normalizePath(details?.previousCompatibilityPath);
-                const current = listCanonicalManagedMediaReferences(txn, { includeDeleted: true })
-                    .find(item => item.id === latest.mediaReferenceId) ?? null;
-                if (latest.operation === 'delete') {
-                    const pathOwner = compatibilityPath ? getCanonicalManagedMediaReference(txn, compatibilityPath) : null;
-                    if (pathOwner && pathOwner.deletedAtMs == null) {
-                        resolveCanonicalManagedMediaRepair(txn, { repairKey: latest.repairKey, resolvedAtMs: nowMs });
-                        return;
-                    }
-                    projectRepair({ directories, repair: latest });
-                    removeImportLedgerEntry(txn, { sliceKey: 'managed_media', sourcePath: compatibilityPath });
-                } else if (current && current.deletedAtMs == null) {
-                    const currentPathName = normalizePath(current.compatibilityPath);
-                    const managedPath = path.resolve(directories.storage, current.managedRelativePath);
-                    if (!managedPath.startsWith(`${path.resolve(directories.storage)}${path.sep}`) || !fs.existsSync(managedPath)) {
-                        throw new Error('missing_managed_media_content');
-                    }
-                    const target = assertCompatibilityPath(directories, currentPathName);
-                    projectCompatibilityFile({ managedPath, compatibilityPath: target.absolute });
-                    if (latest.operation === 'rename' && previousCompatibilityPath && previousCompatibilityPath !== currentPathName) {
-                        const previousOwner = getCanonicalManagedMediaReference(txn, previousCompatibilityPath);
-                        if (!previousOwner || previousOwner.deletedAtMs != null) {
-                            fs.rmSync(assertCompatibilityPath(directories, previousCompatibilityPath).absolute, { force: true });
-                            removeImportLedgerEntry(txn, { sliceKey: 'managed_media', sourcePath: previousCompatibilityPath });
-                        }
-                    }
-                    recordImportLedgerEntry(txn, {
-                        sliceKey: 'managed_media',
-                        sourcePath: currentPathName,
-                        contentHash: current.contentHash,
-                        origin: 'projection',
-                        nowMs,
-                    });
-                } else {
-                    const pathOwner = compatibilityPath ? getCanonicalManagedMediaReference(txn, compatibilityPath) : null;
-                    if (pathOwner && pathOwner.deletedAtMs == null) {
-                        resolveCanonicalManagedMediaRepair(txn, { repairKey: latest.repairKey, resolvedAtMs: nowMs });
-                        return;
-                    }
-                    fs.rmSync(assertCompatibilityPath(directories, compatibilityPath).absolute, { force: true });
-                    removeImportLedgerEntry(txn, { sliceKey: 'managed_media', sourcePath: compatibilityPath });
-                }
-                resolveCanonicalManagedMediaRepair(txn, { repairKey: latest.repairKey, resolvedAtMs: nowMs });
-            });
-            results.push({ repairKey: repair.repairKey, status: 'repaired', operation: repair.operation });
-        } catch (error) {
-            results.push({
-                repairKey: repair.repairKey,
-                status: 'blocked',
-                operation: repair.operation,
-                blocker: String((error as { message?: unknown } | null)?.message ?? error ?? 'projection_repair_failed'),
-            });
-        }
-    }
-    if (results.some(result => result.status === 'repaired')) {
-        invalidateCanonicalAuditStatus(db, {
-            scope: 'managed_media',
-            handle: null,
-            reason: 'audit_stale_after_managed_media_projection_repair',
-            source: 'canonical_repair:repair_managed_media_projection',
-        });
-    }
-    return { ok: results.every(result => result.status === 'repaired'), results };
-}
-
-export async function collectCanonicalManagedMediaGarbage({
-    handle,
-    directories,
-    db = null,
-    blobId = null,
-    dryRun = true,
-    dependencies = {},
-}: BaseOptions & { db?: DatabaseSync | null; blobId?: string | null; dryRun?: boolean } = {} as BaseOptions) {
-    let activeDb = db;
-    if (!activeDb) {
-        const state = getCanonicalManagedMediaWriteState({ handle, directories, dependencies });
-        if (!state.ok) {
-            return state;
-        }
-        activeDb = state.db;
-    }
-    const auditStatus = (dependencies.getAuditStatus ?? getDefaultDependencies().getAuditStatus)(activeDb, { scope: 'managed_media' });
-    if (auditStatus.blocking) {
-        return { ok: false, reason: auditStatus.reason ?? 'audit_not_run', dryRun: !!dryRun, candidateCount: 0, deletedCount: 0 };
-    }
-    const collect = (txnDb: DatabaseSync) => {
-        const rows = txnDb.prepare(`
-        SELECT id, relative_path
-        FROM managed_blobs
-        WHERE lifecycle_state = 'tombstoned'
-            AND deleted_at_ms IS NOT NULL
-            AND (? IS NULL OR id = ?)
-        ORDER BY deleted_at_ms ASC, id ASC
-        `).all(blobId, blobId);
-        const candidates = [];
-        for (const row of rows) {
-            const id = String(row.id);
-            if (hasCanonicalManagedMediaConsumers(txnDb, id)) continue;
-            const relativePath = normalizePath(row.relative_path);
-            const absolutePath = path.resolve(directories.storage, relativePath);
-            if (!relativePath || !absolutePath.startsWith(`${path.resolve(directories.storage)}${path.sep}`)) continue;
-            if (!dryRun) {
-                fs.rmSync(absolutePath, { force: true });
-                txnDb.prepare(`
-                    UPDATE managed_blobs
-                    SET lifecycle_state = 'collected', updated_at_ms = ?
-                    WHERE id = ?
-                `).run(Date.now(), id);
-            }
-            candidates.push({ id, relativePath });
-        }
-        return candidates;
-    };
-    // Hold the writer lock through the final reference check and unlink. The
-    // reference deletion has already committed; GC never rolls it back.
-    const candidates = dryRun ? collect(activeDb) : withCanonicalTransaction(activeDb, collect);
-    return {
-        ok: true,
-        dryRun: !!dryRun,
-        candidateCount: candidates.length,
-        deletedCount: dryRun ? 0 : candidates.length,
-        candidates,
-    };
-}
-
-export function invalidateCanonicalManagedMediaAudit({
-    handle,
-    directories,
-    operation,
-    dependencies = {},
-}: { handle?: string; directories?: Directories; operation?: string; dependencies?: Partial<Dependencies> } = {}) {
-    const defaults = getDefaultDependencies();
-    const featureFlags = (dependencies.getFeatureFlags ?? defaults.getFeatureFlags)();
-    if (!featureFlags.enabled) {
-        return false;
-    }
-    const openDatabase = dependencies.openDatabase ?? defaults.openDatabase;
-    const db = openDatabase({
-        handle,
-        directories,
-        featureFlags: { enabled: true, strict: false },
-    });
-    if (!db) {
-        return false;
-    }
-    const migration = (dependencies.runMigrations ?? defaults.runMigrations)(db, { strict: false });
-    if (!migration.ok) {
-        return false;
-    }
-    invalidateCanonicalAuditStatus(db, {
-        scope: 'managed_media',
-        handle,
-        reason: 'audit_stale_after_compatibility_media_mutation',
-        source: operation ?? 'compatibility_media_mutation',
-    });
-    return true;
 }

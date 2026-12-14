@@ -129,6 +129,16 @@ export class ServerStartup {
         return `Address ${listenAddress} is already in use. Another EmberDesk instance may already be running. Stop the other process or change "port" in config.jsonc.`;
     }
 
+    #listen(server: http.Server | https.Server, url: URL, ipVersion: number, defaultPort: number): void {
+        const host = ipVersion === 6 ? urlHostnameToIPv6(url.hostname) : url.hostname;
+        server.listen({
+            host: host,
+            port: Number(url.port || defaultPort),
+            // see https://nodejs.org/api/net.html#serverlisten for why ipv6Only is used
+            ipv6Only: true,
+        });
+    }
+
     /**
      * Checks if SSL options are valid. If not, it will print an error message and exit the process.
      * @returns {void}
@@ -172,14 +182,7 @@ export class ServerStartup {
             server.on('error', reject);
             server.on('listening', resolve);
 
-            let host = url.hostname;
-            if (ipVersion === 6) host = urlHostnameToIPv6(url.hostname);
-            server.listen({
-                host: host,
-                port: Number(url.port || 443),
-                // see https://nodejs.org/api/net.html#serverlisten for why ipv6Only is used
-                ipv6Only: true,
-            });
+            this.#listen(server, url, ipVersion, 443);
         });
     }
 
@@ -195,14 +198,7 @@ export class ServerStartup {
             server.on('error', reject);
             server.on('listening', resolve);
 
-            let host = url.hostname;
-            if (ipVersion === 6) host = urlHostnameToIPv6(url.hostname);
-            server.listen({
-                host: host,
-                port: Number(url.port || 80),
-                // see https://nodejs.org/api/net.html#serverlisten for why ipv6Only is used
-                ipv6Only: true,
-            });
+            this.#listen(server, url, ipVersion, 80);
         });
     }
 

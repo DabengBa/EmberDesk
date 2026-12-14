@@ -1,16 +1,15 @@
-import path from 'node:path';
 
-import sanitize from 'sanitize-filename';
 
 import type { Request, Response } from 'express';
 import type { UserDirectoryList } from '../user-types.ts';
+import { createPreparedRenameData } from './character-write-service-rename.ts';
 
 type MaybePromise<T> = T | Promise<T>;
 type UploadFile = { destination: string; filename: string };
 export type CharacterCrop = { x: number; y: number; width: number; height: number; want_resize: boolean };
 type CharacterBody = Record<string, unknown>;
-type CreateBody = CharacterBody & { ch_name: string; file_name?: string };
-type EditBody = CharacterBody & { avatar_url: { toString(): string }; chat?: unknown; create_date?: unknown };
+export type CreateBody = CharacterBody & { ch_name: string; file_name?: string };
+export type EditBody = CharacterBody & { avatar_url: { toString(): string }; chat?: unknown; create_date?: unknown };
 type RenameBody = CharacterBody & { avatar_url: string; new_name: string };
 type FormattedCharacter = Record<string, unknown>;
 export type CanonicalWriteOperation = 'create' | 'edit' | 'rename' | 'delete';
@@ -18,7 +17,7 @@ export type CanonicalWritePayload = { directories: UserDirectoryList; request: R
 type WorldCleanup = { deletedWorlds?: string[]; worldCleanupWarning?: boolean };
 export type CanonicalWriteResult = WorldCleanup & { enabled: boolean; authorityCommitted: boolean; repairKey: string | null; projection?: string; mediaAuthorization?: unknown; settingsRevision?: number; cardVersion?: string };
 export type ProjectionRepair = { repairKey: string | null; repairType: 'character_projection'; avatarName: string; operation: CanonicalWriteOperation; reason: 'projection_failed'; directories: UserDirectoryList; handle: string | null; details: Record<string, unknown> };
-type ProjectionOptions = { shouldRegenerateThumbnail?: boolean; skipCanonicalAuditInvalidation?: boolean; projection?: string };
+export type ProjectionOptions = { shouldRegenerateThumbnail?: boolean; skipCanonicalAuditInvalidation?: boolean; projection?: string };
 type FileOperations =
     ({ fileExists: (target: string) => boolean; existsSync?: (target: string) => boolean } | { fileExists?: undefined; existsSync: (target: string) => boolean }) &
     ({ makeDirectory: (target: string) => unknown; mkdirSync?: (target: string) => unknown } | { makeDirectory?: undefined; mkdirSync: (target: string) => unknown }) &
@@ -55,180 +54,28 @@ export type RenameCharacterOptions = CommonWriteOptions & ({ body: RenameBody } 
 export type DeleteCharacterOptions = Omit<CommonWriteOptions, 'dependencies'> & { dependencies: CharacterWriteDependencies & { removeDirectory: (target: string) => MaybePromise<unknown> }; avatarName?: string | null; deleteChats?: boolean; deleteWorlds?: string[] };
 export type CharacterWriteResult = WorldCleanup & { ok: boolean; avatarName?: string; internalName?: string; reason?: string; message?: string; avatarPath?: string; authorityCommitted?: boolean; repairKey?: string | null; mediaAuthorization?: unknown; settingsRevision?: number; cardVersion?: string };
 
-function getDirectories({ request, directories }: Pick<CommonWriteOptions, 'request' | 'directories'>): UserDirectoryList {
-    return directories ?? request.user.directories;
-}
-
-function joinPath(dependencies: CharacterWriteDependencies, ...parts: string[]): string {
-    return dependencies.joinPath ? dependencies.joinPath(...parts) : path.join(...parts);
-}
-
-function getUploadPath(uploadFile: UploadFile | null, dependencies: CharacterWriteDependencies): string | null {
-    return uploadFile ? joinPath(dependencies, uploadFile.destination, uploadFile.filename) : null;
-}
-
-function getAvatarName(internalName: string): string {
-    return `${internalName}.png`;
-}
-
-function exists(dependencies: CharacterWriteDependencies, target: string): boolean {
-    return dependencies.fileExists ? dependencies.fileExists(target) : dependencies.existsSync(target);
-}
-
-function makeDirectory(dependencies: CharacterWriteDependencies, target: string): unknown {
-    return dependencies.makeDirectory ? dependencies.makeDirectory(target) : dependencies.mkdirSync(target);
-}
-
-function unlinkFile(dependencies: CharacterWriteDependencies, target: string): unknown {
-    return dependencies.unlinkFile ? dependencies.unlinkFile(target) : dependencies.unlinkSync(target);
-}
-
-function copyDirectory(dependencies: CharacterWriteDependencies, from: string, to: string): void {
-    if (dependencies.copyDirectory) {
-        dependencies.copyDirectory(from, to);
-        return;
-    }
-
-    dependencies.cpSync(from, to, { recursive: true });
-}
-
-function removeDirectory(dependencies: CharacterWriteDependencies, target: string): void {
-    if (dependencies.removeDirectory) {
-        dependencies.removeDirectory(target);
-        return;
-    }
-
-    dependencies.rmSync(target, { recursive: true, force: true });
-}
-
-function parsePath(dependencies: CharacterWriteDependencies, target: string): Pick<import('node:path').ParsedPath, 'name'> {
-    return dependencies.parsePath ? dependencies.parsePath(target) : path.parse(target);
-}
-
-function setValue(dependencies: CharacterWriteDependencies, target: object, key: string, value: unknown): void {
-    dependencies.setValue(target, key, value);
-}
-
-function okResult(avatarName: string, details: object = {}): CharacterWriteResult {
-    return {
-        ok: true,
-        avatarName,
-        ...details,
-    };
-}
-
-function failureResult(reason: string, message: string, avatarName?: string): CharacterWriteResult {
-    return {
-        ok: false,
-        reason,
-        message,
-        ...(avatarName ? { avatarName } : {}),
-    };
-}
-
-function getProjectionWriteOptions(canonicalResult: CanonicalWriteResult, extraOptions: ProjectionOptions | undefined = undefined): ProjectionOptions {
-    return {
-        ...extraOptions,
-        ...(canonicalResult.authorityCommitted ? { skipCanonicalAuditInvalidation: true } : {}),
-        ...(canonicalResult.projection ? { projection: canonicalResult.projection } : {}),
-    };
-}
-
-function projectionFailedResult(avatarName: string, repairKey: string | null): CharacterWriteResult {
-    return {
-        ok: false,
-        reason: 'projection_failed',
-        message: 'Error: character data committed to canonical storage but compatibility projection failed',
-        avatarName,
-        repairKey,
-        authorityCommitted: true,
-    };
-}
-
-function canonicalUnavailableResult(avatarName: string): CharacterWriteResult {
-    return failureResult(
-        'canonical_storage_unavailable',
-        'Error: canonical storage is unavailable; the character cannot be persisted',
-        avatarName,
-    );
-}
-
-async function maybeCommitCanonicalWrite(dependencies: CharacterWriteDependencies, operation: CanonicalWriteOperation, payload: CanonicalWritePayload): Promise<CanonicalWriteResult> {
-    if (typeof dependencies.performCanonicalWrite !== 'function') {
-        return { enabled: false, authorityCommitted: false, repairKey: null };
-    }
-
-    const result = await dependencies.performCanonicalWrite(operation, payload);
-    return result ?? { enabled: false, authorityCommitted: false, repairKey: null };
-}
-
-async function maybeRecordProjectionRepair(dependencies: CharacterWriteDependencies, repair: ProjectionRepair): Promise<void> {
-    if (typeof dependencies.recordProjectionRepair !== 'function') {
-        return;
-    }
-
-    await dependencies.recordProjectionRepair(repair);
-}
-
-function buildProjectionRepairDetails(baseDetails: Record<string, unknown> = {}): Record<string, unknown> {
-    return Object.fromEntries(Object.entries(baseDetails).filter(([, value]) => value !== undefined));
-}
-
-function createPreparedCharacterData(body: CreateBody, directories: UserDirectoryList, dependencies: CharacterWriteDependencies) {
-    const commandBody = {
-        ...body,
-        ch_name: dependencies.sanitizeName(body.ch_name),
-    };
-
-    return {
-        body: commandBody,
-        characterData: JSON.stringify(dependencies.formatCharacterData(commandBody, directories)),
-        internalName: commandBody.file_name || dependencies.getPngName(commandBody.ch_name, directories),
-    };
-}
-
-function createPreparedEditData(body: EditBody, directories: UserDirectoryList, dependencies: CharacterWriteDependencies) {
-    const character = dependencies.formatCharacterData(body, directories);
-    character.chat = body.chat;
-    character.create_date = body.create_date;
-
-    const avatarUrl = body.avatar_url.toString();
-
-    return {
-        avatarUrl,
-        targetFile: avatarUrl.replace('.png', ''),
-        characterData: JSON.stringify(character),
-    };
-}
-
-async function createPreparedRenameData(body: RenameBody, directories: UserDirectoryList, request: Request, dependencies: CharacterWriteDependencies): Promise<RenameCharacterOptions> {
-    const oldAvatarName = body.avatar_url;
-    const newName = dependencies.sanitizeName(body.new_name);
-    const oldInternalName = parsePath(dependencies, oldAvatarName).name;
-    const newInternalName = dependencies.getPngName(newName, directories);
-    const newAvatarName = getAvatarName(newInternalName);
-
-    // Canonical row is the only authority; a leftover PNG is never read back.
-    const rawOldData = await dependencies.readCanonicalCharacterData?.(oldAvatarName, directories);
-    if (rawOldData === undefined) {
-        throw new Error('Failed to read character file');
-    }
-
-    const oldData = dependencies.getCharaCardV2(JSON.parse(rawOldData), directories);
-    setValue(dependencies, oldData, 'data.name', newName);
-    setValue(dependencies, oldData, 'name', newName);
-
-    return {
-        directories,
-        oldAvatarName,
-        oldInternalName,
-        newAvatarName,
-        newInternalName,
-        characterData: JSON.stringify(oldData),
-        request,
-        dependencies,
-    };
-}
+import {
+    buildProjectionRepairDetails,
+    canonicalUnavailableResult,
+    copyDirectory,
+    createPreparedCharacterData,
+    createPreparedEditData,
+    exists,
+    failureResult,
+    getAvatarName,
+    getDirectories,
+    getProjectionWriteOptions,
+    getUploadFile,
+    getUploadPath,
+    joinPath,
+    makeDirectory,
+    maybeCommitCanonicalWrite,
+    maybeRecordProjectionRepair,
+    okResult,
+    projectionFailedResult,
+    removeDirectory,
+    unlinkFile,
+} from './character-write-service-helpers.ts';
 
 /**
  * @param {object} options
@@ -264,7 +111,7 @@ export async function createCharacterCard({
         : { internalName, characterData } as { internalName: string; characterData: string };
     const avatarName = getAvatarName(prepared.internalName);
     const chatsPath = joinPath(dependencies, userDirectories.chats, prepared.internalName);
-    const uploadPath = getUploadPath(file ?? uploadFile, dependencies);
+    const uploadPath = getUploadPath(getUploadFile(file, uploadFile), dependencies);
     const inputFile = sourceImage ?? uploadPath ?? dependencies.defaultAvatarPath;
 
     if (ensureChatsDirectory && !exists(dependencies, chatsPath)) {
@@ -355,7 +202,7 @@ export async function editCharacterCard({
     const prepared = body
         ? createPreparedEditData(body, userDirectories, dependencies)
         : { avatarUrl, targetFile, characterData } as { avatarUrl: string; targetFile: string; characterData: string };
-    const uploadPath = getUploadPath(file ?? uploadFile, dependencies);
+    const uploadPath = getUploadPath(getUploadFile(file, uploadFile), dependencies);
     const avatarPath = joinPath(dependencies, userDirectories.characters, prepared.avatarUrl);
 
     // Existence must be checked before the canonical write: an edit upsert
@@ -393,63 +240,43 @@ export async function editCharacterCard({
         return canonicalUnavailableResult(prepared.avatarUrl);
     }
 
-    if (!uploadPath) {
-        const result = await dependencies.writeCharacterData(
-            avatarPath,
-            prepared.characterData,
-            prepared.targetFile,
-            request,
-            undefined,
-            getProjectionWriteOptions(canonicalResult, { shouldRegenerateThumbnail: false }),
-        );
-        if (!result) {
-            await maybeRecordProjectionRepair(dependencies, {
-                repairKey: canonicalResult.repairKey,
-                repairType: 'character_projection',
-                avatarName: prepared.avatarUrl,
-                operation: 'edit',
-                reason: 'projection_failed',
-                directories: userDirectories,
-                handle: request.user.profile?.handle ?? null,
-                details: buildProjectionRepairDetails({
-                    internalName: prepared.targetFile,
-                    sourceAvatarName: prepared.avatarUrl,
-                    sourceImage: avatarPath,
-                }),
-            });
-            return { ...projectionFailedResult(prepared.avatarUrl, canonicalResult.repairKey), cardVersion: canonicalResult.cardVersion };
-        }
-    } else {
-        const result = await dependencies.writeCharacterData(
-            uploadPath,
-            prepared.characterData,
-            prepared.targetFile,
-            request,
-            crop,
-            getProjectionWriteOptions(canonicalResult),
-        );
+    const projectionInput = uploadPath ?? avatarPath;
+    const projectionCrop = uploadPath ? crop : undefined;
+    const projectionOptions = uploadPath
+        ? getProjectionWriteOptions(canonicalResult)
+        : getProjectionWriteOptions(canonicalResult, { shouldRegenerateThumbnail: false });
+    const projectionResult = await dependencies.writeCharacterData(
+        projectionInput,
+        prepared.characterData,
+        prepared.targetFile,
+        request,
+        projectionCrop,
+        projectionOptions,
+    );
+    if (uploadPath) {
         unlinkFile(dependencies, uploadPath);
-        if (!result) {
-            await maybeRecordProjectionRepair(dependencies, {
-                repairKey: canonicalResult.repairKey,
-                repairType: 'character_projection',
-                avatarName: prepared.avatarUrl,
-                operation: 'edit',
-                reason: 'projection_failed',
-                directories: userDirectories,
-                handle: request.user.profile?.handle ?? null,
-                details: buildProjectionRepairDetails({
-                    internalName: prepared.targetFile,
-                    sourceAvatarName: prepared.avatarUrl,
-                    sourceImage: uploadPath,
-                }),
-            });
-            return { ...projectionFailedResult(prepared.avatarUrl, canonicalResult.repairKey), cardVersion: canonicalResult.cardVersion };
-        }
-
-        dependencies.bustCache?.(request, response);
+    }
+    if (!projectionResult) {
+        await maybeRecordProjectionRepair(dependencies, {
+            repairKey: canonicalResult.repairKey,
+            repairType: 'character_projection',
+            avatarName: prepared.avatarUrl,
+            operation: 'edit',
+            reason: 'projection_failed',
+            directories: userDirectories,
+            handle: request.user.profile?.handle ?? null,
+            details: buildProjectionRepairDetails({
+                internalName: prepared.targetFile,
+                sourceAvatarName: prepared.avatarUrl,
+                sourceImage: projectionInput,
+            }),
+        });
+        return { ...projectionFailedResult(prepared.avatarUrl, canonicalResult.repairKey), cardVersion: canonicalResult.cardVersion };
     }
 
+    if (uploadPath) {
+        dependencies.bustCache?.(request, response);
+    }
     return okResult(prepared.avatarUrl, { cardVersion: canonicalResult.cardVersion });
 }
 
@@ -551,77 +378,5 @@ export async function renameCharacterCard(options: RenameCharacterOptions): Prom
     return { ...okResult(newAvatarName), mediaAuthorization: canonicalResult.mediaAuthorization, settingsRevision: canonicalResult.settingsRevision };
 }
 
-/**
- * @param {object} options
- * @param {import('../user-types.ts').UserDirectoryList} [options.directories]
- * @param {string} [options.avatarName]
- * @param {import('express').Request} options.request
- * @param {boolean} [options.deleteChats]
- * @param {object} options.dependencies
- * @returns {Promise<{ ok: boolean, avatarName?: string, reason?: string, message?: string, authorityCommitted?: boolean, repairKey?: string, avatarPath?: string }>}
- */
-export async function deleteCharacterCard({
-    request,
-    directories,
-    avatarName = null,
-    deleteChats = false,
-    deleteWorlds,
-    dependencies,
-}: DeleteCharacterOptions): Promise<CharacterWriteResult> {
-    const userDirectories = getDirectories({ request, directories });
-    const targetAvatarName = avatarName ?? request.body?.avatar_url;
-    const avatarPath = joinPath(dependencies, userDirectories.characters, targetAvatarName);
 
-    if (!(await dependencies.characterExists?.(userDirectories, targetAvatarName))) {
-        return {
-            ...failureResult('missing_avatar', 'Error: character file does not exist', targetAvatarName),
-            avatarPath,
-        };
-    }
-
-    const canonicalResult = await maybeCommitCanonicalWrite(dependencies, 'delete', {
-        avatarName: targetAvatarName,
-        deleteChats,
-        ...(deleteWorlds?.length ? { deleteWorlds } : {}),
-        directories: userDirectories,
-        request,
-    });
-
-    if (!canonicalResult.authorityCommitted) {
-        return canonicalUnavailableResult(targetAvatarName);
-    }
-
-    const worldCleanup = { deletedWorlds: canonicalResult.deletedWorlds, worldCleanupWarning: canonicalResult.worldCleanupWarning };
-    try {
-        if (canonicalResult.projection !== 'off' || exists(dependencies, avatarPath)) {
-            unlinkFile(dependencies, avatarPath);
-        }
-        dependencies.removeCompatibilityLedgerEntry?.(avatarPath, userDirectories, request.user.profile?.handle ?? null);
-        dependencies.invalidateThumbnail?.(userDirectories, 'avatar', targetAvatarName);
-
-        if (deleteChats) {
-            const chatsDirectoryName = sanitize(targetAvatarName.replace(/\.png$/i, ''));
-            const chatsPath = joinPath(dependencies, userDirectories.chats, chatsDirectoryName);
-            await dependencies.removeDirectory(chatsPath);
-        }
-    } catch {
-        await maybeRecordProjectionRepair(dependencies, {
-            repairKey: canonicalResult.repairKey,
-            repairType: 'character_projection',
-            avatarName: targetAvatarName,
-            operation: 'delete',
-            reason: 'projection_failed',
-            directories: userDirectories,
-            handle: request.user.profile?.handle ?? null,
-            details: buildProjectionRepairDetails({
-                avatarName: targetAvatarName,
-                deleteChats,
-                sourceAvatarPath: avatarPath,
-                chatsDirectoryName: sanitize(targetAvatarName.replace(/\.png$/i, '')),
-            }),
-        });
-        return { ...projectionFailedResult(targetAvatarName, canonicalResult.repairKey), ...worldCleanup };
-    }
-
-    return { ...okResult(targetAvatarName), ...worldCleanup };
-}
+export { deleteCharacterCard } from './character-write-service-delete.ts';

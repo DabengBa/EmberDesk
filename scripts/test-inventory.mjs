@@ -1,6 +1,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildInventoryReportData } from './test-inventory-report.mjs';
+import { classifyTestLifecycle } from './test-inventory-lifecycle.mjs';
 
 export const TEST_LAYERS = ['unit', 'component', 'integration', 'e2e'];
 export const RESOURCE_KEYS = ['db', 'file', 'network', 'browser', 'realTime', 'worker'];
@@ -103,36 +105,7 @@ export function classifyTestSource({ relativePath, source }) {
         ]),
     };
 
-    const lifecycle = {
-        beforeAll: /\bbeforeAll\s*\(/.test(behaviorSource),
-        afterAll: /\bafterAll\s*\(/.test(behaviorSource),
-        beforeEach: /\bbeforeEach\s*\(/.test(behaviorSource),
-        afterEach: /\bafterEach\s*\(/.test(behaviorSource),
-        close: /\b(?:server|database|db|connection|browser|worker)\.close\s*\(/.test(behaviorSource)
-            || /\bclose\s*\(\s*\)/.test(behaviorSource),
-        dispose: /\b(?:dispose|destroy|cleanup|reset)\w*\s*\(/i.test(behaviorSource),
-        clearTimer: /\b(?:clearTimeout|clearInterval)\s*\(/.test(behaviorSource),
-        terminateWorker: /\b(?:terminate|unref)\s*\(/.test(behaviorSource),
-        leakCandidates: [],
-    };
-
-    const leakCandidates = [];
-    if (isolation.globalSingleton && !hasCleanupHook(source)) {
-        leakCandidates.push('global-reset-unverified');
-    }
-    if (resources.db && !lifecycle.close && !lifecycle.dispose) {
-        leakCandidates.push('db-close-unverified');
-    }
-    if (resources.network && /\b(?:createServer|\.listen)\s*\(/.test(behaviorSource) && !lifecycle.close) {
-        leakCandidates.push('server-close-unverified');
-    }
-    if (resources.worker && !lifecycle.terminateWorker && !lifecycle.close && !lifecycle.dispose) {
-        leakCandidates.push('worker-close-unverified');
-    }
-    if (resources.realTime && /\b(?:setTimeout|setInterval)\s*\(/.test(source) && !lifecycle.clearTimer) {
-        leakCandidates.push('timer-clear-unverified');
-    }
-    lifecycle.leakCandidates = leakCandidates;
+    const lifecycle = classifyTestLifecycle(behaviorSource, source, isolation, resources, hasCleanupHook);
 
     let layer = 'unit';
     if (usesPlaywright) {
@@ -263,92 +236,18 @@ export function buildInventoryReport({
         teardownMs: sumDurations(fileTimings.map(file => file.phase.teardownMs)),
         transformObservability: 'not-observable-by-jest',
     };
-    const resourceCounts = Object.fromEntries(RESOURCE_KEYS.map(key => [
-        key,
-        classifiedFiles.filter(file => file.metadata.resources[key]).length,
-    ]));
-    const isolationKeys = ['globalSingleton', 'processEnvironment', 'sharedTempDirectory'];
-    const isolationCounts = Object.fromEntries(isolationKeys.map(key => [
-        key,
-        classifiedFiles.filter(file => file.metadata.isolation[key]).length,
-    ]));
-    const isolationFiles = Object.fromEntries(isolationKeys.map(key => [
-        key,
-        classifiedFiles
-            .filter(file => file.metadata.isolation[key])
-            .map(file => file.relativePath),
-    ]));
-    const layers = Object.fromEntries(TEST_LAYERS.map(layer => [
-        layer,
-        classifiedFiles.filter(file => file.metadata.layer === layer).length,
-    ]));
-    const lifecycleCandidates = classifiedFiles
-        .filter(file => file.metadata.lifecycle.leakCandidates.length > 0)
-        .map(file => ({
-            file: file.relativePath,
-            candidates: file.metadata.lifecycle.leakCandidates,
-        }));
-    const completedFileEnds = fileTimings
-        .map(file => file.ms)
-        .filter(Number.isFinite);
-    const discoveredE2eFiles = classifiedFiles.filter(file => file.metadata.runner === 'playwright').length;
-    const jestFiles = jestReport?.numTotalTestSuites
-        ?? classifiedFiles.length - discoveredE2eFiles;
-    const executedJestTests = jestReport?.numTotalTests ?? allTests.length;
-    const discoveredPlaywrightTests = playwrightReport?.tests ?? 0;
-    const discoveredPlaywrightFiles = playwrightReport?.testFiles ?? discoveredE2eFiles;
-    const hasRuntimeReport = jestReport !== null || playwrightReport !== null;
-    const reportWallMs = Number.isFinite(wallMs)
-        ? wallMs
-        : Number.isFinite(jestReport?.startTime) && completedFileEnds.length > 0
-            ? Math.max(...jestReport.testResults.map(result => result.endTime)) - jestReport.startTime
-            : null;
-
-    return {
-        generatedAt: new Date().toISOString(),
-        summary: {
-            testFiles: hasRuntimeReport
-                ? jestFiles + discoveredPlaywrightFiles
-                : classifiedFiles.length,
-            tests: hasRuntimeReport
-                ? executedJestTests + discoveredPlaywrightTests
-                : allTests.length,
-            failures: jestReport?.numFailedTests ?? failures.length,
-            failedFiles: jestReport?.numFailedTestSuites ?? fileTimings.filter(file => file.status === 'failed').length,
-            passedFiles: jestReport?.numPassedTestSuites ?? fileTimings.filter(file => file.status === 'passed').length,
-            wallMs: reportWallMs,
-            executedJestFiles: jestFiles,
-            executedJestTests,
-            discoveredPlaywrightFiles,
-            discoveredPlaywrightTests: playwrightReport?.tests ?? null,
-            playwrightFailures: playwrightReport?.failures ?? null,
-            playwrightExecution: playwrightReport?.executed ?? false,
-        },
-        layers,
-        resources: resourceCounts,
-        isolation: isolationCounts,
-        isolationFiles,
-        phases,
-        slowestFiles: [...fileTimings]
-            .filter(file => Number.isFinite(file.ms))
-            .sort((left, right) => right.ms - left.ms)
-            .slice(0, 10),
-        slowestTests: [...allTests]
-            .filter(test => Number.isFinite(test.ms))
-            .sort((left, right) => right.ms - left.ms)
-            .slice(0, 10),
+    return buildInventoryReportData({
+        classifiedFiles,
+        fileTimings,
+        allTests,
         failures,
-        lifecycleCandidates,
-        files: classifiedFiles.map(file => ({
-            file: file.relativePath,
-            runner: file.metadata.runner,
-            layer: file.metadata.layer,
-            resources: file.metadata.resources,
-            isolation: file.metadata.isolation,
-            lifecycle: file.metadata.lifecycle,
-            timing: fileTimings.find(timing => timing.file === file.relativePath),
-        })),
-    };
+        phases,
+        jestReport,
+        playwrightReport,
+        wallMs,
+        resourceKeys: RESOURCE_KEYS,
+        testLayers: TEST_LAYERS,
+    });
 }
 
 function formatMs(value) {

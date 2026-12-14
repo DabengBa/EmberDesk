@@ -1,6 +1,5 @@
 // native node modules
 import { notice } from './runtime-log.ts';
-import fs from 'node:fs';
 import path from 'node:path';
 import util from 'node:util';
 import dns from 'node:dns';
@@ -9,15 +8,7 @@ import http from 'node:http';
 import https from 'node:https';
 import { characterLibraryChangeObserver } from './character-library-change-observer.ts';
 
-import cors from 'cors';
-import type { CorsOptions } from 'cors';
-import { csrfSync } from 'csrf-sync';
 import express from 'express';
-import compression from 'compression';
-import cookieSession from 'cookie-session';
-import multer from 'multer';
-import responseTime from 'response-time';
-import helmet from 'helmet';
 
 // local library imports
 import './fetch-patch.ts';
@@ -26,31 +17,14 @@ import { serverDirectory } from './server-directory.ts';
 import { serverEvents, EVENT_NAMES } from './server-events.ts';
 import { loadPlugins } from './plugin-loader.ts';
 import { initUserStorage } from './user-storage.ts';
-import { getCookieSecret, getCookieSessionName, getSessionCookieAge } from './user-auth.ts';
-import { ensurePublicDirectoriesExist, getUserDirectoriesList, cleanUploads, getUserUploadsPath } from './user-directories.ts';
+import { ensurePublicDirectoriesExist, getUserDirectoriesList, cleanUploads } from './user-directories.ts';
 import { migrateUserData, migratePublicOverrides } from './user-migrations.ts';
-import { requireLoginMiddleware, setUserDataMiddleware } from './user-session.ts';
 import { verifySecuritySettings } from './user-security.ts';
-import { loginPageMiddleware, setupPageMiddleware, settingsPageMiddleware, workspacePageMiddleware } from './user-pages.ts';
 
-import getViteLibServeMiddleware from './middleware/vite-lib-serve.ts';
-import { getReactLoginServeMiddleware } from './middleware/react-login-serve.ts';
-import getWhitelistMiddleware from './middleware/whitelist.ts';
-import accessLoggerMiddleware, { getAccessLogPath, migrateAccessLog } from './middleware/accessLogWriter.ts';
-import multerMonkeyPatch from './middleware/multerMonkeyPatch.ts';
+import { getAccessLogPath, migrateAccessLog } from './middleware/accessLogWriter.ts';
 import initRequestProxy from './request-proxy.ts';
 import initPrivateRequestFilter from './private-request-filter.ts';
-import cacheBuster from './middleware/cacheBuster.ts';
-import corsProxyMiddleware from './middleware/corsProxy.ts';
 import errorHandlerMiddleware from './middleware/errorHandler.ts';
-import hostWhitelistMiddleware from './middleware/hostWhitelist.ts';
-import userCssMiddleware from './middleware/userCss.ts';
-import {
-    CORS_PROXY_ROUTE,
-    OAUTH_CALLBACK_ROUTE,
-    disabledCorsProxyMiddleware,
-    oauthCallbackMiddleware,
-} from './express-route-compat.ts';
 import {
     getVersion,
     color,
@@ -62,13 +36,12 @@ import {
     getConfigValue,
 } from './util.ts';
 
-import { REACT_LOGIN_BASE_PATH } from './react-login-feature.ts';
-
-// Routers
-import { router as usersPublicRouter } from './endpoints/users-public-routes.ts';
+import { registerBaseMiddleware } from './server-main-middleware.ts';
+import { startHeartbeat } from './server-main-heartbeat.ts';
+import { registerAuthenticatedMiddleware, registerPageMiddleware } from './server-main-pages.ts';
 
 import { checkForNewContent } from './endpoints/content-manager.ts';
-import { ServerStartup, setupPrivateEndpoints, setupPublicEndpoints } from './server-startup.ts';
+import { ServerStartup, setupPrivateEndpoints } from './server-startup.ts';
 import type { ServerStartupResult } from './server-startup.ts';
 import type { CommandLineArguments } from './command-line.ts';
 import type { Express } from 'express';
@@ -100,198 +73,16 @@ const startupProfiler = createServerStartupProfiler(process.env.EMBERDESK_STARTU
     measure: <T>(name: string, fn: () => T | PromiseLike<T>) => Promise<Awaited<T>>;
     flush: (extra?: object) => void;
 };
-const publicRoot = path.join(serverDirectory, 'public');
-
 /**
  * Phase 2: Register Express middleware and static file routes.
  * @param {import('express').Express} app The Express app
  * @param {import('./command-line.ts').CommandLineArguments} cli The CLI arguments
  */
 async function registerMiddleware(app: Express, cli: CommandLineArguments): Promise<void> {
-    app.use(helmet({
-        contentSecurityPolicy: false,
-    }));
-    app.use(compression());
-    app.use(responseTime());
-
-    app.use(express.json({ limit: '500mb' }));
-    app.use(express.urlencoded({ extended: true, limit: '500mb' }));
-    app.use((request, _response, next) => {
-        // Existing handlers expect an empty object when neither parser handles the request.
-        request.body ??= {};
-        next();
-    });
-
-    // CORS Settings //
-    const corsEnabled = getConfigValue('cors.enabled', true, 'boolean');
-    if (corsEnabled) {
-        const corsOrigin = getConfigValue('cors.origin', 'null');
-        const corsMethods = getConfigValue('cors.methods', ['OPTIONS']);
-        const corsAllowedHeaders = getConfigValue('cors.allowedHeaders', []);
-        const corsExposedHeaders = getConfigValue('cors.exposedHeaders', []);
-        const corsCredentials = getConfigValue('cors.credentials', false, 'boolean');
-        const corsMaxAge = getConfigValue('cors.maxAge', null, 'number');
-
-        const corsOptions: CorsOptions = {
-            origin: corsOrigin,
-            methods: corsMethods,
-            credentials: corsCredentials,
-        };
-        if (Array.isArray(corsAllowedHeaders) && corsAllowedHeaders.length > 0) {
-            corsOptions.allowedHeaders = corsAllowedHeaders;
-        }
-        if (Array.isArray(corsExposedHeaders) && corsExposedHeaders.length > 0) {
-            corsOptions.exposedHeaders = corsExposedHeaders;
-        }
-        if (corsMaxAge !== null && Number.isInteger(corsMaxAge)) {
-            corsOptions.maxAge = corsMaxAge;
-        }
-        app.use(cors(corsOptions));
-    }
-
-    if (cli.whitelistMode) {
-        const whitelistMiddleware = await getWhitelistMiddleware();
-        app.use(whitelistMiddleware);
-    }
-
-    app.use(hostWhitelistMiddleware);
-
-    if (cli.listen) {
-        app.use(accessLoggerMiddleware());
-    }
-
-    app.use(cookieSession({
-        name: getCookieSessionName(),
-        sameSite: 'lax',
-        httpOnly: true,
-        maxAge: getSessionCookieAge(),
-        secret: getCookieSecret(globalThis.DATA_ROOT),
-    }));
-
-    app.use(setUserDataMiddleware);
-
-    // CSRF Protection //
-    if (!cli.disableCsrf) {
-        const csrfSyncProtection = csrfSync({
-            getTokenFromState: (req) => {
-                if (!req.session) {
-                    console.error('(CSRF error) getTokenFromState: Session object not initialized');
-                    return;
-                }
-                return req.session.csrfToken;
-            },
-            getTokenFromRequest: (req) => {
-                return req.headers['x-csrf-token']?.toString();
-            },
-            storeTokenInState: (req, token) => {
-                if (!req.session) {
-                    console.error('(CSRF error) storeTokenInState: Session object not initialized');
-                    return;
-                }
-                req.session.csrfToken = token;
-            },
-            skipCsrfProtection: (req) => {
-                return cli.enableCorsProxy ? req.path.startsWith('/proxy/') : false;
-            },
-            size: 32,
-        });
-
-        app.get('/csrf-token', (req, res) => {
-            res.json({
-                'token': csrfSyncProtection.generateToken(req),
-            });
-        });
-
-        // Customize the error message
-        csrfSyncProtection.invalidCsrfTokenError.message = color.red('Invalid CSRF token. Please refresh the page and try again.');
-        csrfSyncProtection.invalidCsrfTokenError.stack = undefined;
-
-        app.use(csrfSyncProtection.csrfSynchronisedProtection);
-    } else {
-        console.warn('\nCSRF protection is disabled. This will make your server vulnerable to CSRF attacks.\n');
-        app.get('/csrf-token', (req, res) => {
-            res.json({
-                'token': 'disabled',
-            });
-        });
-    }
-
-    // Retired public paths may have stale files on disk. Do not serve them or redirect to login.
-    app.use((request, response, next) => {
-        let pathname: string;
-        try {
-            pathname = decodeURIComponent(request.path);
-        } catch {
-            return next();
-        }
-        const normalized = path.posix.normalize(pathname.replaceAll('\\', '/')).toLowerCase();
-        if (/^\/(?:index|login|setup)\.html\/?$/.test(normalized)
-            || /^\/scripts\/extensions\/third-party(?:\/|$)/.test(normalized)) {
-            return response.sendStatus(404);
-        }
-        return next();
-    });
-
-    // Host the workspace SPA entry across root and semantic character/chat routes.
-    app.get('/', cacheBuster.middleware, workspacePageMiddleware);
-    app.get('/c/:characterId', cacheBuster.middleware, workspacePageMiddleware);
-    app.get('/c/:characterId/:chatId', cacheBuster.middleware, workspacePageMiddleware);
-
-    // Callback endpoint for OAuth PKCE flows (e.g. OpenRouter)
-    app.get(OAUTH_CALLBACK_ROUTE, oauthCallbackMiddleware);
-
-    // Host setup page (first-time admin account creation)
-    app.get('/setup', setupPageMiddleware);
-
-    // Host login page
-    app.get('/login', loginPageMiddleware);
-
-    // Host settings route
-    app.get('/settings', settingsPageMiddleware);
-
-    // Host frontend assets
-    const viteLibMiddleware = getViteLibServeMiddleware();
-    app.use(viteLibMiddleware);
-    app.use(REACT_LOGIN_BASE_PATH, getReactLoginServeMiddleware());
-    app.use(userCssMiddleware);
-    app.use(express.static(publicRoot, {}));
-
-    // Public API
-    app.use('/api/users', usersPublicRouter);
-    setupPublicEndpoints(app);
-
-    // Everything below this line requires authentication
-    app.use(requireLoginMiddleware);
-    app.post('/api/ping', (request, response) => {
-        if (request.query.extend && request.session) {
-            request.session.touch = Date.now();
-        }
-
-        response.sendStatus(204);
-    });
-
-    if (cli.enableCorsProxy) {
-        app.use(CORS_PROXY_ROUTE, corsProxyMiddleware);
-    } else {
-        app.use(CORS_PROXY_ROUTE, disabledCorsProxyMiddleware);
-    }
-
-    // File uploads
-    const storage = multer.diskStorage({
-        destination(request, _file, callback) {
-            const directories = request.user?.directories;
-            if (!directories) return callback(new Error('Upload requires a user directory'), '');
-            const uploadsPath = getUserUploadsPath(directories);
-            fs.mkdir(uploadsPath, { recursive: true }, error => callback(error, uploadsPath));
-        },
-    });
-    app.use(multer({ storage, limits: { fieldSize: 500 * 1024 * 1024 } }).single('avatar'));
-    app.use(multerMonkeyPatch);
-
-    app.get('/version', async function (_, response) {
-        const data = await getVersion();
-        response.send(data);
-    });
+    const publicRoot = path.join(serverDirectory, 'public');
+    await registerBaseMiddleware(app, cli);
+    registerPageMiddleware(app, cli, publicRoot);
+    registerAuthenticatedMiddleware(app, cli);
 }
 
 /**
@@ -392,27 +183,7 @@ async function postSetupTasks(result: ServerStartupResult): Promise<void> {
         }
     }
 
-    if (cliArgs.heartbeatInterval > 0) {
-        // Convert seconds to milliseconds for the timer
-        const intervalMs = cliArgs.heartbeatInterval * 1000;
-        const heartbeatPath = path.join(globalThis.DATA_ROOT, 'heartbeat.json');
-
-        notice(`Heartbeat enabled. Updating ${color.green(heartbeatPath)} every ${cliArgs.heartbeatInterval} seconds`);
-
-        const writeHeartbeat = () => {
-            try {
-                fs.writeFileSync(heartbeatPath, JSON.stringify({ timestamp: Date.now() }));
-            } catch (err) {
-                console.error(`Failed to write heartbeat file at ${color.green(heartbeatPath)}:`, (err as Error).message);
-            }
-        };
-
-        // Write immediately
-        writeHeartbeat();
-
-        // Loop using the converted milliseconds
-        setInterval(writeHeartbeat, intervalMs).unref();
-    }
+    startHeartbeat(cliArgs, globalThis.DATA_ROOT);
 
     setWindowTitle('EmberDesk WebServer');
 

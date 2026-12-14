@@ -1,6 +1,10 @@
 const ADVISORY_NOTE = 'Advisory only: final diff review may add or remove validation based on actual changes.';
 
 type GateSelection = { id: string; command: string; required: boolean; reason: string; sources: string[]; matchedInputs: string[] };
+function matchPatterns(patterns: () => RegExp[]) {
+    return (input: string) => matchesAny(input, patterns());
+}
+
 const RULES: Array<Omit<GateSelection, 'matchedInputs'> & { matches(input: string): boolean }> = [
     {
         id: 'frontend-compatibility',
@@ -12,13 +16,11 @@ const RULES: Array<Omit<GateSelection, 'matchedInputs'> & { matches(input: strin
             '.docs/tech/third-party-extension-compatibility.md',
             '.docs/tech/pnpm-workflow.md',
         ],
-        matches(input) {
-            return matchesAny(input, [
+        matches: matchPatterns(() => [
                 /^public\/scripts\/extensions\/regex\//,
                 /^public\/scripts\/templates\//,
                 /^(frontend compatibility|regex|regex extension|protected dom)$/i,
-            ]);
-        },
+        ]),
     },
     {
         id: 'react-workspace-panels',
@@ -30,8 +32,7 @@ const RULES: Array<Omit<GateSelection, 'matchedInputs'> & { matches(input: strin
             '.docs/tech/pnpm-workflow.md',
             '.docs/tech/third-party-extension-compatibility.md',
         ],
-        matches(input) {
-            return matchesAny(input, [
+        matches: matchPatterns(() => [
                 /^app\/workspace-panels\.tsx$/,
                 /^public\/scripts\/workspace-panel/,
                 /^public\/scripts\/workspace-panels-react-bridge\.js$/,
@@ -39,8 +40,7 @@ const RULES: Array<Omit<GateSelection, 'matchedInputs'> & { matches(input: strin
                 /^tests\/react-workspace-panels-helpers\.test\.js$/,
                 /^tests\/workspace-react-panel-flags\.test\.js$/,
                 /^(react workspace panel|react workspace panels|workspace panel host|workspace panel bridge)$/i,
-            ]);
-        },
+        ]),
     },
     {
         id: 'react-workspace-panel-bundle',
@@ -52,15 +52,13 @@ const RULES: Array<Omit<GateSelection, 'matchedInputs'> & { matches(input: strin
             'package.json',
             'tests/playwright.config.js',
         ],
-        matches(input) {
-            return matchesAny(input, [
+        matches: matchPatterns(() => [
                 /^app\/workspace-panels\.tsx$/,
                 /^vite\.config\./,
                 /^package\.json$/,
                 /^tests\/playwright\.config\.js$/,
                 /^(workspace-panels bundle|workspace panel bundle|react workspace panel bundle)$/i,
-            ]);
-        },
+        ]),
     },
     {
         id: 'express-route-order',
@@ -71,15 +69,13 @@ const RULES: Array<Omit<GateSelection, 'matchedInputs'> & { matches(input: strin
             'AGENTS.md',
             '.docs/tech/server-startup-orchestration.md',
         ],
-        matches(input) {
-            return matchesAny(input, [
+        matches: matchPatterns(() => [
                 /^src\/endpoints\//,
                 /^src\/middleware\//,
                 /^src\/express-route-compat\.[jt]s$/,
-                /^src\/server-main\.[jt]s$/,
+                /^src\/server-main(?:-middleware)?\.[jt]s$/,
                 /^(express route|express routes|middleware order|route order)$/i,
-            ]);
-        },
+        ]),
     },
     {
         id: 'startup-config',
@@ -91,17 +87,15 @@ const RULES: Array<Omit<GateSelection, 'matchedInputs'> & { matches(input: strin
             '.docs/tech/config-resolution.md',
             '.docs/tech/server-startup-orchestration.md',
         ],
-        matches(input) {
-            return matchesAny(input, [
+        matches: matchPatterns(() => [
                 /^server\.js$/,
                 /^src\/command-line\.[jt]s$/,
                 /^src\/server-startup\.[jt]s$/,
-                /^src\/server-main\.[jt]s$/,
+                /^src\/server-main(?:-middleware)?\.[jt]s$/,
                 /^src\/startup/,
                 /^default\/config\.jsonc$/,
                 /^(startup|startup\/config|startup config|config resolution|command-line|server boot)$/i,
-            ]);
-        },
+        ]),
     },
     {
         id: 'user-auth-storage',
@@ -112,17 +106,15 @@ const RULES: Array<Omit<GateSelection, 'matchedInputs'> & { matches(input: strin
             'AGENTS.md',
             '.docs/tech/user-module-split.md',
         ],
-        matches(input) {
-            return matchesAny(input, [
+        matches: matchPatterns(() => [
                 /^src\/user-auth\.ts$/,
                 /^src\/user-storage\.[jt]s$/,
                 /^src\/user-directories\.[jt]s$/,
-                /^src\/user-migrations\.ts$/,
+                /^src\/user-migrations(?:-user-data)?\.ts$/,
                 /^src\/users\.js$/,
                 /^src\/user-(?:backup|files|pages|security|session|types)\.ts$/,
                 /^(user auth|user storage|user directories|user migrations|auth storage)$/i,
-            ]);
-        },
+        ]),
     },
     {
         id: 'canonical-storage-rollout',
@@ -132,8 +124,7 @@ const RULES: Array<Omit<GateSelection, 'matchedInputs'> & { matches(input: strin
         sources: [
             '.docs/tech/canonical-sqlite-storage-roadmap.md',
         ],
-        matches(input) {
-            return matchesAny(input, [
+        matches: matchPatterns(() => [
                 /^src\/canonical-sqlite(?:-|\.js|\.ts$)/,
 
                 /^src\/canonical-storage-slice-registry\.[jt]s$/,
@@ -143,15 +134,14 @@ const RULES: Array<Omit<GateSelection, 'matchedInputs'> & { matches(input: strin
                 /^src\/endpoints\/character-write-service\.ts$/,
                 /^src\/endpoints\/character-store\.ts$/,
                 /^src\/endpoints\/characters\.[jt]s$/,
-                /^scripts\/canonical-sqlite-(?:audit|repair)\.mjs$/,
+                /^scripts\/canonical-sqlite-(?:audit|repair)(?:-[\w-]+)?\.mjs$/,
                 /^tests\/canonical-sqlite-(?:cli|operator|rollout-contract|shadow-import|migrations|test)\.test\.js$/,
                 /^tests\/canonical-storage-slice-registry\.test\.js$/,
                 /^tests\/character-read-service\.test\.js$/,
                 /^tests\/character-write-service\.test\.js$/,
                 /^\.docs\/tech\/canonical-sqlite-storage-roadmap\.md$/,
                 /^(canonical sqlite|canonical storage|repair tooling|repair tool|rollout contract|rollback blocker|projection repair|shadow import|db-first reads|db-first writes)$/i,
-            ]);
-        },
+        ]),
     },
     {
         id: 'shared-lib',
@@ -162,13 +152,11 @@ const RULES: Array<Omit<GateSelection, 'matchedInputs'> & { matches(input: strin
             '.docs/tech/frontend-shared-library-boundary.md',
             '.docs/tech/pnpm-workflow.md',
         ],
-        matches(input) {
-            return matchesAny(input, [
+        matches: matchPatterns(() => [
                 /^public\/lib\.js$/,
                 /^\/?lib\.js$/i,
                 /^(shared library|shared browser library)$/i,
-            ]);
-        },
+        ]),
     },
     {
         id: 'semantic-docs',
@@ -179,12 +167,10 @@ const RULES: Array<Omit<GateSelection, 'matchedInputs'> & { matches(input: strin
             'AGENTS.md',
             '.docs/db/scripts/doc-compiler.js',
         ],
-        matches(input) {
-            return matchesAny(input, [
+        matches: matchPatterns(() => [
                 /^\.docs\/db\//,
                 /^(semantic docs|semantic documentation|docs database)$/i,
-            ]);
-        },
+        ]),
     },
 ];
 

@@ -1,15 +1,15 @@
 // Logging failures degrade to no record without changing caller control flow.
 
 import { createWireRecord, purgeExpired, purgeExpiredRecords, truncateBody, writeRecord } from './wire-log-store.ts';
-import { createRecordTrace, createSseAssembler, sanitizeUsage } from './wire-log-tap.ts';
-import type { WireLogResponse, WireRecord } from './wire-log-store.ts';
+import { createRecordTrace, sanitizeUsage } from './wire-log-tap.ts';
+import { createRecordSession } from './wire-log-recorder-session.ts';
+import type { WireRecord } from './wire-log-store.ts';
 
 type RecorderOptions = { storeRoot?: string; enabled?: boolean; captureBody?: boolean; maxFileBytes?: number;
     retentionDays?: number; redact?: string[]; onError?: (message: string, error: unknown) => void };
 type BeginArgs = { url: string; headers: Record<string, unknown>; body: unknown; context?: unknown; chatId?: string;
     shape?: Pick<WireRecord['request'], 'skeleton' | 'bytes' | 'messageCount' | 'toolCount'> };
-type ResponseDetails = { status?: number; statusText?: string; headers?: Record<string, unknown>; body?: unknown; durationMs?: number;
-    bytes?: number; usage?: WireLogResponse['usage'] };
+
 
 /**
  * Reads the provider's token accounting out of a response body. Only an
@@ -150,212 +150,8 @@ export function createWireLogRecorder({
 
         schedulePurge();
 
-        const startedAt = performance.now();
-        let settled = false;
-        /** @type {null | (() => object)} Set once streaming starts, so a
-         * failure can still preserve everything captured before the abort. */
-        let snapshotPartial: null | (() => WireLogResponse) = null;
-        /** @type {null | (() => void)} Set once streaming starts. */
-        let streamFinisher: null | (() => void) = null;
-
-        /**
-         * @param {string} status Terminal status
-         * @param {object} response Response projection
-         */
-        function settle(status: string, response: WireLogResponse) {
-            if (settled) {
-                return;
-            }
-            settled = true;
-            record.status = status;
-            record.response = response;
-            scheduleWrite(record);
-        }
-
-        /**
-         * Builds the common non-stream response projection.
-         * @param {object} details Response details
-         * @param {number} [details.status] HTTP status
-         * @param {string} [details.statusText] HTTP status text
-         * @param {Record<string, unknown>} [details.headers] Response headers
-         * @param {unknown} [details.body] Response body
-         * @param {number} [details.durationMs] Observed duration
-         * @returns {object} Non-stream response projection
-         */
-        function buildNonStreamResponse(details: ResponseDetails = {}): WireLogResponse {
-            const { status, statusText = '', headers = {}, durationMs, bytes, usage } = details;
-            const hasBody = Object.hasOwn(details, 'body');
-            const responseBody = hasBody ? details.body : null;
-            const serializedBytes = hasBody ? truncateBody(responseBody, Number.POSITIVE_INFINITY).bytes : 0;
-            const truncated = truncateBody(options.captureBody ? responseBody : null, options.maxFileBytes);
-            return {
-                status: Number.isFinite(status) ? status : null,
-                statusText: String(statusText ?? ''),
-                headers: redactResponseHeaders(headers, options.redact),
-                streamed: false,
-                body: truncated.value,
-                usage: usage ?? extractUsage(responseBody),
-                bytes: bytes ?? serializedBytes,
-                truncated: truncated.truncated,
-                durationMs: Number.isFinite(durationMs) ? durationMs : Math.round(performance.now() - startedAt),
-                ttftMs: null,
-                chunks: null,
-            };
-        }
-
-        /**
-         * Records a non-streaming response.
-         * @param {object} args
-         * @param {number} args.status HTTP status
-         * @param {string} [args.statusText] HTTP status text
-         * @param {Record<string, unknown>} [args.headers] Response headers
-         * @param {unknown} [args.body] Parsed response body
-         * @param {number} [args.durationMs] Observed duration
-         */
-        function complete(details: ResponseDetails) {
-            try {
-                settle('completed', buildNonStreamResponse(details));
-            } catch (error) {
-                onError('wire log completion failed', error);
-            }
-        }
-
-        /**
-         * Starts observing a streaming response. The returned `onChunk` is
-         * called by the forwarding layer for every byte batch; it must stay
-         * cheap and non-throwing.
-         * @param {object} args
-         * @param {number} args.status HTTP status
-         * @param {string} [args.statusText] HTTP status text
-         * @param {Record<string, unknown>} [args.headers] Response headers
-         * @returns {{onChunk: (chunk: Buffer|string) => void}}
-         */
-        function stream({ status, statusText = '', headers = {} }: ResponseDetails, captureBody = options.captureBody) {
-            const assembler = options.captureBody && captureBody ? createSseAssembler() : null;
-            const chunks: Buffer[] = [];
-            let capturedBytes = 0;
-            let bytes = 0;
-            let count = 0;
-            let ttftMs: number | null = null;
-            let usage: WireLogResponse['usage'] = null;
-            const responseMeta = {
-                status: Number.isFinite(status) ? status : null,
-                statusText: String(statusText ?? ''),
-                headers: redactResponseHeaders(headers, options.redact),
-            };
-
-            /**
-             * @param {Buffer|string} chunk Raw response bytes
-             */
-            function onChunk(chunk: Buffer | string) {
-                try {
-                    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk ?? ''), 'utf8');
-                    bytes += buffer.byteLength;
-                    count += 1;
-                    if (ttftMs === null) {
-                        ttftMs = Math.round(performance.now() - startedAt);
-                    }
-                    if (!assembler) {
-                        return;
-                    }
-                    const remaining = Math.max(0, options.maxFileBytes - capturedBytes);
-                    if (remaining > 0) {
-                        const captured = buffer.subarray(0, remaining);
-                        chunks.push(Buffer.from(captured));
-                        assembler.push(captured);
-                        capturedBytes += captured.byteLength;
-                    }
-                } catch (error) {
-                    onError('wire log chunk capture failed', error);
-                }
-            }
-
-            /**
-             * Builds the response projection from whatever has arrived so far.
-             * Used both for normal completion and for aborted streams, so an
-             * interrupted generation still records its partial evidence.
-             * @returns {object} Response projection
-             */
-            function buildResponse() {
-                const assembled = assembler ? assembler.finish() : null;
-                const raw = assembler ? Buffer.concat(chunks).toString('utf8') : '';
-                const rawTruncated = bytes > options.maxFileBytes
-                    ? { value: { __truncated: true, bytes, limit: options.maxFileBytes }, truncated: true }
-                    : { value: raw, truncated: false };
-                return {
-                    ...responseMeta,
-                    streamed: true,
-                    body: assembler
-                        ? { kind: 'sse', raw: rawTruncated.value, rawTruncated: rawTruncated.truncated, assembled }
-                        : null,
-                    // A provider that never sends a usage event leaves this null.
-                    usage: usage ?? assembled?.usage ?? null,
-                    bytes,
-                    durationMs: Math.round(performance.now() - startedAt),
-                    ttftMs,
-                    chunks: count,
-                    truncated: bytes > options.maxFileBytes,
-                };
-            }
-
-            snapshotPartial = buildResponse;
-            streamFinisher = finishStream;
-
-            /**
-             * Finalizes the streaming record. Safe to call once; later calls
-             * are ignored through `settle`.
-             */
-            function finishStream() {
-                try {
-                    settle('completed', buildResponse());
-                } catch (error) {
-                    onError('wire log stream finalize failed', error);
-                }
-            }
-
-            return { onChunk, finishStream, onUsage(value: WireLogResponse['usage']) { if (value) usage = value; } };
-        }
-
-        /**
-         * Records a transport or generation failure. A partially captured
-         * stream is preserved as evidence.
-         * @param {Error|unknown} error Failure cause
-         */
-        function fail(error: unknown, responseDetails: ResponseDetails | null = null) {
-            try {
-                if (settled) {
-                    return;
-                }
-                const response = snapshotPartial
-                    ? snapshotPartial()
-                    : responseDetails
-                        ? buildNonStreamResponse(responseDetails)
-                        : buildNonStreamResponse();
-                settle('error', response);
-                const failure = error as { message?: unknown; code?: unknown } | null | undefined;
-                record.error = {
-                    message: String(failure?.message ?? error ?? 'unknown error').slice(0, 2000),
-                    code: typeof failure?.code === 'string' ? failure.code : null,
-                };
-            } catch (innerError) {
-                onError('wire log failure recording failed', innerError);
-            }
-        }
-
-        return {
-            /** @type {object} The mutable record, exposed for testing and stream finalization */
-            record,
-            stream,
-            complete,
-            fail,
-            /** Finalizes a streaming record; alias so callers do not have to
-             * reach through the tap object. */
-            completeStream: () => {
-                streamFinisher?.();
-            },
-        };
+        return createRecordSession(record, options, onError, scheduleWrite);
     }
-
     /**
      * Sweeps expired partitions at most once per recorder and swallows every
      * failure: retention must never influence a generation. Scheduled next to
@@ -399,25 +195,7 @@ export function createWireLogRecorder({
     };
 }
 
-/**
- * Response headers carry no credentials, but a proxy can echo request
- * headers, so the same mask list applies.
- * @param {unknown} headers Response headers
- * @param {string[]} redact Lowercase names to mask
- * @returns {Record<string, string>} Header map
- */
-function redactResponseHeaders(headers: unknown, redact: string[]): Record<string, string> {
-    if (!headers || typeof headers !== 'object') {
-        return {};
-    }
-    /** @type {Record<string, string>} */
-    const result: Record<string, string> = {};
-    const masked = new Set(redact);
-    for (const [key, value] of Object.entries(headers)) {
-        result[key] = masked.has(key.toLowerCase()) ? '***redacted***' : String(value);
-    }
-    return result;
-}
+
 
 function defaultOnError(message: string, error: unknown) {
     console.warn(`[wire-log] ${message}`, error instanceof Error ? error.message : error);

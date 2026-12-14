@@ -412,7 +412,7 @@ const measureCharacterSearchForPerf = createCharacterLibrarySearchPerf({
     searchFilterType: FILTER_TYPES.SEARCH,
     printCharacters,
     performanceObject: performance,
-    timerFunctions: { setTimeout, clearTimeout },
+    timerFunctions: globalThis,
 });
 
 export function writeImportFlashTimeout(value) {

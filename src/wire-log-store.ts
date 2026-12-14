@@ -13,39 +13,25 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import {
+    DEFAULT_MAX_FILE_BYTES,
+    ID_PATTERN,
+    assertDatePartition,
+    assertRecordId,
+    datePartition,
+    readJsonFiles,
+    readPartitions,
+    redactHeaders,
+    truncateBody,
+} from './wire-log-store-shared.ts';
+import { findRecordPath, sanitizeContext, toListItem } from './wire-log-store-projections.ts';
+import type { ListOptions, RecordInput, RetentionOptions, WireRecord } from './wire-log-store-types.ts';
 
-const REDACTION_MASK = '***redacted***';
-const ID_PATTERN = /^wl_[A-Za-z0-9_-]{6,64}$/;
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const DEFAULT_MAX_FILE_BYTES = 2 * 1024 * 1024;
-
-export type WireLogContext = {
-    type?: string; model?: string; source?: string; chatId?: string; chatName?: string; charName?: string;
-    pipelineRun?: string; pipelineStep?: string; regenerate?: boolean;
-};
-
-export type WireLogResponse = {
-    status: number | null | undefined; statusText: string; headers: Record<string, string>;
-    streamed: boolean; body: unknown; usage: unknown; bytes: number; truncated: boolean;
-    durationMs: number | undefined; ttftMs: number | null; chunks: number | null;
-};
-
-export type WireRecord = {
-    id: string; ts: number; status: string;
-    request: { url: string; method: string; headers: Record<string, string>; body: unknown;
-        bytes: number; truncated: boolean; messageCount: number; toolCount: number; skeleton?: WireMessageShape[] };
-    response: WireLogResponse | null;
-    error: { message: string; code: string | null } | null;
-    context: WireLogContext;
-};
-
-export type WireMessageShape = { role: string; call: boolean; receipt: boolean; messageExtensions: boolean; origin?: number;
-    calls: { name: string; origin: number; extensions: boolean; signature: boolean }[] };
-
-type RecordInput = { url: string; headers: Record<string, unknown>; body: unknown;
-    context?: unknown; redact?: string[]; maxFileBytes?: number };
-type ListOptions = { date?: string; status?: string; type?: string; chatId?: string; limit?: number };
-type RetentionOptions = { retentionDays?: number; now?: Date };
+export type {
+    ListOptions, RecordInput, RetentionOptions, WireLogContext, WireLogResponse, WireMessageShape, WireRecord,
+} from './wire-log-store-types.ts';
+export { redactHeaders, truncateBody } from './wire-log-store-shared.ts';
+export { sanitizeContext } from './wire-log-store-projections.ts';
 
 /**
  * @typedef {object} WireLogContext
@@ -59,87 +45,11 @@ type RetentionOptions = { retentionDays?: number; now?: Date };
  * @property {boolean} [regenerate] Whether the turn was a regenerate
  */
 
-/**
- * Masks sensitive header values. Comparison is case-insensitive while the
- * original header casing is preserved for readability.
- * @param {unknown} headers Raw header map
- * @param {string[]} [names] Lowercase header names to mask
- * @returns {Record<string, string>} Header map with masked values
- */
-export function redactHeaders(headers: unknown, names: string[] = []): Record<string, string> {
-    if (!headers || typeof headers !== 'object' || Array.isArray(headers)) {
-        return {};
-    }
-    const masked = new Set((Array.isArray(names) ? names : []).map(name => String(name).toLowerCase()));
-    /** @type {Record<string, string>} */
-    const result: Record<string, string> = {};
-    for (const [key, value] of Object.entries(headers)) {
-        result[key] = masked.has(key.toLowerCase()) ? REDACTION_MASK : String(value);
-    }
-    return result;
-}
-
-/**
- * Replaces an oversized body with a marker so one pathological request cannot
- * fill the disk while still leaving evidence that something was dropped.
- * @param {unknown} body Body value about to be stored
- * @param {number} [limitBytes] Serialized size limit
- * @returns {{value: unknown, truncated: boolean, bytes: number}}
- */
-export function truncateBody(body: unknown, limitBytes = DEFAULT_MAX_FILE_BYTES): { value: unknown; truncated: boolean; bytes: number } {
-    let serialized = '';
-    try {
-        serialized = JSON.stringify(body ?? null) ?? '';
-    } catch {
-        // A body that cannot serialize (cycles) is itself the anomaly: keep a
-        // marker rather than throwing on the logging path.
-        return { value: { __unserializable: true }, truncated: true, bytes: 0 };
-    }
-    const bytes = Buffer.byteLength(serialized, 'utf8');
-    if (bytes <= limitBytes) {
-        return { value: body ?? null, truncated: false, bytes };
-    }
-    return {
-        value: { __truncated: true, bytes, limit: limitBytes },
-        truncated: true,
-        bytes,
-    };
-}
-
 function buildRecordId(timestamp = Date.now()) {
     const iso = new Date(timestamp).toISOString().replace(/[-:.TZ]/g, '');
     return `wl_${iso}_${randomUUID().replaceAll('-', '').slice(0, 8)}`;
 }
 
-function datePartition(timestamp: number) {
-    return new Date(timestamp).toISOString().slice(0, 10);
-}
-
-/**
- * Validates a record id before it is used as a path segment.
- * @param {unknown} id Candidate id
- * @returns {string} The validated id
- * @throws {Error} When the id is not a well-formed wire log id
- */
-function assertRecordId(id: unknown): string {
-    if (typeof id !== 'string' || !ID_PATTERN.test(id)) {
-        throw new Error(`invalid wire log id: ${String(id)}`);
-    }
-    return id;
-}
-
-/**
- * Validates a date partition before it is used as a path segment.
- * @param {unknown} date Candidate `YYYY-MM-DD`
- * @returns {string} The validated date
- * @throws {Error} When the date is malformed
- */
-function assertDatePartition(date: unknown): string {
-    if (typeof date !== 'string' || !DATE_PATTERN.test(date)) {
-        throw new Error(`invalid wire log date: ${String(date)}`);
-    }
-    return date;
-}
 
 /**
  * Builds the pending record for one generation, before any response arrives.
@@ -184,31 +94,6 @@ export function createWireRecord({
     };
 }
 
-/**
- * Keeps only the known context fields so a client-supplied `_trace` can never
- * inject arbitrary structure into a stored record.
- * @param {unknown} context Raw context
- * @returns {WireLogContext} Sanitized context
- */
-export function sanitizeContext(context: unknown): WireLogContext {
-    if (!context || typeof context !== 'object' || Array.isArray(context)) {
-        return {};
-    }
-    /** @type {WireLogContext} */
-    const result: WireLogContext = {};
-    const source = context as Record<string, unknown>;
-    const stringFields = ['type', 'model', 'source', 'chatId', 'chatName', 'charName', 'pipelineRun', 'pipelineStep'] as const;
-    for (const field of stringFields) {
-        const value = source[field];
-        if (typeof value === 'string' && value) {
-            result[field] = value.slice(0, 512);
-        }
-    }
-    if (typeof source.regenerate === 'boolean') {
-        result.regenerate = source.regenerate;
-    }
-    return result;
-}
 
 /**
  * Writes a record atomically: temp file in the same directory, then rename.
@@ -232,43 +117,6 @@ export async function writeRecord(storeRoot: string, record: WireRecord): Promis
     return target;
 }
 
-/**
- * Locates an existing record file by scanning date partitions newest-first,
- * because the partition is derived from the record timestamp, not the id.
- * @param {string} storeRoot Wire log root
- * @param {string} id Record id
- * @returns {Promise<string|null>} File path when found
- */
-async function findRecordPath(storeRoot: string, id: string): Promise<string | null> {
-    const partitions = await readPartitions(storeRoot);
-    for (const partition of partitions) {
-        const candidate = path.join(storeRoot, partition, `${id}.json`);
-        try {
-            await fs.access(candidate);
-            return candidate;
-        } catch {
-            continue;
-        }
-    }
-    return null;
-}
-
-/**
- * @param {string} storeRoot Wire log root
- * @returns {Promise<string[]>} Existing `YYYY-MM-DD` directories, newest first
- */
-async function readPartitions(storeRoot: string): Promise<string[]> {
-    let entries = [];
-    try {
-        entries = await fs.readdir(storeRoot, { withFileTypes: true });
-    } catch {
-        return [];
-    }
-    return entries
-        .filter(entry => entry.isDirectory() && DATE_PATTERN.test(entry.name))
-        .map(entry => entry.name)
-        .sort((left, right) => right.localeCompare(left));
-}
 
 /**
  * Reads one full record.
@@ -290,41 +138,6 @@ export async function readRecord(storeRoot: string, id: string): Promise<WireRec
     }
 }
 
-/**
- * Builds the list projection of a record: enough to render a row, never the
- * full request/response bodies.
- * @param {object} record Full record
- * @returns {object} Metadata-only entry
- */
-function toListItem(record: WireRecord) {
-    return {
-        id: record.id,
-        ts: record.ts,
-        status: record.status,
-        error: record.error ? String(record.error.message ?? record.error).slice(0, 300) : null,
-        context: record.context ?? {},
-        request: {
-            url: record.request?.url ?? '',
-            bytes: record.request?.bytes ?? 0,
-            truncated: Boolean(record.request?.truncated),
-            toolCount: record.request?.toolCount ?? 0,
-            messageCount: record.request?.messageCount ?? 0,
-        },
-        response: record.response
-            ? {
-                status: record.response.status ?? null,
-                streamed: Boolean(record.response.streamed),
-                bytes: record.response.bytes ?? 0,
-                durationMs: record.response.durationMs ?? null,
-                ttftMs: record.response.ttftMs ?? null,
-                chunks: record.response.chunks ?? null,
-                // Token counts are metadata, not prompt text, so they belong on
-                // the row. Older records predate the field: null, never 0.
-                usage: record.response.usage ?? null,
-            }
-            : null,
-    };
-}
 
 /**
  * Lists record metadata, newest first.
@@ -347,16 +160,7 @@ export async function listRecords(storeRoot: string, { date, status, type, chatI
 
     for (const partition of partitions) {
         const directory = path.join(storeRoot, partition);
-        let files = [];
-        try {
-            files = await fs.readdir(directory);
-        } catch {
-            continue;
-        }
-        for (const file of files) {
-            if (!file.endsWith('.json')) {
-                continue;
-            }
+        for (const file of await readJsonFiles(directory)) {
             const id = file.slice(0, -'.json'.length);
             if (!ID_PATTERN.test(id)) {
                 continue;
@@ -422,16 +226,7 @@ export async function purgeExpiredRecords(storeRoot: string, { retentionDays = 2
     let removed = 0;
     for (const partition of await readPartitions(storeRoot)) {
         const directory = path.join(storeRoot, partition);
-        let files = [];
-        try {
-            files = await fs.readdir(directory);
-        } catch {
-            continue;
-        }
-        for (const file of files) {
-            if (!file.endsWith('.json')) {
-                continue;
-            }
+        for (const file of await readJsonFiles(directory)) {
             const record = await readRecord(storeRoot, file.slice(0, -'.json'.length));
             // An unreadable record has no trustworthy timestamp, so it is left
             // for the partition sweep rather than deleted on a guess.

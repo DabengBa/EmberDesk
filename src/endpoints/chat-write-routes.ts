@@ -2,91 +2,94 @@ import type { ChatRouteContext } from './chat-route-context.ts';
 import type { Request, Response } from 'express';
 import { ChatGenerationBusyError } from '../server-generation-lock.ts';
 import { getRequestSourceTabId, publishWorkspaceEvent } from './workspace-events.ts';
+import { handleCanonicalWriteResult, invalidateChatProjectionAudit, validateChatVersion } from './chat-write-routes-support.ts';
 
 export function registerChatSaveRoute(context: ChatRouteContext): void {
-    const { router, path, sanitize, validateAvatarUrlMiddleware, rejectGroupChatRequest, coordinateWorkspaceWrite, openRequestCoordinationDatabase, getCanonicalChatOperation, getCanonicalChatWriteState, getCanonicalChatLocator, chatOperationIdentity, getChatsProjectionMode, sendCanonicalChatWriteBlocked, sendCanonicalChatWriteRejected, writeCanonicalChatPayload, invalidateCanonicalAuditStatus, getCanonicalStorageSlice, writeChatProjection, getBackupFunction, IntegrityMismatchError, applyInteractionPerfChatTimestamp, syncCanonicalChatStatsAfterCharacterChatMutation, isPathUnderParent } = context;
-    router.post('/save', rejectGroupChatRequest, validateAvatarUrlMiddleware, coordinateWorkspaceWrite('chat', (request: Request) => JSON.stringify([request.body?.avatar_url, request.body?.file_name]), async function (request: Request, response: Response) {
+    const { router, validateAvatarUrlMiddleware, rejectGroupChatRequest, coordinateWorkspaceWrite } = context;
+    const saveHandler = createSaveHandler(context);
+    router.post('/save', rejectGroupChatRequest, validateAvatarUrlMiddleware, coordinateWorkspaceWrite('chat', (request: Request) => JSON.stringify([request.body?.avatar_url, request.body?.file_name]), saveHandler));
+}
+
+function savePayload(context: ChatRouteContext, options: {
+    request: Request;
+    handle: string | null;
+    cardName: string;
+    chatFilePath: string;
+    chatData: unknown[];
+    isCreate: boolean;
+    version: unknown;
+    locator: Parameters<ChatRouteContext['writeCanonicalChatPayload']>[0]['locator'];
+    writeState: { db: Parameters<ChatRouteContext['writeCanonicalChatPayload']>[0]['db'] };
+    operationIdentity: Parameters<ChatRouteContext['writeCanonicalChatPayload']>[0]['operationIdentity'];
+}) {
+    const { request, handle, cardName, chatFilePath, chatData, isCreate, version, locator, writeState, operationIdentity } = options;
+    const { writeCanonicalChatPayload, writeChatProjection, getBackupFunction } = context;
+    return writeCanonicalChatPayload({
+        db: writeState.db,
+        locator,
+        payload: chatData,
+        condition: isCreate ? { create: true } : { version },
+        operationIdentity,
+        operation: 'save',
+        projection: context.getChatsProjectionMode(),
+        projectJsonl(jsonlData) {
+            writeChatProjection(jsonlData, chatFilePath, handle, cardName, request.user.directories.backups);
+        },
+        onAuthorityCommitted(jsonlData) {
+            // Backups keep materializing the canonical payload even
+            // when the compatibility JSONL file is not written.
+            getBackupFunction(handle)(request.user.directories.backups, cardName, jsonlData);
+        },
+        onProjectionFailure() {
+            context.invalidateCanonicalAuditStatus(writeState.db, {
+                scope: context.getCanonicalStorageSlice('chats').auditScope,
+                handle,
+                reason: 'audit_stale_after_chat_projection_failure',
+                source: 'chat:save',
+            });
+        },
+    });
+}
+
+function createSaveHandler(context: ChatRouteContext) {
+    const { path, sanitize, openRequestCoordinationDatabase, getCanonicalChatOperation, getCanonicalChatWriteState, chatOperationIdentity, sendCanonicalChatWriteBlocked, sendCanonicalChatWriteRejected, IntegrityMismatchError, applyInteractionPerfChatTimestamp, syncCanonicalChatStatsAfterCharacterChatMutation, isPathUnderParent } = context;
+    return async function (request: Request, response: Response) {
         try {
             const handle = request.user.profile?.handle ?? null;
             const cardName = String(request.body.avatar_url).replace('.png', '');
             const chatData = request.body.chat;
             const chatFileName = `${String(request.body.file_name)}.jsonl`;
             const chatFilePath = path.join(request.user.directories.chats, cardName, sanitize(chatFileName));
-            if (!isPathUnderParent(request.user.directories.chats, chatFilePath)) {
-                return response.sendStatus(400);
+            if (!isPathUnderParent(request.user.directories.chats, chatFilePath)) return response.sendStatus(400);
+            if (!Array.isArray(chatData)) return response.status(400).send({ error: 'The request\'s body.chat is not an array.' });
+            const isCreate = request.body.create === true;
+            const version = request.body.version;
+            if ((!isCreate && !validateChatVersion(version)) || (isCreate && version !== undefined)) return response.status(428).send({ error: 'chat_precondition_required' });
+            const locator = context.getCanonicalChatLocator(request.user.directories, { ownerType: 'character', ownerId: cardName, filePath: chatFilePath });
+            const operationIdentity = chatOperationIdentity(request, 'save', locator);
+            if (!operationIdentity) return response.status(400).send({ error: 'invalid_chat_operation_id' });
+            const prior = getCanonicalChatOperation(openRequestCoordinationDatabase(request), operationIdentity);
+            if (prior?.status === 'operation_mismatch') return response.status(409).send({ error: 'chat_operation_mismatch' });
+            if (prior) return response.send({ ok: true, version: 'version' in prior ? prior.version : undefined });
+            const writeState = await getCanonicalChatWriteState(request);
+            if (writeState.blocked) return sendCanonicalChatWriteBlocked(response, writeState);
+            if (!writeState.ok) return sendCanonicalChatWriteBlocked(response, writeState);
+            const result = savePayload(context, { request, handle, cardName, chatFilePath, chatData, isCreate, version, locator, writeState, operationIdentity });
+            const saveFailure = handleCanonicalWriteResult(response, result, () => sendCanonicalChatWriteRejected(response, result));
+            if (saveFailure) return saveFailure;
+            if (result.ok) {
+                applyInteractionPerfChatTimestamp(chatFilePath);
+                syncCanonicalChatStatsAfterCharacterChatMutation(handle, request.user.directories, request.body.avatar_url, 'chat save');
             }
-
-            if (Array.isArray(chatData)) {
-                const isCreate = request.body.create === true;
-                const version = request.body.version;
-                if ((!isCreate && (typeof version !== 'string' || !/^[0-9a-f]{32}$/.test(version))) || (isCreate && version !== undefined)) {
-                    return response.status(428).send({ error: 'chat_precondition_required' });
-                }
-                const locator = getCanonicalChatLocator(request.user.directories, { ownerType: 'character', ownerId: cardName, filePath: chatFilePath });
-                const operationIdentity = chatOperationIdentity(request, 'save', locator);
-                if (!operationIdentity) return response.status(400).send({ error: 'invalid_chat_operation_id' });
-                const prior = getCanonicalChatOperation(openRequestCoordinationDatabase(request), operationIdentity);
-                if (prior?.status === 'operation_mismatch') return response.status(409).send({ error: 'chat_operation_mismatch' });
-                if (prior) return response.send({ ok: true, version: 'version' in prior ? prior.version : undefined });
-                const writeState = await getCanonicalChatWriteState(request);
-                if (writeState.blocked) {
-                    return sendCanonicalChatWriteBlocked(response, writeState);
-                }
-                if (writeState.ok) {
-                    const result = writeCanonicalChatPayload({
-                        db: writeState.db,
-                        locator,
-                        payload: chatData,
-                        condition: isCreate ? { create: true } : { version },
-                        operationIdentity,
-                        operation: 'save',
-                        projection: getChatsProjectionMode(),
-                        projectJsonl(jsonlData) {
-                            writeChatProjection(
-                                jsonlData,
-                                chatFilePath,
-                                handle,
-                                cardName,
-                                request.user.directories.backups,
-                            );
-                        },
-                        onAuthorityCommitted(jsonlData) {
-                            // Backups keep materializing the canonical payload even
-                            // when the compatibility JSONL file is not written.
-                            getBackupFunction(handle)(request.user.directories.backups, cardName, jsonlData);
-                        },
-                        onProjectionFailure() {
-                            invalidateCanonicalAuditStatus(writeState.db, {
-                                scope: getCanonicalStorageSlice('chats').auditScope,
-                                handle,
-                                reason: 'audit_stale_after_chat_projection_failure',
-                                source: 'chat:save',
-                            });
-                        },
-                    });
-                    if (!result.ok && !result.authorityCommitted) {
-                        if (result.reason === 'conflict' || result.reason === 'operation_mismatch') return response.status(409).send({ error: result.reason === 'conflict' ? 'chat_conflict' : 'chat_operation_mismatch' });
-                        return sendCanonicalChatWriteRejected(response, result);
-                    }
-                    if (result.ok) {
-                        applyInteractionPerfChatTimestamp(chatFilePath);
-                        syncCanonicalChatStatsAfterCharacterChatMutation(handle, request.user.directories, request.body.avatar_url, 'chat save');
-                    }
-                    publishWorkspaceEvent(handle ?? 'default-user', {
-                        type: 'chat.updated',
-                        avatar: String(request.body.avatar_url),
-                        chat: String(request.body.file_name),
-                        version: result.version ?? null,
-                        action: 'save',
-                        sourceTabId: getRequestSourceTabId(request),
-                    });
-                    return response.send({ ok: true, version: result.version });
-                }
-
-                return sendCanonicalChatWriteBlocked(response, writeState);
-            } else {
-                return response.status(400).send({ error: 'The request\'s body.chat is not an array.' });
-            }
+            publishWorkspaceEvent(handle ?? 'default-user', {
+                type: 'chat.updated',
+                avatar: String(request.body.avatar_url),
+                chat: String(request.body.file_name),
+                version: 'version' in result ? result.version ?? null : null,
+                action: 'save',
+                sourceTabId: getRequestSourceTabId(request),
+            });
+            return response.send({ ok: true, version: 'version' in result ? result.version : undefined });
         } catch (error) {
             if (error instanceof ChatGenerationBusyError) return response.status(409).send({ error: error.message });
             if (error instanceof IntegrityMismatchError) {
@@ -96,19 +99,21 @@ export function registerChatSaveRoute(context: ChatRouteContext): void {
             console.error(error);
             return response.status(500).send({ error: 'An error has occurred, see the console logs for more information.' });
         }
-    }));
-
-
+    };
 }
 
 export function registerChatRenameRoute(context: ChatRouteContext): void {
-    const { router, fs, path, sanitize, writeFileAtomicSync, validateAvatarUrlMiddleware, rejectGroupChatRequest, openRequestCoordinationDatabase, getCanonicalChatOperation, getCanonicalChatWriteState, getCanonicalChatLocator, chatOperationIdentity, getChatsProjectionMode, getRequestHandle, sendCanonicalChatWriteBlocked, renameCanonicalChat, invalidateCanonicalAuditStatus, getCanonicalStorageSlice, syncCanonicalChatStatsAfterCharacterChatMutation, isPathUnderParent } = context;
-    router.post('/rename', rejectGroupChatRequest, validateAvatarUrlMiddleware, async function (request, response) {
+    const { router, validateAvatarUrlMiddleware, rejectGroupChatRequest } = context;
+    router.post('/rename', rejectGroupChatRequest, validateAvatarUrlMiddleware, createRenameHandler(context));
+}
+
+function createRenameHandler(context: ChatRouteContext) {
+    const { fs, path, sanitize, writeFileAtomicSync, openRequestCoordinationDatabase, getCanonicalChatOperation, getCanonicalChatWriteState, getCanonicalChatLocator, chatOperationIdentity, getChatsProjectionMode, sendCanonicalChatWriteBlocked, renameCanonicalChat, syncCanonicalChatStatsAfterCharacterChatMutation, isPathUnderParent } = context;
+    return async function (request: Request, response: Response) {
         try {
             if (!request.body || !request.body.original_file || !request.body.renamed_file) {
                 return response.sendStatus(400);
             }
-
             const pathToFolder = path.join(request.user.directories.chats, String(request.body.avatar_url).replace('.png', ''));
             if (!isPathUnderParent(request.user.directories.chats, pathToFolder)) {
                 return response.sendStatus(400);
@@ -116,7 +121,7 @@ export function registerChatRenameRoute(context: ChatRouteContext): void {
             const pathToOriginalFile = path.join(pathToFolder, sanitize(request.body.original_file));
             const pathToRenamedFile = path.join(pathToFolder, sanitize(request.body.renamed_file));
             const sanitizedFileName = path.parse(pathToRenamedFile).name;
-            if (typeof request.body.version !== 'string' || !/^[0-9a-f]{32}$/.test(request.body.version)) return response.status(428).send({ error: 'chat_precondition_required' });
+            if (!validateChatVersion(request.body.version)) return response.status(428).send({ error: 'chat_precondition_required' });
             const originalLocator = getCanonicalChatLocator(request.user.directories, {
                 ownerType: 'character', ownerId: String(request.body.avatar_url).replace('.png', ''), filePath: pathToOriginalFile,
             });
@@ -154,21 +159,14 @@ export function registerChatRenameRoute(context: ChatRouteContext): void {
                         fs.rmSync(pathToOriginalFile, { force: true });
                     },
                     onProjectionFailure() {
-                        invalidateCanonicalAuditStatus(writeState.db, {
-                            scope: getCanonicalStorageSlice('chats').auditScope,
-                            handle: getRequestHandle(request),
-                            reason: 'audit_stale_after_chat_projection_failure',
-                            source: 'chat:rename',
-                        });
+                        invalidateChatProjectionAudit(context, request, writeState.db, 'chat:rename');
                     },
                 });
                 const userHandle = request.user.profile?.handle ?? 'default-user';
                 const previousChat = String(request.body.original_file).replace(/\.jsonl$/, '');
                 const sourceTabId = getRequestSourceTabId(request);
-                if (!result.ok && !result.authorityCommitted) {
-                    if (result.reason === 'conflict' || result.reason === 'operation_mismatch') return response.status(409).send({ error: result.reason === 'conflict' ? 'chat_conflict' : 'chat_operation_mismatch' });
-                    return response.status(400).send({ error: true });
-                }
+                const renameFailure = handleCanonicalWriteResult(response, result, () => response.status(400).send({ error: true }));
+                if (renameFailure) return renameFailure;
                 if (result.ok) {
                     syncCanonicalChatStatsAfterCharacterChatMutation(request.user.profile?.handle ?? null, request.user.directories, request.body.avatar_url, 'chat rename');
                 }
@@ -190,24 +188,28 @@ export function registerChatRenameRoute(context: ChatRouteContext): void {
             console.error('Error renaming chat file:', error);
             return response.status(500).send({ error: true });
         }
-    });
+    };
 }
 
 export function registerChatDeleteRoute(context: ChatRouteContext): void {
-    const { router, fs, path, sanitize, validateAvatarUrlMiddleware, rejectGroupChatRequest, openRequestCoordinationDatabase, getCanonicalChatOperation, getCanonicalChatWriteState, getCanonicalChatLocator, chatOperationIdentity, getChatsProjectionMode, getRequestHandle, sendCanonicalChatWriteBlocked, deleteCanonicalChat, invalidateCanonicalAuditStatus, getCanonicalStorageSlice, syncCanonicalChatStatsAfterCharacterChatMutation, tryDeleteFile, isPathUnderParent } = context;
-    router.post('/delete', rejectGroupChatRequest, validateAvatarUrlMiddleware, async function (request, response) {
+    const { router, validateAvatarUrlMiddleware, rejectGroupChatRequest } = context;
+    router.post('/delete', rejectGroupChatRequest, validateAvatarUrlMiddleware, createDeleteHandler(context));
+}
+
+function createDeleteHandler(context: ChatRouteContext) {
+    const { fs, path, sanitize, openRequestCoordinationDatabase, getCanonicalChatOperation, getCanonicalChatWriteState, getCanonicalChatLocator, chatOperationIdentity, getChatsProjectionMode, sendCanonicalChatWriteBlocked, deleteCanonicalChat, syncCanonicalChatStatsAfterCharacterChatMutation, tryDeleteFile, isPathUnderParent } = context;
+    return async function (request: Request, response: Response) {
         try {
             if (!path.extname(request.body.chatfile)) {
                 request.body.chatfile += '.jsonl';
             }
-
             const dirName = String(request.body.avatar_url).replace('.png', '');
             const chatFileName = String(request.body.chatfile);
             const chatFilePath = path.join(request.user.directories.chats, dirName, sanitize(chatFileName));
             if (!isPathUnderParent(request.user.directories.chats, chatFilePath)) {
                 return response.sendStatus(400);
             }
-            if (typeof request.body.version !== 'string' || !/^[0-9a-f]{32}$/.test(request.body.version)) return response.status(428).send({ error: 'chat_precondition_required' });
+            if (!validateChatVersion(request.body.version)) return response.status(428).send({ error: 'chat_precondition_required' });
             const locator = getCanonicalChatLocator(request.user.directories, { ownerType: 'character', ownerId: dirName, filePath: chatFilePath });
             const operationIdentity = chatOperationIdentity(request, 'delete', locator);
             if (!operationIdentity) return response.status(400).send({ error: 'invalid_chat_operation_id' });
@@ -236,21 +238,14 @@ export function registerChatDeleteRoute(context: ChatRouteContext): void {
                         }
                     },
                     onProjectionFailure() {
-                        invalidateCanonicalAuditStatus(writeState.db, {
-                            scope: getCanonicalStorageSlice('chats').auditScope,
-                            handle: getRequestHandle(request),
-                            reason: 'audit_stale_after_chat_projection_failure',
-                            source: 'chat:delete',
-                        });
+                        invalidateChatProjectionAudit(context, request, writeState.db, 'chat:delete');
                     },
                 });
                 const userHandle = request.user.profile?.handle ?? 'default-user';
                 const deletedChat = chatFileName.replace(/\.jsonl$/, '');
                 const sourceTabId = getRequestSourceTabId(request);
-                if (!result.ok && !result.authorityCommitted) {
-                    if (result.reason === 'conflict' || result.reason === 'operation_mismatch') return response.status(409).send({ error: result.reason === 'conflict' ? 'chat_conflict' : 'chat_operation_mismatch' });
-                    return response.sendStatus(400);
-                }
+                const deleteFailure = handleCanonicalWriteResult(response, result, () => response.sendStatus(400));
+                if (deleteFailure) return deleteFailure;
                 if (result.ok) {
                     syncCanonicalChatStatsAfterCharacterChatMutation(request.user.profile?.handle ?? null, request.user.directories, request.body.avatar_url, 'chat delete');
                 }
@@ -270,5 +265,5 @@ export function registerChatDeleteRoute(context: ChatRouteContext): void {
             console.error(error);
             return response.sendStatus(500);
         }
-    });
+    };
 }

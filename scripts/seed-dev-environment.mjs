@@ -1,19 +1,17 @@
 /* global structuredClone */
 
-import { Buffer } from 'node:buffer';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
-import zlib from 'node:zlib';
 
 import storage from 'node-persist';
+import { seedCharacters } from './seed-dev-environment-characters.mjs';
 
 import { applyCanonicalPragmas } from '../src/canonical-sqlite.ts';
 import { runCanonicalMigrations } from '../src/canonical-sqlite-migrations.ts';
-import { write as writeCharacterCardPngData } from '../src/character-card-parser.ts';
 import { DEFAULT_USER, USER_DIRECTORY_TEMPLATE } from '../src/constants.ts';
 import { canonicalConfigPath } from '../src/config-file.ts';
 import { ensureCanonicalPreset } from '../src/endpoints/presets-store.ts';
@@ -56,40 +54,6 @@ const dataRoot = path.resolve(repoRoot, options.dataRoot ?? defaultDataRoot);
 const configPath = canonicalConfigPath(path.resolve(repoRoot, options.configPath ?? 'config.dev-local.jsonc'));
 const seededUserHandle = options.userHandle ?? DEFAULT_USER.handle;
 const userRoot = path.join(dataRoot, seededUserHandle);
-const avatarPngCache = new Map();
-
-// Minimal PNG writer: solid hue background plus a two-tone digit label so every
-// seeded character gets a visually distinct avatar without image dependencies.
-// These constants must initialize before the top-level seeding awaits below.
-const AVATAR_SIZE = 192;
-const DIGIT_GLYPHS = {
-    '0': [0x0e, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0e],
-    '1': [0x04, 0x0c, 0x04, 0x04, 0x04, 0x04, 0x0e],
-    '2': [0x0e, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1f],
-    '3': [0x1e, 0x01, 0x01, 0x0e, 0x01, 0x01, 0x1e],
-    '4': [0x02, 0x06, 0x0a, 0x12, 0x1f, 0x02, 0x02],
-    '5': [0x1f, 0x10, 0x1e, 0x01, 0x01, 0x11, 0x0e],
-    '6': [0x06, 0x08, 0x10, 0x1e, 0x11, 0x11, 0x0e],
-    '7': [0x1f, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08],
-    '8': [0x0e, 0x11, 0x11, 0x0e, 0x11, 0x11, 0x0e],
-    '9': [0x0e, 0x11, 0x11, 0x0f, 0x01, 0x02, 0x0c],
-};
-const DIGIT_SCALE = 14;
-const DIGIT_WIDTH = 5;
-const DIGIT_HEIGHT = 7;
-const DIGIT_GAP = 8;
-
-const PNG_CRC_TABLE = (() => {
-    const table = new Int32Array(256);
-    for (let n = 0; n < 256; n++) {
-        let c = n;
-        for (let k = 0; k < 8; k++) {
-            c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
-        }
-        table[n] = c;
-    }
-    return table;
-})();
 const defaultSettingsPath = path.join(repoRoot, 'default', 'templates', 'settings-defaults.json');
 const defaultSettings = JSON.parse(fs.readFileSync(defaultSettingsPath, 'utf8'));
 const USER_KEY_PREFIX = 'user:';
@@ -106,7 +70,7 @@ await seedBootstrapContent();
 await seedUserAccount();
 
 const worldNames = await seedWorlds();
-const characterRecords = await seedCharacters(worldNames);
+const characterRecords = await seedCharacters(worldNames, { profile, directories, slugify, randomSentence, randomParagraphs, randomChatMessage, round, randomKeyword });
 await seedSettings(characterRecords[0]?.avatar ?? '');
 await writeDevConfig();
 
@@ -245,106 +209,6 @@ async function seedWorlds() {
     return names;
 }
 
-async function seedCharacters(worldNames) {
-    const records = [];
-
-    for (let index = 0; index < profile.characters; index++) {
-        const name = `Dev Character ${String(index + 1).padStart(3, '0')}`;
-        const avatar = `${slugify(name)}.png`;
-        const worldName = worldNames[index % worldNames.length];
-        const alternateGreetings = Array.from({ length: 1 + (index % 3) }, (_, greetingIndex) =>
-            randomSentence(18 + greetingIndex * 4),
-        );
-
-        const chatFileNames = Array.from(
-            { length: profile.chatsPerCharacter },
-            (_, chatIndex) => `${name} Session ${String(chatIndex + 1).padStart(2, '0')}.jsonl`,
-        );
-        // Card `data.chat` holds the current chat basename (no .jsonl), which is
-        // what opens a real conversation instead of starting an empty one.
-        const currentChatName = path.basename(chatFileNames[chatFileNames.length - 1], '.jsonl');
-
-        const characterPayload = {
-            spec: 'chara_card_v2',
-            spec_version: '2.0',
-            // Top-level `chat` holds the current chat basename (no .jsonl); the
-            // card reader maps it to character.chat, which opens that session
-            // instead of starting an empty chat.
-            chat: currentChatName,
-            data: {
-                name,
-                description: randomParagraphs(2 + (index % 3)),
-                scenario: randomParagraphs(1 + (index % 2)),
-                first_mes: randomChatMessage(index, 2),
-                mes_example: `${name}: ${randomSentence(18)}\nUser: ${randomSentence(16)}\n${name}: ${randomSentence(20)}`,
-                creator_notes: randomParagraphs(1),
-                tags: [`tag-${index % 8}`, `domain-${index % 5}`],
-                creator: 'seed-dev-environment',
-                character_version: '2.0',
-                alternate_greetings: alternateGreetings,
-                character_book: createCharacterBook(name, worldName),
-                extensions: {
-                    talkativeness: round(0.2 + ((index % 7) * 0.11)),
-                    fav: index % 9 === 0,
-                    world: worldName,
-                    depth_prompt: {
-                        prompt: randomSentence(18),
-                        depth: 2 + (index % 4),
-                        role: 0,
-                    },
-                },
-            },
-        };
-
-        fs.writeFileSync(
-            path.join(directories.characters, avatar),
-            writeCharacterCardPngData(createAvatarPng(index), JSON.stringify(characterPayload)),
-        );
-
-        const chatFolder = path.join(directories.chats, path.parse(avatar).name);
-        await fs.promises.mkdir(chatFolder, { recursive: true });
-
-        const chatFiles = [];
-        for (let chatIndex = 0; chatIndex < profile.chatsPerCharacter; chatIndex++) {
-            const chatName = chatFileNames[chatIndex];
-            const chatHeader = {
-                chat_metadata: {
-                    scenario: randomSentence(12),
-                    system_prompt: randomSentence(14),
-                    integrity: `seed-${index + 1}-${chatIndex + 1}`,
-                },
-                user_name: 'unused',
-                character_name: 'unused',
-            };
-            const lines = [JSON.stringify(chatHeader)];
-
-            const startedAt = Date.UTC(2026, 0, 1, 8, 0, 0) + ((index * 10) + chatIndex) * 3600000;
-            for (let messageIndex = 0; messageIndex < profile.messagesPerChat; messageIndex++) {
-                const isUser = messageIndex % 2 === 0;
-                lines.push(JSON.stringify({
-                    name: isUser ? 'User' : name,
-                    is_user: isUser,
-                    is_system: false,
-                    mes: randomChatMessage(index + chatIndex + messageIndex),
-                    send_date: new Date(startedAt + messageIndex * 45000).toISOString(),
-                }));
-            }
-
-            await fs.promises.writeFile(path.join(chatFolder, chatName), `${lines.join('\n')}\n`, 'utf8');
-            chatFiles.push(chatName);
-        }
-
-        records.push({
-            name,
-            avatar,
-            worldName,
-            chatFiles,
-        });
-    }
-
-    return records;
-}
-
 async function writeDevConfig() {
     const config = {
         dataRoot,
@@ -366,39 +230,6 @@ function createUserDirectories(root) {
         directories[key] = path.join(root, relativePath);
     }
     return directories;
-}
-
-function createCharacterBook(name, worldName) {
-    return {
-        name: `${name} Lorebook`,
-        description: `${name} embedded lorebook`,
-        extensions: {},
-        scan_depth: 4,
-        token_budget: 512,
-        recursive_scanning: false,
-        entries: [
-            {
-                id: 0,
-                keys: [slugify(name), slugify(worldName)],
-                content: randomParagraphs(2),
-                comment: `${name} profile`,
-                insertion_order: 0,
-                enabled: true,
-                selective: false,
-                extensions: {},
-            },
-            {
-                id: 1,
-                keys: [randomKeyword(), randomKeyword()],
-                content: randomParagraphs(2),
-                comment: `${worldName} clue`,
-                insertion_order: 1,
-                enabled: true,
-                selective: true,
-                extensions: {},
-            },
-        ],
-    };
 }
 
 function randomParagraphs(count) {
@@ -427,103 +258,6 @@ function randomChatMessage(variantSeed, maxParagraphs = 3) {
         }
     }
     return parts.join('\n\n');
-}
-
-function crc32(buffer) {
-    let c = 0xffffffff;
-    for (const byte of buffer) {
-        c = PNG_CRC_TABLE[(c ^ byte) & 0xff] ^ (c >>> 8);
-    }
-    return (c ^ 0xffffffff) >>> 0;
-}
-
-function pngChunk(type, data) {
-    const length = Buffer.alloc(4);
-    length.writeUInt32BE(data.length);
-    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
-    const crc = Buffer.alloc(4);
-    crc.writeUInt32BE(crc32(body));
-    return Buffer.concat([length, body, crc]);
-}
-
-function hslToRgb(hue, saturation, lightness) {
-    const s = saturation;
-    const l = lightness;
-    const c = (1 - Math.abs(2 * l - 1)) * s;
-    const hp = ((hue % 360) + 360) % 360 / 60;
-    const x = c * (1 - Math.abs((hp % 2) - 1));
-    const [r, g, b] = hp < 1 ? [c, x, 0]
-        : hp < 2 ? [x, c, 0]
-            : hp < 3 ? [0, c, x]
-                : hp < 4 ? [0, x, c]
-                    : hp < 5 ? [x, 0, c]
-                        : [c, 0, x];
-    const m = l - c / 2;
-    return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
-}
-
-function createAvatarPng(index) {
-    if (avatarPngCache.has(index)) {
-        return avatarPngCache.get(index);
-    }
-
-    const hue = (index * 47) % 360;
-    const [bgR, bgG, bgB] = hslToRgb(hue, 0.55, 0.42);
-    const [fgR, fgG, fgB] = hslToRgb(hue + 180, 0.35, 0.88);
-    const pixels = Buffer.alloc(AVATAR_SIZE * AVATAR_SIZE * 3);
-    for (let offset = 0; offset < pixels.length; offset += 3) {
-        pixels[offset] = bgR;
-        pixels[offset + 1] = bgG;
-        pixels[offset + 2] = bgB;
-    }
-
-    const label = String(index + 1);
-    const glyphWidth = DIGIT_WIDTH * DIGIT_SCALE;
-    const glyphHeight = DIGIT_HEIGHT * DIGIT_SCALE;
-    const totalWidth = label.length * glyphWidth + (label.length - 1) * DIGIT_GAP;
-    const startX = Math.floor((AVATAR_SIZE - totalWidth) / 2);
-    const startY = Math.floor((AVATAR_SIZE - glyphHeight) / 2);
-
-    for (let digitIndex = 0; digitIndex < label.length; digitIndex++) {
-        const glyph = DIGIT_GLYPHS[label[digitIndex]];
-        for (let row = 0; row < DIGIT_HEIGHT; row++) {
-            for (let col = 0; col < DIGIT_WIDTH; col++) {
-                if (!(glyph[row] & (1 << (DIGIT_WIDTH - 1 - col)))) {
-                    continue;
-                }
-                const px = startX + digitIndex * (glyphWidth + DIGIT_GAP) + col * DIGIT_SCALE;
-                const py = startY + row * DIGIT_SCALE;
-                for (let yy = 0; yy < DIGIT_SCALE; yy++) {
-                    for (let xx = 0; xx < DIGIT_SCALE; xx++) {
-                        const offset = ((py + yy) * AVATAR_SIZE + (px + xx)) * 3;
-                        pixels[offset] = fgR;
-                        pixels[offset + 1] = fgG;
-                        pixels[offset + 2] = fgB;
-                    }
-                }
-            }
-        }
-    }
-
-    const rawScanlines = Buffer.alloc(AVATAR_SIZE * (AVATAR_SIZE * 3 + 1));
-    for (let y = 0; y < AVATAR_SIZE; y++) {
-        pixels.copy(rawScanlines, y * (AVATAR_SIZE * 3 + 1) + 1, y * AVATAR_SIZE * 3, (y + 1) * AVATAR_SIZE * 3);
-    }
-
-    const ihdr = Buffer.alloc(13);
-    ihdr.writeUInt32BE(AVATAR_SIZE, 0);
-    ihdr.writeUInt32BE(AVATAR_SIZE, 4);
-    ihdr[8] = 8; // bit depth
-    ihdr[9] = 2; // truecolor RGB
-
-    const png = Buffer.concat([
-        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-        pngChunk('IHDR', ihdr),
-        pngChunk('IDAT', zlib.deflateSync(rawScanlines)),
-        pngChunk('IEND', Buffer.alloc(0)),
-    ]);
-    avatarPngCache.set(index, png);
-    return png;
 }
 
 function randomSentence(wordCount) {

@@ -313,15 +313,12 @@ function deleteExistingByBaseName(dirPath: string, baseName: string) {
  * @param {string} characterFolder - Character folder name (sanitized)
  * @returns {Promise<{backgrounds: number, misc: number, skipped: number, failed: number}>}
  */
-export async function persistCharXAssets(assets: StoredCharXAsset[], bufferMap: Map<string, Buffer>, directories: UserDirectoryList & { handle?: string }, characterFolder: string, { handle = null }: { handle?: string | null } = {}) {
-    const summary = { backgrounds: 0, misc: 0, skipped: 0, failed: 0 };
-    if (!Array.isArray(assets) || assets.length === 0) {
-        return summary;
-    }
+type CharXSummary = { backgrounds: number; misc: number; skipped: number; failed: number };
+type CharXStorageTarget = UserDirectoryList & { handle?: string };
 
+function createMiscPathResolver(directories: CharXStorageTarget, characterFolder: string) {
     let miscPath: string | null = null;
-
-    const ensureMiscPath = () => {
+    return () => {
         if (miscPath) {
             return miscPath;
         }
@@ -333,6 +330,68 @@ export async function persistCharXAssets(assets: StoredCharXAsset[], bufferMap: 
         miscPath = candidate;
         return miscPath;
     };
+}
+
+function persistCharXBackground(asset: StoredCharXAsset, buffer: Buffer, directories: CharXStorageTarget, characterFolder: string) {
+    // Store in character-specific backgrounds folder: characters/{charName}/backgrounds/
+    const backgroundDir = path.join(directories.characters, characterFolder, 'backgrounds');
+    if (!ensureDirectory(backgroundDir)) {
+        return false;
+    }
+    // Delete existing background with same base name
+    deleteExistingByBaseName(backgroundDir, asset.baseName);
+    const fileName = `${asset.baseName}.${asset.ext || 'png'}`;
+    writeFileAtomicSync(path.join(backgroundDir, fileName), buffer);
+    return true;
+}
+
+async function writeCanonicalUserImage(asset: StoredCharXAsset, buffer: Buffer, directories: CharXStorageTarget, characterFolder: string, handle: string | null) {
+    const fileName = `${asset.baseName}.${asset.ext || 'png'}`;
+    const compatibilityPath = `user/images/${characterFolder}/${fileName}`;
+    try {
+        const { ensureCanonicalSliceBackend } = await import('./canonical-backend.ts');
+        const { writeCanonicalManagedMedia } = await import('./endpoints/canonical-managed-media-write-service.ts');
+        const resolvedHandle = handle ?? directories.handle ?? path.basename(path.resolve(directories.root));
+        await ensureCanonicalSliceBackend('managed_media', directories, resolvedHandle);
+        const canonicalResult = await writeCanonicalManagedMedia({
+            handle: resolvedHandle,
+            directories,
+            compatibilityPath,
+            ownerType: 'user_image',
+            ownerId: compatibilityPath,
+            role: 'user_image',
+            displayName: fileName,
+            contents: buffer,
+        });
+        return !!(canonicalResult as { authorityCommitted?: boolean }).authorityCommitted;
+    } catch (error) {
+        console.warn(`CharX: Canonical write skipped for ${compatibilityPath}:`, error);
+        return false;
+    }
+}
+
+async function persistCharXMisc(asset: StoredCharXAsset, buffer: Buffer, directories: CharXStorageTarget, characterFolder: string, handle: string | null, ensureMiscPath: () => string | null) {
+    const fileName = `${asset.baseName}.${asset.ext || 'png'}`;
+    const committed = await writeCanonicalUserImage(asset, buffer, directories, characterFolder, handle);
+    if (!committed) {
+        const miscDir = ensureMiscPath();
+        if (!miscDir) {
+            return false;
+        }
+        // Overwrite existing misc asset with same name
+        const filePath = path.join(miscDir, fileName);
+        writeFileAtomicSync(filePath, buffer);
+    }
+    return true;
+}
+
+export async function persistCharXAssets(assets: StoredCharXAsset[], bufferMap: Map<string, Buffer>, directories: CharXStorageTarget, characterFolder: string, { handle = null }: { handle?: string | null } = {}) {
+    const summary: CharXSummary = { backgrounds: 0, misc: 0, skipped: 0, failed: 0 };
+    if (!Array.isArray(assets) || assets.length === 0) {
+        return summary;
+    }
+
+    const ensureMiscPath = createMiscPathResolver(directories, characterFolder);
 
     for (const asset of assets) {
         if (!asset?.zipPath) {
@@ -348,17 +407,10 @@ export async function persistCharXAssets(assets: StoredCharXAsset[], bufferMap: 
 
         try {
             if (asset.storageCategory === 'background') {
-                // Store in character-specific backgrounds folder: characters/{charName}/backgrounds/
-                const backgroundDir = path.join(directories.characters, characterFolder, 'backgrounds');
-                if (!ensureDirectory(backgroundDir)) {
+                if (!persistCharXBackground(asset, buffer, directories, characterFolder)) {
                     summary.failed += 1;
                     continue;
                 }
-                // Delete existing background with same base name
-                deleteExistingByBaseName(backgroundDir, asset.baseName);
-                const fileName = `${asset.baseName}.${asset.ext || 'png'}`;
-                const filePath = path.join(backgroundDir, fileName);
-                writeFileAtomicSync(filePath, buffer);
                 summary.backgrounds += 1;
                 continue;
             }
@@ -368,37 +420,9 @@ export async function persistCharXAssets(assets: StoredCharXAsset[], bufferMap: 
                 // canonical service so the asset stays listable under
                 // projection 'off'. Fall back to a plain file write when the
                 // canonical slice is unavailable.
-                const fileName = `${asset.baseName}.${asset.ext || 'png'}`;
-                const compatibilityPath = `user/images/${characterFolder}/${fileName}`;
-                let committed = false;
-                try {
-                    const { ensureCanonicalSliceBackend } = await import('./canonical-backend.ts');
-                    const { writeCanonicalManagedMedia } = await import('./endpoints/canonical-managed-media-write-service.ts');
-                    const resolvedHandle = handle ?? directories.handle ?? path.basename(path.resolve(directories.root));
-                    await ensureCanonicalSliceBackend('managed_media', directories, resolvedHandle);
-                    const canonicalResult = await writeCanonicalManagedMedia({
-                        handle: resolvedHandle,
-                        directories,
-                        compatibilityPath,
-                        ownerType: 'user_image',
-                        ownerId: compatibilityPath,
-                        role: 'user_image',
-                        displayName: fileName,
-                        contents: buffer,
-                    });
-                    committed = !!(canonicalResult as { authorityCommitted?: boolean }).authorityCommitted;
-                } catch (error) {
-                    console.warn(`CharX: Canonical write skipped for ${compatibilityPath}:`, error);
-                }
-                if (!committed) {
-                    const miscDir = ensureMiscPath();
-                    if (!miscDir) {
-                        summary.failed += 1;
-                        continue;
-                    }
-                    // Overwrite existing misc asset with same name
-                    const filePath = path.join(miscDir, fileName);
-                    writeFileAtomicSync(filePath, buffer);
+                if (!await persistCharXMisc(asset, buffer, directories, characterFolder, handle, ensureMiscPath)) {
+                    summary.failed += 1;
+                    continue;
                 }
                 summary.misc += 1;
             }

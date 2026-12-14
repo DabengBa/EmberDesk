@@ -7,8 +7,10 @@ import envPaths from 'env-paths';
 import { color, getConfigValue, stringToBool } from './util.ts';
 import { initConfig } from './config-init.ts';
 import { defaultConfigPath } from './config-file.ts';
+import { CLI_DEFINITIONS } from './command-line-definitions.ts';
 
 import type { ServerStartupResult } from './server-startup.ts';
+
 
 export type ParsedArgv = {
     isGlobal: boolean; configPath: string; dataRoot: string | null;
@@ -39,140 +41,7 @@ export type CommandLineArguments = {
 export function parseArgv(args: string[]): ParsedArgv {
     const cliArguments = yargs(hideBin(args))
         .usage('Usage: <your-start-script> [options]\nOptions that are not provided will be filled with config values.')
-        .option('global', {
-            type: 'boolean',
-            default: null,
-            describe: 'Use global data and config paths instead of the server directory',
-        })
-        .option('configPath', {
-            type: 'string',
-            default: null,
-            describe: 'Path to the config file (only for standalone mode)',
-        })
-        .option('enableIPv6', {
-            type: 'string',
-            default: null,
-            describe: 'Enables IPv6 protocol',
-        })
-        .option('enableIPv4', {
-            type: 'string',
-            default: null,
-            describe: 'Enables IPv4 protocol',
-        })
-        .option('port', {
-            type: 'number',
-            default: null,
-            describe: 'Sets the server listening port',
-        })
-        .option('dnsPreferIPv6', {
-            type: 'boolean',
-            default: null,
-            describe: 'Prefers IPv6 for DNS\nYou should probably have the enabled if you\'re on an IPv6 only network',
-        })
-        .option('browserLaunchEnabled', {
-            type: 'boolean',
-            default: null,
-            describe: 'Automatically launch EmberDesk in the browser',
-        })
-        .option('browserLaunchHostname', {
-            type: 'string',
-            default: null,
-            describe: 'Sets the browser launch hostname, best left on \'auto\'.\nUse values like \'localhost\', \'st.example.com\'',
-        })
-        .option('browserLaunchPort', {
-            type: 'number',
-            default: null,
-            describe: 'Overrides the port for browser launch with open your browser with this port and ignore what port the server is running on. -1 is use server port',
-        })
-        .option('browserLaunchAvoidLocalhost', {
-            type: 'boolean',
-            default: null,
-            describe: 'Avoids using \'localhost\' for browser launch in auto mode.\nUse if you don\'t have \'localhost\' in your hosts file',
-        })
-        .option('listen', {
-            type: 'boolean',
-            default: null,
-            describe: 'Whether to listen on all network interfaces',
-        })
-        .option('listenAddressIPv6', {
-            type: 'string',
-            default: null,
-            describe: 'Specific IPv6 address to listen to',
-        })
-        .option('listenAddressIPv4', {
-            type: 'string',
-            default: null,
-            describe: 'Specific IPv4 address to listen to',
-        })
-        .option('corsProxy', {
-            type: 'boolean',
-            default: null,
-            describe: 'Enables CORS proxy',
-        })
-        .option('disableCsrf', {
-            type: 'boolean',
-            default: null,
-            describe: 'Disables CSRF protection - NOT RECOMMENDED',
-        })
-        .option('ssl', {
-            type: 'boolean',
-            default: null,
-            describe: 'Enables SSL',
-        })
-        .option('certPath', {
-            type: 'string',
-            default: null,
-            describe: 'Path to SSL certificate file',
-        })
-        .option('keyPath', {
-            type: 'string',
-            default: null,
-            describe: 'Path to SSL private key file',
-        })
-        .option('keyPassphrase', {
-            type: 'string',
-            default: null,
-            describe: 'Passphrase for the SSL private key',
-        })
-        .option('whitelist', {
-            type: 'boolean',
-            default: null,
-            describe: 'Enables whitelist mode',
-        })
-        .option('dataRoot', {
-            type: 'string',
-            default: null,
-            describe: 'Root directory for data storage (only for standalone mode)',
-        })
-        .option('basicAuthMode', {
-            type: 'boolean',
-            default: null,
-            hidden: true, // Detect legacy deployments; never silently drop their protection.
-        })
-        .option('enableKeepAlive', {
-            type: 'boolean',
-            default: null,
-            describe: 'Enable HTTP/HTTPS keep-alive globally',
-        })
-        .option('requestProxyEnabled', {
-            type: 'boolean',
-            default: null,
-            describe: 'Enables a use of proxy for outgoing requests',
-        })
-        .option('requestProxyUrl', {
-            type: 'string',
-            default: null,
-            describe: 'Request proxy URL (HTTP or SOCKS protocols)',
-        })
-        .option('requestProxyBypass', {
-            type: 'array',
-            describe: 'Request proxy bypass list (space separated list of hosts)',
-        })
-        .option('heartbeatInterval', {
-            type: 'number',
-            default: null,
-            describe: 'Interval in seconds to write a heartbeat file. 0 to disable.',
-        })
+        .options(CLI_DEFINITIONS)
         .parseSync();
 
     const isGlobal = cliArguments.global ?? false;
@@ -217,7 +86,6 @@ export function parseArgv(args: string[]): ParsedArgv {
         enableKeepAlive: cliArguments.enableKeepAlive ?? null,
         requestProxyEnabled: cliArguments.requestProxyEnabled ?? null,
         requestProxyUrl: cliArguments.requestProxyUrl ?? null,
-        // Preserve the existing CLI contract; yargs does not type array elements.
         requestProxyBypass: (cliArguments.requestProxyBypass as string[] | undefined) ?? null,
     };
 }
@@ -248,6 +116,37 @@ export function prepareDataRoot(dataRoot: string | null): void {
         console.warn(color.yellow(`Warning: Failed to create data root directory at ${dataRoot}. Please make sure the path is correct and writable.`), err);
     }
 }
+
+type BrowserNetworkStatus = Pick<ServerStartupResult, 'useIPv6' | 'useIPv4'>;
+
+async function getBrowserLaunchHostname (self: CommandLineArguments, { useIPv6, useIPv4 }: BrowserNetworkStatus) {
+    if (self.browserLaunchHostname === 'auto') {
+        if (useIPv6 && useIPv4) {
+            return self.browserLaunchAvoidLocalhost ? '[::1]' : 'localhost';
+        }
+
+        if (useIPv6) {
+            return '[::1]';
+        }
+
+        if (useIPv4) {
+            return '127.0.0.1';
+        }
+    }
+
+    return self.browserLaunchHostname;
+}
+
+function getBrowserLaunchUrl (self: CommandLineArguments, hostname: string) {
+    const browserLaunchPort = (self.browserLaunchPort >= 0) ? self.browserLaunchPort : self.port;
+    return new URL(
+        (self.ssl ? 'https://' : 'http://') +
+        (hostname) +
+        (':') +
+        (browserLaunchPort),
+    );
+}
+
 
 /**
  * Phase 3 — Resolve final config by merging CLI overrides with config file values.
@@ -307,32 +206,8 @@ export function resolveConfig(argv: ParsedArgv, defaultConfig: CommandLineArgume
                 (':' + this.port),
             );
         },
-        getBrowserLaunchHostname: async function ({ useIPv6, useIPv4 }) {
-            if (this.browserLaunchHostname === 'auto') {
-                if (useIPv6 && useIPv4) {
-                    return this.browserLaunchAvoidLocalhost ? '[::1]' : 'localhost';
-                }
-
-                if (useIPv6) {
-                    return '[::1]';
-                }
-
-                if (useIPv4) {
-                    return '127.0.0.1';
-                }
-            }
-
-            return this.browserLaunchHostname;
-        },
-        getBrowserLaunchUrl: function (hostname) {
-            const browserLaunchPort = (this.browserLaunchPort >= 0) ? this.browserLaunchPort : this.port;
-            return new URL(
-                (this.ssl ? 'https://' : 'http://') +
-                (hostname) +
-                (':') +
-                (browserLaunchPort),
-            );
-        },
+        getBrowserLaunchHostname: function ({ useIPv6, useIPv4 }) { return getBrowserLaunchHostname(this, { useIPv6, useIPv4 }); },
+        getBrowserLaunchUrl: function (hostname) { return getBrowserLaunchUrl(this, hostname); },
     };
 
     if (!booleanAutoOptions.includes(result.enableIPv6)) {

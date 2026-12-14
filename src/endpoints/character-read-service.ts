@@ -61,32 +61,63 @@ function maybeAttachFallbackReason(result: CharacterSnapshotResult, fallbackReas
         : result;
 }
 
+function createDisabledReadState(strict: boolean, readsRequested: boolean, fallbackReason: string, safeReason?: string): CanonicalReadState {
+    return {
+        enabled: false,
+        strict,
+        readsRequested,
+        fallbackReason,
+        ...(safeReason ? { safeReason } : {}),
+    };
+}
+
+async function openValidatedCanonicalReadDb({ handle, directories, dependencies, strict, featureFlags }: { handle: string | null; directories: UserDirectoryList; dependencies: CharacterReadDependencies; strict: boolean; featureFlags: CharacterReadFlags }): Promise<{ db: DatabaseSync } | { disabled: CanonicalReadState }> {
+    const db = dependencies.openCanonicalDatabase?.({
+        handle,
+        directories,
+        featureFlags,
+    });
+    if (!db) {
+        return { disabled: createDisabledReadState(strict, true, 'canonical_db_unavailable') };
+    }
+
+    const migrationStatus = dependencies.runCanonicalMigrations?.(db, {
+        strict,
+    }) ?? { ok: true, currentVersion: 0, targetVersion: 0 };
+    if (!migrationStatus.ok) {
+        return { disabled: createDisabledReadState(strict, true, 'canonical_migration_blocked') };
+    }
+
+    const auditStatus = dependencies.getCanonicalAuditStatus?.({
+        handle,
+        directories,
+        db,
+    }) ?? { ok: true, blocking: false, reason: null };
+    if (auditStatus.blocking) {
+        // Persisted audit reasons are arbitrary data, not public error categories.
+        return { disabled: createDisabledReadState(strict, true, auditStatus.reason ?? 'audit_drift_blocked', 'canonical_storage_unavailable') };
+    }
+
+    return { db };
+}
+
 async function getCanonicalReadState(handle: string | null, directories: UserDirectoryList, dependencies: CharacterReadDependencies): Promise<CanonicalReadState> {
     const featureFlags = dependencies.getCanonicalSqliteFeatureFlags?.() ?? {
         enabled: false,
         reads: false,
         strict: false,
     };
+    const strict = !!featureFlags.strict;
 
     if (!featureFlags.enabled) {
-        return {
-            enabled: false,
-            strict: !!featureFlags.strict,
-            readsRequested: false,
-            fallbackReason: 'canonical_storage_disabled',
-        };
+        return createDisabledReadState(strict, false, 'canonical_storage_disabled');
     }
 
     // Run the per-user shadow import and audit so persisted audit status is fresh.
     await dependencies.ensureCanonicalBackend?.(directories, handle);
 
     if (!featureFlags.reads) {
-        return {
-            enabled: false,
-            strict: !!featureFlags.strict,
-            readsRequested: false,
-            fallbackReason: 'canonical_reads_disabled',
-        };
+        return createDisabledReadState(strict, false, 'canonical_reads_disabled');
     }
 
     const storageStatus = dependencies.getCanonicalStorageStatus?.({
@@ -99,72 +130,25 @@ async function getCanonicalReadState(handle: string | null, directories: UserDir
     };
 
     if (!storageStatus.supported) {
-        return {
-            enabled: false,
-            strict: !!featureFlags.strict,
-            readsRequested: true,
-            fallbackReason: 'canonical_runtime_unsupported',
-        };
+        return createDisabledReadState(strict, true, 'canonical_runtime_unsupported');
     }
 
     if (storageStatus.disabledReason === 'migration_blocked') {
-        return {
-            enabled: false,
-            strict: !!featureFlags.strict,
-            readsRequested: true,
-            fallbackReason: 'canonical_migration_blocked',
-        };
+        return createDisabledReadState(strict, true, 'canonical_migration_blocked');
     }
 
-    const db = dependencies.openCanonicalDatabase?.({
-        handle,
-        directories,
-        featureFlags,
-    });
-    if (!db) {
-        return {
-            enabled: false,
-            strict: !!featureFlags.strict,
-            readsRequested: true,
-            fallbackReason: 'canonical_db_unavailable',
-        };
-    }
-
-    const migrationStatus = dependencies.runCanonicalMigrations?.(db, {
-        strict: !!featureFlags.strict,
-    }) ?? { ok: true, currentVersion: 0, targetVersion: 0 };
-    if (!migrationStatus.ok) {
-        return {
-            enabled: false,
-            strict: !!featureFlags.strict,
-            readsRequested: true,
-            fallbackReason: 'canonical_migration_blocked',
-        };
-    }
-
-    const auditStatus = dependencies.getCanonicalAuditStatus?.({
-        handle,
-        directories,
-        db,
-    }) ?? { ok: true, blocking: false, reason: null };
-    if (auditStatus.blocking) {
-        // Persisted audit reasons are arbitrary data, not public error categories.
-        return {
-            enabled: false,
-            strict: !!featureFlags.strict,
-            readsRequested: true,
-            fallbackReason: auditStatus.reason ?? 'audit_drift_blocked',
-            safeReason: 'canonical_storage_unavailable',
-        };
+    const opened = await openValidatedCanonicalReadDb({ handle, directories, dependencies, strict, featureFlags });
+    if ('disabled' in opened) {
+        return opened.disabled;
     }
 
     return {
         enabled: true,
-        strict: !!featureFlags.strict,
+        strict,
         readsRequested: true,
         fallbackReason: null,
         includeChatStats: !!featureFlags.chatStats,
-        db,
+        db: opened.db,
     };
 }
 

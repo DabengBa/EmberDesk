@@ -236,7 +236,7 @@ describe('character list structure', () => {
     });
 
     test('keeps character-library runner samples aligned with measured repeats', () => {
-        const runnerSource = read('scripts/interaction-performance-runner.mjs');
+        const runnerSource = read('scripts/interaction-performance-runner-capture.mjs') + read('scripts/interaction-performance-runner-library.js');
         const captureSource = extractFunctionSource(runnerSource, 'captureScenarioMeasurements');
         const branchMatch = /if \(isCharacterLibraryScenario\(scenarioName\)\) \{([\s\S]*?)\n {4}\} else \{/.exec(captureSource);
 
@@ -251,8 +251,8 @@ describe('character list structure', () => {
     });
 
     test('resets the first-interactive benchmark through the opened React-owned drawer', () => {
-        const runnerSource = read('scripts/interaction-performance-runner.mjs');
-        const invokeSource = extractFunctionSource(runnerSource, 'invokeCharacterLibraryScenario');
+        const invokeSource = read('scripts/interaction-performance-runner-library.js');
+        expect(invokeSource).toContain('return measureFirstRow(state)');
 
         expect(invokeSource).toContain('await perfHooks.openCharacterLibraryForPerf();');
         expect(invokeSource).toContain('document.querySelector(\'#top-settings-holder > #rightNavHolder > #right-nav-panel\')');
@@ -261,7 +261,7 @@ describe('character list structure', () => {
         expect(invokeSource).toContain('rightPanel.classList.contains(\'openDrawer\')');
         expect(invokeSource).toContain('await perfHooks.resetCharacterLibraryPanelForPerf();');
         expect(invokeSource).toContain('const restorePromise = printCharactersBounded(true);');
-        expect(invokeSource).toContain('const describeCharacterLibraryRenderState = () => {');
+        expect(invokeSource).toContain('const describeCharacterLibraryRenderState = () => describeLibrary(listElement)');
         expect(invokeSource).toContain('drawerHeight: Math.round(drawerRect.height)');
         expect(invokeSource).toContain('listHeight: Math.round(listRect.height)');
         expect(invokeSource).toContain('reactPanelMounted: Boolean(listElement.querySelector(\'.character-library-react-panel\'))');
