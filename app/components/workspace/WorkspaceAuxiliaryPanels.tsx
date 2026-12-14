@@ -5,10 +5,12 @@ import {
     subscribeAuxiliaryPanels,
 } from '../../compat/auxiliary-panels';
 import type { AuxiliaryPanelKind } from '../../compat/auxiliary-panels';
+import { RubyPanelHost } from '../ruby/RubyPanel';
 
 const PromptInspector = lazy(() => import('../prompt-panel/PromptInspector').then(m => ({ default: m.PromptInspector })));
 const ChatMemoryPanel = lazy(() => import('../chat-memory/ChatMemoryPanel').then(m => ({ default: m.ChatMemoryPanel })));
 const WireLogPanel = lazy(() => import('../wire-log/WireLogPanel').then(m => ({ default: m.WireLogPanel })));
+
 
 class AuxiliaryPanelBoundary extends Component<{ kind: AuxiliaryPanelKind; children: ReactNode }, { failed: boolean }> {
     state = { failed: false };
@@ -35,6 +37,7 @@ export function WorkspaceAuxiliaryPanels() {
     const panels = useSyncExternalStore(subscribeAuxiliaryPanels, getAuxiliaryPanels, getAuxiliaryPanels);
     return (
         <>
+            <Suspense fallback={null}><RubyPanelHost /></Suspense>
             {panels.promptInspector.bridge && (
                 <div id="emberdesk-prompt-inspector-host" data-react-auxiliary-panel="promptInspector">
                     <AuxiliaryPanelBoundary kind="promptInspector">

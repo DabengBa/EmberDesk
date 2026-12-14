@@ -35,6 +35,18 @@ export function prepareChatMemorySummary(db: DatabaseSync, { handle, locator, av
     const source = memory.extractTurnSourceText(chat, turn);
     if (!source.trim()) return { error: 'empty_summary_turn', status: 422 } as const;
 
+    const background = backgroundConnection(settings);
+    if (!background) return { error: 'invalid_summary_connection', status: 422 } as const;
+    const userName = getGenerationUserName(record(header));
+    const substitute = (text: string) => text.replaceAll('{{char}}', () => string(record(character).name))
+        .replaceAll('{{user}}', () => userName);
+    return { connection: { ...background.connection, maxTokens,
+        messages: [{ role: 'system', content: substitute(prompt) }, { role: 'user', content: substitute(source) }],
+    }, needsApiKey: background.needsApiKey, charName: string(record(character).name),
+    wireLog: record(document.feature_settings).wire_log ?? record(document.extension_settings).wire_log };
+}
+
+export function backgroundConnection(settings: Record<string, unknown>) {
     const fallbackModel = settings.fallback_provider_enabled === false ? '' : getFallbackOpenAIModel(settings);
     const configuredModel = string(settings.openai_model) || 'gpt-4-turbo';
     const legacyModel = configuredModel === 'gpt-4-turbo' ? string(settings.custom_model) : '';
@@ -43,21 +55,16 @@ export function prepareChatMemorySummary(db: DatabaseSync, { handle, locator, av
     const baseUrl = resolveGenerationModelBaseUrl(customUrl);
     const provider = settings.chat_completion_source ?? 'openai';
     if ((provider !== 'openai' && !isLegacyOpenAICompletionSource(provider)) || !model || !baseUrl) {
-        return { error: 'invalid_summary_connection', status: 422 } as const;
+        return null;
     }
     const effort = string(resolveReasoningEffort({ reasoning_effort: 'high', ...settings, chat_completion_source: 'openai', openai_model: model }));
     const reasoningEffort = effort && OPENAI_REASONING_EFFORT_MODELS.includes(model)
         ? string(record(OPENAI_FIXED_REASONING_EFFORT)[model] ?? record(OPENAI_REASONING_EFFORT_MAP)[effort] ?? effort)
         : /^koboldcpp\/(.+)$/.test(model) ? effort : undefined;
     const verbosity = OPENAI_VERBOSITY_MODELS.test(model) ? string(resolveVerbosity(settings)) || undefined : undefined;
-    const userName = getGenerationUserName(record(header));
-    const substitute = (text: string) => text.replaceAll('{{char}}', () => string(record(character).name))
-        .replaceAll('{{user}}', () => userName);
     return { connection: {
-        model, baseUrl, maxTokens, reasoningEffort, verbosity,
+        model, baseUrl, reasoningEffort, verbosity,
         temperature: Number(settings.temp_openai ?? 1), frequencyPenalty: Number(settings.freq_pen_openai ?? 0),
         presencePenalty: Number(settings.pres_pen_openai ?? 0), topP: Number(settings.top_p_openai ?? 1),
-        messages: [{ role: 'system', content: substitute(prompt) }, { role: 'user', content: substitute(source) }],
-    }, needsApiKey: !string(customUrl).trim(), charName: string(record(character).name),
-    wireLog: record(document.feature_settings).wire_log ?? record(document.extension_settings).wire_log };
+    }, needsApiKey: !string(customUrl).trim() };
 }

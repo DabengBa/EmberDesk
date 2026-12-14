@@ -173,4 +173,27 @@ export const CANONICAL_SQLITE_MIGRATIONS_LATER = Object.freeze([
                 ON settings_domains (user_id, domain);
         `,
     }),
+    Object.freeze({
+        version: 22,
+        name: 'ruby_preferences',
+        sql: `CREATE TABLE ruby_preferences (
+            owner_id TEXT PRIMARY KEY,
+            enabled INTEGER NOT NULL CHECK (enabled IN (0, 1))
+        );
+        CREATE TABLE ruby_chat_state (
+            chat_id TEXT PRIMARY KEY REFERENCES chat_sessions(id) ON DELETE CASCADE,
+            control_json TEXT NOT NULL DEFAULT '{}',
+            book TEXT NOT NULL DEFAULT ''
+        );
+        CREATE TABLE ruby_result_versions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            chat_id TEXT NOT NULL REFERENCES chat_sessions(id) ON DELETE CASCADE,
+            result_key TEXT NOT NULL,
+            output_key TEXT NOT NULL,
+            uid INTEGER NOT NULL,
+            turn INTEGER NOT NULL,
+            entry_json TEXT NOT NULL
+        );
+        CREATE INDEX ruby_result_versions_chat ON ruby_result_versions(chat_id, result_key, id);`,
+    }),
 ]) satisfies readonly Migration[];

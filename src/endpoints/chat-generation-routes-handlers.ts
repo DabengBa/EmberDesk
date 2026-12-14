@@ -1,3 +1,6 @@
+import { rubyCommand } from '../ruby-service.ts';
+import { rubyBooksForChat } from '../ruby-store.ts';
+import { getRegenerateChatPrefix } from '../server-generation-service.ts';
 import path from 'node:path';
 import type { Request, Response } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
@@ -110,6 +113,7 @@ function registerGenerationPreviewRoute(context: ChatRouteContext) {
             }) : temporarySnapshot(txn, handle, history),
             extra: action === 'send' ? draft?.extra ?? sendAttachments(txn, attachments) : {},
         }));
+        if (chat && action === 'regenerate') snapshot.books = rubyBooksForChat(db, chat.locator, getRegenerateChatPrefix(snapshot.chat), snapshot.books);
         const prompt = await previewServerGeneration(snapshot, { action, temporary: temporary === true,
             pendingUserText: action === 'send' ? (text as string | undefined) ?? (Object.keys(extra).length ? '' : undefined) : undefined,
             pendingUserExtra: extra,
@@ -140,6 +144,7 @@ function registerGenerationCreateRoute(context: ChatRouteContext, service: Gener
             capturePrompt(txn: DatabaseSync, generation: GenerationChat) {
                 const source = sendSnapshot ?? readServerPromptSnapshot(txn, { ...chat, userId: handle });
                 const snapshot = { ...source, chat: generation.payload, version: generation.version };
+                if (generation.kind === 'regenerate') snapshot.books = rubyBooksForChat(txn, chat.locator, generation.payload, snapshot.books);
                 return { snapshot, directories, handle, locale: string(locale), worldRuntime: parseWorldRuntime(worldInfo, scanPrompts), chatName };
             },
             projection: {
@@ -242,6 +247,12 @@ function registerGenerationEventsRoute(context: ChatRouteContext, service: Gener
 }
 
 export function registerChatGenerationRouteHandlers(context: ChatRouteContext, service: GenerationService) {
+    context.router.post('/ruby', (request, response) => run(context, request, response, true, (db, handle) => {
+        const chat = target(context, request, db);
+        if (!chat) return errorResponse(response, 400, 'invalid_ruby_target');
+        const view = rubyCommand({ db, handle, directories: request.user.directories, locator: chat.locator }, record(request.body));
+        return view ? response.json(view) : errorResponse(response, 400, 'invalid_ruby_command');
+    }));
     registerGenerationPreviewRoute(context);
     registerGenerationCreateRoute(context, service);
     registerGenerationQueryRoutes(context, service);

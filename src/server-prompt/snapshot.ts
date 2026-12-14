@@ -6,6 +6,7 @@ import { getCanonicalCharacter } from '../endpoints/character-store.ts';
 import { getCanonicalPreset } from '../endpoints/presets-store.ts';
 import { getCanonicalSettingsDocument } from '../endpoints/settings-store.ts';
 import { getCanonicalWorldInfoBook } from '../endpoints/world-info-store.ts';
+import { rubyBooksForChat } from '../ruby-store.ts';
 
 export type RecordView = Record<string, unknown>;
 export const record = (value: unknown): RecordView => value && typeof value === 'object' && !Array.isArray(value) ? value as RecordView : {};
@@ -40,7 +41,8 @@ export function readServerPromptSnapshot(db: DatabaseSync, { userId, locator, av
     if (!chat) throw new ServerPromptError('source_not_found', 'Chat not found');
     const character = getCanonicalCharacter(db, avatar ?? locator.ownerId, { includeChatStats: false });
     if (!character) throw new ServerPromptError('source_not_found', 'Character not found');
-    return readPromptSources(db, userId, chat, character, session?.concurrency_token ?? null, (avatar ?? locator.ownerId).replace(/\.png$/i, ''));
+    const snapshot = readPromptSources(db, userId, chat, character, session?.concurrency_token ?? null, (avatar ?? locator.ownerId).replace(/\.png$/i, ''));
+    return { ...snapshot, books: rubyBooksForChat(db, locator, chat, snapshot.books) };
 }
 
 export function readTemporaryPromptSnapshot(db: DatabaseSync, userId: string, chat: readonly object[]) {

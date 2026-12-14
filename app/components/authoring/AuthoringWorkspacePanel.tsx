@@ -15,6 +15,7 @@ import { type AuthoringManagementAction, type AuthoringWorkspacePanelState, Auth
 const EMPTY_AUTHORING_STATE: AuthoringWorkspacePanelState = {};
 import { AuthoringWorkspacePanelBasics } from './AuthoringWorkspacePanelBasics';
 import { AuthoringWorkspacePanelAdvanced } from './AuthoringWorkspacePanelAdvanced';
+import { RubyCharacterInfo } from '../ruby/RubyCharacterInfo';
 
 export function AuthoringWorkspacePanel({
     kind,
@@ -371,6 +372,7 @@ export function AuthoringWorkspacePanel({
                 }}
             >
                 {!isCreateMode && detailActionsHost ? createPortal(tools, detailActionsHost) : tools}
+                {!isCreateMode && typeof draft.avatar === 'string' && <RubyCharacterInfo key={draft.avatar} avatar={draft.avatar} />}
                 <fieldset
                     {...stylex.props(authoringStyles.fields)}
                     style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}

@@ -1,3 +1,4 @@
+import { scheduleRuby } from '../ruby-service.ts';
 import path from 'node:path';
 import { canonicalSqliteManager } from '../canonical-sqlite.ts';
 import { readSecret, SECRET_KEYS } from './secrets.ts';
@@ -11,6 +12,11 @@ import { promptRuntime, type Directories, type WorldRuntime } from './chat-gener
 type GenerationPrompt = { snapshot: ServerPromptSnapshot; directories: Directories; handle: string; locale: string; worldRuntime: WorldRuntime; chatName?: string };
 
 export const service = createServerGenerationService<GenerationPrompt>({
+    afterCommit(db, chat, prompt) {
+        if (record(record(record(prompt.snapshot.character.data).extensions).RubyAnalyzer).presets) {
+            scheduleRuby({ db, locator: chat.locator, handle: prompt.handle, directories: prompt.directories });
+        }
+    },
     async execute({ chat, prompt, ...ports }) {
         const db = canonicalSqliteManager.open({ handle: prompt.handle, directories: prompt.directories, featureFlags: { enabled: true } });
         if (!db) throw new Error('canonical_chat_unavailable');

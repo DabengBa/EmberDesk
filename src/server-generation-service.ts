@@ -113,7 +113,7 @@ export function getRegenerateChatPrefix(payload: readonly object[]) {
 }
 
 /** One instance per server process, using DB handles from the authenticated user's canonical manager. */
-export function createServerGenerationService<T>({ execute }: { execute: ExecuteGeneration<T> }) {
+export function createServerGenerationService<T>({ execute, afterCommit }: { execute: ExecuteGeneration<T>; afterCommit?: (db: DatabaseSync, chat: GenerationChat, prompt: T) => void }) {
     const temporary = new Map<string, { database: Live['database']; run: GenerationRun }>();
     const cancelledRequests = new Map<Live['database'], Set<string>>();
 
@@ -253,6 +253,7 @@ export function createServerGenerationService<T>({ execute }: { execute: Execute
         if (!completion?.run) return;
         finishProjection(completion.finish);
         notifyTerminal(completion.run);
+        return true;
     }
 
     function finishProjection(finish: () => unknown) {
@@ -325,7 +326,11 @@ export function createServerGenerationService<T>({ execute }: { execute: Execute
         const untrack = trackLiveChatGeneration(db, run.id);
         if (finish) finishProjection(finish);
         launch(db, run, chat, prompt, untrack,
-            assistant => complete(db, run.id, chat, assistant, projection), error => fail(db, run.id, error));
+            assistant => {
+                if (complete(db, run.id, chat, assistant, projection)) {
+                    try { afterCommit?.(db, chat, prompt); } catch (error) { console.warn('Generation follow-up failed:', error); }
+                }
+            }, error => fail(db, run.id, error));
         return run;
     }
 

@@ -1,0 +1,105 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import * as stylex from '@stylexjs/stylex';
+import { panelStyles as chrome } from '../wire-log/wire-log-panel.styles';
+import { memoryStyles as styles } from '../chat-memory/chat-memory.styles';
+
+
+type Locator = { avatar_url: string; file_name: string };
+type Task = { id: string; name: string; enabled: boolean; next: number; last: number; status: string; error?: string };
+type RubyView = {
+    available: boolean; enabled: boolean; decided: boolean; model: string; presetId: string;
+    presets: { id: string; name: string }[]; tasks: Task[]; running: boolean; book: string;
+    history: { id: number; name: string; turn: number; from: number; status: string; model: string; error?: string }[];
+    results: { uid: number; name: string; turn: number; content: string }[];
+};
+type Session = { locator: Locator; view: RubyView };
+const stateNames: Record<string, string> = {
+    idle: '空闲', waiting: '等待检查', running: '正在分析', updated: '已更新', 'keyword-miss': '关键词未命中',
+    'no-new-text': '没有新正文', failed: '失败', 'missing-prompt': '缺少指令', stale: '结果已失效',
+    empty: '模型返回为空', timeout: '请求超时', ambiguous: '多个条目同名', unsupported: '依赖外部命令', 'too-long': '正文过长', 'missing-output': '缺少输出名',
+    paused: '已暂停', 'dependency-missing': '缺少依赖', interrupted: '已中断',
+};
+
+export function RubyPanelHost() {
+    const [session, setSession] = useState<Session | null>(null);
+    useEffect(() => {
+        const show = (event: Event) => setSession((event as CustomEvent<Session>).detail);
+        const close = () => setSession(null);
+        document.addEventListener('emberdesk:ruby-show', show);
+        document.addEventListener('emberdesk:ruby-close', close);
+        return () => { document.removeEventListener('emberdesk:ruby-show', show); document.removeEventListener('emberdesk:ruby-close', close); };
+    }, []);
+    return session && <RubyPanel key={`${session.locator.avatar_url}/${session.locator.file_name}`} session={session} close={() => setSession(null)} />;
+}
+
+function RubyPanel({ session, close }: { session: Session; close: () => void }) {
+    const client = useQueryClient();
+    const queryKey = ['ruby', session.locator];
+    const [selected, setSelected] = useState(session.view.presetId || session.view.presets[0]?.id || '');
+    const [recent, setRecent] = useState(false);
+    const [pending, setPending] = useState(false);
+    const [error, setError] = useState('');
+    const dialog = useRef<HTMLDialogElement>(null);
+    const alive = useRef(true);
+    const status = useQuery({ queryKey, initialData: session.view, gcTime: 0, retry: false,
+        queryFn: ({ signal }) => request('status', {}, signal), enabled: !pending, refetchInterval: 3000,
+    });
+    const view = status.data;
+    const busy = useRef(false);
+    useEffect(() => {
+        alive.current = true;
+        const previous = document.activeElement;
+        const element = dialog.current;
+        element?.showModal();
+        return () => { alive.current = false; element?.close(); if (previous instanceof HTMLElement && previous.isConnected) previous.focus(); };
+    }, []);
+
+    async function request(action: string, extra: Record<string, unknown>, signal?: AbortSignal): Promise<RubyView> {
+        const url = '/scripts/request-context.js';
+        const { getRequestHeaders } = await import(/* @vite-ignore */ url);
+        const response = await fetch('/api/chats/ruby', { method: 'POST', signal, headers: getRequestHeaders(), body: JSON.stringify({ ...session.locator, action, ...extra }) });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+        return data;
+    }
+
+    async function act(action: string, extra: Record<string, unknown> = {}) {
+        if (busy.current) return;
+        busy.current = true; setPending(true); setError('');
+        try {
+            await client.cancelQueries({ queryKey });
+            const result = await request(action, extra);
+            if (alive.current) client.setQueryData(queryKey, result);
+        } catch (reason) { if (alive.current) setError(reason instanceof Error ? reason.message : String(reason)); }
+        finally { busy.current = false; if (alive.current) setPending(false); }
+    }
+    async function openBook() {
+        if (!view.book) return;
+        try {
+            const url = '/scripts/world-info.js';
+            const world = await import(/* @vite-ignore */ url);
+            await world.updateWorldInfoList();
+            if (!await world.openWorldInfoEditor(view.book)) throw new Error('无法打开聊天世界书');
+            close();
+        } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
+    }
+
+    return <dialog ref={dialog} aria-label="剧情分析（Ruby）" {...stylex.props(chrome.overlay)} onCancel={event => { event.preventDefault(); close(); }}>
+        <section {...stylex.props(chrome.panel, styles.panel)}>
+            <header {...stylex.props(chrome.header)}><strong {...stylex.props(chrome.title)}>剧情分析（Ruby）</strong><span {...stylex.props(chrome.scope)}>当前聊天</span><span {...stylex.props(chrome.spacer)} /><button type="button" {...stylex.props(chrome.button)} onClick={close}>关闭</button></header>
+            <div {...stylex.props(chrome.body, styles.body)} aria-busy={pending}>
+                {(error || status.error) && <p role="alert" {...stylex.props(styles.error)}>{error || status.error?.message}</p>}
+                <p>模型：{view.model || '未配置'}。后台分析会额外调用模型。</p>
+                <label>作者方案 <select value={selected} disabled={pending} {...stylex.props(styles.field)} onChange={event => { const id = event.target.value; setSelected(id); if (view.decided) void act('preset', { presetId: id }); }}>{view.presets.map(preset => <option value={preset.id} key={preset.id}>{preset.name}</option>)}</select></label>
+                {!view.decided && <><label><input type="checkbox" checked={recent} onChange={event => setRecent(event.target.checked)} /> 分析最近剧情（默认从现在开始）</label><div {...stylex.props(styles.toolbar)}><button type="button" disabled={pending} {...stylex.props(chrome.button)} onClick={() => void act('enable', { presetId: selected, recent })}>启用</button><button type="button" disabled={pending} {...stylex.props(chrome.button)} onClick={() => void act('pause')}>暂不启用</button></div></>}
+                {view.decided && <><p>{view.enabled ? '分析已启用' : '分析已暂停'}{view.running ? ' · 正在分析' : ''}。暂停不移除已有结果；可在聊天世界书中停用条目。</p><button type="button" disabled={pending} {...stylex.props(chrome.button)} onClick={() => void act(view.enabled ? 'pause' : 'enable', view.enabled ? {} : { presetId: selected, recent: false })}>{view.enabled ? '暂停' : '启用'}</button></>}
+                {view.tasks.map(task => <article key={task.id} {...stylex.props(styles.row)}><div {...stylex.props(styles.toolbar)}><strong>{task.name}</strong><span>{stateNames[task.status] ?? task.status}</span><span>下次检查：{task.next || '—'} · 最近成功：{task.last || '—'}</span></div>{task.error && <p role="alert">{task.error}</p>}<div {...stylex.props(styles.toolbar)}><label><input type="checkbox" checked={task.enabled} disabled={pending} onChange={event => void act('toggle', { taskId: task.id, enabled: event.target.checked })} /> 启用任务</label><button type="button" disabled={pending || !view.enabled} {...stylex.props(chrome.button)} onClick={() => void act('run', { taskId: task.id })}>手动运行</button>{['failed', 'empty', 'timeout', 'interrupted', 'stale'].includes(task.status) && <button type="button" disabled={pending || !view.enabled} {...stylex.props(chrome.button)} onClick={() => void act('retry', { taskId: task.id })}>重试</button>}</div></article>)}
+                <details><summary>分析结果（可能包含剧透）</summary>{view.results.length ? view.results.map(result => <article key={result.uid} {...stylex.props(styles.row)}><strong>{result.name} · 第 {result.turn} 轮</strong><p {...stylex.props(styles.text)}>{result.content}</p></article>) : <p>暂无结果。</p>}</details>
+                {view.book && <><p>聊天世界书：{view.book || '尚未创建'}（与角色世界书分开）</p><button type="button" disabled={!view.book} {...stylex.props(chrome.button)} onClick={() => void openBook()}>打开聊天世界书编辑器</button>
+                <p>是否进入实际请求：未知。提示词预览不代表实际请求。</p></>}
+                <details><summary>历史记录</summary>{view.history.length ? [...view.history].reverse().map(entry => <article key={entry.id} {...stylex.props(styles.row)}><strong>{entry.name} · 第 {entry.turn} 轮</strong><span>正文范围：{entry.from}–{entry.turn} · {stateNames[entry.status] ?? entry.status} · 模型：{entry.model || '未知'}</span>{entry.error && <p>{entry.error}</p>}</article>) : <p>暂无记录。</p>}</details>
+            </div>
+        </section>
+    </dialog>;
+}

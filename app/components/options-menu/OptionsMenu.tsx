@@ -1,7 +1,7 @@
 import { ContractButton } from '../contract/ContractButton';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
-import { useLayoutEffect, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import type { createPopper } from '@popperjs/core';
 import { cancelOpacity, transitionOpacity } from '../../../public/scripts/chat-ui-motion.js';
 import { createOptionsMenuController } from '../../lib/history-panel-service';
@@ -40,6 +40,12 @@ export function OptionsMenu({ canRegenerate = false, canContinue = false, onComm
     closeRef: RefObject<(() => void) | null>;
 }) {
     const branchVisibility = useSyncExternalStore(subscribeOptionsMenuBranchVisibility, getOptionsMenuBranchVisibilityState);
+    const [rubyAvailable, setRubyAvailable] = useState(false);
+    useEffect(() => {
+        const status = (event: Event) => setRubyAvailable(Boolean((event as CustomEvent<{ available: boolean }>).detail?.available));
+        document.addEventListener('emberdesk:ruby-status', status);
+        return () => document.removeEventListener('emberdesk:ruby-status', status);
+    }, []);
     const showBackToMain = branchVisibility.showBackToMain;
     const runCommand = (id: string) => (event: React.MouseEvent<HTMLButtonElement>) => {
         if (!onCommand) return;
@@ -95,6 +101,7 @@ export function OptionsMenu({ canRegenerate = false, canContinue = false, onComm
             <ContractButton id="option_back_to_main" variant="ghost" xstyle={styles.item} label="Back to parent chat" icon={<MenuIcon><path d="m9 7-5 5 5 5M4 12h16" /></MenuIcon>} style={showBackToMain ? undefined : { display: 'none' }} onClick={runCommand('option_back_to_main')} />
             <hr />
             <ContractButton id="option_chat_memory" variant="ghost" xstyle={styles.item} label="Chat memory" icon={<MenuIcon><path d="M12 5a3 3 0 0 0-5-2 3 3 0 0 0-3 4 4 4 0 0 0 0 7 3 3 0 0 0 3 5 3 3 0 0 0 5 1zM12 5a3 3 0 0 1 5-2 3 3 0 0 1 3 4 4 4 0 0 1 0 7 3 3 0 0 1-3 5 3 3 0 0 1-5 1zM8 8c0 2 1 3 4 3M16 15c0-2-1-3-4-3" /></MenuIcon>} tabIndex={0} onClick={runCommand('option_chat_memory')} />
+            {rubyAvailable && <ContractButton id="option_ruby" variant="ghost" xstyle={styles.item} label="Story analysis (Ruby)" tabIndex={0} onClick={event => { document.dispatchEvent(new Event('emberdesk:ruby-open')); runCommand('option_ruby')(event); }} />}
             <ContractButton id="option_wire_log" variant="ghost" xstyle={styles.item} label="Wire Log" icon={<MenuIcon><rect x="9" y="3" width="6" height="5" rx="1" /><rect x="3" y="16" width="6" height="5" rx="1" /><rect x="15" y="16" width="6" height="5" rx="1" /><path d="M12 8v4M6 16v-4h12v4" /></MenuIcon>} tabIndex={0} onClick={runCommand('option_wire_log')} />
             <hr />
             <ContractButton id="option_delete_mes" variant="ghost" xstyle={[styles.item, styles.dangerItem]} label="Delete messages" icon={<MenuIcon><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" /></MenuIcon>} tabIndex={0} className="options-menu-danger" onClick={runCommand('option_delete_mes')} />
