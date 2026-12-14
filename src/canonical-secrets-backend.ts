@@ -74,6 +74,33 @@ function getHandle(directories: Directories) {
     return directories?.handle ?? path.basename(path.resolve(directories?.root ?? 'default-user'));
 }
 
+function openSecretsCanonicalDb(directories: Directories, featureFlags: { strict?: boolean }) {
+    const handle = getHandle(directories);
+    const db = canonicalSqliteManager.open({
+        handle,
+        directories,
+        featureFlags: {
+            enabled: true,
+            strict: !!featureFlags.strict,
+        },
+    });
+    return { handle, db };
+}
+
+function getSecretsRollbackState(db: DatabaseSync, featureFlags: Parameters<ReturnType<typeof getCanonicalStorageSlice>['getRollbackBlockers']>[0]['featureFlags'], phase: 'reads' | 'writes') {
+    const slice = getCanonicalStorageSlice('secrets');
+    const auditStatus = getPersistedCanonicalAuditStatus(db, {
+        scope: CANONICAL_SECRETS_AUDIT_SCOPE,
+    });
+    const blockers = slice.getRollbackBlockers({
+        db,
+        featureFlags,
+        phase,
+        persistedAuditStatus: auditStatus,
+    });
+    return { blockers, auditStatus };
+}
+
 /**
  * Secrets keeps its own synchronous initializer (SecretManager callers are
  * synchronous), but follows the same audit-driven rules as the generic
@@ -101,15 +128,7 @@ function initializeCanonicalSecrets(directories: Directories): InitSuccess | Ini
         initializedBackends.delete(stateKey);
     }
 
-    const handle = getHandle(directories);
-    const db = canonicalSqliteManager.open({
-        handle,
-        directories,
-        featureFlags: {
-            enabled: true,
-            strict: !!featureFlags.strict,
-        },
-    });
+    const { handle, db } = openSecretsCanonicalDb(directories, featureFlags);
     if (!db) {
         return { ok: false, reason: 'canonical_storage_unavailable', featureFlags };
     }
@@ -189,16 +208,7 @@ export function getCanonicalSecretsReadBackend(directories: Directories) {
         return state;
     }
 
-    const slice = getCanonicalStorageSlice('secrets');
-    const auditStatus = getPersistedCanonicalAuditStatus(state.db, {
-        scope: CANONICAL_SECRETS_AUDIT_SCOPE,
-    });
-    const blockers = slice.getRollbackBlockers({
-        db: state.db,
-        featureFlags: state.featureFlags,
-        phase: 'reads',
-        persistedAuditStatus: auditStatus,
-    });
+    const { blockers, auditStatus } = getSecretsRollbackState(state.db, state.featureFlags, 'reads');
     if (!blockers.ok) {
         throw new Error(`Canonical secrets reads blocked: ${blockers.blockers[0]?.code ?? auditStatus.reason ?? 'secrets_slice_blocked'}`);
     }
@@ -216,16 +226,7 @@ export function getCanonicalSecretsWriteBackend(directories: Directories) {
         throw new Error(`Canonical secrets writes blocked: ${state.reason}`);
     }
 
-    const slice = getCanonicalStorageSlice('secrets');
-    const auditStatus = getPersistedCanonicalAuditStatus(state.db, {
-        scope: CANONICAL_SECRETS_AUDIT_SCOPE,
-    });
-    const blockers = slice.getRollbackBlockers({
-        db: state.db,
-        featureFlags: state.featureFlags,
-        phase: 'writes',
-        persistedAuditStatus: auditStatus,
-    });
+    const { blockers } = getSecretsRollbackState(state.db, state.featureFlags, 'writes');
     if (!blockers.ok) {
         throw new Error(`Canonical secrets writes blocked: ${blockers.blockers[0]?.code ?? 'unknown'}`);
     }
@@ -283,15 +284,7 @@ export function invalidateCanonicalSecretsAfterFileWrite(directories: Directorie
     if (!featureFlags.enabled) {
         return;
     }
-    const handle = getHandle(directories);
-    const db = canonicalSqliteManager.open({
-        handle,
-        directories,
-        featureFlags: {
-            enabled: true,
-            strict: !!featureFlags.strict,
-        },
-    });
+    const { handle, db } = openSecretsCanonicalDb(directories, featureFlags);
     if (!db) {
         return;
     }

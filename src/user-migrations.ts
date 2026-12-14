@@ -1,14 +1,16 @@
 import { notice } from './runtime-log.ts';
 import path from 'node:path';
 import fs from 'node:fs';
-import { DatabaseSync } from 'node:sqlite';
 import { DEFAULT_USER, PUBLIC_DIRECTORIES } from './constants.ts';
 import { color, delay, setPermissionsSync } from './util.ts';
 import { serverDirectory } from './server-directory.ts';
 import { getUserDirectories } from './user-directories.ts';
-import { applyCanonicalPragmas, resolveCanonicalDatabasePath } from './canonical-sqlite.ts';
-import { runCanonicalMigrations } from './canonical-sqlite-migrations.ts';
-import { upsertCanonicalSettingsDocument } from './endpoints/settings-store.ts';
+import {
+
+    buildUserDataMigrationMap,
+    migrateLegacySettings,
+    migrateUserDataEntry,
+} from './user-migrations-user-data.ts';
 
 /**
  * Perform migration from the old user data format to the new one.
@@ -27,7 +29,6 @@ export async function migrateUserData() {
     }
 
     const TIMEOUT = 10;
-
     notice(
         color.magenta('Preparing to migrate user data...'),
         `All public data will be moved to the ${globalThis.DATA_ROOT} directory.`,
@@ -35,59 +36,14 @@ export async function migrateUserData() {
         `Backups will be placed in the ${PUBLIC_DIRECTORIES.backups} directory.`,
         `The process will start in ${TIMEOUT} seconds. Press Ctrl+C to cancel.`,
     );
-
     for (let i = TIMEOUT; i > 0; i--) {
         notice(`${i}...`);
         await delay(1000);
     }
-
     notice(color.magenta('Starting migration... Do not interrupt the process!'));
 
     const userDirectories = getUserDirectories(DEFAULT_USER.handle);
-
-    const dataMigrationMap = [
-        {
-            old: path.join(publicDirectory, 'assets'),
-            new: userDirectories.assets,
-            file: false,
-        },
-        {
-            old: path.join(publicDirectory, 'backgrounds'),
-            new: userDirectories.backgrounds,
-            file: false,
-        },
-        {
-            old: path.join(publicDirectory, 'characters'),
-            new: userDirectories.characters,
-            file: false,
-        },
-        {
-            old: path.join(publicDirectory, 'chats'),
-            new: userDirectories.chats,
-            file: false,
-        },
-        {
-            old: path.join(publicDirectory, 'OpenAI Settings'),
-            new: userDirectories.openAI_Settings,
-            file: false,
-        },
-        {
-            old: path.join(publicDirectory, 'User Avatars'),
-            new: userDirectories.avatars,
-            file: false,
-        },
-
-        {
-            old: path.join(process.cwd(), 'thumbnails'),
-            new: userDirectories.thumbnails,
-            file: false,
-        },
-        {
-            old: path.join(process.cwd(), 'secrets.json'),
-            new: path.join(userDirectories.root, 'secrets.json'),
-            file: true,
-        },
-    ];
+    const dataMigrationMap = buildUserDataMigrationMap(publicDirectory, userDirectories);
 
     const currentDate = new Date().toISOString().split('T')[0];
     const backupDirectory = path.join(process.cwd(), PUBLIC_DIRECTORIES.backups, '_migration', currentDate);
@@ -102,32 +58,7 @@ export async function migrateUserData() {
         notice(`Migrating ${migration.old} to ${migration.new}...`);
 
         try {
-            if (!fs.existsSync(migration.old)) {
-                notice(color.yellow(`Skipping migration of ${migration.old} as it does not exist.`));
-                continue;
-            }
-
-            if (migration.file) {
-                // Copy the file to the new location
-                fs.cpSync(migration.old, migration.new, { force: true });
-                // Move the file to the backup location
-                fs.cpSync(
-                    migration.old,
-                    path.join(backupDirectory, path.basename(migration.old)),
-                    { recursive: true, force: true },
-                );
-                fs.rmSync(migration.old, { recursive: true, force: true });
-            } else {
-                // Copy the directory to the new location
-                fs.cpSync(migration.old, migration.new, { recursive: true, force: true });
-                // Move the directory to the backup location
-                fs.cpSync(
-                    migration.old,
-                    path.join(backupDirectory, path.basename(migration.old)),
-                    { recursive: true, force: true },
-                );
-                fs.rmSync(migration.old, { recursive: true, force: true });
-            }
+            migrateUserDataEntry(migration, backupDirectory);
         } catch (error) {
             console.error(color.red(`Error migrating ${migration.old} to ${migration.new}:`), (error as Error).message);
             errors.push(migration.old);
@@ -137,41 +68,7 @@ export async function migrateUserData() {
     // Legacy `public/settings.json` goes straight into canonical storage: the
     // payload is parsed and upserted into the settings document, so no
     // settings-named file ever lands in the user directory.
-    const legacySettingsPath = path.join(publicDirectory, 'settings.json');
-    if (fs.existsSync(legacySettingsPath)) {
-        notice(`Migrating ${legacySettingsPath} to canonical settings storage...`);
-        try {
-            const payload = JSON.parse(fs.readFileSync(legacySettingsPath, 'utf8'));
-            if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) {
-                throw new Error('settings root must be a JSON object');
-            }
-            const { storageRoot, dbPath } = resolveCanonicalDatabasePath(userDirectories);
-            fs.mkdirSync(storageRoot, { recursive: true });
-            const db = new DatabaseSync(dbPath);
-            try {
-                applyCanonicalPragmas(db);
-                const migrationStatus = runCanonicalMigrations(db);
-                if (!migrationStatus.ok) {
-                    throw new Error(`canonical migrations failed: ${(migrationStatus as typeof migrationStatus & { reason?: string }).reason ?? 'unknown'}`);
-                }
-                const saved = upsertCanonicalSettingsDocument(db, {
-                    userId: DEFAULT_USER.handle,
-                    payload,
-                    expectedRevision: 0,
-                });
-                if (!saved.ok) {
-                    notice(color.yellow('Canonical settings document already exists; keeping it.'));
-                }
-            } finally {
-                db.close();
-            }
-            fs.cpSync(legacySettingsPath, path.join(backupDirectory, path.basename(legacySettingsPath)), { force: true });
-            fs.rmSync(legacySettingsPath, { force: true });
-        } catch (error) {
-            console.error(color.red(`Error migrating ${legacySettingsPath}:`), (error as Error).message);
-            errors.push(legacySettingsPath);
-        }
-    }
+    migrateLegacySettings(publicDirectory, userDirectories, backupDirectory, errors);
 
     if (errors.length > 0) {
         notice(color.red('Migration completed with errors. Move the following files manually:'));

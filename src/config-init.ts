@@ -17,6 +17,19 @@ type KeyMigration = {
     remove?: boolean;
 };
 
+const dropKey = (oldKey: string, newKey: string): KeyMigration => ({
+    oldKey,
+    newKey,
+    migrate: () => void 0,
+    remove: true,
+});
+
+const preserveKey = (oldKey: string, newKey: string): KeyMigration => ({
+    oldKey,
+    newKey,
+    migrate: (value) => value,
+});
+
 const keyMigrationMap: KeyMigration[] = [
     {
         oldKey: 'disableThumbnails',
@@ -53,42 +66,12 @@ const keyMigrationMap: KeyMigration[] = [
         newKey: 'backups.chat.throttleInterval',
         migrate: (value) => value,
     },
-    {
-        oldKey: 'enableExtensions',
-        newKey: 'extensions.enabled',
-        migrate: () => void 0,
-        remove: true,
-    },
-    {
-        oldKey: 'enableExtensionsAutoUpdate',
-        newKey: 'extensions.autoUpdate',
-        migrate: () => void 0,
-        remove: true,
-    },
-    {
-        oldKey: 'extras.disableAutoDownload',
-        newKey: 'extensions.models.autoDownload',
-        migrate: () => void 0,
-        remove: true,
-    },
-    {
-        oldKey: 'extras.classificationModel',
-        newKey: 'extensions.models.classification',
-        migrate: () => void 0,
-        remove: true,
-    },
-    {
-        oldKey: 'extras.captioningModel',
-        newKey: 'extensions.models.captioning',
-        migrate: () => void 0,
-        remove: true,
-    },
-    {
-        oldKey: 'extras.speechToTextModel',
-        newKey: 'extensions.models.speechToText',
-        migrate: () => void 0,
-        remove: true,
-    },
+    dropKey('enableExtensions', 'extensions.enabled'),
+    dropKey('enableExtensionsAutoUpdate', 'extensions.autoUpdate'),
+    dropKey('extras.disableAutoDownload', 'extensions.models.autoDownload'),
+    dropKey('extras.classificationModel', 'extensions.models.classification'),
+    dropKey('extras.captioningModel', 'extensions.models.captioning'),
+    dropKey('extras.speechToTextModel', 'extensions.models.speechToText'),
     {
         oldKey: 'minLogLevel',
         newKey: 'logging.minLogLevel',
@@ -99,38 +82,12 @@ const keyMigrationMap: KeyMigration[] = [
         newKey: 'performance.memoryCacheCapacity',
         migrate: (value) => `${value}mb`,
     },
-    {
-        oldKey: 'cookieSecret',
-        newKey: 'cookieSecret',
-        migrate: () => void 0,
-        remove: true,
-    },
-    {
-        oldKey: 'autorun',
-        newKey: 'browserLaunch.enabled',
-        migrate: (value) => value,
-    },
-    {
-        oldKey: 'autorunHostname',
-        newKey: 'browserLaunch.hostname',
-        migrate: (value) => value,
-    },
-    {
-        oldKey: 'autorunPortOverride',
-        newKey: 'browserLaunch.port',
-        migrate: (value) => value,
-    },
-    {
-        oldKey: 'avoidLocalhost',
-        newKey: 'browserLaunch.avoidLocalhost',
-        migrate: (value) => value,
-    },
-    {
-        oldKey: 'extras.promptExpansionModel',
-        newKey: 'extras.promptExpansionModel',
-        migrate: () => void 0,
-        remove: true,
-    },
+    dropKey('cookieSecret', 'cookieSecret'),
+    preserveKey('autorun', 'browserLaunch.enabled'),
+    preserveKey('autorunHostname', 'browserLaunch.hostname'),
+    preserveKey('autorunPortOverride', 'browserLaunch.port'),
+    preserveKey('avoidLocalhost', 'browserLaunch.avoidLocalhost'),
+    dropKey('extras.promptExpansionModel', 'extras.promptExpansionModel'),
     {
         oldKey: 'autheliaAuth',
         newKey: 'sso.autheliaAuth',

@@ -108,6 +108,91 @@ function assertThresholds(metrics) {
     }
 }
 
+async function collectMetrics(db, directories) {
+    const metrics = {};
+    metrics.search = await timeOperation(() => searchCanonicalChatPayload({
+        db,
+        directories,
+        query: 'benchmark token 179',
+        avatarUrl: 'bench-0.png',
+    }));
+    metrics.recent = await timeOperation(() => readCanonicalRecentChatPayload({
+        db,
+        directories,
+        max: 20,
+        metadata: true,
+    }));
+    const savePayload = buildChatPayload({
+        characterName: 'bench-0',
+        chatIndex: 0,
+        messageCount: FIXTURE.messagesPerChat + 1,
+    });
+    metrics.save = await timeOperation(() => writeCanonicalChatPayload({
+        db,
+        locator: {
+            ownerType: 'character',
+            ownerId: 'bench-0',
+            sourcePath: 'chats/bench-0/session-0.jsonl',
+        },
+        payload: savePayload,
+        projectJsonl(jsonl) {
+            fs.writeFileSync(path.join(directories.chats, 'bench-0', 'session-0.jsonl'), jsonl, 'utf8');
+        },
+        nowMs: 1735689602000,
+    }));
+    metrics.concurrentReadTotal = await timeOperation(() => Promise.all(
+        Array.from({ length: FIXTURE.concurrentReads }, () => Promise.resolve().then(() => readCanonicalChatPayload(db, {
+            ownerType: 'character',
+            ownerId: 'bench-0',
+            sourcePath: 'chats/bench-0/session-0.jsonl',
+        }))),
+    ));
+    delete metrics.concurrentReadTotal.result;
+    metrics.backup = await timeOperation(() => createCanonicalChatBackup({
+        db,
+        createdAtMs: 1735689603000,
+    }));
+
+    return metrics;
+}
+
+function summarizeMetrics(metrics) {
+    const summary = {
+        nodeVersion: process.version,
+        fixture: FIXTURE,
+        thresholdsMs: THRESHOLDS_MS,
+        search: {
+            elapsedMs: metrics.search.elapsedMs,
+            resultCount: metrics.search.result.length,
+        },
+        recent: {
+            elapsedMs: metrics.recent.elapsedMs,
+            resultCount: metrics.recent.result.length,
+        },
+        save: {
+            elapsedMs: metrics.save.elapsedMs,
+            ok: metrics.save.result.ok,
+        },
+        concurrentReadTotal: {
+            elapsedMs: metrics.concurrentReadTotal.elapsedMs,
+            readCount: FIXTURE.concurrentReads,
+        },
+        backup: {
+            elapsedMs: metrics.backup.elapsedMs,
+            sessionCount: metrics.backup.result.sessions.length,
+        },
+    };
+    assertThresholds({
+        search: summary.search,
+        recent: summary.recent,
+        save: summary.save,
+        concurrentReadTotal: summary.concurrentReadTotal,
+        backup: summary.backup,
+    });
+
+    return summary;
+}
+
 async function main() {
     if (process.version !== EXPECTED_NODE_VERSION) {
         throw new Error(`Expected Node ${EXPECTED_NODE_VERSION} but found ${process.version}`);
@@ -140,82 +225,8 @@ async function main() {
             auditedAtMs: 1735689601000,
         });
 
-        const metrics = {};
-        metrics.search = await timeOperation(() => searchCanonicalChatPayload({
-            db,
-            directories,
-            query: 'benchmark token 179',
-            avatarUrl: 'bench-0.png',
-        }));
-        metrics.recent = await timeOperation(() => readCanonicalRecentChatPayload({
-            db,
-            directories,
-            max: 20,
-            metadata: true,
-        }));
-        const savePayload = buildChatPayload({
-            characterName: 'bench-0',
-            chatIndex: 0,
-            messageCount: FIXTURE.messagesPerChat + 1,
-        });
-        metrics.save = await timeOperation(() => writeCanonicalChatPayload({
-            db,
-            locator: {
-                ownerType: 'character',
-                ownerId: 'bench-0',
-                sourcePath: 'chats/bench-0/session-0.jsonl',
-            },
-            payload: savePayload,
-            projectJsonl(jsonl) {
-                fs.writeFileSync(path.join(directories.chats, 'bench-0', 'session-0.jsonl'), jsonl, 'utf8');
-            },
-            nowMs: 1735689602000,
-        }));
-        metrics.concurrentReadTotal = await timeOperation(() => Promise.all(
-            Array.from({ length: FIXTURE.concurrentReads }, () => Promise.resolve().then(() => readCanonicalChatPayload(db, {
-                ownerType: 'character',
-                ownerId: 'bench-0',
-                sourcePath: 'chats/bench-0/session-0.jsonl',
-            }))),
-        ));
-        delete metrics.concurrentReadTotal.result;
-        metrics.backup = await timeOperation(() => createCanonicalChatBackup({
-            db,
-            createdAtMs: 1735689603000,
-        }));
-
-        const summary = {
-            nodeVersion: process.version,
-            fixture: FIXTURE,
-            thresholdsMs: THRESHOLDS_MS,
-            search: {
-                elapsedMs: metrics.search.elapsedMs,
-                resultCount: metrics.search.result.length,
-            },
-            recent: {
-                elapsedMs: metrics.recent.elapsedMs,
-                resultCount: metrics.recent.result.length,
-            },
-            save: {
-                elapsedMs: metrics.save.elapsedMs,
-                ok: metrics.save.result.ok,
-            },
-            concurrentReadTotal: {
-                elapsedMs: metrics.concurrentReadTotal.elapsedMs,
-                readCount: FIXTURE.concurrentReads,
-            },
-            backup: {
-                elapsedMs: metrics.backup.elapsedMs,
-                sessionCount: metrics.backup.result.sessions.length,
-            },
-        };
-        assertThresholds({
-            search: summary.search,
-            recent: summary.recent,
-            save: summary.save,
-            concurrentReadTotal: summary.concurrentReadTotal,
-            backup: summary.backup,
-        });
+        const metrics = await collectMetrics(db, directories);
+        const summary = summarizeMetrics(metrics);
 
         const output = JSON.stringify(summary, null, 2);
         if (args.out) {

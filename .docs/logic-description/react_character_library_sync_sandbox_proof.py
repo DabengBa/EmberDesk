@@ -110,7 +110,7 @@ def sync_characters_from_query(
     }
 
 
-def main():
+def prove_fetch_response_parsing():
     payload = [{"avatar": "alpha.png", "name": "Alpha", "tags": ["old"]}]
     ok_response = FakeResponse(True, payload=payload)
     assert parse_character_library_fetch_response(ok_response) == payload
@@ -147,6 +147,8 @@ def main():
 
     assert get_character_library_fetch_error_data(ValueError("other")) is None
 
+
+def create_sync_proof_characters():
     current_characters = [
         {
             "avatar": "alpha.png",
@@ -165,6 +167,10 @@ def main():
             "tags": ["new"],
         }
     ]
+    return current_characters, next_characters
+
+
+def prove_payload_change_detection(current_characters, next_characters):
     assert (
         has_character_library_payload_changed(current_characters, next_characters)
         is True
@@ -176,6 +182,8 @@ def main():
         is False
     )
 
+
+def prove_sync_decisions(current_characters, next_characters):
     sync_decision = sync_characters_from_query(
         current_characters,
         next_characters,
@@ -224,6 +232,13 @@ def main():
         "refreshedGroups": False,
         "reprintedCharacters": False,
     }
+
+
+def main():
+    current_characters, next_characters = create_sync_proof_characters()
+    prove_fetch_response_parsing()
+    prove_payload_change_detection(current_characters, next_characters)
+    prove_sync_decisions(current_characters, next_characters)
 
 
 if __name__ == "__main__":

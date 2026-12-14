@@ -49,7 +49,8 @@ declare module '*/public/scripts/world-info-import-placement.js' {
 
 declare module '*/public/scripts/chat-memory-shared.js' {
     /** Browser-independent chat memory rules; translations and ignore key are supplied by the caller. */
-    export function createChatMemoryCore(translate: any, IGNORE_SYMBOL: any): {
+    export function createChatMemoryCore(translate: any, IGNORE_SYMBOL: any): ChatMemoryCore;
+    interface ChatMemoryCore {
         CHAT_MEMORY_METADATA_KEY: string;
         CHAT_MEMORY_HISTORY_LIMIT: number;
         TURN_SUMMARY_STATUS: Readonly<{

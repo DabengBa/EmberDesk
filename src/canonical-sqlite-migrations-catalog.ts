@@ -1,0 +1,416 @@
+export type Migration = { version: number; name: string; sql: string };
+
+const INITIAL_PHASE_ONE_SCHEMA_SQL = `
+    CREATE TABLE IF NOT EXISTS characters (
+        id TEXT PRIMARY KEY,
+        avatar_filename TEXT NOT NULL UNIQUE,
+        internal_name TEXT NOT NULL,
+        display_name TEXT NOT NULL,
+        card_json TEXT NOT NULL,
+        shallow_json TEXT NOT NULL,
+        world_name TEXT NOT NULL DEFAULT '',
+        created_at_ms INTEGER NOT NULL,
+        updated_at_ms INTEGER NOT NULL,
+        deleted_at_ms INTEGER
+    );
+
+    CREATE TABLE IF NOT EXISTS character_chat_stats (
+        character_id TEXT PRIMARY KEY REFERENCES characters(id) ON DELETE CASCADE,
+        chat_count INTEGER NOT NULL DEFAULT 0,
+        chat_size_bytes INTEGER NOT NULL DEFAULT 0,
+        date_last_chat_ms INTEGER NOT NULL DEFAULT 0,
+        stats_updated_at_ms INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS projection_repairs (
+        repair_key TEXT PRIMARY KEY,
+        repair_type TEXT NOT NULL,
+        character_id TEXT,
+        avatar_filename TEXT NOT NULL DEFAULT '',
+        reason TEXT NOT NULL,
+        details_json TEXT NOT NULL DEFAULT '{}',
+        created_at_ms INTEGER NOT NULL,
+        updated_at_ms INTEGER NOT NULL,
+        last_attempt_at_ms INTEGER,
+        resolved_at_ms INTEGER
+    );
+
+    CREATE INDEX IF NOT EXISTS characters_avatar_filename_idx
+        ON characters (avatar_filename);
+    CREATE INDEX IF NOT EXISTS characters_display_name_idx
+        ON characters (display_name);
+    CREATE INDEX IF NOT EXISTS characters_world_name_idx
+        ON characters (world_name);
+    CREATE INDEX IF NOT EXISTS character_chat_stats_last_chat_idx
+        ON character_chat_stats (date_last_chat_ms);
+    CREATE INDEX IF NOT EXISTS projection_repairs_open_idx
+        ON projection_repairs (resolved_at_ms, repair_type);
+`;
+
+export const CANONICAL_SQLITE_MIGRATIONS_PHASE_ONE = Object.freeze([
+    Object.freeze({
+        version: 1,
+        name: 'phase_one_character_metadata_and_chat_stats',
+        sql: INITIAL_PHASE_ONE_SCHEMA_SQL,
+    }),
+    Object.freeze({
+        version: 2,
+        name: 'canonical_audit_state',
+        sql: `
+            CREATE TABLE IF NOT EXISTS canonical_audit_state (
+                audit_scope TEXT PRIMARY KEY,
+                status TEXT NOT NULL,
+                reason TEXT,
+                blocking INTEGER NOT NULL DEFAULT 1,
+                drift_count INTEGER NOT NULL DEFAULT 0,
+                error_count INTEGER NOT NULL DEFAULT 0,
+                entry_count INTEGER NOT NULL DEFAULT 0,
+                audited_at_ms INTEGER NOT NULL,
+                details_json TEXT NOT NULL DEFAULT '{}'
+            );
+        `,
+    }),
+    Object.freeze({
+        version: 3,
+        name: 'world_info_authority',
+        sql: `
+            CREATE TABLE IF NOT EXISTS world_books (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL UNIQUE,
+                payload_json TEXT NOT NULL,
+                metadata_json TEXT NOT NULL DEFAULT '{}',
+                source_mtime_ms INTEGER NOT NULL DEFAULT 0,
+                source_size_bytes INTEGER NOT NULL DEFAULT 0,
+                created_at_ms INTEGER NOT NULL,
+                updated_at_ms INTEGER NOT NULL,
+                deleted_at_ms INTEGER
+            );
+
+            CREATE TABLE IF NOT EXISTS world_book_entries (
+                id TEXT PRIMARY KEY,
+                world_book_id TEXT NOT NULL REFERENCES world_books(id) ON DELETE CASCADE,
+                entry_key TEXT NOT NULL,
+                uid INTEGER,
+                key_json TEXT NOT NULL DEFAULT '[]',
+                keysecondary_json TEXT NOT NULL DEFAULT '[]',
+                content TEXT NOT NULL DEFAULT '',
+                comment TEXT NOT NULL DEFAULT '',
+                order_value INTEGER NOT NULL DEFAULT 0,
+                enabled INTEGER NOT NULL DEFAULT 1,
+                selective INTEGER NOT NULL DEFAULT 0,
+                constant INTEGER NOT NULL DEFAULT 0,
+                position INTEGER,
+                role INTEGER,
+                probability INTEGER,
+                depth INTEGER,
+                extensions_json TEXT NOT NULL DEFAULT '{}',
+                payload_json TEXT NOT NULL DEFAULT '{}',
+                updated_at_ms INTEGER NOT NULL,
+                deleted_at_ms INTEGER,
+                UNIQUE(world_book_id, entry_key)
+            );
+
+            CREATE TABLE IF NOT EXISTS world_info_projection_repairs (
+                repair_key TEXT PRIMARY KEY,
+                world_book_id TEXT,
+                world_name TEXT NOT NULL,
+                reason TEXT NOT NULL,
+                details_json TEXT NOT NULL DEFAULT '{}',
+                created_at_ms INTEGER NOT NULL,
+                updated_at_ms INTEGER NOT NULL,
+                last_attempt_at_ms INTEGER,
+                resolved_at_ms INTEGER
+            );
+
+            CREATE INDEX IF NOT EXISTS world_books_name_idx
+                ON world_books (name);
+            CREATE INDEX IF NOT EXISTS world_book_entries_book_order_idx
+                ON world_book_entries (world_book_id, order_value, entry_key);
+            CREATE INDEX IF NOT EXISTS world_info_projection_repairs_open_idx
+                ON world_info_projection_repairs (resolved_at_ms, world_name);
+        `,
+    }),
+    Object.freeze({
+        version: 4,
+        name: 'settings_document_authority',
+        sql: `
+            CREATE TABLE IF NOT EXISTS settings_documents (
+                user_id TEXT PRIMARY KEY,
+                revision INTEGER NOT NULL,
+                payload_json TEXT NOT NULL,
+                content_hash TEXT NOT NULL,
+                updated_at_ms INTEGER NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS settings_snapshots (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                source_revision INTEGER NOT NULL,
+                payload_json TEXT NOT NULL,
+                content_hash TEXT NOT NULL,
+                name TEXT NOT NULL DEFAULT '',
+                created_at_ms INTEGER NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS settings_projection_repairs (
+                repair_key TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                reason TEXT NOT NULL,
+                details_json TEXT NOT NULL DEFAULT '{}',
+                created_at_ms INTEGER NOT NULL,
+                updated_at_ms INTEGER NOT NULL,
+                last_attempt_at_ms INTEGER,
+                resolved_at_ms INTEGER
+            );
+
+            CREATE INDEX IF NOT EXISTS settings_snapshots_user_created_idx
+                ON settings_snapshots (user_id, created_at_ms DESC);
+            CREATE INDEX IF NOT EXISTS settings_projection_repairs_open_idx
+                ON settings_projection_repairs (resolved_at_ms, user_id);
+        `,
+    }),
+    Object.freeze({
+        version: 5,
+        name: 'secrets_authority',
+        sql: `
+            CREATE TABLE IF NOT EXISTS secret_records (
+                id TEXT PRIMARY KEY,
+                secret_key TEXT NOT NULL,
+                value TEXT NOT NULL,
+                label TEXT NOT NULL DEFAULT 'Unlabeled',
+                active INTEGER NOT NULL DEFAULT 0 CHECK (active IN (0, 1)),
+                created_at_ms INTEGER NOT NULL,
+                updated_at_ms INTEGER NOT NULL
+            );
+
+            CREATE UNIQUE INDEX IF NOT EXISTS secret_records_one_active_per_key_idx
+                ON secret_records (secret_key)
+                WHERE active = 1;
+            CREATE INDEX IF NOT EXISTS secret_records_key_idx
+                ON secret_records (secret_key, active DESC, created_at_ms ASC, id ASC);
+
+            CREATE TABLE IF NOT EXISTS secret_migration_markers (
+                marker_key TEXT PRIMARY KEY,
+                source_hash TEXT NOT NULL DEFAULT '',
+                imported_at_ms INTEGER NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS secret_projection_repairs (
+                repair_key TEXT PRIMARY KEY,
+                secret_key TEXT NOT NULL,
+                record_id TEXT,
+                operation TEXT NOT NULL,
+                error_class TEXT NOT NULL,
+                created_at_ms INTEGER NOT NULL,
+                updated_at_ms INTEGER NOT NULL,
+                last_attempt_at_ms INTEGER,
+                resolved_at_ms INTEGER
+            );
+
+            CREATE INDEX IF NOT EXISTS secret_projection_repairs_open_idx
+                ON secret_projection_repairs (resolved_at_ms, secret_key);
+        `,
+    }),
+    Object.freeze({
+        version: 6,
+        name: 'managed_media_authority',
+        sql: `
+            CREATE TABLE IF NOT EXISTS managed_blobs (
+                id TEXT PRIMARY KEY,
+                content_hash TEXT NOT NULL UNIQUE,
+                size_bytes INTEGER NOT NULL,
+                media_type TEXT NOT NULL,
+                relative_path TEXT NOT NULL,
+                lifecycle_state TEXT NOT NULL DEFAULT 'active',
+                created_at_ms INTEGER NOT NULL,
+                updated_at_ms INTEGER NOT NULL,
+                deleted_at_ms INTEGER
+            );
+
+            CREATE TABLE IF NOT EXISTS media_references (
+                id TEXT PRIMARY KEY,
+                blob_id TEXT NOT NULL REFERENCES managed_blobs(id) ON DELETE RESTRICT,
+                owner_type TEXT NOT NULL,
+                owner_id TEXT NOT NULL,
+                role TEXT NOT NULL,
+                display_name TEXT NOT NULL DEFAULT '',
+                compatibility_path TEXT NOT NULL UNIQUE,
+                metadata_json TEXT NOT NULL DEFAULT '{}',
+                created_at_ms INTEGER NOT NULL,
+                updated_at_ms INTEGER NOT NULL,
+                deleted_at_ms INTEGER
+            );
+
+            CREATE TABLE IF NOT EXISTS media_folders (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                thumbnail_file TEXT NOT NULL DEFAULT '',
+                created_at_ms INTEGER NOT NULL,
+                updated_at_ms INTEGER NOT NULL,
+                deleted_at_ms INTEGER
+            );
+
+            CREATE TABLE IF NOT EXISTS media_folder_memberships (
+                folder_id TEXT NOT NULL REFERENCES media_folders(id) ON DELETE CASCADE,
+                media_reference_id TEXT NOT NULL REFERENCES media_references(id) ON DELETE CASCADE,
+                created_at_ms INTEGER NOT NULL,
+                PRIMARY KEY (folder_id, media_reference_id)
+            );
+
+            CREATE TABLE IF NOT EXISTS managed_media_repairs (
+                repair_key TEXT PRIMARY KEY,
+                blob_id TEXT REFERENCES managed_blobs(id) ON DELETE SET NULL,
+                media_reference_id TEXT REFERENCES media_references(id) ON DELETE SET NULL,
+                operation TEXT NOT NULL,
+                reason TEXT NOT NULL,
+                details_json TEXT NOT NULL DEFAULT '{}',
+                created_at_ms INTEGER NOT NULL,
+                updated_at_ms INTEGER NOT NULL,
+                last_attempt_at_ms INTEGER,
+                resolved_at_ms INTEGER
+            );
+
+            CREATE INDEX IF NOT EXISTS managed_blobs_lifecycle_idx
+                ON managed_blobs (lifecycle_state, deleted_at_ms);
+            CREATE INDEX IF NOT EXISTS media_references_blob_idx
+                ON media_references (blob_id, deleted_at_ms);
+            CREATE INDEX IF NOT EXISTS media_references_owner_idx
+                ON media_references (owner_type, owner_id, deleted_at_ms);
+            CREATE INDEX IF NOT EXISTS media_folder_memberships_reference_idx
+                ON media_folder_memberships (media_reference_id);
+            CREATE INDEX IF NOT EXISTS managed_media_repairs_open_idx
+                ON managed_media_repairs (resolved_at_ms, operation);
+        `,
+    }),
+    Object.freeze({
+        version: 7,
+        name: 'canonical_chat_foundation',
+        sql: `
+            CREATE TABLE IF NOT EXISTS chat_sessions (
+                id TEXT PRIMARY KEY,
+                owner_type TEXT NOT NULL,
+                owner_id TEXT NOT NULL,
+                source_key TEXT NOT NULL,
+                source_path TEXT NOT NULL,
+                display_name TEXT NOT NULL,
+                header_payload_json TEXT NOT NULL,
+                source_jsonl TEXT NOT NULL,
+                source_mtime_ms INTEGER NOT NULL DEFAULT 0,
+                source_size_bytes INTEGER NOT NULL DEFAULT 0,
+                created_at_ms INTEGER NOT NULL,
+                updated_at_ms INTEGER NOT NULL,
+                UNIQUE(owner_type, owner_id, source_key),
+                UNIQUE(owner_type, owner_id, source_path)
+            );
+
+            CREATE TABLE IF NOT EXISTS chat_messages (
+                id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL REFERENCES chat_sessions(id) ON DELETE CASCADE,
+                message_order INTEGER NOT NULL,
+                identity_key TEXT NOT NULL,
+                payload_json TEXT NOT NULL,
+                created_at_ms INTEGER,
+                UNIQUE(session_id, message_order),
+                UNIQUE(session_id, identity_key)
+            );
+
+            CREATE TABLE IF NOT EXISTS chat_message_swipes (
+                message_id TEXT NOT NULL REFERENCES chat_messages(id) ON DELETE CASCADE,
+                swipe_order INTEGER NOT NULL,
+                payload_json TEXT NOT NULL,
+                PRIMARY KEY (message_id, swipe_order)
+            );
+
+            CREATE TABLE IF NOT EXISTS chat_attachment_refs (
+                message_id TEXT NOT NULL REFERENCES chat_messages(id) ON DELETE CASCADE,
+                blob_id TEXT NOT NULL REFERENCES managed_blobs(id) ON DELETE RESTRICT,
+                role TEXT NOT NULL,
+                compatibility_json TEXT NOT NULL DEFAULT '{}',
+                PRIMARY KEY (message_id, blob_id, role, compatibility_json)
+            );
+
+            CREATE INDEX IF NOT EXISTS chat_sessions_owner_path_idx
+                ON chat_sessions (owner_type, owner_id, source_path);
+            CREATE INDEX IF NOT EXISTS chat_messages_session_order_idx
+                ON chat_messages (session_id, message_order);
+            CREATE INDEX IF NOT EXISTS chat_attachment_refs_blob_idx
+                ON chat_attachment_refs (blob_id);
+        `,
+    }),
+    Object.freeze({
+        version: 8,
+        name: 'canonical_chat_projection_repairs',
+        sql: `
+            CREATE TABLE IF NOT EXISTS chat_projection_repairs (
+                repair_key TEXT PRIMARY KEY,
+                session_id TEXT REFERENCES chat_sessions(id) ON DELETE SET NULL,
+                owner_type TEXT NOT NULL,
+                owner_id TEXT NOT NULL,
+                source_path TEXT NOT NULL,
+                operation TEXT NOT NULL,
+                reason TEXT NOT NULL,
+                details_json TEXT NOT NULL DEFAULT '{}',
+                created_at_ms INTEGER NOT NULL,
+                updated_at_ms INTEGER NOT NULL,
+                last_attempt_at_ms INTEGER,
+                resolved_at_ms INTEGER
+            );
+
+            CREATE INDEX IF NOT EXISTS chat_projection_repairs_open_idx
+                ON chat_projection_repairs (resolved_at_ms, owner_type, owner_id);
+        `,
+    }),
+    Object.freeze({
+        version: 9,
+        name: 'canonical_chat_restore_journal',
+        sql: `
+            CREATE TABLE IF NOT EXISTS chat_restore_operations (
+                restore_id TEXT PRIMARY KEY,
+                manifest_version INTEGER NOT NULL,
+                backup_created_at_ms INTEGER,
+                status TEXT NOT NULL,
+                reason_code TEXT,
+                details_json TEXT NOT NULL DEFAULT '{}',
+                created_at_ms INTEGER NOT NULL,
+                updated_at_ms INTEGER NOT NULL,
+                finished_at_ms INTEGER
+            );
+
+            CREATE INDEX IF NOT EXISTS chat_restore_operations_status_idx
+                ON chat_restore_operations (status, updated_at_ms DESC);
+        `,
+    }),
+    Object.freeze({
+        version: 10,
+        name: 'canonical_import_ledger',
+        sql: `
+            CREATE TABLE IF NOT EXISTS import_ledger (
+                slice_key TEXT NOT NULL,
+                source_path TEXT NOT NULL,
+                content_hash TEXT NOT NULL,
+                origin TEXT NOT NULL,
+                imported_at_ms INTEGER NOT NULL,
+                PRIMARY KEY (slice_key, source_path)
+            );
+
+            CREATE INDEX IF NOT EXISTS import_ledger_slice_idx
+                ON import_ledger (slice_key, imported_at_ms);
+        `,
+    }),
+    Object.freeze({
+        version: 11,
+        name: 'retire_chat_message_swipes',
+        sql: `
+            DROP TABLE IF EXISTS chat_message_swipes;
+        `,
+    }),
+    Object.freeze({
+        version: 12,
+        name: 'resolve_stale_settings_projection_repairs',
+        sql: `
+            UPDATE settings_projection_repairs
+            SET resolved_at_ms = CAST(unixepoch('subsec') * 1000 AS INTEGER)
+            WHERE resolved_at_ms IS NULL;
+        `,
+    }),
+]) satisfies readonly Migration[];

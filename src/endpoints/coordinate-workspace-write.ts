@@ -6,7 +6,7 @@ import type { Request, Response, NextFunction } from 'express';
 
 type Handler = (request: Request, response: Response, next: NextFunction) => unknown;
 type BufferedResponse = { body: unknown; status: number };
-type Execution = { claimed: false; status?: unknown; outcome?: unknown } | { claimed: true; value: BufferedResponse };
+type Execution = { claimed: false; status?: unknown; outcome?: unknown } | { claimed: true; value: BufferedResponse } | { claimed: boolean; [key: string]: unknown };
 type ReplaceBody = { partial?: unknown; outcomeUnknown?: unknown; areas?: Record<string, { status?: string }>; applied?: Record<string, unknown> };
 
 export function openRequestCoordinationDatabase(request: Request) {
@@ -41,60 +41,104 @@ export function coordinateWorkspaceWrite(kind: string, targetOf: (request: Reque
             return response.status(503).json({ error: 'canonical_storage_unavailable' });
         }
 
-        const originalSend = response.send;
-        const originalEnd = response.end;
-        const originalWrite = response.write;
-        const originalWriteHead = response.writeHead;
-        let buffered: BufferedResponse | undefined;
-        let handlerError;
-        const preventStreaming = () => { throw new Error('Coordinated write handlers cannot stream responses'); };
-        response.send = function (body) {
-            if (buffered) throw new Error('Coordinated write handler sent more than one response');
-            buffered = { body, status: this.statusCode };
-            return this;
-        };
+        const { buffered, handlerError, preventStreaming, restore } = interceptCoordinatedResponses(response, {
+            sendError: 'Coordinated write handler sent more than one response',
+            streamError: 'Coordinated write handlers cannot stream responses',
+            stream: true,
+        });
+
+        const callback = () => runCoordinatedHandler(handlerError, async () => {
+            await handler(request, response, preventStreaming);
+            if (!buffered.current) throw new Error('Coordinated write handler did not send a response');
+            return {
+                outcome: buffered.current.status >= 200 && buffered.current.status < 300 ? 'committed' : 'unknown',
+                value: buffered.current,
+            };
+        });
+        const { execution, failure } = await runCoordinatedExecution(
+            next => executeWorkspaceWrite(db, { sessionId, operationId, kind, target: targetOf(request) ?? null }, next),
+            callback,
+            restore,
+        );
+
+        return respondToCoordinationOutcome(response, execution as Execution | undefined, failure, handlerError.current, {
+            message: 'workspace_write_coordination_failed',
+            notClaimedError: 'workspace_write_not_claimed',
+            logLabel: 'Coordinated workspace write failed:',
+            classifyFailure: (failureValue, handlerErrorValue) => failureValue === handlerErrorValue ? 500 : failureValue instanceof TypeError ? 400 : 503,
+        });
+    };
+}
+
+function interceptCoordinatedResponses(response: Response, { sendError, streamError, stream = false }: { sendError: string; streamError?: string; stream?: boolean }) {
+    const originalSend = response.send;
+    const originalEnd = response.end;
+    const originalWrite = response.write;
+    const originalWriteHead = response.writeHead;
+    const buffered: { current?: BufferedResponse } = {};
+    const handlerError: { current?: unknown } = {};
+    const preventStreaming = () => { throw new Error(streamError); };
+    response.send = function (body) {
+        if (buffered.current) throw new Error(sendError);
+        buffered.current = { body, status: this.statusCode };
+        return this;
+    };
+    if (stream) {
         response.end = preventStreaming;
         response.write = preventStreaming;
         response.writeHead = preventStreaming;
-
-        let execution;
-        let failure;
-        try {
-            execution = await executeWorkspaceWrite(db, { sessionId, operationId, kind, target: targetOf(request) ?? null }, async () => {
-                try {
-                    await handler(request, response, preventStreaming);
-                    if (!buffered) throw new Error('Coordinated write handler did not send a response');
-                    return {
-                        outcome: buffered.status >= 200 && buffered.status < 300 ? 'committed' : 'unknown',
-                        value: buffered,
-                    };
-                } catch (error) {
-                    handlerError = error;
-                    throw error;
-                }
-            });
-        } catch (error) {
-            failure = error;
-        } finally {
-            response.send = originalSend;
+    }
+    const restore = () => {
+        response.send = originalSend;
+        if (stream) {
             response.end = originalEnd;
             response.write = originalWrite;
             response.writeHead = originalWriteHead;
         }
-
-        if (response.destroyed) return;
-        if (failure) {
-            console.error('Coordinated workspace write failed:', failure);
-            const status = failure === handlerError ? 500 : failure instanceof TypeError ? 400 : 503;
-            return response.status(status).json({ error: 'workspace_write_coordination_failed' });
-        }
-        if (!(execution as Execution).claimed) {
-            return response.status(409).json({ error: 'workspace_write_not_claimed', status: (execution as Extract<Execution, { claimed: false }>).status, outcome: (execution as Extract<Execution, { claimed: false }>).outcome ?? null });
-        }
-        response.status((execution as Extract<Execution, { claimed: true }>).value.status);
-        return response.send((execution as Extract<Execution, { claimed: true }>).value.body);
     };
+    return { buffered, handlerError, preventStreaming, restore };
 }
+
+async function runCoordinatedHandler<T>(handlerError: { current?: unknown }, run: () => Promise<T>): Promise<T> {
+    try {
+        return await run();
+    } catch (error) {
+        handlerError.current = error;
+        throw error;
+    }
+}
+
+async function runCoordinatedExecution<TCallback extends () => Promise<unknown>>(execute: (callback: TCallback) => Promise<unknown>, callback: TCallback, restore: () => void) {
+    let execution: unknown;
+    let failure: unknown;
+    try {
+        execution = await execute(callback);
+    } catch (error) {
+        failure = error;
+    } finally {
+        restore();
+    }
+    return { execution, failure };
+}
+
+type CoordinationFailure = { message: string; notClaimedError: string; logLabel: string; classifyFailure: (failure: unknown, handlerError: unknown) => number };
+
+function respondToCoordinationOutcome(response: Response, execution: Execution | undefined, failure: unknown, handlerError: unknown, { message, notClaimedError, logLabel, classifyFailure }: CoordinationFailure) {
+    if (response.destroyed) return;
+    if (failure) {
+        console.error(logLabel, failure);
+        const status = classifyFailure(failure, handlerError);
+        return response.status(status).json({ error: message });
+    }
+    const claimed = execution as { claimed?: unknown; value?: unknown; status?: unknown; outcome?: unknown } | undefined;
+    if (!claimed?.claimed) {
+        return response.status(409).json({ error: notClaimedError, status: claimed?.status, outcome: claimed?.outcome ?? null });
+    }
+    const value = claimed.value as BufferedResponse;
+    response.status(value.status);
+    return response.send(value.body);
+}
+
 /**
  * Wrap the /text-replace/apply handler so that a durable replace intent fences
  * the execution. Call only when the request carries x-emberdesk-write-session
@@ -133,60 +177,38 @@ export function coordinateReplaceIntent(handler: Handler) {
             }
         }
 
-        const originalSend = response.send;
-        let buffered: BufferedResponse | undefined;
-        let handlerError;
-        response.send = function (body) {
-            if (buffered) throw new Error('Coordinated replace intent handler sent more than one response');
-            buffered = { body, status: this.statusCode };
-            return this;
-        };
+        const { buffered, handlerError, restore } = interceptCoordinatedResponses(response, {
+            sendError: 'Coordinated replace intent handler sent more than one response',
+        });
 
-        let execution;
-        let failure;
-        try {
-            execution = await executeReplaceIntent(db, { sessionId, intentId }, async () => {
-                try {
-                    await handler(request, response, next);
-                    if (!buffered) throw new Error('Replace intent handler did not send a response');
-                    let body: ReplaceBody | null;
-                    try { body = typeof buffered.body === 'string' ? JSON.parse(buffered.body) : buffered.body as ReplaceBody | null; } catch { body = null; }
-                    const outcome = buffered.status >= 500 || body?.partial || body?.outcomeUnknown ? 'unknown_partial' : 'completed';
-                    const areas: Record<string, string> = {};
-                    for (const [key, source] of [['card', 'card'], ['chat', 'chats'], ['worldBook', 'worldBook']]) {
-                        const area = body?.areas?.[source];
-                        if (!area) continue;
-                        areas[key] = body!.applied?.[key] ? 'committed'
-                            : area.status === 'unknown' ? 'unknown'
-                                : area.status === 'failed' ? 'not_committed'
-                                    : area.status === 'unchanged' ? 'unchanged' : 'not_attempted';
-                    }
-                    return {
-                        outcome,
-                        areas,
-                        value: buffered,
-                    };
-                } catch (error) {
-                    handlerError = error;
-                    throw error;
-                }
-            });
-        } catch (error) {
-            failure = error;
-        } finally {
-            response.send = originalSend;
-        }
+        const callback = () => runCoordinatedHandler(handlerError, async () => {
+            await handler(request, response, next);
+            if (!buffered.current) throw new Error('Replace intent handler did not send a response');
+            let body: ReplaceBody | null;
+            try { body = typeof buffered.current.body === 'string' ? JSON.parse(buffered.current.body) : buffered.current.body as ReplaceBody | null; } catch { body = null; }
+            const outcome = buffered.current.status >= 500 || body?.partial || body?.outcomeUnknown ? 'unknown_partial' : 'completed';
+            const areas: Record<string, string> = {};
+            for (const [key, source] of [['card', 'card'], ['chat', 'chats'], ['worldBook', 'worldBook']]) {
+                const area = body?.areas?.[source];
+                if (!area) continue;
+                areas[key] = body!.applied?.[key] ? 'committed'
+                    : area.status === 'unknown' ? 'unknown'
+                        : area.status === 'failed' ? 'not_committed'
+                            : area.status === 'unchanged' ? 'unchanged' : 'not_attempted';
+            }
+            return { outcome, areas, value: buffered.current };
+        });
+        const { execution, failure } = await runCoordinatedExecution(
+            next => executeReplaceIntent(db, { sessionId, intentId }, next),
+            callback,
+            restore,
+        );
 
-        if (response.destroyed) return;
-        if (failure) {
-            console.error('Replace intent coordination failed:', failure);
-            const status = failure === handlerError ? 500 : 503;
-            return response.status(status).json({ error: 'replace_intent_coordination_failed' });
-        }
-        if (!(execution as Execution).claimed) {
-            return response.status(409).json({ error: 'replacement_not_claimed', status: (execution as Extract<Execution, { claimed: false }>).status, outcome: (execution as Extract<Execution, { claimed: false }>).outcome ?? null });
-        }
-        response.status((execution as Extract<Execution, { claimed: true }>).value.status);
-        return response.send((execution as Extract<Execution, { claimed: true }>).value.body);
+        return respondToCoordinationOutcome(response, execution as Execution | undefined, failure, handlerError.current, {
+            message: 'replace_intent_coordination_failed',
+            notClaimedError: 'replacement_not_claimed',
+            logLabel: 'Replace intent coordination failed:',
+            classifyFailure: (failureValue, handlerErrorValue) => failureValue === handlerErrorValue ? 500 : 503,
+        });
     };
 }

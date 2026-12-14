@@ -33,6 +33,14 @@ describe('validation gate selector', () => {
         expect(selectValidationGates([input]).commands.map(command => command.id)).toEqual(expected);
     });
 
+    test.each([
+        ['src/server-main-middleware.ts', ['express-route-order', 'startup-config']],
+        ['src/user-migrations-user-data.ts', ['user-auth-storage']],
+        ['scripts/canonical-sqlite-repair-commands.mjs', ['canonical-storage-rollout']],
+    ])('preserves original gates for U015 split module %s', (input, expected) => {
+        expect(selectValidationGates([input]).commands.map(command => command.id)).toEqual(expected);
+    });
+
     test.each(['js', 'ts'])('keeps user storage validation after a .%s migration', extension => {
         expect(selectValidationGates([`src/user-storage.${extension}`]).commands.map(command => command.id))
             .toEqual(['user-auth-storage']);

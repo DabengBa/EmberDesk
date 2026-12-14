@@ -1,14 +1,17 @@
 import { randomUUID } from 'node:crypto';
 
 import { createPromptManagerDomain, type PromptData, type PromptSettings } from '../app/lib/prompt-manager.ts';
-import { createChatMemoryCore } from '../public/scripts/chat-memory-shared.js';
-import { PIPELINE_FALLBACK_PROMPT, buildStepPrompt, pipelineModelRemovesTools, pipelineStepTool, pipelineTriggerTag, stripPipelineMarkup } from '../public/scripts/reply-pipeline-core.js';
+
+import { PIPELINE_FALLBACK_PROMPT, buildStepPrompt, pipelineModelRemovesTools, pipelineStepTool, pipelineTriggerTag } from '../public/scripts/reply-pipeline-core.js';
 import { escapeRegex } from '../public/scripts/util/primitives.js';
 import { countWebTokenizerTokens, getSentencepiceTokenizer, getTiktokenTokenizer, getTokenizerModel, getWebTokenizer } from './endpoints/tokenizers.ts';
 import { getRegenerateChatPrefix } from './server-generation-service.ts';
 import { currentInputId, projectHistory, type MediaResolver, type ServerPromptMessage } from './server-prompt/history.ts';
 import { array, record, ServerPromptError, string, type RecordView, type ServerPromptSnapshot } from './server-prompt/snapshot.ts';
 import { roleAt, scanWorldInfo, type Injection, type Role, type WorldInfoActivation } from './server-prompt/world-info.ts';
+import { groupInjections, squash } from './server-prompt-injections.ts';
+import { selectPromptHistory } from './server-prompt-budget.ts';
+import { preparePromptHistory } from './server-prompt-history-preparation.ts';
 
 export { readServerPromptSnapshot, ServerPromptError, type ServerPromptSnapshot } from './server-prompt/snapshot.ts';
 
@@ -27,8 +30,7 @@ export type ServerPromptRuntime = {
     resolveMedia?: MediaResolver;
     resolveFile?: (url: string) => string;
 
-    pipeline?: { step: PipelineStep; steps?: readonly PipelineStep[]; index: number; total: number }
-        | { fallback: true; steps?: Array<{ tool: string }> };
+    pipeline?: { step: PipelineStep; steps?: readonly PipelineStep[]; index: number; total: number }        | { fallback: true; steps?: Array<{ tool: string }> };
 };
 
 function invalid(message: string): never {
@@ -151,7 +153,7 @@ export function applyGenerationOutputRegex(snapshot: ServerPromptSnapshot, text:
 }
 
 const markers = ['worldInfo', 'charDescription', 'chatHistory'];
-const roleOrder: Role[] = ['system', 'user', 'assistant'];
+
 
 function makePromptManager(settings: RecordView, substitute: (value: string) => string) {
     const orders = structuredClone(array(settings.prompt_order)).map(record).map(bucket => ({
@@ -262,73 +264,10 @@ export async function assembleServerPipelineTail(snapshot: ServerPromptSnapshot,
     return { connection, messages, control, tools, promptTokens };
 }
 
-/** Shared server-only entry point. Runtime inputs are supplied by the server caller, not the HTTP request. */
-export async function assembleServerPrompt(snapshot: ServerPromptSnapshot, command: ServerPromptCommand, runtime: ServerPromptRuntime = {}) {
-    const local = record(snapshot.settings.oai_settings);
-    const step = runtime.pipeline && 'step' in runtime.pipeline ? runtime.pipeline : undefined;
-    const connection = resolveConnection(snapshot.preset, step?.step.model ? { ...local, openai_model: step.step.model } : local);
-    const removesTools = pipelineModelRemovesTools({ chat_completion_source: 'openai', model: connection.model });
-    if (step && removesTools) invalid('Reply pipeline model does not support tools');
-    const pipelineHistory = Boolean(runtime.pipeline) && !removesTools;
-    const settings = { ...snapshot.preset, ...local };
-    const historyPayload = command.action === 'regenerate' ? getRegenerateChatPrefix(snapshot.chat) : snapshot.chat;
-    const rows = structuredClone(historyPayload.slice(1).map(record));
-    if (command.pendingUserText !== undefined) {
-        if (command.action !== 'send') invalid('Only send preview accepts pending user text');
-        rows.push({ ...prepareGenerationUserMessage(snapshot, command.pendingUserText), extra: command.pendingUserExtra });
-    }
-    // Memory can add IDs after a send; use the position in the original chat,
-    // before memory replaces or groups any rows, for append-only stability.
-    const sourceKeys = new Map(rows.map((row, index) => [row, `row:${index}`]));
-    const name1 = getGenerationUserName(record(snapshot.chat[0]));
-    const substitute = createSubstitute(snapshot, rows, connection.model);
-    const regex = makeRegex(snapshot, substitute, 'prompt');
-    const history = rows.filter(row => !row.is_system || record(row.extra).type === 'narrator' || array(record(row.extra).tool_invocations).length);
-    const metadata = record(record(snapshot.chat[0]).chat_metadata);
-    const memory = record(metadata.chat_memory);
-    const memoryEnabled = typeof memory.disabled === 'boolean' ? !memory.disabled : Boolean(local.chat_memory_enabled ?? true);
-    const hasSummaries = array(memory.summaries).some(item => string(record(item).text).trim());
-    let core: readonly RecordView[] = history;
-    if (memoryEnabled && hasSummaries) {
-        if (runtime.projectMemory) {
-            core = runtime.projectMemory(history, snapshot);
-        } else {
-            if (!runtime.translateMemory) invalid('Chat memory projection requires a server memory translator');
-            const memoryCore = createChatMemoryCore(runtime.translateMemory, Symbol.for('ignore'));
-            const memorySettings = memoryCore.resolveChatMemorySettings(local, metadata);
-            memoryCore.ensureChatMessageIds(rows, randomUUID);
-            const normalized = memoryCore.getChatMemoryMetadata(metadata);
-            const reconciliation = memoryCore.reconcileChatMemory(rows, normalized, memorySettings.keepTurns);
-            core = memoryCore.applySummariesToCoreChat(history, reconciliation.activeSummaries, {
-                role: memorySettings.role,
-                wrap: memorySettings.wrap,
-                name1,
-                name2: string(snapshot.character.name ?? record(snapshot.character.data).name),
-                includeTurns: pipelineHistory,
-            }).items.map(record);
-        }
-    }
-    const prepared = core.map((row, index) => {
-        const extra = record(row.extra);
-        const role: Role = extra.type === 'narrator' ? 'system' : row.is_user ? 'user' : 'assistant';
-        const files = array(extra.files).map(record).map(file => string(file.text) || runtime.resolveFile?.(string(file.url))).filter(Boolean);
-        const message = (files.length ? `${files.join('\n\n')}\n\n` : '') + string(row.mes);
-        const prepareText = (value: string) => regex(substitute(value).replace(/\r/g, ''), role === 'user' ? regexPlacement.userInput : regexPlacement.aiOutput, core.length - index - 1);
-        const content = prepareText(message);
-        const text = stripPipelineMarkup(content, array(extra.tool_invocations).map(record));
-        const name = string(row.name);
-        const displayName = role !== 'system' && name && (settings.names_behavior === 2 || (settings.names_behavior ?? 0) === 0 && row.force_avatar && name !== name1);
-        const summary = record(extra.chatMemorySummary);
-        const summaryTurns = pipelineHistory ? array(summary.turns).map(record) : [];
-        const summaryText = pipelineHistory && extra.chatMemorySummary
-            ? (summaryTurns.length ? summaryTurns.map(turn => prepareText(string(turn.text))) : [text]).filter(chunk => chunk.trim()).join('\n\n')
-            : undefined;
-        return { row, role, text: displayName ? `${name}: ${text}` : text, name: settings.names_behavior === 1 ? name.replace(/[^a-zA-Z0-9_]/g, '_').slice(0, 64) : undefined,
-            sourceKey: sourceKeys.get(row) ?? (string(summary.turnKey ?? summary.summaryId) || `projected:${index}`),
-            summaryText,
-        };
-    });
-    const world = scanWorldInfo(snapshot, prepared.map(message => message.text).reverse(), substitute, regex, runtime);
+function collectPromptInjections({ snapshot, settings, substitute, command, runtime, world }: {
+    snapshot: ServerPromptSnapshot; settings: RecordView; substitute: (value: string) => string;
+    command: ServerPromptCommand; runtime: ServerPromptRuntime; world: ReturnType<typeof scanWorldInfo>;
+}) {
     const format = (content: string, template: unknown) => content && substitute(string(template).trim() ? string(template).replaceAll('{0}', () => content) : content);
     const card = record(snapshot.character.data);
     const computed = new Map([
@@ -354,6 +293,35 @@ export async function assembleServerPrompt(snapshot: ServerPromptSnapshot, comma
     if (depth.prompt) injections.push({ role: roleAt(depth.role), content: substitute(string(depth.prompt).trim()), depth: Number(depth.depth ?? 4), order: 100 });
     injections.push(...world.injections);
     injections.push(...(runtime.injections ?? []));
+    return { generation, relative, injections };
+}
+
+/** Shared server-only entry point. Runtime inputs are supplied by the server caller, not the HTTP request. */
+export async function assembleServerPrompt(snapshot: ServerPromptSnapshot, command: ServerPromptCommand, runtime: ServerPromptRuntime = {}) {
+    const local = record(snapshot.settings.oai_settings);
+    const step = runtime.pipeline && 'step' in runtime.pipeline ? runtime.pipeline : undefined;
+    const connection = resolveConnection(snapshot.preset, step?.step.model ? { ...local, openai_model: step.step.model } : local);
+    const removesTools = pipelineModelRemovesTools({ chat_completion_source: 'openai', model: connection.model });
+    if (step && removesTools) invalid('Reply pipeline model does not support tools');
+    const pipelineHistory = Boolean(runtime.pipeline) && !removesTools;
+    const settings = { ...snapshot.preset, ...local };
+    const historyPayload = command.action === 'regenerate' ? getRegenerateChatPrefix(snapshot.chat) : snapshot.chat;
+    const rows = structuredClone(historyPayload.slice(1).map(record));
+    if (command.pendingUserText !== undefined) {
+        if (command.action !== 'send') invalid('Only send preview accepts pending user text');
+        rows.push({ ...prepareGenerationUserMessage(snapshot, command.pendingUserText), extra: command.pendingUserExtra });
+    }
+    // Memory can add IDs after a send; use the position in the original chat,
+    // before memory replaces or groups any rows, for append-only stability.
+    const sourceKeys = new Map(rows.map((row, index) => [row, `row:${index}`]));
+    const name1 = getGenerationUserName(record(snapshot.chat[0]));
+    const substitute = createSubstitute(snapshot, rows, connection.model);
+    const regex = makeRegex(snapshot, substitute, 'prompt');
+    const prepared = preparePromptHistory({
+        snapshot, runtime, rows, local, settings, pipelineHistory, sourceKeys, name1, substitute, regex,
+    });
+    const world = scanWorldInfo(snapshot, prepared.map(message => message.text).reverse(), substitute, regex, runtime);
+    const { generation, relative, injections } = collectPromptInjections({ snapshot, settings, substitute, command, runtime, world });
     // The current turn must not be silently lost, including when the history
     // marker is missing/disabled in a preset.
     if (!relative.includes('history') && prepared.length) invalid('Chat history is disabled in the selected preset');
@@ -394,76 +362,12 @@ export async function assembleServerPrompt(snapshot: ServerPromptSnapshot, comma
         return settings.squash_system_messages ? squash(messages, newChat) : messages;
     };
     const budget = await promptBudget(connection, tools);
-    const reserved = budget.fixed;
-    const measure = (messages: ServerPromptMessage[]) => reserved + budget.measure(messages, mediaCosts);
-    // Keep the current user turn (including the reply being continued) and
-    // mandatory prompts before adding the newest contiguous older suffix.
-    let start = currentUser;
-    if (start < 0) start = Math.max(0, prepared.length - 1);
-    let messages = assemble(start);
-    let promptTokens = measure(messages);
-    if (promptTokens > limit) throw new ServerPromptError('budget_exceeded', 'Mandatory prompts exceed the context size');
-    const retain = (candidate: number) => {
-        const previous = assemble(candidate);
-        const tokens = measure(previous);
-        if (tokens > limit) return false;
-        start = candidate;
-        messages = previous;
-        promptTokens = tokens;
-        return true;
-    };
-    if (pipelineHistory) {
-        // A user turn and its replies enter or leave the retained suffix together.
-        const boundaries = prepared.slice(0, start).flatMap((row, index) => !index || row.role === 'user' || row.summaryText !== undefined ? [index] : []);
-        let fits = boundaries.length;
-        let distance = 1;
-        while (fits > 0 && retain(boundaries[Math.max(0, boundaries.length - distance)])) {
-            fits = Math.max(0, boundaries.length - distance);
-            distance *= 2;
-        }
-        let outside = Math.max(0, boundaries.length - distance);
-        while (outside + 1 < fits) {
-            const middle = Math.floor((outside + fits) / 2);
-            if (retain(boundaries[middle])) fits = middle;
-            else outside = middle;
-        }
-    } else {
-        while (start > 0 && retain(start - 1)) { /* Keep fitting older groups. */ }
-    }
+    const { messages, promptTokens, start } = selectPromptHistory({
+        budget, mediaCosts, assemble, limit, currentUser, prepared, pipelineHistory,
+    });
     return {
         messages, connection,
         budget: { contextTokens: connection.contextTokens, responseTokens: connection.responseTokens, promptTokens, omittedHistory: start },
         ...(runtime.pipeline ? { pipeline: { tools, mediaCosts } } : {}),
     };
-}
-
-/** Apply absolute injections in the reference reverse-history depth/order/role order. */
-function groupInjections(injections: Injection[], historyLength: number) {
-    const groups = new Map<number, Injection[]>();
-    for (const entry of injections) {
-        if (!Number.isInteger(entry.depth) || entry.depth < 0) continue;
-        const bucket = groups.get(entry.depth) ?? [];
-        bucket.push(entry);
-        groups.set(entry.depth, bucket);
-    }
-    return [...groups].sort(([a], [b]) => a - b).map(([depth, entries]) => {
-        const order = [...new Set(entries.map(entry => entry.order))].sort((a, b) => a - b);
-        const messages = order.flatMap(priority => roleOrder.slice().reverse().flatMap(role => {
-            const matching = entries.filter(entry => entry.order === priority && entry.role === role);
-            const content = matching.map(entry => entry.content.trim()).filter(Boolean).join('\n');
-            return content ? [{ role, content }] : [];
-        }));
-        return [Math.max(0, historyLength - depth), messages] as const;
-    });
-}
-
-function squash(messages: ServerPromptMessage[], newChat: ServerPromptMessage) {
-    const result: ServerPromptMessage[] = [];
-    for (const message of messages) {
-        if (message.role === 'system' && message.content === '') continue;
-        const last = result.at(-1);
-        if (last?.role === 'system' && message.role === 'system' && typeof last.content === 'string' && typeof message.content === 'string' && last !== newChat && message !== newChat && !last.name && !message.name) last.content += `\n${message.content}`;
-        else result.push(message !== newChat && message.role === 'system' && typeof message.content === 'string' ? { ...message } : message);
-    }
-    return result;
 }

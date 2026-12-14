@@ -1,10 +1,10 @@
 import crypto from 'node:crypto';
+import { auditProjectionlessSlice } from './canonical-settings-shadow-import-audit.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 
-import { getCanonicalMigrationStatus, runCanonicalMigrations } from './canonical-sqlite-migrations.ts';
-import { persistCanonicalAuditStatus } from './canonical-sqlite-shadow-import.ts';
+import { runCanonicalMigrations } from './canonical-sqlite-migrations.ts';
 import { recordImportLedgerEntry } from './canonical-import-ledger.ts';
 import { importPresetFile, PRESETS_OPENAI_API_ID } from './endpoints/presets-store.ts';
 
@@ -149,60 +149,5 @@ export async function auditCanonicalPresetsShadowImport({
     db,
     auditedAtMs = Date.now(),
 }: { handle: string; db: DatabaseSync; auditedAtMs?: number } = {} as { handle: string; db: DatabaseSync; auditedAtMs?: number }) {
-    const migrationStatus = getCanonicalMigrationStatus(db);
-    if (!migrationStatus.ok) {
-        return {
-            ok: false,
-            handle,
-            hasDrift: false,
-            blocking: true,
-            reason: 'migration_blocked',
-            migrationStatus,
-            entries: [],
-        };
-    }
-
-    if (migrationStatus.currentVersion !== migrationStatus.targetVersion) {
-        return {
-            ok: false,
-            handle,
-            hasDrift: false,
-            blocking: true,
-            reason: 'migration_not_applied',
-            migrationStatus,
-            entries: [],
-        };
-    }
-
-    try {
-        db.prepare('SELECT 1 FROM preset_documents LIMIT 1').get();
-    } catch (error) {
-        if (String((error as { message?: unknown } | null | undefined)?.message ?? '').includes('no such table: preset_documents')) {
-            return {
-                ok: false,
-                handle,
-                hasDrift: false,
-                blocking: true,
-                reason: 'migration_not_applied',
-                migrationStatus,
-                entries: [],
-            };
-        }
-        throw error;
-    }
-
-    const result = {
-        ok: true,
-        handle,
-        hasDrift: false,
-        blocking: false,
-        reason: null,
-        migrationStatus,
-        entries: [],
-    };
-    persistCanonicalAuditStatus(db, result, {
-        scope: PRESETS_AUDIT_SCOPE,
-        auditedAtMs,
-    });
-    return result;
+    return auditProjectionlessSlice(db, handle, auditedAtMs, PRESETS_AUDIT_SCOPE, 'preset_documents');
 }

@@ -118,11 +118,7 @@ def rollback_blockers(repairs):
     }
 
 
-def main():
-    files = {
-        "Lorebook": {"entries": {"one": {"content": "file"}}},
-    }
-    db_rows = run_shadow_import(files)
+def prove_clean_import_and_read(files, db_rows):
     clean_audit = audit_world_info(files, db_rows)
     assert clean_audit == {
         "ok": True,
@@ -135,7 +131,10 @@ def main():
         {"enabled": True, "reads": True, "strict": False},
         clean_audit,
     ) == {"source": "canonical", "reason": None}
+    return clean_audit
 
+
+def prove_file_backed_drift(files, db_rows, clean_audit):
     stale_after_file_write = file_backed_edit(
         files,
         clean_audit,
@@ -163,6 +162,8 @@ def main():
         drift_audit,
     ) == {"source": "error", "reason": "audit_blocked"}
 
+
+def prove_canonical_edit_and_repair(files, db_rows):
     repairs = {}
     edit = canonical_edit(
         db_rows,
@@ -194,7 +195,10 @@ def main():
             "reason": "audit_stale_after_world_info_projection_repair",
         }
     }
+    return repairs
 
+
+def prove_canonical_delete_and_repair(files, db_rows, repairs):
     delete = canonical_delete(db_rows, files, repairs, "Lorebook", projection_ok=False)
     assert delete == {"ok": False, "repair": "world_info:Lorebook:delete"}
     assert db_rows["Lorebook"]["deleted"] is True
@@ -217,6 +221,17 @@ def main():
         }
     }
     assert rollback_blockers(repairs) == {"ok": True, "blockers": []}
+
+
+def main():
+    files = {
+        "Lorebook": {"entries": {"one": {"content": "file"}}},
+    }
+    db_rows = run_shadow_import(files)
+    clean_audit = prove_clean_import_and_read(files, db_rows)
+    prove_file_backed_drift(files, db_rows, clean_audit)
+    repairs = prove_canonical_edit_and_repair(files, db_rows)
+    prove_canonical_delete_and_repair(files, db_rows, repairs)
 
 
 if __name__ == "__main__":

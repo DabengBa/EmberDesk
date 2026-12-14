@@ -290,3 +290,12 @@ test('a moved chat leaves its previous projection suppressed', async () => {
     expect(readCanonicalChatPayload(a, locator)).toBeNull();
     expect(readCanonicalChatPayload(a, nextLocator)[1].mes).toBe('old');
 });
+
+test('explicit projection creation keeps an existing session unchanged', () => {
+    const { a, record, version, payload } = fixture();
+    store.createCanonicalChatSession(a, record(a, 'same'));
+    const before = version(a);
+    expect(store.persistCanonicalChatSessionInTransaction(a, record(a, 'same'), { condition: { create: true, projection: true } })).toEqual(expect.objectContaining({ status: 'unchanged' }));
+    expect(version(a)).toBe(before);
+    expect(payload(a)[1].mes).toBe('same');
+});

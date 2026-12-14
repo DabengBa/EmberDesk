@@ -102,6 +102,23 @@ export function commitWorldBookWithProjectionIntent(db: DatabaseSync, {
     });
 }
 
+function quarantineWorldProjection(directories: Directories, target: string) {
+    if (fs.existsSync(target)) {
+        const quarantine = path.join(directories.storage, 'world-info-quarantine');
+        fs.mkdirSync(quarantine, { recursive: true, mode: 0o700 });
+        const batch = fs.mkdtempSync(path.join(quarantine, 'world-'));
+        const destination = path.join(batch, path.basename(target));
+        try {
+            fs.renameSync(target, destination);
+        } catch (error) {
+            if ((error as NodeJS.ErrnoException).code !== 'EXDEV') throw error;
+            // Never unlink the shared path after copying: it may
+            // already refer to an unrelated replacement file.
+            moveWorldFileToLocalQuarantine(directories, target);
+        }
+    }
+}
+
 // Re-read intent and authority while holding the same SQLite writer lock.
 export function replayWorldProjection(db: DatabaseSync, { directories, repairKey, nowMs = Date.now() }: { directories: Directories; repairKey: string; nowMs?: number }) {
     if (!String(repairKey).startsWith(PREFIX)) throw new Error('legacy_world_projection_repair_blocked');
@@ -125,20 +142,7 @@ export function replayWorldProjection(db: DatabaseSync, { directories, repairKey
                 writeFileAtomicSync(target, contents, 'utf8');
                 recordImportLedgerEntry(txn, { sliceKey: 'world_info', sourcePath, contentHash: crypto.createHash('sha256').update(contents).digest('hex'), origin: 'projection', nowMs });
             } else {
-                if (fs.existsSync(target)) {
-                    const quarantine = path.join(directories.storage, 'world-info-quarantine');
-                    fs.mkdirSync(quarantine, { recursive: true, mode: 0o700 });
-                    const batch = fs.mkdtempSync(path.join(quarantine, 'world-'));
-                    const destination = path.join(batch, path.basename(target));
-                    try {
-                        fs.renameSync(target, destination);
-                    } catch (error) {
-                        if ((error as NodeJS.ErrnoException).code !== 'EXDEV') throw error;
-                        // Never unlink the shared path after copying: it may
-                        // already refer to an unrelated replacement file.
-                        moveWorldFileToLocalQuarantine(directories, target);
-                    }
-                }
+                quarantineWorldProjection(directories, target);
                 removeImportLedgerEntry(txn, { sliceKey: 'world_info', sourcePath });
             }
         } else if (details.action === 'delete' && (!book || book.deleted_at_ms != null)) {

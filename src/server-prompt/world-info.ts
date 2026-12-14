@@ -8,6 +8,26 @@ export const roleAt = (value: unknown): Role => value === 1 || value === 'user' 
 export type Injection = { role: Role; content: string; depth: number; order: number };
 export type WorldInfoActivation = RecordView & { world: string; uid: string | number; content?: string };
 
+function readDecorators(content: string) {
+    const decorators = new Set<string>();
+    if (content.startsWith('@@')) {
+        const lines = content.split('\n');
+        let fallback = false;
+        for (const [index, line] of lines.entries()) {
+            if (!line.startsWith('@@')) {
+                content = lines.slice(index).join('\n');
+                break;
+            }
+            const escaped = line.startsWith('@@@');
+            if (escaped && !fallback) continue;
+            const decorator = escaped ? line.slice(1) : line;
+            fallback = !['@@activate', '@@dont_activate'].some(value => decorator.startsWith(value));
+            if (!fallback) decorators.add(decorator);
+        }
+    }
+    return { content, decorators };
+}
+
 export function scanWorldInfo(snapshot: ServerPromptSnapshot, newest: string[], substitute: (value: string) => string, regex: (value: string, placement: number, depth?: number) => string, runtime: {
     scanPrompts?: readonly string[]; forceWorldInfo?: readonly WorldInfoActivation[];
 }) {
@@ -40,23 +60,7 @@ export function scanWorldInfo(snapshot: ServerPromptSnapshot, newest: string[], 
         if (names.length && names.includes(filename) === Boolean(filter.isExclude)) continue;
         if (selectedTags.length && Array.isArray(tags) && tags.some(tag => selectedTags.includes(tag)) === Boolean(filter.isExclude)) continue;
 
-        let content = string(entry.content);
-        const decorators = new Set<string>();
-        if (content.startsWith('@@')) {
-            const lines = content.split('\n');
-            let fallback = false;
-            for (const [index, line] of lines.entries()) {
-                if (!line.startsWith('@@')) {
-                    content = lines.slice(index).join('\n');
-                    break;
-                }
-                const escaped = line.startsWith('@@@');
-                if (escaped && !fallback) continue;
-                const decorator = escaped ? line.slice(1) : line;
-                fallback = !['@@activate', '@@dont_activate'].some(value => decorator.startsWith(value));
-                if (!fallback) decorators.add(decorator);
-            }
-        }
+        const { content, decorators } = readDecorators(string(entry.content));
         let candidate: RecordView = { ...entry, content };
         if (!decorators.has('@@activate')) {
             if (decorators.has('@@dont_activate')) continue;

@@ -80,8 +80,7 @@ function mapCanonicalRowToPayload(row: CharacterRow, useShallowPayload: boolean,
         : applyCanonicalChatStats(payload, row);
 }
 
-export function listCanonicalCharacters(db: DatabaseSync, { useShallowPayload, includeChatStats = true }: { useShallowPayload: boolean; includeChatStats?: boolean }): CharacterPayload[] {
-    const rows = db.prepare(`
+const CANONICAL_CHARACTER_SELECT = `
         SELECT
             characters.id,
             characters.avatar_filename,
@@ -91,7 +90,10 @@ export function listCanonicalCharacters(db: DatabaseSync, { useShallowPayload, i
             character_chat_stats.date_last_chat_ms
         FROM characters
         LEFT JOIN character_chat_stats
-            ON character_chat_stats.character_id = characters.id
+            ON character_chat_stats.character_id = characters.id`;
+
+export function listCanonicalCharacters(db: DatabaseSync, { useShallowPayload, includeChatStats = true }: { useShallowPayload: boolean; includeChatStats?: boolean }): CharacterPayload[] {
+    const rows = db.prepare(`${CANONICAL_CHARACTER_SELECT}
         WHERE characters.deleted_at_ms IS NULL
         ORDER BY characters.avatar_filename COLLATE NOCASE ASC
     `).all();
@@ -100,17 +102,7 @@ export function listCanonicalCharacters(db: DatabaseSync, { useShallowPayload, i
 }
 
 export function getCanonicalCharacter(db: DatabaseSync, avatarFilename: string, { includeChatStats = true }: { includeChatStats?: boolean } = {}): CharacterPayload | null {
-    const row = db.prepare(`
-        SELECT
-            characters.id,
-            characters.avatar_filename,
-            characters.card_json,
-            characters.shallow_json,
-            character_chat_stats.chat_size_bytes,
-            character_chat_stats.date_last_chat_ms
-        FROM characters
-        LEFT JOIN character_chat_stats
-            ON character_chat_stats.character_id = characters.id
+    const row = db.prepare(`${CANONICAL_CHARACTER_SELECT}
         WHERE characters.avatar_filename = ?
             AND characters.deleted_at_ms IS NULL
     `).get(avatarFilename);

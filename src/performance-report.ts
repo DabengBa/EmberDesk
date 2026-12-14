@@ -57,6 +57,47 @@ export function summarizeStartupPerformance(report: StartupReport) {
         };
     });
 
+    const dominantBucket = findDominantBucket({ serverReadyMs, navigationToLoadMs, appInitAfterLoadMs });
+
+    const likelyCauses = collectLikelyCauses({
+        serverReadyMs,
+        navigationToLoadMs,
+        appInitAfterLoadMs,
+        scriptTransferKb,
+        styleTransferKb,
+        htmlTransferKb,
+        totalBlockingTimeMs,
+        stageBreakdown,
+    });
+
+    return {
+        totals: {
+            serverReadyMs,
+            navigationToLoadMs,
+            navigationToAppReadyMs,
+            appInitAfterLoadMs,
+            totalTransferKb,
+            scriptTransferKb,
+            styleTransferKb,
+            htmlTransferKb,
+            totalBlockingTimeMs,
+        },
+        resources: {
+            topResources,
+            topScripts,
+            topStyles,
+        },
+        stageBreakdown,
+        dominantBucket,
+        likelyCauses,
+    };
+}
+
+function findDominantBucket({ serverReadyMs, navigationToLoadMs, appInitAfterLoadMs }: {
+    serverReadyMs: number | null;
+    navigationToLoadMs: number | null;
+    appInitAfterLoadMs: number | null;
+}) {
     const bottleneckCandidates = [];
 
     if (serverReadyMs !== null) {
@@ -83,65 +124,9 @@ export function summarizeStartupPerformance(report: StartupReport) {
         });
     }
 
-    const dominantBucket = bottleneckCandidates
+    return bottleneckCandidates
         .filter(candidate => candidate.durationMs !== null)
         .sort((left, right) => right.durationMs - left.durationMs)[0] ?? null;
-
-    const likelyCauses = [];
-
-    if (serverReadyMs !== null && serverReadyMs >= 1000) {
-        likelyCauses.push('Cold server start is significant because startup blocks on pre-listen tasks, including frontend library compilation.');
-    }
-
-    if (navigationToLoadMs !== null && navigationToLoadMs >= 1500) {
-        likelyCauses.push('Browser load time is elevated by a very large static document and many blocking CSS or non-module script tags.');
-    }
-
-    if (appInitAfterLoadMs !== null && appInitAfterLoadMs >= 1000) {
-        likelyCauses.push('Post-load app initialization is significant because startup awaits multiple API fetches and extension/module setup before APP_READY.');
-    }
-
-    if ((scriptTransferKb as number) >= 500) {
-        likelyCauses.push('Initial script transfer is heavy; large JS payloads increase parse and execute time.');
-    }
-
-    if ((styleTransferKb as number) >= 100) {
-        likelyCauses.push('Initial stylesheet transfer is non-trivial and contributes to render-blocking work before load.');
-    }
-
-    if ((htmlTransferKb as number) >= 50) {
-        likelyCauses.push('Initial HTML payload is non-trivial and adds discovery and parse work before scripts can bootstrap.');
-    }
-
-    if (totalBlockingTimeMs >= 200) {
-        likelyCauses.push('Long main-thread tasks indicate parse/execute or synchronous DOM work is blocking responsiveness during startup.');
-    }
-
-    if (stageBreakdown.some(stage => stage.durationMs !== null && stage.durationMs >= 300)) {
-        likelyCauses.push('One or more startup phases have concentrated synchronous work and should be split or deferred.');
-    }
-
-    return {
-        totals: {
-            serverReadyMs,
-            navigationToLoadMs,
-            navigationToAppReadyMs,
-            appInitAfterLoadMs,
-            totalTransferKb,
-            scriptTransferKb,
-            styleTransferKb,
-            htmlTransferKb,
-            totalBlockingTimeMs,
-        },
-        resources: {
-            topResources,
-            topScripts,
-            topStyles,
-        },
-        stageBreakdown,
-        dominantBucket,
-        likelyCauses,
-    };
 }
 
 function sortResourcesBySize(resources: Resource[]) {
@@ -181,4 +166,53 @@ function nonNegativeDelta(end: number | null, start: number | null) {
     }
 
     return roundNumber(Math.max(0, end - start));
+}
+
+function collectLikelyCauses({
+    serverReadyMs,
+    navigationToLoadMs,
+    appInitAfterLoadMs,
+    scriptTransferKb,
+    styleTransferKb,
+    htmlTransferKb,
+    totalBlockingTimeMs,
+    stageBreakdown,
+}: {
+    serverReadyMs: number | null;
+    navigationToLoadMs: number | null;
+    appInitAfterLoadMs: number | null;
+    scriptTransferKb: number | null;
+    styleTransferKb: number | null;
+    htmlTransferKb: number | null;
+    totalBlockingTimeMs: number;
+    stageBreakdown: Array<{ durationMs: number | null }>;
+}) {
+    const causes: string[] = [];
+
+    if (serverReadyMs !== null && serverReadyMs >= 1000) {
+        causes.push('Cold server start is significant because startup blocks on pre-listen tasks, including frontend library compilation.');
+    }
+    if (navigationToLoadMs !== null && navigationToLoadMs >= 1500) {
+        causes.push('Browser load time is elevated by a very large static document and many blocking CSS or non-module script tags.');
+    }
+    if (appInitAfterLoadMs !== null && appInitAfterLoadMs >= 1000) {
+        causes.push('Post-load app initialization is significant because startup awaits multiple API fetches and extension/module setup before APP_READY.');
+    }
+    if ((scriptTransferKb as number) >= 500) {
+        causes.push('Initial script transfer is heavy; large JS payloads increase parse and execute time.');
+    }
+    if ((styleTransferKb as number) >= 100) {
+        causes.push('Initial stylesheet transfer is non-trivial and contributes to render-blocking work before load.');
+    }
+    if ((htmlTransferKb as number) >= 50) {
+        causes.push('Initial HTML payload is non-trivial and adds discovery and parse work before scripts can bootstrap.');
+    }
+    if (totalBlockingTimeMs >= 200) {
+        causes.push('Long main-thread tasks indicate parse/execute or synchronous DOM work is blocking responsiveness during startup.');
+    }
+    if (stageBreakdown.some(stage => stage.durationMs !== null && stage.durationMs >= 300)) {
+        causes.push('One or more startup phases have concentrated synchronous work and should be split or deferred.');
+    }
+
+    return causes;
 }
