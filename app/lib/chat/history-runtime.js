@@ -78,6 +78,31 @@ export function installHistoryCommands() {
 
 export function installChatMemoryEvents() {
     eventSource.on(event_types.CHAT_CHANGED, closeChatMemoryPanel);
+    eventSource.on(event_types.CHAT_CHANGED, () => void checkRubyPanel());
+    document.addEventListener('emberdesk:ruby-open', () => void checkRubyPanel(true));
+}
+
+let rubyCheck = 0;
+async function checkRubyPanel(manual = false) {
+    const character = characters[this_chid];
+    const chat = getCurrentChatId();
+    const generation = ++rubyCheck;
+    document.dispatchEvent(new CustomEvent('emberdesk:ruby-close'));
+    if (!manual) document.dispatchEvent(new CustomEvent('emberdesk:ruby-status', { detail: { available: false } }));
+    if (!character?.avatar || !chat) return;
+    const locator = { avatar_url: character.avatar, file_name: chat.replace(/\.jsonl$/, '') };
+    try {
+        const response = await fetch('/api/chats/ruby', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ ...locator, action: 'status' }) });
+        if (!response.ok) throw new Error((await response.json()).error || `HTTP ${response.status}`);
+        const view = await response.json();
+        if (generation !== rubyCheck) return;
+        document.dispatchEvent(new CustomEvent('emberdesk:ruby-status', { detail: view }));
+        if (view.available && manual) {
+            document.dispatchEvent(new CustomEvent('emberdesk:ruby-show', { detail: { locator, view } }));
+        } else if (manual && !view.available) toastr.info('当前聊天没有剧情分析配置。');
+    } catch (error) {
+        if (manual && generation === rubyCheck) toastr.error(String(error), '剧情分析（Ruby）');
+    }
 }
 
 /**

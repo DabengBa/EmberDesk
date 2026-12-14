@@ -48,6 +48,8 @@ let url;
 const hold = Promise.withResolvers();
 const holdRegex = Promise.withResolvers();
 const summaryOpened = Promise.withResolvers();
+const releaseAnalysis = Promise.withResolvers();
+const stopAnalysis = Promise.withResolvers();
 const summaryClosed = Promise.withResolvers();
 let closingAttempts = 0;
 let plainAttempts = 0;
@@ -64,6 +66,20 @@ beforeAll(async () => {
         for await (const chunk of req) body += chunk;
         const completion = JSON.parse(body);
         calls.push(completion);
+        if (completion.stream === false && completion.messages[0]?.content.startsWith('Ruby:')) {
+            const analysis = completion.messages[0].content;
+            if (analysis.includes('stop-expedition')) await stopAnalysis.promise;
+            if (analysis.includes('hold-expedition')) await releaseAnalysis.promise;
+            if (analysis.includes('break-task') && !analysis.includes('recovered')) {
+                res.writeHead(200, { 'content-type': 'application/json' });
+                res.end(JSON.stringify({ choices: [{ message: { content: ' ' } }] }));
+                return;
+            }
+            const content = analysis.includes('follow') ? 'Second report' : 'Northern dispatch';
+            res.writeHead(200, { 'content-type': 'application/json' });
+            res.end(JSON.stringify({ choices: [{ message: { content } }] }));
+            return;
+        }
         if (completion.stream === false && completion.messages[0]?.content.startsWith('Summarize for Mira and ')) {
             if (completion.messages[1]?.content.includes('Hold summary')) {
                 res.once('close', summaryClosed.resolve);
@@ -591,6 +607,138 @@ test('regenerate preview and upstream see the same prefix that a successful repl
     const payload = await (await call('/get', target)).json();
     expect(payload.slice(0, -1)).toEqual(retained);
     expect(payload.at(-1)).toMatchObject({ is_user: false, name: 'Mira', mes: 'Hello' });
+});
+
+test('Ruby runs after commit once without a subscriber, shares outputs, and injects only matching entries', async () => {
+    const handle = 'alice';
+    const db = canonicalSqliteManager.open({ handle, directories: users.get(handle).directories, featureFlags: { enabled: true } });
+    const target = { avatar_url: 'ruby.png', file_name: 'north' };
+    const card = { name: 'Ruby', data: { extensions: { world: 'Orders', RubyAnalyzer: { presets: [{ id: 'p', tasks: [
+        { id: 'a', cyclePositions: [1], keywordScanEnabled: true, keywordScanKeywords: ['expedition'], promptKey: 'order', outputKey: 'front', outputVarName: 'news' },
+        { id: 'b', cyclePositions: [1], keywordScanEnabled: true, keywordScanKeywords: ['expedition'], promptKey: 'follow', outputKey: 'secret', useOutputs: ['news'] },
+    ] }] } } } };
+    upsertCanonicalCharacter(db, { id: 'ruby', avatarFilename: target.avatar_url, fullPayload: card, shallowPayload: card });
+    upsertCanonicalWorldInfoBook(db, { name: 'Orders', payload: { entries: {
+        1: { uid: 1, key: ['order'], disable: true, content: 'Ruby: {{recentMessages}}' },
+        2: { uid: 2, key: ['follow'], disable: true, content: 'Ruby: follow {{news}} {{recentMessages}}' },
+    } } });
+    const saved = await call('/save', { ...target, create: true, operationId: 'seed-ruby-north', chat: [{ chat_metadata: {} }] });
+    let { version } = await saved.json();
+    const control = async (action, extra = {}) => {
+        const response = await call('/ruby', { ...target, action, ...extra });
+        expect(response.status).toBe(200);
+        return response.json();
+    };
+    const send = async text => {
+        const command = { ...target, action: 'send', text, requestId: `ruby-${text}`, version };
+        const created = await call('/generation/create', command);
+        expect(created.status).toBe(202);
+        const { id } = await created.json();
+        expect((await (await call('/generation/create', command)).json()).id).toBe(id);
+        for (let i = 0; i < 100; i++) {
+            const run = await (await call(`/generation/${id}`)).json();
+            if (run.status === 'completed') { version = run.version; return; }
+            await new Promise(resolve => setTimeout(resolve, 10));
+        }
+        throw new Error('generation did not complete');
+    };
+    const gate = async (avatar_url, enabled) => {
+        const response = await call('/ruby/preferences', { avatar_url, enabled });
+        expect(response.status).toBe(200);
+        return response.json();
+    };
+    expect(await gate(target.avatar_url)).toMatchObject({ global: false, enabled: false });
+    expect(await control('status')).toMatchObject({ available: true, enabled: false });
+    expect((await call('/ruby', { ...target, action: 'enable' })).status).toBe(400);
+    await gate(undefined, true);
+    expect(await control('status')).toMatchObject({ enabled: false });
+    await gate(target.avatar_url, true);
+    expect(await control('status')).toMatchObject({ enabled: true });
+    expect((await call('/ruby', { ...target, action: 'enable' }, 'bob')).status).toBe(404);
+    expect(await control('enable')).toMatchObject({ enabled: true });
+    const start = calls.length;
+    await send('expedition');
+    for (let i = 0; i < 100 && (await control('status')).running; i++) await new Promise(resolve => setTimeout(resolve, 10));
+    expect((await control('status')).results.map(item => item.content)).toEqual(['Northern dispatch', 'Second report']);
+    expect(calls.slice(start)).toHaveLength(3);
+    expect(calls.at(-1).messages[0].content).toContain('follow Northern dispatch');
+    await send('front');
+    const prompt = JSON.stringify(calls.at(-1).messages);
+    expect(prompt.match(/Northern dispatch/g)).toHaveLength(1);
+    expect(prompt).not.toContain('Second report');
+    expect((await control('status')).tasks[0]).toMatchObject({ last: 1, status: 'keyword-miss' });
+    expect(calls.slice(start)).toHaveLength(4);
+    await control('run', { taskId: 'b' });
+    for (let i = 0; i < 100 && (await control('status')).running; i++) await new Promise(resolve => setTimeout(resolve, 10));
+    expect((await control('status')).results[1].turn).toBe(2);
+    expect((await call('/ruby', { ...target, action: 'retry', taskId: 'b' })).status).toBe(400);
+    await send('break-task-expedition');
+    const idle = async () => {
+        for (let i = 0; i < 100; i++) {
+            const view = await control('status');
+            if (!view.running) return view;
+            await new Promise(resolve => setTimeout(resolve, 10));
+        }
+        throw new Error('Ruby queue still running');
+    };
+    expect((await idle()).tasks).toMatchObject([{ last: 1, status: 'empty' }, { last: 2, status: 'dependency-missing' }]);
+    expect(calls.slice(start)).toHaveLength(7);
+    await control('toggle', { taskId: 'a', enabled: false });
+    await control('toggle', { taskId: 'b', enabled: false });
+    await send('recovered');
+    await control('retry', { taskId: 'a' });
+    expect((await idle()).history.at(-1)).toMatchObject({ turn: 3, from: 2, status: 'empty' });
+    expect(JSON.stringify(calls.at(-1))).not.toContain('recovered');
+    await control('toggle', { taskId: 'a', enabled: true });
+    await control('toggle', { taskId: 'b', enabled: true });
+    await send('next-expedition');
+    expect((await idle()).tasks[0].last).toBe(5);
+    await send('hold-expedition');
+    try {
+        const toggled = await control('toggle', { taskId: 'b', enabled: false });
+        expect(toggled.tasks[0].status).toBe('running');
+    } finally { releaseAnalysis.resolve(); }
+    expect((await idle()).tasks[0].last).toBe(6);
+    const older = { ...target, file_name: 'older' };
+    const existing = await call('/save', { ...older, create: true, operationId: 'seed-ruby-older', chat: [
+        { chat_metadata: {} }, { is_user: false, mes: 'expedition' }, { is_user: false, mes: 'past' },
+    ] });
+    expect(existing.status).toBe(200);
+    expect(await (await call('/ruby', { ...older, action: 'status' })).json()).toMatchObject({ enabled: true });
+    const analysis = await (await call('/ruby', { ...older, action: 'status' })).json();
+    expect(analysis.tasks[0].next).toBe(3);
+    const oldRun = await (await call('/generation/create', { ...older, action: 'send', text: 'quiet', requestId: 'older-quiet', version: (await existing.json()).version })).json();
+    for (let i = 0; i < 100; i++) {
+        if ((await (await call(`/generation/${oldRun.id}`)).json()).status === 'completed') break;
+        await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    const oldView = await (await call('/ruby', { ...older, action: 'status' })).json();
+    expect(oldView.history[0]).toMatchObject({ from: 3, turn: 3, status: 'keyword-miss' });
+    await control('pause');
+    await send('expedition-again');
+    expect(calls.slice(start)).toHaveLength(16);
+    expect((await gate(target.avatar_url)).enabled).toBe(true);
+    await control('enable');
+    await gate(target.avatar_url, false);
+    await send('expedition-card-off');
+    await gate(target.avatar_url, true);
+    await gate(undefined, false);
+    expect((await control('status')).enabled).toBe(false);
+    expect((await call('/ruby', { ...target, action: 'run', taskId: 'a' })).status).toBe(400);
+    await send('expedition-global-off');
+    expect(calls.slice(start)).toHaveLength(18);
+    await gate(undefined, true);
+    expect((await control('status')).enabled).toBe(true);
+    await send('quiet-again');
+    expect(calls.slice(start)).toHaveLength(19);
+    await send('stop-expedition');
+    try {
+        expect((await control('status')).running).toBe(true);
+        await gate(target.avatar_url, false);
+        expect(await control('status')).toMatchObject({ enabled: false, running: false });
+    } finally { stopAnalysis.resolve(); }
+    await gate(target.avatar_url, true);
+    expect((await control('status')).tasks[0]).toMatchObject({ status: 'paused', last: 6 });
 });
 
 test('continuation updates one reply and a truncated upstream leaves only the persisted user message', async () => {

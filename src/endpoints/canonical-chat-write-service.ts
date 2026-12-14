@@ -2,6 +2,8 @@ import crypto from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { CanonicalChatLocator } from './canonical-chat-read-service.ts';
 import { withCanonicalTransaction } from '../canonical-sqlite.ts';
+import { readCanonicalChatPayload } from './canonical-chat-read-service.ts';
+import { reconcileRubyChat } from '../ruby-store.ts';
 
 import {
     recordImportLedgerEntry,
@@ -141,6 +143,9 @@ export function stageCanonicalChatPayloadWrite({
         };
     }
 
+    const trackRuby = db.prepare('SELECT 1 FROM ruby_chat_state JOIN chat_sessions ON chat_id=id WHERE owner_type=? AND owner_id=? AND source_path=?')
+        .get(locator.ownerType, locator.ownerId, locator.sourcePath);
+    const previous = trackRuby ? readCanonicalChatPayload(db, locator) : null;
     const record = createCanonicalChatSessionRecord(db, { locator, payload, nowMs });
     const repairKey = buildRepairKey(locator, operation);
     const options: NonNullable<Parameters<typeof createCanonicalChatSession>[2]> = {
@@ -164,6 +169,7 @@ export function stageCanonicalChatPayloadWrite({
     if (persisted.status === 'conflict' || persisted.status === 'operation_mismatch') {
         return { version: null, finish: () => ({ ok: false, authorityCommitted: false, reason: persisted.status } as const) };
     }
+    if (!persisted.replayed && (trackRuby || (payload[0] as { chat_metadata?: { main_chat?: string } })?.chat_metadata?.main_chat)) reconcileRubyChat(db, locator, payload as object[], previous);
     return { version: persisted.version ?? null, finish };
 
     function finish() {

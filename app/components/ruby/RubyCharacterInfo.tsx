@@ -1,0 +1,36 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+type Preference = { count?: number; global: boolean; enabled: boolean };
+
+async function preferences(avatar_url?: string, enabled?: boolean): Promise<Preference> {
+    const url = '/scripts/request-context.js';
+    const { getRequestHeaders } = await import(/* @vite-ignore */ url);
+    const response = await fetch('/api/chats/ruby/preferences', {
+        method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ avatar_url, enabled }),
+    });
+    if (!response.ok) throw new Error('无法更新剧情分析设置');
+    return response.json();
+}
+
+export function RubySwitch({ avatar }: { avatar?: string }) {
+    const client = useQueryClient();
+    const queryKey = ['ruby-preferences', avatar];
+    const { data, isError } = useQuery({ queryKey, queryFn: () => preferences(avatar), staleTime: 0 });
+    const change = useMutation({
+        mutationFn: (enabled: boolean) => preferences(avatar, enabled),
+        onSuccess(result) {
+            client.setQueryData(queryKey, result);
+            void client.invalidateQueries({ queryKey: ['ruby-preferences'] });
+            void client.invalidateQueries({ queryKey: ['ruby'] });
+        },
+    });
+    if (isError) return <span role="alert">无法读取剧情分析设置</span>;
+    if (!data || (avatar && !data.count)) return null;
+    const label = avatar ? '剧情分析（Ruby）' : '允许剧情分析（Ruby）';
+    return <div>
+        <label><input type="checkbox" aria-label={label} checked={data.enabled} disabled={change.isPending || Boolean(avatar && !data.global && !data.enabled)} onChange={event => change.mutate(event.target.checked)} /> {label}</label>
+        {avatar && <span> · {data.count} 个方案</span>}
+        <div>{avatar && !data.global ? '请先在设置 → 服务中允许剧情分析' : avatar ? '启用后会额外调用后台模型' : '各角色需在角色详情中单独启用'}</div>
+        {change.isError && <span role="alert">{change.error.message}</span>}
+    </div>;
+}

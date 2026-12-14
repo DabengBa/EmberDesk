@@ -25,6 +25,10 @@ WHEN a character card is processed, IF `data.extensions.*` is discarded, THEN th
 
 WHEN a retired API surface is removed, IF a tombstone or `410` response is added in its place, THEN the change MUST be rejected; retired surfaces MUST NOT exist. New installations MUST NOT create directories belonging to retired features, and existing on-disk files from those features MUST NOT be automatically purged.
 
+## RubyAnalyzer cards
+
+RubyAnalyzer is a declarative single-character card format, not an extension runtime. Both user-wide permission and individual character permission default off. Enabling both allows analysis unless paused in the saved chat. Closing either stops pending and running analysis without discarding chat decisions, published results or task preferences. Reopening does not automatically analyze the disabled interval. Only committed assistant replies advance the shared cycle (including greetings, excluding system messages); manual runs bypass keyword and cycle checks. Pausing stops future analysis, not use of published lore. The chat-specific world book binding lives alongside task state rather than mutating the header and invalidating concurrent main-generation versions. Its entries still pass through normal world info selection. A successful publication is not proof of inclusion in a model request.
+
 ## Compatibility proof
 
 WHEN compatibility changes affect character-list behavior, DOM contracts, message rendering, Regex, slash handling, or world-info Regex, IF `pnpm run test:compat` has not passed, THEN the change MUST NOT ship; that gate MUST prove these compatibility surfaces.
