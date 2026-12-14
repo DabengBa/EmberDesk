@@ -21,16 +21,43 @@ type Control = {
 };
 const active = new Map<string, AbortController>();
 
+// Character owners are non-empty. The empty key is the per-user master switch.
+export function rubyPreferences(db: DatabaseSync, handle: string, owner: string, enabled?: boolean) {
+    return withCanonicalTransaction(db, () => {
+        if (enabled !== undefined) {
+            saveRubyPreference(db, owner, enabled);
+            if (!enabled) {
+                const sessions = db.prepare(`SELECT chat_id, control_json FROM ruby_chat_state JOIN chat_sessions ON chat_id=id
+                    WHERE owner_type='character' AND (?='' OR owner_id=?)`).all(owner, owner);
+                const update = db.prepare('UPDATE ruby_chat_state SET control_json=? WHERE chat_id=?');
+                for (const session of sessions) {
+                    const id = JSON.stringify([handle, session.chat_id]);
+                    active.get(id)?.abort();
+                    active.delete(id);
+                    const control: Control = JSON.parse(String(session.control_json));
+                    if (control.running) log(control, control.running, 'paused');
+                    control.pending = [];
+                    control.start = -1;
+                    update.run(JSON.stringify(control), session.chat_id);
+                }
+            }
+        }
+        const global = readRubyPreference(db, '') === true;
+        return { global, enabled: owner ? readRubyPreference(db, owner) === true : global };
+    });
+}
+
 function load({ db, handle, locator }: Context) {
     const session = getCanonicalChatSession(db, locator);
     if (!session) throw new ServerPromptError('source_not_found', 'Missing chat');
     const snapshot = readServerPromptSnapshot(db, { userId: handle, locator, avatar: `${locator.ownerId}.png` });
     const config = parseRuby(snapshot.character);
     const stored = readRuby(db, locator);
-    const preference = stored ? null : readRubyPreference(db, locator.ownerId);
+    const global = readRubyPreference(db, '') === true;
+    const allowed = global && readRubyPreference(db, locator.ownerId) === true;
     const turn = rubyTurns(snapshot.chat).length;
     const control: Control = stored ? stored.control as Control : {
-        enabled: preference === true, presetId: config.activePresetId, start: turn, toggles: {}, history: [], pending: [], running: null,
+        enabled: true, presetId: config.activePresetId, start: turn, toggles: {}, history: [], pending: [], running: null,
     };
     const preset = config.presets.find(item => item.id === control.presetId);
     const key = (task: RubyTask) => JSON.stringify([control.presetId, task.id]);
@@ -38,7 +65,7 @@ function load({ db, handle, locator }: Context) {
     const results = stored?.results ?? [];
     const connection = backgroundConnection(record(snapshot.settings.oai_settings));
     const id = JSON.stringify([handle, session.id]);
-    return { snapshot, tasks, config, key, control, results, turn, connection, id, book: stored?.book ?? '', decided: !!stored || preference !== null };
+    return { snapshot, tasks, config, key, control, results, turn, connection, id, book: stored?.book ?? '', global, allowed, stored: !!stored };
 }
 
 function log(control: Control, event: Event, status: string) {
@@ -59,7 +86,7 @@ function claim(ctx: Context, id: string) {
     const { db, locator } = ctx;
     const state = load(ctx);
     const { control, snapshot, tasks, results, key, connection } = state;
-    if (state.id !== id || !control.enabled || control.running) return;
+    if (state.id !== id || !state.allowed || !control.enabled || control.running) return;
     while (control.pending.length) {
         const job = control.pending.shift()!;
         const task = tasks.find(item => item.id === job.taskId);
@@ -114,8 +141,8 @@ async function drain(ctx: Context, id: string, controller: AbortController) {
         } catch { if (timeout.aborted) failure = 'timeout'; }
         if (controller.signal.aborted) return;
         withCanonicalTransaction(db, () => {
-            const { control, snapshot, config, id: currentId } = load(ctx);
-            if (id !== currentId || !control.enabled || !control.running) return;
+            const { control, snapshot, config, allowed, id: currentId } = load(ctx);
+            if (id !== currentId || !allowed || !control.enabled || !control.running) return;
             const valid = JSON.stringify(snapshot.chat.slice(1, job.event.end)) === job.source && JSON.stringify(config) === job.config;
             const updated = valid && content && publishRuby(db, locator, { key: job.key, turn: job.event.turn,
                 outputKey: job.task.outputKey, entry: rubyOutputEntry(job.task, content), target: job.target });
@@ -150,7 +177,9 @@ function command(ctx: Context, input: Record<string, unknown>) {
         const { control, config, tasks, turn, id, key } = current;
         const action = input.action;
         const task = tasks.find(row => row.id === input.taskId);
-        if (!config.presets.length) return action === 'status' ? current : null;
+        if (!config.presets.length || !current.allowed) return action === 'status' ? current : null;
+        const initialize = !current.stored || control.start < 0;
+        if (initialize) control.start = action === 'committed' ? Math.max(0, turn - 1) : turn;
         if (control.running && !active.has(id)) log(control, control.running, 'interrupted');
         if (action === 'enable' || action === 'pause' || action === 'preset' || action === 'toggle') {
             if (input.presetId !== undefined && !config.presets.some(p => p.id === input.presetId)) return null;
@@ -171,7 +200,6 @@ function command(ctx: Context, input: Record<string, unknown>) {
             if (typeof input.presetId === 'string') control.presetId = input.presetId;
             if (action === 'enable' || action === 'pause') {
                 control.enabled = action === 'enable';
-                saveRubyPreference(db, locator.ownerId, control.enabled);
             }
             active.get(id)?.abort();
             active.delete(id);
@@ -193,17 +221,16 @@ function command(ctx: Context, input: Record<string, unknown>) {
             } else enqueue(current, task);
         } else if (action === 'committed') {
             if (!control.enabled) return current;
-            if (!readRuby(db, locator)) control.start = Math.max(0, turn - 1);
             enqueue(current);
         } else if (action !== 'status') return null;
-        if (action !== 'status' || current.decided && !readRuby(db, locator) || current.control.history.at(-1)?.status === 'interrupted') saveRuby(db, locator, control);
+        if (action !== 'status' || initialize || current.control.history.at(-1)?.status === 'interrupted') saveRuby(db, locator, control);
         return current;
     });
     if (!state) return null;
-    if (state.control.pending.length) wake(ctx, state.id);
+    if (state.allowed && state.control.pending.length) wake(ctx, state.id);
     if (input.action === 'committed') return;
-    const { config, control, tasks, turn, results, key, connection, book, decided } = load(ctx);
-    return { available: !!config.presets.length, enabled: control.enabled, decided, model: connection?.connection.model ?? '', presetId: control.presetId,
+    const { config, control, tasks, turn, results, key, connection, book, allowed, global } = load(ctx);
+    return { available: !!config.presets.length, enabled: allowed && control.enabled, allowed, global, model: connection?.connection.model ?? '', presetId: control.presetId,
         presets: config.presets.map(({ id, name }) => ({ id, name })), book, results, history: control.history,
         running: !!control.running || !!control.pending.length,
         tasks: tasks.map(task => {

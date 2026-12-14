@@ -27,7 +27,7 @@ WHEN a retired API surface is removed, IF a tombstone or `410` response is added
 
 ## RubyAnalyzer cards
 
-RubyAnalyzer is a declarative single-character card format, not an extension runtime. A character preference seeds new chats; existing decisions, task progress and outputs belong to each saved chat. Only committed assistant replies advance the shared cycle (including greetings, excluding system messages); manual runs bypass keyword and cycle checks. Pausing stops future analysis, not use of published lore. The chat-specific world book binding lives alongside task state rather than mutating the header and invalidating concurrent main-generation versions. Its entries still pass through normal world info selection. A successful publication is not proof of inclusion in a model request.
+RubyAnalyzer is a declarative single-character card format, not an extension runtime. Both user-wide permission and individual character permission default off. Enabling both allows analysis unless paused in the saved chat. Closing either stops pending and running analysis without discarding chat decisions, published results or task preferences. Reopening does not automatically analyze the disabled interval. Only committed assistant replies advance the shared cycle (including greetings, excluding system messages); manual runs bypass keyword and cycle checks. Pausing stops future analysis, not use of published lore. The chat-specific world book binding lives alongside task state rather than mutating the header and invalidating concurrent main-generation versions. Its entries still pass through normal world info selection. A successful publication is not proof of inclusion in a model request.
 
 ## Compatibility proof
 

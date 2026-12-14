@@ -4,7 +4,7 @@ import { testSetup } from './frontend/frontent-test-utils.js';
 const test = createIsolatedServerTest({ scope: 'test' });
 
 for (const [label, viewport] of [['desktop', { width: 1280, height: 800 }], ['mobile', { width: 390, height: 844 }]]) {
-    test(`Ruby offer and controls on ${label}`, async ({ page }) => {
+    test(`Ruby defaults off and uses global and character controls on ${label}`, async ({ page }) => {
         test.setTimeout(90_000);
         await page.setViewportSize(viewport);
         await testSetup.awaitST({ page });
@@ -32,9 +32,29 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 800 }], ['mo
             await ports.selectCharacterById(index);
         }, avatar);
         const dialog = page.getByRole('dialog', { name: '剧情分析（Ruby）' });
+        await expect(dialog).not.toBeVisible();
+        const nav = page.locator('[data-react-workspace-shell-chrome] nav button');
+        const settings = nav.filter({ hasText: /设置|Settings/ });
+        await settings.click();
+        const global = page.getByRole('checkbox', { name: '允许剧情分析（Ruby）' });
+        await expect(global).not.toBeChecked();
+        await global.click();
+        await expect(global).toBeChecked();
+        await settings.click();
+        const library = nav.filter({ hasText: /角色库|Characters/ });
+        await library.click();
+        await page.getByRole('button', { name: /Ruby UI proof/ }).first().click();
+        const card = page.getByRole('checkbox', { name: '剧情分析（Ruby）', exact: true });
+        await expect(card).toBeVisible();
+        await expect(card).not.toBeChecked();
+        await card.click();
+        await expect(card).toBeChecked();
+        if (process.env.RUBY_SHOTS) await page.screenshot({ path: `${process.env.RUBY_SHOTS}/card-${label}.png` });
+        await library.click();
+        await page.locator('#options_button').click();
+        await page.locator('#option_ruby').click();
         await expect(dialog).toBeVisible();
         await expect(dialog).toContainText('额外');
-        await dialog.getByRole('button', { name: '启用', exact: true }).click();
         await expect(dialog).toContainText('分析已启用');
         await expect(dialog).toContainText('Report');
         await expect(dialog.locator('details').first()).not.toHaveAttribute('open');

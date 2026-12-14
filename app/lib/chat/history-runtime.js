@@ -78,12 +78,12 @@ export function installHistoryCommands() {
 
 export function installChatMemoryEvents() {
     eventSource.on(event_types.CHAT_CHANGED, closeChatMemoryPanel);
-    eventSource.on(event_types.CHAT_CHANGED, () => void checkRubyOffer());
-    document.addEventListener('emberdesk:ruby-open', () => void checkRubyOffer(true));
+    eventSource.on(event_types.CHAT_CHANGED, () => void checkRubyPanel());
+    document.addEventListener('emberdesk:ruby-open', () => void checkRubyPanel(true));
 }
 
 let rubyCheck = 0;
-async function checkRubyOffer(manual = false) {
+async function checkRubyPanel(manual = false) {
     const character = characters[this_chid];
     const chat = getCurrentChatId();
     const generation = ++rubyCheck;
@@ -97,7 +97,7 @@ async function checkRubyOffer(manual = false) {
         const view = await response.json();
         if (generation !== rubyCheck) return;
         document.dispatchEvent(new CustomEvent('emberdesk:ruby-status', { detail: view }));
-        if (view.available && (manual || !view.decided)) {
+        if (view.available && manual) {
             document.dispatchEvent(new CustomEvent('emberdesk:ruby-show', { detail: { locator, view } }));
         } else if (manual && !view.available) toastr.info('当前聊天没有剧情分析配置。');
     } catch (error) {

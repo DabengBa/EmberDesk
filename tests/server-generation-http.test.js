@@ -49,6 +49,7 @@ const hold = Promise.withResolvers();
 const holdRegex = Promise.withResolvers();
 const summaryOpened = Promise.withResolvers();
 const releaseAnalysis = Promise.withResolvers();
+const stopAnalysis = Promise.withResolvers();
 const summaryClosed = Promise.withResolvers();
 let closingAttempts = 0;
 let plainAttempts = 0;
@@ -67,6 +68,7 @@ beforeAll(async () => {
         calls.push(completion);
         if (completion.stream === false && completion.messages[0]?.content.startsWith('Ruby:')) {
             const analysis = completion.messages[0].content;
+            if (analysis.includes('stop-expedition')) await stopAnalysis.promise;
             if (analysis.includes('hold-expedition')) await releaseAnalysis.promise;
             if (analysis.includes('break-task') && !analysis.includes('recovered')) {
                 res.writeHead(200, { 'content-type': 'application/json' });
@@ -640,7 +642,18 @@ test('Ruby runs after commit once without a subscriber, shares outputs, and inje
         }
         throw new Error('generation did not complete');
     };
-    expect(await control('status')).toMatchObject({ available: true, decided: false });
+    const gate = async (avatar_url, enabled) => {
+        const response = await call('/ruby/preferences', { avatar_url, enabled });
+        expect(response.status).toBe(200);
+        return response.json();
+    };
+    expect(await gate(target.avatar_url)).toMatchObject({ global: false, enabled: false });
+    expect(await control('status')).toMatchObject({ available: true, enabled: false });
+    expect((await call('/ruby', { ...target, action: 'enable' })).status).toBe(400);
+    await gate(undefined, true);
+    expect(await control('status')).toMatchObject({ enabled: false });
+    await gate(target.avatar_url, true);
+    expect(await control('status')).toMatchObject({ enabled: true });
     expect((await call('/ruby', { ...target, action: 'enable' }, 'bob')).status).toBe(404);
     expect(await control('enable')).toMatchObject({ enabled: true });
     const start = calls.length;
@@ -704,6 +717,28 @@ test('Ruby runs after commit once without a subscriber, shares outputs, and inje
     await control('pause');
     await send('expedition-again');
     expect(calls.slice(start)).toHaveLength(16);
+    expect((await gate(target.avatar_url)).enabled).toBe(true);
+    await control('enable');
+    await gate(target.avatar_url, false);
+    await send('expedition-card-off');
+    await gate(target.avatar_url, true);
+    await gate(undefined, false);
+    expect((await control('status')).enabled).toBe(false);
+    expect((await call('/ruby', { ...target, action: 'run', taskId: 'a' })).status).toBe(400);
+    await send('expedition-global-off');
+    expect(calls.slice(start)).toHaveLength(18);
+    await gate(undefined, true);
+    expect((await control('status')).enabled).toBe(true);
+    await send('quiet-again');
+    expect(calls.slice(start)).toHaveLength(19);
+    await send('stop-expedition');
+    try {
+        expect((await control('status')).running).toBe(true);
+        await gate(target.avatar_url, false);
+        expect(await control('status')).toMatchObject({ enabled: false, running: false });
+    } finally { stopAnalysis.resolve(); }
+    await gate(target.avatar_url, true);
+    expect((await control('status')).tasks[0]).toMatchObject({ status: 'paused', last: 6 });
 });
 
 test('continuation updates one reply and a truncated upstream leaves only the persisted user message', async () => {

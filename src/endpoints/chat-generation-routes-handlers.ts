@@ -1,4 +1,5 @@
-import { rubyCommand } from '../ruby-service.ts';
+import { parseRuby } from '../ruby-engine.ts';
+import { rubyCommand, rubyPreferences } from '../ruby-service.ts';
 import { rubyBooksForChat } from '../ruby-store.ts';
 import { getRegenerateChatPrefix } from '../server-generation-service.ts';
 import path from 'node:path';
@@ -247,6 +248,17 @@ function registerGenerationEventsRoute(context: ChatRouteContext, service: Gener
 }
 
 export function registerChatGenerationRouteHandlers(context: ChatRouteContext, service: GenerationService) {
+    context.router.post('/ruby/preferences', (request, response) => run(context, request, response, true, (db, handle) => {
+        const { avatar_url, enabled } = record(request.body);
+        if (enabled !== undefined && typeof enabled !== 'boolean') return errorResponse(response, 400, 'invalid_ruby_preference');
+        if (avatar_url === undefined) return response.json(rubyPreferences(db, handle, '', enabled));
+        if (typeof avatar_url !== 'string' || !/^.+\.png$/i.test(avatar_url) || context.sanitize(avatar_url) !== avatar_url) return errorResponse(response, 400, 'invalid_ruby_target');
+        const character = getCanonicalCharacter(db, avatar_url, { includeChatStats: false });
+        if (!character) return errorResponse(response, 404, 'source_not_found');
+        const count = parseRuby(character).presets.length;
+        if (!count) return response.json({ count });
+        return response.json({ count, ...rubyPreferences(db, handle, avatar_url.slice(0, -4), enabled) });
+    }));
     context.router.post('/ruby', (request, response) => run(context, request, response, true, (db, handle) => {
         const chat = target(context, request, db);
         if (!chat) return errorResponse(response, 400, 'invalid_ruby_target');

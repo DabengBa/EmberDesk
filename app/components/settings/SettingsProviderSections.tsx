@@ -1,3 +1,4 @@
+import { RubySwitch } from '../ruby/RubyCharacterInfo';
 import * as stylex from '@stylexjs/stylex';
 import { SettingField } from '@/components/settings/SettingField';
 import { SettingsSection } from '@/components/settings/SettingsSection';
@@ -181,6 +182,7 @@ export function ProviderServiceSection(props: ProviderServiceSectionProps) {
                 label={t('Background model')}
                 placeholder="gpt-4.1-mini"
             />
+            <div {...stylex.props(settingsStyles.spanAll)}><RubySwitch /></div>
             {canRunProviderActions ? (
                 <div {...stylex.props(settingsStyles.spanAll, settingsStyles.serviceGroup, settingsStyles.inlineActions)}>
                     <button
