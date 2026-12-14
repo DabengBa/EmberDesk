@@ -97,11 +97,12 @@ export function createRuntimeWorkspaceGeneration(ports) {
     const workspaceGeneration = createWorkspaceGeneration({
         request: workspaceGenerationRequest,
         subscribe(id, listener) {
-            return subscribeWorkspaceGenerationEvents(id, listener, {
+            const stream = () => subscribeWorkspaceGenerationEvents(id, listener, {
                 open: url => new globalThis.EventSource(url),
                 notifyDisconnect: () => workspaceConnectivity.notifyDisconnect(),
                 closedState: globalThis.EventSource.CLOSED,
             });
+            return subscribeWithConnectionBudget(stream, signal => workspaceGenerationRequest(`/${encodeURIComponent(id)}?snapshot=1`, undefined, { signal }), listener);
         },
         changed() {
             globalThis.document.body.toggleAttribute('data-workspace-generation-running', workspaceGeneration.canStop());
@@ -128,4 +129,47 @@ export function createRuntimeWorkspaceGeneration(ports) {
         finished: (run, options) => finishWorkspaceRun(ports, state, getFailedWorkspaceReply, run, options),
     });
     return { workspaceGeneration, getWorkspaceSendReplyViewport, getFailedWorkspaceReply, queueWorkspaceGenerationScroll, getState: () => state, setScroll: v => { state.scroll = v; }, setSendViewport: v => { state.sendViewport = v; } };
+}
+
+
+// Reserve a short-request slot for saves and cancellation alongside two shared
+// notification streams. Excess runs read the same snapshot as an SSE reconnect.
+function subscribeWithConnectionBudget(stream, snapshot, listener) {
+    const locks = globalThis.navigator?.locks;
+    if (!locks || ['h2', 'h3'].includes(globalThis.performance?.getEntriesByType?.('navigation')[0]?.nextHopProtocol)) {
+        return stream();
+    }
+    const controller = new AbortController();
+    const { signal } = controller;
+    let detach;
+    let timer;
+    async function poll() {
+        try {
+            const event = await snapshot(AbortSignal.any([signal, AbortSignal.timeout(45_000)]));
+            if (signal.aborted) return;
+            if (event.run.status !== 'running') return listener({ type: 'terminal', run: event.run });
+            listener(event);
+            if (!signal.aborted) timer = setTimeout(poll, 400);
+        } catch {
+            if (!signal.aborted) listener({ type: 'disconnected' });
+        }
+    }
+    async function acquire(slot) {
+        if (signal.aborted) return;
+        if (slot === 3) return poll();
+        await locks.request(`emberdesk:generation:${slot}`, { ifAvailable: true }, lock => {
+            if (signal.aborted) return;
+            if (!lock) return acquire(slot + 1);
+            const stop = stream();
+            return new Promise(resolve => {
+                detach = () => { stop(); resolve(); };
+            });
+        });
+    }
+    void acquire(0).catch(() => { if (!signal.aborted) void poll(); });
+    return () => {
+        controller.abort();
+        clearTimeout(timer);
+        detach?.();
+    };
 }

@@ -78,6 +78,7 @@ import { createCharacterLibraryRuntimeDom } from './library-runtime-dom.js';
 import { createCharacterLibraryToolbarState } from './library-toolbar-state.js';
 import { createCharacterLibraryPublicationState } from './library-publication-state.js';
 import { createCharacterListShell } from './library-list-shell.js';
+import { getCurrentUserHandle } from '/scripts/user.js';
 import { createCharacterLibrarySearchPerf } from './library-search-perf.js';
 
 export function installCharacterTags() {
@@ -322,6 +323,7 @@ function preserveLoadedCharacterChat(character) {
 }
 
 const characterListLifecycle = createCharacterListLifecycle({
+    getAccount: getCurrentUserHandle,
     getCharacters: () => characters,
     getActiveAvatar: () => this_chid !== undefined ? characters[this_chid]?.avatar : null,
     preserveLoadedCharacterChat,

@@ -221,7 +221,7 @@ test.describe('phase 3 virtualization and lazy panels', () => {
         await expect(chat.locator(':scope > .mes[mesid="79"]')).toHaveCount(1);
     });
 
-    test('paging up over two tall HTML frames per reply stays anchored above collapsed history', async ({ page }) => {
+    test('paging up over two tall HTML frames per reply stays anchored above collapsed history', async ({ page, context }) => {
         const chatName = `Mixed history ${Date.now()}`;
 
         const card = ['```html', '<html><body style="margin:0"><div style="height:2400px">Long section</div></body></html>', '```'].join('\n');
@@ -258,6 +258,16 @@ test.describe('phase 3 virtualization and lazy panels', () => {
             const originalNodes = [...el.querySelectorAll(':scope > .mes, :scope > [data-turn-summary], iframe')];
             window.chatReadingSample = () => ({ top: el.scrollTop, stable: originalNodes.every(node => node.isConnected) });
         });
+        const reader = await context.newPage();
+        await reader.goto(page.url());
+        await expect(reader.locator('#chat iframe')).toHaveCount(10);
+        const session = await context.newCDPSession(reader);
+        await session.send('Page.setWebLifecycleState', { state: 'frozen' });
+        await page.bringToFront();
+        await expect.poll(() => page.evaluate(() => window.chatReadingSample().stable)).toBe(true);
+        await session.send('Page.setWebLifecycleState', { state: 'active' });
+        await expect(reader.locator('#chat iframe')).toHaveCount(10);
+        await reader.close();
         const boundary = chat.locator(`[data-turn-summary="${summaries.at(-1).turnKey}"]`);
         for (let i = 0; i < 80; i++) {
             if (await boundary.evaluate(row => row.getBoundingClientRect().bottom > row.parentElement.getBoundingClientRect().top)) break;

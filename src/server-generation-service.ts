@@ -160,15 +160,22 @@ export function createServerGenerationService<T>({ execute }: { execute: Execute
         });
     }
 
-    function subscribe(db: DatabaseSync, id: string, listener: Listener): (() => void) | null {
+    function snapshot(db: DatabaseSync, id: string) {
         const run = query(db, id);
         if (!run) return null;
         const live = run.status === 'running' ? active.get(id) : undefined;
+        return { type: 'snapshot' as const, run, text: live?.text ?? '', step: live?.step?.message,
+            ...(live?.invocations ? { invocations: [...live.invocations] } : {}) };
+    }
+
+    function subscribe(db: DatabaseSync, id: string, listener: Listener): (() => void) | null {
+        const initial = snapshot(db, id);
+        if (!initial) return null;
+        const live = initial.run.status === 'running' ? active.get(id) : undefined;
         // Each attachment has its own identity even when a caller reuses a sink.
         const sink: Listener = event => listener(event);
         live?.listeners.set(sink, live.sequence);
-        if (!deliver(sink, { type: 'snapshot', run, text: live?.text ?? '', step: live?.step?.message,
-            ...(live?.invocations ? { invocations: [...live.invocations] } : {}) })) live?.listeners.delete(sink);
+        if (!deliver(sink, initial)) live?.listeners.delete(sink);
         return () => { live?.listeners.delete(sink); };
     }
 
@@ -387,5 +394,5 @@ export function createServerGenerationService<T>({ execute }: { execute: Execute
         });
     }
 
-    return { create, createTemporary, query, find, subscribe, cancel, cancelTemporaryRequest, submitStep, getStep: (db: DatabaseSync, id: string) => pendingStep(db, id)?.message };
+    return { create, createTemporary, query, find, subscribe, snapshot, cancel, cancelTemporaryRequest, submitStep, getStep: (db: DatabaseSync, id: string) => pendingStep(db, id)?.message };
 }

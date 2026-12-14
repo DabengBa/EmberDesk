@@ -1,4 +1,5 @@
 import { projectCharacterLibraryQueryAgainstDeletedAvatars } from './character-library-query-helpers.js';
+import { sharedEventSource } from './shared-event-source.js';
 
 export function createCharacterListReconciliation(deps, removeCharacters) {
     return async function reconcileAfterDelete({ beforeSnapshot, deletedAvatars, deleteContext }) {
@@ -106,12 +107,13 @@ export function createCharacterListRealtime(deps, refresh) {
 
     function connect() {
         stopped = false;
-        const connection = new EventSource('/api/characters/events');
+        const connection = sharedEventSource('/api/characters/events', deps.getAccount(), ['ready', 'invalidate']);
         source = connection;
         connection.addEventListener('ready', invalidate);
         connection.addEventListener('invalidate', invalidate);
         connection.addEventListener('error', () => {
             if (stopped || source !== connection || connection.readyState !== EventSource.CLOSED || reconnect) return;
+            connection.close();
             reconnect = setTimeout(() => {
                 reconnect = undefined;
                 if (!stopped) connect();
@@ -122,14 +124,23 @@ export function createCharacterListRealtime(deps, refresh) {
     window.addEventListener('character-library-bulk-idle', () => {
         if (dirty && !retry && !deps.isRealtimeRefreshBlocked()) void refreshRealtime();
     });
-    window.addEventListener('pagehide', () => {
+    function stop() {
         stopped = true;
         source?.close();
         clearTimeout(retry);
         clearTimeout(reconnect);
         retry = undefined;
         reconnect = undefined;
-    });
-    window.addEventListener('pageshow', event => { if (event.persisted) connect(); });
+    }
+    function resume() {
+        if (!stopped) return;
+        connect();
+        invalidate();
+    }
+    window.addEventListener('pagehide', stop);
+    window.addEventListener('pageshow', event => { if (event.persisted) resume(); });
+    document.addEventListener('freeze', stop);
+    document.addEventListener('resume', resume);
     connect();
+    invalidate();
 }

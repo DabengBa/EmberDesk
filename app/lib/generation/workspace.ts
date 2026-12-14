@@ -81,9 +81,9 @@ export function subscribeWorkspaceGenerationEvents(
 
 /** Transport for workspace generation; the shell supplies its current request headers. */
 export function createWorkspaceGenerationRequest(getRequestHeaders: () => HeadersInit, fetchImpl: typeof fetch = fetch) {
-    return async function workspaceGenerationRequest(route: string, body?: unknown, { keepalive = false } = {}) {
+    return async function workspaceGenerationRequest(route: string, body?: unknown, { keepalive = false, signal }: { keepalive?: boolean; signal?: AbortSignal } = {}) {
         const response = await fetchImpl(`/api/chats/generation${route}`, {
-            method: body === undefined ? 'GET' : 'POST', headers: getRequestHeaders(), body: JSON.stringify(body), keepalive,
+            method: body === undefined ? 'GET' : 'POST', headers: getRequestHeaders(), body: JSON.stringify(body), keepalive, signal,
         });
         if (response.status === 204) return;
         const result = await response.json();
