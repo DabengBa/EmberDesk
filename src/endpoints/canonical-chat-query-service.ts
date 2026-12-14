@@ -263,7 +263,7 @@ export async function searchCanonicalChatPayload({
  * Build `/api/characters/chats` results for one character from canonical
  * sessions. Preserves the legacy getChatInfo response shape.
  * @param {object} options Options
- * @param {import('better-sqlite3').Database} options.db Canonical database
+ * @param {DatabaseSync} options.db Canonical database
  * @param {string} options.ownerId Character internal name (avatar sans .png)
  * @param {boolean} [options.metadata] Include chat_metadata payloads
  * @returns {object[]} Chat info payloads ordered by source path

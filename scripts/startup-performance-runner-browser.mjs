@@ -1,9 +1,9 @@
 /* global PerformanceObserver, document */
 
-import { chromium } from '../tests/node_modules/@playwright/test/index.mjs';
+import { launchPerformanceBrowser } from '../tests/helpers/performance-browser.mjs';
 
 export async function captureBrowserProfile(targetUrl, targetScreenshotPath) {
-    const browser = await chromium.launch({ headless: true });
+    const browser = await launchPerformanceBrowser();
     const context = await browser.newContext();
     const page = await context.newPage();
     const consoleMessages = [];

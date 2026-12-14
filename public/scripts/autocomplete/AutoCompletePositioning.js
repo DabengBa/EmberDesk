@@ -1,7 +1,7 @@
 /** @import { AutoComplete } from './AutoComplete.js' */
 /** @typedef {{left:number, top:number, bottom:number}} CursorLocation */
 
-export const AUTOCOMPLETE_WIDTH = {
+const AUTOCOMPLETE_WIDTH = {
     INPUT: 0,
     CHAT: 1,
     FULL: 2,

@@ -13,16 +13,16 @@ export type UrlClassification = { ok: true; descriptor: ExternalContentDescripto
 export type IdClassification = { ok: true; descriptor: ExternalContentDescriptor } | { ok: false; failure: { kind: 'invalid_artifact'; source: 'aicc_character' } };
 export type FetchRequest = { url?: string; options?: RequestInit; source?: string; stage?: string; requireOk?: boolean };
 export type FetchImplementation = typeof fetch;
-export type ProviderFailure = { kind: 'provider_non_2xx'; source: string; stage: string; url: string | undefined; status: number | undefined; statusText: string | undefined };
-export type NetworkFailure = { kind: 'network_error'; source: string; stage: string; url: string | undefined; message: string };
+type ProviderFailure = { kind: 'provider_non_2xx'; source: string; stage: string; url: string | undefined; status: number | undefined; statusText: string | undefined };
+type NetworkFailure = { kind: 'network_error'; source: string; stage: string; url: string | undefined; message: string };
 export type FetchResult =
     | { ok: true; response: Response; failure: ProviderFailure | null }
     | { ok: false; response: Response; failure: ProviderFailure }
     | { ok: false; response: null; failure: NetworkFailure };
 export type FetchResource = (request: FetchRequest) => Promise<FetchResult>;
-export type DownloadedArtifact = { buffer: Buffer; fileName: string; fileType?: string | null };
+type DownloadedArtifact = { buffer: Buffer; fileName: string; fileType?: string | null };
 export type Downloader = (descriptor: ExternalContentDescriptor, dependencies: { fetchExternalResource: FetchResource }) => Promise<DownloadedArtifact | null | undefined>;
-export type DownloadTrace = { source: string; stage: string; url: string | undefined; ok: boolean };
+type DownloadTrace = { source: string; stage: string; url: string | undefined; ok: boolean };
 export type ArtifactResult =
     | { ok: true; artifact: DownloadedArtifact & { fileType: string | null | undefined; provider: ExternalContentSource; source: ExternalContentSource; type: ExternalContentDescriptor['type'] }; trace: DownloadTrace[] }
     | { ok: false; failure: { kind: 'unsupported_source'; source: ExternalContentSource | undefined } | { kind: 'invalid_artifact'; source: ExternalContentSource } | { kind: unknown; source: ExternalContentSource; message: string }; trace: DownloadTrace[] };

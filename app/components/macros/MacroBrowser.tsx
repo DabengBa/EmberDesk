@@ -7,7 +7,7 @@ import { macroBrowserStyles as styles } from './macro-browser.styles.js';
 
 export type MacroBrowserMacro = import('../../../public/scripts/macros/engine/MacroRegistry.js').MacroDefinition;
 
-export type MacroBrowserHelpers = {
+type MacroBrowserHelpers = {
     formatMacroSignature: (macro: MacroBrowserMacro) => string;
 
 };

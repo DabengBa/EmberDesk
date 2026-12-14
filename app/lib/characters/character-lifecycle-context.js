@@ -2,25 +2,24 @@ import { requireCharacterLifecycleShellContext } from '../../../public/scripts/c
 import { workspaceDiagnostics } from '../workspace-diagnostics.ts';
 import { animation_duration, animation_easing } from '../workspace-motion.ts';
 import { escapeHtml } from '../../../public/scripts/utils.js';
-import { loadWorkspacePanelsModule } from '../../../public/scripts/workspace-panels-react-bridge.js';
 import { getRequestHeaders } from '../../../public/scripts/request-context.js';
 
 export function noop() {}
 
-export const lifecycleEvents = { emit: noop };
+const lifecycleEvents = { emit: noop };
 export const emitCharacterEvent = (...args) => lifecycleEvents.emit(...args);
 
 export function installCharacterLifecycleEvents(emit) {
     lifecycleEvents.emit = emit;
 }
 
-export const lifecyclePorts = { current: null };
+const lifecyclePorts = { current: null };
 
 export function installCharacterReadPorts(ports) {
     lifecyclePorts.current = ports;
 }
 
-export function getCharacterReadPorts() {
+function getCharacterReadPorts() {
     if (!lifecyclePorts.current) throw new Error('Character read ports are not installed.');
     return lifecyclePorts.current;
 }
@@ -68,7 +67,7 @@ export async function unshallowCharacter(characterId) {
     await getOneCharacter(character.avatar);
 }
 
-export function shell() {
+function shell() {
     return requireCharacterLifecycleShellContext();
 }
 
@@ -160,7 +159,7 @@ export const deletingCharacters = new Set();
 export const characterControlDisplay = new WeakMap();
 export const characterControlDefaultDisplay = new Map();
 export const escapeHtmlForLifecycle = escapeHtml;
-export { loadWorkspacePanelsModule, getRequestHeaders };
+export { getRequestHeaders };
 
 export const AUTHORING_FANOUT_FIELDS = new Set([
     'name',

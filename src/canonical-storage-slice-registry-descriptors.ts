@@ -25,12 +25,12 @@ import { listOpenCanonicalChatProjectionRepairs } from './endpoints/canonical-ch
 import type { DatabaseSync } from 'node:sqlite';
 
 export type Directories = { root?: string; storage?: string; characters?: string; chats?: string; groupChats?: string; worlds?: string; backgrounds?: string; assets?: string; avatars?: string; files?: string; userImages?: string };
-export type FeatureFlags = { enabled: boolean; shadowImport: boolean; reads: boolean; writes: boolean; strict: boolean; chatStats?: boolean };
+type FeatureFlags = { enabled: boolean; shadowImport: boolean; reads: boolean; writes: boolean; strict: boolean; chatStats?: boolean };
 export type FlagOverrides = object | null;
-export type FlagSnapshot = { featureFlags: FeatureFlags; sources: Record<string, string>; resolution: { ok: boolean; reasonCode: string | null } };
-export type AuditStatus = { blocking: boolean; reason?: string | null };
-export type RollbackOptions = { db?: DatabaseSync; featureFlags?: FlagOverrides; phase?: string; persistedAuditStatus?: AuditStatus | null; allowProtocolPending?: boolean };
-export type RollbackResult = { ok: boolean; phase: string; sliceKey: string; blockers: { code: string; severity: string; details: { sliceKey?: string; illegalFlags?: string[]; auditReason?: string | null; auditBlocking?: boolean; repairCount?: number; repairKeys?: string[]; protocolPendingCount?: number } }[] };
+type FlagSnapshot = { featureFlags: FeatureFlags; sources: Record<string, string>; resolution: { ok: boolean; reasonCode: string | null } };
+type AuditStatus = { blocking: boolean; reason?: string | null };
+type RollbackOptions = { db?: DatabaseSync; featureFlags?: FlagOverrides; phase?: string; persistedAuditStatus?: AuditStatus | null; allowProtocolPending?: boolean };
+type RollbackResult = { ok: boolean; phase: string; sliceKey: string; blockers: { code: string; severity: string; details: { sliceKey?: string; illegalFlags?: string[]; auditReason?: string | null; auditBlocking?: boolean; repairCount?: number; repairKeys?: string[]; protocolPendingCount?: number } }[] };
 // Without a database, an explicit audit avoids the lookup. Presets have no
 // repair table; other slices check repairs on writes, and characters also on
 // chatStats. Arbitrary descriptors do not inherit these guarantees.
@@ -84,7 +84,7 @@ export type BuiltinRegistry = Omit<Registry, 'get'> & {
     get(key: string): Slice;
 };
 
-export const REQUIRED_SLICE_FIELDS = Object.freeze([
+const REQUIRED_SLICE_FIELDS = Object.freeze([
     'key',
     'flagKey',
     'auditScope',
@@ -97,7 +97,7 @@ export const REQUIRED_SLICE_FIELDS = Object.freeze([
     'getBackupManagedPaths',
 ]);
 
-export const CHARACTER_AUDIT_SCOPE = 'character_metadata_and_chat_stats';
+const CHARACTER_AUDIT_SCOPE = 'character_metadata_and_chat_stats';
 
 export function assertSliceDescriptor(descriptor: unknown): asserts descriptor is Slice {
     if (!descriptor || typeof descriptor !== 'object') {
@@ -117,7 +117,7 @@ export function assertSliceDescriptor(descriptor: unknown): asserts descriptor i
     }
 }
 
-export function createSliceChecks({ key, auditScope, flags, listOpenRepairs, openRepairCode }: {
+function createSliceChecks({ key, auditScope, flags, listOpenRepairs, openRepairCode }: {
     key: BuiltinSliceKey;
     auditScope: string;
     flags: ReturnType<typeof createSliceFlagCapabilities>;

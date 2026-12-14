@@ -15,7 +15,7 @@ import { readSecret, SECRET_KEYS } from '../secrets.ts';
 import { normalizeWireLogOptions, createWireLogRecorder } from '../../wire-log-recorder.ts';
 import { readWireLogSettings } from '../wire-log.ts';
 
-export const API_OPENAI = 'https://api.openai.com/v1';
+const API_OPENAI = 'https://api.openai.com/v1';
 const SAFE_TRANSPORT_CODES = new Set(['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EPIPE', 'ENOTFOUND', 'EAI_AGAIN']);
 
 export type ChatBody = {

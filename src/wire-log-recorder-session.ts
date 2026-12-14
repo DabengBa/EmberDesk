@@ -30,7 +30,7 @@ function buildNonStreamResponse(details: ResponseDetails = {}, options: StreamOp
 }
 
 
-export function createStream({ status, statusText = '', headers = {} }: ResponseDetails, captureBody: boolean, options: StreamOptions, startedAt: number, onError: ErrorSink, settle: (status: string, response: WireLogResponse) => void, setSnapshot: (snapshot: () => WireLogResponse, finish: () => void) => void) {
+function createStream({ status, statusText = '', headers = {} }: ResponseDetails, captureBody: boolean, options: StreamOptions, startedAt: number, onError: ErrorSink, settle: (status: string, response: WireLogResponse) => void, setSnapshot: (snapshot: () => WireLogResponse, finish: () => void) => void) {
     const assembler = options.captureBody && captureBody ? createSseAssembler() : null;
     const chunks: Buffer[] = [];
     let capturedBytes = 0;

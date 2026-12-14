@@ -67,7 +67,7 @@ export function getStorageFlagNames(supportsChatStats: boolean) {
         : BASE_STORAGE_FLAG_NAMES;
 }
 
-export function getStorageFlag(flagName: string, defaultValue = true) {
+function getStorageFlag(flagName: string, defaultValue = true) {
     return getConfigValue(`${STORAGE_FLAG_PREFIX}.${flagName}`, defaultValue, 'boolean');
 }
 

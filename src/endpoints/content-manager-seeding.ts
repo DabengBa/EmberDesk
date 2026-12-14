@@ -132,7 +132,7 @@ function seedWorldContentItem({ db, dbState, contentPath, targetPath, directorie
     }
 }
 
-export function seedContent(contentIndex: ContentItem[], contentLogPath: string, resolveTarget: (type: string) => string | null, contentTypes: typeof CONTENT_TYPES, forceCategories?: string[], directories: Directories | null = null) {
+function seedContent(contentIndex: ContentItem[], contentLogPath: string, resolveTarget: (type: string) => string | null, contentTypes: typeof CONTENT_TYPES, forceCategories?: string[], directories: Directories | null = null) {
     let anyContentAdded = false;
     const contentLog = getContentLog(contentLogPath);
     const affectedTargets = new Set<string>();
@@ -208,7 +208,7 @@ export function seedContent(contentIndex: ContentItem[], contentLogPath: string,
  * `ensureCanonicalPreset` only inserts when the name is absent.
  * @returns {boolean} Whether any preset was seeded
  */
-export function seedCanonicalPresetsForUser(contentIndex: ContentItem[], contentLogPath: string, directories: Directories, forceCategories: string[], contentTypes: typeof CONTENT_TYPES) {
+function seedCanonicalPresetsForUser(contentIndex: ContentItem[], contentLogPath: string, directories: Directories, forceCategories: string[], contentTypes: typeof CONTENT_TYPES) {
     const presetItems = contentIndex.filter(item => item.type === contentTypes.OPENAI_PRESET);
     if (presetItems.length === 0) {
         return false;

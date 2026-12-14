@@ -130,7 +130,7 @@ function createLiveState(chatRoot) {
     };
 }
 
-export function createGenerationShellPorts(dependencies) {
+function createGenerationShellPorts(dependencies) {
     const {
         itemizedPrompts, generationRuntimeControls, activateSendButtons, deactivateSendButtons,
         clearGenerationAttemptMessage, clearGenerationAutoRecoveryStatus, showGenerationAutoRecoveryStatus,

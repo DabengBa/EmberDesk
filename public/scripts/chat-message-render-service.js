@@ -120,7 +120,7 @@ export function buildChatMessageRichBodyRender(message, {
  * @param {string} [override]
  * @returns {string}
  */
-export function resolveMediaDisplay(message, override) {
+function resolveMediaDisplay(message, override) {
     const value = override
         || message?.extra?.media_display
         || MEDIA_DISPLAY.LIST;
@@ -133,7 +133,7 @@ export function resolveMediaDisplay(message, override) {
  * @param {number} [override]
  * @returns {number}
  */
-export function resolveMediaIndex(message, override) {
+function resolveMediaIndex(message, override) {
     if (Number.isInteger(override) && override >= 0) {
         return override;
     }
@@ -325,7 +325,7 @@ function buildFileHtml(files) {
  * @param {number} [dp=1]
  * @returns {string}
  */
-export function humanFileSize(bytes, si = false, dp = 1) {
+function humanFileSize(bytes, si = false, dp = 1) {
     let value = Number(bytes) || 0;
     const thresh = si ? 1000 : 1024;
 

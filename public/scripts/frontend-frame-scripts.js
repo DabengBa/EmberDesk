@@ -1,4 +1,4 @@
-export const clipboardScript = `<script>(function () {
+const clipboardScript = `<script>(function () {
     const clipboard = navigator.clipboard;
     if (!clipboard) return;
     const nativeWrite = clipboard.writeText.bind(clipboard);
@@ -24,7 +24,7 @@ export const clipboardScript = `<script>(function () {
 
 export const CARD_HEIGHT_MESSAGE = 'ed:frontend-frame-height';
 
-export const sizingScript = `<script>(function () {
+const sizingScript = `<script>(function () {
     document.addEventListener('DOMContentLoaded', () => {
         const root = document.documentElement;
         let pendingResize = false;

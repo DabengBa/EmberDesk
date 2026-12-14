@@ -164,7 +164,7 @@ function rebuildRawInner(text, innerStart, innerEnd, evaluatedArguments) {
 }
 
 
-export function evaluateArgumentNode(argNode, context) {
+function evaluateArgumentNode(argNode, context) {
     const location = getArgumentLocation(argNode);
     if (!location) {
         return '';
@@ -244,7 +244,7 @@ export function evaluateRawContent(rawContent, newContextOffset, context) {
     return result;
 }
 
-export function evaluateScopedContent(scopedContent, context) {
+function evaluateScopedContent(scopedContent, context) {
     const { text, contextOffset } = context;
     const { startOffset, endOffset } = scopedContent;
 

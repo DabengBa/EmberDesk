@@ -1,5 +1,5 @@
 /** Conflict dialogs and overwrite preparation for World Info imports. */
-export const WORLD_INFO_IMPORT_CONFLICT_CHOICE = Object.freeze({
+const WORLD_INFO_IMPORT_CONFLICT_CHOICE = Object.freeze({
     CONFIRM: 'confirm',
     OVERWRITE: 'overwrite',
     SKIP: 'skip',

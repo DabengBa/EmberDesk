@@ -32,7 +32,6 @@ import type {
     RenameProjection,
 } from './canonical-managed-media-write-service-state.ts';
 
-export { getCanonicalManagedMediaWriteState };
 export {
     collectCanonicalManagedMediaGarbage,
     invalidateCanonicalManagedMediaAudit,

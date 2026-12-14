@@ -1,5 +1,5 @@
 export type PromptNames = { charName: string; userName: string };
-export type CacheControl = { type: string; ttl?: string };
+type CacheControl = { type: string; ttl?: string };
 export type ContentPart = {
     type: string;
     text?: string;

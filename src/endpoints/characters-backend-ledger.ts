@@ -8,7 +8,7 @@ import { recordImportLedgerEntry, removeImportLedgerEntry } from '../canonical-i
 import { recordCharacterAvatarBlob } from '../canonical-avatar-blob-service.ts';
 import type { UserDirectoryList } from '../user-types.ts';
 
-export function getCanonicalCharacterAuditTrackingFeatureFlags() {
+function getCanonicalCharacterAuditTrackingFeatureFlags() {
     return getCanonicalStorageSlice('characters').getAuditTrackingFeatureFlags();
 }
 

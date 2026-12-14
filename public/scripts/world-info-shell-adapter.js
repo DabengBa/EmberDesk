@@ -8,10 +8,6 @@ function saveSettings() {
     return getWorldInfoShell().saveSettings();
 }
 
-function substituteParams(value) {
-    return getWorldInfoShell().substituteParams(value);
-}
-
 function getRequestHeaders(options) {
     return getWorldInfoShell().getRequestHeaders(options);
 }
@@ -112,12 +108,6 @@ const characters = new Proxy([], {
     },
 });
 
-const extension_prompt_roles = new Proxy({}, {
-    get(_target, property) {
-        return getWorldInfoShell().extensionPromptRoles[property];
-    },
-});
-
 const create_save = new Proxy({}, {
     get(_target, property) {
         return getWorldInfoShell().getCreateSave()[property];
@@ -142,4 +132,4 @@ const create_save = new Proxy({}, {
     },
 });
 
-export { getWorldInfoShell, saveSettings, substituteParams, getRequestHeaders, getCurrentShellCharacterId, getCurrentShellMenuType, saveCharacterDebounced, saveMetadata, getCurrentChatId, createOrEditCharacter, getOneCharacter, select_selected_character, eventSource, event_types, chat_metadata, characters, extension_prompt_roles, create_save };
+export { getWorldInfoShell, saveSettings, getRequestHeaders, getCurrentShellCharacterId, getCurrentShellMenuType, saveCharacterDebounced, saveMetadata, getCurrentChatId, createOrEditCharacter, getOneCharacter, select_selected_character, eventSource, event_types, chat_metadata, characters, create_save };

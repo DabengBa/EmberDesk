@@ -14,7 +14,7 @@ import { recordImportLedgerEntry, removeImportLedgerEntry } from '../canonical-i
 
 import type { BackupView, Directories, ChatRecord, ErrorView } from './canonical-chat-backup-restore-validation.ts';
 
-export function recordRestoreProjectionFailure(db: DatabaseSync, {
+function recordRestoreProjectionFailure(db: DatabaseSync, {
     record,
     restoreId,
     operation,

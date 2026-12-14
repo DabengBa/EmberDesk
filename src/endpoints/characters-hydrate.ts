@@ -27,7 +27,7 @@ import type { UserDirectoryList } from '../user-types.ts';
  * @param {object|object[]} payloads Canonical character payload(s), mutated in place
  * @param {{ db: object, directories: object, handle: string|null }} context
  */
-export async function hydrateCanonicalCharacterBooks(payloads: object | object[], { db, directories, handle }: { db: import('node:sqlite').DatabaseSync; directories: UserDirectoryList; handle: string | null }) {
+async function hydrateCanonicalCharacterBooks(payloads: object | object[], { db, directories, handle }: { db: import('node:sqlite').DatabaseSync; directories: UserDirectoryList; handle: string | null }) {
     const list = (Array.isArray(payloads) ? payloads : [payloads]) as { world?: unknown; data?: { extensions?: { world?: unknown } } }[];
     const linked = list.filter(payload => String(payload?.data?.extensions?.world ?? payload?.world ?? '').trim());
     if (!linked.length) {

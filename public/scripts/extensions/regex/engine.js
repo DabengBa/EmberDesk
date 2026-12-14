@@ -20,7 +20,7 @@ export const SCRIPT_TYPES = {
 /**
  * Special type for unknown/invalid script types.
  */
-export const SCRIPT_TYPE_UNKNOWN = -1;
+const SCRIPT_TYPE_UNKNOWN = -1;
 
 /**
  * @typedef {import('../../char-data.js').RegexScriptData} RegexScript
@@ -394,4 +394,4 @@ export function getCurrentPresetName() {
 
 
 export { RegexProvider } from './regex-provider.js';
-export { regex_placement, substitute_find_regex, getRegexedString, runRegexScript } from './regex-processing.js';
+export { regex_placement, getRegexedString, runRegexScript } from './regex-processing.js';

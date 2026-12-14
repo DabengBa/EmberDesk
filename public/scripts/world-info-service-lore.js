@@ -7,7 +7,7 @@
 import { KNOWN_DECORATORS } from './world-info-state.js';
 
 /** Map a loaded book's entries into tagged lore records. */
-export function mapBookEntries(data, worldName) {
+function mapBookEntries(data, worldName) {
     return data ? Object.keys(data.entries).map((x) => data.entries[x]).map(({ uid, ...rest }) => ({ uid, world: worldName, ...rest })) : [];
 }
 

@@ -20,7 +20,7 @@ import {
 import { uuidv4 } from './util.ts';
 
 export const CANONICAL_SECRETS_AUDIT_SCOPE = 'secrets';
-export const CANONICAL_SECRETS_FILE = 'secrets.json';
+const CANONICAL_SECRETS_FILE = 'secrets.json';
 const MIGRATED_KEY = '_migrated';
 
 type SecretDirectories = { root: string; storage?: string };

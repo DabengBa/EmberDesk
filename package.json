@@ -53,7 +53,7 @@
         "sanitize-filename": "^1.6.5",
         "seedrandom": "^3.0.5",
         "sharp": "0.35.5",
-        "showdown": "^2.1.0",
+        "showdown": "github:showdownjs/showdown#d1a8d16344b855ea2f37677ee8a9e0cc2c597ea4",
         "simple-git": "^4.1.0",
         "tiktoken": "^1.0.22",
         "write-file-atomic": "^8.0.0",

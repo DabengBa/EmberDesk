@@ -4,7 +4,7 @@ import { buildHomeRedirectUrl, loginMessages } from '@/lib/login-helpers';
 import { LockoutError, MessageError } from './-login-page-requests';
 
 export const loginSchema = z.object({ handle: z.string().trim().min(1, loginMessages.handleRequired), password: z.string() });
-export const recoveryStep1Schema = z.object({ handle: z.string().trim().min(1, loginMessages.handleRequired), code: z.string(), newPassword: z.string() });
+const recoveryStep1Schema = z.object({ handle: z.string().trim().min(1, loginMessages.handleRequired), code: z.string(), newPassword: z.string() });
 export const recoveryStep2Schema = z.object({
     handle: z.string().trim().min(1, loginMessages.handleRequired),
     code: z.string().trim().min(1, loginMessages.codeRequired),

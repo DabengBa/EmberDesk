@@ -1,4 +1,4 @@
-export type CommandResult = Promise<unknown> | unknown;
+type CommandResult = Promise<unknown> | unknown;
 
 export type WorkspaceShellSlotKey =
     | 'characterLibrary'
@@ -29,14 +29,14 @@ export interface WorkspaceShellCommands {
     setWorkspaceShellSlotPinned(slotKey: WorkspaceShellSlotKey, pinned: boolean): CommandResult;
 }
 
-export type MainChatGenerationKind = 'submitComposer' | 'regenerate' | 'retryReply';
+type MainChatGenerationKind = 'submitComposer' | 'regenerate' | 'retryReply';
 
-export interface MainChatGenerationCommand {
+interface MainChatGenerationCommand {
     kind: MainChatGenerationKind;
     messageId?: number;
 }
 
-export interface MainChatMessageActionsCommand {
+interface MainChatMessageActionsCommand {
     kind: 'open' | 'close';
     messageId?: string;
 }
@@ -95,7 +95,7 @@ export interface WorldInfoCommands {
     moveOrCopyEntry(uid: string): CommandResult;
 }
 
-export type AuthoringKind = 'characterAuthoring';
+type AuthoringKind = 'characterAuthoring';
 
 export interface AuthoringCommands {
     processAvatarFile?(file: File): Promise<string | undefined>;
@@ -119,9 +119,3 @@ export interface AuthoringCommands {
         areas: Partial<Record<'card' | 'worldBook' | 'chat', string>>;
     } | null>;
 }
-
-export type WorkspacePanelCommands =
-    | WorkspaceShellCommands
-    | MainChatCommands
-    | WorldInfoCommands
-    | AuthoringCommands;

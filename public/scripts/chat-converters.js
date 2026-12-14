@@ -41,18 +41,6 @@ export function getConverter(type) {
     return key && converters[key];
 }
 
-export function registerFileConverter(mimeType, converter) {
-    if (typeof mimeType !== 'string' || typeof converter !== 'function') {
-        console.error('Invalid converter registration');
-        return;
-    }
-    if (Object.keys(converters).includes(mimeType)) {
-        console.error('Converter already registered');
-        return;
-    }
-    converters[mimeType] = converter;
-}
-
 export async function getFileAttachment(url) {
     try {
         const result = await fetch(url, {

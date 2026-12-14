@@ -285,5 +285,3 @@ export function getContext() {
         ...buildLegacyCompatContext(getCharacterSource),
     };
 }
-
-export default getContext;

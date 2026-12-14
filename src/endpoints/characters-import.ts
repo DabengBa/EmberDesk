@@ -25,7 +25,7 @@ import type { UserDirectoryList } from '../user-types.ts';
  * @param {string|undefined} preservedFileName Preserved file name
  * @returns {Promise<string>} Internal name of the character
  */
-export async function importFromYaml(uploadPath: string, context: Parameters<CharacterImportHandler>[1], preservedFileName: string|undefined) {
+async function importFromYaml(uploadPath: string, context: Parameters<CharacterImportHandler>[1], preservedFileName: string|undefined) {
     const fileText = fs.readFileSync(uploadPath, 'utf8');
     fs.unlinkSync(uploadPath);
     const yamlData = yaml.parse(fileText);
@@ -70,7 +70,7 @@ export async function importFromYaml(uploadPath: string, context: Parameters<Cha
  * @param {string|undefined} preservedFileName Preserved file name
  * @returns {Promise<import('./character-import-service.ts').CharacterImportResult>}
  */
-export async function importFromCharX(uploadPath: string, { request }: Parameters<CharacterImportHandler>[1], preservedFileName: string|undefined) {
+async function importFromCharX(uploadPath: string, { request }: Parameters<CharacterImportHandler>[1], preservedFileName: string|undefined) {
     const fileBuffer = fs.readFileSync(uploadPath);
     // Create a properly-sized ArrayBuffer (Node's buffer pool can cause oversized .buffer)
     const data = fileBuffer.buffer.slice(fileBuffer.byteOffset, fileBuffer.byteOffset + fileBuffer.byteLength);
@@ -121,7 +121,7 @@ export async function importFromCharX(uploadPath: string, { request }: Parameter
 
 type ByafData = Awaited<ReturnType<ByafParser['parse']>>;
 
-export async function importByafBackgrounds(request: Parameters<CharacterImportHandler>[1]['request'], fileName: string, images: ByafData['chatBackgrounds']) {
+async function importByafBackgrounds(request: Parameters<CharacterImportHandler>[1]['request'], fileName: string, images: ByafData['chatBackgrounds']) {
     const failed: NonNullable<CharacterImportResult['backgrounds']>['failed'] = [];
     for (const bg of images) {
         if (!Buffer.isBuffer(bg.data)) continue;
@@ -156,7 +156,7 @@ export async function importByafBackgrounds(request: Parameters<CharacterImportH
     return { failed };
 }
 
-export function saveByafAlternateIcons(characterName: string, directories: UserDirectoryList, images: ByafData['images']) {
+function saveByafAlternateIcons(characterName: string, directories: UserDirectoryList, images: ByafData['images']) {
     for (const icon of images.slice(1)) {
         // BYAF does not support character expressions, so using the same structure will not result in conflicts,
         // even if the expression system did not tolerate additional icons that are not mapped to expressions.
@@ -171,7 +171,7 @@ export function saveByafAlternateIcons(characterName: string, directories: UserD
     }
 }
 
-export async function importFromByaf(uploadPath: string, { request }: Parameters<CharacterImportHandler>[1], preservedFileName: string | undefined) {
+async function importFromByaf(uploadPath: string, { request }: Parameters<CharacterImportHandler>[1], preservedFileName: string | undefined) {
     const data = (await fsPromises.readFile(uploadPath)).buffer;
     await fsPromises.unlink(uploadPath);
 
@@ -239,7 +239,7 @@ export async function importFromByaf(uploadPath: string, { request }: Parameters
     } : result;
 }
 
-export function serializeLegacyCard(jsonData: Parameters<typeof convertToV2>[0], directories: UserDirectoryList, chatName: string) {
+function serializeLegacyCard(jsonData: Parameters<typeof convertToV2>[0], directories: UserDirectoryList, chatName: string) {
     const card = convertToV2({
         'name': jsonData.name,
         'description': jsonData.description ?? '',
@@ -272,7 +272,7 @@ export function serializeLegacyCard(jsonData: Parameters<typeof convertToV2>[0],
  * @param {string|undefined} preservedFileName Preserved file name
  * @returns {Promise<string>} Internal name of the character
  */
-export async function importFromJson(uploadPath: string, { request }: Parameters<CharacterImportHandler>[1], preservedFileName: string|undefined) {
+async function importFromJson(uploadPath: string, { request }: Parameters<CharacterImportHandler>[1], preservedFileName: string|undefined) {
     const data = fs.readFileSync(uploadPath, 'utf8');
     fs.unlinkSync(uploadPath);
 
@@ -347,7 +347,7 @@ export async function importFromJson(uploadPath: string, { request }: Parameters
  * @param {string|undefined} preservedFileName Preserved file name
  * @returns {Promise<string|object>} Internal name of the character or normalized import result
  */
-export async function importFromPng(uploadPath: string, { request }: Parameters<CharacterImportHandler>[1], preservedFileName: string|undefined) {
+async function importFromPng(uploadPath: string, { request }: Parameters<CharacterImportHandler>[1], preservedFileName: string|undefined) {
     const imgData = await readCharacterData(uploadPath);
     if (imgData === undefined) throw new Error('Failed to read character data');
 

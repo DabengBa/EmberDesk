@@ -1,7 +1,7 @@
 export type RegexScriptType = 0 | 1 | 2;
 export type RegexRuleRef = { groupKey: string; id: string };
 export type RegexListGroup = { type: RegexScriptType; key: string; available: boolean; rules: { id: string; scriptName: string; disabled: boolean }[] };
-export type RegexListSnapshot = { groups: RegexListGroup[] };
+type RegexListSnapshot = { groups: RegexListGroup[] };
 export type RegexListAction =
     | { kind: 'enable'; refs: RegexRuleRef[]; enabled: boolean; authorize?: boolean }
     | { kind: 'reorder'; groupKey: string; ids: string[] }

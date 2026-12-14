@@ -53,7 +53,7 @@ function compareFallbackFuzzy(a, b, query) {
     return 0;
 }
 
-export function getAutocompleteMatchRank(option, query = '') {
+function getAutocompleteMatchRank(option, query = '') {
     const normalizedQuery = String(query ?? '').trim().toLowerCase();
     const optionName = getOptionName(option);
 

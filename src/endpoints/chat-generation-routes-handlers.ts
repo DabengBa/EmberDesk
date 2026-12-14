@@ -97,7 +97,7 @@ function createTemporaryGeneration(service: GenerationService, request: Request,
     return response.status(202).json(result);
 }
 
-export function registerGenerationPreviewRoute(context: ChatRouteContext) {
+function registerGenerationPreviewRoute(context: ChatRouteContext) {
     context.router.post('/generation/preview', (request, response) => run(context, request, response, false, async (db, handle) => {
         const { action, text, locale, attachments, draftAttachments, worldInfo, scanPrompts, round = 0, temporary, history } = record(request.body);
         const chat = temporary === true ? null : target(context, request, db);
@@ -118,7 +118,7 @@ export function registerGenerationPreviewRoute(context: ChatRouteContext) {
     }));
 }
 
-export function registerGenerationCreateRoute(context: ChatRouteContext, service: GenerationService) {
+function registerGenerationCreateRoute(context: ChatRouteContext, service: GenerationService) {
     context.router.post('/generation/create', (request, response) => run(context, request, response, true, (db, handle) => {
         const command = record(request.body);
         const { action, text, requestId, version, locale, attachments, worldInfo, scanPrompts, temporary } = command;
@@ -174,7 +174,7 @@ export function registerGenerationCreateRoute(context: ChatRouteContext, service
     }));
 }
 
-export function registerGenerationQueryRoutes(context: ChatRouteContext, service: GenerationService) {
+function registerGenerationQueryRoutes(context: ChatRouteContext, service: GenerationService) {
     context.router.post('/generation/find', (request, response) => run(context, request, response, false, db => {
         const chat = target(context, request, db);
         return chat ? response.json(service.find(db, chat.locator)) : errorResponse(response, 400, 'invalid_generation_target');
@@ -203,7 +203,7 @@ export function registerGenerationQueryRoutes(context: ChatRouteContext, service
     }));
 }
 
-export function registerGenerationEventsRoute(context: ChatRouteContext, service: GenerationService) {
+function registerGenerationEventsRoute(context: ChatRouteContext, service: GenerationService) {
     context.router.get('/generation/:id/events', (request, response) => run(context, request, response, false, db => {
         let heartbeat: NodeJS.Timeout | undefined;
         const stopHeartbeat = () => {

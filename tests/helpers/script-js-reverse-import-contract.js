@@ -4,16 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-export const repoRoot = path.resolve(__dirname, '../..');
-
-function contractEntry(file, specifier, names, kind = 'import') {
-    return Object.freeze({
-        file,
-        specifier,
-        kind,
-        names: Object.freeze([...names]),
-    });
-}
+const repoRoot = path.resolve(__dirname, '../..');
 
 // The st-context compatibility facade no longer depends on the script.js composition root.
 export const FIRST_PARTY_SCRIPT_JS_IMPORT_CONTRACT = Object.freeze([]);

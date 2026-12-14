@@ -13,7 +13,7 @@ import { MessageCollection } from './openai-message-collection.js';
  * @param {number} position - Prompt position in the extensions object.
  * @returns {string|false} - The prompt position for prompt collection.
  */
-export function getPromptPosition(position) {
+function getPromptPosition(position) {
     if (position == openAIContext.extension_prompt_types.BEFORE_PROMPT) {
         return 'start';
     }
@@ -30,7 +30,7 @@ export function getPromptPosition(position) {
  * @param {number} role Role of the prompt.
  * @returns {string} Mapped role.
  */
-export function getPromptRole(role) {
+function getPromptRole(role) {
     switch (role) {
         case openAIContext.extension_prompt_roles.SYSTEM:
             return 'system';

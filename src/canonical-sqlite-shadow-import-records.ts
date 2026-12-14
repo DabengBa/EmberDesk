@@ -23,7 +23,7 @@ export type MigrationStatus = ReturnType<typeof runCanonicalMigrations>;
 export type ImportEntry = { avatar_filename: string; character_id: string | null; status: string; errorMessage?: string };
 export type AuditEntry = { handle: string; avatar_filename: string | null; character_id: string | null; status: string; drift_types: string[]; details: Record<string, unknown>; audited_at_ms: number };
 export type AuditResult = { blocking: boolean; entries?: { status: string }[]; handle?: string | null; migrationStatus?: unknown; hasDrift?: boolean; avatarBlobMissing?: unknown; reason?: string | null; ok?: boolean; invalidatedBy?: string | null };
-export type SnapshotBuilder = (avatar: string, directories: Directories) => Promise<SnapshotRow>;
+type SnapshotBuilder = (avatar: string, directories: Directories) => Promise<SnapshotRow>;
 export type AuditOptions = { handle: string; directories: Directories; db: DatabaseSync; buildSnapshotRow: SnapshotBuilder; auditedAtMs?: number; projection?: string };
 export type ImportOptions = { handle: string; directories: Directories; featureFlags: { enabled?: boolean; shadowImport?: boolean; strict?: boolean } | null | undefined; manager: { open(options: { handle: string; directories: Directories; featureFlags: { enabled: boolean; strict: boolean } }): DatabaseSync | null }; buildSnapshotRow: SnapshotBuilder; nowMs?: number };
 
@@ -33,7 +33,7 @@ export function listCharacterAvatarFiles(directories: Directories) {
         .sort((left, right) => left.localeCompare(right));
 }
 
-export function normalizeWorldName(snapshotRow: { fullPayload: Payload }) {
+function normalizeWorldName(snapshotRow: { fullPayload: Payload }) {
     return String(snapshotRow?.fullPayload?.data?.extensions?.world ?? snapshotRow?.fullPayload?.world ?? '').trim();
 }
 
@@ -79,7 +79,7 @@ export function buildCanonicalChatStatsRecord(directories: Directories, snapshot
     };
 }
 
-export const CANONICAL_ROW_SELECT_SQL = `
+const CANONICAL_ROW_SELECT_SQL = `
         SELECT
             characters.id,
             characters.avatar_filename,

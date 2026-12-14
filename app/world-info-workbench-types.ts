@@ -1,12 +1,12 @@
 import type { WorldInfoSelectorRuntime } from './components/panels/world-info-selector-types';
 
-export interface WorldInfoReactWorldOption {
+interface WorldInfoReactWorldOption {
     value: string;
     label: string;
     selected?: boolean;
 }
 
-export interface WorldInfoReactSortOption {
+interface WorldInfoReactSortOption {
     value: string;
     label: string;
     hidden?: boolean;

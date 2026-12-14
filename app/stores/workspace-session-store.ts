@@ -1,4 +1,3 @@
-import { useSyncExternalStore } from 'react';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 
 
@@ -7,7 +6,7 @@ export interface WorkspaceRouteTarget {
     readonly chatId: string | null;
 }
 
-export interface WorkspaceSessionState {
+interface WorkspaceSessionState {
     readonly characterAvatar: string | null;
     readonly characterIndex: string | null;
     readonly chatId: string | null;
@@ -130,15 +129,6 @@ let installedTargetHandler: WorkspaceRouteTargetHandler | null = null;
  */
 export function getWorkspaceSessionStore(): WorkspaceSessionStore {
     return sharedStore ??= createWorkspaceSessionStore();
-}
-
-export function useWorkspaceSessionStore<T>(selector: (state: WorkspaceSessionState) => T): T {
-    const store = getWorkspaceSessionStore();
-    return useSyncExternalStore(
-        store.subscribe,
-        () => selector(store.getState()),
-        () => selector(store.getState()),
-    );
 }
 
 /**

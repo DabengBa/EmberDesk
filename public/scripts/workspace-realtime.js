@@ -16,7 +16,7 @@ function generateId() {
  * browser tab stays isolated across reloads without sharing across tabs.
  * @returns {string}
  */
-export function getWorkspaceTabId() {
+function getWorkspaceTabId() {
     try {
         const storage = globalThis.sessionStorage;
         if (storage) {

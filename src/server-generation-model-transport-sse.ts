@@ -4,8 +4,8 @@ import { extractUsage, type createWireLogRecorder } from './wire-log-recorder.ts
 import { InvalidModelReply, deliverTools, mergeFields } from './server-generation-model-transport-support.ts';
 import type { ModelAssistantMessage, ModelToolCall } from './server-generation-model-transport-support.ts';
 
-export type StreamLog = ReturnType<ReturnType<typeof createWireLogRecorder>['begin']>;
-export type StreamFrame = { usage?: unknown; choices?: { delta?: Record<string, unknown> & {
+type StreamLog = ReturnType<ReturnType<typeof createWireLogRecorder>['begin']>;
+type StreamFrame = { usage?: unknown; choices?: { delta?: Record<string, unknown> & {
     tool_calls?: (Record<string, unknown> & { index: number; id?: string; function?: Record<string, unknown> & { name?: string; arguments?: string } })[];
 } }[] };
 

@@ -18,7 +18,7 @@ export const setPasswordSchema = z.object({
     confirmPassword: z.string(),
 }).refine(data => data.password === data.confirmPassword, { message: setupMessages.passwordMismatch, path: ['confirmPassword'] });
 
-export class MessageError extends Error {
+class MessageError extends Error {
     constructor(message: string) {
         super(message);
         this.name = 'MessageError';

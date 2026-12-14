@@ -183,7 +183,7 @@ function initializeCanonicalSecrets(directories: Directories): InitSuccess | Ini
     return state;
 }
 
-export function getCanonicalSecretsProjectionMode() {
+function getCanonicalSecretsProjectionMode() {
     return getCanonicalStorageSlice('secrets').getProjectionMode();
 }
 

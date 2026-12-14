@@ -92,14 +92,6 @@ export function endPipelineRun() {
     runState = null;
 }
 
-/**
- * Whether a pipeline run is currently driving the recursion.
- * @returns {boolean}
- */
-export function isReplyPipelineRunActive() {
-    return runState !== null;
-}
-
 /** Resolve a model before constructing an attempt; provider recovery wins. */
 export function resolvePipelineModel(presetModel, { fallbackModel = null } = {}) {
     return fallbackModel || (!runState?.fallbackRound && runState?.steps?.[runState.index]?.model) || presetModel;

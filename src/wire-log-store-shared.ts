@@ -7,9 +7,9 @@
  */
 import fs from 'node:fs/promises';
 
-export const REDACTION_MASK = '***redacted***';
+const REDACTION_MASK = '***redacted***';
 export const ID_PATTERN = /^wl_[A-Za-z0-9_-]{6,64}$/;
-export const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 export const DEFAULT_MAX_FILE_BYTES = 2 * 1024 * 1024;
 
 /**

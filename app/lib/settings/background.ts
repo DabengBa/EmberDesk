@@ -1,11 +1,9 @@
 import {
-    DEFAULT_BACKGROUND_SETTINGS,
+
     normalizeBackgroundSettings,
     resolveActiveBackgroundUrl,
 } from '../../stores/workspace-settings-store.ts';
 
-export type { BackgroundSettings } from '../../stores/workspace-settings-store';
-export { DEFAULT_BACKGROUND_SETTINGS, normalizeBackgroundSettings, resolveActiveBackgroundUrl };
 
 /** Applies the persisted active background to the legacy `#bg1` visual element. */
 export function createBackgroundSettingsController(document: Document = globalThis.document) {

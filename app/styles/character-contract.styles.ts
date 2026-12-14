@@ -1,5 +1,3 @@
-
-
 /**
  * M2 character/tag/file-form styling contract.
  *
@@ -13,12 +11,6 @@
  * .character_select, .bogus_folder_select, .character_selected,
  * .bulk_select_checkbox, .tags_inline, .ch_fav.
  */
-
-export const narrowScreen = '@media screen and (max-width: 600px)';
-
-export const legacyDynamicViewportFallback = '@supports not (height: 1dvh)';
-
-export const webkitScrollbar = '::-webkit-scrollbar';
 
 export { characterShellStyles } from './character-contract.character-shell-styles.styles.ts';
 

@@ -4,7 +4,7 @@ import { spp_llama, spp_mistral, spp_yi, spp_gemma, spp_jamba, claude_tokenizer,
 import { countSentencepieceArrayTokens, getTokenizerModel, getTiktokenTokenizer, countWebTokenizerTokens } from './tokenizers-model.ts';
 import { createSentencepieceEncodingHandler, createSentencepieceDecodingHandler, createTiktokenEncodingHandler, createTiktokenDecodingHandler, createWebTokenizerEncodingHandler, createWebTokenizerDecodingHandler } from './tokenizers-handlers.ts';
 
-export { sentencepieceTokenizers, webTokenizers, getSentencepiceTokenizer, getWebTokenizer } from './tokenizers-instances.ts';
+export { getSentencepiceTokenizer, getWebTokenizer } from './tokenizers-instances.ts';
 export { getTokenizerModel, getTiktokenTokenizer, countWebTokenizerTokens } from './tokenizers-model.ts';
 
 export const router = express.Router();

@@ -22,7 +22,7 @@ export interface PromptPanelPrompt {
     injection_trigger: string[];
 }
 
-export interface PromptPanelOrderEntry {
+interface PromptPanelOrderEntry {
     identifier: string;
     enabled: boolean;
 }

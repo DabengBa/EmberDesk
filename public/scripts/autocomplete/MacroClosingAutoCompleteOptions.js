@@ -5,9 +5,6 @@
 import { AutoCompleteOption } from './AutoCompleteOption.js';
 import { DOMPurify } from '../../lib.js';
 import { styleMacroAutocompleteDetails, styleMacroAutocompleteItem } from './MacroAutoCompleteStyles.js';
-import { VariableShorthandType, VariableShorthandDefinitions, ValidVariableShorthandSymbols, isValidVariableShorthandName, VariableOperatorDefinitions } from './MacroVariableDefinitions.js';
-import { parseMacroContext } from './MacroContextParser.js';
-export { VariableShorthandType, VariableShorthandDefinitions, ValidVariableShorthandSymbols, isValidVariableShorthandName, VariableOperatorDefinitions, parseMacroContext };
 /** @param {string} tag @param {string} text */
 function textElement(tag, text) {
     const element = document.createElement(tag);

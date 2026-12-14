@@ -1,8 +1,5 @@
-import { expect } from '@playwright/test';
 import { createIsolatedServerTest } from '../helpers/isolated-e2e-server.js';
 import { testSetup } from './frontent-test-utils.js';
-
-export { expect };
 
 export const test = createIsolatedServerTest().extend({
     enginePage: [async ({ browser, isolatedServer }, use) => {

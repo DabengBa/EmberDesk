@@ -26,7 +26,7 @@ function getMainChatComposerActiveContext() {
     return typeof name2 === 'string' && name2.trim() ? 'assistant' : 'none';
 }
 
-export function getMainChatComposerBridgeState() {
+function getMainChatComposerBridgeState() {
     const textarea = document.getElementById('send_textarea');
     const sendButton = document.getElementById('send_but');
     const activeContext = getMainChatComposerActiveContext();

@@ -5,9 +5,9 @@ import { ContractButton } from '../contract/ContractButton';
 import { emberDeskTheme } from '../../lib/theme-tokens';
 
 export type LocalDialogScope = 'world-info' | 'presets';
-export type LocalDialogValue = string | boolean;
-export type LocalDialogField = { type: 'text' | 'select' | 'radio' | 'checkbox'; name: string; label: string; value?: LocalDialogValue; options?: Array<{ value: string; label: string }> };
-export type LocalDialogAction = { id: string; label: string; variant?: 'primary' | 'secondary' | 'destructive'; required?: string[] };
+type LocalDialogValue = string | boolean;
+type LocalDialogField = { type: 'text' | 'select' | 'radio' | 'checkbox'; name: string; label: string; value?: LocalDialogValue; options?: Array<{ value: string; label: string }> };
+type LocalDialogAction = { id: string; label: string; variant?: 'primary' | 'secondary' | 'destructive'; required?: string[] };
 export type LocalDialogRequest = { title: string; message?: string; list?: { items: string[]; moreLabel: string }; fields?: LocalDialogField[]; actions: LocalDialogAction[]; initialFocus?: string; closeAction?: string; signal?: AbortSignal; scope?: LocalDialogScope };
 export type LocalDialogResult = { action: string; values: Record<string, LocalDialogValue> } | null;
 

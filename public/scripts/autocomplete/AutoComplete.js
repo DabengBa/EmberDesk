@@ -1,25 +1,8 @@
 /** @import { AutoCompleteOption } from './AutoCompleteOption.js' */
 /** @import { AutoCompleteNameResult } from './AutoCompleteNameResult.js' */
-import { AUTOCOMPLETE_WIDTH, updateAutoCompleteDetailsPosition, updateAutoCompleteFloatingDetailsPosition, updateAutoCompleteFloatingPosition, updateAutoCompletePosition } from './AutoCompletePositioning.js';
+import { updateAutoCompleteDetailsPosition, updateAutoCompleteFloatingDetailsPosition, updateAutoCompleteFloatingPosition, updateAutoCompletePosition } from './AutoCompletePositioning.js';
 import { showAutoComplete } from './AutoCompleteShow.js';
 import { AutoCompleteBase } from './AutoCompleteBase.js';
-
-export { AUTOCOMPLETE_WIDTH };
-
-/**@readonly*/
-/**@enum {Number}*/
-export const AUTOCOMPLETE_SELECT_KEY = {
-    'TAB': 1, // 2^0
-    'ENTER': 2, // 2^1
-};
-
-/** @readonly */
-/** @enum {Number} */
-export const AUTOCOMPLETE_STATE = {
-    DISABLED: 0,
-    MIN_LENGTH: 1,
-    ALWAYS: 2,
-};
 
 export class AutoComplete extends AutoCompleteBase {
     /**

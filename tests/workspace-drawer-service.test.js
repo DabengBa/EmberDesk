@@ -18,7 +18,7 @@ test('retired shell controls are not registered when their markup is absent', ()
 });
 
 test('drawer commands serialize switches, honor veto and pin, and persist and notify', async () => {
-    const { createWorkspaceDrawerService } = await loadTsModule('app/lib/workspace-drawer-service.ts');
+    const { createWorkspaceDrawerService } = await loadTsModule('app/lib/workspace-drawer-domain.ts');
     const records = new Map();
     const events = [];
     const drawers = new Map(['left-nav-panel', 'right-nav-panel', 'SettingsPanel'].map(id => [id, { id, open: false, pinned: false }]));
@@ -44,7 +44,7 @@ test('drawer commands serialize switches, honor veto and pin, and persist and no
 });
 
 test('restore initializes desktop defaults without overwriting stored values', async () => {
-    const { createWorkspaceDrawerService } = await loadTsModule('app/lib/workspace-drawer-service.ts');
+    const { createWorkspaceDrawerService } = await loadTsModule('app/lib/workspace-drawer-domain.ts');
     const records = new Map([['LNavOpened', 'false']]);
     const drawers = new Map(['left-nav-panel', 'right-nav-panel'].map(id => [id, { id, open: false, pinned: false }]));
     const service = createWorkspaceDrawerService({ get: id => drawers.get(id), list: () => [...drawers.values()], read: key => records.get(key) ?? null, write: (key, value) => records.set(key, value), notify: () => {} });
@@ -59,7 +59,7 @@ test('restore initializes desktop defaults without overwriting stored values', a
 });
 
 test('preserved opens and closeUnpinned leave pinned and vetoed drawers open', async () => {
-    const { createWorkspaceDrawerService } = await loadTsModule('app/lib/workspace-drawer-service.ts');
+    const { createWorkspaceDrawerService } = await loadTsModule('app/lib/workspace-drawer-domain.ts');
     const drawers = new Map(['left-nav-panel', 'SettingsPanel', 'WorldInfo'].map(id => [id, { id, open: false, pinned: false }]));
     const records = new Map();
     const events = [];
@@ -81,7 +81,7 @@ test('preserved opens and closeUnpinned leave pinned and vetoed drawers open', a
 });
 
 test('outside pointer policy preserves excluded and inner targets, pins and guards', async () => {
-    const { createWorkspaceDrawerService } = await loadTsModule('app/lib/workspace-drawer-service.ts');
+    const { createWorkspaceDrawerService } = await loadTsModule('app/lib/workspace-drawer-domain.ts');
     const drawers = ['SettingsPanel', 'RegexPanel', 'WorldInfo'].map(id => ({ id, open: true, pinned: id === 'WorldInfo' }));
     const writes = [];
     const service = createWorkspaceDrawerService({ get: id => drawers.find(d => d.id === id), list: () => drawers, read: () => null, write: (...args) => writes.push(args), notify: () => {} });
@@ -98,7 +98,7 @@ test('outside pointer policy preserves excluded and inner targets, pins and guar
 });
 
 test('Escape drawer phases preserve visibility, priority, pins and veto semantics', async () => {
-    const { createWorkspaceDrawerService } = await loadTsModule('app/lib/workspace-drawer-service.ts');
+    const { createWorkspaceDrawerService } = await loadTsModule('app/lib/workspace-drawer-domain.ts');
     const drawers = [
         { id: 'left-nav-panel', open: true, pinned: true, visible: true },
         { id: 'SettingsPanel', open: true, pinned: false, visible: true },
@@ -128,7 +128,7 @@ test('Escape drawer phases preserve visibility, priority, pins and veto semantic
     assert.equal(drawers[4].open, false);
 });
 test('a guard with any falsy return refuses close as before', async () => {
-    const { createWorkspaceDrawerService } = await loadTsModule('app/lib/workspace-drawer-service.ts');
+    const { createWorkspaceDrawerService } = await loadTsModule('app/lib/workspace-drawer-domain.ts');
     const drawer = { id: 'SettingsPanel', open: true, pinned: false };
     const service = createWorkspaceDrawerService({ get: () => drawer, list: () => [drawer], read: () => null, write: () => {}, notify: () => {} });
     service.setCloseGuard(drawer.id, () => undefined);
@@ -145,7 +145,7 @@ test('numeric wheel step is rounded, clamped and ignores invalid input', async (
 });
 
 test('inline drawer feature detection tolerates browsers without CSS.supports', async () => {
-    const { supportsFieldSizing } = await loadTsModule('app/lib/workspace-drawer-service.ts');
+    const { supportsFieldSizing } = await import('../app/lib/workspace-drawer-service.ts');
     assert.equal(supportsFieldSizing(undefined), false);
     assert.equal(supportsFieldSizing({}), false);
     assert.equal(supportsFieldSizing({ supports: () => true }), true);

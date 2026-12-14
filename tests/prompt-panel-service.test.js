@@ -11,7 +11,7 @@ const {
     openAuxiliaryPanel,
     reportAuxiliaryPanelError,
 } = await loadTsModule('app/compat/auxiliary-panels.ts');
-const { createPromptTokenRecount } = await loadTsModule('app/lib/prompt-panel-service.ts');
+const { createPromptTokenRecount } = await import('../app/lib/prompt-panel-service.ts');
 
 afterEach(() => clearAuxiliaryPanels());
 

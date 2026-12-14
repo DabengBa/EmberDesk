@@ -18,18 +18,9 @@ import { writeCanonicalManagedMedia } from './canonical-managed-media-write-serv
  * Mirrors getCanonicalChatReadState: strict mode throws on real blockers.
  * @param {import('express').Request} request Request object
  * @param {'reads'|'writes'} phase Gate phase
- * @returns {Promise<{db: import('better-sqlite3').Database, featureFlags: object, handle: string}|null>}
+ * @returns {Promise<{db: import('node:sqlite').DatabaseSync, featureFlags: object, handle: string}|null>}
  */
-
-/**
- * Opens the canonical chats database for the request's user, or null when the
- * slice cannot serve the phase (callers then fall back to JSONL files).
- * Mirrors getCanonicalChatReadState: strict mode throws on real blockers.
- * @param {import('express').Request} request Request object
- * @param {'reads'|'writes'} phase Gate phase
- * @returns {Promise<{db: import('better-sqlite3').Database, featureFlags: object, handle: string}|null>}
- */
-export async function getCanonicalChatsDbSafe(request: import('express').Request, phase = 'reads') {
+async function getCanonicalChatsDbSafe(request: import('express').Request, phase = 'reads') {
     const chatSlice = getCanonicalStorageSlice('chats');
     const featureFlags = chatSlice.getFeatureFlags();
     if (!featureFlags.enabled) {

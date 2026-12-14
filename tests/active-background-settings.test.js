@@ -13,7 +13,8 @@ function runProbe(source) {
     return JSON.parse(execFileSync(
         process.execPath,
         ['--experimental-strip-types', '--input-type=module', '--eval', `
-            import { createBackgroundSettingsController, DEFAULT_BACKGROUND_SETTINGS, normalizeBackgroundSettings, resolveActiveBackgroundUrl } from ${JSON.stringify(backgroundPath)};
+            import { createBackgroundSettingsController } from ${JSON.stringify(backgroundPath)};
+            import { DEFAULT_BACKGROUND_SETTINGS, normalizeBackgroundSettings, resolveActiveBackgroundUrl } from ${JSON.stringify(storePath)};
             ${source}
         `],
         { cwd: repoRoot, encoding: 'utf8' },

@@ -72,7 +72,7 @@ export function statCharacterSnapshotFile(filePath: string) {
  *   sourceWorldSize: number,
  * }}
  */
-export function getCharacterSnapshotWorldMetadata(directories: UserDirectoryList, fullPayload: SnapshotPayload) {
+function getCharacterSnapshotWorldMetadata(directories: UserDirectoryList, fullPayload: SnapshotPayload) {
     let sourceWorldName = '';
     let sourceWorldMtimeMs = -1;
     let sourceWorldSize = -1;

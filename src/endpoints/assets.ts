@@ -21,7 +21,7 @@ import { ensureFoldersExist, getFiles } from './assets-folders.ts';
 import { VALID_CATEGORIES, validateAssetFileName } from './assets-validation.ts';
 import { ensureCanonicalSliceBackend } from '../canonical-backend.ts';
 
-export { VALID_CATEGORIES, validateAssetFileName };
+export { validateAssetFileName };
 
 export const router = express.Router();
 

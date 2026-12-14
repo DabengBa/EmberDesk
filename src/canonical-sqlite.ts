@@ -8,7 +8,7 @@ import { isPathUnderParent } from './util.ts';
 
 const require = createRequire(import.meta.url);
 
-export const DEFAULT_CANONICAL_SQLITE_FILENAME = 'emberdesk.sqlite';
+const DEFAULT_CANONICAL_SQLITE_FILENAME = 'emberdesk.sqlite';
 
 type StorageDirectories = { root: string; storage?: string };
 type FeatureFlags = { enabled?: boolean; strict?: boolean };
@@ -69,7 +69,7 @@ function isPromiseLike(value: unknown) {
     return !!value && (typeof value === 'object' || typeof value === 'function') && typeof (value as { then?: unknown }).then === 'function';
 }
 
-export function resolveCanonicalStorageRoot(directories: StorageDirectories | undefined) {
+function resolveCanonicalStorageRoot(directories: StorageDirectories | undefined) {
     if (!directories?.root) {
         throw new Error('Canonical SQLite requires user directories.root');
     }

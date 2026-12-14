@@ -8,8 +8,6 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { readPartitions } from './wire-log-store-shared.ts';
 
-export type { WireLogContext, WireLogResponse, WireRecord, WireMessageShape, RecordInput, ListOptions, RetentionOptions } from './wire-log-store-types.ts';
-
 /** Keeps only the known context fields so a client-supplied `_trace` cannot inject arbitrary structure. */
 export function sanitizeContext(context: unknown): import('./wire-log-store-types.ts').WireLogContext {
     if (!context || typeof context !== 'object' || Array.isArray(context)) {

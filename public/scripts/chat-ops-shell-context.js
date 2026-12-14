@@ -15,7 +15,3 @@ export function requireChatOpsShellContext() {
 
     return chatOpsShellContext;
 }
-
-export function clearChatOpsShellContext() {
-    chatOpsShellContext = null;
-}

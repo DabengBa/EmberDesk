@@ -14,10 +14,6 @@ function createDefaultMainChatObservation() {
 
 const mainChatObservationStore = createStore(() => createDefaultMainChatObservation());
 
-export function getMainChatObservationStore() {
-    return mainChatObservationStore;
-}
-
 export function resetMainChatObservationStore() {
     mainChatObservationStore.setState(createDefaultMainChatObservation(), true);
 }

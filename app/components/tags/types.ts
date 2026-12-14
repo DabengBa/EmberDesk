@@ -28,12 +28,12 @@ export interface TagView {
     count: number;
 }
 
-export interface TagManagementSnapshot {
+interface TagManagementSnapshot {
     tags: TagView[];
     sortMode: TagSortMode;
 }
 
-export interface TagManagementCommands {
+interface TagManagementCommands {
     createTag(name?: string): string;
     renameTag(id: string, name: string): boolean;
     /** The host keeps the existing merge-confirmation dialog. */
@@ -55,7 +55,7 @@ export interface TagManagementRuntime {
     commands: TagManagementCommands;
 }
 
-export interface BulkTagEditorSnapshot {
+interface BulkTagEditorSnapshot {
     /** Tags not yet assigned to every captured character. */
     availableTags: TagView[];
     /** Tags shared by all captured characters. */
@@ -63,7 +63,7 @@ export interface BulkTagEditorSnapshot {
     characterCount: number;
 }
 
-export interface BulkTagEditorCommands {
+interface BulkTagEditorCommands {
     addTag(id: string): void;
     createAndAddTag(name: string): void;
     removeTag(id: string): void;

@@ -27,7 +27,7 @@ import type { DisplayedSettingsPayload } from './useSettingsSaveMutation';
 /** Translates a UI string; the key doubles as the English source text. */
 const t = (key: string) => translate(key, null);
 
-export type SettingsSurfaceVariant = 'page' | 'drawer';
+type SettingsSurfaceVariant = 'page' | 'drawer';
 
 export type SettingsSurfaceProps = {
     variant?: SettingsSurfaceVariant;

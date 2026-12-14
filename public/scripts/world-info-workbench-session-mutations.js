@@ -11,7 +11,7 @@ import {
 
 const WORKBENCH_COMMENT_MAX_LENGTH = 100;
 
-export function runSessionMutation(deps, worldName, mutate) {
+function runSessionMutation(deps, worldName, mutate) {
     return typeof deps.runWorldInfoMutation === 'function'
         ? deps.runWorldInfoMutation(worldName, mutate)
         : mutate();

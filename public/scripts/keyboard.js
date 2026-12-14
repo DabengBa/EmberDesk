@@ -25,7 +25,7 @@ const interactableSelectors = [
 ];
 
 export const INTERACTABLE_CONTROL_CLASS = 'interactable';
-export const CUSTOM_INTERACTABLE_CONTROL_CLASS = 'custom_interactable';
+const CUSTOM_INTERACTABLE_CONTROL_CLASS = 'custom_interactable';
 
 /** Controls whose own native key activation already produces a click event. */
 const nativeKeyboardInteractiveSelector = [
@@ -37,8 +37,8 @@ const nativeKeyboardInteractiveSelector = [
     'summary',
 ].join(',');
 
-export const NOT_FOCUSABLE_CONTROL_CLASS = 'not_focusable';
-export const DISABLED_CONTROL_CLASS = 'disabled';
+const NOT_FOCUSABLE_CONTROL_CLASS = 'not_focusable';
+const DISABLED_CONTROL_CLASS = 'disabled';
 
 /**
  * An observer that will check if any new interactables or scroll reset containers are added to the body
@@ -79,36 +79,12 @@ function handleNodeChange(node) {
 }
 
 /**
- * Registers an interactable class (for example for an extension) and makes it keyboard interactable.
- * Optionally apply the 'not_focusable' and 'disabled' classes if needed.
- *
- * @param {string} interactableSelector - The CSS selector for the interactable (Supports class combinations, chained via dots like <c>tag.actionable</c>, and sub selectors)
- * @param {object} [options={}] - Optional settings for the interactable
- * @param {boolean} [options.disabledByDefault=false] - Whether interactables of this class should be disabled by default
- * @param {boolean} [options.notFocusableByDefault=false] - Whether interactables of this class should not be focusable by default
- */
-export function registerInteractableType(interactableSelector, { disabledByDefault = false, notFocusableByDefault = false } = {}) {
-    interactableSelectors.push(interactableSelector);
-
-    const interactables = document.querySelectorAll(interactableSelector);
-
-    if (disabledByDefault || notFocusableByDefault) {
-        interactables.forEach(interactable => {
-            if (disabledByDefault) interactable.classList.add(DISABLED_CONTROL_CLASS);
-            if (notFocusableByDefault) interactable.classList.add(NOT_FOCUSABLE_CONTROL_CLASS);
-        });
-    }
-
-    makeKeyboardInteractable(...interactables);
-}
-
-/**
  * Checks if the given control is a keyboard-enabled interactable.
  *
  * @param {Element} control - The control element to check
  * @returns {boolean} Returns true if the control is a keyboard interactable, false otherwise
  */
-export function isKeyboardInteractable(control) {
+function isKeyboardInteractable(control) {
     // Check if this control matches any of the selectors
     return interactableSelectors.some(selector => control.matches(selector));
 }
@@ -119,7 +95,7 @@ export function isKeyboardInteractable(control) {
  *
  * @param {Element[]} interactables - The controls to make interactable and set their state
  */
-export function makeKeyboardInteractable(...interactables) {
+function makeKeyboardInteractable(...interactables) {
     interactables.forEach(interactable => {
         // If this control doesn't have any of the classes, lets say the caller knows this and wants this to be a custom-enabled keyboard control.
         if (!isKeyboardInteractable(interactable)) {

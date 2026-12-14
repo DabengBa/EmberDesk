@@ -5,7 +5,7 @@
  * @readonly
  * @enum {string}
  */
-export const VariableShorthandType = Object.freeze({
+const VariableShorthandType = Object.freeze({
     /** Local variable prefix (`.`) */
     LOCAL: '.',
     /** Global variable prefix (`$`) */
@@ -38,12 +38,6 @@ export const VariableShorthandDefinitions = new Map([
         operations: ['get', 'set (=)', 'increment (++)', 'decrement (--)', 'add (+=)', 'subtract (-=)', 'logical or (||)', 'nullish coalescing (??)', 'logical or assign (||=)', 'nullish coalescing assign (??=)', 'equals (==)', 'not equals (!=)', 'greater than (>)', 'greater than or equal (>=)', 'less than (<)', 'less than or equal (<=)'],
     }],
 ]);
-
-/**
- * Set of valid variable shorthand prefix symbols.
- * @type {Set<string>}
- */
-export const ValidVariableShorthandSymbols = new Set(Object.values(VariableShorthandType));
 
 /**
  * Regex pattern for valid variable shorthand names.

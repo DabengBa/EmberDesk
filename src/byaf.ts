@@ -432,5 +432,3 @@ export class ByafParser {
         return { card, images, scenarios, chatBackgrounds, character };
     }
 }
-
-export default ByafParser;

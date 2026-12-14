@@ -9,7 +9,7 @@
 /**
  * OpenAI-compatible tool name: 1-64 chars of [a-zA-Z0-9_-].
  */
-export const TOOL_NAME_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
+const TOOL_NAME_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
 
 const EMPTY_SCHEMA = Object.freeze({ type: 'object', properties: {} });
 export const DEFAULT_PIPELINE_ACTION = 'if (typeof args.content !== "string" || !args.content.trim()) return ""; return args.content;';
@@ -59,7 +59,7 @@ function createBindingId() {
  * @param {unknown} raw Stored entry
  * @returns {ToolBinding|null}
  */
-export function normalizeToolBinding(raw) {
+function normalizeToolBinding(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
         return null;
     }

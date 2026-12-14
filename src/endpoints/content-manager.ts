@@ -6,9 +6,6 @@ import { createContentImportRouter } from './content-import-routes.ts';
 
 import { getConfigValue, color } from '../util.ts';
 import { serverDirectory } from '../server-directory.ts';
-import {
-    isHostWhitelisted as isExternalHostWhitelisted,
-} from './external-content-import-service.ts';
 import type { Downloader, ExternalContentSource } from './external-content-import-service.ts';
 import { createExternalContentDownloaders } from './content-manager-downloaders.ts';
 import { seedGlobalContent, seedContentForUser } from './content-manager-seeding.ts';
@@ -49,7 +46,7 @@ export const CONTENT_TYPES = {
 /**
  * @enum {string}
  */
-export const CONTENT_SCOPE = {
+const CONTENT_SCOPE = {
     USER: 'user',
     GLOBAL: 'global',
 };
@@ -199,48 +196,12 @@ function collectContentIndex(result: ContentItem[], indexPath: string, directory
 }
 
 /**
- * Gets content by type and format.
- * @param {string} type Type of content
- * @param {'json'|'string'|'raw'} format Format of content
- * @param {CONTENT_SCOPE} scope Scope of content to get
- * @returns {string[]|Buffer[]} Array of content
- */
-export function getContentOfType(type: string, format: 'json'|'string'|'raw', scope: string = CONTENT_SCOPE.USER) {
-    const contentIndex = getContentIndex(scope);
-    const indexItems = contentIndex.filter((item) => item.type === type && item.folder);
-    const files = [];
-    for (const item of indexItems) {
-        if (!item.folder) {
-            continue;
-        }
-        try {
-            const filePath = path.join(item.folder, item.filename);
-            const fileContent = fs.readFileSync(filePath);
-            switch (format) {
-                case 'json':
-                    files.push(JSON.parse(fileContent.toString()));
-                    break;
-                case 'string':
-                    files.push(fileContent.toString());
-                    break;
-                case 'raw':
-                    files.push(fileContent);
-                    break;
-            }
-        } catch {
-            // Ignore errors
-        }
-    }
-    return files;
-}
-
-/**
  * Gets the target directory for the specified asset type.
  * @param {ContentType} type Asset type
  * @param {import('../user-types.ts').UserDirectoryList} directories User directories
  * @returns {string | null} Target directory
  */
-export function getUserTargetByType(type: ContentType, directories: import('../user-types.ts').UserDirectoryList) {
+function getUserTargetByType(type: ContentType, directories: import('../user-types.ts').UserDirectoryList) {
     switch (type) {
         case CONTENT_TYPES.CHARACTER:
             return directories.characters;
@@ -260,7 +221,7 @@ export function getUserTargetByType(type: ContentType, directories: import('../u
  * @param {CONTENT_TYPES} type Content type
  * @returns {string | null} Target directory
  */
-export function getGlobalTargetByType(type: string) {
+function getGlobalTargetByType(type: string) {
     switch (type) {
         case CONTENT_TYPES.ERROR_PAGE:
             return path.join(globalThis.DATA_ROOT, '_errors');
@@ -269,33 +230,6 @@ export function getGlobalTargetByType(type: string) {
         default:
             return null;
     }
-}
-
-/**
- * Gets the content log from the content log file.
- * @param {string} contentLogPath Path to the content log file
- * @returns {string[]} Array of content log lines
- */
-/**
- * Filter to get the domain host of a url instead of a blanket string search.
- * @param {String} url URL to strip
- * @returns {String} Domain name
- */
-export function getHostFromUrl(url: string) {
-    try {
-        return new URL(url).hostname.trim().toLowerCase().replace(/\.$/, '');
-    } catch {
-        return '';
-    }
-}
-
-/**
- * Checks if host is part of generic download source whitelist.
- * @param {String} host Host to check
- * @returns {boolean} If the host is on the whitelist.
- */
-export function isHostWhitelisted(host: string) {
-    return isExternalHostWhitelisted(host, WHITELIST_GENERIC_URL_DOWNLOAD_SOURCES);
 }
 
 export function getImportDomainAllowlist() {

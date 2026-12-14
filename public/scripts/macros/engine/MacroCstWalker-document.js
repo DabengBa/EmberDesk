@@ -94,7 +94,7 @@ export function getMacroRange(macroNode) {
     return { startOffset: 0, endOffset: 0 };
 }
 
-export function flattenIncompleteMacro(macroNode, excludeToken, items) {
+function flattenIncompleteMacro(macroNode, excludeToken, items) {
     const children = macroNode.children || {};
 
     for (const key of Object.keys(children)) {
@@ -140,7 +140,7 @@ export function flattenIncompleteMacro(macroNode, excludeToken, items) {
     }
 }
 
-export function isRecoveryToken(token) {
+function isRecoveryToken(token) {
     return token?.isInsertedInRecovery === true
         || typeof token?.startOffset !== 'number'
         || Number.isNaN(token?.startOffset);
@@ -183,7 +183,7 @@ export function getArgumentLocation(argNode) {
     return { startOffset, endOffset };
 }
 
-export function isCstNode(value) {
+function isCstNode(value) {
     return !!value && typeof value === 'object' && 'name' in value && 'children' in value;
 }
 
@@ -337,7 +337,7 @@ export function canAcceptScopedContent(macroNode, macroName) {
     return newArgCount >= def.minArgs && newArgCount <= def.maxArgs;
 }
 
-export function findMatchingClosingMacro(macroInfos, openingIdx) {
+function findMatchingClosingMacro(macroInfos, openingIdx) {
     const openInfo = macroInfos[openingIdx];
     const targetName = openInfo.name;
     let depth = 1;

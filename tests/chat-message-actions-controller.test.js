@@ -178,7 +178,7 @@ function createSnapshotMessageRow({ expanded = false } = {}) {
 }
 
 async function importFreshControllerModule() {
-    return import(`../public/scripts/chat-message-actions-controller.js?cacheBust=${Date.now()}-${Math.random()}`);
+    return import('../public/scripts/chat-message-actions-controller.js');
 }
 
 describe('chat message actions controller', () => {

@@ -1,9 +1,7 @@
 import { localforage } from '../lib.js';
 import { main_api } from './openai.js';
 
-export { BYTES_PER_TOKEN as CHARACTERS_PER_TOKEN_RATIO };
-
-export const BYTES_PER_TOKEN = 3.35;
+const BYTES_PER_TOKEN = 3.35;
 
 export const tokenizers = {
     NONE: 0,
@@ -25,20 +23,6 @@ export const tokenizers = {
 };
 
 // A list of local tokenizers that support encoding and decoding token ids.
-export const ENCODE_TOKENIZERS = [
-    tokenizers.LLAMA,
-    tokenizers.MISTRAL,
-    tokenizers.YI,
-    tokenizers.LLAMA3,
-    tokenizers.GEMMA,
-    tokenizers.JAMBA,
-    tokenizers.QWEN2,
-    tokenizers.COMMAND_R,
-    tokenizers.COMMAND_A,
-    tokenizers.NEMO,
-    tokenizers.DEEPSEEK,
-];
-
 export const TOKENIZER_URLS = {
     [tokenizers.GPT2]: {
         encode: '/api/tokenizers/gpt2/encode',

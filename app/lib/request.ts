@@ -4,7 +4,7 @@ let cachedCsrfToken: string | null = null;
  * Fetches (and caches) the session CSRF token for authenticated API calls.
  * Matches the legacy getRequestHeaders() contract: JSON body + X-CSRF-Token.
  */
-export async function getCsrfToken(): Promise<string> {
+async function getCsrfToken(): Promise<string> {
     if (cachedCsrfToken) {
         return cachedCsrfToken;
     }
@@ -24,7 +24,7 @@ export async function getCsrfToken(): Promise<string> {
     return token;
 }
 
-export function invalidateCsrfToken() {
+function invalidateCsrfToken() {
     cachedCsrfToken = null;
 }
 

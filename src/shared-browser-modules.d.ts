@@ -393,7 +393,7 @@ declare module '*/public/scripts/tool-bindings-core.js' {
     /**
      * OpenAI-compatible tool name: 1-64 chars of [a-zA-Z0-9_-].
      */
-    export const TOOL_NAME_PATTERN: RegExp;
+
     export const DEFAULT_PIPELINE_ACTION = "if (typeof args.content !== \"string\" || !args.content.trim()) return \"\"; return args.content;";
     export type ToolBinding = {
         /**
@@ -464,7 +464,7 @@ declare module '*/public/scripts/tool-bindings-core.js' {
      * @param {unknown} raw Stored entry
      * @returns {ToolBinding|null}
      */
-    export function normalizeToolBinding(raw: unknown): ToolBinding | null;
+
     /**
      * Normalizes the stored binding list. Non-array input yields an empty list.
      * @param {unknown} list Raw feature_settings.tool_bindings value
@@ -556,7 +556,7 @@ declare module '*/public/scripts/world-info-keywords.js' {
      * @param {string} input - A delimited regex string
      * @returns {boolean} Whether this would be a valid regex that can be parsed and executed
      */
-    export function isValidRegex(input: string): boolean;
+
     /**
      * Tokenizer parsing input and splitting it into keywords and regexes.
      * @param {{_type: string, term: string}} input - The typed input

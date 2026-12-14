@@ -3,6 +3,7 @@ allowBuilds:
   '@astryxdesign/core': false
   protobufjs: false
 overrides:
+  'showdown>happy-dom': ^21.0.4
   protobufjs: 7.6.5
   lodash-es: 4.18.1
   nanoid: 3.3.18
@@ -23,3 +24,5 @@ trustPolicy: no-downgrade
 trustPolicyExclude:
   - protobufjs@6.11.6
   - semver@6.3.1
+patchedDependencies:
+  showdown@3.0.0-rc2: patches/showdown@3.0.0-rc2.patch

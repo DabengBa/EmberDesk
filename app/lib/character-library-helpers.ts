@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { translate } from '../compat/i18n.js';
 
-export interface CharacterLibraryToolbarSortOption {
+interface CharacterLibraryToolbarSortOption {
     value: string;
     label: string;
     hidden?: boolean;

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
-import { registerDefaultCanonicalStorageSliceRegistry, getCanonicalSliceFlagContractStatus } from './canonical-sqlite-rollout-contract.ts';
+import { registerDefaultCanonicalStorageSliceRegistry } from './canonical-sqlite-rollout-contract.ts';
 import {
     assertSliceDescriptor,
 
@@ -123,11 +123,6 @@ export function getCanonicalStorageSlice(key: string, registry?: ReturnType<type
 export function getCanonicalStorageSlice(key: string, registry: ReturnType<typeof createCanonicalStorageSliceRegistry> = getDefaultCanonicalStorageSliceRegistry()): Slice {
     return registry.get(key);
 }
-
-export {
-    getCanonicalSliceFlagContractStatus,
-};
-export { CHARACTER_AUDIT_SCOPE, REQUIRED_SLICE_FIELDS } from './canonical-storage-slice-registry-descriptors.ts';
 
 export const MANAGED_FILE_MANIFEST_VERSION = 1;
 

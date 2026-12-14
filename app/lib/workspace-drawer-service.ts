@@ -67,7 +67,3 @@ export function useInlineDrawer() {
         },
     };
 }
-
-export { closeWorkspaceChildSlot } from './workspace-drawer-domain';
-export { createWorkspaceDrawerService } from './workspace-drawer-domain';
-export type { WorkspaceDrawer, WorkspaceDrawerPorts } from './workspace-drawer-domain';

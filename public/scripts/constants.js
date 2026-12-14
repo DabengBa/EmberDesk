@@ -40,12 +40,6 @@ export const WORLD_INFO_POSITION = {
 };
 
 /**
- * Common video file extensions. Should be the same as supported by Gemini.
- * https://ai.google.dev/gemini-api/docs/video-understanding#supported-formats
- */
-export const VIDEO_EXTENSIONS = ['mp4', 'avi', 'mov', 'wmv', 'flv', 'webm', '3gp', 'mkv', 'mpg'];
-
-/**
  * Generation triggers that can be selected in prompt and World Info injection filters.
  * 'all' matches every generation type; 'normal' matches only foreground reply generation.
  */
@@ -66,19 +60,6 @@ export const inject_ids = {
     CUSTOM_WI_DEPTH_ROLE: (depth, role) => `customDepthWI_${depth}_${role}`,
     CUSTOM_WI_OUTLET: (key) => `customWIOutlet_${key}`,
 };
-
-export const COMETAPI_IGNORE_PATTERNS = [
-    // Image generation models
-    'dall-e', 'dalle', 'midjourney', 'mj_', 'stable-diffusion', 'sd-',
-    'flux-', 'playground-v', 'ideogram', 'recraft-', 'black-forest-labs',
-    '/recraft-v3', 'recraftv3', 'stability-ai/', 'sdxl',
-    // Audio generation models
-    'suno_', 'tts', 'whisper',
-    // Video generation models
-    'runway', 'luma_', 'luma-', 'veo', 'kling_', 'minimax_video', 'hunyuan-t1',
-    // Utility models
-    'embedding', 'search-gpts', 'files_retrieve', 'moderation',
-];
 
 /**
  * @readonly
@@ -123,17 +104,6 @@ export const MEDIA_TYPE = {
     IMAGE: 'image',
     VIDEO: 'video',
     AUDIO: 'audio',
-};
-
-/**
- * Bitwise flag-style media request types.
- * @readonly
- * @enum {number}
- */
-export const MEDIA_REQUEST_TYPE = {
-    IMAGE: 0b001,
-    VIDEO: 0b010,
-    AUDIO: 0b100,
 };
 
 /**

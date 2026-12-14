@@ -12,6 +12,7 @@ import { listCanonicalChatSessions, listOpenCanonicalChatProjectionRepairs, reco
 import { getCanonicalStorageSlice } from '../canonical-storage-slice-registry.ts';
 
 import { CANONICAL_CHAT_ATTACHMENT_MANIFEST_VERSION, CANONICAL_CHAT_BACKUP_MANIFEST_VERSION, RESTORE_ID_PATTERN } from './canonical-chat-backup-restore-types.ts';
+/** @public Re-exported by the compatibility service. */
 export { CANONICAL_CHAT_ATTACHMENT_MANIFEST_VERSION, CANONICAL_CHAT_BACKUP_MANIFEST_VERSION } from './canonical-chat-backup-restore-types.ts';
 import { listAttachmentManifestEntries, stageBackupSessions, validateAttachmentManifest, validateBackupShape } from './canonical-chat-backup-restore-validation.ts';
 import { ensureRestoreJournalTable, writeRestoreStatus } from './canonical-chat-backup-restore-journal.ts';

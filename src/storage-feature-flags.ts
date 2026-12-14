@@ -217,12 +217,6 @@ export function getCanonicalStorageSliceFeatureFlagSnapshot(options: { flagKey: 
     };
 }
 
-export function getCanonicalManagedMediaFeatureFlags() {
-    return getCanonicalStorageSliceFeatureFlagSnapshot({
-        flagKey: 'managedMedia',
-    }).featureFlags;
-}
-
 /**
  * Runtime compatibility projection is retired. Legacy YAML and environment
  * overrides are ignored; explicit export and repair select their own mode.

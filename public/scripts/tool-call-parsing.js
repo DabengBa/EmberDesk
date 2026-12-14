@@ -1,7 +1,7 @@
 const INPUT_DELTA_KEY = '__input_json_delta';
 
 /** Recursively applies a streaming tool-call delta to a target object. */
-export function applyToolCallDelta(target, delta) {
+function applyToolCallDelta(target, delta) {
     for (const key in delta) {
         if (!Object.prototype.hasOwnProperty.call(delta, key)) continue;
         if (key === '__proto__' || key === 'constructor') continue;

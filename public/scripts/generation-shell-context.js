@@ -80,7 +80,3 @@ export function requireGenerationShellContext() {
 
     return generationShellContext;
 }
-
-export function clearGenerationShellContext() {
-    generationShellContext = null;
-}

@@ -17,9 +17,6 @@ export function installExternalCharacterImportProcessor(processor) {
     };
 }
 
-export function resetExternalCharacterImportProcessor() {
-    externalCharacterImportProcessor = null;
-}
 
 /**
  * Dispatches a downloaded character file to the installed owner.

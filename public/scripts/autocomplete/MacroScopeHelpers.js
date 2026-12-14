@@ -32,7 +32,7 @@ export function findUnclosedScopes(textUpToCursor) {
  * @param {string} text - The text to analyze.
  * @returns {Array<{ name: string, startOffset: number, endOffset: number, paddingBefore: string, paddingAfter: string }>}
  */
-export function findUnclosedScopesRegex(text) {
+function findUnclosedScopesRegex(text) {
     // Regex to find macro openings and closings, capturing whitespace padding
     // Group 1: padding after {{, Group 2: optional /, Group 3: macro name
     const macroPattern = /\{\{(\s*)(\/?)([\w-]+)/g;

@@ -54,7 +54,7 @@ export function createAliasIndicator(macro) {
  * @param {MacroValueType|MacroValueType[]} type - Single type or array of accepted types.
  * @returns {HTMLElement}
  */
-export function createTypeBadge(type) {
+function createTypeBadge(type) {
     const badge = document.createElement('span');
     badge.classList.add('macro-arg-type');
 

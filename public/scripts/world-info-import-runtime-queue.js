@@ -1,6 +1,6 @@
 /** File preparation and conflict prescan for a World Info batch import. */
 export const WORLD_INFO_IMPORT_BATCH_FILE_LIMIT = 50;
-export const WORLD_INFO_IMPORT_ACCEPTED_EXTENSIONS = ['.json', '.lorebook', '.png'];
+const WORLD_INFO_IMPORT_ACCEPTED_EXTENSIONS = ['.json', '.lorebook', '.png'];
 
 export function createWorldInfoImportQueue({ getWorldNames, getSanitizedFilename, equalsIgnoreCaseAndAccents, createWorldInfoImportResult }) {
     function getWorldInfoImportBaseName(file) {

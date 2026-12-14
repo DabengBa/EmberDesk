@@ -25,7 +25,7 @@ const INITIAL_STATE = Object.freeze({
     onlineStatus: 'no_connection',
 });
 
-export function createWorkspaceSettingsStore(): StoreApi<WorkspaceSettingsState> {
+function createWorkspaceSettingsStore(): StoreApi<WorkspaceSettingsState> {
     return createStore<WorkspaceSettingsState>(set => ({
         ...INITIAL_STATE,
         abortStatusCheck: createAbortStatusCheck(),

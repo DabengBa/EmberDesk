@@ -73,14 +73,14 @@ test('external character import dispatches through the installed character owner
     const utilsSource = read('../public/scripts/utils.js');
     const install = loadNamedFunctions('../public/scripts/external-character-import.js', [
         'installExternalCharacterImportProcessor',
-        'resetExternalCharacterImportProcessor',
+
         'requestExternalCharacterImport',
     ]);
     const ops = loadModule('../app/lib/characters/import-export.js', 'createCharacterImportExportOperations', makeImportExportPorts({
         fetch: jest.fn(async () => ({ ok: true, json: async () => ({ file_name: 'Seraphina' }) })),
     }));
     const processDroppedFiles = jest.fn(async () => ['Seraphina.png']);
-    install.resetExternalCharacterImportProcessor();
+
     await expect(install.requestExternalCharacterImport({ name: 'seraphina.png' }, new Map())).resolves.toBe('failed');
     expect(processDroppedFiles).not.toHaveBeenCalled();
 

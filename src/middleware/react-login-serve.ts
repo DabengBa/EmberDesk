@@ -39,5 +39,3 @@ export function getReactLoginServeMiddleware(distRoot?: string) {
 export function sendReactLoginIndex(response: Response, distRoot?: string) {
     response.sendFile('index.html', { root: resolveReactLoginDistRoot(distRoot) });
 }
-
-export { reactLoginDistRoot, resolveReactLoginDistRoot };

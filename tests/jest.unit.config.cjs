@@ -3,6 +3,7 @@ module.exports = {
     extensionsToTreatAsEsm: ['.ts'],
     transform: { '^.+\\.ts$': '<rootDir>/helpers/jest-strip-typescript.cjs' },
     moduleNameMapper: {
+        '^@/compat/i18n\\.js$': '<rootDir>/../app/compat/i18n.js',
 
         '^/react/login/workspace/notifications\\.js$': '<rootDir>/../app/compat/workspace-notifications.js',
         '^@/styles/(.*)$': '<rootDir>/../app/styles/$1',

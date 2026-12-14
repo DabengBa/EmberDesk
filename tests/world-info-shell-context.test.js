@@ -45,7 +45,7 @@ describe('world info shell context', () => {
     });
 
     test('requires an explicit shell context before shell-owned world-info paths run', async () => {
-        const module = await importContextModule();
+        const module = await import('../public/scripts/world-info-shell-context.js');
 
         expect(() => module.requireWorldInfoShellContext()).toThrow('World Info shell context is not registered.');
 
@@ -75,6 +75,7 @@ describe('world info shell context', () => {
 
         expect(module.getWorldInfoShellContext()).toBe(shellContext);
         expect(module.requireWorldInfoShellContext()).toBe(shellContext);
+        module.clearWorldInfoShellContext();
     });
 
     test('binds eventSource methods to the underlying emitter instance', async () => {

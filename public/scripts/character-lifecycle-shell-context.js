@@ -15,7 +15,3 @@ export function requireCharacterLifecycleShellContext() {
 
     return characterLifecycleShellContext;
 }
-
-export function clearCharacterLifecycleShellContext() {
-    characterLifecycleShellContext = null;
-}

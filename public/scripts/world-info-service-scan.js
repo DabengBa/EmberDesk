@@ -4,7 +4,7 @@
  * of async ordering.
  */
 
-import { DEFAULT_DEPTH, scan_state, sortFn, world_info_position } from './world-info-state.js';
+import { DEFAULT_DEPTH, sortFn, world_info_position } from './world-info-state.js';
 
 const emptyResult = () => ({ worldInfoBefore: '', worldInfoAfter: '', WIDepthEntries: [], outletEntries: {}, allActivatedEntries: new Set() });
 
@@ -196,7 +196,7 @@ export function buildWorldInfoPromptBuckets(activatedEntries, deps) {
     };
 }
 
-export { emptyResult, scan_state };
+export { emptyResult };
 
 /**
  * Resolve probability checks for the entries that matched in one pass.

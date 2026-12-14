@@ -21,7 +21,7 @@ function writeTabActiveCharacter(value: unknown): void {
     }
 }
 
-export interface SettingsWriteOwnerPort {
+interface SettingsWriteOwnerPort {
     observeRevision(value: unknown): boolean;
     getRevision(): number | null | undefined;
     hasConflict(): boolean;
@@ -33,7 +33,7 @@ export interface SettingsResolvedChange {
     value: unknown;
 }
 
-export interface SettingsResolutionPorts {
+interface SettingsResolutionPorts {
     getOaiSettings(): unknown;
     getPowerUser(): unknown;
     getFeatureSettings(): unknown;
@@ -58,14 +58,14 @@ export interface SettingsResolutionPorts {
     worldNames: unknown;
 }
 
-export interface SettingsPersistencePort {
+interface SettingsPersistencePort {
     initialize(document: unknown, revision: number | null | undefined): void;
     buildRuntimeSettingsPayload(): unknown;
     saveSettings(loopCounter?: number, options?: unknown): Promise<unknown>;
     syncRemoteCanonical(document: unknown, revision: number): boolean;
 }
 
-export interface SettingsStartupPorts {
+interface SettingsStartupPorts {
     getTagKeyForEntity(value: unknown): unknown;
     initAccountStorage(value: unknown): void;
     setUserControls(value: unknown): Promise<unknown>;

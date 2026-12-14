@@ -29,7 +29,7 @@ import {
 } from './canonical-chat-store-core.ts';
 
 /** Writes canonical session rows and their message/attachment graph. */
-export function persistCanonicalChatSession(db: DatabaseSync, record: ChatRecord, { onPersist = null, condition = null, operation = null }: PersistOptions & { condition?: Condition | null } = {}): PersistResult {
+function persistCanonicalChatSession(db: DatabaseSync, record: ChatRecord, { onPersist = null, condition = null, operation = null }: PersistOptions & { condition?: Condition | null } = {}): PersistResult {
     return withCanonicalTransaction(db, txn => persistCanonicalChatSessionInTransaction(txn, record, { onPersist, condition, operation }));
 }
 
@@ -297,7 +297,7 @@ export function deleteCanonicalChatSessionIfCurrent(db: DatabaseSync, locator: C
  * Moves every canonical chat session owned by one character to a new owner.
  * Mirrors the legacy `chats/<old>/ → chats/<new>/` directory copy on rename.
  * Runs inside the caller's transaction.
- * @param {import('better-sqlite3').Database} db Canonical database (txn handle)
+ * @param {DatabaseSync} db Canonical database (txn handle)
  * @param {object} options Options
  * @param {string} options.oldOwnerId Previous character internal name
  * @param {string} options.newOwnerId New character internal name
@@ -334,7 +334,7 @@ export function retargetCanonicalChatSessionsOwner(db: DatabaseSync, { oldOwnerI
 /**
  * Deletes every canonical chat session owned by one character (messages
  * cascade). Runs inside the caller's transaction.
- * @param {import('better-sqlite3').Database} db Canonical database (txn handle)
+ * @param {DatabaseSync} db Canonical database (txn handle)
  * @param {string} ownerId Character internal name
  * @returns {number} Number of deleted sessions
  */
