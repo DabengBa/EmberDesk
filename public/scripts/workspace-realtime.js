@@ -1,40 +1,14 @@
-const TAB_ID_STORAGE_KEY = 'emberdesk:tab-id';
 const DEFAULT_CHANNEL_NAME = 'emberdesk-tab-sync';
 const DEDUPE_WINDOW_MS = 2000;
 
-let fallbackTabId = '';
+// A duplicated tab inherits sessionStorage, but must not suppress the opener’s events.
+const documentId = globalThis[Symbol.for('emberdesk:document-id')] ??= generateId();
 
 function generateId() {
     if (typeof globalThis.crypto?.randomUUID === 'function') {
         return globalThis.crypto.randomUUID();
     }
     return `tab-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-/**
- * Returns the stable per-tab identifier stored in `sessionStorage` so each
- * browser tab stays isolated across reloads without sharing across tabs.
- * @returns {string}
- */
-function getWorkspaceTabId() {
-    try {
-        const storage = globalThis.sessionStorage;
-        if (storage) {
-            const existing = storage.getItem(TAB_ID_STORAGE_KEY);
-            if (existing && existing.trim()) {
-                return existing;
-            }
-            const created = generateId();
-            storage.setItem(TAB_ID_STORAGE_KEY, created);
-            return created;
-        }
-    } catch {
-        // Ignore restricted sessionStorage access (e.g. unit tests / sandboxed origins)
-    }
-    if (!fallbackTabId) {
-        fallbackTabId = generateId();
-    }
-    return fallbackTabId;
 }
 
 /**
@@ -45,7 +19,7 @@ function getWorkspaceTabId() {
 export function withWorkspaceTabHeader(headers = {}) {
     return {
         ...headers,
-        'X-Tab-Id': getWorkspaceTabId(),
+        'X-Tab-Id': documentId,
     };
 }
 
@@ -72,7 +46,7 @@ export function publishLocalWorkspaceEvent(event) {
 export function createWorkspaceRealtimeClient({
     url = '/api/workspace/events',
     channelName = DEFAULT_CHANNEL_NAME,
-    tabId = getWorkspaceTabId(),
+    tabId = documentId,
     createEventSource = targetUrl => (typeof EventSource === 'function' ? new EventSource(targetUrl) : null),
     createBroadcastChannel = name => (typeof BroadcastChannel === 'function' ? new BroadcastChannel(name) : null),
     onEvent = () => {},

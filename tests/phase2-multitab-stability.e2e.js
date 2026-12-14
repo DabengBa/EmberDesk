@@ -21,8 +21,9 @@ const test = base.extend({
                     }
                     let body = '';
                     for await (const chunk of req) body += chunk;
-                    const step = responses[requests.length];
-                    requests.push(JSON.parse(body));
+                    const request = JSON.parse(body);
+                    const step = typeof responses === 'function' ? responses(request) : responses[requests.length];
+                    requests.push(request);
                     if (!step) {
                         res.writeHead(500, { 'Content-Type': 'application/json' });
                         res.end(JSON.stringify({ error: { message: 'missing step' } }));
@@ -31,6 +32,7 @@ const test = base.extend({
                     if (streamOpenAi || step.stream) {
                         res.writeHead(200, { 'Content-Type': 'text/event-stream' });
                         res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: step.content } }] })}\n\n`);
+                        if (step.release) await step.release;
                         res.end('data: [DONE]\n\n');
                     } else {
                         res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -67,8 +69,125 @@ async function selectCharacterByName(page, characterName) {
     })).toBe(characterName);
 }
 
-test.describe('phase 2 multi-tab and session stability', () => {
+async function connectModel(page, endpoint) {
+    await page.evaluate(async modelUrl => {
+        const { getContext } = await import('/scripts/st-context.js');
+        const script1 = await import('/react/login/workspace/settings-runtime.js');
+        const script2 = await import('/react/login/workspace/generation-runtime.js');
+        const ctx = getContext();
+        ctx.powerUserSettings.stream_fade_in = false;
+        ctx.chatCompletionSettings.chat_completion_source = 'openai';
+        ctx.chatCompletionSettings.openai_model = 'gpt-4o-mini';
+        ctx.chatCompletionSettings.stream_openai = true;
+        ctx.chatCompletionSettings.n = 1;
+        ctx.chatCompletionSettings.send_if_empty = '';
+        ctx.chatCompletionSettings.custom_url = modelUrl;
+        ctx.chatCompletionSettings.reply_pipeline = { enabled: false };
+        script1.changeMainAPI('openai');
+        script1.setOnlineStatus('Valid');
+        script2.activateSendButtons();
+    }, endpoint);
+}
 
+test.describe('phase 2 multi-tab and session stability', () => {
+    test('a copied workspace has its own event source even with inherited tab storage', async ({ page }) => {
+        await testSetup.awaitST({ page });
+        const source = tab => tab.evaluate(async () => {
+            const { withWorkspaceTabHeader } = await import('/scripts/workspace-realtime.js');
+            return withWorkspaceTabHeader()['X-Tab-Id'];
+        });
+        const original = await source(page);
+        const popup = page.waitForEvent('popup');
+        await page.evaluate(() => window.open(location.href, '_blank') !== null);
+        const copy = await popup;
+        await testSetup.awaitST({ page: copy });
+        const sibling = await source(copy);
+        expect(sibling).toBeTruthy();
+        expect(sibling).not.toBe(original);
+        expect(await source(page)).toBe(original);
+        expect(await page.evaluate(async () => {
+            const other = await import('/scripts/workspace-realtime.js?second-module');
+            return other.withWorkspaceTabHeader()['X-Tab-Id'];
+        })).toBe(original);
+        const streams = tab => tab.evaluate(async () => (await navigator.locks.query()).held
+            .filter(lock => lock.name.startsWith('emberdesk:/api/')).map(lock => lock.clientId));
+        await expect.poll(() => streams(page)).toHaveLength(2);
+        const owners = await streams(page);
+        await page.close();
+        await expect.poll(async () => (await streams(copy)).filter(owner => !owners.includes(owner))).toHaveLength(2);
+        await selectCharacterByName(copy, 'Dev Character 001');
+    });
+
+
+    test('five parallel chats isolate sibling histories, stop and persist across reload', async ({ page, context, characterModel }) => {
+        const gate = Promise.withResolvers();
+        const { endpoint, requests } = await characterModel(request => {
+            const marker = JSON.stringify(request.messages).match(/question-([ABCDE])/)?.[1];
+            return { content: 'answer-' + marker, release: gate.promise };
+        });
+        await testSetup.awaitST({ page });
+        const tabs = [page, ...await Promise.all(Array.from({ length: 4 }, () => context.newPage()))];
+        const chats = ['A', 'B', 'C', 'D', 'E'].map((key, index) => ({
+            key, page: tabs[index], fileName: 'parallel-' + key,
+            avatarUrl: index === 2 ? 'dev-character-002.png' : 'dev-character-001.png',
+            characterName: index === 2 ? 'Dev Character 002' : 'Dev Character 001',
+        }));
+        try {
+            for (const chat of chats) {
+                await testSetup.saveCharacterChat({ ...chat, page, chat: [{ chat_metadata: { integrity: chat.key } }, {
+                    name: chat.characterName, is_user: false, mes: 'history-' + chat.key, send_date: new Date().toISOString(),
+                }] });
+            }
+            await Promise.all(chats.map(async ({ page: tab, avatarUrl, fileName, key }) => {
+                await tab.goto('/c/' + avatarUrl + '/' + fileName);
+                await testSetup.awaitST({ page: tab });
+                await expect(tab.locator('#chat')).toContainText('history-' + key);
+            }));
+            await Promise.all(chats.map(async ({ page: tab, key }) => {
+                await connectModel(tab, endpoint);
+                await tab.locator('#send_textarea').fill('question-' + key);
+            }));
+            await Promise.all(chats.map(async ({ page: tab, key }) => {
+                await expect(tab.locator('#send_textarea')).toHaveValue('question-' + key);
+                await tab.locator('#send_but').click();
+            }));
+            await expect.poll(() => requests.length).toBe(5);
+            for (const { key, page: tab } of chats) {
+                const prompt = requests.find(r => JSON.stringify(r.messages).includes('question-' + key));
+                expect(JSON.stringify(prompt.messages).match(/history-[ABCDE]/g)).toEqual(['history-' + key]);
+                await expect(tab.locator('#mes_stop')).toBeVisible();
+                await expect(tab.locator('#chat .last_mes')).toContainText('answer-' + key);
+            }
+            expect(await page.evaluate(async () => (await fetch('/csrf-token')).ok)).toBe(true);
+            await page.locator('#mes_stop').click();
+            await expect(page.locator('#mes_stop')).toBeHidden();
+            for (const tab of tabs.slice(1)) await expect(tab.locator('#mes_stop')).toBeVisible();
+            await tabs[1].reload();
+            await testSetup.awaitST({ page: tabs[1] });
+            await expect(tabs[1].locator('#mes_stop')).toBeVisible();
+            gate.resolve();
+            for (const { key, page: tab } of chats.slice(1)) {
+                await expect(tab.locator('#chat .last_mes')).toContainText('answer-' + key);
+                await expect(tab.locator('#mes_stop')).toBeHidden();
+            }
+            expect(requests).toHaveLength(5);
+            await Promise.all(chats.map(async ({ key, page: tab, avatarUrl, fileName }) => {
+                await tab.reload();
+                await testSetup.awaitST({ page: tab });
+                await expect(tab.locator('#chat')).toContainText('history-' + key);
+                const saved = await tab.evaluate(async body => {
+                    const { getRequestHeaders } = await import('/scripts/request-context.js');
+                    const res = await fetch('/api/chats/get', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify(body) });
+                    return (await res.json()).slice(1).map(message => message.mes);
+                }, { avatar_url: avatarUrl, file_name: fileName });
+                expect(saved.slice(0, 2)).toEqual(['history-' + key, 'question-' + key]);
+                if (key !== 'A') expect(saved.slice(2)).toEqual(['answer-' + key]);
+                expect(saved.some(text => /answer-[ABCDE]/.test(text) && text !== 'answer-' + key)).toBe(false);
+            }));
+        } finally {
+            gate.resolve();
+        }
+    });
 
     test('two tabs keep independent characters across reload and save disjoint domains without 409 conflicts', async ({ page, context }) => {
         await testSetup.awaitST({ page });
@@ -194,23 +313,7 @@ test.describe('phase 2 multi-tab and session stability', () => {
                 return getCurrentChatGenerationTarget()?.version ?? null;
             })).toBe(tabAVersion);
 
-            await page.evaluate(async modelUrl => {
-                const { getContext } = await import('/scripts/st-context.js');
-                const script1 = await import('/react/login/workspace/settings-runtime.js');
-                const script2 = await import('/react/login/workspace/generation-runtime.js');
-                const ctx = getContext();
-                ctx.powerUserSettings.stream_fade_in = false;
-                ctx.chatCompletionSettings.chat_completion_source = 'openai';
-                ctx.chatCompletionSettings.openai_model = 'gpt-4o-mini';
-                ctx.chatCompletionSettings.stream_openai = true;
-                ctx.chatCompletionSettings.n = 1;
-                ctx.chatCompletionSettings.send_if_empty = '';
-                ctx.chatCompletionSettings.custom_url = modelUrl;
-                ctx.chatCompletionSettings.reply_pipeline = { enabled: false };
-                script1.changeMainAPI('openai');
-                script1.setOnlineStatus('Valid');
-                script2.activateSendButtons();
-            }, endpoint);
+            await connectModel(page, endpoint);
 
             const generationCreated = page.waitForResponse(response => response.url().endsWith('/generation/create'));
             await page.locator('#send_textarea').fill('Hello from Tab A');
@@ -229,6 +332,22 @@ test.describe('phase 2 multi-tab and session stability', () => {
                 return getContext().chat.at(-1)?.mes?.trim() ?? '';
             }), { timeout: 15_000 }).toBe('SYNCED_FROM_TAB_A');
             await expect(secondTab.locator('#chat .mes.last_mes .mes_text')).toContainText('SYNCED_FROM_TAB_A');
+
+            // While frozen, the follower has no notification stream. Catch up from
+            // canonical storage even if no further chat.updated event arrives.
+            const session = await context.newCDPSession(secondTab);
+            await session.send('Page.setWebLifecycleState', { state: 'frozen' });
+            try {
+                await page.evaluate(async () => {
+                    const { getContext } = await import('/scripts/st-context.js');
+                    const { saveChatConditional } = await import('/scripts/chat-ops-service.js');
+                    getContext().chat.at(-1).mes = 'EDIT_WHILE_FROZEN';
+                    await saveChatConditional();
+                });
+            } finally {
+                await session.send('Page.setWebLifecycleState', { state: 'active' });
+            }
+            await expect(secondTab.locator('#chat .mes.last_mes .mes_text')).toContainText('EDIT_WHILE_FROZEN');
         } finally {
             await secondTab.close();
         }

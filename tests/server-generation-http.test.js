@@ -619,6 +619,10 @@ test('HTTP enforces the same-chat lock while a different chat can complete', asy
     expect(created.status).toBe(202);
     const { id, version } = await created.json();
     try {
+        const snapshot = await call(`/generation/${id}?snapshot=1`);
+        expect(snapshot.headers.get('cache-control')).toBe('no-store');
+        expect(await snapshot.json()).toMatchObject({ type: 'snapshot', run: { id, status: 'running' } });
+        expect((await call(`/generation/${id}?snapshot=1`, null, 'bob')).status).toBe(404);
         const blocked = await call('/generation/create', { ...command, version, requestId: 'same-chat' });
         expect(blocked.status).toBe(409);
         expect(await blocked.json()).toMatchObject({ error: 'chat_generation_busy' });

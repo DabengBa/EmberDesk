@@ -1,6 +1,16 @@
 import { expect, jest, test } from '@jest/globals';
 import { captureWorkspaceWorldRuntime, createWorkspaceGeneration, createWorkspaceGenerationPreparation, getWorkspaceGenerationTargetSnapshot, subscribeWorkspaceGenerationEvents } from '../app/lib/generation/workspace.ts';
 
+test('snapshot requests release their transport when a tab detaches', async () => {
+    const { createWorkspaceGenerationRequest } = await import('../app/lib/generation/workspace.ts');
+    const transport = jest.fn(async () => new Response(null, { status: 204 }));
+    const request = createWorkspaceGenerationRequest(() => ({}), transport);
+    const controller = new AbortController();
+    await request('/run?snapshot=1', undefined, { signal: controller.signal });
+    controller.abort();
+    expect(transport.mock.calls[0][1].signal?.aborted).toBe(true);
+});
+
 test('generation event subscription resets its watchdog and closes on disconnect', () => {
     jest.useFakeTimers();
     const handlers = {};

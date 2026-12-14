@@ -187,6 +187,10 @@ function registerGenerationQueryRoutes(context: ChatRouteContext, service: Gener
     }));
     context.router.get('/generation/:id', (request, response) => run(context, request, response, false, db => {
         const id = String(request.params.id);
+        if (request.query.snapshot === '1') {
+            const snapshot = service.snapshot(db, id);
+            return snapshot ? response.set('Cache-Control', 'no-store').json(snapshot) : errorResponse(response, 404, 'generation_not_found');
+        }
         const result = service.query(db, id);
         return result ? response.json({ ...result, step: service.getStep(db, id) }) : errorResponse(response, 404, 'generation_not_found');
     }));
