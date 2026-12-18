@@ -1,8 +1,8 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { createMainChatRowState } from '../app/lib/chat/main-chat-row-state.js';
 
 test('row state keeps one expanded action menu and removes invisible state', () => {
-    const refresh = jest.fn();
+    const refresh = vi.fn();
     const state = createMainChatRowState(refresh);
     state.setMainChatMessageActionsExpanded(1, true);
     state.setMainChatMessageActionsExpanded(2, true);

@@ -1,4 +1,4 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 
 import {
     attachGlobalCompatibilityBridge,
@@ -19,15 +19,15 @@ import {
 
 function createLegacyScope() {
     return {
-        SillyTavern: { getContext: jest.fn(() => ({ chatId: 'legacy-chat' })) },
+        SillyTavern: { getContext: vi.fn(() => ({ chatId: 'legacy-chat' })) },
         eventSource: {
-            on: jest.fn(),
-            once: jest.fn(),
-            emit: jest.fn(),
-            emitAndWait: jest.fn(),
-            makeFirst: jest.fn(),
-            makeLast: jest.fn(),
-            removeListener: jest.fn(),
+            on: vi.fn(),
+            once: vi.fn(),
+            emit: vi.fn(),
+            emitAndWait: vi.fn(),
+            makeFirst: vi.fn(),
+            makeLast: vi.fn(),
+            removeListener: vi.fn(),
         },
         event_types: {
             CHAT_LOADED: 'chat_loaded',
@@ -157,7 +157,7 @@ describe('global compatibility bridge', () => {
         resetGlobalCompatibilityBridgeForTests();
         const legacyScope = {
             SillyTavern: null,
-            eventSource: { emit: jest.fn() },
+            eventSource: { emit: vi.fn() },
             event_types: null,
         };
 
@@ -188,7 +188,7 @@ describe('global compatibility bridge', () => {
             nodeType: 1,
             ownerDocument: {},
             dataset: { row: '37' },
-            getAttribute: jest.fn(),
+            getAttribute: vi.fn(),
         };
         domLikeNode.ownerDocument.defaultView = { HTMLElement: function HTMLElement() {} };
 

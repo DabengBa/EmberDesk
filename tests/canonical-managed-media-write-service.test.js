@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { afterEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, describe, expect, vi, test } from 'vitest';
 
 import { createCanonicalSqliteManager } from '../src/canonical-sqlite.ts';
 import { runCanonicalMigrations } from '../src/canonical-sqlite-migrations.ts';
@@ -45,7 +45,7 @@ function makeDirectories() {
 }
 
 function createManager() {
-    const manager = createCanonicalSqliteManager({ logger: { info: jest.fn(), warn: jest.fn() } });
+    const manager = createCanonicalSqliteManager({ logger: { info: vi.fn(), warn: vi.fn() } });
     managers.push(manager);
     return manager;
 }
@@ -98,7 +98,7 @@ describe('canonical managed media write service', () => {
         const directories = makeDirectories();
         const manager = createManager();
         const db = seedCleanAudit(manager, directories);
-        const rename = jest.spyOn(fs, 'renameSync').mockImplementation(() => { throw new Error('injected install failure'); });
+        const rename = vi.spyOn(fs, 'renameSync').mockImplementation(() => { throw new Error('injected install failure'); });
         try {
             await expect(writeCanonicalManagedMedia({
                 handle: 'alice', directories, dependencies: dependencies(manager), projection: 'off',
@@ -379,7 +379,7 @@ describe('canonical managed media write service', () => {
 
     test('does not create a canonical database to invalidate an audit when the managed-media slice is disabled', () => {
         const directories = makeDirectories();
-        const openDatabase = jest.fn();
+        const openDatabase = vi.fn();
 
         expect(invalidateCanonicalManagedMediaAudit({
             handle: 'alice',

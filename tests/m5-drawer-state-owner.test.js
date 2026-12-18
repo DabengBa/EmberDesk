@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert';
-import { test } from '@jest/globals';
+import { test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 import { loadTsModule } from './helpers/load-ts-module.mjs';

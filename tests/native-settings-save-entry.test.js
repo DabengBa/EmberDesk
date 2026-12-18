@@ -1,4 +1,4 @@
-import { afterEach, expect, jest, test } from '@jest/globals';
+import { afterEach, expect, vi, test } from 'vitest';
 
 const {
     installSharedSettingsSave,
@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 test('settings entry forwards to the installed lifecycle writer with its loop counter', () => {
-    const save = jest.fn();
+    const save = vi.fn();
     const restore = installSharedSettingsSave(save);
     expect(requestSettingsSave(7)).toBeUndefined();
     expect(save).toHaveBeenCalledTimes(1);

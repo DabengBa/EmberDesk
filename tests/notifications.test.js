@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { createRuntimeSettingsConflictGuard } from '../public/scripts/react-runtime-provider.js';
@@ -58,7 +58,7 @@ let notifications;
 let sanitize;
 
 beforeEach(async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const body = new Element('body');
     globalThis.document = {
         body,
@@ -71,15 +71,15 @@ beforeEach(async () => {
         querySelector: selector => selector === 'body' ? body : null,
     };
     globalThis.jQuery = fakeJQuery;
-    jest.resetModules();
-    sanitize = jest.fn(input => {
+    vi.resetModules();
+    sanitize = vi.fn(input => {
         const fragment = new Element('fragment');
         fragment.textContent = `sanitized: ${input}`;
         return fragment;
     });
-    jest.unstable_mockModule('../public/lib.js', () => ({ DOMPurify: { sanitize } }));
-    jest.unstable_mockModule('@stylexjs/stylex', () => ({ props: () => ({ className: '' }) }));
-    jest.unstable_mockModule('@/styles/notifications.styles', () => ({
+    vi.doMock('../public/lib.js', () => ({ DOMPurify: { sanitize } }));
+    vi.doMock('@stylexjs/stylex', () => ({ props: () => ({ className: '' }) }));
+    vi.doMock('@/styles/notifications.styles', () => ({
         notificationStyles: new Proxy({}, { get: () => ({}) }),
     }));
     notifications = (await import('../public/scripts/notifications.js')).default;
@@ -87,8 +87,8 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
-    jest.clearAllTimers();
-    jest.useRealTimers();
+    vi.clearAllTimers();
+    vi.useRealTimers();
     if (originalDocument === undefined) delete globalThis.document; else globalThis.document = originalDocument;
     if (originalJQuery === undefined) delete globalThis.jQuery; else globalThis.jQuery = originalJQuery;
 });
@@ -122,14 +122,14 @@ describe('native notifications compatibility', () => {
         expect(start).toBeGreaterThanOrEqual(0);
         runInNewContext(source.slice(start, end), { toastr: notifications, t });
         const world = { charLore: [{ name: 'character', extraBooks: ['A'] }] };
-        jest.unstable_mockModule('../public/scripts/world-info-state.js', () => ({ world_info: world, world_names: ['A'] }));
+        vi.doMock('../public/scripts/world-info-state.js', () => ({ world_info: world, world_names: ['A'] }));
         const { createWorldInfoBookUi } = await import('../public/scripts/world-info-book-ui.js');
         const oldFetch = globalThis.fetch;
-        globalThis.fetch = jest.fn()
+        globalThis.fetch = vi.fn()
             .mockResolvedValueOnce({ ok: true, json: async () => ({ worldInfos: [{ name: 'A', entryCount: 1, boundCharacters: ['character'], deleteCandidateAvatars: [] }] }) })
             .mockResolvedValueOnce({ ok: false, status: 500 });
         delete globalThis.jQuery;
-        const flush = jest.fn(), remove = jest.fn(), save = jest.fn();
+        const flush = vi.fn(), remove = vi.fn(), save = vi.fn();
         const ui = createWorldInfoBookUi({
             getSelectedWorldInfoEditorName: () => 'A', getRequestHeaders: () => ({}), t,
             showLocalDialog: async () => ({ action: 'delete', values: { 'world-0': true, clearReferences: true } }),
@@ -149,7 +149,7 @@ describe('native notifications compatibility', () => {
 
     test('World Info batch import reports HTTP 413 and clears progress without jQuery', async () => {
         const t = (parts, ...values) => parts.reduce((value, part, i) => value + part + (values[i] ?? ''), '');
-        jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ t, translate: value => value }));
+        vi.doMock('../public/scripts/i18n.js', () => ({ t, translate: value => value }));
         const source = readFileSync(new URL('../app/lib/workspace-toast-lifecycle.js', import.meta.url), 'utf8');
         const start = source.indexOf('toastr.subscribe(function (args) {');
         const end = source.indexOf('\n    });', start) + '\n    });'.length;
@@ -161,16 +161,16 @@ describe('native notifications compatibility', () => {
         const oldFetch = globalThis.fetch, OldFormData = globalThis.FormData;
         let resolveFetch, fetchStarted;
         const started = new Promise(resolve => { fetchStarted = resolve; });
-        globalThis.fetch = jest.fn(() => { fetchStarted(); return new Promise(resolve => { resolveFetch = resolve; }); });
+        globalThis.fetch = vi.fn(() => { fetchStarted(); return new Promise(resolve => { resolveFetch = resolve; }); });
         globalThis.FormData = class { append() {} };
         delete globalThis.jQuery;
-        const release = jest.fn(), update = jest.fn(), select = jest.fn();
+        const release = vi.fn(), update = vi.fn(), select = vi.fn();
         const ui = createWorldInfoImportUi({
             getWorldNames: () => [], getSanitizedFilename: name => name, equalsIgnoreCaseAndAccents: (a, b) => a === b,
             beginLocalDialogOperation: () => ({ signal: new AbortController().signal, release }),
             parseJsonFile: async () => ({ entries: {} }), getRequestHeaders: () => ({}),
             updateWorldInfoList: update, selectWorldInfoEditorName: select,
-            eventSource: { emit: jest.fn() }, event_types: {}, t, translate: value => value, escapeHtml: value => value,
+            eventSource: { emit: vi.fn() }, event_types: {}, t, translate: value => value, escapeHtml: value => value,
         });
         try {
             const operation = ui.importWorldInfoFiles([{ name: 'large.json', size: 1 }]);
@@ -221,7 +221,7 @@ describe('native notifications compatibility', () => {
             requestSettings: async () => ({ ok: true, json: async () => ({ settings_revision: 2, settings: { amount_gen: 3 } }) }),
             resolveStartupSettingsPlan: ({ data }) => data,
             eventSource: { emit: async () => {} }, event_types: {}, toastr: notifications, t: strings => strings[0],
-            window: { dispatchEvent: jest.fn() }, Event: class Event {}, saveSettingsDebounced: jest.fn(), console: { warn: jest.fn(), error: jest.fn() },
+            window: { dispatchEvent: vi.fn() }, Event: class Event {}, saveSettingsDebounced: vi.fn(), console: { warn: vi.fn(), error: vi.fn() },
         };
         const save = runInNewContext(`(() => { ${source.slice(start, end).replace('export async function', 'async function')};
             const { settings_revision, ...initial } = buildRuntimeSettingsPayload();
@@ -242,8 +242,8 @@ describe('native notifications compatibility', () => {
         const t = (parts, ...values) => parts.reduce((value, part, i) => value + part + (values[i] ?? ''), '');
         runInNewContext(source.slice(start, end), { toastr: notifications, t });
 
-        jest.unstable_mockModule('../public/scripts/world-info-state.js', () => ({ world_names: [] }));
-        jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ t, translate: value => value }));
+        vi.doMock('../public/scripts/world-info-state.js', () => ({ world_names: [] }));
+        vi.doMock('../public/scripts/i18n.js', () => ({ t, translate: value => value }));
         const { createWorldInfoReferenceUi } = await import('../public/scripts/world-info-reference-ui.js');
         const { createRegexPresetController } = await import('../public/scripts/extensions/regex/regex-preset-controller.js');
         const control = { worldInfoChid: 0, style: {} };
@@ -263,18 +263,18 @@ describe('native notifications compatibility', () => {
         let controller;
         const panel = new Element('section');
         const regexContext = {
-            document: { getElementById: () => panel, createElement: tag => new Element(tag), addEventListener: jest.fn(), dispatchEvent: jest.fn() },
+            document: { getElementById: () => panel, createElement: tag => new Element(tag), addEventListener: vi.fn(), dispatchEvent: vi.fn() },
             CustomEvent: class CustomEvent extends Event {
                 constructor(type, options = {}) { super(type, options); this.detail = options.detail ?? null; }
             },
             feature_settings: {}, migrateSettings: () => {},
-            loadWorkspacePanelsModule: async () => ({ mountRegexSettings: jest.fn() }),
-            regexListBridge: { refresh: jest.fn() },
+            loadWorkspacePanelsModule: async () => ({ mountRegexSettings: vi.fn() }),
+            regexListBridge: { refresh: vi.fn() },
             createRegexPresetController: config => { controller = createRegexPresetController(config); return controller; },
             getScriptsByType: () => [], getScriptsForTarget: () => [], captureRegexTarget: () => {},
             saveScriptsByType: () => {}, saveSettingsStrict: () => {}, refreshRegexEffects: () => {},
             notificationOwner: notifications, uuidv4: () => {}, SCRIPT_TYPES: {}, regexToolbar: {}, getToolBindingsBridge: () => ({}),
-            loadRegexScripts: async () => {}, eventSource: { on: jest.fn() }, event_types: {},
+            loadRegexScripts: async () => {}, eventSource: { on: vi.fn() }, event_types: {},
             onMainApiChanged: () => {}, checkCharEmbeddedRegexScripts: () => {}, purgeEmbeddedRegexScripts: () => {},
             onPresetRenamed: () => {}, checkPresetEmbeddedRegexScripts: () => {}, purgePresetEmbeddedRegexScripts: () => {},
         };
@@ -305,7 +305,7 @@ describe('native notifications compatibility', () => {
 
     test('real World Info batch progress and cleanup work without jQuery through the startup subscriber', async () => {
         const t = (parts, ...values) => parts.reduce((value, part, i) => value + part + (values[i] ?? ''), '');
-        jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ t, translate: value => value }));
+        vi.doMock('../public/scripts/i18n.js', () => ({ t, translate: value => value }));
         const { createWorldInfoImportUi } = await import('../public/scripts/world-info-import-ui.js');
         const source = readFileSync(new URL('../app/lib/workspace-toast-lifecycle.js', import.meta.url), 'utf8');
         const start = source.indexOf('toastr.subscribe(function (args) {');
@@ -316,16 +316,16 @@ describe('native notifications compatibility', () => {
         const oldFetch = globalThis.fetch, OldFormData = globalThis.FormData;
         let resolveFetch, fetchStarted;
         const started = new Promise(resolve => { fetchStarted = resolve; });
-        globalThis.fetch = jest.fn(() => { fetchStarted(); return new Promise(resolve => { resolveFetch = resolve; }); });
+        globalThis.fetch = vi.fn(() => { fetchStarted(); return new Promise(resolve => { resolveFetch = resolve; }); });
         globalThis.FormData = class { append() {} };
         delete globalThis.jQuery;
-        const release = jest.fn();
+        const release = vi.fn();
         const ui = createWorldInfoImportUi({
             getWorldNames: () => [], getSanitizedFilename: name => name, equalsIgnoreCaseAndAccents: (a, b) => a === b,
             beginLocalDialogOperation: () => ({ signal: new AbortController().signal, release }),
             parseJsonFile: async () => ({ entries: {} }), getRequestHeaders: () => ({}),
             updateWorldInfoList: async () => {}, selectWorldInfoEditorName: async () => {},
-            eventSource: { emit: jest.fn() }, event_types: {}, t, translate: value => value, escapeHtml: value => value,
+            eventSource: { emit: vi.fn() }, event_types: {}, t, translate: value => value, escapeHtml: value => value,
         });
         try {
             const operation = ui.importWorldInfoFiles([{ name: 'first.json', size: 1 }]);
@@ -365,14 +365,14 @@ describe('native notifications compatibility', () => {
 
     test('preserves supplied DOM and listeners, sticky progress, and force clear with focus', () => {
         const button = globalThis.document.createElement('button');
-        const clicked = jest.fn();
+        const clicked = vi.fn();
         button.addEventListener('click', clicked);
         const toast = notifications.info(button, 'Loading', { timeOut: 0, extendedTimeOut: 0, tapToDismiss: false, progressBar: true });
         expect(toast.querySelector('.toast-message').children[0]).toBe(button);
         expect(toast.querySelector('.toast-progress')).not.toBeNull();
         button.dispatch('click');
         expect(clicked).toHaveBeenCalledTimes(1);
-        jest.advanceTimersByTime(20000);
+        vi.advanceTimersByTime(20000);
         expect(toast.parentNode).not.toBeNull();
         globalThis.document.activeElement = button;
         notifications.clear(toast);
@@ -382,7 +382,7 @@ describe('native notifications compatibility', () => {
     });
 
     test('click and close callbacks dismiss once; close does not invoke onclick', () => {
-        const onclick = jest.fn(); const onCloseClick = jest.fn(); const onHidden = jest.fn();
+        const onclick = vi.fn(); const onCloseClick = vi.fn(); const onHidden = vi.fn();
         const clicked = notifications.warning('retry', '', { timeOut: 0, onclick, onHidden });
         clicked.dispatch('click');
         expect(onclick).toHaveBeenCalledTimes(1);
@@ -426,7 +426,7 @@ describe('native notifications compatibility', () => {
     });
 
     test('publishes visibility with options and reuses a container moved inside a dialog', () => {
-        const subscriber = jest.fn();
+        const subscriber = vi.fn();
         notifications.subscribe(subscriber);
         const dialog = globalThis.document.createElement('dialog');
         globalThis.document.body.append(dialog);
@@ -437,7 +437,7 @@ describe('native notifications compatibility', () => {
         expect(toast.parentNode).toBe(container);
         expect(notifications.getContainer(undefined, false)).toBe(container);
         expect(subscriber.mock.calls[0][0]).toMatchObject({ state: 'visible', options: { timeOut: 10 } });
-        jest.advanceTimersByTime(10);
+        vi.advanceTimersByTime(10);
         expect(subscriber.mock.calls[1][0].state).toBe('hidden');
     });
 
@@ -451,17 +451,17 @@ describe('native notifications compatibility', () => {
     });
 
     test('hover pauses a timeout and the extended timeout starts on leave', () => {
-        const hidden = jest.fn();
+        const hidden = vi.fn();
         const toast = notifications.info('timed', '', { timeOut: 100, extendedTimeOut: 80, progressBar: true, onHidden: hidden });
-        jest.advanceTimersByTime(50);
+        vi.advanceTimersByTime(50);
         expect(Number.parseFloat(toast.querySelector('.toast-progress').style.width)).toBeLessThanOrEqual(50);
         toast.dispatch('mouseenter');
-        jest.advanceTimersByTime(1000);
+        vi.advanceTimersByTime(1000);
         expect(toast.parentNode).not.toBeNull();
         toast.dispatch('mouseleave');
-        jest.advanceTimersByTime(79);
+        vi.advanceTimersByTime(79);
         expect(toast.parentNode).not.toBeNull();
-        jest.advanceTimersByTime(1);
+        vi.advanceTimersByTime(1);
         expect(toast.parentNode).toBeNull();
         expect(hidden).toHaveBeenCalledTimes(1);
     });
@@ -487,16 +487,16 @@ describe('native notifications compatibility', () => {
         });
         expect(lifecycle).toEqual(['visible']);
         expect(toast.style.transition).toContain('250ms linear');
-        jest.advanceTimersByTime(249);
+        vi.advanceTimersByTime(249);
         expect(lifecycle).toEqual(['visible']);
-        jest.advanceTimersByTime(1);
+        vi.advanceTimersByTime(1);
         expect(lifecycle).toEqual(['visible', 'shown']);
         toast.dispatch('click');
         expect(toast.parentNode).not.toBeNull();
         expect(toast.style.transition).toContain('180ms linear');
-        jest.advanceTimersByTime(179);
+        vi.advanceTimersByTime(179);
         expect(lifecycle).toEqual(['visible', 'shown']);
-        jest.advanceTimersByTime(1);
+        vi.advanceTimersByTime(1);
         expect(toast.parentNode).toBeNull();
         expect(lifecycle).toEqual(['visible', 'shown', 'onHidden', 'hidden']);
     });
@@ -508,20 +508,20 @@ describe('native notifications compatibility', () => {
             onShown: () => lifecycle.push('shown'), onHidden: () => lifecycle.push('hidden'),
         });
         toast.querySelector('.toast-close-button').dispatch('click');
-        jest.advanceTimersByTime(99);
+        vi.advanceTimersByTime(99);
         expect(lifecycle).toEqual([]);
-        jest.advanceTimersByTime(1);
+        vi.advanceTimersByTime(1);
         expect(lifecycle).toEqual(['shown']);
-        jest.advanceTimersByTime(49);
+        vi.advanceTimersByTime(49);
         expect(toast.parentNode).not.toBeNull();
-        jest.advanceTimersByTime(1);
+        vi.advanceTimersByTime(1);
         expect(lifecycle).toEqual(['shown', 'hidden']);
         expect(toast.parentNode).toBeNull();
 
         const cleared = notifications.info('clear', '', { timeOut: 0, hideDuration: 80, onHidden: () => lifecycle.push('unexpected') });
         notifications.clear(cleared);
         expect(cleared.parentNode).not.toBeNull();
-        jest.advanceTimersByTime(80);
+        vi.advanceTimersByTime(80);
         expect(cleared.parentNode).toBeNull();
         expect(lifecycle).toEqual(['shown', 'hidden']);
     });
@@ -532,10 +532,10 @@ describe('native notifications compatibility', () => {
             timeOut: 30, showDuration: 100, hideDuration: 80,
             onShown: () => events.push('shown'), onHidden: () => events.push('hidden'),
         });
-        jest.advanceTimersByTime(100);
+        vi.advanceTimersByTime(100);
         expect(events).toEqual(['shown']);
         expect(timed.parentNode).not.toBeNull();
-        jest.advanceTimersByTime(80);
+        vi.advanceTimersByTime(80);
         expect(events).toEqual(['shown', 'hidden']);
         expect(timed.parentNode).toBeNull();
 
@@ -543,7 +543,7 @@ describe('native notifications compatibility', () => {
             timeOut: 0, showDuration: 100, onShown: () => events.push('unexpected'),
         });
         notifications.remove(removed);
-        jest.advanceTimersByTime(100);
+        vi.advanceTimersByTime(100);
         expect(removed.parentNode).toBeNull();
         expect(events).toEqual(['shown', 'hidden']);
     });

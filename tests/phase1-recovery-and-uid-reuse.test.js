@@ -1,12 +1,12 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 import { getMessageUid, preserveMessageUid } from '../public/scripts/message-uid.js';
 import { fetchWithCsrfRecovery, loadCsrfToken } from '../public/scripts/request-context.js';
 import { createWorkspaceConnectivityController } from '../public/scripts/workspace-connectivity.js';
 
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: { error() {}, warning() {}, info() {}, clear() {} } }));
-jest.unstable_mockModule('../public/scripts/events.js', () => ({ eventSource: { on() {}, emit: async () => {} }, event_types: {} }));
-jest.unstable_mockModule('../public/scripts/character-lifecycle-service.js', () => ({ createOrEditCharacter: async () => {}, acknowledgeLegacyCharacterWrite: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/message-service.js', () => ({
+vi.doMock('../public/scripts/notifications.js', () => ({ default: { error() {}, warning() {}, info() {}, clear() {} } }));
+vi.doMock('../public/scripts/events.js', () => ({ eventSource: { on() {}, emit: async () => {} }, event_types: {} }));
+vi.doMock('../public/scripts/character-lifecycle-service.js', () => ({ createOrEditCharacter: async () => {}, acknowledgeLegacyCharacterWrite: vi.fn() }));
+vi.doMock('../public/scripts/message-service.js', () => ({
     ensureMessageMediaIsArray(message) {
         if (message && typeof message === 'object') {
             message.extra ??= {};
@@ -15,10 +15,10 @@ jest.unstable_mockModule('../public/scripts/message-service.js', () => ({
     },
     scrollChatToBottom() {},
 }));
-jest.unstable_mockModule('../public/scripts/delete-character-preflight.js', () => ({ runDeleteCharacterClosePreflight: async () => {} }));
-jest.unstable_mockModule('../public/scripts/chat-ops-shell-context.js', () => ({ getChatOpsShellContext: () => null, requireChatOpsShellContext: () => ({ state: {} }) }));
-jest.unstable_mockModule('../public/scripts/main-chat-greetings.js', () => ({ buildGreetingOptions: () => [], canSwitchGreeting: () => false, replaceGreeting: x => x }));
-jest.unstable_mockModule('../public/scripts/main-chat-composer-service.js', () => ({
+vi.doMock('../public/scripts/delete-character-preflight.js', () => ({ runDeleteCharacterClosePreflight: async () => {} }));
+vi.doMock('../public/scripts/chat-ops-shell-context.js', () => ({ getChatOpsShellContext: () => null, requireChatOpsShellContext: () => ({ state: {} }) }));
+vi.doMock('../public/scripts/main-chat-greetings.js', () => ({ buildGreetingOptions: () => [], canSwitchGreeting: () => false, replaceGreeting: x => x }));
+vi.doMock('../public/scripts/main-chat-composer-service.js', () => ({
     getComposerSnapshot: () => ({}),
     renameComposerDraftContext() {},
     requestComposerFocus() {},

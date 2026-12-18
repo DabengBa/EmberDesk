@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { createMessageEditDeleteCommands } from '../app/lib/chat/message-edit-delete.js';
 
 const placement = { USER_INPUT: 'user', SLASH_COMMAND: 'slash', AI_OUTPUT: 'assistant' };
@@ -6,10 +6,10 @@ const placement = { USER_INPUT: 'user', SLASH_COMMAND: 'slash', AI_OUTPUT: 'assi
 function createHarness(message, metadata = {}) {
     let chat = { 0: message };
     let currentMetadata = metadata;
-    const regexEdit = jest.fn((text, target, options) => `[${target}:${options?.characterOverride ?? 'none'}:${options?.isEdit}]${text}`);
-    const substitute = jest.fn(text => text.replaceAll('{{name}}', 'Ada'));
-    const extractMessageBias = jest.fn(() => '');
-    const removeMacros = jest.fn(text => text.replaceAll('{{drop}}', ''));
+    const regexEdit = vi.fn((text, target, options) => `[${target}:${options?.characterOverride ?? 'none'}:${options?.isEdit}]${text}`);
+    const substitute = vi.fn(text => text.replaceAll('{{name}}', 'Ada'));
+    const extractMessageBias = vi.fn(() => '');
+    const removeMacros = vi.fn(text => text.replaceAll('{{drop}}', ''));
     const commands = createMessageEditDeleteCommands({
         getChat: () => chat,
         getMetadata: () => currentMetadata,
@@ -18,9 +18,9 @@ function createHarness(message, metadata = {}) {
         extractMessageBias,
         substitute,
         removeMacros,
-        closeMessageEditor: jest.fn(),
+        closeMessageEditor: vi.fn(),
         isGenerating: () => false,
-        getBulkDeleteController: () => ({ open: jest.fn() }),
+        getBulkDeleteController: () => ({ open: vi.fn() }),
         translate: strings => strings[0],
     });
     return {

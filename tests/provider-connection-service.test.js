@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
-import { jest } from '@jest/globals';
+import { vi } from 'vitest';
 
 let service;
 beforeAll(async () => {
@@ -11,7 +11,7 @@ beforeAll(async () => {
 const draft = { customUrl: '  http://localhost:8000/api  ', openaiModel: '  draft-model  ', hasSavedSecret: false };
 const response = (data, ok = true) => ({ ok, json: async () => data });
 const setup = data => {
-    const fetch = jest.fn().mockResolvedValue(response(data));
+    const fetch = vi.fn().mockResolvedValue(response(data));
     return { fetch, requestHeaders: async () => ({ 'Content-Type': 'application/json', 'X-CSRF-Token': 'token' }) };
 };
 
@@ -93,7 +93,7 @@ test('forwards an external abort to fetch', async () => {
 });
 
 test('test aborts at 15 seconds and reports a safe error', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     try {
         const dependencies = setup({});
         dependencies.fetch.mockImplementation((_url, options) => new Promise((_resolve, reject) => {
@@ -101,10 +101,10 @@ test('test aborts at 15 seconds and reports a safe error', async () => {
         }));
         const pending = service.testProviderConnection(draft, dependencies);
         const assertion = expect(pending).rejects.toThrow(/timed out/i);
-        await jest.advanceTimersByTimeAsync(15000);
+        await vi.advanceTimersByTimeAsync(15000);
         await assertion;
         expect(dependencies.fetch.mock.calls[0][1].signal.aborted).toBe(true);
     } finally {
-        jest.useRealTimers();
+        vi.useRealTimers();
     }
 });

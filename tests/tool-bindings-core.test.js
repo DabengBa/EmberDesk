@@ -1,7 +1,8 @@
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 
 async function importFreshCore() {
-    return import(`../public/scripts/tool-bindings-core.js?cacheBust=${Date.now()}-${Math.random()}`);
+    vi.resetModules();
+    return import('../public/scripts/tool-bindings-core.js');
 }
 
 describe('normalizeToolBindings', () => {

@@ -1,4 +1,4 @@
-import { expect, test } from '@jest/globals';
+import { expect, test } from 'vitest';
 import { buildSettingsFormDefaults } from '../app/lib/settings-helpers.js';
 
 test('settings default to enabling chat memory without overriding an explicit disabled choice', () => {

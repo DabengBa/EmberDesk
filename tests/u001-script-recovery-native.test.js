@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createGenerationRecoveryActions } from '../app/lib/generation/recovery-actions.js';
 
@@ -146,7 +146,7 @@ test('media-load scrolling observes native media and ignores stale generations',
     const mediaCode = messageScrollSource.slice(start).replace('export ', '');
     class Image { constructor() { this.complete = false; this.listeners = {}; } addEventListener(type, handler) { this.listeners[type] = handler; } }
     class Media {} Media.HAVE_CURRENT_DATA = 2;
-    const image = new Image(); const root = { querySelectorAll: () => [image] }; const scroll = jest.fn();
+    const image = new Image(); const root = { querySelectorAll: () => [image] }; const scroll = vi.fn();
     const load = new Function('state', 'HTMLImageElement', 'HTMLMediaElement', 'scrollChatToBottom', `${mediaCode}; return scrollOnMediaLoad;`)({ chatElement: root }, Image, Media, scroll);
     load(1); expect(Object.keys(image.listeners)).toHaveLength(0);
     load(0); expect(scroll).not.toHaveBeenCalled(); image.listeners.load();

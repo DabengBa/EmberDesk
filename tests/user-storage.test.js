@@ -1,4 +1,4 @@
-import { describe, test, expect } from '@jest/globals';
+import { describe, test, expect } from 'vitest';
 import { toKey, toAvatarKey, getAccountVersion, KEY_PREFIX } from '../src/user-storage.ts';
 
 describe('toKey', () => {

@@ -3,7 +3,7 @@ description: "Jest stays the Node runner and Playwright the E2E runner; test lan
 kind: adr
 topic: jest-playwright-runner-boundary
 id: "ADR-0002"
-status: active
+status: superseded
 supersedes: null
 created_at: 2026-11-26
 affects_symbols:
@@ -11,6 +11,8 @@ affects_symbols:
 ---
 
 # Jest And Playwright Runner Boundary
+
+> Superseded by ADR-0007 (`0007-vitest-playwright-runner-boundary.md`), which replaces Jest with Vitest (Node + Vitest Browser Mode) as the single non-E2E runner while preserving Playwright as the E2E runner and keeping dependency-based lane classification.
 
 ## Context
 

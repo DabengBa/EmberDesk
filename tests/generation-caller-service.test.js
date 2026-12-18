@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { buildRawGenerationPrompt, createGenerationCallerService } from '../app/lib/generation/caller.ts';
 
 test('raw prompt keeps substitution, ordering, and existing message mutation', () => {
@@ -21,11 +21,11 @@ function fixture() {
         createRawPrompt: () => prompt,
         onEvent: (event, hook) => listeners.set(event, hook), onceEvent: (event, hook) => listeners.set(event, hook),
         removeEventListener: (event, hook) => { if (listeners.get(event) === hook) listeners.delete(event); },
-        emitEvent: jest.fn(async (event, data) => { calls.push(event); if (event === 'prompt') data.chat.push({ role: 'system', content: 'added' }); listeners.get(event)?.(); }),
-        sendOpenAIRequest: jest.fn(async () => ({ text: 'reply' })), extractJson: jest.fn(() => '{"ok":true}'),
+        emitEvent: vi.fn(async (event, data) => { calls.push(event); if (event === 'prompt') data.chat.push({ role: 'system', content: 'added' }); listeners.get(event)?.(); }),
+        sendOpenAIRequest: vi.fn(async () => ({ text: 'reply' })), extractJson: vi.fn(() => '{"ok":true}'),
         extractMessage: data => data.text, cleanMessage: input => input.getMessage,
         stopBootstrap: () => false, getStreamingProcessor: () => null, getAbortController: () => null,
-        mountMessageList: jest.fn(),
+        mountMessageList: vi.fn(),
     };
     return { ports, service: createGenerationCallerService(ports), calls, listeners, getLength: () => length, setPrompt: value => { prompt = value; } };
 }
@@ -34,7 +34,7 @@ test('raw awaits prompt event, sends mutated chat once, and restores length and 
     const f = fixture();
     let resume;
     const event = f.ports.emitEvent;
-    f.ports.emitEvent = jest.fn(async (...args) => { await event(...args); if (args[0] === 'prompt') await new Promise(resolve => { resume = resolve; }); });
+    f.ports.emitEvent = vi.fn(async (...args) => { await event(...args); if (args[0] === 'prompt') await new Promise(resolve => { resume = resolve; }); });
     const pending = f.service.generateRawData({ responseLength: 12 });
     await Promise.resolve();
     expect(f.getLength()).toBe(12);
@@ -50,7 +50,7 @@ test('raw awaits prompt event, sends mutated chat once, and restores length and 
 test('stop during raw prompt event cancels dispatch and cleans up', async () => {
     const f = fixture();
     let resume;
-    f.ports.emitEvent = jest.fn(async event => { if (event === 'prompt') await new Promise(resolve => { resume = resolve; }); else f.listeners.get(event)?.(); });
+    f.ports.emitEvent = vi.fn(async event => { if (event === 'prompt') await new Promise(resolve => { resume = resolve; }); else f.listeners.get(event)?.(); });
     const pending = f.service.generateRawData({ responseLength: 8 });
     const rejection = expect(pending).rejects.toThrow('Cancelled by extension');
     expect(f.service.stopGeneration()).toBe(false);
@@ -74,12 +74,12 @@ test('raw text event, JSON extraction and raw formatting preserve their contract
 
 test('stop remains synchronous, stops stream and controller, then emits stop', () => {
     const f = fixture();
-    const processor = { onStopStreaming: jest.fn() };
+    const processor = { onStopStreaming: vi.fn() };
     const controller = new AbortController();
     f.ports.getStreamingProcessor = () => processor;
     f.ports.getAbortController = () => controller;
-    f.ports.rememberProcessorTerminal = jest.fn();
-    f.ports.hideStopButton = jest.fn();
+    f.ports.rememberProcessorTerminal = vi.fn();
+    f.ports.hideStopButton = vi.fn();
     expect(f.service.stopGeneration()).toBe(true);
     expect(controller.signal.aborted).toBe(true);
     expect(processor.onStopStreaming).toHaveBeenCalledTimes(1);

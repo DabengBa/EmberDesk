@@ -1,16 +1,16 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { installCharacterLibrarySearch } from '../app/lib/characters/character-library-owner.js';
 
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: {} }));
-jest.unstable_mockModule('../public/scripts/events.js', () => ({ eventSource: {}, event_types: {} }));
-jest.unstable_mockModule('../public/scripts/character-authoring.js', () => ({ buildCharacterAuthoringFormData: jest.fn(), getCharacterAuthoringWriteUrl: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/character-list-state.js', () => ({ getCharacterDeleteCandidates: jest.fn(), shouldRefreshCharacterAfterEdit: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/request-context.js', () => ({ getRequestHeaders: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/workspace-panels-react-bridge.js', () => ({ loadWorkspacePanelsModule: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/utils.js', () => ({ escapeHtml: value => value, waitUntilCondition: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: jest.fn(), showDeleteConfirmWithCascade: jest.fn() }));
+vi.doMock('../public/scripts/notifications.js', () => ({ default: {} }));
+vi.doMock('../public/scripts/events.js', () => ({ eventSource: {}, event_types: {} }));
+vi.doMock('../public/scripts/character-authoring.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
+vi.doMock('../public/scripts/character-list-state.js', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: vi.fn() }));
+vi.doMock('../public/scripts/request-context.js', () => ({ getRequestHeaders: vi.fn() }));
+vi.doMock('../public/scripts/workspace-panels-react-bridge.js', () => ({ loadWorkspacePanelsModule: vi.fn() }));
+vi.doMock('../public/scripts/utils.js', () => ({ escapeHtml: value => value, waitUntilCondition: vi.fn() }));
+vi.doMock('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
 const lifecycle = await import('../public/scripts/character-lifecycle-service.js');
 
 test('real create-mode hide and selection visibility preserve inline and stylesheet display across repeated switches', () => {
@@ -20,7 +20,7 @@ test('real create-mode hide and selection visibility preserve inline and stylesh
     const settings = { nodeName: 'OPTION', style: { display: '' }, isConnected: true };
     const chat = { nodeName: 'BUTTON', style: { display: '' }, isConnected: true };
     const matches = { '#dupe_button': [duplicate], '.character-detail-edit-action': [option, action2], '#set_chat_character_settings': [settings], '.form_create_bottom_buttons_block .chat_lorebook_button': [chat] };
-    const body = { appendChild: node => { node.parentNode = body; return node; }, removeChild: jest.fn() };
+    const body = { appendChild: node => { node.parentNode = body; return node; }, removeChild: vi.fn() };
     const doc = { body, createElement: tag => ({ nodeName: tag, style: {} }), defaultView: { getComputedStyle: el => ({ display: el.style.display || (el.cssHidden ? 'none' : el.nodeName === 'OPTION' ? 'block' : 'inline-block') }) } };
     for (const el of [option, action2, duplicate, settings, chat]) el.ownerDocument = doc;
     doc.querySelectorAll = selector => matches[selector] ?? [];
@@ -31,7 +31,7 @@ test('real create-mode hide and selection visibility preserve inline and stylesh
     expect(start).toBeGreaterThan(-1); expect(end).toBeGreaterThan(start);
     const chain = new Proxy({}, { get: () => () => chain });
     const $ = selector => { if (selector in matches) throw new Error('create visibility must not use jQuery'); return chain; };
-    const context = { document: doc, $, selected_button: '', create_save: {}, default_avatar: '', formatCreatorNotes: () => '', setWorldInfoButtonClass: jest.fn(), updateFavButtonState: jest.fn(), checkEmbeddedWorld: jest.fn(), setCharacterSelectionVisibility: lifecycle.setCharacterSelectionVisibility, DOMPurify: { sanitize: value => value }, setMenuType: jest.fn(), selectRightMenuWithAnimation: jest.fn(), writeFavChChecked: jest.fn() };
+    const context = { document: doc, $, selected_button: '', create_save: {}, default_avatar: '', formatCreatorNotes: () => '', setWorldInfoButtonClass: vi.fn(), updateFavButtonState: vi.fn(), checkEmbeddedWorld: vi.fn(), setCharacterSelectionVisibility: lifecycle.setCharacterSelectionVisibility, DOMPurify: { sanitize: value => value }, setMenuType: vi.fn(), selectRightMenuWithAnimation: vi.fn(), writeFavChChecked: vi.fn() };
     const create = runInNewContext(`(${source.slice(start, end).replace(/\/\*\*[\s\S]*?\*\/\s*$/, '')})`, context);
     create({ switchMenu: false });
     expect([option, action2, duplicate, settings, chat].map(el => el.style.display)).toEqual(['none', 'none', 'none', 'none', 'none']);
@@ -45,9 +45,9 @@ test('real create-mode hide and selection visibility preserve inline and stylesh
 });
 
 test('visibility handles detached controls, already hidden controls and a hidden default without emitting events', () => {
-    const detached = { nodeName: 'CUSTOM-A', style: { display: 'none' }, isConnected: false, dispatchEvent: jest.fn() };
-    const hiddenDefault = { nodeName: 'CUSTOM-B', style: { display: 'none' }, isConnected: true, dispatchEvent: jest.fn() };
-    const body = { appendChild: node => node, removeChild: jest.fn() };
+    const detached = { nodeName: 'CUSTOM-A', style: { display: 'none' }, isConnected: false, dispatchEvent: vi.fn() };
+    const hiddenDefault = { nodeName: 'CUSTOM-B', style: { display: 'none' }, isConnected: true, dispatchEvent: vi.fn() };
+    const body = { appendChild: node => node, removeChild: vi.fn() };
     const doc = { body, createElement: name => ({ nodeName: name, style: {} }), defaultView: { getComputedStyle: () => ({ display: 'none' }) }, querySelectorAll: () => [detached, hiddenDefault] };
     detached.ownerDocument = doc; hiddenDefault.ownerDocument = doc;
     globalThis.document = doc;
@@ -61,17 +61,17 @@ test('visibility handles detached controls, already hidden controls and a hidden
 
 test('late-mounted React search input stays the only owner and keeps debounce and busy state', () => {
     const input = Object.assign(new EventTarget(), {
-        value: '', attributes: {}, focus: jest.fn(),
+        value: '', attributes: {}, focus: vi.fn(),
         setAttribute(key, value) { this.attributes[key] = value; },
     });
     const status = { hidden: true };
     let mountedInput = null;
-    const body = { appendChild: el => el, removeChild: jest.fn() };
+    const body = { appendChild: el => el, removeChild: vi.fn() };
     const doc = { body, createElement: nodeName => ({ nodeName, style: {} }), defaultView: { getComputedStyle: () => ({ display: 'none' }) },
         querySelector: selector => selector === '[data-character-library-command="search-status"]' ? status : null,
         querySelectorAll: () => [], getElementById: id => id === 'emberdesk-react-character-search' ? mountedInput : null };
     globalThis.document = doc;
-    let pending; const filter = { setFilterData: jest.fn() };
+    let pending; const filter = { setFilterData: vi.fn() };
     const scope = {};
     installCharacterLibrarySearch({ document: doc, scope, debounce: fn => value => { pending = () => fn(value); },
         applyFilter: value => filter.setFilterData('search', value) });

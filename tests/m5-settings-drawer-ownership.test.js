@@ -1,4 +1,4 @@
-import { expect, test } from '@jest/globals';
+import { expect, test } from 'vitest';
 import { readRepoFile } from './helpers/frontend-compatibility-contract.js';
 
 test('Settings drawer is declaratively owned and activated lazily', () => {

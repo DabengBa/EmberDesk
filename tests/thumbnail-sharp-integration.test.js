@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, expect, jest, test } from '@jest/globals';
+import { afterEach, expect, vi, test } from 'vitest';
 import sharp from 'sharp';
 import extract from '../src/png/extract.ts';
 import * as PNGtext from '../src/png/text.ts';
@@ -9,11 +9,11 @@ import encode from '../src/png/encode.ts';
 import { write as writeCard } from '../src/character-card-parser.ts';
 import { makeAnimatedImages, makeBmp } from './helpers/animated-image-fixtures.js';
 
-jest.unstable_mockModule('../src/util.ts', () => ({
+vi.doMock('../src/util.ts', () => ({
     getConfigValue: (_key, fallback) => fallback,
     invalidateFirefoxCache: () => {},
 }));
-jest.unstable_mockModule('../src/express-common.ts', () => ({ isFirefox: () => false }));
+vi.doMock('../src/express-common.ts', () => ({ isFirefox: () => false }));
 
 const { generateThumbnail } = await import('../src/endpoints/thumbnails.ts');
 const roots = [];

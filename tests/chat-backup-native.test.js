@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { expect, test } from '@jest/globals';
+import { expect, test } from 'vitest';
 
 const helper = new URL('../src/endpoints/chat-backup-helpers.ts', import.meta.url).href;
 const converters = new URL('../src/endpoints/chat-import-converters.ts', import.meta.url).href;
@@ -44,6 +44,8 @@ test('Node loads all production chat route slices and serves the compatibility r
             const paths = router.stack.filter(layer => layer.route).map(layer => layer.route.path);
             assert.deepEqual(paths, [
                 '/save',
+                '/ruby/preferences',
+                '/ruby',
                 '/generation/preview',
                 '/generation/create',
                 '/generation/find',

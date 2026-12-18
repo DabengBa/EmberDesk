@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, beforeAll, describe, expect, vi, test } from 'vitest';
 import express from 'express';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -89,10 +89,13 @@ function writeReactDist(label = 'login') {
 
 async function createLoginRouteApp({ reactLoginDistRoot } = {}) {
     globalThis.COMMAND_LINE_ARGS = { basicAuthMode: false };
+    vi.resetModules();
+    const utilModule = await import('../src/util.ts');
+    utilModule.setConfigFilePath(configPath);
 
     const usersModule = await import('../src/user-pages.ts');
-    const middlewareModule = await import(`../src/middleware/react-login-serve.ts?loginRoute=${Date.now()}-${Math.random()}`);
-    const featureModule = await import(`../src/react-login-feature.ts?loginRoute=${Date.now()}-${Math.random()}`);
+    const middlewareModule = await import('../src/middleware/react-login-serve.ts');
+    const featureModule = await import('../src/react-login-feature.ts');
 
     const app = express();
     app.use((request, _response, next) => {
@@ -106,7 +109,7 @@ async function createLoginRouteApp({ reactLoginDistRoot } = {}) {
 }
 
 describe('login React sole owner route', () => {
-    jest.setTimeout(20_000);
+    vi.setConfig({ testTimeout: 20_000 });
 
     test('wires the React login route through TanStack Form, Query, and Zod', () => {
         const clientSource = fs.readFileSync(path.join(repoRoot, 'app', 'client.tsx'), 'utf8');

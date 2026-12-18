@@ -1,19 +1,19 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { highlightCodeBlock } from '../public/scripts/highlight-code-block.js';
 
 function fixture(className = '') {
     const button = { parentNode: null };
     const code = {
         className, parentNode: { className: '' }, textContent: 'sample code', dataset: {},
-        appendChild: jest.fn(child => { child.parentNode = code; }),
-        removeChild: jest.fn(child => { child.parentNode = null; }),
+        appendChild: vi.fn(child => { child.parentNode = code; }),
+        removeChild: vi.fn(child => { child.parentNode = null; }),
     };
     return { code, button };
 }
 
 test.each(['language-js', 'js'])('common alias %s highlights synchronously without loading the full registry', className => {
     const { code, button } = fixture(className);
-    const hljs = { getLanguage: name => name === 'js', highlightElement: jest.fn(), loadAllLanguages: jest.fn() };
+    const hljs = { getLanguage: name => name === 'js', highlightElement: vi.fn(), loadAllLanguages: vi.fn() };
     highlightCodeBlock(hljs, code, button);
     expect(hljs.highlightElement).toHaveBeenCalledWith(code);
     expect(hljs.loadAllLanguages).not.toHaveBeenCalled();
@@ -23,7 +23,7 @@ test.each(['language-rust', '', 'rust', 'language-unknown'])('deferred block %s 
     const { code, button } = fixture(className);
     let resolve;
     const ready = new Promise(done => { resolve = done; });
-    const hljs = { getLanguage: () => false, highlightElement: jest.fn(), loadAllLanguages: jest.fn(() => ready) };
+    const hljs = { getLanguage: () => false, highlightElement: vi.fn(), loadAllLanguages: vi.fn(() => ready) };
     highlightCodeBlock(hljs, code, button);
     code.appendChild(button);
     expect(hljs.highlightElement).not.toHaveBeenCalled();
@@ -38,11 +38,11 @@ test.each(['language-rust', '', 'rust', 'language-unknown'])('deferred block %s 
 
 test('no-highlight bypasses loading and failed loads retain copy', async () => {
     const { code, button } = fixture('no-highlight');
-    const hljs = { getLanguage: () => false, highlightElement: jest.fn(), loadAllLanguages: jest.fn(() => Promise.reject(Error('offline'))) };
+    const hljs = { getLanguage: () => false, highlightElement: vi.fn(), loadAllLanguages: vi.fn(() => Promise.reject(Error('offline'))) };
     highlightCodeBlock(hljs, code, button);
     expect(hljs.loadAllLanguages).not.toHaveBeenCalled();
     code.className = 'language-rust';
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
         highlightCodeBlock(hljs, code, button);
         code.appendChild(button);

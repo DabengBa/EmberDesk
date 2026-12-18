@@ -1,6 +1,6 @@
-import { beforeEach, expect, jest, test } from '@jest/globals';
+import { beforeEach, expect, vi, test } from 'vitest';
 
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
 const state = {};
 const shell = {
@@ -10,25 +10,25 @@ const shell = {
         state.settingsDocumentRevision = value;
         return true;
     },
-    renameTagKey: jest.fn(), deleteTagKey: avatar => { delete state.tag_map[avatar]; }, saveSettingsDebounced: jest.fn(), delay: jest.fn(),
+    renameTagKey: vi.fn(), deleteTagKey: avatar => { delete state.tag_map[avatar]; }, saveSettingsDebounced: vi.fn(), delay: vi.fn(),
     setCharacterId: id => { state.this_chid = id; },
-    prepareChatTransition: jest.fn(async () => {}),
-    clearChat: jest.fn(async () => true),
-    setCharacterName: jest.fn(),
-    cancelTtsPlay: jest.fn(),
-    getChat: jest.fn(async () => {}),
-    persistMainChatMessageListScrollSnapshotBeforeClear: jest.fn(),
+    prepareChatTransition: vi.fn(async () => {}),
+    clearChat: vi.fn(async () => true),
+    setCharacterName: vi.fn(),
+    cancelTtsPlay: vi.fn(),
+    getChat: vi.fn(async () => {}),
+    persistMainChatMessageListScrollSnapshotBeforeClear: vi.fn(),
 
     getCharacters: () => { state.characters = [{ name: 'New', avatar: 'new.png' }]; },
     selectCharacterById: id => { state.this_chid = id; },
 };
-jest.unstable_mockModule('../public/scripts/events.js', () => ({ eventSource: { emit: jest.fn() }, event_types: {} }));
-jest.unstable_mockModule('../public/scripts/character-authoring.js', () => ({ buildCharacterAuthoringFormData: jest.fn(), getCharacterAuthoringWriteUrl: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/character-list-state.js', () => ({ getCharacterDeleteCandidates: (characters, ids) => ids.map(avatar => ({ avatar, character: characters.find(c => c.avatar === avatar), index: 0 })), shouldRefreshCharacterAfterEdit: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({}) }));
-jest.unstable_mockModule('../public/scripts/utils.js', () => ({ escapeHtml: value => value, waitUntilCondition: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: jest.fn(), showDeleteConfirmWithCascade: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/character-lifecycle-shell-context.js', () => ({ requireCharacterLifecycleShellContext: () => shell }));
+vi.doMock('../public/scripts/events.js', () => ({ eventSource: { emit: vi.fn() }, event_types: {} }));
+vi.doMock('../public/scripts/character-authoring.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
+vi.doMock('../public/scripts/character-list-state.js', () => ({ getCharacterDeleteCandidates: (characters, ids) => ids.map(avatar => ({ avatar, character: characters.find(c => c.avatar === avatar), index: 0 })), shouldRefreshCharacterAfterEdit: vi.fn() }));
+vi.doMock('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({}) }));
+vi.doMock('../public/scripts/utils.js', () => ({ escapeHtml: value => value, waitUntilCondition: vi.fn() }));
+vi.doMock('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
+vi.doMock('../public/scripts/character-lifecycle-shell-context.js', () => ({ requireCharacterLifecycleShellContext: () => shell }));
 const { installCharacterReadPorts, renameCharacter, deleteCharacter } = await import('../public/scripts/character-lifecycle-service.js');
 const { setCharacterExternalMediaAuthorization } = await import('../public/scripts/character-external-media-authorization.js');
 
@@ -48,9 +48,9 @@ beforeEach(() => {
         power_user: { external_media_allowed_overrides: ['old.png', 'other.png'], external_media_forbidden_overrides: ['old.png', 'blocked.png'] } });
     shell.saveSettingsDebounced.mockClear();
     shell.prepareChatTransition.mockReset().mockResolvedValue(undefined);
-    globalThis.toastr = { success: jest.fn(), error: jest.fn(), warning: jest.fn() };
-    globalThis.location = { reload: jest.fn() };
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ avatar: 'new.png' }) }));
+    globalThis.toastr = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
+    globalThis.location = { reload: vi.fn() };
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ avatar: 'new.png' }) }));
 });
 
 test('rename does not send a request when chat recovery cannot be checkpointed', async () => {
@@ -77,7 +77,7 @@ test('successful rename moves historical grants and denials, leaving no reusable
 });
 
 test('failed rename does not alter the authorization', async () => {
-    globalThis.fetch = jest.fn(async () => ({ ok: false }));
+    globalThis.fetch = vi.fn(async () => ({ ok: false }));
     expect(await renameCharacter('New', { silent: true })).toBe(false);
     expect(state.power_user.external_media_allowed_overrides).toEqual(['old.png', 'other.png']);
     expect(shell.saveSettingsDebounced).not.toHaveBeenCalled();
@@ -86,7 +86,7 @@ test('failed rename does not alter the authorization', async () => {
 test('stale rename snapshot cannot restore a later revocation', async () => {
     state.settingsDocumentRevision = 12;
     state.power_user.external_media_allowed_overrides = [];
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ avatar: 'new.png', settings_revision: 11, mediaAuthorization: { external_media_allowed_overrides: ['new.png'] } }) }));
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ avatar: 'new.png', settings_revision: 11, mediaAuthorization: { external_media_allowed_overrides: ['new.png'] } }) }));
     expect(await renameCharacter('New', { silent: true, renameChats: false })).toBe(true);
     expect(state.power_user.external_media_allowed_overrides).toEqual([]);
     expect(state.settingsDocumentRevision).toBe(12);
@@ -94,7 +94,7 @@ test('stale rename snapshot cannot restore a later revocation', async () => {
 
 test('rename retires the old local grant even when an unrelated settings save is newer', async () => {
     state.settingsDocumentRevision = 12;
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({
         avatar: 'new.png',
         settings_revision: 11,
         mediaAuthorization: { external_media_allowed_overrides: ['new.png'] },
@@ -106,9 +106,9 @@ test('rename retires the old local grant even when an unrelated settings save is
 });
 
 test('successful deletion removes the old authorization so a reused avatar is not trusted', async () => {
-    Object.assign(shell, { cancelCharacterSave: jest.fn(), closeCurrentChatForDelete: async () => true,
-        getPastCharacterChats: async () => [], markPerfInteractionMetric: jest.fn(), select_rm_info: jest.fn(), removeCharacterFromUI: jest.fn() });
-    Object.assign(state, { accountStorage: { removeItem: jest.fn() }, tag_map: {}, characterDeleteReconcileGeneration: 0 });
+    Object.assign(shell, { cancelCharacterSave: vi.fn(), closeCurrentChatForDelete: async () => true,
+        getPastCharacterChats: async () => [], markPerfInteractionMetric: vi.fn(), select_rm_info: vi.fn(), removeCharacterFromUI: vi.fn() });
+    Object.assign(state, { accountStorage: { removeItem: vi.fn() }, tag_map: {}, characterDeleteReconcileGeneration: 0 });
     expect(await deleteCharacter('old.png', { deleteWorlds: [] })).toBe(1);
     expect(state.power_user.external_media_allowed_overrides).toEqual(['other.png']);
     expect(state.power_user.external_media_forbidden_overrides).toEqual(['blocked.png']);
@@ -129,7 +129,7 @@ test('a pending revoke that fails after a rename cannot restore the old avatar g
         refresh: () => {},
     });
     expect(state.power_user.external_media_allowed_overrides).toEqual(['other.png']);
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({
         avatar: 'new.png',
         settings_revision: 11,
         mediaAuthorization: { external_media_allowed_overrides: ['new.png'], external_media_forbidden_overrides: [] },
@@ -180,7 +180,7 @@ test('a pending grant failure cannot remove a successor grant from a current ren
         save: () => pending,
         refresh: () => {},
     });
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({
         avatar: 'new.png',
         settings_revision: 12,
         mediaAuthorization: { external_media_allowed_overrides: ['new.png'], external_media_forbidden_overrides: [] },
@@ -196,11 +196,11 @@ test('a pending grant failure cannot remove a successor grant from a current ren
 });
 
 test('a pending revoke that fails after deletion cannot restore the deleted avatar grant', async () => {
-    Object.assign(shell, { cancelCharacterSave: jest.fn(), closeCurrentChatForDelete: async () => true,
-        getPastCharacterChats: async () => [], markPerfInteractionMetric: jest.fn(), select_rm_info: jest.fn(), removeCharacterFromUI: jest.fn() });
+    Object.assign(shell, { cancelCharacterSave: vi.fn(), closeCurrentChatForDelete: async () => true,
+        getPastCharacterChats: async () => [], markPerfInteractionMetric: vi.fn(), select_rm_info: vi.fn(), removeCharacterFromUI: vi.fn() });
 
 
-    Object.assign(state, { accountStorage: { removeItem: jest.fn() }, tag_map: {}, characterDeleteReconcileGeneration: 0 });
+    Object.assign(state, { accountStorage: { removeItem: vi.fn() }, tag_map: {}, characterDeleteReconcileGeneration: 0 });
     let reject;
     const pending = new Promise((_, r) => { reject = r; });
     const revoke = setCharacterExternalMediaAuthorization({
@@ -225,7 +225,7 @@ test.each([true, false])('current rename snapshot merges unchanged characters (c
     let releaseRename, settle;
     const renameResponse = new Promise(r => { releaseRename = r; });
     const authorizationResponse = new Promise((resolve, reject) => { settle = succeeds ? resolve : reject; });
-    globalThis.fetch = jest.fn(() => renameResponse);
+    globalThis.fetch = vi.fn(() => renameResponse);
     const rename = renameCharacter('New', { silent: true, renameChats: false });
     const grant = setCharacterExternalMediaAuthorization({ settings: state.power_user, characterId: 'other.png', allowed: true,
         getCurrentCharacterId: () => 'other.png', save: () => authorizationResponse, refresh: () => {} });
@@ -247,7 +247,7 @@ test.each([true, false])('completed concurrent revoke survives rename snapshot (
     let releaseRename, settle;
     const renameResponse = new Promise(r => { releaseRename = r; });
     const authorizationResponse = new Promise((resolve, reject) => { settle = succeeds ? resolve : reject; });
-    globalThis.fetch = jest.fn(() => renameResponse);
+    globalThis.fetch = vi.fn(() => renameResponse);
     const rename = renameCharacter('New', { silent: true, renameChats: false });
     const revoke = setCharacterExternalMediaAuthorization({ settings: state.power_user, characterId: 'other.png', allowed: false,
         getCurrentCharacterId: () => 'other.png', save: () => authorizationResponse, refresh: () => {} });
@@ -266,7 +266,7 @@ test.each([true, false])('pending unrelated revoke preserves local state until i
     const response = new Promise((resolve, reject) => { settle = succeeds ? resolve : reject; });
     const revoke = setCharacterExternalMediaAuthorization({ settings: state.power_user, characterId: 'other.png', allowed: false,
         getCurrentCharacterId: () => 'other.png', save: () => response, refresh: () => {} });
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ avatar: 'new.png', settings_revision: 11,
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ avatar: 'new.png', settings_revision: 11,
         mediaAuthorization: { external_media_allowed_overrides: ['new.png', 'other.png'], external_media_forbidden_overrides: [] } }) }));
     expect(await renameCharacter('New', { silent: true, renameChats: false })).toBe(true);
     expect(state.power_user.external_media_allowed_overrides).not.toContain('other.png');
@@ -281,7 +281,7 @@ test.each([true, false])('completed concurrent grant survives rename snapshot (s
     let releaseRename, settle;
     const renameResponse = new Promise(r => { releaseRename = r; });
     const authorizationResponse = new Promise((resolve, reject) => { settle = succeeds ? resolve : reject; });
-    globalThis.fetch = jest.fn(() => renameResponse);
+    globalThis.fetch = vi.fn(() => renameResponse);
     const rename = renameCharacter('New', { silent: true, renameChats: false });
     const grant = setCharacterExternalMediaAuthorization({ settings: state.power_user, characterId: 'other.png', allowed: true,
         getCurrentCharacterId: () => 'other.png', save: () => authorizationResponse, refresh: () => {} });
@@ -301,7 +301,7 @@ test.each([[true, true], [true, false], [false, true], [false, false]])(
         const response = new Promise((resolve, reject) => { settle = succeeds ? resolve : reject; });
         const authorization = setCharacterExternalMediaAuthorization({ settings: state.power_user, characterId: 'old.png', allowed,
             getCurrentCharacterId: () => 'old.png', save: () => response, refresh: () => {} });
-        globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ avatar: 'new.png', settings_revision: 11,
+        globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ avatar: 'new.png', settings_revision: 11,
             mediaAuthorization: { external_media_allowed_overrides: ['new.png'], external_media_forbidden_overrides: [] } }) }));
         expect(await renameCharacter('New', { silent: true, renameChats: false })).toBe(true);
         expect(state.power_user.external_media_allowed_overrides.includes('new.png')).toBe(allowed);
@@ -317,7 +317,7 @@ test('an unrelated pending revoke survives an older rename snapshot and its succ
     const pending = new Promise(r => { resolve = r; });
     const revoke = setCharacterExternalMediaAuthorization({ settings: state.power_user, characterId: 'other.png', allowed: false,
         getCurrentCharacterId: () => 'other.png', save: () => pending, refresh: () => {} });
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ avatar: 'new.png', settings_revision: 11,
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ avatar: 'new.png', settings_revision: 11,
         mediaAuthorization: { external_media_allowed_overrides: ['new.png', 'other.png'], external_media_forbidden_overrides: ['new.png', 'blocked.png'] } }) }));
     expect(await renameCharacter('New', { silent: true, renameChats: false })).toBe(true);
     expect(state.power_user.external_media_allowed_overrides).not.toContain('other.png');
@@ -331,12 +331,12 @@ test('an older rename snapshot cannot resurrect an unrelated deleted character',
     state.characters.push({ name: 'Other', avatar: 'other.png' });
 
 
-    Object.assign(shell, { cancelCharacterSave: jest.fn(), closeCurrentChatForDelete: async () => true,
-        getPastCharacterChats: async () => [], markPerfInteractionMetric: jest.fn(), select_rm_info: jest.fn(), removeCharacterFromUI: jest.fn() });
-    Object.assign(state, { accountStorage: { removeItem: jest.fn() }, tag_map: {}, characterDeleteReconcileGeneration: 0 });
+    Object.assign(shell, { cancelCharacterSave: vi.fn(), closeCurrentChatForDelete: async () => true,
+        getPastCharacterChats: async () => [], markPerfInteractionMetric: vi.fn(), select_rm_info: vi.fn(), removeCharacterFromUI: vi.fn() });
+    Object.assign(state, { accountStorage: { removeItem: vi.fn() }, tag_map: {}, characterDeleteReconcileGeneration: 0 });
     let release;
     const response = new Promise(r => { release = r; });
-    globalThis.fetch = jest.fn(async url => url.endsWith('/rename') ? response : { ok: true, json: async () => ({}) });
+    globalThis.fetch = vi.fn(async url => url.endsWith('/rename') ? response : { ok: true, json: async () => ({}) });
     const rename = renameCharacter('New', { silent: true, renameChats: false });
     expect(await deleteCharacter('other.png', { deleteWorlds: [] })).toBe(1);
     release({ ok: true, json: async () => ({ avatar: 'new.png', settings_revision: 11,
@@ -348,12 +348,12 @@ test('an older rename snapshot cannot resurrect an unrelated deleted character',
 test('a later deletion of the rename successor is not undone by the delayed rename response', async () => {
     state.settingsDocumentRevision = 10;
     state.characters.push({ name: 'New', avatar: 'new.png' });
-    Object.assign(shell, { cancelCharacterSave: jest.fn(), closeCurrentChatForDelete: async () => true,
-        getPastCharacterChats: async () => [], markPerfInteractionMetric: jest.fn(), select_rm_info: jest.fn(), removeCharacterFromUI: jest.fn() });
-    Object.assign(state, { accountStorage: { removeItem: jest.fn() }, tag_map: {}, characterDeleteReconcileGeneration: 0 });
+    Object.assign(shell, { cancelCharacterSave: vi.fn(), closeCurrentChatForDelete: async () => true,
+        getPastCharacterChats: async () => [], markPerfInteractionMetric: vi.fn(), select_rm_info: vi.fn(), removeCharacterFromUI: vi.fn() });
+    Object.assign(state, { accountStorage: { removeItem: vi.fn() }, tag_map: {}, characterDeleteReconcileGeneration: 0 });
     let release;
     const response = new Promise(r => { release = r; });
-    globalThis.fetch = jest.fn(async url => url.endsWith('/rename') ? response : { ok: true, json: async () => ({}) });
+    globalThis.fetch = vi.fn(async url => url.endsWith('/rename') ? response : { ok: true, json: async () => ({}) });
     const rename = renameCharacter('New', { silent: true, renameChats: false });
     expect(await deleteCharacter('new.png', { deleteWorlds: [] })).toBe(1);
     release({ ok: true, json: async () => ({ avatar: 'new.png', settings_revision: 11,
@@ -369,7 +369,7 @@ test('a pending revoke of the successor survives the delayed rename snapshot', a
 
 
     const revokeResponse = new Promise(r => { releaseRevoke = r; });
-    globalThis.fetch = jest.fn(() => renameResponse);
+    globalThis.fetch = vi.fn(() => renameResponse);
     const rename = renameCharacter('New', { silent: true, renameChats: false });
     const revoke = setCharacterExternalMediaAuthorization({ settings: state.power_user, characterId: 'new.png', allowed: false,
         getCurrentCharacterId: () => 'new.png', save: () => revokeResponse, refresh: () => {} });
@@ -388,7 +388,7 @@ test('a pending revoke of the renamed character is not overwritten by its rename
     const pending = new Promise(r => { resolve = r; });
     const revoke = setCharacterExternalMediaAuthorization({ settings: state.power_user, characterId: 'old.png', allowed: false,
         getCurrentCharacterId: () => 'old.png', save: () => pending, refresh: () => {} });
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ avatar: 'new.png', settings_revision: 11,
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ avatar: 'new.png', settings_revision: 11,
         mediaAuthorization: { external_media_allowed_overrides: ['new.png', 'other.png'], external_media_forbidden_overrides: [] } }) }));
     expect(await renameCharacter('New', { silent: true, renameChats: false })).toBe(true);
     expect(state.power_user.external_media_allowed_overrides).not.toContain('new.png');
@@ -404,7 +404,7 @@ test('a failed pending revoke cannot restore a membership a newer rename snapsho
     const revoke = setCharacterExternalMediaAuthorization({ settings: state.power_user, characterId: 'other.png', allowed: false,
         getCurrentCharacterId: () => 'other.png', save: () => pending, refresh: () => {} });
     expect(state.power_user.external_media_allowed_overrides).toEqual(['old.png']);
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ avatar: 'new.png', settings_revision: 11,
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ avatar: 'new.png', settings_revision: 11,
         mediaAuthorization: { external_media_allowed_overrides: ['new.png'], external_media_forbidden_overrides: ['new.png', 'blocked.png'] } }) }));
     expect(await renameCharacter('New', { silent: true, renameChats: false })).toBe(true);
     expect(state.power_user.external_media_allowed_overrides).toEqual(['new.png']);
@@ -422,7 +422,7 @@ test('a revocation retired by a 404 cannot be replaced by the successor grant fr
         getCurrentCharacterId: () => 'old.png', save: async () => { throw error; }, refresh: () => {} });
     expect(await revoke).toBe(false);
     expect(state.power_user.external_media_allowed_overrides).toEqual(['other.png']);
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ avatar: 'new.png', settings_revision: 11,
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ avatar: 'new.png', settings_revision: 11,
         mediaAuthorization: { external_media_allowed_overrides: ['new.png', 'other.png'], external_media_forbidden_overrides: [] } }) }));
     expect(await renameCharacter('New', { silent: true, renameChats: false })).toBe(true);
     expect(state.power_user.external_media_allowed_overrides).toEqual(['other.png']);

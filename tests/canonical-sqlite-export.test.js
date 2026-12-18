@@ -4,7 +4,7 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { afterEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, describe, expect, vi, test } from 'vitest';
 
 import { createCanonicalSqliteManager } from '../src/canonical-sqlite.ts';
 import { runCanonicalMigrations } from '../src/canonical-sqlite-migrations.ts';
@@ -152,7 +152,7 @@ describe('canonical import ledger', () => {
             catch (error) { if (!/locked|busy/i.test(error.message)) { console.error(error); process.exit(3); } process.exit(0); }`;
         let writer;
         const original = fs.existsSync;
-        const spy = jest.spyOn(fs, 'existsSync').mockImplementation((candidate, ...args) => {
+        const spy = vi.spyOn(fs, 'existsSync').mockImplementation((candidate, ...args) => {
             if (candidate === alphaTarget && !writer) writer = spawnSync(process.execPath, ['--input-type=module', '-e', script, JSON.stringify(directories)], { encoding: 'utf8', timeout: 10000 });
             return original(candidate, ...args);
         });
@@ -195,7 +195,7 @@ describe('canonical import ledger', () => {
             catch (error) { if (!/locked|busy/i.test(error.message)) { console.error(error); process.exit(3); } process.exit(0); }`;
         let writer;
         const original = fs.existsSync;
-        const spy = jest.spyOn(fs, 'existsSync').mockImplementation((candidate, ...args) => {
+        const spy = vi.spyOn(fs, 'existsSync').mockImplementation((candidate, ...args) => {
             if (candidate === target && !writer) writer = spawnSync(process.execPath, ['--input-type=module', '-e', script, JSON.stringify(directories)], { encoding: 'utf8', timeout: 10000 });
             return original(candidate, ...args);
         });

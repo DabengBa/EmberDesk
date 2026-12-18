@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
@@ -24,7 +24,7 @@ function loadModule(relPath, factoryName, extraContext = {}) {
 }
 
 function makeToastr() {
-    return { success: jest.fn(), warning: jest.fn(), error: jest.fn(), info: jest.fn() };
+    return { success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() };
 }
 
 function read(relPath) {
@@ -35,17 +35,17 @@ function makeImportExportPorts(extra = {}) {
     const ports = {
         toastr: makeToastr(),
         t: (parts, ...values) => String.raw({ raw: parts }, ...values),
-        scanImportedCharacter: jest.fn(() => ({ hasAnyContent: false })),
-        showUnifiedImportConfirm: jest.fn(),
-        applyImportChoices: jest.fn(),
-        buildSkipAllChoices: jest.fn(() => ({})),
-        importTags: jest.fn(),
+        scanImportedCharacter: vi.fn(() => ({ hasAnyContent: false })),
+        showUnifiedImportConfirm: vi.fn(),
+        applyImportChoices: vi.fn(),
+        buildSkipAllChoices: vi.fn(() => ({})),
+        importTags: vi.fn(),
         tag_import_setting: { ASK: 'ask', NONE: 'none' },
         getRequestHeaders: () => ({}),
-        fetch: jest.fn(),
-        getCharacters: jest.fn(async () => {}),
-        getThumbnailUrl: jest.fn(() => '/thumbnail'),
-        select_rm_info: jest.fn(),
+        fetch: vi.fn(),
+        getCharacters: vi.fn(async () => {}),
+        getThumbnailUrl: vi.fn(() => '/thumbnail'),
+        select_rm_info: vi.fn(),
         getThisChid: () => undefined,
         getCharactersList: () => [],
         getName1: () => 'User',
@@ -60,7 +60,7 @@ test('import-export operations import files, unify follow-up, and select the las
     const toastr = makeToastr();
     const ops = loadModule('../app/lib/characters/import-export.js', 'createCharacterImportExportOperations', makeImportExportPorts({
         toastr,
-        fetch: jest.fn(async () => ({ ok: true, json: async () => ({ file_name: 'Seraphina' }) })),
+        fetch: vi.fn(async () => ({ ok: true, json: async () => ({ file_name: 'Seraphina' }) })),
     }));
 
     const avatars = await ops.processDroppedFiles([{ name: 'CARD.JSON', type: 'application/json' }, { name: 'bad.exe', type: 'application/octet-stream' }]);
@@ -77,9 +77,9 @@ test('external character import dispatches through the installed character owner
         'requestExternalCharacterImport',
     ]);
     const ops = loadModule('../app/lib/characters/import-export.js', 'createCharacterImportExportOperations', makeImportExportPorts({
-        fetch: jest.fn(async () => ({ ok: true, json: async () => ({ file_name: 'Seraphina' }) })),
+        fetch: vi.fn(async () => ({ ok: true, json: async () => ({ file_name: 'Seraphina' }) })),
     }));
-    const processDroppedFiles = jest.fn(async () => ['Seraphina.png']);
+    const processDroppedFiles = vi.fn(async () => ['Seraphina.png']);
 
     await expect(install.requestExternalCharacterImport({ name: 'seraphina.png' }, new Map())).resolves.toBe('failed');
     expect(processDroppedFiles).not.toHaveBeenCalled();
@@ -105,9 +105,9 @@ test('external character import dispatches through the installed character owner
 
 test('character export uses the currently selected avatar and preserves the presave contract', async () => {
     const toastr = makeToastr();
-    const exportCharacter = jest.fn(async () => true);
-    const closeCharacterExportPopup = jest.fn();
-    const createOrEditCharacter = jest.fn(async () => true);
+    const exportCharacter = vi.fn(async () => true);
+    const closeCharacterExportPopup = vi.fn();
+    const createOrEditCharacter = vi.fn(async () => true);
     const runExport = loadModule('../app/lib/characters/card-operations.js', 'createCharacterExportCommand', {
         toastr,
         t: (parts, ...values) => String.raw({ raw: parts }, ...values),
@@ -115,7 +115,7 @@ test('character export uses the currently selected avatar and preserves the pres
         exportCharacter,
         getSelectedAvatar: () => 'a.png',
         createOrEditCharacter,
-        fetch: jest.fn(async () => ({ ok: true, blob: async () => 'blob' })),
+        fetch: vi.fn(async () => ({ ok: true, blob: async () => 'blob' })),
         getRequestHeaders: () => ({}),
     });
 
@@ -132,8 +132,8 @@ test('character export uses the currently selected avatar and preserves the pres
 
 test('replacement picker cancellation clears its captured target before any later file change', async () => {
     const listeners = {};
-    const input = { addEventListener: (name, callback) => { listeners[name] = callback; }, click: jest.fn() };
-    const replaceCharacterCard = jest.fn();
+    const input = { addEventListener: (name, callback) => { listeners[name] = callback; }, click: vi.fn() };
+    const replaceCharacterCard = vi.fn();
     const ops = loadModule('../app/lib/characters/card-operations.js', 'createCharacterCardOperations', {
         document: { getElementById: () => input },
         t: (parts, ...values) => String.raw({ raw: parts }, ...values), escapeHtml: value => value,

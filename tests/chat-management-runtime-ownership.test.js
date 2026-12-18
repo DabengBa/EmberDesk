@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 const serviceSource = readFileSync(new URL('../app/lib/chat/chat-ops-lifecycle.js', import.meta.url), 'utf8');
@@ -40,19 +40,19 @@ test('new chat waits for saves, preserves deletion guards, and opens the greetin
     const calls = [];
     const state = { this_chid: 0, menu_type: 'characters', isChatSaving: true, chat_metadata: {}, characters: [{ chat: 'old' }], name2: 'Alice' };
     const picker = { dataset: {} };
-    const trigger = { click: jest.fn(() => calls.push('picker-click')), closest: () => picker };
+    const trigger = { click: vi.fn(() => calls.push('picker-click')), closest: () => picker };
     const field = { value: 'old' };
-    const deleteCurrentChatWithRecovery = jest.fn(async name => calls.push(`delete:${name}`));
+    const deleteCurrentChatWithRecovery = vi.fn(async name => calls.push(`delete:${name}`));
     const env = {
         state,
-        waitUntilCondition: jest.fn(async predicate => { expect(predicate()).toBe(false); calls.push('wait'); }),
+        waitUntilCondition: vi.fn(async predicate => { expect(predicate()).toBe(false); calls.push('wait'); }),
         debounce_timeout: { extended: 25 },
-        clearChat: jest.fn(async options => { calls.push(`clear:${options.clearData}`); }),
-        getCurrentChatDetails: jest.fn(() => ({ sessionName: 'old' })),
-        saveChatConditional: jest.fn(async () => { calls.push('save'); }),
-        humanizedDateTime: jest.fn(() => '2026-01-01'),
-        getChat: jest.fn(async () => { calls.push('load'); }),
-        createOrEditCharacter: jest.fn(async event => { calls.push(`create:${event.type}`); }),
+        clearChat: vi.fn(async options => { calls.push(`clear:${options.clearData}`); }),
+        getCurrentChatDetails: vi.fn(() => ({ sessionName: 'old' })),
+        saveChatConditional: vi.fn(async () => { calls.push('save'); }),
+        humanizedDateTime: vi.fn(() => '2026-01-01'),
+        getChat: vi.fn(async () => { calls.push('load'); }),
+        createOrEditCharacter: vi.fn(async event => { calls.push(`create:${event.type}`); }),
         shell: () => ({ getCurrentChatDetails: () => ({ sessionName: 'old' }), deleteCurrentChatWithRecovery }),
         globalThis: {
             document: {
@@ -81,25 +81,25 @@ test('new chat waits for saves, preserves deletion guards, and opens the greetin
 });
 
 test('closing a chat keeps the route guard and clears only direct character headings', async () => {
-    const emit = jest.fn();
-    const sync = jest.fn();
+    const emit = vi.fn();
+    const sync = vi.fn();
     const heading = { tagName: 'H2', textContent: 'Alice' };
     const nested = { tagName: 'DIV', textContent: 'keep' };
     const state = { is_send_press: false, isChatSaving: true, this_edit_mes_id: 4, chat_metadata: { greeting: 1 }, selected_button: 'chat' };
-    const clearChat = jest.fn(async () => {});
+    const clearChat = vi.fn(async () => {});
     const env = {
         state,
-        waitUntilCondition: jest.fn(async predicate => { expect(predicate()).toBe(false); }),
+        waitUntilCondition: vi.fn(async predicate => { expect(predicate()).toBe(false); }),
         debounce_timeout: { extended: 25 },
         clearChat,
-        setCharacterId: jest.fn(),
-        setCharacterName: jest.fn(),
-        setActiveCharacter: jest.fn(),
+        setCharacterId: vi.fn(),
+        setCharacterName: vi.fn(),
+        setActiveCharacter: vi.fn(),
         shell: () => ({ syncWorkspaceSessionFromRuntime: sync }),
-        select_rm_characters: jest.fn(),
+        select_rm_characters: vi.fn(),
         publishChatEvent: emit,
         getCurrentChatId: () => 'source-chat',
-        toastr: { info: jest.fn() },
+        toastr: { info: vi.fn() },
         t: strings => strings.join(''),
         globalThis: { document: { getElementById: () => ({ children: [heading, nested] }) } },
     };
@@ -124,15 +124,15 @@ test('closing a chat keeps the route guard and clears only direct character head
 test('remote chat names use the versioned merge request and acknowledge acknowledged writes', async () => {
     const character = { avatar: 'a.png', chat: 'old', canonical_card_version: 'old-version' };
     const state = { characters: { 0: character } };
-    const acknowledge = jest.fn();
-    const fetchMock = jest.fn(async () => ({ ok: true, statusText: 'OK', json: async () => ({ canonical_card_version: 'new-version' }) }));
+    const acknowledge = vi.fn();
+    const fetchMock = vi.fn(async () => ({ ok: true, statusText: 'OK', json: async () => ({ canonical_card_version: 'new-version' }) }));
     const env = {
         state,
-        getCharacterPatchVersion: jest.fn(async value => value.canonical_card_version),
+        getCharacterPatchVersion: vi.fn(async value => value.canonical_card_version),
         getRequestHeaders: () => ({ csrf: 'token' }),
         acknowledgeLegacyCharacterWrite: acknowledge,
         fetch: fetchMock,
-        console: { warn: jest.fn(), error: jest.fn() },
+        console: { warn: vi.fn(), error: vi.fn() },
     };
     const run = compile('updateRemoteChatName', env);
     await run(0, 'new-chat');

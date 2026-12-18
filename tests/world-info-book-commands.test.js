@@ -1,8 +1,8 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ translate: text => text }));
+vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
 
 test('chat lorebook picker updates metadata and every button without jQuery', async () => {
     const { createWorldInfoBookCommands } = await import('../public/scripts/world-info-book-commands.js');
@@ -11,13 +11,13 @@ test('chat lorebook picker updates metadata and every button without jQuery', as
     const select = { value: '', options: [], append(option) { this.options.push(option); }, addEventListener(_type, handler) { this.change = handler; } };
     const name = {};
     const fragment = { querySelector: selector => selector === 'select' ? select : name };
-    const toggles = [jest.fn(), jest.fn()];
+    const toggles = [vi.fn(), vi.fn()];
     globalThis.document = {
         createElement() { return {}; },
         querySelectorAll() { return toggles.map(toggle => ({ classList: { toggle } })); },
     };
     state.setWorldNames(['A', 'B']);
-    const metadata = {}, save = jest.fn(), popup = jest.fn(async () => {});
+    const metadata = {}, save = vi.fn(), popup = vi.fn(async () => {});
     try {
         const commands = createWorldInfoBookCommands({
             chat_metadata: metadata, METADATA_KEY: 'world', getCurrentChatId: () => 'Chat',
@@ -45,9 +45,9 @@ test.each(['delete', 'rename', 'move', 'create overwrite'])('%s enters the share
     const state = await import('../public/scripts/world-info-state.js');
     const previousFetch = globalThis.fetch;
     state.setWorldNames(['A', 'B']);
-    globalThis.fetch = jest.fn();
-    const run = jest.fn(async () => false);
-    const save = jest.fn();
+    globalThis.fetch = vi.fn();
+    const run = vi.fn(async () => false);
+    const save = vi.fn();
     const commands = createWorldInfoBookCommands({
         runDestructiveOperation: run, getRequestHeaders: () => ({}), saveWorldInfo: save,
         showLocalDialog: async () => ({ action: 'rename', values: { name: 'C' } }),
@@ -73,7 +73,7 @@ test('rename reads the latest book after its dialog, inside the operation owner'
     const previousFetch = globalThis.fetch;
     state.setWorldInfo({}); state.setWorldNames(['A']); state.setSelectedWorldInfo([]);
     let owned = false;
-    const save = jest.fn();
+    const save = vi.fn();
     const commands = createWorldInfoBookCommands({
         showLocalDialog: async () => ({ action: 'rename', values: { name: 'B' } }),
         t: (s, ...v) => String.raw({ raw: s }, ...v), equalsIgnoreCaseAndAccents: (a, b) => a === b,
@@ -82,7 +82,7 @@ test('rename reads the latest book after its dialog, inside the operation owner'
         saveWorldInfo: save, getRequestHeaders: () => ({}), flushDeletedWorldsFromUI: async () => {},
         selectWorldInfoEditorName: async () => {}, characters: [],
     });
-    globalThis.fetch = jest.fn(async () => ({ ok: true }));
+    globalThis.fetch = vi.fn(async () => ({ ok: true }));
     try {
         expect(await commands.renameWorldInfo('A', { entries: { 1: { content: 'stale' } } })).toBe(true);
         expect(save.mock.calls[0][1].entries[1].content).toBe('new draft saved during dialog');
@@ -94,7 +94,7 @@ test('deleting a book with a guarded editor does not send a destructive request'
     const state = await import('../public/scripts/world-info-state.js');
     const previousFetch = globalThis.fetch;
     state.setWorldNames(['A']);
-    globalThis.fetch = jest.fn(async () => ({ ok: false }));
+    globalThis.fetch = vi.fn(async () => ({ ok: false }));
     try {
         const commands = createWorldInfoBookCommands({ isWorldInfoDeletionBlocked: name => name === 'A', getRequestHeaders: () => ({}) });
         expect(await commands.deleteWorldInfo('A')).toBe(false);
@@ -109,17 +109,17 @@ test('rename restores the active slot through the state command, retaining other
     const { createWorldInfoBookCommands } = await import('../public/scripts/world-info-book-commands.js');
     const state = await import('../public/scripts/world-info-state.js');
     const previousFetch = globalThis.fetch;
-    const setGlobal = jest.fn(state.setSelectedWorldInfo);
-    const selectEditor = jest.fn();
+    const setGlobal = vi.fn(state.setSelectedWorldInfo);
+    const selectEditor = vi.fn();
     state.setWorldInfo({});
     state.setWorldNames(['Before', 'A', 'After', 'Concurrent']);
     state.setSelectedWorldInfo(['Before', 'A', 'After']);
-    globalThis.fetch = jest.fn(async () => ({ ok: true }));
+    globalThis.fetch = vi.fn(async () => ({ ok: true }));
     const commands = createWorldInfoBookCommands({
         t: (strings, ...values) => strings.reduce((text, part, index) => text + part + (values[index] ?? ''), ''),
         showLocalDialog: async () => ({ action: 'rename', values: { name: 'B' } }),
         equalsIgnoreCaseAndAccents: (left, right) => left === right,
-        saveWorldInfo: jest.fn(), getRequestHeaders: () => ({}), characters: [],
+        saveWorldInfo: vi.fn(), getRequestHeaders: () => ({}), characters: [],
         flushDeletedWorldsFromUI: async () => {
             state.setWorldNames(['Before', 'B', 'After', 'Concurrent']);
             state.setSelectedWorldInfo(['Before', 'After', 'Concurrent']);
@@ -148,7 +148,7 @@ test.each(['http', 'network'])('confirmed rename preserves activation and editor
     let recovered = false;
     const saves = [];
     const saveSettings = () => saves.push([...state.selected_world_info]);
-    const emitUpdated = jest.fn();
+    const emitUpdated = vi.fn();
     state.setWorldInfo({});
     state.setWorldNames([...serverNames]);
     state.setSelectedWorldInfo(['Before', 'A', 'After']);
@@ -167,8 +167,8 @@ test.each(['http', 'network'])('confirmed rename preserves activation and editor
         saveSettingsDebounced: saveSettings,
     });
     globalThis.$ = selector => { expect(selector).toBe('#character_world'); return { val: () => '' }; };
-    globalThis.toastr = { error: jest.fn() };
-    globalThis.fetch = jest.fn(async (url, options) => {
+    globalThis.toastr = { error: vi.fn() };
+    globalThis.fetch = vi.fn(async (url, options) => {
         if (url === '/api/worldinfo/delete') {
             serverNames.delete(JSON.parse(options.body).name);
             return { ok: true };
@@ -217,14 +217,14 @@ test('moving an entry keeps target-first save order and uses live book names', a
     const { createWorldInfoBookCommands } = await import('../public/scripts/world-info-book-commands.js');
     const { setWorldNames } = await import('../public/scripts/world-info-state.js');
     const previousToastr = globalThis.toastr;
-    globalThis.toastr = { success: jest.fn(), error: jest.fn() };
+    globalThis.toastr = { success: vi.fn(), error: vi.fn() };
     const saves = [];
     const books = { A: { entries: { 1: { uid: 1, comment: 'entry' } } }, B: { entries: {} } };
     const commands = createWorldInfoBookCommands({
         t: (strings, ...values) => strings.reduce((text, part, index) => text + part + (values[index] ?? ''), ''),
         loadWorldInfo: async name => structuredClone(books[name]),
         saveWorldInfo: async (name, data) => saves.push([name, structuredClone(data)]),
-        deleteWIOriginalDataValue: jest.fn(),
+        deleteWIOriginalDataValue: vi.fn(),
         getSelectedWorldInfoEditorName: () => '',
     });
     try {
@@ -246,8 +246,8 @@ test('moving or copying refuses to overwrite a book that became dirty while load
     const { createWorldInfoBookCommands } = await import('../public/scripts/world-info-book-commands.js');
     const { setWorldNames } = await import('../public/scripts/world-info-state.js');
     const previousToastr = globalThis.toastr;
-    globalThis.toastr = { success: jest.fn(), error: jest.fn() };
-    const save = jest.fn();
+    globalThis.toastr = { success: vi.fn(), error: vi.fn() };
+    const save = vi.fn();
     let dirty = false;
     setWorldNames(['A', 'B']);
     try {
@@ -257,7 +257,7 @@ test('moving or copying refuses to overwrite a book that became dirty while load
                 if (name === 'B') dirty = true;
                 return name === 'A' ? { entries: { 1: { uid: 1, comment: 'entry' } } } : { entries: {} };
             },
-            saveWorldInfo: save, deleteWIOriginalDataValue: jest.fn(), getSelectedWorldInfoEditorName: () => '',
+            saveWorldInfo: save, deleteWIOriginalDataValue: vi.fn(), getSelectedWorldInfoEditorName: () => '',
             t: strings => strings.join(''),
         });
         expect(await commands.moveWorldInfoEntry('A', 'B', 1, { deleteOriginal: false })).toBe(false);
@@ -274,9 +274,9 @@ test.each([true, false])('creating an existing book waits for deletion and handl
     const originalFetch = globalThis.fetch;
     const originalToastr = globalThis.toastr;
     let finishDelete;
-    globalThis.fetch = jest.fn(() => new Promise(resolve => { finishDelete = resolve; }));
-    globalThis.toastr = { error: jest.fn() };
-    const save = jest.fn();
+    globalThis.fetch = vi.fn(() => new Promise(resolve => { finishDelete = resolve; }));
+    globalThis.toastr = { error: vi.fn() };
+    const save = vi.fn();
     const commands = createWorldInfoBookCommands({
         t: (strings, ...values) => strings.reduce((text, part, index) => text + part + (values[index] ?? ''), ''),
         getSanitizedFilename: async name => name, getRequestHeaders: () => ({}), equalsIgnoreCaseAndAccents: (left, right) => left.toLowerCase() === right.toLowerCase(),
@@ -286,8 +286,8 @@ test.each([true, false])('creating an existing book waits for deletion and handl
             if (confirmed) options.deleteAction?.('A');
             return confirmed;
         },
-        saveWorldInfo: save, flushDeletedWorldsFromUI: jest.fn(), updateWorldInfoList: jest.fn(),
-        selectWorldInfoEditorName: jest.fn(), hideWorldEditor: jest.fn(),
+        saveWorldInfo: save, flushDeletedWorldsFromUI: vi.fn(), updateWorldInfoList: vi.fn(),
+        selectWorldInfoEditorName: vi.fn(), hideWorldEditor: vi.fn(),
     });
     try {
         setWorldNames(['A']);
@@ -312,14 +312,14 @@ test.each(['http', 'network'])('rename reports the saved copy and keeps referenc
     const originalFetch = globalThis.fetch;
     const originalToastr = globalThis.toastr;
     const settings = { charLore: [{ name: 'character', extraBooks: ['A'] }] };
-    const saveSettingsDebounced = jest.fn();
-    globalThis.fetch = failure === 'http' ? jest.fn().mockResolvedValue({ ok: false }) : jest.fn().mockRejectedValue(new Error('network failure'));
-    globalThis.toastr = { error: jest.fn() };
+    const saveSettingsDebounced = vi.fn();
+    globalThis.fetch = failure === 'http' ? vi.fn().mockResolvedValue({ ok: false }) : vi.fn().mockRejectedValue(new Error('network failure'));
+    globalThis.toastr = { error: vi.fn() };
     const commands = createWorldInfoBookCommands({
         t: (strings, ...values) => strings.reduce((text, part, index) => text + part + (values[index] ?? ''), ''),
         showLocalDialog: async () => ({ action: 'rename', values: { name: 'B' } }),
         equalsIgnoreCaseAndAccents: (left, right) => left === right,
-        saveWorldInfo: jest.fn(), getRequestHeaders: () => ({}), flushDeletedWorldsFromUI: jest.fn(),
+        saveWorldInfo: vi.fn(), getRequestHeaders: () => ({}), flushDeletedWorldsFromUI: vi.fn(),
         characters: [], saveSettingsDebounced,
     });
 
@@ -344,9 +344,9 @@ test('renaming a named book saves the new identity without mutating the original
     const { setWorldNames } = await import('../public/scripts/world-info-state.js');
     const previousFetch = globalThis.fetch;
     const previousToastr = globalThis.toastr;
-    const saveWorldInfo = jest.fn();
-    globalThis.fetch = jest.fn().mockResolvedValue({ ok: false });
-    globalThis.toastr = { error: jest.fn() };
+    const saveWorldInfo = vi.fn();
+    globalThis.fetch = vi.fn().mockResolvedValue({ ok: false });
+    globalThis.toastr = { error: vi.fn() };
     const commands = createWorldInfoBookCommands({
         t: (strings, ...values) => strings.reduce((text, part, index) => text + part + (values[index] ?? ''), ''),
         showLocalDialog: async () => ({ action: 'rename', values: { name: 'B' } }),

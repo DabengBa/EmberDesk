@@ -1,4 +1,4 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
@@ -8,16 +8,16 @@ function runtime() {
     expect(start).toBeGreaterThan(-1);
     const end = source.length;
     const settings = { custom_url: 'http://saved/v1', openai_model: 'saved', chat_completion_source: 'openai' };
-    const status = jest.fn();
+    const status = vi.fn();
     const scope = vm.createContext({
         oai_settings: settings, secret_state: {}, SECRET_KEYS: { OPENAI: 'openai' },
-        getRequestHeaders: () => ({}), fetch: jest.fn(),
+        getRequestHeaders: () => ({}), fetch: vi.fn(),
         openAIContext: { abortStatusCheck: new AbortController(), main_api: 'openai', setOnlineStatus: status },
         model_list: [], console,
     });
     vm.runInContext(source.slice(start, end).replaceAll('export ', '') + '\nglobalThis.api = { installProviderConnectionService, connectProviderConnection, testProviderConnection };', scope);
-    const connectProvider = jest.fn();
-    const testProviderConnection = jest.fn();
+    const connectProvider = vi.fn();
+    const testProviderConnection = vi.fn();
     scope.api.installProviderConnectionService({ connectProvider, testProviderConnection });
     return { ...scope.api, settings, status, scope, connect: connectProvider, test: testProviderConnection };
 }

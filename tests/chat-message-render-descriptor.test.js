@@ -1,4 +1,4 @@
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 
 async function importFreshDescriptorModule() {
     return import('../public/scripts/chat-message-render-descriptor.js');

@@ -1,12 +1,12 @@
-import { beforeEach, expect, jest, test } from '@jest/globals';
+import { beforeEach, expect, vi, test } from 'vitest';
 import { get_encoding } from 'tiktoken';
 
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: { info: jest.fn(), success: jest.fn(), warning: jest.fn(), error: jest.fn(), clear: jest.fn() } }));
+vi.doMock('../public/scripts/notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
 
 // Real request assembly + pipeline runtime; only browser/external boundaries are controlled.
-const substitute = jest.fn(value => value);
+const substitute = vi.fn(value => value);
 globalThis.localStorage = { getItem: () => null };
-const count = jest.fn(async () => 10);
+const count = vi.fn(async () => 10);
 let tailContent = 'STEP_TAIL';
 let toolCallingSupported = true;
 let includeHistory = false;
@@ -26,48 +26,48 @@ const emptyPrompts = () => {
 };
 const manager = {
     activeCharacter: { id: 1 }, serviceSettings: { openai_max_context: 100, openai_max_tokens: 20 },
-    init: jest.fn(), getPromptOrderForCharacter: () => [{ identifier: 'tail', enabled: true }],
+    init: vi.fn(), getPromptOrderForCharacter: () => [{ identifier: 'tail', enabled: true }],
     getPromptById: () => ({ identifier: 'tail', role: 'system', content: tailContent, injection_trigger: ['pipeline:analyze'] }),
     preparePrompt: substitute,
     getPromptCollection: emptyPrompts,
     isPromptDisabledForActiveCharacter: () => false,
     log: () => {},
-    setChatCompletion: jest.fn(),
+    setChatCompletion: vi.fn(),
     isValidName: () => true,
     sanitizeName: value => value,
 };
-jest.unstable_mockModule('../src/util.ts', () => ({
+vi.doMock('../src/util.ts', () => ({
     getConfigValue: (_key, fallback) => fallback,
 }));
 const { postProcessPrompt } = await import('../src/prompt-converters.ts');
-jest.unstable_mockModule('../public/lib.js', () => ({ DOMPurify: {} }));
+vi.doMock('../public/lib.js', () => ({ DOMPurify: {} }));
 const scriptPorts = Object.fromEntries([
     'abortStatusCheck', 'extension_prompt_roles', 'extension_prompt_types', 'getExtensionPrompt', 'getExtensionPromptMaxDepth',
     'getMediaDisplay', 'getMediaIndex', 'is_send_press', 'main_api', 'name1', 'name2',
     'saveSettingsDebounced', 'setOnlineStatus', 'substituteParams', 'system_message_types', 'withGeneratingModel',
-].map(key => [key, key === 'substituteParams' ? substitute : key === 'withGeneratingModel' ? (_model, callback) => callback() : key === 'system_message_types' ? { NARRATOR: 'narrator' } : jest.fn()]));
-jest.unstable_mockModule('../public/scripts/PromptManager.js', () => ({ chatCompletionDefaultPrompts: [],
+].map(key => [key, key === 'substituteParams' ? substitute : key === 'withGeneratingModel' ? (_model, callback) => callback() : key === 'system_message_types' ? { NARRATOR: 'narrator' } : vi.fn()]));
+vi.doMock('../public/scripts/PromptManager.js', () => ({ chatCompletionDefaultPrompts: [],
     INJECTION_POSITION: { ABSOLUTE: 1 }, Prompt: class { constructor(value) { Object.assign(this, value); } }, PromptManager: class { constructor() { return manager; } }, promptManagerDefaultPromptOrders: [],
     // openai.js imports this migration helper; the mock must expose it too.
-    removeRetiredExamplePrompts: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/request-context.js', () => ({ getRequestHeaders: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/power-user.js', () => ({ forceCharacterEditorTokenize: jest.fn(), getCustomStoppingStrings: () => [] }));
-jest.unstable_mockModule('../public/scripts/secrets.js', () => Object.fromEntries(['SECRET_KEYS', 'secret_state', 'writeSecret', 'deleteSecret', 'resolveSecretKey'].map(k => [k, jest.fn()])));
-jest.unstable_mockModule('../public/scripts/sse-stream.js', () => ({ getEventSourceStream: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/utils.js', () => Object.fromEntries(['createThumbnail', 'delay', 'download', 'getAudioDurationFromDataURL', 'getBase64Async', 'getFileText', 'getImageSizeFromDataURL', 'getSanitizedFilename', 'getVideoDurationFromDataURL', 'isDataURL', 'isValidUrl', 'resetScrollHeight', 'stringFormat'].map(k => [k, jest.fn()])));
-jest.unstable_mockModule('../public/scripts/tokenizers.js', () => ({ countTokensOpenAIAsync: count }));
+    removeRetiredExamplePrompts: vi.fn() }));
+vi.doMock('../public/scripts/request-context.js', () => ({ getRequestHeaders: vi.fn() }));
+vi.doMock('../public/scripts/power-user.js', () => ({ forceCharacterEditorTokenize: vi.fn(), getCustomStoppingStrings: () => [] }));
+vi.doMock('../public/scripts/secrets.js', () => Object.fromEntries(['SECRET_KEYS', 'secret_state', 'writeSecret', 'deleteSecret', 'resolveSecretKey'].map(k => [k, vi.fn()])));
+vi.doMock('../public/scripts/sse-stream.js', () => ({ getEventSourceStream: vi.fn() }));
+vi.doMock('../public/scripts/utils.js', () => Object.fromEntries(['createThumbnail', 'delay', 'download', 'getAudioDurationFromDataURL', 'getBase64Async', 'getFileText', 'getImageSizeFromDataURL', 'getSanitizedFilename', 'getVideoDurationFromDataURL', 'isDataURL', 'isValidUrl', 'resetScrollHeight', 'stringFormat'].map(k => [k, vi.fn()])));
+vi.doMock('../public/scripts/tokenizers.js', () => ({ countTokensOpenAIAsync: count }));
 
-jest.unstable_mockModule('../public/scripts/templates.js', () => ({ renderTemplateAsync: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/popup.js', () => ({ callGenericPopup: jest.fn(), Popup: {}, POPUP_RESULT: {}, POPUP_TYPE: {} }));
-jest.unstable_mockModule('../public/scripts/local-dialogs.js', () => ({ showLocalDialog: jest.fn(), beginLocalDialogOperation: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ t: strings => strings[0] }));
-jest.unstable_mockModule('../public/scripts/tool-calling.js', () => ({ ToolManager: {
+vi.doMock('../public/scripts/templates.js', () => ({ renderTemplateAsync: vi.fn() }));
+vi.doMock('../public/scripts/popup.js', () => ({ callGenericPopup: vi.fn(), Popup: {}, POPUP_RESULT: {}, POPUP_TYPE: {} }));
+vi.doMock('../public/scripts/local-dialogs.js', () => ({ showLocalDialog: vi.fn(), beginLocalDialogOperation: vi.fn() }));
+vi.doMock('../public/scripts/i18n.js', () => ({ t: strings => strings[0] }));
+vi.doMock('../public/scripts/tool-calling.js', () => ({ ToolManager: {
     canPerformToolCalls: () => toolCallingSupported,
     isToolCallingSupported: (_settings, model) => historyToolsSupported && model !== 'unsupported-model',
     registerFunctionToolsOpenAI: async data => { data.tools = [{ type: 'function', function: { name: 'analyze' } }]; },
 } }));
-jest.unstable_mockModule('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [{ name: 'analyze', enabled: true }] } }));
-jest.unstable_mockModule('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: jest.fn() }));
+vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [{ name: 'analyze', enabled: true }] } }));
+vi.doMock('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
 const openai = await import('../public/scripts/openai.js');
 
 openai.installOpenAIContext(scriptPorts);
@@ -90,7 +90,7 @@ beforeEach(() => {
     manager.serviceSettings.openai_max_context = 100;
     manager.serviceSettings.names_behavior = 0;
     openai.oai_settings.names_behavior = 0;
-    globalThis.toastr = { error: jest.fn(), warning: jest.fn() };
+    globalThis.toastr = { error: vi.fn(), warning: vi.fn() };
 });
 
 test('chat memory is enabled in the initial provider settings', () => {
@@ -161,7 +161,7 @@ test('closing preview omits tool_choice when the built request has no tools', as
 
 test('first request reserves step material and instruction before trimming real history', async () => {
     includeHistory = true;
-    globalThis.toastr = { error: jest.fn(), warning: jest.fn() };
+    globalThis.toastr = { error: vi.fn(), warning: vi.fn() };
     count.mockImplementation(async value => (Array.isArray(value) ? value : [value]).reduce((sum, m) => sum + (m.content ? 10 : 0), 0));
     const history = Array.from({ length: 8 }, (_, i) => ({ role: 'user', content: `history-${7 - i}` }));
     const [messages] = await openai.prepareOpenAIMessages({ type: 'normal', pipelineStepTag: 'pipeline:analyze', messages: history }, false);
@@ -627,7 +627,7 @@ test('budget boundary counts native null content and tool argument bytes with a 
 
 test('dry-run appends the same step-only tail as live without mutating the run', async () => {
     const before = structuredClone(core.getPipelineRunState());
-    globalThis.toastr = { error: jest.fn() };
+    globalThis.toastr = { error: vi.fn() };
     const [preview] = await openai.prepareOpenAIMessages({ type: 'normal', pipelineStepTag: 'pipeline:analyze', messages: [] }, true, { bookkeep: false });
     expect(preview.at(-1)).toEqual({ role: 'system', content: 'STEP_TAIL' });
     expect(core.getPipelineRunState()).toEqual(before);
@@ -681,7 +681,7 @@ test('preview step tail is counted into the preview budget data path', async () 
         return tokens;
     });
     toolCallingSupported = false;
-    globalThis.toastr = { error: jest.fn() };
+    globalThis.toastr = { error: vi.fn() };
     try {
         const tailCost = text => Object.values({ role: 'system', content: text })
             .reduce((sum, value) => sum + encoding.encode(value).length, 0);

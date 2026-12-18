@@ -1,4 +1,4 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 
 import { hasFallbackProviderSettings } from '../public/scripts/chat-generation-auto-recovery.js';
 import {
@@ -49,7 +49,7 @@ describe('provider secret field state', () => {
     });
 
     test('saves provider secrets only when a value exists and preserves input on failure', async () => {
-        const writeSecret = jest.fn(async () => 'secret-id');
+        const writeSecret = vi.fn(async () => 'secret-id');
 
         await expect(saveProviderSecretField({
             key: 'api_key_openai',
@@ -67,12 +67,12 @@ describe('provider secret field state', () => {
         await expect(saveProviderSecretField({
             key: 'api_key_openai',
             value: 'bad-key',
-            writeSecret: jest.fn(async () => null),
+            writeSecret: vi.fn(async () => null),
         })).resolves.toEqual({ status: 'failed', id: null, shouldClearInput: false });
     });
 
     test('clears provider secret fields through the provided secret key only', async () => {
-        const deleteSecret = jest.fn(async () => undefined);
+        const deleteSecret = vi.fn(async () => undefined);
 
         await expect(clearProviderSecretField({
             key: 'api_key_openai',

@@ -1,29 +1,29 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-settings-persistence.js';
 import { createSettingsWriteOwner } from '../app/lib/settings-write-owner.ts';
 
-globalThis.$ = jest.fn(() => ({ children: () => ({ each: jest.fn() }) }));
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: { success: jest.fn(), error: jest.fn(), warning: jest.fn() } }));
-jest.unstable_mockModule('../public/lib.js', () => ({ DOMPurify: {} }));
+globalThis.$ = vi.fn(() => ({ children: () => ({ each: vi.fn() }) }));
+vi.doMock('../public/scripts/notifications.js', () => ({ default: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
+vi.doMock('../public/lib.js', () => ({ DOMPurify: {} }));
 
-jest.unstable_mockModule('../public/scripts/events.js', () => ({ eventSource: { on: jest.fn(), makeFirst: jest.fn() }, event_types: { CHARACTER_DUPLICATED: 'duplicated', CHAT_CHANGED: 'chat' } }));
-jest.unstable_mockModule('../public/scripts/filters.js', () => {
+vi.doMock('../public/scripts/events.js', () => ({ eventSource: { on: vi.fn(), makeFirst: vi.fn() }, event_types: { CHARACTER_DUPLICATED: 'duplicated', CHAT_CHANGED: 'chat' } }));
+vi.doMock('../public/scripts/filters.js', () => {
     const FILTER_STATES = Object.fromEntries(['SELECTED', 'EXCLUDED', 'UNDEFINED'].map(key => [key, { key, class: key.toLowerCase() }]));
     const stateKey = state => typeof state === 'string' ? state : Object.keys(FILTER_STATES).find(key => FILTER_STATES[key] === state);
     return { FILTER_TYPES: { TAG: 'tag', FAV: 'fav' }, FILTER_STATES, DEFAULT_FILTER_STATE: 'UNDEFINED', isFilterState: (a, b) => stateKey(a) === stateKey(b), FilterHelper: class {} };
 });
-jest.unstable_mockModule('../public/scripts/utils.js', () => ({ download: jest.fn(), parseJsonFile: jest.fn(), loadFileToDocument: jest.fn().mockResolvedValue(undefined), uuidv4: () => 'id', equalsIgnoreCaseAndAccents: (a, b) => a.toLowerCase() === b.toLowerCase(), includesIgnoreCaseAndAccents: jest.fn(), removeFromArray: (items, item) => { const index = items.indexOf(item); if (index === -1) return false; items.splice(index, 1); return true; }, getFreeName: jest.fn(), findChar: jest.fn(), escapeHtml: x => x }));
-jest.unstable_mockModule('../public/scripts/power-user.js', () => ({ power_user: { tag_sort_mode: 'manual' } }));
-jest.unstable_mockModule('/react/login/workspace/popup-panels.js', () => ({ getDeclarativePopupPanelsActivation: () => 1, isDeclarativePopupPanelsActivationCurrent: () => true }));
-jest.unstable_mockModule('../public/scripts/popup.js', () => ({ POPUP_RESULT: { AFFIRMATIVE: 1, CANCELLED: null }, POPUP_TYPE: { CONFIRM: 1, TEXT: 1 }, Popup: jest.fn(), callGenericPopup: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/keyboard.js', () => ({ INTERACTABLE_CONTROL_CLASS: 'interactable' }));
-jest.unstable_mockModule('../public/scripts/templates.js', () => ({ renderTemplateFragment: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ t: parts => parts.join(''), translate: x => x }));
-jest.unstable_mockModule('../public/scripts/util/AccountStorage.js', () => ({ accountStorage: { getItem: jest.fn(() => null), setItem: jest.fn() } }));
-jest.unstable_mockModule('../public/scripts/workspace-panels-react-bridge.js', () => ({ loadWorkspacePanelsModule: jest.fn() }));
+vi.doMock('../public/scripts/utils.js', () => ({ download: vi.fn(), parseJsonFile: vi.fn(), loadFileToDocument: vi.fn().mockResolvedValue(undefined), uuidv4: () => 'id', equalsIgnoreCaseAndAccents: (a, b) => a.toLowerCase() === b.toLowerCase(), includesIgnoreCaseAndAccents: vi.fn(), removeFromArray: (items, item) => { const index = items.indexOf(item); if (index === -1) return false; items.splice(index, 1); return true; }, getFreeName: vi.fn(), findChar: vi.fn(), escapeHtml: x => x }));
+vi.doMock('../public/scripts/power-user.js', () => ({ power_user: { tag_sort_mode: 'manual' } }));
+vi.doMock('/react/login/workspace/popup-panels.js', () => ({ getDeclarativePopupPanelsActivation: () => 1, isDeclarativePopupPanelsActivationCurrent: () => true }));
+vi.doMock('../public/scripts/popup.js', () => ({ POPUP_RESULT: { AFFIRMATIVE: 1, CANCELLED: null }, POPUP_TYPE: { CONFIRM: 1, TEXT: 1 }, Popup: vi.fn(), callGenericPopup: vi.fn() }));
+vi.doMock('../public/scripts/keyboard.js', () => ({ INTERACTABLE_CONTROL_CLASS: 'interactable' }));
+vi.doMock('../public/scripts/templates.js', () => ({ renderTemplateFragment: vi.fn() }));
+vi.doMock('../public/scripts/i18n.js', () => ({ t: parts => parts.join(''), translate: x => x }));
+vi.doMock('../public/scripts/util/AccountStorage.js', () => ({ accountStorage: { getItem: vi.fn(() => null), setItem: vi.fn() } }));
+vi.doMock('../public/scripts/workspace-panels-react-bridge.js', () => ({ loadWorkspacePanelsModule: vi.fn() }));
 
 const { registerCharacterTagsShellContext } = await import('../public/scripts/character-tags-shell-context.js');
 const tags = await import('../public/scripts/tags.js');
@@ -31,11 +31,11 @@ const messageTagRuntime = globalThis[Symbol.for('emberdesk.messageTagRuntime')];
 
 test('React message rows own live character tag attributes while legacy projection leaves them alone', async () => {
     const original = { document: globalThis.document, window: globalThis.window };
-    const readChildren = jest.fn(() => { throw new Error('React-owned messages must not be mutated'); });
+    const readChildren = vi.fn(() => { throw new Error('React-owned messages must not be mutated'); });
     const chat = { dataset: { reactMainChatOwner: 'react' }, get children() { return readChildren(); } };
     globalThis.document = { getElementById: id => id === 'chat' ? chat : null };
     globalThis.window = { location: { origin: 'https://example.test' } };
-    registerCharacterTagsShellContext({ state: { characters: [{ avatar: 'a b.png' }] }, saveSettingsDebounced: jest.fn(), printCharactersDebounced: jest.fn() });
+    registerCharacterTagsShellContext({ state: { characters: [{ avatar: 'a b.png' }] }, saveSettingsDebounced: vi.fn(), printCharactersDebounced: vi.fn() });
     const req = createRequire(new URL('../package.json', import.meta.url));
     const { transformWithOxc } = await import('vite');
     const source = fs.readFileSync(new URL('../app/components/main-chat/MainChatMessageRow.tsx', import.meta.url), 'utf8');
@@ -69,7 +69,7 @@ test('React message rows own live character tag attributes while legacy projecti
         expect(render()).toContain('data-char-tags="Café  au lait"');
         expect(render()).toContain('data-char-tag-cafe-au-lait=""');
         const runtime = globalThis[Symbol.for('emberdesk.messageTagRuntime')];
-        const notify = jest.fn(); const unsubscribe = runtime.subscribe(notify);
+        const notify = vi.fn(); const unsubscribe = runtime.subscribe(notify);
         tags.createTagManagementRuntime().commands.renameTag('t', 'Renamed');
         expect(notify).toHaveBeenCalled();
         expect(render()).toContain('data-char-tag-renamed=""');
@@ -103,7 +103,7 @@ test('React folder bridge opens nested folders and backs out via the real tag mo
     expect(end).toBeGreaterThan(start);
     const model = { tag: { selected: [], excluded: [] } };
     const helper = { getFilterData: key => model[key], setFilterData: (key, value) => { model[key] = value; } };
-    registerCharacterTagsShellContext({ state: { entitiesFilter: helper, characters: [] }, saveSettingsDebounced: jest.fn(), printCharactersDebounced: jest.fn() });
+    registerCharacterTagsShellContext({ state: { entitiesFilter: helper, characters: [] }, saveSettingsDebounced: vi.fn(), printCharactersDebounced: vi.fn() });
     tags.loadTagsSettings({ tags: [{ id: '1', name: 'One', folder_type: 'CLOSED' }, { id: '2', name: 'Two', folder_type: 'CLOSED' }], tag_map: {} });
     const ports = {
         globalObject: { __emberDeskCharacterLibraryPanelBridge: null },
@@ -114,24 +114,24 @@ test('React folder bridge opens nested folders and backs out via the real tag mo
         filterStates: {},
         sortDefinitionsForApply: () => [],
         sortOptionValue: () => '',
-        updateToolbarStateOwner: jest.fn(),
-        syncToolbarState: jest.fn(),
-        applyCharacterSortSelectionFn: jest.fn(),
-        selectCharacterByIdFn: jest.fn(),
+        updateToolbarStateOwner: vi.fn(),
+        syncToolbarState: vi.fn(),
+        applyCharacterSortSelectionFn: vi.fn(),
+        selectCharacterByIdFn: vi.fn(),
         chooseBogusFolderFn: tags.chooseBogusFolder,
-        clearAllFiltersFn: jest.fn(),
-        openFilePicker: jest.fn(),
-        openExternalDialog: jest.fn(),
-        runCharacterNavigation: jest.fn(),
-        requestPage: jest.fn(),
+        clearAllFiltersFn: vi.fn(),
+        openFilePicker: vi.fn(),
+        openExternalDialog: vi.fn(),
+        runCharacterNavigation: vi.fn(),
+        requestPage: vi.fn(),
         pageSizeOptions: [],
         accountStorageBridge: {},
         currentEntities: () => [],
         currentSnapshot: () => ({}),
-        setTagFilterStateFn: jest.fn(),
-        cycleTagFilterStateFn: jest.fn(),
-        openCharacterTagManagerFn: jest.fn(),
-        runTagFilterActionFn: jest.fn(),
+        setTagFilterStateFn: vi.fn(),
+        cycleTagFilterStateFn: vi.fn(),
+        openCharacterTagManagerFn: vi.fn(),
+        runTagFilterActionFn: vi.fn(),
         perPageDefault: 50,
     };
     const bridgeModuleSource = source.replace(/^import .*;\s*$/gm, '').replace(/^export /gm, '');
@@ -160,7 +160,7 @@ test('the actual React folder row renders and opens through its bridge without a
     const { jsx, jsxs } = req('react/jsx-runtime');
     const stylex = { props: () => ({ className: '' }) };
     const folderRow = new Function('_jsx', '_jsxs', 'stylex', 'characterListStyles', 'tagStyles', `${compiled}\nreturn CharacterLibraryFolderRow;`)(jsx, jsxs, stylex, {}, {});
-    const onOpen = jest.fn();
+    const onOpen = vi.fn();
     const originalDollar = globalThis.$;
     globalThis.$ = () => { throw new Error('React folder row must not use jQuery'); };
     try {
@@ -169,7 +169,7 @@ test('the actual React folder row renders and opens through its bridge without a
         expect(markup).toContain('id="BogusFolderfolder-a"');
         expect(markup).toContain('2 characters');
         expect(markup).toContain('1 hidden');
-        const event = { preventDefault: jest.fn(), stopPropagation: jest.fn() };
+        const event = { preventDefault: vi.fn(), stopPropagation: vi.fn() };
         folderRow(props).props.onClick(event);
         expect(onOpen).toHaveBeenCalledWith('folder-a');
         expect(event.preventDefault).toHaveBeenCalledTimes(1);
@@ -184,7 +184,7 @@ test('React filter commands cycle tags and favorites, update the view and persis
     globalThis.$ = () => { throw new Error('React tag filters must not use jQuery'); };
     const data = { tag: { selected: [], excluded: [] }, fav: 'UNDEFINED' };
     const helper = { getFilterData: key => data[key], setFilterData: (key, value) => { data[key] = value; } };
-    const save = jest.fn(), refresh = jest.fn(), resetCharacterSearch = jest.fn();
+    const save = vi.fn(), refresh = vi.fn(), resetCharacterSearch = vi.fn();
     registerCharacterTagsShellContext({ state: { entitiesFilter: helper, characters: [{ avatar: 'a.png' }] }, saveSettingsDebounced: save, printCharactersDebounced: refresh, resetCharacterSearch });
     tags.loadTagsSettings({ tags: [{ id: 't', name: 'Tag' }], tag_map: { 'a.png': ['t'] } });
     accountStorage.setItem.mockClear();
@@ -211,17 +211,20 @@ test('tag module initializes without a global jQuery dependency', async () => {
     globalThis.document = { querySelector: () => null };
     globalThis.$ = () => { throw new Error('tag module import must not use jQuery'); };
     try {
-        await jest.isolateModulesAsync(async () => {
+        vi.resetModules();
+        try {
             const isolated = await import('../public/scripts/tags.js');
             expect(isolated.importTags).toBeInstanceOf(Function);
-        });
+        } finally {
+            vi.resetModules();
+        }
     } finally { globalThis.document = original.document; globalThis.$ = original.$; }
 });
 
 test('plain tag list appends and removes a rendered tag without jQuery', async () => {
     const original = { document: globalThis.document, $: globalThis.$ };
     class Node extends EventTarget {
-        constructor() { super(); this.style = {}; this.attrs = {}; this.children = []; this.classList = { add: jest.fn() }; }
+        constructor() { super(); this.style = {}; this.attrs = {}; this.children = []; this.classList = { add: vi.fn() }; }
         setAttribute(name, value) { this.attrs[name] = value; }
         getAttribute(name) { return name === 'id' ? this.id : this.attrs[name]; }
         querySelector(selector) { return this.parts?.[selector] ?? null; }
@@ -232,9 +235,9 @@ test('plain tag list appends and removes a rendered tag without jQuery', async (
     globalThis.document = { querySelector: selector => selector === '#tag_template .tag' ? template : null };
     globalThis.$ = () => { throw new Error('plain tag list must not use jQuery'); };
     try {
-        await jest.isolateModulesAsync(async () => {
+        await (async fn => { vi.resetModules(); try { return await fn(); } finally { vi.resetModules(); } })(async () => {
             const isolated = await import('../public/scripts/tags.js');
-            const host = new Node(), remove = jest.fn(() => true);
+            const host = new Node(), remove = vi.fn(() => true);
             isolated.appendTagToList(host, { id: 't', name: 'Tag', color: 'red', color2: 'white' }, { removable: true, removeAction: remove });
 
             expect(host.children).toHaveLength(1);
@@ -258,7 +261,7 @@ test('plain tag list appends and removes a rendered tag without jQuery', async (
 test('interactive tag invokes its action and renders in the native list without jQuery', async () => {
     const original = { document: globalThis.document, $: globalThis.$ };
     class Node extends EventTarget {
-        constructor() { super(); this.style = {}; this.children = []; this.classList = { add: jest.fn() }; }
+        constructor() { super(); this.style = {}; this.children = []; this.classList = { add: vi.fn() }; }
         setAttribute() {}
         getAttribute(name) { return name === 'id' ? this.id : null; }
         querySelector(selector) { return this.parts?.[selector] ?? null; }
@@ -269,13 +272,13 @@ test('interactive tag invokes its action and renders in the native list without 
     globalThis.document = { querySelector: selector => selector === '#tag_template .tag' ? template : null };
     globalThis.$ = () => { throw new Error('interactive tag must not use jQuery'); };
     try {
-        await jest.isolateModulesAsync(async () => {
+        await (async fn => { vi.resetModules(); try { return await fn(); } finally { vi.resetModules(); } })(async () => {
             const isolated = await import('../public/scripts/tags.js');
             const context = await import('../public/scripts/character-tags-shell-context.js');
             const helper = {};
             context.registerCharacterTagsShellContext({ state: { entitiesFilter: helper } });
 
-            const host = new Node(), action = jest.fn();
+            const host = new Node(), action = vi.fn();
             isolated.appendTagToList(host, { id: 'a', name: 'Action' }, { action });
             expect(host.children).toHaveLength(1);
             const event = new Event('click');
@@ -288,7 +291,7 @@ test('interactive tag invokes its action and renders in the native list without 
 test('folder rendering preserves identity, colors, counters and avatar target without jQuery', async () => {
     const original = { document: globalThis.document, $: globalThis.$ };
     class Node {
-        constructor() { this.style = {}; this.attrs = {}; this.classList = { add: jest.fn() }; }
+        constructor() { this.style = {}; this.attrs = {}; this.classList = { add: vi.fn() }; }
         setAttribute(key, value) { this.attrs[key] = value; }
         querySelector(key) { return this.parts[key]; }
         querySelectorAll(key) { return [this.parts[key]]; }
@@ -298,10 +301,10 @@ test('folder rendering preserves identity, colors, counters and avatar target wi
     globalThis.document = { querySelector: selector => selector === '#bogus_folder_template .bogus_folder_select' ? { cloneNode: () => folder } : null };
     globalThis.$ = () => { throw new Error('folder must not use jQuery'); };
     try {
-        await jest.isolateModulesAsync(async () => {
+        await (async fn => { vi.resetModules(); try { return await fn(); } finally { vi.resetModules(); } })(async () => {
             const isolated = await import('../public/scripts/tags.js');
             const context = await import('../public/scripts/character-tags-shell-context.js');
-            const build = jest.fn();
+            const build = vi.fn();
             context.registerCharacterTagsShellContext({ buildAvatarList: build });
             const entities = [{ id: 1 }];
             expect(isolated.getTagBlock({ id: 'a', name: 'Folder', folder_type: 'OPEN', color: 'red' }, entities, 2)).toBe(folder);
@@ -317,7 +320,7 @@ test('folder rendering preserves identity, colors, counters and avatar target wi
 test('assigning a tag reprints a native list without jQuery', async () => {
     const original = { document: globalThis.document, $: globalThis.$ };
     class Node extends EventTarget {
-        constructor() { super(); this.style = {}; this.attrs = {}; this.children = []; this.classList = { add: jest.fn(), contains: () => false }; }
+        constructor() { super(); this.style = {}; this.attrs = {}; this.children = []; this.classList = { add: vi.fn(), contains: () => false }; }
         setAttribute(name, value) { this.attrs[name] = value; }
         getAttribute(name) { return name === 'id' ? this.id : this.attrs[name]; }
         querySelector(selector) { return this.parts?.[selector] ?? null; }
@@ -329,10 +332,10 @@ test('assigning a tag reprints a native list without jQuery', async () => {
     globalThis.document = { querySelector: selector => selector === '#tag_template .tag' ? template : null, getElementById: () => null };
     globalThis.$ = () => { throw new Error('native list reprint must not use jQuery'); };
     try {
-        await jest.isolateModulesAsync(async () => {
+        await (async fn => { vi.resetModules(); try { return await fn(); } finally { vi.resetModules(); } })(async () => {
             const isolated = await import('../public/scripts/tags.js');
             const context = await import('../public/scripts/character-tags-shell-context.js');
-            context.registerCharacterTagsShellContext({ state: { characters: [{ avatar: 'a.png' }] }, saveSettingsDebounced: jest.fn(), printCharactersDebounced: jest.fn() });
+            context.registerCharacterTagsShellContext({ state: { characters: [{ avatar: 'a.png' }] }, saveSettingsDebounced: vi.fn(), printCharactersDebounced: vi.fn() });
             const tag = { id: 't', name: 'Tag', sort_order: 1 };
             isolated.loadTagsSettings({ tags: [tag], tag_map: {} });
             const host = new Node();
@@ -343,7 +346,7 @@ test('assigning a tag reprints a native list without jQuery', async () => {
             isolated.printTagList(host, { tags: [tag], forEntityOrKey: 'a.png', sort: false, empty: false });
             expect(host.children).toHaveLength(1);
             const legacyHost = new Node();
-            const wrapper = { jquery: '3.5.1', 0: legacyHost, length: 1, empty: jest.fn(() => legacyHost.replaceChildren()), hasClass: jest.fn(() => false) };
+            const wrapper = { jquery: '3.5.1', 0: legacyHost, length: 1, empty: vi.fn(() => legacyHost.replaceChildren()), hasClass: vi.fn(() => false) };
             isolated.printTagList(wrapper, { tags: [tag], forEntityOrKey: 'a.png', sort: false });
             expect(wrapper.empty).not.toHaveBeenCalled();
             expect(wrapper.hasClass).not.toHaveBeenCalled();
@@ -359,7 +362,7 @@ test('bulk editor uses live character owner and persists only valid captured ava
     const originalDocument = globalThis.document;
     globalThis.document = { getElementById: () => null };
     let characters = [{ avatar: 'a.png' }, { avatar: 'b.png' }];
-    const save = jest.fn(), refresh = jest.fn();
+    const save = vi.fn(), refresh = vi.fn();
     registerCharacterTagsShellContext({ state: { get characters() { return characters; } }, saveSettingsDebounced: save, printCharactersDebounced: refresh });
     tags.loadTagsSettings({ tags: [{ id: 't', name: 'Tag' }], tag_map: {} });
     const runtime = tags.createBulkTagEditorRuntime(['a.png', 'b.png']);
@@ -377,8 +380,8 @@ test('character library manager publishes React owner props and cleans up on clo
     const { loadWorkspacePanelsModule } = await import('../public/scripts/workspace-panels-react-bridge.js');
     const originalDocument = globalThis.document;
     const originalDollar = globalThis.$;
-    const cleanup = jest.fn();
-    const publish = jest.fn(() => cleanup);
+    const cleanup = vi.fn();
+    const publish = vi.fn(() => cleanup);
     const elements = [];
     const popupInstances = [];
     let resolveShow;
@@ -388,12 +391,12 @@ test('character library manager publishes React owner props and cleans up on clo
         expect(type).toBe(1);
         expect(inputValue).toBeNull();
         expect(options).toEqual({ allowVerticalScrolling: true, wide: true, large: true });
-        const instance = { show: jest.fn(() => shown), completeCancelled: jest.fn(() => { resolveShow(); }) };
+        const instance = { show: vi.fn(() => shown), completeCancelled: vi.fn(() => { resolveShow(); }) };
         popupInstances.push(instance);
         return instance;
     });
 
-    globalThis.document = { createElement: jest.fn(() => {
+    globalThis.document = { createElement: vi.fn(() => {
         const element = { children: [], append(child) { this.children.push(child); } };
         elements.push(element);
         return element;
@@ -425,7 +428,7 @@ test('clearing character filters invokes the search owner without a DOM input', 
     globalThis.document = undefined;
     globalThis.$ = () => { throw new Error('clear filters must not use jQuery'); };
     const helper = { getFilterData: key => key === 'tag' ? { selected: [], excluded: [] } : 'UNDEFINED' };
-    const resetCharacterSearch = jest.fn();
+    const resetCharacterSearch = vi.fn();
     registerCharacterTagsShellContext({ state: { entitiesFilter: helper }, resetCharacterSearch });
     try {
         tags.onClearAllFiltersClick(helper);
@@ -440,8 +443,8 @@ test('tag deletion dialog creates its preview and merges associations without jQ
     class Element { constructor() { this.style = {}; } }
     const name = { textContent: '' }, remove = new Element();
     const preview = new Element(); preview.cloneNode = () => preview; preview.querySelector = selector => selector === '.tag_name' ? name : remove;
-    const list = { append: jest.fn() }, select = { value: 'b' };
-    const host = { append: jest.fn(), querySelector: selector => selector === '#tag_to_delete' ? list : select };
+    const list = { append: vi.fn() }, select = { value: 'b' };
+    const host = { append: vi.fn(), querySelector: selector => selector === '#tag_to_delete' ? list : select };
     globalThis.document = { createElement: () => host, querySelector: () => preview, getElementById: () => null }; globalThis.HTMLElement = Element;
     globalThis.$ = () => { throw new Error('delete dialog must not use jQuery'); };
     renderTemplateFragment.mockResolvedValue({ nodeType: 11 });
@@ -452,7 +455,7 @@ test('tag deletion dialog creates its preview and merges associations without jQ
         options.onClosing({ result: 1 });
         return 1;
     });
-    registerCharacterTagsShellContext({ state: { characters: [] }, saveSettingsDebounced: jest.fn(), printCharactersDebounced: jest.fn() });
+    registerCharacterTagsShellContext({ state: { characters: [] }, saveSettingsDebounced: vi.fn(), printCharactersDebounced: vi.fn() });
     tags.loadTagsSettings({ tags: [{ id: 'a', name: 'Alpha', color: 'red' }, { id: 'b', name: 'Beta' }], tag_map: { x: ['a'] } });
     try {
         await tags.createTagManagementRuntime().commands.deleteTag('a');
@@ -461,6 +464,8 @@ test('tag deletion dialog creates its preview and merges associations without jQ
 });
 
 test('tag initialization handles delegated manager click and registers events without jQuery', async () => {
+    const freshTags = await import('../public/scripts/tags.js');
+    const freshShell = await import('../public/scripts/character-tags-shell-context.js');
     const { eventSource } = await import('../public/scripts/events.js');
     const { Popup } = await import('../public/scripts/popup.js');
     const { loadWorkspacePanelsModule } = await import('../public/scripts/workspace-panels-react-bridge.js');
@@ -472,12 +477,12 @@ test('tag initialization handles delegated manager click and registers events wi
     const doc = new Element(); doc.createElement = () => new Element();
     globalThis.document = doc; globalThis.Element = Element;
     globalThis.$ = () => { throw new Error('tag initialization must not use jQuery'); };
-    registerCharacterTagsShellContext({ state: { entitiesFilter: { getFilterData: () => ({ selected: [], excluded: [] }), setFilterData: jest.fn() } } });
-    const cleanup = jest.fn();
+    freshShell.registerCharacterTagsShellContext({ state: { entitiesFilter: { getFilterData: () => ({ selected: [], excluded: [] }), setFilterData: vi.fn() } } });
+    const cleanup = vi.fn();
     loadWorkspacePanelsModule.mockResolvedValue({ publishTagManagementProps: () => cleanup });
-    Popup.mockImplementation(() => ({ show: jest.fn(() => Promise.resolve(undefined)), completeCancelled: jest.fn() }));
+    Popup.mockImplementation(function () { return { show: vi.fn(() => Promise.resolve(undefined)), completeCancelled: vi.fn() }; });
     try {
-        tags.initTags();
+        freshTags.initTags();
         expect(eventSource.on).toHaveBeenCalledWith('duplicated', expect.any(Function));
         expect(eventSource.makeFirst).toHaveBeenCalledWith('chat', expect.any(Function));
         const event = new Event('click', { bubbles: true, cancelable: true });
@@ -492,7 +497,7 @@ test('tag initialization handles delegated manager click and registers events wi
 test('message tag projection notifies React without mutating rows', () => {
     const original = globalThis.document;
     globalThis.document = { getElementById: () => { throw new Error('tag projection must not read rows'); } };
-    const notify = jest.fn();
+    const notify = vi.fn();
     const unsubscribe = messageTagRuntime.subscribe(notify);
     try {
         tags.applyCharacterTagsToMessageDivs({ mesIds: [1, 3] });
@@ -505,7 +510,7 @@ test('ASK import displays existing, new and folder tags and removal affects the 
     const { renderTemplateFragment } = await import('../public/scripts/templates.js');
     const original = { document: globalThis.document, $: globalThis.$ };
     class Node extends EventTarget {
-        constructor() { super(); this.style = {}; this.children = []; this.attrs = {}; this.classList = { add: jest.fn(), contains: () => false }; }
+        constructor() { super(); this.style = {}; this.children = []; this.attrs = {}; this.classList = { add: vi.fn(), contains: () => false }; }
         setAttribute(name, value) { this.attrs[name] = value; }
         append(node) { this.children.push(node); node.remove = () => { this.children = this.children.filter(child => child !== node); }; }
         querySelector(selector) { return this.elements?.[selector] ?? null; }
@@ -517,7 +522,7 @@ test('ASK import displays existing, new and folder tags and removal affects the 
     globalThis.$ = () => { throw new Error('ASK tag import must not use jQuery'); };
     const character = { avatar: 'a.png', name: 'Alice', tags: ['Existing', 'Fresh', 'ROOT', 'TAVERN'] };
     let characters = [character];
-    const save = jest.fn(), refresh = jest.fn();
+    const save = vi.fn(), refresh = vi.fn();
     registerCharacterTagsShellContext({ state: { get characters() { return characters; }, entitiesFilter: { getFilterData: () => ({ selected: ['folder'], excluded: [] }) } }, saveSettingsDebounced: save, printCharactersDebounced: refresh });
 
     tags.loadTagsSettings({ tags: [{ id: 'e', name: 'Existing', sort_order: 1 }, { id: 'folder', name: 'Folder', folder_type: 'OPEN', sort_order: 2 }], tag_map: {} });
@@ -577,7 +582,7 @@ test('ASK import limits card tags to 50 and retains removals without jQuery', as
     globalThis.$ = () => { throw new Error('interactive import must not use jQuery'); };
     const existing = Array.from({ length: 51 }, (_, i) => ({ id: `t${i}`, name: `Tag ${i}`, sort_order: i }));
     const character = { avatar: 'long.png', name: 'Long', tags: existing.map(tag => tag.name) };
-    registerCharacterTagsShellContext({ state: { characters: [character], entitiesFilter: { getFilterData: () => ({ selected: [], excluded: [] }) } }, saveSettingsDebounced: jest.fn(), printCharactersDebounced: jest.fn() });
+    registerCharacterTagsShellContext({ state: { characters: [character], entitiesFilter: { getFilterData: () => ({ selected: [], excluded: [] }) } }, saveSettingsDebounced: vi.fn(), printCharactersDebounced: vi.fn() });
     tags.loadTagsSettings({ tags: existing, tag_map: {} });
     renderTemplateFragment.mockResolvedValue({ nodeType: 11 });
     callGenericPopup.mockImplementation(async () => {
@@ -605,7 +610,7 @@ test.each([false, true])('importing card tags after another window saves setting
         amount_gen: 80,
     };
     let saved = { document: initial, revision: 1 };
-    const fetchLatest = jest.fn(async () => saved);
+    const fetchLatest = vi.fn(async () => saved);
     const post = async request => {
         const { settings_revision, ...document } = JSON.parse(request.body);
         if (settings_revision !== saved.revision) return { status: 409 };
@@ -615,11 +620,11 @@ test.each([false, true])('importing card tags after another window saves setting
     function createWindow() {
         const settings = structuredClone(initial);
         const live = { amount: initial.amount_gen };
-        const saveSettingsDebounced = jest.fn();
+        const saveSettingsDebounced = vi.fn();
         const activate = () => {
             registerCharacterTagsShellContext({
                 state: { characters: [character], entitiesFilter: { getFilterData: () => ({ selected: [], excluded: [] }) } },
-                saveSettingsDebounced, printCharactersDebounced: jest.fn(),
+                saveSettingsDebounced, printCharactersDebounced: vi.fn(),
             });
             tags.loadTagsSettings(settings);
         };
@@ -681,7 +686,7 @@ test('tag entity key lookup accepts selector, element and legacy wrapper without
     const nested = { parentElement: row, getAttribute: () => null };
     globalThis.document = { querySelectorAll: selector => selector === '.nested' ? [nested] : [], getElementById: () => null };
     globalThis.$ = () => { throw new Error('entity key lookup must not use jQuery'); };
-    registerCharacterTagsShellContext({ state: { characters: [{ avatar: 'lookup.png' }] }, saveSettingsDebounced: jest.fn(), printCharactersDebounced: jest.fn() });
+    registerCharacterTagsShellContext({ state: { characters: [{ avatar: 'lookup.png' }] }, saveSettingsDebounced: vi.fn(), printCharactersDebounced: vi.fn() });
     tags.loadTagsSettings({ tags: [], tag_map: { 'lookup.png': [] } });
     try {
         expect(tags.getTagKeyForEntityElement('.nested')).toBe('lookup.png');
@@ -699,7 +704,7 @@ test('removing an entity tag updates selector and legacy-wrapper lists without j
     globalThis.document = { querySelectorAll: () => [first, second], getElementById: () => null };
     globalThis.$ = () => { throw new Error('tag removal must not use jQuery'); };
     const character = { avatar: 'a.png' }, tag = { id: 't', name: 'Tag' };
-    registerCharacterTagsShellContext({ state: { characters: [character] }, saveSettingsDebounced: jest.fn(), printCharactersDebounced: jest.fn() });
+    registerCharacterTagsShellContext({ state: { characters: [character] }, saveSettingsDebounced: vi.fn(), printCharactersDebounced: vi.fn() });
     try {
         tags.loadTagsSettings({ tags: [tag], tag_map: { 'a.png': ['t'] } });
         expect(tags.removeTagFromEntity(tag, 'a.png', { tagListSelector: '.tags' })).toBe(true);
@@ -716,7 +721,7 @@ test('createTagMapFromList reads selector and legacy-wrapper lists without jQuer
     const second = { querySelectorAll: () => [{ getAttribute: () => 'b' }] };
     globalThis.document = { querySelectorAll: () => [first, second], getElementById: () => null };
     globalThis.$ = () => { throw new Error('reading tag list must not use jQuery'); };
-    registerCharacterTagsShellContext({ state: { characters: [] }, saveSettingsDebounced: jest.fn(), printCharactersDebounced: jest.fn() });
+    registerCharacterTagsShellContext({ state: { characters: [] }, saveSettingsDebounced: vi.fn(), printCharactersDebounced: vi.fn() });
 
 
     tags.loadTagsSettings({ tags: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], tag_map: {} });
@@ -734,7 +739,7 @@ test('invalid tag list selectors fail natively without invoking jQuery', () => {
     const original = { document: globalThis.document, $: globalThis.$ };
     const invalid = new SyntaxError('invalid native selector');
     globalThis.document = { querySelectorAll: () => { throw invalid; } };
-    globalThis.$ = jest.fn(() => []);
+    globalThis.$ = vi.fn(() => []);
     try {
         expect(() => tags.createTagMapFromList(':invalid-pseudo', 'first')).toThrow(invalid);
         expect(globalThis.$).not.toHaveBeenCalled();
@@ -765,11 +770,11 @@ test('native filter tag cycles selection and exclusion and updates the model', a
     globalThis.document = { querySelector: selector => selector === '#tag_template .tag' ? template : null };
     globalThis.$ = () => { throw new Error('filter must not use jQuery'); };
     try {
-        await jest.isolateModulesAsync(async () => {
+        await (async fn => { vi.resetModules(); try { return await fn(); } finally { vi.resetModules(); } })(async () => {
             const isolated = await import('../public/scripts/tags.js');
             const context = await import('../public/scripts/character-tags-shell-context.js');
-            const helper = { getFilterData: () => ({ selected: [], excluded: [] }), setFilterData: jest.fn() };
-            context.registerCharacterTagsShellContext({ state: { entitiesFilter: helper, DEFAULT_PRINT_TIMEOUT: 0 }, saveSettingsDebounced: jest.fn() });
+            const helper = { getFilterData: () => ({ selected: [], excluded: [] }), setFilterData: vi.fn() };
+            context.registerCharacterTagsShellContext({ state: { entitiesFilter: helper, DEFAULT_PRINT_TIMEOUT: 0 }, saveSettingsDebounced: vi.fn() });
             const tag = { id: 't', name: 'Tag' }, host = new Node();
             isolated.loadTagsSettings({ tags: [tag], tag_map: {} });
             isolated.appendTagToList(host, tag, { isFilter: true, isGeneralList: true });

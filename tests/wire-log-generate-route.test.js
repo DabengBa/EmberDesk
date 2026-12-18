@@ -1,5 +1,5 @@
 /* global globalThis */
-import { describe, test, expect, beforeAll, afterAll, afterEach, jest } from '@jest/globals';
+import { describe, test, expect, beforeAll, afterAll, afterEach, vi } from 'vitest';
 import express from 'express';
 import http from 'node:http';
 import os from 'node:os';
@@ -240,7 +240,7 @@ describe('POST /api/backends/chat-completions/generate wire logging', () => {
         });
         if (mode === 'network-error') await closeServer(upstream.server);
         const { url } = await listen(createApp(directories));
-        const logs = ['debug', 'info', 'log', 'warn', 'error'].map(level => jest.spyOn(console, level).mockImplementation(() => {}));
+        const logs = ['debug', 'info', 'log', 'warn', 'error'].map(level => vi.spyOn(console, level).mockImplementation(() => {}));
         try {
             const response = await fetch(`${url}/api/backends/chat-completions/generate`, {
                 method: 'POST', headers: { 'content-type': 'application/json' },
@@ -308,9 +308,12 @@ describe('POST /api/backends/chat-completions/generate wire logging', () => {
         const testsDir = path.dirname(fileURLToPath(import.meta.url));
         for (const [reads, writes] of [[false, true], [true, false], [false, false]]) {
             const result = spawnSync(process.execPath, [
-                '--experimental-vm-modules', path.join(testsDir, 'node_modules/jest/bin/jest.js'),
-                '--config', 'jest.integration.config.cjs', '--runInBand', '--runTestsByPath', fileURLToPath(import.meta.url),
-                '--testNamePattern', 'isolated retired flags honor effective settings',
+                path.join(testsDir, 'node_modules/vitest/vitest.mjs'),
+                'run',
+                '--config', 'vitest.config.mjs',
+                '--no-file-parallelism',
+                fileURLToPath(import.meta.url),
+                '-t', 'isolated retired flags honor effective settings',
             ], {
                 cwd: testsDir, encoding: 'utf8', env: {
                     ...process.env, WIRE_FLAG_CHILD: 'true',
@@ -719,7 +722,7 @@ describe('POST /api/backends/chat-completions/generate wire logging', () => {
         const upstream = await createUpstreamStub();
         const app = createApp(directories);
         const { server, url } = await listen(app);
-        const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
         try {
             await setWireLogEnabled(url, true);

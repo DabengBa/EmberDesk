@@ -1,29 +1,29 @@
-import { beforeEach, expect, jest, test } from '@jest/globals';
+import { beforeEach, expect, vi, test } from 'vitest';
 
 let state;
 let save;
 let handlers;
 let refresh;
-jest.unstable_mockModule('../public/scripts/events.js', () => ({ eventSource: { on: (event, handler) => { handlers[event] = handler; } }, event_types: { CHAT_CHANGED: 'changed', CHAT_LOADED: 'loaded', GENERATION_STARTED: 'start', GENERATION_ENDED: 'end', GENERATION_STOPPED: 'stop', MESSAGE_DELETED: 'deleted', MESSAGE_EDITED: 'edited', MESSAGE_UPDATED: 'updated' } }));
-jest.unstable_mockModule('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({}) }));
-jest.unstable_mockModule('../public/scripts/generation-shell-context.js', () => ({ requireGenerationShellContext: () => ({ state, saveChatConditional: save, scheduleMainChatMessageListPanelRefresh: refresh }) }));
-jest.unstable_mockModule('../public/scripts/utils.js', () => ({ uuidv4: () => 'new-id' }));
-jest.unstable_mockModule('../public/scripts/constants.js', () => ({ IGNORE_SYMBOL: 'ignore' }));
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ translate: value => value }));
+vi.doMock('../public/scripts/events.js', () => ({ eventSource: { on: (event, handler) => { handlers[event] = handler; } }, event_types: { CHAT_CHANGED: 'changed', CHAT_LOADED: 'loaded', GENERATION_STARTED: 'start', GENERATION_ENDED: 'end', GENERATION_STOPPED: 'stop', MESSAGE_DELETED: 'deleted', MESSAGE_EDITED: 'edited', MESSAGE_UPDATED: 'updated' } }));
+vi.doMock('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({}) }));
+vi.doMock('../public/scripts/generation-shell-context.js', () => ({ requireGenerationShellContext: () => ({ state, saveChatConditional: save, scheduleMainChatMessageListPanelRefresh: refresh }) }));
+vi.doMock('../public/scripts/utils.js', () => ({ uuidv4: () => 'new-id' }));
+vi.doMock('../public/scripts/constants.js', () => ({ IGNORE_SYMBOL: 'ignore' }));
+vi.doMock('../public/scripts/i18n.js', () => ({ translate: value => value }));
 const service = await import('../public/scripts/chat-memory-service.js');
 const core = await import('../public/scripts/chat-memory-core.js');
 
 beforeEach(() => {
     handlers = {};
-    save = jest.fn(async () => true);
-    refresh = jest.fn();
+    save = vi.fn(async () => true);
+    refresh = vi.fn();
     state = { chat: [{ is_user: true, mes: 'secret source', extra: { id: 'u' } }, { mes: 'reply', extra: { id: 'a' } }, { is_user: true, mes: 'next', extra: { id: 'v' } }, { mes: 'reply', extra: { id: 'b' } }], chat_metadata: {}, characters: [{ chat: 'chat', avatar: 'avatar' }], this_chid: 0, main_api: 'openai', oai_settings: { chat_memory_enabled: true, chat_memory_keep_turns: 1 } };
     service.initChatMemory();
     handlers.changed();
 });
 
 test('manual and automatic summaries send only session and turn identity to the summary command', async () => {
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ text: ' summary ' }) }));
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ text: ' summary ' }) }));
     const turn = core.partitionChatTurns(state.chat).turns[0];
     const command = { avatar_url: 'avatar', file_name: 'chat', turnKey: turn.key, messageIds: turn.messageIds,
         contentHash: core.computeTurnHash(state.chat, turn), locale: 'zh-cn' };
@@ -41,7 +41,7 @@ test('manual and automatic summaries send only session and turn identity to the 
 });
 
 test('a turn not yet persisted uses the guarded chat save before retrying its command', async () => {
-    globalThis.fetch = jest.fn()
+    globalThis.fetch = vi.fn()
         .mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ error: 'stale_summary_turn' }) })
         .mockResolvedValueOnce({ ok: true, json: async () => ({ text: 'summary' }) });
     expect(await service.regenerateChatMemoryTurn('u')).toEqual({ ok: true });
@@ -52,7 +52,7 @@ test('a turn not yet persisted uses the guarded chat save before retrying its co
 });
 
 test('view, local settings, subscriptions and persistence failures', async () => {
-    const listener = jest.fn();
+    const listener = vi.fn();
     const unsubscribe = service.subscribeChatMemory(listener);
     expect(service.getChatMemoryView()).toMatchObject({ settings: { enabled: true }, globalSettings: { enabled: true }, turns: [{ key: 'u', eligible: true }, { key: 'v', eligible: false }] });
     expect(await service.updateChatMemorySettings({ enabled: false, keepTurns: 2 })).toEqual({ ok: true });
@@ -67,7 +67,7 @@ test('view, local settings, subscriptions and persistence failures', async () =>
 
 test('single turn regeneration discards a response after source or session changes', async () => {
     let resolve;
-    globalThis.fetch = jest.fn(() => new Promise(done => { resolve = done; }));
+    globalThis.fetch = vi.fn(() => new Promise(done => { resolve = done; }));
     const operation = service.regenerateChatMemoryTurn('u');
     await new Promise(done => setTimeout(done, 0));
     state.chat[0].mes = 'edited';
@@ -89,7 +89,7 @@ test('view exposes explicit overrides and projects safe history fields', async (
 
 test('manual work waits for foreground and shares the automatic queue', async () => {
     const pending = [];
-    globalThis.fetch = jest.fn(() => new Promise(resolve => pending.push(resolve)));
+    globalThis.fetch = vi.fn(() => new Promise(resolve => pending.push(resolve)));
     state.is_send_press = true;
     state.oai_settings.chat_memory_keep_turns = 1;
     state.chat.push({ is_user: true, mes: 'third', extra: { id: 'w' } }, { mes: 'reply', extra: { id: 'c' } });
@@ -110,7 +110,7 @@ test('manual work waits for foreground and shares the automatic queue', async ()
 
 test('same-name reopen discards asynchronous failure without changing new session', async () => {
     let reject;
-    globalThis.fetch = jest.fn(() => new Promise((_, fail) => { reject = fail; }));
+    globalThis.fetch = vi.fn(() => new Promise((_, fail) => { reject = fail; }));
     const action = service.regenerateChatMemoryTurn('u');
     await new Promise(resolve => setTimeout(resolve, 0));
     handlers.changed();
@@ -123,7 +123,7 @@ test('same-name reopen discards asynchronous failure without changing new sessio
 test('save receives bounded safe history and failure never leaves a success record', async () => {
     let persisted;
     save.mockImplementation(async () => { persisted = structuredClone(state.chat_metadata); return true; });
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ text: 'summary' }) }));
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ text: 'summary' }) }));
     expect(await service.regenerateChatMemoryTurn('u')).toEqual({ ok: true });
     expect(persisted.chat_memory.history.at(-1)).toMatchObject({ action: 'regenerate', turnKey: 'u', status: 'success' });
     save.mockResolvedValue(false);
@@ -134,7 +134,7 @@ test('save receives bounded safe history and failure never leaves a success reco
 });
 
 test('manual actions require enabled, eligible turns and retry requires failed status', async () => {
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ text: 'summary' }) }));
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ text: 'summary' }) }));
     expect((await service.regenerateChatMemoryTurn('v')).ok).toBe(false);
     expect((await service.retryChatMemoryTurn('u')).ok).toBe(false);
     state.chat[0].extra.pinned = true;
@@ -147,7 +147,7 @@ test('manual actions require enabled, eligible turns and retry requires failed s
 
 test('eligibility is checked again after the request', async () => {
     let resolve;
-    globalThis.fetch = jest.fn(() => new Promise(done => { resolve = done; }));
+    globalThis.fetch = vi.fn(() => new Promise(done => { resolve = done; }));
     const task = service.regenerateChatMemoryTurn('u');
     await new Promise(done => setTimeout(done, 0));
     state.chat[0].extra.pinned = true;
@@ -160,14 +160,14 @@ test('retry accepts a failed eligible turn', async () => {
     const turn = core.partitionChatTurns(state.chat).turns[0];
     const hash = core.computeTurnHash(state.chat, turn);
     state.chat_metadata.chat_memory = { summaries: [{ turnKey: 'u', messageIds: turn.messageIds, contentHash: hash, lastAttemptHash: hash, status: 'failed', text: '', retries: 3 }] };
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ text: 'summary' }) }));
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ text: 'summary' }) }));
     expect(await service.retryChatMemoryTurn('u')).toEqual({ ok: true });
     expect(service.getChatMemoryView().summaries[0]).toMatchObject({ status: 'active', text: 'summary' });
 });
 
 test('pending settings save wins over an in-flight summary even when summary response arrives first', async () => {
     let resolveFetch, resolveSave;
-    globalThis.fetch = jest.fn(() => new Promise(done => { resolveFetch = done; }));
+    globalThis.fetch = vi.fn(() => new Promise(done => { resolveFetch = done; }));
     save.mockImplementation(() => new Promise(done => { resolveSave = done; }));
     const summary = service.regenerateChatMemoryTurn('u');
     await new Promise(done => setTimeout(done, 0));
@@ -180,7 +180,7 @@ test('pending settings save wins over an in-flight summary even when summary res
     expect(service.getChatMemoryView().summaries).toEqual([]);
 });
 test('failed save restores settings, pins and summary without fake failure history', async () => {
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ text: 'summary' }) }));
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ text: 'summary' }) }));
     save.mockResolvedValue(false);
     expect((await service.updateChatMemorySettings({ keepTurns: 3 })).ok).toBe(false);
     expect(service.getChatMemoryView().overrides).toEqual({});
@@ -193,7 +193,7 @@ test('failed save restores settings, pins and summary without fake failure histo
 
 test('pinning during a summary prevents its result from being saved', async () => {
     let resolve;
-    globalThis.fetch = jest.fn(() => new Promise(done => { resolve = done; }));
+    globalThis.fetch = vi.fn(() => new Promise(done => { resolve = done; }));
     const action = service.regenerateChatMemoryTurn('u');
     await new Promise(done => setTimeout(done, 0));
     expect(await service.setChatMemoryPinned('u', true)).toEqual({ ok: true });
@@ -217,7 +217,7 @@ test('memory saves provide a session guard and refresh on successful changes', a
 });
 
 test('automatic jobs queued before disabling memory do not send source text', async () => {
-    globalThis.fetch = jest.fn();
+    globalThis.fetch = vi.fn();
     state.is_send_press = true;
     service.scheduleMemoryMaintenance();
     await service.updateChatMemorySettings({ enabled: false });
@@ -228,7 +228,7 @@ test('automatic jobs queued before disabling memory do not send source text', as
 });
 
 test('automatic jobs skip turns pinned while queued', async () => {
-    globalThis.fetch = jest.fn();
+    globalThis.fetch = vi.fn();
     state.is_send_press = true;
     service.scheduleMemoryMaintenance();
     state.chat[0].extra.pinned = true;
@@ -241,8 +241,8 @@ test('automatic jobs skip turns pinned while queued', async () => {
 test('automatic maintenance stops remaining jobs when a memory save fails', async () => {
     state.chat.push({ is_user: true, mes: 'third', extra: { id: 'w' } }, { mes: 'reply', extra: { id: 'c' } });
     save.mockResolvedValue(false);
-    globalThis.fetch = jest.fn(async () => ({ ok: false, status: 503 }));
-    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    globalThis.fetch = vi.fn(async () => ({ ok: false, status: 503 }));
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
         service.scheduleMemoryMaintenance();
         await new Promise(done => setTimeout(done, 50));
@@ -260,7 +260,7 @@ test('automatic maintenance stops remaining jobs when a memory save fails', asyn
 test('automatic maintenance also stops if saving a successful summary fails', async () => {
     state.chat.push({ is_user: true, mes: 'third', extra: { id: 'w' } }, { mes: 'reply', extra: { id: 'c' } });
     save.mockResolvedValue(false);
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ text: 'summary' }) }));
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ text: 'summary' }) }));
     try {
         service.scheduleMemoryMaintenance();
         await new Promise(done => setTimeout(done, 50));
@@ -273,7 +273,7 @@ test('automatic maintenance also stops if saving a successful summary fails', as
 
 test('maintenance save guard rejects same-name session reopen', async () => {
     state.is_send_press = false;
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ text: 'old summary' }) }));
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ text: 'old summary' }) }));
     service.scheduleMemoryMaintenance();
     const guard = save.mock.calls[0][0];
     expect(guard()).toBe(true);
@@ -283,7 +283,7 @@ test('maintenance save guard rejects same-name session reopen', async () => {
 });
 test('same-name reopen discards asynchronous success', async () => {
     let resolve;
-    globalThis.fetch = jest.fn(() => new Promise(done => { resolve = done; }));
+    globalThis.fetch = vi.fn(() => new Promise(done => { resolve = done; }));
     const action = service.regenerateChatMemoryTurn('u');
     await new Promise(done => setTimeout(done, 0));
     handlers.changed();

@@ -1,8 +1,8 @@
-import { afterEach, expect, jest, test } from '@jest/globals';
+import { afterEach, expect, vi, test } from 'vitest';
 
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ translate: text => text }));
+vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
 
 const t = (strings, ...values) => strings.reduce((text, part, index) => text + part + (values[index] ?? ''), '');
 const originalFetch = globalThis.fetch;
@@ -20,19 +20,19 @@ async function setup({ bound, deleteResult = true, responseOk = true, runDestruc
     const { setWorldInfo } = await import('../public/scripts/world-info-state.js');
     const world_info = { charLore: [{ name: 'character', extraBooks: ['A'] }] };
     setWorldInfo(world_info);
-    globalThis.toastr = { error: jest.fn() };
+    globalThis.toastr = { error: vi.fn() };
     globalThis.document = { getElementById: () => ({ checked: true }), querySelectorAll: () => [] };
-    globalThis.fetch = jest.fn()
+    globalThis.fetch = vi.fn()
         .mockResolvedValueOnce({ ok: true, json: async () => ({ worldInfos: bound ? [{ name: 'A', entryCount: 1, boundCharacters: ['character'], deleteCandidateAvatars: [] }] : [] }) })
         .mockResolvedValueOnce({ ok: responseOk });
     class Popup {
         constructor(_content, _type, _input, options) { this.options = options; this.okButton = { classList: { add() {} } }; }
         async show() { this.options.onClosing?.(); return 1; }
     }
-    const flush = jest.fn();
-    const save = jest.fn();
-    const remove = jest.fn().mockResolvedValue(deleteResult);
-    const showLocalDialog = jest.fn().mockResolvedValue({ action: 'delete', values: { 'world-0': true, clearReferences: true } });
+    const flush = vi.fn();
+    const save = vi.fn();
+    const remove = vi.fn().mockResolvedValue(deleteResult);
+    const showLocalDialog = vi.fn().mockResolvedValue({ action: 'delete', values: { 'world-0': true, clearReferences: true } });
     const ui = createWorldInfoBookUi({
         getSelectedWorldInfoEditorName: () => 'A', getRequestHeaders: () => ({}), t,
         Popup, POPUP_TYPE: { CONFIRM: 1 }, POPUP_RESULT: { NEGATIVE: 0, CUSTOM1: 2 },
@@ -44,7 +44,7 @@ async function setup({ bound, deleteResult = true, responseOk = true, runDestruc
 }
 
 test('cascade checks the shared owner for every selected book before the destructive request', async () => {
-    const run = jest.fn(async () => false);
+    const run = vi.fn(async () => false);
     const { ui, flush } = await setup({ bound: true, runDestructiveOperation: run });
     expect(await ui.deleteCurrentWorldInfo()).toBe(false);
     expect(run).toHaveBeenCalledWith(['A'], expect.any(Function));
@@ -54,8 +54,8 @@ test('cascade checks the shared owner for every selected book before the destruc
 
 test('duplicate cannot overwrite a book while the shared owner rejects the operation', async () => {
     const { createWorldInfoBookUi } = await import('../public/scripts/world-info-book-ui.js');
-    const run = jest.fn(async () => false);
-    const save = jest.fn();
+    const run = vi.fn(async () => false);
+    const save = vi.fn();
     const ui = createWorldInfoBookUi({
         getSelectedWorldInfoEditorName: () => 'A', loadWorldInfo: async () => ({ entries: {} }),
         getFreeWorldName: () => 'copy', showLocalDialog: async () => ({ action: 'create', values: { name: 'B' } }),

@@ -1,12 +1,12 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 import { dispatchChatEditShortcut, isChatShortcutModalOpen } from '../public/scripts/chat-shortcut-edit-commands.js';
 import { buildMainChatSnapshotFromLegacyChat } from '../app/lib/chat/chat-render-model.js';
 import { createChatMessageRowCommands } from '../public/scripts/chat-message-row-commands.js';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
 function fixture(overrides = {}) {
-    const event = { key: 'Enter', ctrlKey: true, shiftKey: false, altKey: false, metaKey: false, isComposing: false, keyCode: 13, defaultPrevented: false, repeat: false, preventDefault: jest.fn(), ...overrides };
-    const commands = { commitMessageEdit: jest.fn(), commitMessageReasoningEdit: jest.fn(), cancelMessageEdit: jest.fn(), cancelMessageReasoningEdit: jest.fn(), triggerVisibleGeneration: jest.fn(), stopVisibleGeneration: jest.fn(), startMessageEdit: jest.fn(), loadMoreUntilMessage: jest.fn().mockResolvedValue(true) };
+    const event = { key: 'Enter', ctrlKey: true, shiftKey: false, altKey: false, metaKey: false, isComposing: false, keyCode: 13, defaultPrevented: false, repeat: false, preventDefault: vi.fn(), ...overrides };
+    const commands = { commitMessageEdit: vi.fn(), commitMessageReasoningEdit: vi.fn(), cancelMessageEdit: vi.fn(), cancelMessageReasoningEdit: vi.fn(), triggerVisibleGeneration: vi.fn(), stopVisibleGeneration: vi.fn(), startMessageEdit: vi.fn(), loadMoreUntilMessage: vi.fn().mockResolvedValue(true) };
     const snapshot = { orderedMessageIds: ['0'], messagesById: { 0: { uid: 'uid-0', editing: true, reasoningEditing: false } }, composer: { value: '', focused: true }, generation: { phase: 'idle' }, lastMessageTarget: { id: '2', uid: 'uid-2' }, lastUserMessageTarget: { id: '1', uid: 'uid-1' }, lastMessageEditable: true, lastUserMessageEditable: true };
     return { event, commands, snapshot, composerAtStart: true };
 }
@@ -130,8 +130,8 @@ describe('chat edit shortcut dispatch', () => {
         f.snapshot = { ...projected, composer: { value: '', focused: true } };
         let current = true;
         let finish;
-        f.commands.loadMoreUntilMessage = jest.fn(() => new Promise(resolve => { finish = resolve; }));
-        const start = jest.fn();
+        f.commands.loadMoreUntilMessage = vi.fn(() => new Promise(resolve => { finish = resolve; }));
+        const start = vi.fn();
         f.commands.startMessageEdit = createChatMessageRowCommands({ commands: { startMessageEdit: start }, getChat: () => chat, isCurrentChat: () => current }).startMessageEdit;
         expect(dispatchChatEditShortcut(f)).toBe(true);
         expect(f.commands.loadMoreUntilMessage).toHaveBeenCalledWith('0');
@@ -187,7 +187,7 @@ test('visible projection does not encode the role of earlier messages', () => {
 });
 
 test('projection exposes edit availability without formatting a hidden target', () => {
-    const formatMessage = jest.fn(text => text);
+    const formatMessage = vi.fn(text => text);
     const snapshot = buildMainChatSnapshotFromLegacyChat({ chat: [{ is_user: true, extra: {} }, { extra: { type: 'assistant_message' } }], visibleMessageIds: [], formatMessage });
     expect(snapshot.lastUserMessageEditable).toBe(true);
     expect(snapshot.lastMessageEditable).toBe(false);

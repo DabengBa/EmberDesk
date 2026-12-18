@@ -1,9 +1,9 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ translate: text => text }));
+vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
 // These command tests do not render notifications; keep their DOM-only
 // dependencies out of the Node test environment.
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: { info: jest.fn(), warning: jest.fn(), error: jest.fn() } }));
+vi.doMock('../public/scripts/notifications.js', () => ({ default: { info: vi.fn(), warning: vi.fn(), error: vi.fn() } }));
 
 test('bulk confirmation cannot delete entries after the editor selection changes', async () => {
     const { createWorldInfoEditorUi } = await import('../public/scripts/world-info-editor-ui.js');
@@ -12,7 +12,7 @@ test('bulk confirmation cannot delete entries after the editor selection changes
     const session = {
         getSelectedWorldName: () => 'A',
         captureSelectionGuard: () => () => current,
-        deleteEntries: jest.fn(),
+        deleteEntries: vi.fn(),
     };
     const ui = createWorldInfoEditorUi({
         getWorldInfoWorkbenchSession: () => session,
@@ -29,8 +29,8 @@ test('move and copy require a destination and retain action semantics', async ()
     const { createWorldInfoEditorUi } = await import('../public/scripts/world-info-editor-ui.js');
     const { setWorldNames } = await import('../public/scripts/world-info-state.js');
     setWorldNames(['A', 'B']);
-    const move = jest.fn().mockResolvedValue(true);
-    const showLocalDialog = jest.fn();
+    const move = vi.fn().mockResolvedValue(true);
+    const showLocalDialog = vi.fn();
     const ui = createWorldInfoEditorUi({
         getWorldInfoWorkbenchSession: () => ({ getSelectedWorldName: () => 'A' }),
         loadWorldInfo: async () => ({ entries: { '1': { comment: 'entry' } } }),

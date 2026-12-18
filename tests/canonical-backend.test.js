@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { afterEach, beforeEach, describe, expect, test } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
 import { setConfigFilePath } from '../src/util.ts';
 import { canonicalSqliteManager } from '../src/canonical-sqlite.ts';
@@ -188,7 +188,7 @@ describe('lazy slice backend initialization', () => {
 
         const second = await ensureCanonicalSliceBackend('settings', directories, 'alice');
         expect(second.ok).toBe(true);
-        expect(second.db).not.toBe(first.db);
+        expect(second.db !== first.db).toBe(true);
 
         const third = await ensureCanonicalSliceBackend('settings', directories, 'alice');
         expect(third.ok).toBe(true);

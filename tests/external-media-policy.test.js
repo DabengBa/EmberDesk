@@ -1,4 +1,4 @@
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 import { isCharacterExternalMediaAllowed, isMediaUrlAllowed } from '../public/scripts/external-media-policy.js';
 
 describe('external media policy', () => {

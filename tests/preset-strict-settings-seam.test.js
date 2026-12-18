@@ -2,7 +2,7 @@
 // only HTTP/UI edges are controlled. No user data or temp files; 30s lane budget.
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
-import { afterAll, afterEach, beforeAll, expect, jest, test } from '@jest/globals';
+import { afterAll, afterEach, beforeAll, expect, vi, test } from 'vitest';
 import lodash from 'lodash';
 import { createSettingsWriteOwner } from '../app/lib/settings-write-owner.ts';
 import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-settings-persistence.js';
@@ -19,11 +19,11 @@ let createPresetService;
 beforeAll(async () => {
     const source = stripTypeScriptTypes(read('app/lib/preset-service.ts'));
     ({ createPresetService } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`));
-    jest.spyOn(console, 'warn').mockImplementation(() => {});
-    jest.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
 });
-afterEach(() => jest.clearAllMocks());
-afterAll(() => jest.restoreAllMocks());
+afterEach(() => vi.clearAllMocks());
+afterAll(() => vi.restoreAllMocks());
 
 function deferred() {
     let resolve;
@@ -47,7 +47,7 @@ async function fixture() {
     const settingsRequest = deferred();
     let nextSettings = () => response(200, { result: 'ok', settings_revision: 3 });
     let nextPreset = () => response(200, { name: 'A' });
-    const fetch = jest.fn(async (url, request) => {
+    const fetch = vi.fn(async (url, request) => {
         requests.push({ url, body: JSON.parse(request.body) });
         if (url === '/api/settings/save') settingsRequest.resolve();
         return url === '/api/settings/save' ? nextSettings() : nextPreset();
@@ -59,7 +59,7 @@ async function fixture() {
         openai_setting_revisions: { A: 4, B: 2 },
         settingsToUpdate: { extensions: ['#NULL_SELECTOR', 'extensions'] }, SECRET_KEYS: {}, default_settings: {},
         getSanitizedFilename: x => x, fetch, getRequestHeaders: () => ({}), eventSource, event_types,
-        saveSettingsDebounced: jest.fn(), migrateChatCompletionSettings: () => {}, reconnectOpenAi: () => {},
+        saveSettingsDebounced: vi.fn(), migrateChatCompletionSettings: () => {}, reconnectOpenAi: () => {},
         presetDialogs: {}, structuredClone,
     };
     const openaiCode = between(openai, 'let presetService;', '/**\n * Migrate old Chat Completion settings');
@@ -83,11 +83,11 @@ async function fixture() {
         installChatRecovery() {}, installOpenAIContext() {}, installPromptManagerDomain() {}, installToolBindingsServiceFactory() {},
         fetchWithCsrfRecovery: fetch, withWorkspaceTabHeader: headers => headers,
         eventSource, event_types, oai_settings: settings, main_api: 'openai', characters: [], this_chid: 0,
-        saveSettingsDebounced: jest.fn(), generationCaller: { TempResponseLength: { isCustomized: () => false, restore() {} } },
+        saveSettingsDebounced: vi.fn(), generationCaller: { TempResponseLength: { isCustomized: () => false, restore() {} } },
         currentVersion: '1', deferredStartup: { version: () => '1', ensureVersion: async () => {} }, resolvePersistedCurrentVersion: () => '1',
         accountStorage: { getState: () => ({}) }, active_character: '', amount_gen: 80, max_context: 2048,
         getWorldInfoSettings: () => ({}), power_user: {}, feature_settings: {}, tags: [], tag_map: {}, getBackgroundSettings: () => ({}),
-        settingsOwner: { setSettings: jest.fn() },
+        settingsOwner: { setSettings: vi.fn() },
         beginSettingsSaveSnapshot: () => 'snapshot', finishSettingsSaveSnapshot: () => {},
         compressRequest: async request => request, getRequestHeaders: () => ({}),
         requestSettings: async () => {
@@ -95,7 +95,7 @@ async function fixture() {
             return response(200, { settings: { oai_settings: { ...settings, extensions: { regex: ['remote'] } } }, settings_revision: 4 });
         },
         resolveStartupSettingsPlan: ({ data }) => data,
-        window: { dispatchEvent: jest.fn() }, Event: class {}, toastr: { warning: jest.fn(), error: jest.fn() },
+        window: { dispatchEvent: vi.fn() }, Event: class {}, toastr: { warning: vi.fn(), error: vi.fn() },
         t: strings => strings[0],
     };
     owner.observeRevision(2);

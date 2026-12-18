@@ -1,4 +1,4 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
 describe('React history dialog presentation', () => {
@@ -10,7 +10,7 @@ describe('React history dialog presentation', () => {
         dialog.showModal = () => { calls.push('show'); dialog.open = true; };
         dialog.close = () => { calls.push('close'); dialog.open = false; dialog.dispatchEvent(new Event('close')); };
         const search = { focus: () => calls.push('focus'), select: () => calls.push('select') };
-        const onClosed = jest.fn(() => calls.push('closed'));
+        const onClosed = vi.fn(() => calls.push('closed'));
         const presentation = createSelectChatPresentation(dialog, () => search, onClosed);
 
         presentation.open();
@@ -20,7 +20,7 @@ describe('React history dialog presentation', () => {
         expect(calls.at(-1)).toBe('focus');
         const escape = new Event('keydown');
         Object.defineProperty(escape, 'key', { value: 'Escape' });
-        const stop = jest.spyOn(escape, 'stopPropagation');
+        const stop = vi.spyOn(escape, 'stopPropagation');
         dialog.dispatchEvent(escape);
         expect(stop).toHaveBeenCalledTimes(1);
         presentation.close();

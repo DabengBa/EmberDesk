@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 import { buildSettingsSavePayload } from '../app/lib/settings-helpers.js';
 import { isLegacyOpenAICompletionSource } from '../public/scripts/openai-provider-capabilities.js';
 import { loadTsModule } from './helpers/load-ts-module.mjs';

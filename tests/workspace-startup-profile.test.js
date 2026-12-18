@@ -1,4 +1,4 @@
-import { expect, test } from '@jest/globals';
+import { expect, test } from 'vitest';
 import { createWorkspaceStartupProfile } from '../app/lib/workspace-startup-profile.js';
 
 test('records marks and successful and failed startup stages without changing their results', async () => {

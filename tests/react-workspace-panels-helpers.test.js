@@ -1,4 +1,4 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -565,7 +565,7 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('loads only the workspace panel exports installed by the SPA', async () => {
-        const panels = { mountChatComposer: jest.fn() };
+        const panels = { mountChatComposer: vi.fn() };
         expect(workspacePanelsBridge.installWorkspacePanelsModule).toEqual(expect.any(Function));
         await expect(workspacePanelsBridge.loadWorkspacePanelsModule()).rejects.toThrow('Workspace panels have not been prepared');
         workspacePanelsBridge.installWorkspacePanelsModule(panels);
@@ -607,8 +607,8 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('remounts named workspace commands after command settle based on command result', async () => {
-        const remount = jest.fn();
-        const first = jest.fn()
+        const remount = vi.fn();
+        const first = vi.fn()
             .mockResolvedValueOnce(true)
             .mockResolvedValueOnce(false);
         const second = first;
@@ -629,7 +629,7 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('normalizes workspace panel state-change events into remount overrides', () => {
-        const remount = jest.fn();
+        const remount = vi.fn();
         const handleStateChange = createWorkspacePanelStateChangeHandler(remount);
 
         handleStateChange(new CustomEvent('emberdesk:test', { detail: { refreshQueued: true } }));

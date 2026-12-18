@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
@@ -28,9 +28,9 @@ test('create mode resets each greeting identity to the minus-one sentinel', () =
         selected_button: '', create_save: {}, default_avatar: 'default.png',
         document: { querySelectorAll: () => controls, getElementById: id => { if (id === 'set_character_world') throw stop; return null; } },
         $: selector => { if (selector === '.open_alternate_greetings') throw new Error('create greeting identity must not use jQuery'); return chain; },
-        formatCreatorNotes: () => '', setCharacterSelectionVisibility: jest.fn(),
-        DOMPurify: { sanitize: value => value }, setMenuType: jest.fn(), selectRightMenuWithAnimation: jest.fn(),
-        writeFavChChecked: jest.fn(),
+        formatCreatorNotes: () => '', setCharacterSelectionVisibility: vi.fn(),
+        DOMPurify: { sanitize: value => value }, setMenuType: vi.fn(), selectRightMenuWithAnimation: vi.fn(),
+        writeFavChChecked: vi.fn(),
     };
     const create = extract('function select_rm_create(', 'export function updateFavButtonState(', context);
     expect(() => create({ switchMenu: false })).toThrow(stop);
@@ -38,8 +38,8 @@ test('create mode resets each greeting identity to the minus-one sentinel', () =
 });
 
 test('greetings popup reads the current editor identity and preserves the missing-identity guard', async () => {
-    const unshallowCharacter = jest.fn(async () => { throw new Error('loaded requested identity'); });
-    const error = jest.fn();
+    const unshallowCharacter = vi.fn(async () => { throw new Error('loaded requested identity'); });
+    const error = vi.fn();
     const control = { dataset: { chid: '0' } };
     const context = {
         document: { querySelector: () => control }, menu_type: 'edit', unshallowCharacter,

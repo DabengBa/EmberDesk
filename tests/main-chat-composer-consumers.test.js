@@ -1,8 +1,8 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
-jest.unstable_mockModule('../public/scripts/utils.js', () => ({ debounce: fn => fn, escapeRegex: value => value }));
-jest.unstable_mockModule('../public/lib.js', () => ({ DOMPurify: { sanitize: jest.fn() } }));
+vi.doMock('../public/scripts/utils.js', () => ({ debounce: fn => fn, escapeRegex: value => value }));
+vi.doMock('../public/lib.js', () => ({ DOMPurify: { sanitize: vi.fn() } }));
 
 const { AutoComplete } = await import('../public/scripts/autocomplete/AutoComplete.js');
 
@@ -13,7 +13,7 @@ function element() {
         classList: { add() {}, remove() {} },
         append() {},
         addEventListener(name, listener) { listeners[name] = listener; },
-        dispatchEvent: jest.fn(),
+        dispatchEvent: vi.fn(),
         value: '/old', selectionStart: 4, selectionEnd: 4,
     };
 }
@@ -28,14 +28,14 @@ function setup(adapter) {
 
 describe('main chat composer consumers', () => {
     test('autocomplete adapter replaces via state, not the textarea or synthetic input', async () => {
-        const set = jest.fn();
-        const adapter = { getSnapshot: () => ({ value: '/old', selectionStart: 4 }), subscribe: jest.fn(), set };
+        const set = vi.fn();
+        const adapter = { getSnapshot: () => ({ value: '/old', selectionStart: 4 }), subscribe: vi.fn(), set };
         const { ac, textarea } = setup(adapter);
         ac.text = '/old';
         ac.isReplaceable = true;
         ac.parserResult = { start: 1, name: 'old' };
         ac.selectedItem = { value: 'new', replacer: 'new' };
-        ac.show = jest.fn();
+        ac.show = vi.fn();
         await ac.select();
         expect(set).toHaveBeenCalledWith('/new', { expected: adapter.getSnapshot(), selectionStart: 4, selectionEnd: 4 });
         expect(textarea.value).toBe('/old');
@@ -46,7 +46,7 @@ describe('main chat composer consumers', () => {
 
 
 test.each(['edit', 'switch-back'])('delayed chat focus handles %s correctly', async change => {
-    const service = await import(`../public/scripts/main-chat-composer-service.js?focus=${Math.random()}`);
+    const service = (vi.resetModules(), await import('../public/scripts/main-chat-composer-service.js'));
     service.setComposerDraftContext('a');
     const source = readFileSync(new URL('../app/lib/chat/chat-ops-session.js', import.meta.url), 'utf8');
     const functionStart = source.indexOf('function scheduleLoadedChatFocus()');
@@ -59,8 +59,8 @@ test.each(['edit', 'switch-back'])('delayed chat focus handles %s correctly', as
     }
     let release;
     const wait = new Promise(resolve => { release = resolve; });
-    const oldFocus = jest.fn();
-    const requestFocus = jest.fn(() => service.requestComposerFocus());
+    const oldFocus = vi.fn();
+    const requestFocus = vi.fn(() => service.requestComposerFocus());
     let listener;
     const schedule = new Function('delay', 'debounce_timeout', 'document', 'getComposerSnapshot', 'subscribeComposerState', 'requestComposerFocus', source.slice(blockStart, blockEnd));
     schedule(() => wait, { short: 1 }, { activeElement: null }, service.getComposerSnapshot, fn => { listener = fn; return () => {}; }, requestFocus);
@@ -87,8 +87,8 @@ describe('main chat composer composition and macro', () => {
         ac.isReplaceable = true;
         ac.selectedItem = { value: 'new', name: 'new', isSelectable: true };
         ac.name = 'old';
-        ac.select = jest.fn();
-        const event = { key: 'Enter', ...flags, preventDefault: jest.fn(), stopImmediatePropagation: jest.fn() };
+        ac.select = vi.fn();
+        const event = { key: 'Enter', ...flags, preventDefault: vi.fn(), stopImmediatePropagation: vi.fn() };
         await ac.handleKeyDown(event);
         expect(ac.select).not.toHaveBeenCalled();
         expect(event.preventDefault).not.toHaveBeenCalled();
@@ -110,7 +110,7 @@ test('native autocomplete remains DOM-based for non-composer textareas', async (
     ac.isReplaceable = true;
     ac.parserResult = { start: 1, name: 'old' };
     ac.selectedItem = { value: 'new', replacer: 'new' };
-    ac.show = jest.fn();
+    ac.show = vi.fn();
     await ac.select();
     expect(textarea.value).toBe('/new');
     expect(textarea.selectionStart).toBe(4);
@@ -121,7 +121,7 @@ test('composer state notification drives autocomplete without a native input eve
     let listener;
     let value = '';
     const { ac, textarea } = setup({ getSnapshot: () => ({ value, selectionStart: value.length }), subscribe: fn => { listener = fn; }, set() {} });
-    ac.show = jest.fn();
+    ac.show = vi.fn();
     value = '/help';
     listener();
     expect(ac.show).toHaveBeenCalledWith(true, false);
@@ -134,8 +134,8 @@ test('autocomplete consumes Enter before it can submit', async () => {
     ac.isReplaceable = true;
     ac.selectedItem = { value: 'new', name: 'new', isSelectable: true };
     ac.name = 'old';
-    ac.select = jest.fn();
-    const event = { key: 'Enter', preventDefault: jest.fn(), stopImmediatePropagation: jest.fn() };
+    ac.select = vi.fn();
+    const event = { key: 'Enter', preventDefault: vi.fn(), stopImmediatePropagation: vi.fn() };
     await ac.handleKeyDown(event);
     expect(ac.select).toHaveBeenCalledTimes(1);
     expect(event.preventDefault).toHaveBeenCalledTimes(1);
@@ -149,7 +149,7 @@ test('selection-only state changes still refresh autocomplete on arrow keyup', a
     const { ac } = setup({ getSnapshot: () => ({ value: '/old', selectionStart }), subscribe: fn => { listener = fn; }, set() {} });
     ac.text = '/old';
     ac.selectionStart = 4;
-    ac.show = jest.fn();
+    ac.show = vi.fn();
     let keyup;
     globalThis.window.addEventListener = (_name, callback) => { keyup = callback; };
     const pending = ac.handleKeyDown({ key: 'ArrowLeft' });
@@ -166,7 +166,7 @@ test('an old asynchronous autocomplete result cannot replace the newer parser re
     document.activeElement = textarea;
     let resolveOld, resolveNew;
     ac.getNameAt = text => new Promise(resolve => { if (text === '/old') resolveOld = resolve; else resolveNew = resolve; });
-    ac.hide = jest.fn();
+    ac.hide = vi.fn();
     const old = ac.show();
     value = '/new';
     const newer = ac.show();

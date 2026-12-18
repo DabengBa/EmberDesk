@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals';
+import { vi } from 'vitest';
 
 /**
  * Jest-only stand-in for the Vite-compiled StyleX output of the browser
@@ -9,7 +9,7 @@ import { jest } from '@jest/globals';
  * class markers. Ownership stays covered by source-contract tests and browser
  * E2E proof.
  */
-jest.unstable_mockModule('@stylexjs/stylex', () => ({
+vi.doMock('@stylexjs/stylex', () => ({
     keyframes: () => 'test-keyframes',
     create: styles => Object.fromEntries(
         Object.entries(styles).map(([name]) => [name, { __compiledName: name }]),

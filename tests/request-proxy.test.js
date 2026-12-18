@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from '@jest/globals';
+import { afterEach, describe, expect, test } from 'vitest';
 import http from 'node:http';
 import https from 'node:https';
 import initRequestProxy from '../src/request-proxy.ts';

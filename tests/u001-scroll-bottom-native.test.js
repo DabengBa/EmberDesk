@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../public/scripts/message-service-scroll.js', import.meta.url), 'utf8');
@@ -12,7 +12,7 @@ function createScroll(state, requestAnimationFrame, cancelAnimationFrame) {
 
 test('scrolls a native chat root without a collection', () => {
     const root = { nodeType: 1, scrollHeight: 400, scrollTop: 2 };
-    const scroll = createScroll({ chatElement: root }, jest.fn(), jest.fn());
+    const scroll = createScroll({ chatElement: root }, vi.fn(), vi.fn());
     scroll();
     expect(root.scrollTop).toBe(400);
 });
@@ -21,8 +21,8 @@ test('coalesces pending frames including request id zero and uses latest height'
     const root = { scrollHeight: 100, scrollTop: 10 };
     const callbacks = new Map();
     let id = 0;
-    const request = jest.fn(callback => { const current = id++; callbacks.set(current, callback); return current; });
-    const cancel = jest.fn(current => callbacks.delete(current));
+    const request = vi.fn(callback => { const current = id++; callbacks.set(current, callback); return current; });
+    const cancel = vi.fn(current => callbacks.delete(current));
     const scroll = createScroll({ chatElement: root }, request, cancel);
     scroll({ waitForFrame: true });
     root.scrollHeight = 250;

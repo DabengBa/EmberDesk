@@ -1,13 +1,13 @@
 import express from 'express';
 import realFetch from 'node-fetch';
 import { fileURLToPath } from 'node:url';
-import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, vi, test } from 'vitest';
 import { once } from 'node:events';
 
-const fetchMock = jest.fn();
-const readSecretMock = jest.fn();
+const fetchMock = vi.fn();
+const readSecretMock = vi.fn();
 
-jest.unstable_mockModule('node-fetch', () => ({
+vi.doMock('node-fetch', () => ({
     default: (...args) => {
         if (String(args[0]).startsWith('http://127.0.0.1:')) {
             return realFetch(...args);
@@ -71,14 +71,14 @@ describe('single-endpoint OpenAI-compatible chat completions backend', () => {
     let router;
 
     beforeEach(async () => {
-        jest.resetModules();
+        vi.resetModules();
         fetchMock.mockReset();
         readSecretMock.mockReset();
 
         const { setConfigFilePath } = await import('../src/util.ts');
         setConfigFilePath(fileURLToPath(new URL('../default/config.jsonc', import.meta.url)));
 
-        jest.unstable_mockModule('../src/endpoints/secrets.ts', () => ({
+        vi.doMock('../src/endpoints/secrets.ts', () => ({
             SECRET_KEYS: {
                 OPENAI: 'api_key_openai',
             },
@@ -89,7 +89,7 @@ describe('single-endpoint OpenAI-compatible chat completions backend', () => {
     });
 
     afterEach(() => {
-        jest.restoreAllMocks();
+        vi.restoreAllMocks();
     });
 
     test('primary and fallback requests share one URL and the primary API key', async () => {

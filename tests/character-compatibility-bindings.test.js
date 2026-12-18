@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { createCharacterCompatibilityBindings } from '../app/lib/characters/compatibility-bindings.js';
 
 test('drop delegates URL only for empty files and retains the same files array', async () => {
@@ -24,7 +24,7 @@ test('management controls dispatch live targets and reset the select after compl
         chooseCharacterReplacement: async (...args) => calls.push(args),
         importEmbeddedWorldInfo: async () => calls.push('import'), saveCharacterDebounced: () => calls.push('save'),
         emitManagementDropdown: async target => calls.push(target),
-        confirmCharacterDeletion: jest.fn(), duplicateCharacter: jest.fn(),
+        confirmCharacterDeletion: vi.fn(), duplicateCharacter: vi.fn(),
     });
     bindings.bindCharacterControls();
     for (const id of ['replace_update', 'import_character_info', 'extension-action']) {

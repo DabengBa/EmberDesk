@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { buildRawGenerationPrompt, createGenerationCallerService } from '../app/lib/generation/caller.ts';
@@ -17,15 +17,15 @@ function shellFixture() {
         eventSource: {
             on: (key, handler) => listeners.set(key, handler), once: (key, handler) => listeners.set(key, handler),
             removeListener: (key, handler) => { if (listeners.get(key) === handler) listeners.delete(key); },
-            emit: jest.fn(async key => listeners.get(key)?.()),
+            emit: vi.fn(async key => listeners.get(key)?.()),
         },
         main_api: 'openai', name2: 'Alice', oai_settings: { openai_max_tokens: 200 }, amount_gen: 80,
         getCurrentChatId: () => 'chat-a', substituteParams: text => text.replaceAll('{{char}}', 'Alice'),
-        sendOpenAIRequest: jest.fn(async () => ({ text: 'reply' })),
-        generationRuntimeControls: createGenerationRuntimeControls({ load: jest.fn(), readIdentity: jest.fn(), installAttempt: jest.fn() }),
+        sendOpenAIRequest: vi.fn(async () => ({ text: 'reply' })),
+        generationRuntimeControls: createGenerationRuntimeControls({ load: vi.fn(), readIdentity: vi.fn(), installAttempt: vi.fn() }),
         streamingProcessor: null, abortController: null,
-        workspaceGeneration: { canStop: () => false, cancel: jest.fn() },
-        mountReactMainChatMessageListPanel: jest.fn(),
+        workspaceGeneration: { canStop: () => false, cancel: vi.fn() },
+        mountReactMainChatMessageListPanel: vi.fn(),
     };
     const start = source.indexOf('const generationCaller = createGenerationCallerService({');
     const end = source.indexOf('const generationDispatch =', start);
@@ -58,7 +58,7 @@ function resetFacade() {
 
 test('composer submission shares a single in-flight guard and releases it after failure', async () => {
     resetFacade();
-    const submit = jest.fn().mockRejectedValueOnce(new Error('send failed')).mockResolvedValueOnce(true);
+    const submit = vi.fn().mockRejectedValueOnce(new Error('send failed')).mockResolvedValueOnce(true);
     generation.installGenerationCompatFacade({}, { submitComposerMessage: submit }, { composerSnapshot: () => ({ value: 'draft' }) });
     const first = generation.sendTextareaMessage();
     await generation.sendTextareaMessage({ value: 'duplicate' });
@@ -94,7 +94,7 @@ test('the facade stop keeps the raw dispatch result instead of normalizing it', 
     resetFacade();
     const { state, wrappers } = shellFixture();
     const workspacePromise = Promise.resolve('workspace');
-    state.generationDispatch.stopGeneration = jest.fn(() => workspacePromise);
+    state.generationDispatch.stopGeneration = vi.fn(() => workspacePromise);
     expect(wrappers.stopGeneration()).toBe(workspacePromise);
     expect(state.generationDispatch.stopGeneration).toHaveBeenCalledTimes(1);
 });
@@ -104,8 +104,8 @@ test('the production stop wrapper stays synchronous before a React bundle is ava
     const { state, wrappers } = shellFixture();
     const controller = new AbortController();
     state.abortController = controller;
-    state.hideStopButton = jest.fn();
-    state.rememberMainChatStreamingTransportVisibleTerminal = jest.fn();
+    state.hideStopButton = vi.fn();
+    state.rememberMainChatStreamingTransportVisibleTerminal = vi.fn();
     expect(wrappers.stopGeneration()).toBe(true);
     expect(controller.signal.aborted).toBe(true);
     expect(state.mountReactMainChatMessageListPanel).toHaveBeenCalledTimes(1);

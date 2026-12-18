@@ -1,4 +1,4 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 import { createSortSaveGuard } from '../public/scripts/character-sort-save-guard.js';
 
 function setup() {
@@ -17,7 +17,7 @@ describe('character sort save guard', () => {
         const other = () => {};
         listeners.add(other);
         guard.changed();
-        const event = { preventDefault: jest.fn(), returnValue: undefined };
+        const event = { preventDefault: vi.fn(), returnValue: undefined };
         [...listeners].find(fn => fn !== other)(event);
         expect(event.preventDefault).toHaveBeenCalled();
         expect(event.returnValue).toBe(true);

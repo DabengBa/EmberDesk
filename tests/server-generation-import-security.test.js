@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { afterAll, beforeAll, expect, test } from '@jest/globals';
+import { afterAll, beforeAll, expect, test } from 'vitest';
 import { ProxyAgent } from 'proxy-agent';
 import { fetchExternalResource } from '../src/endpoints/external-content-import-service.ts';
 

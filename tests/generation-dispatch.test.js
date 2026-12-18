@@ -1,13 +1,13 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { createGenerationDispatch } from '../app/lib/generation/dispatch.js';
 
 function fixture() {
     const snapshot = { value: 'draft', contextKey: 'a', contextRevision: 1 };
-    const caller = { Generate: jest.fn(async () => 'legacy'), canRegenerateLastReply: () => true, regenerateLastReply: jest.fn(), stopGeneration: jest.fn(() => true) };
+    const caller = { Generate: vi.fn(async () => 'legacy'), canRegenerateLastReply: () => true, regenerateLastReply: vi.fn(), stopGeneration: vi.fn(() => true) };
     const ports = { caller, workspace: { busy: () => false, canStop: () => false }, greetingPending: () => false, isSending: () => false,
         hasAttachment: () => false, usesWorkspace: () => true, sendIfEmpty: () => '', composerSnapshot: () => snapshot,
-        connected: () => true, characterSelected: () => true, neutralCharacter: () => false, startWorkspace: jest.fn(async () => true),
-        clearComposer: jest.fn(), target: () => ({ version: '1' }), session: () => 1, pendingEdits: () => [], chat: () => [{ is_user: true }, { is_user: false }] };
+        connected: () => true, characterSelected: () => true, neutralCharacter: () => false, startWorkspace: vi.fn(async () => true),
+        clearComposer: vi.fn(), target: () => ({ version: '1' }), session: () => 1, pendingEdits: () => [], chat: () => [{ is_user: true }, { is_user: false }] };
     return { ports, caller, snapshot, dispatch: createGenerationDispatch(ports) };
 }
 

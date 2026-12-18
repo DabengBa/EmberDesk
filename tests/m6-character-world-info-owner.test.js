@@ -1,18 +1,18 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 
 test('character React bridge state is derived through injected owners', async () => {
     const { createCharacterReactBridgeState } = await import('../app/lib/characters/character-react-bridge.js');
     const document = {
-        getElementById: jest.fn(id => ({
+        getElementById: vi.fn(id => ({
             'character_popup-button-h3': { textContent: '  Draft title  ' },
             'result_info_total_tokens': { textContent: ' 128 ' },
             'result_info_permanent_tokens': { textContent: ' 64 ' },
         })[id] ?? null),
     };
     const authoring = {
-        createDraft: jest.fn(input => ({ ...input, name: input?.name ?? 'Original', avatar: input?.avatar ?? 'alice.png', alternateGreetings: input?.alternateGreetings ?? ['old'] })),
-        createDraftFromCreateState: jest.fn(() => ({ name: 'Original' })),
-        dirtyFields: jest.fn(() => ['name']),
+        createDraft: vi.fn(input => ({ ...input, name: input?.name ?? 'Original', avatar: input?.avatar ?? 'alice.png', alternateGreetings: input?.alternateGreetings ?? ['old'] })),
+        createDraftFromCreateState: vi.fn(() => ({ name: 'Original' })),
+        dirtyFields: vi.fn(() => ['name']),
     };
     const state = createCharacterReactBridgeState({
         document,
@@ -20,11 +20,11 @@ test('character React bridge state is derived through injected owners', async ()
         mode: () => 'edit',
         source: () => ({ avatar: 'alice.png' }),
         createSave: () => ({ avatar: { preview: 'preview.png' } }),
-        isExternalMediaAllowed: jest.fn(() => true),
+        isExternalMediaAllowed: vi.fn(() => true),
         getThumbnailUrl: () => 'thumb.png',
-        dropdownActions: jest.fn(() => [{ id: 'delete' }]),
+        dropdownActions: vi.fn(() => [{ id: 'delete' }]),
         worldNames: () => ['World'],
-        auxWorldNames: jest.fn(() => ['Aux']),
+        auxWorldNames: vi.fn(() => ['Aux']),
     }, { draft: { name: 'Changed' } });
 
     expect(state).toMatchObject({
@@ -40,13 +40,13 @@ test('authoring mirror input routes draft writes without arming the edit save du
     const { createCharacterAuthoringMirror } = await import('../app/lib/characters/character-react-bridge.js');
     const createSave = {}, saved = [];
     const listeners = [];
-    const element = { value: '', dispatchEvent: jest.fn(event => listeners.forEach(listener => listener(event))) };
+    const element = { value: '', dispatchEvent: vi.fn(event => listeners.forEach(listener => listener(event))) };
     element.addEventListener = (type, listener) => { if (type === 'input') listeners.push(listener); };
-    const renderCreatorNotesFragment = jest.fn(() => 'notes');
+    const renderCreatorNotesFragment = vi.fn(() => 'notes');
     const mirror = createCharacterAuthoringMirror({
         document: {
             querySelector: () => element,
-            getElementById: id => id === 'creator_notes_spoiler' ? { replaceChildren: jest.fn() } : null,
+            getElementById: id => id === 'creator_notes_spoiler' ? { replaceChildren: vi.fn() } : null,
         },
         Event: class { constructor(type, init) { this.type = type; this.bubbles = init.bubbles; } },
         menuType: () => 'create',
@@ -78,7 +78,7 @@ test('authoring mirror input routes draft writes without arming the edit save du
 
 test('character replacement coordination posts session, intent, ready and status through injected fetch', async () => {
     const calls = [];
-    const fetchMock = jest.fn(async (url, init) => {
+    const fetchMock = vi.fn(async (url, init) => {
         const body = JSON.parse(init.body);
         calls.push([url, body, init.headers]);
         if (url.endsWith('/sessions/create')) return { ok: true, json: async () => ({ sessionId: 'session-1' }) };
@@ -89,7 +89,7 @@ test('character replacement coordination posts session, intent, ready and status
     });
 
 
-    const { createCharacterReplaceCoordination } = await import(`../app/lib/characters/character-replace-coordination.js?case=${Date.now()}`);
+    const { createCharacterReplaceCoordination } = (vi.resetModules(), await import('../app/lib/characters/character-replace-coordination.js'));
     const coordination = createCharacterReplaceCoordination({
         fetch: fetchMock,
         getRequestHeaders: () => ({ 'X-CSRF-Token': 'token' }),
@@ -130,19 +130,19 @@ test('character library sort snapshots and search commands use React-owned contr
     const option = (field, order, rule, hidden = false) => ({ dataset: { field, order, rule }, hidden, textContent: field });
     const options = [option('search', 'desc', '', true), option('name', 'desc', '')];
     const select = { options, selectedOptions: [options[1]], selectedIndex: 1, value: '1:name:desc:' };
-    const searchInput = { value: '', setAttribute: jest.fn() };
+    const searchInput = { value: '', setAttribute: vi.fn() };
     const doc = {
         getElementById: id => id === 'emberdesk-react-character-sort' ? select : id === 'emberdesk-react-character-search' ? searchInput : null,
         querySelectorAll: selector => selector === '#emberdesk-react-character-sort option' ? options : [],
     };
     const { createCharacterLibraryOwner } = await import('../app/lib/characters/character-library-owner.js');
-    const publish = jest.fn();
+    const publish = vi.fn();
     const owner = createCharacterLibraryOwner({
         document: doc,
         definitions: [{ field: 'search', order: 'desc', rule: '' }, { field: 'name', order: 'desc', rule: '' }],
         publishProps: publish,
-        createPanelState: jest.fn(() => ({ pageEntities: [] })),
-        createPageRenderPlan: jest.fn(() => ({})),
+        createPanelState: vi.fn(() => ({ pageEntities: [] })),
+        createPageRenderPlan: vi.fn(() => ({})),
     });
     expect(owner.getSortOptions()).toEqual([
         { value: '0:search:desc:', label: 'search', hidden: true },
@@ -164,7 +164,7 @@ test('World Info legacy visibility uses one owner and excludes the React host', 
         classList: { toggle: (name, force) => force ? classes.add(name) : classes.delete(name) },
         dataset: {},
     };
-    const { createWorldInfoOwner } = await import(`../app/lib/characters/world-info-owner.js?case=${Date.now()}`);
+    const { createWorldInfoOwner } = (vi.resetModules(), await import('../app/lib/characters/world-info-owner.js'));
     const owner = createWorldInfoOwner({
         document: { getElementById: id => id === 'wi-holder' ? workbench : id === 'world-info-react-host' ? host : null },
         HTMLElement: undefined,

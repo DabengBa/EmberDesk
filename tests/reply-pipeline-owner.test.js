@@ -1,21 +1,21 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
-const worldInfo = jest.fn(() => { throw new Error('WI must not be re-evaluated'); });
-const attempts = jest.fn(async () => undefined);
-jest.unstable_mockModule('../public/scripts/world-info-service.js', () => ({ getWorldInfoPrompt: worldInfo }));
-jest.unstable_mockModule('../public/scripts/main-chat-composer-service.js', () => ({ getComposerValue: jest.fn(), getComposerSnapshot: jest.fn(() => ({ value: '', contextKey: null, revision: 0 })), clearComposerValue: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/chat-generation-command-service.js', () => ({
-    executeGenerationAttempts: attempts, createGenerationCommandPlan: () => ({ attempts: [] }), createGenerationRequestEnvelope: jest.fn(),
+const worldInfo = vi.fn(() => { throw new Error('WI must not be re-evaluated'); });
+const attempts = vi.fn(async () => undefined);
+vi.doMock('../public/scripts/world-info-service.js', () => ({ getWorldInfoPrompt: worldInfo }));
+vi.doMock('../public/scripts/main-chat-composer-service.js', () => ({ getComposerValue: vi.fn(), getComposerSnapshot: vi.fn(() => ({ value: '', contextKey: null, revision: 0 })), clearComposerValue: vi.fn() }));
+vi.doMock('../public/scripts/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
+vi.doMock('../public/scripts/chat-generation-command-service.js', () => ({
+    executeGenerationAttempts: attempts, createGenerationCommandPlan: () => ({ attempts: [] }), createGenerationRequestEnvelope: vi.fn(), isForegroundGenerationEntry: undefined,
 }));
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ t: strings => strings[0] }));
-jest.unstable_mockModule('../public/scripts/openai.js', () => ({ oai_settings: { reply_pipeline: { enabled: true, steps: [{ tool: 'analyze' }] } } }));
+vi.doMock('../public/scripts/i18n.js', () => ({ t: strings => strings[0] }));
+vi.doMock('../public/scripts/openai.js', () => ({ oai_settings: { reply_pipeline: { enabled: true, steps: [{ tool: 'analyze' }] } } }));
 
-jest.unstable_mockModule('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [{ name: 'analyze', enabled: true }] } }));
-jest.unstable_mockModule('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: jest.fn() }));
+vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [{ name: 'analyze', enabled: true }] } }));
+vi.doMock('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
 const { registerGenerationShellContext: registerContext, installGenerationLifecycleService } = await import('../public/scripts/generation-shell-context.js');
 const generationEvents = await import('../public/scripts/events.js');
 const registerGenerationShellContext = context => registerContext(Object.assign(context, {
@@ -34,15 +34,15 @@ function setup() {
     runtime.endPipelineRun(); runtime.beginPipelineRun();
     const run = getPipelineRunState();
     run.messages = [{ role: 'user', content: 'once-captured base' }];
-    const base = jest.fn(() => { throw new Error('base assembly must not run'); });
-    const prepare = jest.fn(async () => [structuredClone(run.messages)]);
+    const base = vi.fn(() => { throw new Error('base assembly must not run'); });
+    const prepare = vi.fn(async () => [structuredClone(run.messages)]);
     const context = { state: {
         main_api: 'openai', online_status: 'connected', characters: [], chat: [], chat_metadata: {},
         PromptReasoning: class {},
         ToolManager: { canPerformToolCalls: () => true, RECURSE_LIMIT: 10 }, oai_settings: { send_if_empty: '' },
     }, getBiasStrings: () => ({ messageBias: '', promptBias: '' }), pingServer: async () => true,
     getCharacterCardFields: base, substituteParams: base, prepareOpenAIMessages: prepare };
-    registerGenerationShellContext(new Proxy(context, { get: (obj, key) => obj[key] ?? jest.fn() }));
+    registerGenerationShellContext(new Proxy(context, { get: (obj, key) => obj[key] ?? vi.fn() }));
     return { base, prepare, context };
 }
 
@@ -50,7 +50,7 @@ test.each(['stream', 'nonstream'])('production %s adapter routes plain text into
     setup();
     const actual = actualLifecycle;
     let exercised = false;
-    const dispatch = jest.spyOn(actual, 'runGenerationDispatch').mockImplementation(async (_input, ports) => {
+    const dispatch = vi.spyOn(actual, 'runGenerationDispatch').mockImplementation(async (_input, ports) => {
         const state = { type: 'normal', ownsCleanup: () => true, canPerformTools: true };
         const recovery = { hasIdentity: false, messageId: null };
         const saved = [];
@@ -117,8 +117,8 @@ test('retry clears its own recovery row when another message arrives during row 
     const { context } = setup();
     context.state.chat.push({ mes: 'existing' });
     context.isAssistantRecoveryMessageId = id => Boolean(context.state.chat[id]?.recovery);
-    context.clearGenerationAttemptMessage = jest.fn(id => { context.state.chat[id].mes = ''; });
-    context.saveReply = jest.fn(async ({ onMessageCreated }) => {
+    context.clearGenerationAttemptMessage = vi.fn(id => { context.state.chat[id].mes = ''; });
+    context.saveReply = vi.fn(async ({ onMessageCreated }) => {
         const recovery = { mes: 'recovery', recovery: true };
         context.state.chat.push(recovery);
         onMessageCreated?.(recovery);
@@ -129,7 +129,7 @@ test('retry clears its own recovery row when another message arrives during row 
         await prepareRetryAttempt({ status: 'retry', label: 'primary' }, 1);
         throw new Error('end test');
     });
-    globalThis.toastr = { error: jest.fn() };
+    globalThis.toastr = { error: vi.fn() };
     try {
         await executeGenerationRequestInShell({ type: 'normal', options: { depth: 1 }, dryRun: false, command: {} }).catch(() => {});
         expect(context.clearGenerationAttemptMessage).toHaveBeenCalledWith(1);
@@ -143,8 +143,8 @@ test('retry does not clear an unrelated message if its recovery row disappeared'
     const { context } = setup();
     context.state.chat.push({ mes: 'existing' });
     context.isAssistantRecoveryMessageId = id => Boolean(context.state.chat[id]?.recovery);
-    context.clearGenerationAttemptMessage = jest.fn();
-    context.saveReply = jest.fn(async ({ onMessageCreated }) => {
+    context.clearGenerationAttemptMessage = vi.fn();
+    context.saveReply = vi.fn(async ({ onMessageCreated }) => {
         const recovery = { mes: 'recovery', recovery: true };
         context.state.chat.push(recovery);
         onMessageCreated?.(recovery);
@@ -154,7 +154,7 @@ test('retry does not clear an unrelated message if its recovery row disappeared'
     attempts.mockImplementationOnce(async ({ prepareRetryAttempt }) => {
         await prepareRetryAttempt({ status: 'retry', label: 'primary' }, 1);
     });
-    globalThis.toastr = { error: jest.fn() };
+    globalThis.toastr = { error: vi.fn() };
     try {
         await expect(executeGenerationRequestInShell({ type: 'normal', options: { depth: 1 }, dryRun: false, command: {} }))
             .rejects.toThrow('Generation recovery message is no longer available.');
@@ -172,8 +172,8 @@ test.each(['insert', 'reorder', 'delete'])('retry never clears another row after
     const recovery = { mes: 'recovery', assistant: true };
     context.state.chat.push(original, other);
     context.isAssistantRecoveryMessageId = id => Boolean(context.state.chat[id]?.assistant);
-    context.clearGenerationAttemptMessage = jest.fn(id => { context.state.chat[id].mes = ''; });
-    context.saveReply = jest.fn(async ({ onMessageCreated }) => {
+    context.clearGenerationAttemptMessage = vi.fn(id => { context.state.chat[id].mes = ''; });
+    context.saveReply = vi.fn(async ({ onMessageCreated }) => {
         context.state.chat.push(recovery);
         onMessageCreated(recovery);
     });
@@ -186,7 +186,7 @@ test.each(['insert', 'reorder', 'delete'])('retry never clears another row after
         await prepareRetryAttempt({ status: 'fallback', label: 'fallback' }, 2);
         throw new Error('end test');
     });
-    globalThis.toastr = { error: jest.fn() };
+    globalThis.toastr = { error: vi.fn() };
     try {
         const error = await executeGenerationRequestInShell({ type: 'normal', options: { depth: 1 }, dryRun: false, command: {} }).catch(value => value);
         expect(other.mes).toBe('unrelated');
@@ -217,7 +217,7 @@ test.each(['before', 'during', 'delete', 'final', 'multiple', 'multiple-final', 
     let moving = false;
     let moveCount = 0;
     const originalProgressStreamMessage = actualLifecycle.progressStreamMessage.bind(actualLifecycle);
-    const progressSpy = jest.spyOn(actualLifecycle, 'progressStreamMessage').mockImplementation((session, ports, ...rest) => {
+    const progressSpy = vi.spyOn(actualLifecycle, 'progressStreamMessage').mockImplementation((session, ports, ...rest) => {
         const originalCheckDom = ports.checkDom;
         return originalProgressStreamMessage(session, {
             ...ports,
@@ -234,8 +234,8 @@ test.each(['before', 'during', 'delete', 'final', 'multiple', 'multiple-final', 
         }, ...rest);
     });
     context.isAssistantRecoveryMessageId = id => Boolean(context.state.chat[id]?.assistant);
-    context.saveReply = jest.fn(async ({ onMessageCreated }) => { context.state.chat.push(recovery); onMessageCreated(recovery); });
-    context.clearGenerationAttemptMessage = jest.fn(id => { context.state.chat[id].mes = ''; });
+    context.saveReply = vi.fn(async ({ onMessageCreated }) => { context.state.chat.push(recovery); onMessageCreated(recovery); });
+    context.clearGenerationAttemptMessage = vi.fn(id => { context.state.chat[id].mes = ''; });
     context.sendStreamingRequest = async () => () => {};
     if (timing.endsWith('-real')) context.sendStreamingRequest = async () => async function* () {
         moving = true;
@@ -244,15 +244,15 @@ test.each(['before', 'during', 'delete', 'final', 'multiple', 'multiple-final', 
     context.cleanUpMessage = ({ getMessage }) => getMessage;
     context.countOccurrences = () => 0;
     context.isOdd = () => false;
-    context.unblockGeneration = jest.fn();
-    const received = jest.fn();
-    const rendered = jest.fn();
+    context.unblockGeneration = vi.fn();
+    const received = vi.fn();
+    const rendered = vi.fn();
     eventSource.on(event_types.MESSAGE_RECEIVED, received);
     eventSource.on(event_types.CHARACTER_MESSAGE_RENDERED, rendered);
     let processor;
     let progressText;
     const progress = GenerationStreamSession.prototype.onProgressStreaming;
-    const finalMove = jest.spyOn(GenerationStreamSession.prototype, 'onProgressStreaming').mockImplementation(function (...args) {
+    const finalMove = vi.spyOn(GenerationStreamSession.prototype, 'onProgressStreaming').mockImplementation(function (...args) {
         const pending = progress.apply(this, args);
         if ((timing === 'final' || timing === 'multiple-final') && args[2]) {
             context.state.chat.unshift({ mes: 'inserted', assistant: true });
@@ -260,7 +260,7 @@ test.each(['before', 'during', 'delete', 'final', 'multiple', 'multiple-final', 
         }
         return pending;
     });
-    const consume = timing.endsWith('-real') ? null : jest.spyOn(GenerationStreamSession.prototype, 'generate').mockImplementation(async function () {
+    const consume = timing.endsWith('-real') ? null : vi.spyOn(GenerationStreamSession.prototype, 'generate').mockImplementation(async function () {
         processor = this;
         if (timing === 'before') context.state.chat.unshift({ mes: 'inserted', assistant: true });
         moving = timing === 'unstable';
@@ -278,7 +278,7 @@ test.each(['before', 'during', 'delete', 'final', 'multiple', 'multiple-final', 
         await prepareRetryAttempt({ status: 'fallback', label: 'fallback' }, 1);
         return runAttempt({ fallbackProvider: true, status: 'fallback', label: 'fallback' }, 1);
     });
-    globalThis.toastr = { error: jest.fn() };
+    globalThis.toastr = { error: vi.fn() };
     try {
         const request = executeGenerationRequestInShell({ type: 'normal', options: { depth: 1 }, dryRun: false, command: {} });
         if (timing === 'delete') await expect(request).rejects.toThrow('Generation was aborted.');
@@ -322,13 +322,13 @@ test.each(['insert', 'delete'])('non-stream recovery does not replace the wrong 
     context.state.ToolManager.canPerformToolCalls = () => false;
     context.state.regex_placement = { REASONING: 1 };
     context.isAssistantRecoveryMessageId = id => Boolean(context.state.chat[id]?.assistant);
-    context.saveReply = jest.fn(async ({ onMessageCreated }) => { context.state.chat.push(recovery); onMessageCreated(recovery); });
-    context.clearGenerationAttemptMessage = jest.fn(id => { context.state.chat[id].mes = ''; });
+    context.saveReply = vi.fn(async ({ onMessageCreated }) => { context.state.chat.push(recovery); onMessageCreated(recovery); });
+    context.clearGenerationAttemptMessage = vi.fn(id => { context.state.chat[id].mes = ''; });
     context.extractMessageFromData = () => 'final reply';
     context.extractReasoningFromData = () => '';
     context.getRegexedString = value => value;
     context.cleanUpMessage = ({ getMessage }) => getMessage;
-    context.replaceAssistantRecoveryMessage = jest.fn(async (id, reply) => {
+    context.replaceAssistantRecoveryMessage = vi.fn(async (id, reply) => {
         context.state.chat[id].mes = reply.getMessage;
         return { type: reply.type, getMessage: reply.getMessage };
     });
@@ -338,7 +338,7 @@ test.each(['insert', 'delete'])('non-stream recovery does not replace the wrong 
         else context.state.chat.splice(context.state.chat.indexOf(recovery), 1);
         return { response: 'success' };
     });
-    globalThis.toastr = { error: jest.fn() };
+    globalThis.toastr = { error: vi.fn() };
     try {
         await executeGenerationRequestInShell({ type: 'normal', options: { depth: 1 }, dryRun: false, command: {} });
         expect(other.mes).toBe('unrelated');
@@ -392,14 +392,14 @@ test('a replaced processor cannot publish an old token while its stream is being
     let release, entered;
     const started = new Promise(resolve => { entered = resolve; });
     const wait = new Promise(resolve => { release = resolve; });
-    const consume = jest.spyOn(GenerationStreamSession.prototype, 'generate').mockImplementation(async function () {
+    const consume = vi.spyOn(GenerationStreamSession.prototype, 'generate').mockImplementation(async function () {
         entered();
         await wait;
         await this.onProgressStreaming(0, 'old token', false);
         return 'old token';
     });
     attempts.mockImplementationOnce(input => executeGenerationAttempts({ ...input, attempts: [{ fallbackProvider: false, status: '', label: 'primary' }] }));
-    globalThis.toastr = { error: jest.fn() };
+    globalThis.toastr = { error: vi.fn() };
     try {
         const pending = executeGenerationRequestInShell({ type: 'normal', options: { depth: 1 }, dryRun: false, command: {} }).catch(error => error);
         await Promise.race([started, pending.then(error => { throw error; })]);
@@ -424,15 +424,15 @@ test('a delayed stream response cannot attach its generator to a replacement pro
     const started = new Promise(resolve => { entered = resolve; });
     const response = new Promise(resolve => { release = resolve; });
     context.sendStreamingRequest = () => { entered(); return response; };
-    const consume = jest.spyOn(GenerationStreamSession.prototype, 'generate').mockRejectedValue(new Error('end test'));
+    const consume = vi.spyOn(GenerationStreamSession.prototype, 'generate').mockRejectedValue(new Error('end test'));
     attempts.mockImplementationOnce(({ runAttempt }) => runAttempt({ fallbackProvider: false }, 0));
-    globalThis.toastr = { error: jest.fn() };
+    globalThis.toastr = { error: vi.fn() };
     try {
         const pending = executeGenerationRequestInShell({ type: 'normal', options: { depth: 1 }, dryRun: false, command: {} }).catch(error => error);
         await Promise.race([started, pending.then(error => { throw error; })]);
         const original = context.state.streamingProcessor;
         const initialGenerator = original.generator;
-        const replacement = { generator: 'new generator', generate: jest.fn(async () => 'new') };
+        const replacement = { generator: 'new generator', generate: vi.fn(async () => 'new') };
         context.state.streamingProcessor = replacement;
         const oldGenerator = () => {};
         release(oldGenerator);
@@ -459,7 +459,7 @@ test('a cleared processor still permits failure cleanup of its pipeline', async 
     const response = new Promise(resolve => { release = resolve; });
     context.sendStreamingRequest = () => { entered(); return response; };
     attempts.mockImplementationOnce(({ runAttempt }) => runAttempt({ fallbackProvider: false }, 0));
-    globalThis.toastr = { error: jest.fn() };
+    globalThis.toastr = { error: vi.fn() };
     const pending = executeGenerationRequestInShell({ type: 'normal', options: { depth: 1 }, dryRun: false, command: {} }).catch(error => error);
     await Promise.race([started, pending.then(error => { throw error; })]);
     context.state.streamingProcessor = null;
@@ -470,8 +470,8 @@ test('a cleared processor still permits failure cleanup of its pipeline', async 
 
 test.each(['Reply pipeline: invalid tool batch', 'Generation was aborted.'])('existing owner cleans up failed/aborted run: %s', async message => {
     const { context } = setup();
-    context.unblockGeneration = jest.fn();
-    globalThis.toastr = { error: jest.fn() };
+    context.unblockGeneration = vi.fn();
+    globalThis.toastr = { error: vi.fn() };
     attempts.mockRejectedValueOnce(new Error(message));
     await expect(executeGenerationRequestInShell({ type: 'normal', options: { depth: 1 }, dryRun: false, command: {} })).rejects.toThrow(message);
     expect(getPipelineRunState()).toBeNull();
@@ -482,8 +482,8 @@ test.each(['Reply pipeline: invalid tool batch', 'Generation was aborted.'])('ex
 
 test('a late failure from a stopped run does not clear a newer pipeline or stream', async () => {
     const { context } = setup();
-    context.unblockGeneration = jest.fn();
-    globalThis.toastr = { error: jest.fn() };
+    context.unblockGeneration = vi.fn();
+    globalThis.toastr = { error: vi.fn() };
     const controller = new AbortController();
     let rejectAttempt;
     let entered;
@@ -509,7 +509,7 @@ test('a late failure from a stopped run does not clear a newer pipeline or strea
 test('a stopped run still releases its own unchanged pipeline and UI', async () => {
     const { context } = setup();
     context.state.streamingProcessor = null;
-    context.unblockGeneration = jest.fn();
+    context.unblockGeneration = vi.fn();
     const controller = new AbortController();
     let rejectAttempt;
     let entered;
@@ -529,8 +529,8 @@ test('a stopped run still releases its own unchanged pipeline and UI', async () 
 test.each(['old-first', 'new-first'])('overlapping stopped and new requests restore the correct model: %s', async order => {
     const { context } = setup();
     context.state.generatingAttemptModel = null;
-    context.unblockGeneration = jest.fn();
-    globalThis.toastr = { error: jest.fn() };
+    context.unblockGeneration = vi.fn();
+    globalThis.toastr = { error: vi.fn() };
     const controller = new AbortController();
     let rejectOld, rejectNew, enterOld, enterNew;
     const oldStarted = new Promise(resolve => { enterOld = resolve; });

@@ -1,4 +1,4 @@
-import { test, expect, jest } from '@jest/globals';
+import { test, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { createSortSaveGuard } from '../public/scripts/character-sort-save-guard.js';
@@ -22,15 +22,15 @@ function setup() {
         resolvePersistedCurrentVersion: () => '1', accountStorage: { getState: () => ({}) },
         active_character: null, amount_gen: 1, max_context: 1, main_api: 'x', getWorldInfoSettings: () => ({}),
         power_user, feature_settings: {}, tags: [], tag_map: {}, oai_settings: {}, background_settings: {}, settingsDocumentRevision: 1,
-        beginSettingsSaveSnapshot: revision => guard.begin(revision), finishSettingsSaveSnapshot: jest.fn((s, r) => guard.finish(s, r)),
+        beginSettingsSaveSnapshot: revision => guard.begin(revision), finishSettingsSaveSnapshot: vi.fn((s, r) => guard.finish(s, r)),
         compressRequest: async request => request, getRequestHeaders: () => ({}),
         withWorkspaceTabHeader: headers => headers,
         fetchWithCsrfRecovery: (_, request) => new Promise(resolve => requests.push({ request, resolve })),
         requestSettings: async () => ({ ok: true, json: async () => ({ settings_revision: 4, settings: { power_user: { ...power_user, sort_order: 'custom' } } }) }),
         resolveStartupSettingsPlan: ({ data }) => data,
         eventSource: { emit: async () => {} }, event_types: { SETTINGS_UPDATED: 'updated' },
-        toastr: { error: jest.fn(), warning: jest.fn() }, t: strings => strings[0], console: { error: jest.fn(), warn: jest.fn() },
-        runtimeSettingsConflict: createRuntimeSettingsConflictGuard(), window: { dispatchEvent: jest.fn() }, Event: class Event {},
+        toastr: { error: vi.fn(), warning: vi.fn() }, t: strings => strings[0], console: { error: vi.fn(), warn: vi.fn() },
+        runtimeSettingsConflict: createRuntimeSettingsConflictGuard(), window: { dispatchEvent: vi.fn() }, Event: class Event {},
     };
     const helperStart = source.indexOf('const runtimeSettingsPersistence = createRuntimeSettingsPersistence({');
     context.createRuntimeSettingsPersistence = createRuntimeSettingsPersistence;
@@ -93,7 +93,7 @@ test.each([{}, { result: 'ok' }, { result: 'ok', settings_revision: null }, { se
 test('confirmed save releases the warning while SETTINGS_UPDATED is still pending', async () => {
     const { saveSettings, guard, changeSort, listeners, requests, context } = setup();
     let finishEvent;
-    context.eventSource.emit = jest.fn(() => new Promise(resolve => { finishEvent = resolve; }));
+    context.eventSource.emit = vi.fn(() => new Promise(resolve => { finishEvent = resolve; }));
     const finishSnapshot = context.finishSettingsSaveSnapshot;
     changeSort();
     const save = saveSettings();
@@ -112,7 +112,7 @@ test('confirmed save releases the warning while SETTINGS_UPDATED is still pendin
 
 test('a rejected SETTINGS_UPDATED callback does not undo a confirmed save or finish twice', async () => {
     const { saveSettings, changeSort, listeners, requests, context } = setup();
-    context.eventSource.emit = jest.fn(async () => { throw new Error('listener failed'); });
+    context.eventSource.emit = vi.fn(async () => { throw new Error('listener failed'); });
     const finishSnapshot = context.finishSettingsSaveSnapshot;
     changeSort();
     const save = saveSettings();

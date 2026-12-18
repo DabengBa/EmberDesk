@@ -1,32 +1,32 @@
-import { beforeEach, expect, jest, test } from '@jest/globals';
+import { beforeEach, expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
-const emit = jest.fn(async () => {});jest.unstable_mockModule('../public/scripts/events.js', () => ({ eventSource: { emit }, event_types: { CHARACTER_EDITED: 'edited', CHARACTER_DUPLICATED: 'duplicated' } }));
-jest.unstable_mockModule('../public/scripts/character-authoring.js', () => ({ buildCharacterAuthoringFormData: jest.fn(), getCharacterAuthoringWriteUrl: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/character-list-state.js', () => ({ getCharacterDeleteCandidates: jest.fn(), shouldRefreshCharacterAfterEdit: () => true }));
-jest.unstable_mockModule('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({}) }));
-jest.unstable_mockModule('../public/scripts/workspace-panels-react-bridge.js', () => ({ loadWorkspacePanelsModule: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/utils.js', () => ({ escapeHtml: value => value, waitUntilCondition: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: jest.fn(), showDeleteConfirmWithCascade: jest.fn() }));
+vi.doMock('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+const emit = vi.fn(async () => {});vi.doMock('../public/scripts/events.js', () => ({ eventSource: { emit }, event_types: { CHARACTER_EDITED: 'edited', CHARACTER_DUPLICATED: 'duplicated' } }));
+vi.doMock('../public/scripts/character-authoring.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
+vi.doMock('../public/scripts/character-list-state.js', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: () => true }));
+vi.doMock('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({}) }));
+vi.doMock('../public/scripts/workspace-panels-react-bridge.js', () => ({ loadWorkspacePanelsModule: vi.fn() }));
+vi.doMock('../public/scripts/utils.js', () => ({ escapeHtml: value => value, waitUntilCondition: vi.fn() }));
+vi.doMock('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
 const { registerCharacterLifecycleShellContext } = await import('../public/scripts/character-lifecycle-shell-context.js');
 const lifecycle = await import('../public/scripts/character-lifecycle-service.js');
 let state, shell, identity;
 
 function installReadPorts({ onRead } = {}) {
-    const readCharacter = jest.fn(async avatar => {
+    const readCharacter = vi.fn(async avatar => {
         onRead?.(avatar);
         return { avatar, chat: 'fresh', shallow: false };
     });
     lifecycle.installCharacterReadPorts({
         readCharacter,
-        refreshCharacters: jest.fn(async () => {}),
-        preserveLoadedCharacterChat: jest.fn(),
-        replaceCharacterAt: jest.fn(),
+        refreshCharacters: vi.fn(async () => {}),
+        preserveLoadedCharacterChat: vi.fn(),
+        replaceCharacterAt: vi.fn(),
         getCharacters: () => state.characters,
         getCharacterId: () => state.this_chid,
-        warnCharacterMissingFromList: jest.fn(),
+        warnCharacterMissingFromList: vi.fn(),
     });
     return readCharacter;
 }
@@ -35,23 +35,23 @@ function installReadPorts({ onRead } = {}) {
 beforeEach(() => {
     emit.mockClear();
     identity = {};
-    state = { settingsReady: true, create_save: {}, this_chid: '0', characters: [{ avatar: 'alice.png', canonical_card_version: 'form-version', data: {} }, { avatar: 'bob.png', data: {} }], chat: [], chat_metadata: {}, favsToHotswap: jest.fn() };
+    state = { settingsReady: true, create_save: {}, this_chid: '0', characters: [{ avatar: 'alice.png', canonical_card_version: 'form-version', data: {} }, { avatar: 'bob.png', data: {} }], chat: [], chat_metadata: {}, favsToHotswap: vi.fn() };
     shell = {
         state, getDraftTagIds: () => [], getCharacterWorldDraftIdentity: () => identity,
-        getOneCharacter: jest.fn(async () => {}), getFirstMessage: jest.fn(() => ({ mes: 'Alice greeting' })),
-        clearChat: jest.fn(async () => {}), printMessages: jest.fn(), saveChatConditional: jest.fn(),
-        setTemporaryChatStatus: jest.fn(), select_rm_create: jest.fn(), formatCreatorNotes: () => '', timestampToMoment: () => ({ toISOString: () => '' }),
-        updateFavButtonState: jest.fn(), getThumbnailUrl: () => '', setWorldInfoButtonClass: jest.fn(), checkEmbeddedWorld: jest.fn(), getCharacterSource: () => null, saveSettingsDebounced: jest.fn(),
+        getOneCharacter: vi.fn(async () => {}), getFirstMessage: vi.fn(() => ({ mes: 'Alice greeting' })),
+        clearChat: vi.fn(async () => {}), printMessages: vi.fn(), saveChatConditional: vi.fn(),
+        setTemporaryChatStatus: vi.fn(), select_rm_create: vi.fn(), formatCreatorNotes: () => '', timestampToMoment: () => ({ toISOString: () => '' }),
+        updateFavButtonState: vi.fn(), getThumbnailUrl: () => '', setWorldInfoButtonClass: vi.fn(), checkEmbeddedWorld: vi.fn(), getCharacterSource: () => null, saveSettingsDebounced: vi.fn(),
         t: strings => strings.join(''),
     };
     registerCharacterLifecycleShellContext(shell);
     installReadPorts();
     const field = { html() { return this; }, get: () => ({}), attr: (_name, value) => value === undefined ? 'editcharacter' : field, data: () => '0', val(value) { return value === undefined ? '' : this; }, clone() { return this; }, replaceWith() {} };
     globalThis.$ = () => field;
-    globalThis.document = { getElementById: id => id === 'form_create' ? { getAttribute: () => 'editcharacter', setAttribute: jest.fn() } : null, querySelector: () => ({ dataset: { chid: '0' } }), querySelectorAll: () => [] };
+    globalThis.document = { getElementById: id => id === 'form_create' ? { getAttribute: () => 'editcharacter', setAttribute: vi.fn() } : null, querySelector: () => ({ dataset: { chid: '0' } }), querySelectorAll: () => [] };
     globalThis.FormData = class extends Map { constructor() { super([['avatar_url', 'alice.png']]); } };
     globalThis.CustomEvent = class {};
-    globalThis.toastr = { error: jest.fn(), warning: jest.fn(), success: jest.fn(), info: jest.fn() };
+    globalThis.toastr = { error: vi.fn(), warning: vi.fn(), success: vi.fn(), info: vi.fn() };
     lifecycle.select_selected_character('0', { switchMenu: false });
     emit.mockClear();
 });
@@ -69,14 +69,14 @@ test('legacy edit sends greetings belonging to the editor identity without jQuer
         if (selector === '.open_alternate_greetings') throw new Error('edit greeting identity must not use jQuery');
         return oldDollar(selector);
     };
-    globalThis.fetch = jest.fn(async () => ({ ok: false }));
+    globalThis.fetch = vi.fn(async () => ({ ok: false }));
     await lifecycle.createOrEditCharacter();
     expect(fetch.mock.calls[0][1].body.appended).toEqual([['alternate_greetings', 'Bob one'], ['alternate_greetings', 'Bob two']]);
 });
 
 test('legacy full form retains its captured version and draft on conflict', async () => {
     state.characters[0].canonical_card_version = 'newer-roster-version';
-    globalThis.fetch = jest.fn(async () => ({ ok: false, status: 409 }));
+    globalThis.fetch = vi.fn(async () => ({ ok: false, status: 409 }));
     await lifecycle.createOrEditCharacter();
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch.mock.calls[0][0]).toBe('/api/characters/edit');
@@ -98,7 +98,7 @@ test.each(['old-chat', 'draft-chat'])('recent-chat merge rebases the legacy edit
     globalThis.FormData = class extends Map {
         constructor() { super([['avatar_url', 'alice.png'], ['chat', chat.value], ['json_data', json.value]]); }
     };
-    globalThis.fetch = jest.fn()
+    globalThis.fetch = vi.fn()
         .mockResolvedValueOnce({ ok: true, json: async () => ({ canonical_card_version: next }) })
         .mockResolvedValueOnce({ ok: false, status: 409 });
     const source = readFileSync(new URL('../app/lib/chat/chat-ops-lifecycle.js', import.meta.url), 'utf8');
@@ -120,8 +120,8 @@ test.each(['old-chat', 'draft-chat'])('recent-chat merge rebases the legacy edit
 test.each(['create', 'edit'])('the authoring favorite command writes through the current %s form', mode => {
     state.menu_type = mode;
     state.fav_ch_checked = false;
-    shell.updateCharacterRow = jest.fn();
-    shell.saveCharacterDebounced = jest.fn();
+    shell.updateCharacterRow = vi.fn();
+    shell.saveCharacterDebounced = vi.fn();
     shell.updateFavButtonState.mockImplementation(value => { state.fav_ch_checked = value; });
 
     lifecycle.toggleCharacterFormFavorite();
@@ -139,7 +139,7 @@ test('acknowledged favorite is carried into the next legacy full write', async (
     const favoriteVersion = JSON.stringify({ fav: true, data: { extensions: { fav: true } } });
     shell.updateFavButtonState.mockImplementation(value => { state.fav_ch_checked = value; });
     state.fav_ch_checked = false;
-    globalThis.fetch = jest.fn(async () => ({ ok: false, status: 409 }));
+    globalThis.fetch = vi.fn(async () => ({ ok: false, status: 409 }));
 
     lifecycle.acknowledgeLegacyCharacterWrite('alice.png', 'form-version', favoriteVersion, { favorite: true });
     await lifecycle.createOrEditCharacter();
@@ -155,7 +155,7 @@ test('new-chat reselection uses the committed card after an authoring projection
     Object.assign(shell, {
         getCurrentCharacterAuthoringMode: () => 'edit',
         getCurrentCharacterAuthoringSource: () => state.characters[0],
-        applyCharacterAuthoringSaveModel: jest.fn(),
+        applyCharacterAuthoringSaveModel: vi.fn(),
     });
     installReadPorts({
         onRead: () => {
@@ -163,7 +163,7 @@ test('new-chat reselection uses the committed card after an authoring projection
         },
     });
     buildCharacterAuthoringFormData.mockReturnValue(new Map([['avatar_url', 'alice.png'], ['expected_card_json', 'form-version']]));
-    globalThis.fetch = jest.fn()
+    globalThis.fetch = vi.fn()
         .mockResolvedValueOnce({
             ok: false, status: 500,
             json: async () => ({ error: 'projection_failed', authority_committed: true, canonical_card_version: savedVersion }),
@@ -195,10 +195,10 @@ test.each([
     Object.assign(shell, {
         getCurrentCharacterAuthoringMode: () => 'edit',
         getCurrentCharacterAuthoringSource: () => ({ avatar }),
-        applyCharacterAuthoringSaveModel: jest.fn(),
+        applyCharacterAuthoringSaveModel: vi.fn(),
     });
     buildCharacterAuthoringFormData.mockReturnValue(new Map([['avatar_url', avatar], ['expected_card_json', expectedCardJson]]));
-    globalThis.fetch = jest.fn()
+    globalThis.fetch = vi.fn()
         .mockResolvedValueOnce({
             ok: !projectionFailed, status: projectionFailed ? 500 : 200,
             json: async () => ({ error: 'projection_failed', authority_committed: true, canonical_card_version: savedVersion }),
@@ -217,7 +217,7 @@ test.each([
 test('a completed edit refreshes its card but does not touch another selected chat', async () => {
     let respond;
     const readCharacter = installReadPorts();
-    globalThis.fetch = jest.fn(() => new Promise(resolve => { respond = resolve; }));
+    globalThis.fetch = vi.fn(() => new Promise(resolve => { respond = resolve; }));
     const saving = lifecycle.createOrEditCharacter();
     state.this_chid = '1';
     identity = {};
@@ -234,7 +234,7 @@ test('a completed edit refreshes its card but does not touch another selected ch
 
 test('leaving and reopening the same character invalidates an earlier edit completion', async () => {
     let refreshed;
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ canonical_card_version: 'new-version' }) }));
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ canonical_card_version: 'new-version' }) }));
     installReadPorts({ onRead: () => new Promise(resolve => { refreshed = resolve; }) });
     const saving = lifecycle.createOrEditCharacter();
     for (let i = 0; i < 8 && !refreshed; i++) await Promise.resolve();
@@ -276,9 +276,9 @@ test('conditional edit advances its version and reports a committed projection f
     state.create_save = {};
     shell.getCurrentCharacterAuthoringMode = () => 'edit';
     shell.getCurrentCharacterAuthoringSource = () => ({ avatar: 'alice.png' });
-    shell.applyCharacterAuthoringSaveModel = jest.fn();
+    shell.applyCharacterAuthoringSaveModel = vi.fn();
     buildCharacterAuthoringFormData.mockReturnValue(new Map([['avatar_url', 'alice.png']]));
-    globalThis.fetch = jest.fn(async () => ({ ok: false, status: 500, json: async () => ({ error: 'projection_failed', authority_committed: true, canonical_card_version: 'new-version' }) }));
+    globalThis.fetch = vi.fn(async () => ({ ok: false, status: 500, json: async () => ({ error: 'projection_failed', authority_committed: true, canonical_card_version: 'new-version' }) }));
     try {
         const result = await lifecycle.saveCharacterAuthoringFromPayload({ fields: { name: 'Alice' }, expectedCardJson: 'old-version', changedFields: ['description'] });
         expect(result).toEqual(expect.objectContaining({ ok: true, canonicalCardVersion: 'new-version', projectionFailed: true }));
@@ -298,7 +298,7 @@ test('legacy creation validates the native form without jQuery before generating
     globalThis.document = { getElementById: id => ({ form_create: form, rm_info_avatar: avatar, character_name_pole: { value: 'Alice' } })[id] ?? null };
     globalThis.$ = () => { throw new Error('legacy form validation must not use jQuery'); };
     state.is_send_press = true;
-    globalThis.fetch = jest.fn();
+    globalThis.fetch = vi.fn();
     try {
         await lifecycle.createOrEditCharacter();
         expect(avatar.innerHTML).toBe('');
@@ -309,7 +309,7 @@ test('legacy creation validates the native form without jQuery before generating
 
 test('successful legacy creation clears all field mirrors without jQuery or change events', async () => {
     const fields = Object.fromEntries(['character_name_pole', 'description_textarea', 'tags_textarea', 'depth_prompt_depth', 'depth_prompt_role'].map(id => [id, { value: 'stale' }]));
-    const mirrorChanged = jest.fn();
+    const mirrorChanged = vi.fn();
     for (const id of ['character_world', 'alternate_greetings_template']) {
         fields[id] = new EventTarget();
         fields[id].value = 'stale';
@@ -318,7 +318,7 @@ test('successful legacy creation clears all field mirrors without jQuery or chan
     }
     const form = { getAttribute: () => 'createcharacter' };
     fields.form_create = form;
-    const cross = { click: jest.fn() };
+    const cross = { click: vi.fn() };
     fields.character_cross = cross;
     const avatar = { file: new File(['image'], 'avatar.png'), crop: { x: 12 } };
     fields['character_popup-button-h3'] = { textContent: 'Edit character' };
@@ -335,8 +335,8 @@ test('successful legacy creation clears all field mirrors without jQuery or chan
     state.create_save = { avatar, alternate_greetings: [], extensions: {}, extra_books: [] };
     shell.ensureImageFormatSupported = async file => file;
     state.depth_prompt_depth_default = 4; state.depth_prompt_role_default = 0;
-    Object.assign(shell, { assignTagIdsToAvatar: jest.fn(), getCharacters: jest.fn(async () => { expect(cross.click).toHaveBeenCalledTimes(1); }), select_rm_info: jest.fn() });
-    globalThis.fetch = jest.fn(async () => ({ ok: true, text: async () => 'new.png' }));
+    Object.assign(shell, { assignTagIdsToAvatar: vi.fn(), getCharacters: vi.fn(async () => { expect(cross.click).toHaveBeenCalledTimes(1); }), select_rm_info: vi.fn() });
+    globalThis.fetch = vi.fn(async () => ({ ok: true, text: async () => 'new.png' }));
     await lifecycle.createOrEditCharacter();
     expect(cross.click).toHaveBeenCalledTimes(1);
 
@@ -358,7 +358,7 @@ test('successful legacy creation clears all field mirrors without jQuery or chan
 });
 
 test('a current character edit restores the save control without jQuery', async () => {
-    const saveButton = { setAttribute: jest.fn() };
+    const saveButton = { setAttribute: vi.fn() };
     globalThis.document = { getElementById: id => id === 'form_create' ? { getAttribute: () => 'editcharacter' } : id === 'create_button' ? saveButton : null, querySelector: () => ({ dataset: { chid: '0' } }) };
     const field = { data: () => '0', val() { return this; }, clone() { return this; }, replaceWith() {} };
     globalThis.$ = selector => {
@@ -367,7 +367,7 @@ test('a current character edit restores the save control without jQuery', async 
         return field;
     };
     state.chat_metadata.tainted = true;
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ canonical_card_version: 'new-version' }) }));
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ canonical_card_version: 'new-version' }) }));
     const avatar = { file: new File(['edited'], 'upload.png'), crop: { x: 5 } };
     shell.ensureImageFormatSupported = async file => file;
     await lifecycle.createOrEditCharacter(undefined, avatar);
@@ -384,9 +384,9 @@ test('authoring does not save a shallow character without a version', async () =
     Object.assign(shell, {
         getCurrentCharacterAuthoringMode: () => 'edit',
         getCurrentCharacterAuthoringSource: () => state.characters[0],
-        applyCharacterAuthoringSaveModel: jest.fn(),
+        applyCharacterAuthoringSaveModel: vi.fn(),
     });
-    globalThis.fetch = jest.fn();
+    globalThis.fetch = vi.fn();
     await expect(lifecycle.saveCharacterAuthoringFromPayload({ fields: { name: 'Alice' } })).rejects.toThrow('Character not loaded');
     expect(fetch).not.toHaveBeenCalled();
 });
@@ -397,11 +397,11 @@ test('authoring returns the version from the committed write', async () => {
     Object.assign(shell, {
         getCurrentCharacterAuthoringMode: () => 'edit',
         getCurrentCharacterAuthoringSource: () => state.characters[0],
-        applyCharacterAuthoringSaveModel: jest.fn(),
+        applyCharacterAuthoringSaveModel: vi.fn(),
     });
     buildCharacterAuthoringFormData.mockReturnValue(new Map([['avatar_url', 'alice.png']]));
     getCharacterAuthoringWriteUrl.mockReturnValue('/api/characters/edit');
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ canonical_card_version: 'committed version' }) }));
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ canonical_card_version: 'committed version' }) }));
     try {
         const result = await lifecycle.saveCharacterAuthoringFromPayload({ fields: { name: 'Alice' }, expectedCardJson: 'old version', changedFields: [] });
         expect(result.canonicalCardVersion).toBe('committed version');
@@ -418,13 +418,13 @@ test('authoring forwards its snapshot and surfaces a conflict without refreshing
     Object.assign(shell, {
         getCurrentCharacterAuthoringMode: () => 'edit',
         getCurrentCharacterAuthoringSource: () => state.characters[0],
-        applyCharacterAuthoringSaveModel: jest.fn(),
+        applyCharacterAuthoringSaveModel: vi.fn(),
     });
 
     const form = new Map([['avatar_url', 'alice.png']]);
     buildCharacterAuthoringFormData.mockReturnValue(form);
     getCharacterAuthoringWriteUrl.mockReturnValue('/api/characters/edit');
-    globalThis.fetch = jest.fn(async () => ({ ok: false, status: 409 }));
+    globalThis.fetch = vi.fn(async () => ({ ok: false, status: 409 }));
     const model = { fields: { name: 'Alice', description: 'unsaved draft' }, expectedCardJson: 'old version' };
     try {
         await expect(lifecycle.saveCharacterAuthoringFromPayload(model)).rejects.toThrow('status 409');
@@ -446,12 +446,12 @@ test('payload edit does not attach or clear the confirmed creation upload', asyn
     Object.assign(shell, {
         getCurrentCharacterAuthoringMode: () => 'edit',
         getCurrentCharacterAuthoringSource: () => state.characters[0],
-        ensureImageFormatSupported: jest.fn(async value => value),
-        applyCharacterAuthoringSaveModel: jest.fn(),
+        ensureImageFormatSupported: vi.fn(async value => value),
+        applyCharacterAuthoringSaveModel: vi.fn(),
     });
     buildCharacterAuthoringFormData.mockReturnValue(new Map([['avatar_url', 'alice.png']]));
     getCharacterAuthoringWriteUrl.mockReturnValue('/api/characters/edit');
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ canonical_card_version: 'new-version' }) }));
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ canonical_card_version: 'new-version' }) }));
     try {
         const result = await lifecycle.saveCharacterAuthoringFromPayload({ fields: { name: 'Alice' }, expectedCardJson: 'form-version', changedFields: [] });
         expect(result.ok).toBe(true);

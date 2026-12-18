@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { afterEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, describe, expect, vi, test } from 'vitest';
 
 import {
     readCharacterFullPayload,
@@ -43,11 +43,11 @@ function writeAvatar(directories, avatar) {
  */
 function createDependencies(overrides = {}) {
     return {
-        isCharacterIndexSupported: jest.fn(() => false),
-        listIndexedCharacterPayloads: jest.fn(),
-        getFreshIndexedCharacterFullPayload: jest.fn(),
-        upsertCharacterIndexEntry: jest.fn(),
-        getCanonicalSqliteFeatureFlags: jest.fn(() => ({
+        isCharacterIndexSupported: vi.fn(() => false),
+        listIndexedCharacterPayloads: vi.fn(),
+        getFreshIndexedCharacterFullPayload: vi.fn(),
+        upsertCharacterIndexEntry: vi.fn(),
+        getCanonicalSqliteFeatureFlags: vi.fn(() => ({
             enabled: false,
             shadowImport: false,
             reads: false,
@@ -55,7 +55,7 @@ function createDependencies(overrides = {}) {
             chatStats: false,
             strict: false,
         })),
-        getCanonicalStorageStatus: jest.fn(() => ({
+        getCanonicalStorageStatus: vi.fn(() => ({
             enabled: false,
             strict: false,
             supported: true,
@@ -63,31 +63,31 @@ function createDependencies(overrides = {}) {
             lastAction: 'disabled',
             lastError: null,
         })),
-        openCanonicalDatabase: jest.fn(() => null),
-        runCanonicalMigrations: jest.fn(() => ({ ok: true, currentVersion: 1, targetVersion: 1, appliedVersions: [1] })),
-        getCanonicalAuditStatus: jest.fn(() => ({ ok: true, blocking: false, reason: null })),
-        listCanonicalCharacters: jest.fn(),
-        getCanonicalCharacter: jest.fn(),
-        processCharacter: jest.fn(async (avatar, _directories, { shallow }) => ({
+        openCanonicalDatabase: vi.fn(() => null),
+        runCanonicalMigrations: vi.fn(() => ({ ok: true, currentVersion: 1, targetVersion: 1, appliedVersions: [1] })),
+        getCanonicalAuditStatus: vi.fn(() => ({ ok: true, blocking: false, reason: null })),
+        listCanonicalCharacters: vi.fn(),
+        getCanonicalCharacter: vi.fn(),
+        processCharacter: vi.fn(async (avatar, _directories, { shallow }) => ({
             avatar,
             name: `${shallow ? 'Shallow' : 'Full'} ${avatar}`,
             json_data: shallow ? undefined : `json:${avatar}`,
         })),
-        buildCharacterIndexRow: jest.fn(),
-        statCharacterFile: jest.fn((filePath) => {
+        buildCharacterIndexRow: vi.fn(),
+        statCharacterFile: vi.fn((filePath) => {
             const stat = fs.statSync(filePath);
             return { mtimeMs: stat.mtimeMs, size: stat.size };
         }),
-        toShallow: jest.fn(payload => ({
+        toShallow: vi.fn(payload => ({
             avatar: payload.avatar,
             name: payload.name,
         })),
-        getCharacterIndexWorldMetadata: jest.fn(() => ({
+        getCharacterIndexWorldMetadata: vi.fn(() => ({
             sourceWorldName: '',
             sourceWorldMtimeMs: -1,
             sourceWorldSize: -1,
         })),
-        warn: jest.fn(),
+        warn: vi.fn(),
         ...overrides,
     };
 }
@@ -98,14 +98,14 @@ afterEach(() => {
     for (const root of tempRoots.splice(0)) {
         fs.rmSync(root, { recursive: true, force: true });
     }
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
 });
 
 describe('character read service', () => {
     test('reads /all through canonical sqlite when DB-first reads are enabled', async () => {
         const directories = makeDirectories();
         const dependencies = createDependencies({
-            getCanonicalSqliteFeatureFlags: jest.fn(() => ({
+            getCanonicalSqliteFeatureFlags: vi.fn(() => ({
                 enabled: true,
                 shadowImport: true,
                 reads: true,
@@ -113,7 +113,7 @@ describe('character read service', () => {
                 chatStats: false,
                 strict: false,
             })),
-            getCanonicalStorageStatus: jest.fn(() => ({
+            getCanonicalStorageStatus: vi.fn(() => ({
                 enabled: true,
                 strict: false,
                 supported: true,
@@ -121,8 +121,8 @@ describe('character read service', () => {
                 lastAction: 'idle',
                 lastError: null,
             })),
-            openCanonicalDatabase: jest.fn(() => ({ kind: 'db' })),
-            listCanonicalCharacters: jest.fn(async () => [
+            openCanonicalDatabase: vi.fn(() => ({ kind: 'db' })),
+            listCanonicalCharacters: vi.fn(async () => [
                 { avatar: 'alpha.png', name: 'Alpha' },
                 { avatar: 'beta.png', name: 'Beta' },
             ]),
@@ -162,7 +162,7 @@ describe('character read service', () => {
         writeAvatar(directories, 'alpha.png');
 
         const dependencies = createDependencies({
-            getCanonicalSqliteFeatureFlags: jest.fn(() => ({
+            getCanonicalSqliteFeatureFlags: vi.fn(() => ({
                 enabled: true,
                 shadowImport: true,
                 reads: false,
@@ -199,8 +199,8 @@ describe('character read service', () => {
         fs.writeFileSync(path.join(directories.characters, 'notes.txt'), 'ignore', 'utf8');
 
         const dependencies = createDependencies({
-            isCharacterIndexSupported: jest.fn(() => true),
-            listIndexedCharacterPayloads: jest.fn(async () => [
+            isCharacterIndexSupported: vi.fn(() => true),
+            listIndexedCharacterPayloads: vi.fn(async () => [
                 { avatar: 'alpha.png', name: 'Alpha' },
                 { avatar: 'beta.png', name: 'Beta' },
             ]),
@@ -234,11 +234,11 @@ describe('character read service', () => {
         writeAvatar(directories, 'broken.png');
 
         const dependencies = createDependencies({
-            isCharacterIndexSupported: jest.fn(() => true),
-            listIndexedCharacterPayloads: jest.fn(async () => {
+            isCharacterIndexSupported: vi.fn(() => true),
+            listIndexedCharacterPayloads: vi.fn(async () => {
                 throw new Error('index unavailable');
             }),
-            processCharacter: jest.fn(async (avatar) => avatar === 'broken.png'
+            processCharacter: vi.fn(async (avatar) => avatar === 'broken.png'
                 ? { avatar, date_added: 0 }
                 : { avatar, name: `Live ${avatar}` }),
         });
@@ -294,7 +294,7 @@ describe('character read service', () => {
         writeAvatar(directories, 'alpha.png');
 
         const dependencies = createDependencies({
-            getCanonicalSqliteFeatureFlags: jest.fn(() => ({
+            getCanonicalSqliteFeatureFlags: vi.fn(() => ({
                 enabled: true,
                 shadowImport: true,
                 reads: true,
@@ -302,7 +302,7 @@ describe('character read service', () => {
                 chatStats: false,
                 strict: false,
             })),
-            getCanonicalStorageStatus: jest.fn(() => ({
+            getCanonicalStorageStatus: vi.fn(() => ({
                 enabled: true,
                 strict: false,
                 supported: true,
@@ -310,8 +310,8 @@ describe('character read service', () => {
                 lastAction: 'idle',
                 lastError: null,
             })),
-            openCanonicalDatabase: jest.fn(() => ({ kind: 'db' })),
-            getCanonicalAuditStatus: jest.fn(() => ({
+            openCanonicalDatabase: vi.fn(() => ({ kind: 'db' })),
+            getCanonicalAuditStatus: vi.fn(() => ({
                 ok: false,
                 blocking: true,
                 reason: 'audit_not_run',
@@ -343,8 +343,8 @@ describe('character read service', () => {
         fs.writeFileSync(path.join(directories.characters, 'notes.txt'), 'ignore', 'utf8');
 
         const dependencies = createDependencies({
-            isCharacterIndexSupported: jest.fn(() => true),
-            listIndexedCharacterPayloads: jest.fn(async () => [
+            isCharacterIndexSupported: vi.fn(() => true),
+            listIndexedCharacterPayloads: vi.fn(async () => [
                 { avatar: 'alpha.png', name: 'Alpha' },
                 { avatar: 'beta.png', name: 'Beta' },
             ]),
@@ -376,11 +376,11 @@ describe('character read service', () => {
         writeAvatar(directories, 'broken.png');
 
         const dependencies = createDependencies({
-            isCharacterIndexSupported: jest.fn(() => true),
-            listIndexedCharacterPayloads: jest.fn(async () => {
+            isCharacterIndexSupported: vi.fn(() => true),
+            listIndexedCharacterPayloads: vi.fn(async () => {
                 throw new Error('summary index unavailable');
             }),
-            processCharacter: jest.fn(async (avatar) => avatar === 'broken.png'
+            processCharacter: vi.fn(async (avatar) => avatar === 'broken.png'
                 ? { avatar, date_added: 0 }
                 : { avatar, name: `Summary ${avatar}` }),
         });
@@ -410,8 +410,8 @@ describe('character read service', () => {
         const indexedPayload = { avatar: 'alpha.png', name: 'Indexed Alpha' };
 
         const dependencies = createDependencies({
-            isCharacterIndexSupported: jest.fn(() => true),
-            getFreshIndexedCharacterFullPayload: jest.fn(() => indexedPayload),
+            isCharacterIndexSupported: vi.fn(() => true),
+            getFreshIndexedCharacterFullPayload: vi.fn(() => indexedPayload),
         });
 
         const result = await readCharacterFullPayload({
@@ -437,7 +437,7 @@ describe('character read service', () => {
         const canonicalPayload = { avatar: 'alpha.png', name: 'Canonical Alpha', json_data: '{}' };
 
         const dependencies = createDependencies({
-            getCanonicalSqliteFeatureFlags: jest.fn(() => ({
+            getCanonicalSqliteFeatureFlags: vi.fn(() => ({
                 enabled: true,
                 shadowImport: true,
                 reads: true,
@@ -445,7 +445,7 @@ describe('character read service', () => {
                 chatStats: false,
                 strict: false,
             })),
-            getCanonicalStorageStatus: jest.fn(() => ({
+            getCanonicalStorageStatus: vi.fn(() => ({
                 enabled: true,
                 strict: false,
                 supported: true,
@@ -453,8 +453,8 @@ describe('character read service', () => {
                 lastAction: 'idle',
                 lastError: null,
             })),
-            openCanonicalDatabase: jest.fn(() => ({ kind: 'db' })),
-            getCanonicalCharacter: jest.fn(async () => canonicalPayload),
+            openCanonicalDatabase: vi.fn(() => ({ kind: 'db' })),
+            getCanonicalCharacter: vi.fn(async () => canonicalPayload),
         });
 
         const result = await readCharacterFullPayload({
@@ -484,7 +484,7 @@ describe('character read service', () => {
         const canonicalPayload = { avatar: 'alpha.png', name: 'Alpha', chat_size: 99, date_last_chat: 111 };
 
         const dependencies = createDependencies({
-            getCanonicalSqliteFeatureFlags: jest.fn(() => ({
+            getCanonicalSqliteFeatureFlags: vi.fn(() => ({
                 enabled: true,
                 shadowImport: true,
                 reads: true,
@@ -492,7 +492,7 @@ describe('character read service', () => {
                 chatStats: false,
                 strict: false,
             })),
-            getCanonicalStorageStatus: jest.fn(() => ({
+            getCanonicalStorageStatus: vi.fn(() => ({
                 enabled: true,
                 strict: false,
                 supported: true,
@@ -500,9 +500,9 @@ describe('character read service', () => {
                 lastAction: 'idle',
                 lastError: null,
             })),
-            openCanonicalDatabase: jest.fn(() => ({ kind: 'db' })),
-            listCanonicalCharacters: jest.fn(async () => [{ ...canonicalPayload, chat_size: 0, date_last_chat: 0 }]),
-            getCanonicalCharacter: jest.fn(async () => ({ ...canonicalPayload, chat_size: 0, date_last_chat: 0 })),
+            openCanonicalDatabase: vi.fn(() => ({ kind: 'db' })),
+            listCanonicalCharacters: vi.fn(async () => [{ ...canonicalPayload, chat_size: 0, date_last_chat: 0 }]),
+            getCanonicalCharacter: vi.fn(async () => ({ ...canonicalPayload, chat_size: 0, date_last_chat: 0 })),
         });
 
         const listResult = await readCharacterListPayload({
@@ -527,7 +527,7 @@ describe('character read service', () => {
         writeAvatar(directories, 'alpha.png');
 
         const dependencies = createDependencies({
-            getCanonicalSqliteFeatureFlags: jest.fn(() => ({
+            getCanonicalSqliteFeatureFlags: vi.fn(() => ({
                 enabled: true,
                 shadowImport: true,
                 reads: true,
@@ -535,7 +535,7 @@ describe('character read service', () => {
                 chatStats: false,
                 strict: false,
             })),
-            getCanonicalStorageStatus: jest.fn(() => ({
+            getCanonicalStorageStatus: vi.fn(() => ({
                 enabled: true,
                 strict: false,
                 supported: true,
@@ -543,8 +543,8 @@ describe('character read service', () => {
                 lastAction: 'idle',
                 lastError: null,
             })),
-            openCanonicalDatabase: jest.fn(() => ({ kind: 'db' })),
-            getCanonicalCharacter: jest.fn(() => null),
+            openCanonicalDatabase: vi.fn(() => ({ kind: 'db' })),
+            getCanonicalCharacter: vi.fn(() => null),
         });
 
         const result = await readCharacterFullPayload({
@@ -569,9 +569,9 @@ describe('character read service', () => {
         writeAvatar(directories, 'alpha.png');
 
         const dependencies = createDependencies({
-            isCharacterIndexSupported: jest.fn(() => true),
-            getFreshIndexedCharacterFullPayload: jest.fn(() => ({ avatar: 'alpha.png', name: 'Indexed Alpha' })),
-            getCanonicalSqliteFeatureFlags: jest.fn(() => ({
+            isCharacterIndexSupported: vi.fn(() => true),
+            getFreshIndexedCharacterFullPayload: vi.fn(() => ({ avatar: 'alpha.png', name: 'Indexed Alpha' })),
+            getCanonicalSqliteFeatureFlags: vi.fn(() => ({
                 enabled: true,
                 shadowImport: true,
                 reads: true,
@@ -579,7 +579,7 @@ describe('character read service', () => {
                 chatStats: true,
                 strict: false,
             })),
-            getCanonicalStorageStatus: jest.fn(() => ({
+            getCanonicalStorageStatus: vi.fn(() => ({
                 enabled: true,
                 strict: false,
                 supported: true,
@@ -587,8 +587,8 @@ describe('character read service', () => {
                 lastAction: 'idle',
                 lastError: null,
             })),
-            openCanonicalDatabase: jest.fn(() => ({ kind: 'db' })),
-            getCanonicalCharacter: jest.fn(() => null),
+            openCanonicalDatabase: vi.fn(() => ({ kind: 'db' })),
+            getCanonicalCharacter: vi.fn(() => null),
         });
 
         const result = await readCharacterFullPayload({
@@ -614,7 +614,7 @@ describe('character read service', () => {
         writeAvatar(directories, 'alpha.png');
 
         const dependencies = createDependencies({
-            getCanonicalSqliteFeatureFlags: jest.fn(() => ({
+            getCanonicalSqliteFeatureFlags: vi.fn(() => ({
                 enabled: true,
                 shadowImport: true,
                 reads: true,
@@ -622,7 +622,7 @@ describe('character read service', () => {
                 chatStats: false,
                 strict: true,
             })),
-            getCanonicalStorageStatus: jest.fn(() => ({
+            getCanonicalStorageStatus: vi.fn(() => ({
                 enabled: true,
                 strict: true,
                 supported: true,
@@ -630,8 +630,8 @@ describe('character read service', () => {
                 lastAction: 'idle',
                 lastError: null,
             })),
-            openCanonicalDatabase: jest.fn(() => ({ kind: 'db' })),
-            getCanonicalAuditStatus: jest.fn(() => ({
+            openCanonicalDatabase: vi.fn(() => ({ kind: 'db' })),
+            getCanonicalAuditStatus: vi.fn(() => ({
                 ok: false,
                 blocking: true,
                 reason: 'audit_drift_blocked',
@@ -653,7 +653,7 @@ describe('character read service', () => {
             name: 'unsupported runtime before the canonical DB opens',
             expectedFallbackReason: 'canonical_runtime_unsupported',
             overrides: {
-                getCanonicalStorageStatus: jest.fn(() => ({
+                getCanonicalStorageStatus: vi.fn(() => ({
                     enabled: true,
                     strict: false,
                     supported: false,
@@ -667,7 +667,7 @@ describe('character read service', () => {
             name: 'storage status blocked before opening the canonical DB',
             expectedFallbackReason: 'canonical_migration_blocked',
             overrides: {
-                getCanonicalStorageStatus: jest.fn(() => ({
+                getCanonicalStorageStatus: vi.fn(() => ({
                     enabled: true,
                     strict: false,
                     supported: true,
@@ -681,15 +681,15 @@ describe('character read service', () => {
             name: 'canonical DB unavailable after reads were requested',
             expectedFallbackReason: 'canonical_db_unavailable',
             overrides: {
-                openCanonicalDatabase: jest.fn(() => null),
+                openCanonicalDatabase: vi.fn(() => null),
             },
         },
         {
             name: 'canonical migrations blocked after opening the DB',
             expectedFallbackReason: 'canonical_migration_blocked',
             overrides: {
-                openCanonicalDatabase: jest.fn(() => ({ kind: 'db' })),
-                runCanonicalMigrations: jest.fn(() => ({
+                openCanonicalDatabase: vi.fn(() => ({ kind: 'db' })),
+                runCanonicalMigrations: vi.fn(() => ({
                     ok: false,
                     currentVersion: 1,
                     targetVersion: 2,
@@ -701,10 +701,10 @@ describe('character read service', () => {
         writeAvatar(directories, 'alpha.png');
 
         const dependencies = createDependencies({
-            isCharacterIndexSupported: jest.fn(() => true),
-            listIndexedCharacterPayloads: jest.fn(async () => [{ avatar: 'alpha.png', name: 'Indexed Alpha' }]),
-            getFreshIndexedCharacterFullPayload: jest.fn(() => ({ avatar: 'alpha.png', name: 'Indexed Alpha' })),
-            getCanonicalSqliteFeatureFlags: jest.fn(() => ({
+            isCharacterIndexSupported: vi.fn(() => true),
+            listIndexedCharacterPayloads: vi.fn(async () => [{ avatar: 'alpha.png', name: 'Indexed Alpha' }]),
+            getFreshIndexedCharacterFullPayload: vi.fn(() => ({ avatar: 'alpha.png', name: 'Indexed Alpha' })),
+            getCanonicalSqliteFeatureFlags: vi.fn(() => ({
                 enabled: true,
                 shadowImport: true,
                 reads: true,
@@ -712,7 +712,7 @@ describe('character read service', () => {
                 chatStats: true,
                 strict: false,
             })),
-            getCanonicalStorageStatus: jest.fn(() => ({
+            getCanonicalStorageStatus: vi.fn(() => ({
                 enabled: true,
                 strict: false,
                 supported: true,
@@ -720,7 +720,7 @@ describe('character read service', () => {
                 lastAction: 'idle',
                 lastError: null,
             })),
-            openCanonicalDatabase: jest.fn(() => ({ kind: 'db' })),
+            openCanonicalDatabase: vi.fn(() => ({ kind: 'db' })),
             ...overrides,
         });
 
@@ -765,7 +765,7 @@ describe('character read service', () => {
         writeAvatar(directories, 'alpha.png');
 
         const dependencies = createDependencies({
-            getCanonicalSqliteFeatureFlags: jest.fn(() => ({
+            getCanonicalSqliteFeatureFlags: vi.fn(() => ({
                 enabled: true,
                 shadowImport: true,
                 reads: true,
@@ -773,7 +773,7 @@ describe('character read service', () => {
                 chatStats: false,
                 strict: false,
             })),
-            getCanonicalStorageStatus: jest.fn(() => ({
+            getCanonicalStorageStatus: vi.fn(() => ({
                 enabled: true,
                 strict: false,
                 supported: true,
@@ -781,8 +781,8 @@ describe('character read service', () => {
                 lastAction: 'idle',
                 lastError: null,
             })),
-            openCanonicalDatabase: jest.fn(() => ({ kind: 'db' })),
-            getCanonicalAuditStatus: jest.fn(() => ({
+            openCanonicalDatabase: vi.fn(() => ({ kind: 'db' })),
+            getCanonicalAuditStatus: vi.fn(() => ({
                 ok: false,
                 blocking: true,
                 reason: 'audit_not_run',
@@ -816,11 +816,11 @@ describe('character read service', () => {
         writeAvatar(directories, 'alpha.png');
 
         const dependencies = createDependencies({
-            isCharacterIndexSupported: jest.fn(() => true),
-            listIndexedCharacterPayloads: jest.fn(async () => [
+            isCharacterIndexSupported: vi.fn(() => true),
+            listIndexedCharacterPayloads: vi.fn(async () => [
                 { avatar: 'alpha.png', name: 'Indexed Alpha' },
             ]),
-            getCanonicalSqliteFeatureFlags: jest.fn(() => ({
+            getCanonicalSqliteFeatureFlags: vi.fn(() => ({
                 enabled: true,
                 shadowImport: true,
                 reads: true,
@@ -828,7 +828,7 @@ describe('character read service', () => {
                 chatStats: true,
                 strict: false,
             })),
-            getCanonicalStorageStatus: jest.fn(() => ({
+            getCanonicalStorageStatus: vi.fn(() => ({
                 enabled: true,
                 strict: false,
                 supported: true,
@@ -836,8 +836,8 @@ describe('character read service', () => {
                 lastAction: 'idle',
                 lastError: null,
             })),
-            openCanonicalDatabase: jest.fn(() => ({ kind: 'db' })),
-            getCanonicalAuditStatus: jest.fn(() => ({
+            openCanonicalDatabase: vi.fn(() => ({ kind: 'db' })),
+            getCanonicalAuditStatus: vi.fn(() => ({
                 ok: false,
                 blocking: true,
                 reason: 'audit_not_run',
@@ -871,8 +871,8 @@ describe('character read service', () => {
         writeAvatar(directories, 'alpha.png');
 
         const dependencies = createDependencies({
-            isCharacterIndexSupported: jest.fn(() => true),
-            getFreshIndexedCharacterFullPayload: jest.fn(() => {
+            isCharacterIndexSupported: vi.fn(() => true),
+            getFreshIndexedCharacterFullPayload: vi.fn(() => {
                 throw new Error('index lookup failed');
             }),
         });
@@ -901,8 +901,8 @@ describe('character read service', () => {
         writeAvatar(directories, 'alpha.png');
 
         const dependencies = createDependencies({
-            isCharacterIndexSupported: jest.fn(() => true),
-            getFreshIndexedCharacterFullPayload: jest.fn(() => null),
+            isCharacterIndexSupported: vi.fn(() => true),
+            getFreshIndexedCharacterFullPayload: vi.fn(() => null),
         });
 
         const result = await readCharacterFullPayload({
@@ -927,7 +927,7 @@ describe('character read service', () => {
         const directories = makeDirectories();
         const statError = Object.assign(new Error('cannot stat character file'), { code: 'EACCES' });
         const dependencies = createDependencies({
-            statCharacterFile: jest.fn(() => {
+            statCharacterFile: vi.fn(() => {
                 throw statError;
             }),
         });
@@ -955,9 +955,9 @@ describe('character read service', () => {
         writeAvatar(directories, 'alpha.png');
 
         const dependencies = createDependencies({
-            isCharacterIndexSupported: jest.fn(() => true),
-            getFreshIndexedCharacterFullPayload: jest.fn(() => null),
-            upsertCharacterIndexEntry: jest.fn(() => {
+            isCharacterIndexSupported: vi.fn(() => true),
+            getFreshIndexedCharacterFullPayload: vi.fn(() => null),
+            upsertCharacterIndexEntry: vi.fn(() => {
                 throw new Error('index refresh failed');
             }),
         });

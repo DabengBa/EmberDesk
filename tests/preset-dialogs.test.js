@@ -1,10 +1,10 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { createPresetDialogs } from '../public/scripts/preset-dialogs.js';
 
 const t = (parts, ...values) => parts.reduce((text, part, index) => text + part + (values[index] ?? ''), '');
 
 function setup(result) {
-    const showLocalDialog = jest.fn().mockResolvedValue(result);
+    const showLocalDialog = vi.fn().mockResolvedValue(result);
     return { dialogs: createPresetDialogs({ showLocalDialog, t }), showLocalDialog };
 }
 

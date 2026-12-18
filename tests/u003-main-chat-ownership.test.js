@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
@@ -20,8 +20,8 @@ test('React chat scroll lock keeps the strict five pixel boundary and cleans up 
     expect(start).toBeGreaterThan(-1);
     let handler, cleanup;
     const chat = { scrollHeight: 100, clientHeight: 50, scrollTop: 46,
-        addEventListener: jest.fn((type, fn) => { handler = fn; }), removeEventListener: jest.fn() };
-    const setScrollLock = jest.fn();
+        addEventListener: vi.fn((type, fn) => { handler = fn; }), removeEventListener: vi.fn() };
+    const setScrollLock = vi.fn();
     runInNewContext(source.slice(start, end), {
         document: { getElementById: () => chat }, commands: { setScrollLock },
         useLayoutEffect: effect => { cleanup = effect(); }, Math,
@@ -51,7 +51,7 @@ test('React row selects via the shared controller and ignores inactive or busy s
     const rowEnd = row.indexOf('\n            }}', rowStart);
     expect(rowStart).toBeGreaterThan(-1);
     const body = row.slice(rowStart + 'onClick={event => {'.length, rowEnd);
-    const stopPropagation = jest.fn();
+    const stopPropagation = vi.fn();
     const click = () => runInNewContext(`(event => {${body}\n})`, {
         bulk: controller.getSnapshot(), canSelectBulkMessage: true, numericMessageId: 1,
         commands: { selectBulkMessage: command },

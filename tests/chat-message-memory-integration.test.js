@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, jest, test } from '@jest/globals';
+import { afterAll, beforeAll, expect, vi, test } from 'vitest';
 
 let state;
 let saveMemory;
@@ -6,13 +6,13 @@ let refreshMemory;
 
 // Keep the command, event bus, memory service and reconciliation real; isolate
 // the shell and generation/network dependencies not involved in this handoff.
-jest.unstable_mockModule('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({}) }));
-jest.unstable_mockModule('../public/scripts/generation-shell-context.js', () => ({ requireGenerationShellContext: () => ({ state, saveChatConditional: saveMemory, scheduleMainChatMessageListPanelRefresh: refreshMemory }) }));
-jest.unstable_mockModule('../public/scripts/openai.js', () => ({ buildChatCompletionRequest: jest.fn(), getChatCompletionModel: () => 'model' }));
-jest.unstable_mockModule('../public/scripts/chat-generation-auto-recovery.js', () => ({ getFallbackOpenAIModel: () => null }));
-jest.unstable_mockModule('../public/scripts/utils.js', () => ({ uuidv4: () => 'new-id' }));
-jest.unstable_mockModule('../public/scripts/constants.js', () => ({ IGNORE_SYMBOL: 'ignore' }));
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ translate: value => value }));
+vi.doMock('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({}) }));
+vi.doMock('../public/scripts/generation-shell-context.js', () => ({ requireGenerationShellContext: () => ({ state, saveChatConditional: saveMemory, scheduleMainChatMessageListPanelRefresh: refreshMemory }) }));
+vi.doMock('../public/scripts/openai.js', () => ({ buildChatCompletionRequest: vi.fn(), getChatCompletionModel: () => 'model' }));
+vi.doMock('../public/scripts/chat-generation-auto-recovery.js', () => ({ getFallbackOpenAIModel: () => null }));
+vi.doMock('../public/scripts/utils.js', () => ({ uuidv4: () => 'new-id' }));
+vi.doMock('../public/scripts/constants.js', () => ({ IGNORE_SYMBOL: 'ignore' }));
+vi.doMock('../public/scripts/i18n.js', () => ({ translate: value => value }));
 
 const { eventSource, event_types } = await import('../public/scripts/events.js');
 const { initChatMemory } = await import('../public/scripts/chat-memory-service.js');
@@ -24,7 +24,7 @@ let debug;
 beforeAll(() => {
     previousLocalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
     Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => null } });
-    debug = jest.spyOn(console, 'debug').mockImplementation(() => {});
+    debug = vi.spyOn(console, 'debug').mockImplementation(() => {});
     initChatMemory();
 });
 afterAll(() => {
@@ -49,16 +49,16 @@ function fixture(emit) {
         oai_settings: { chat_memory_enabled: true, chat_memory_keep_turns: 1 },
     };
     const snapshots = [];
-    saveMemory = jest.fn(async guard => {
+    saveMemory = vi.fn(async guard => {
         expect(guard()).toBe(true);
         snapshots.push({ source: 'memory', chat: structuredClone(state.chat), metadata: structuredClone(state.chat_metadata) });
         return true;
     });
-    refreshMemory = jest.fn();
+    refreshMemory = vi.fn();
     const commands = createChatMessageCommands({
         getChat: () => state.chat, getChatId: () => 'chat', isBlocked: () => false,
         getUiStates: () => new Map(), getEditingId: () => undefined,
-        resetWindow: jest.fn(), refresh: jest.fn(), emit,
+        resetWindow: vi.fn(), refresh: vi.fn(), emit,
         save: async () => { snapshots.push({ source: 'command', chat: structuredClone(state.chat), metadata: structuredClone(state.chat_metadata) }); },
     });
     return { commands, snapshots };

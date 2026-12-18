@@ -1,29 +1,29 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: { info: jest.fn(), success: jest.fn(), warning: jest.fn(), error: jest.fn(), clear: jest.fn() } }));
+vi.doMock('../public/scripts/notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
 
 // The production card writer uses DOM construction; the isolated shell only
 // needs its string result, not browser layout.
 globalThis.document = { createElement: () => ({ classList: { add() {} }, setAttribute() {}, append() {}, outerHTML: '<card></card>' }) };
 globalThis.localStorage = { getItem: () => null };
-globalThis.toastr = { info: jest.fn(), clear: jest.fn() };
-jest.unstable_mockModule('../public/lib.js', () => ({ DOMPurify: {} }));
-jest.unstable_mockModule('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [{ name: 'analyze', enabled: true }, { name: 'respond', enabled: true }] } }));
-jest.unstable_mockModule('../public/scripts/extensions/regex/engine.js', () => ({ getRegexedString: value => value, regex_placement: {} }));
-jest.unstable_mockModule('../public/scripts/message-service.js', () => ({ updateMessageBlock: jest.fn(), addOneMessage: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/openai.js', () => ({ chat_completion_sources: { OPENAI: 'openai' }, getChatCompletionModel: () => 'model', model_list: [], oai_settings: { chat_completion_source: 'openai', reply_pipeline: { enabled: true, steps: [{ tool: 'analyze' }, { tool: 'respond' }] } } }));
-jest.unstable_mockModule('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/popup.js', () => ({ Popup: {} }));
+globalThis.toastr = { info: vi.fn(), clear: vi.fn() };
+vi.doMock('../public/lib.js', () => ({ DOMPurify: {} }));
+vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [{ name: 'analyze', enabled: true }, { name: 'respond', enabled: true }] } }));
+vi.doMock('../public/scripts/extensions/regex/engine.js', () => ({ getRegexedString: value => value, regex_placement: {} }));
+vi.doMock('../public/scripts/message-service.js', () => ({ updateMessageBlock: vi.fn(), addOneMessage: vi.fn() }));
+vi.doMock('../public/scripts/openai.js', () => ({ chat_completion_sources: { OPENAI: 'openai' }, getChatCompletionModel: () => 'model', model_list: [], oai_settings: { chat_completion_source: 'openai', reply_pipeline: { enabled: true, steps: [{ tool: 'analyze' }, { tool: 'respond' }] } } }));
+vi.doMock('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
+vi.doMock('../public/scripts/popup.js', () => ({ Popup: {} }));
 
 // Native tool-calling imports these classic aliases directly; mock the exact
 // module boundaries instead of depending on their app-side implementations.
 const actualChatStore = await import(new URL('../app/stores/chat-store.ts', import.meta.url).href);
-jest.unstable_mockModule('/react/login/workspace/chat-state.js', () => ({ ...actualChatStore, chat: [] }));
-jest.unstable_mockModule('/react/login/workspace/font-icon-picker-presentation.js', () => ({ applyFontIconPickerPresentation: jest.fn() }), { virtual: true });
-jest.unstable_mockModule('/react/login/workspace/settings.js', () => ({ main_api: 'openai', setMainApi: jest.fn() }));
-jest.unstable_mockModule('/react/login/workspace/generation-compat.js', () => ({ getGeneratingApi: () => '', getGeneratingModel: () => '' }));
-jest.unstable_mockModule('/react/login/workspace/chat-ops.js', () => ({ saveChatConditional: jest.fn(async () => true) }));
+vi.doMock('/react/login/workspace/chat-state.js', () => ({ ...actualChatStore, chat: [] }));
+vi.doMock('/react/login/workspace/font-icon-picker-presentation.js', () => ({ applyFontIconPickerPresentation: vi.fn() }), { virtual: true });
+vi.doMock('/react/login/workspace/settings.js', () => ({ main_api: 'openai', setMainApi: vi.fn() }));
+vi.doMock('/react/login/workspace/generation-compat.js', () => ({ getGeneratingApi: () => '', getGeneratingModel: () => '' }));
+vi.doMock('/react/login/workspace/chat-ops.js', () => ({ saveChatConditional: vi.fn(async () => true) }));
 
 const { chat } = await import('/react/login/workspace/chat-state.js');
 
@@ -91,7 +91,7 @@ test.each(['stream', 'nonstream'])('%s text loses ownership during provisional d
     let owned = true;
     const ownsRun = () => owned;
     const deleteLast = async () => { chat.pop(); owned = false; };
-    const saved = jest.fn();
+    const saved = vi.fn();
     if (mode === 'stream') {
         chat.push({ mes: 'plain', extra: {} });
         const processor = { isStopped: false, isFinished: true, toolCalls: [], result: 'plain', messageId: 0, reasoningHandler: { reasoning: '' }, reasoningSignature: null };
@@ -166,7 +166,7 @@ test.each([
     chat.length = 0;
     runtime.endPipelineRun();
     runtime.beginPipelineRun();
-    const saveReply = jest.fn(async ({ getMessage, type }) => {
+    const saveReply = vi.fn(async ({ getMessage, type }) => {
         chat.push({ is_user: false, mes: getMessage, extra: {} });
         return { type, getMessage };
     });

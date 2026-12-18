@@ -2,7 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, expect, test } from '@jest/globals';
+import { afterAll, beforeAll, expect, test } from 'vitest';
 import { ProxyAgent } from 'proxy-agent';
 import { PrivateRequestAgent } from '../src/private-request-filter.ts';
 import { streamServerModel } from '../src/server-generation-model-transport.ts';

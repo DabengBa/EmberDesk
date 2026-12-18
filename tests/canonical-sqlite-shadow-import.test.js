@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { afterEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, describe, expect, vi, test } from 'vitest';
 
 import { createCanonicalSqliteManager } from '../src/canonical-sqlite.ts';
 import { runCanonicalChatShadowImport } from '../src/canonical-chat-shadow-import.ts';
@@ -47,8 +47,8 @@ function createDirectories(root) {
 
 function createLogger() {
     return {
-        info: jest.fn(),
-        warn: jest.fn(),
+        info: vi.fn(),
+        warn: vi.fn(),
     };
 }
 
@@ -318,7 +318,7 @@ describe('canonical sqlite shadow import', () => {
         const root = makeRoot();
         const directories = createDirectories(root);
         const manager = createManager();
-        const buildSnapshotRow = jest.fn((avatar, currentDirectories) => {
+        const buildSnapshotRow = vi.fn((avatar, currentDirectories) => {
             if (avatar === 'broken.png') {
                 throw new Error('broken snapshot');
             }

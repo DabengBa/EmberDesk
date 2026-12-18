@@ -1,20 +1,20 @@
-import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { beforeEach, describe, expect, vi, test } from 'vitest';
 
 const storageMock = {
-    init: jest.fn(async () => {}),
-    keys: jest.fn(async () => []),
-    setItem: jest.fn(async () => {}),
-    getItem: jest.fn(async () => undefined),
-    values: jest.fn(async () => []),
+    init: vi.fn(async () => {}),
+    keys: vi.fn(async () => []),
+    setItem: vi.fn(async () => {}),
+    getItem: vi.fn(async () => undefined),
+    values: vi.fn(async () => []),
 };
 
-const getConfigValueMock = jest.fn((_key, defaultValue) => defaultValue);
+const getConfigValueMock = vi.fn((_key, defaultValue) => defaultValue);
 
-jest.unstable_mockModule('node-persist', () => ({
+vi.doMock('node-persist', () => ({
     default: storageMock,
 }));
 
-jest.unstable_mockModule('../src/util.ts', () => ({
+vi.doMock('../src/util.ts', () => ({
     getConfigValue: getConfigValueMock,
 }));
 
@@ -22,7 +22,7 @@ let userStorage;
 
 describe('user storage account configuration', () => {
     beforeEach(async () => {
-        jest.resetModules();
+        vi.resetModules();
         for (const mock of Object.values(storageMock)) mock.mockReset();
         storageMock.keys.mockResolvedValue([]);
         storageMock.values.mockResolvedValue([]);
@@ -56,7 +56,7 @@ describe('user storage account configuration', () => {
         storageMock.keys.mockResolvedValue(['user:alice']);
         await userStorage.initUserStorage('D:/data');
         expect(storageMock.setItem).not.toHaveBeenCalled();
-        jest.resetModules();
+        vi.resetModules();
         getConfigValueMock.mockReturnValue(true);
         storageMock.keys.mockResolvedValue([]);
         userStorage = await import('../src/user-storage.ts');

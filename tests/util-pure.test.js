@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { afterEach, describe, test, expect, jest } from '@jest/globals';
+import { afterEach, describe, test, expect, vi } from 'vitest';
 import {
     keyToEnv,
     getBasicAuthHeader,
@@ -408,7 +408,7 @@ describe('mutateJsonString', () => {
 
     test('should return original string on invalid JSON', () => {
         const input = 'not json';
-        const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+        const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
         expect(mutateJsonString(input, () => {})).toBe(input);
         spy.mockRestore();
     });
@@ -474,21 +474,21 @@ describe('getRequestURL', () => {
 
 describe('delay', () => {
     test('should resolve after the specified time', async () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         let resolved = false;
         delay(50).then(() => { resolved = true; });
         expect(resolved).toBe(false);
-        jest.advanceTimersByTime(50);
+        vi.advanceTimersByTime(50);
         await Promise.resolve();
         expect(resolved).toBe(true);
-        jest.useRealTimers();
+        vi.useRealTimers();
     });
 
     test('should return a promise', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         const result = delay(0);
         expect(result).toBeInstanceOf(Promise);
-        jest.useRealTimers();
+        vi.useRealTimers();
     });
 });
 
@@ -516,10 +516,10 @@ describe('sanitizeSafeCharacterReplacements', () => {
 
 describe('generateTimestamp', () => {
     test('should return YYYYMMDD-HHMMSS format for a known date', () => {
-        jest.useFakeTimers();
-        jest.setSystemTime(new Date('2025-07-15T09:30:45'));
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2025-07-15T09:30:45'));
         expect(generateTimestamp()).toBe('20250715-093045');
-        jest.useRealTimers();
+        vi.useRealTimers();
     });
 });
 
@@ -609,12 +609,12 @@ describe('Cache', () => {
     });
 
     test('should return null for expired entries', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         const cache = new Cache(10);
         cache.set('key', 'value');
-        jest.advanceTimersByTime(20);
+        vi.advanceTimersByTime(20);
         expect(cache.get('key')).toBeNull();
-        jest.useRealTimers();
+        vi.useRealTimers();
     });
 
     test('should remove entries', () => {

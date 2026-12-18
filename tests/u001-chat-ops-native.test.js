@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createSessionScopeController } from '../public/scripts/workspace-session-scope.js';
 
@@ -11,12 +11,12 @@ test('opening a chat updates the hidden chat name before saving the character wi
     const code = historySource.slice(historySource.indexOf('export async function openCharacterChatLegacy('), historySource.indexOf('/**\n * Fetches the metadata of all past chats'));
     const input = { value: 'old' };
     const state = { isChatSaving: false, characters: [{ chat: 'old' }], this_chid: 0, chat_metadata: { old: true }, mainChatVisibleStartIndices: new Map() };
-    const save = jest.fn(async () => { expect(input.value).toBe('new'); });
+    const save = vi.fn(async () => { expect(input.value).toBe('new'); });
     const env = {
         state, globalThis: { document: { getElementById: id => id === 'selected_chat_pole' ? input : null } },
         waitUntilCondition: async () => {}, debounce_timeout: { extended: 1 },
         beginWorkspaceSessionScope: createSessionScopeController().beginScope,
-        getCurrentChatId: () => 'old', clearChat: jest.fn(async () => {}), getChat: async () => true,
+        getCurrentChatId: () => 'old', clearChat: vi.fn(async () => {}), getChat: async () => true,
         createOrEditCharacter: save, CustomEvent: class { constructor(type) { this.type = type; } },
         $: () => { throw Error('chat selection must not depend on jQuery'); },
     };
@@ -32,7 +32,7 @@ test('closing a deleted chat clears only direct heading children before selectin
     const code = lifecycleSource.slice(start, lifecycleSource.indexOf('\n}', start) + 2);
     const heading = { textContent: 'name' };
     const nestedHeading = { textContent: 'keep' };
-    const select = jest.fn();
+    const select = vi.fn();
     const state = { is_send_press: false, isChatSaving: false };
     const env = {
         state, globalThis: { document: { getElementById: () => ({ children: [heading, nestedHeading] }) } },
@@ -62,7 +62,7 @@ test('renaming the active chat applies the server-sanitized name before saving a
         createOrEditCharacter: async () => { expect(input.value).toBe('safe'); order.push('save'); },
         reloadCurrentChat: async () => order.push('reload'),
         publishChatEvent: async () => order.push('event'),
-        toastr: { error: jest.fn() }, t: strings => strings[0],
+        toastr: { error: vi.fn() }, t: strings => strings[0],
         $: () => { throw Error('chat rename must not depend on jQuery'); },
     };
     const rename = new Function(...Object.keys(env), `${code.replace('export ', '')}; return renameCharacterChat;`)(...Object.values(env));
@@ -80,7 +80,7 @@ test.each([
 ])('delayed chat focus handles %s without jQuery', async (_name, activeElement, shouldFocus) => {
     const start = sessionSource.indexOf('const focusContext = getComposerSnapshot().contextKey;');
     const end = sessionSource.indexOf('\n    });', sessionSource.indexOf('delay(debounce_timeout.short).then(() => {', start)) + '\n    });'.length;
-    const focus = jest.fn();
+    const focus = vi.fn();
     let task;
     const schedule = new Function('delay', 'debounce_timeout', '$', 'document', 'getComposerSnapshot', 'subscribeComposerState', 'requestComposerFocus', sessionSource.slice(start, end));
     schedule(() => ({ then: fn => { task = Promise.resolve().then(fn); } }), { short: 1 }, () => { throw Error('focus must not depend on jQuery'); }, { activeElement }, () => ({ contextKey: 'chat' }), () => () => {}, focus);

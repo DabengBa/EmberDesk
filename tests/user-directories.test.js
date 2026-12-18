@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeAll, afterAll } from '@jest/globals';
+import { describe, test, expect, beforeAll, afterAll } from 'vitest';
 import path from 'node:path';
 import { getUserDirectories } from '../src/user-directories.ts';
 

@@ -1,4 +1,4 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
 describe('dialogue controller', () => {
@@ -8,14 +8,14 @@ describe('dialogue controller', () => {
         const nodes = Object.fromEntries(['dialogue_popup', 'dialogue_popup_cancel', 'dialogue_popup_ok', 'dialogue_popup_input', 'dialogue_popup_text', 'shadow_popup'].map(id => [id, {
             style: {},
             dataset: {},
-            classList: { toggle: jest.fn(), remove: jest.fn() },
-            setAttribute: jest.fn(),
-            getAttribute: jest.fn(name => name === 'data-react-dialogue-input' && nodes.dialogue_popup_input.dataset.reactDialogueInput === 'true' ? 'true' : null),
-            focus: jest.fn(),
+            classList: { toggle: vi.fn(), remove: vi.fn() },
+            setAttribute: vi.fn(),
+            getAttribute: vi.fn(name => name === 'data-react-dialogue-input' && nodes.dialogue_popup_input.dataset.reactDialogueInput === 'true' ? 'true' : null),
+            focus: vi.fn(),
             querySelector: selector => selector === '.dialogue-popup-btn-label' ? okLabel : null,
-            replaceChildren: jest.fn(),
-            insertAdjacentHTML: jest.fn(),
-            append: jest.fn(),
+            replaceChildren: vi.fn(),
+            insertAdjacentHTML: vi.fn(),
+            append: vi.fn(),
         }]));
         return { okLabel, nodes, document: { getElementById: id => nodes[id] } };
     }
@@ -25,7 +25,7 @@ describe('dialogue controller', () => {
         const { okLabel, nodes, document } = createLegacyDom();
         const controller = createDialogueController();
         const transitions = [];
-        const transitionOpacity = jest.fn((element, options) => {
+        const transitionOpacity = vi.fn((element, options) => {
             transitions.push([element, options]);
             options.complete?.();
         });
@@ -68,8 +68,8 @@ describe('dialogue controller', () => {
         const { nodes, document } = createLegacyDom();
         nodes.dialogue_popup_input.dataset.reactDialogueInput = 'true';
         const controller = createDialogueController();
-        const presentation = { open: jest.fn(), close: jest.fn() };
-        const transitionOpacity = jest.fn();
+        const presentation = { open: vi.fn(), close: vi.fn() };
+        const transitionOpacity = vi.fn();
         const runtime = createLegacyDialogueRuntime({
             controller,
             document,

@@ -7,7 +7,7 @@ import { classifyTestLifecycle } from './test-inventory-lifecycle.mjs';
 const TEST_LAYERS = ['unit', 'component', 'integration', 'e2e'];
 const RESOURCE_KEYS = ['db', 'file', 'network', 'browser', 'realTime', 'worker'];
 
-const TEST_FILE_PATTERN = /\.(?:test|e2e)\.js$/;
+const TEST_FILE_PATTERN = /\.(?:test|e2e)\.(?:js|jsx|mjs|ts|tsx)$/;
 const SKIPPED_DIRECTORY_NAMES = new Set(['node_modules', 'test-results', 'dist']);
 const ROOT_DIRECTORY = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -55,6 +55,8 @@ export function classifyTestSource({ relativePath, source }) {
         || /^import\s+\{[^}]*\}\s+from\s+['"]\.{1,2}\/(?:helpers\/isolated-(?:e2e-server|character-library-test)|macro-test)\.js['"]/m.test(source)
         || /^import\s+['"]@playwright\/test['"]/m.test(source)
         || /^(?:const|let|var)\s+[^\n;]*=\s*require\(['"]@playwright\/test['"]\)/m.test(source);
+    const isVitestBrowserComponent = /^import\s+[^\n;]*\sfrom\s+['"]vitest\/browser['"]/m.test(source)
+        || /\.component\.test\.(?:js|jsx|mjs|ts|tsx)$/.test(normalizedPath);
     const behaviorSource = stripCommentsAndStringLiterals(source);
     const resources = {
         db: hasAny(behaviorSource, [
@@ -71,7 +73,7 @@ export function classifyTestSource({ relativePath, source }) {
             /\b(?:http|https)\.(?:request|get)\s*\(/,
             /\b(?:app|server)\.listen\s*\(/,
         ]),
-        browser: usesPlaywright || hasAny(behaviorSource, [
+        browser: usesPlaywright || isVitestBrowserComponent || hasAny(behaviorSource, [
             /\b(?:page|browser|context)\.[A-Za-z_$][\w$]*\s*\(/,
             /\b(?:document|window)\.(?:querySelector|querySelectorAll|getElementById|createElement|addEventListener|removeEventListener|body|documentElement|defaultView|innerWidth|innerHeight|localStorage)\b/,
             /\bnew\s+(?:HTMLElement|DOMParser)\b/,
@@ -81,7 +83,7 @@ export function classifyTestSource({ relativePath, source }) {
             /\bnew\s+Date\b/,
             /\bperformance\.now\s*\(/,
             /\b(?:setTimeout|setInterval)\s*\(/,
-        ]) && !/\bjest\.useFakeTimers\s*\(/.test(behaviorSource),
+        ]) && !/\b(?:vi|jest)\.useFakeTimers\s*\(/.test(behaviorSource),
         worker: hasAny(source, [
             /\bworker_threads\b/,
         ]) || hasAny(behaviorSource, [
@@ -96,7 +98,7 @@ export function classifyTestSource({ relativePath, source }) {
         globalSingleton: hasAny(behaviorSource, [
             /\bglobalThis\./,
             /\bglobal\./,
-            /\bjest\.(?:mock|unstable_mockModule|resetModules|isolateModules)\s*\(/,
+            /\b(?:vi|jest)\.(?:mock|doMock|unstable_mockModule|resetModules|isolateModules)\s*\(/,
         ]),
         sharedTempDirectory: hasAny(behaviorSource, [
             /\bos\.tmpdir\s*\(/,
@@ -110,7 +112,7 @@ export function classifyTestSource({ relativePath, source }) {
     let layer = 'unit';
     if (usesPlaywright) {
         layer = 'e2e';
-    } else if (resources.browser && !resources.db && !resources.file && !resources.network) {
+    } else if (isVitestBrowserComponent || (resources.browser && !resources.db && !resources.file && !resources.network)) {
         layer = 'component';
     } else if (Object.values(resources).some(Boolean)) {
         layer = 'integration';
@@ -118,7 +120,7 @@ export function classifyTestSource({ relativePath, source }) {
 
     return {
         file: normalizedPath,
-        runner: usesPlaywright ? 'playwright' : 'jest',
+        runner: usesPlaywright ? 'playwright' : 'vitest',
         layer,
         resources,
         isolation,

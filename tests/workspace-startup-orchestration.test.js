@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { startWorkspaceRuntime } from '../app/lib/workspace-startup.ts';
 import { setStreamingProcessor, stopStreamingOnWorkspaceUnload } from '../app/lib/generation/shared-state.ts';
 
@@ -62,9 +62,9 @@ test('message avatar preview binds in preparation and reads the shared motion du
 });
 
 test('unload stops the current streaming processor, not a processor captured at startup', () => {
-    const first = { onStopStreaming: jest.fn() };
-    const current = { onStopStreaming: jest.fn() };
-    const log = jest.spyOn(console, 'log').mockImplementation(() => {});
+    const first = { onStopStreaming: vi.fn() };
+    const current = { onStopStreaming: vi.fn() };
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     try {
         setStreamingProcessor(first);
         setStreamingProcessor(current);

@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { createWorkspaceSettingsOwner } from '/react/login/workspace/settings.js';
@@ -80,20 +80,20 @@ test('the provider runtime uses the currently installed shell state, including a
     const { scope, owner } = providerScope({
         oai_settings: { custom_url: 'http://saved/v1', openai_model: 'saved', chat_completion_source: 'openai' },
         secret_state: {}, SECRET_KEYS: { OPENAI: 'openai' }, getRequestHeaders: () => ({}),
-        fetch: jest.fn(), model_list: [], console,
+        fetch: vi.fn(), model_list: [], console,
     });
     vm.runInContext(stripExportBindings(contextSource.slice(contextStart, contextEnd))
         + stripExportBindings(connectionSource.slice(start, end))
         + '\nglobalThis.api = { installOpenAIContext, installProviderConnectionService, connectProviderConnection, reconnectOpenAi };', scope);
     const initialController = owner.getAbortStatusCheck();
     let mainApi = 'other';
-    const setOnlineStatus = jest.fn();
+    const setOnlineStatus = vi.fn();
     scope.api.installOpenAIContext({
         get abortStatusCheck() { return owner.getAbortStatusCheck(); },
         get main_api() { return mainApi; },
         setOnlineStatus,
     });
-    const connectProvider = jest.fn().mockResolvedValue({ status: 'online', models: [] });
+    const connectProvider = vi.fn().mockResolvedValue({ status: 'online', models: [] });
     scope.api.installProviderConnectionService({ connectProvider });
     await scope.api.connectProviderConnection();
     expect(connectProvider.mock.calls[0][1].signal).toBe(initialController.signal);

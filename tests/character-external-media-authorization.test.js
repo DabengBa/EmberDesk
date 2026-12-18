@@ -1,4 +1,4 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 import { invalidateCharacterExternalMediaAuthorization, setCharacterExternalMediaAuthorization } from '../public/scripts/character-external-media-authorization.js';
 
 describe('character external media authorization', () => {
@@ -20,7 +20,7 @@ describe('character external media authorization', () => {
         const settings = { external_media_allowed_overrides: ['alice.png'], external_media_forbidden_overrides: [] };
         let reject;
         const pending = new Promise((_, r) => { reject = r; });
-        const options = { settings, getCurrentCharacterId: () => 'alice.png', refresh: jest.fn() };
+        const options = { settings, getCurrentCharacterId: () => 'alice.png', refresh: vi.fn() };
         const first = setCharacterExternalMediaAuthorization({ ...options, characterId: 'alice.png', allowed: false, save: () => pending });
         await setCharacterExternalMediaAuthorization({ ...options, characterId: 'alice.png', allowed: true, save: async () => {} });
         settings.external_media_allowed_overrides.push('bob.png');
@@ -33,7 +33,7 @@ describe('character external media authorization', () => {
         const settings = { external_media_allowed_overrides: ['alice.png'] };
         let reject;
         const pending = new Promise((_, r) => { reject = r; });
-        const first = setCharacterExternalMediaAuthorization({ settings, characterId: 'alice.png', allowed: false, getCurrentCharacterId: () => 'alice.png', refresh: jest.fn(), save: () => pending });
+        const first = setCharacterExternalMediaAuthorization({ settings, characterId: 'alice.png', allowed: false, getCurrentCharacterId: () => 'alice.png', refresh: vi.fn(), save: () => pending });
         settings.external_media_allowed_overrides.push('bob.png');
         reject(new Error('offline'));
         await first;
@@ -43,7 +43,7 @@ describe('character external media authorization', () => {
         const settings = { external_media_allowed_overrides: [] };
         let reject;
         const pending = new Promise((_, r) => { reject = r; });
-        const options = { settings, characterId: 'alice.png', getCurrentCharacterId: () => 'alice.png', refresh: jest.fn() };
+        const options = { settings, characterId: 'alice.png', getCurrentCharacterId: () => 'alice.png', refresh: vi.fn() };
         const first = setCharacterExternalMediaAuthorization({ ...options, allowed: true, save: () => pending });
         await setCharacterExternalMediaAuthorization({ ...options, allowed: false, save: async () => {} });
         reject(new Error('offline'));
@@ -52,8 +52,8 @@ describe('character external media authorization', () => {
     });
     test('waits for persistence and restores local authorization when save fails', async () => {
         const settings = { external_media_allowed_overrides: ['alice.png'] };
-        const refresh = jest.fn();
-        const save = jest.fn(async () => { throw new Error('offline'); });
+        const refresh = vi.fn();
+        const save = vi.fn(async () => { throw new Error('offline'); });
         await expect(setCharacterExternalMediaAuthorization({ settings, characterId: 'alice.png', allowed: false, getCurrentCharacterId: () => 'alice.png', save, refresh })).resolves.toBe(false);
         expect(settings.external_media_allowed_overrides).toEqual(['alice.png']);
         expect(refresh).toHaveBeenCalled();
@@ -70,7 +70,7 @@ describe('character external media authorization', () => {
             allowed: false,
             getCurrentCharacterId: () => current.avatar,
             getCurrentCharacterCanonicalId: () => current.canonicalId,
-            refresh: jest.fn(),
+            refresh: vi.fn(),
             save: () => pending,
         });
         current = { avatar: 'new.png', canonicalId: 'old-id' };
@@ -132,8 +132,8 @@ describe('character external media authorization', () => {
 
     test('preserves old grants, saves changes and refreshes rendering on grant and revoke', async () => {
         const settings = { external_media_allowed_overrides: ['alice.png', 'bob.png'], external_media_forbidden_overrides: ['alice.png'] };
-        const save = jest.fn();
-        const refresh = jest.fn();
+        const save = vi.fn();
+        const refresh = vi.fn();
         const options = { settings, getCurrentCharacterId: () => 'alice.png', save, refresh };
         await setCharacterExternalMediaAuthorization({ ...options, characterId: 'alice.png', allowed: false });
         expect(settings.external_media_allowed_overrides).toEqual(['bob.png']);
@@ -146,8 +146,8 @@ describe('character external media authorization', () => {
 
     test('fails closed for malformed old settings and rejects stale character controls', async () => {
         const settings = { external_media_allowed_overrides: 'alice.png' };
-        const save = jest.fn();
-        const refresh = jest.fn();
+        const save = vi.fn();
+        const refresh = vi.fn();
         const options = { settings, getCurrentCharacterId: () => 'bob.png', save, refresh };
         expect(await setCharacterExternalMediaAuthorization({ ...options, characterId: 'alice.png', allowed: true })).toBe(false);
         expect(save).not.toHaveBeenCalled();

@@ -1,14 +1,14 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 test('attachment selection shows names and total size, then resets when the chat changes', async () => {
     const source = readFileSync(new URL('../public/scripts/chat-attachments.js', import.meta.url), 'utf8');
     const fn = source.slice(source.indexOf('async function onFileAttach('), source.indexOf('\nexport async function deleteMessageFile'));
-    const field = () => ({ textContent: '', setAttribute: jest.fn() });
+    const field = () => ({ textContent: '', setAttribute: vi.fn() });
     const name = field();
     const size = field();
-    const form = { querySelector: selector => selector === '.file_name' ? name : size, classList: { remove: jest.fn() }, reset: jest.fn() };
-    const once = jest.fn();
+    const form = { querySelector: selector => selector === '.file_name' ? name : size, classList: { remove: vi.fn() }, reset: vi.fn() };
+    const once = vi.fn();
     const env = {
         document: { getElementById: () => form }, validateFile: async () => true,
         humanFileSize: n => `${n} bytes`, getCurrentChatId: () => 'chat',

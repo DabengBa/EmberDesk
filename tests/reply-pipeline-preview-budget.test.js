@@ -1,18 +1,18 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
 // Same minimally-boundary mock set as the other generation-service tests: the
 // module under test is the real one, only the shell/provider edges are stubbed.
 globalThis.localStorage = { getItem: () => null };
-jest.unstable_mockModule('../public/scripts/world-info-service.js', () => ({ getWorldInfoPrompt: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/main-chat-composer-service.js', () => ({ getComposerValue: jest.fn(), getComposerSnapshot: jest.fn(() => ({ value: '', contextKey: null, revision: 0 })), clearComposerValue: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/chat-generation-command-service.js', () => ({ executeGenerationAttempts: jest.fn(), createGenerationCommandPlan: jest.fn(), createGenerationRequestEnvelope: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: {} }));
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ t: strings => strings[0] }));
-jest.unstable_mockModule('../public/scripts/openai.js', () => ({ oai_settings: { reply_pipeline: { enabled: true, steps: [{ tool: 'analyze' }] } } }));
-jest.unstable_mockModule('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [{ name: 'analyze', enabled: true }] } }));
-jest.unstable_mockModule('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: jest.fn() }));
+vi.doMock('../public/scripts/world-info-service.js', () => ({ getWorldInfoPrompt: vi.fn() }));
+vi.doMock('../public/scripts/main-chat-composer-service.js', () => ({ getComposerValue: vi.fn(), getComposerSnapshot: vi.fn(() => ({ value: '', contextKey: null, revision: 0 })), clearComposerValue: vi.fn() }));
+vi.doMock('../public/scripts/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
+vi.doMock('../public/scripts/chat-generation-command-service.js', () => ({ executeGenerationAttempts: vi.fn(), createGenerationCommandPlan: vi.fn(), createGenerationRequestEnvelope: vi.fn() }));
+vi.doMock('../public/scripts/notifications.js', () => ({ default: {} }));
+vi.doMock('../public/scripts/i18n.js', () => ({ t: strings => strings[0] }));
+vi.doMock('../public/scripts/openai.js', () => ({ oai_settings: { reply_pipeline: { enabled: true, steps: [{ tool: 'analyze' }] } } }));
+vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [{ name: 'analyze', enabled: true }] } }));
+vi.doMock('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
 const { derivePreviewBudget } = await import('../app/lib/generation/service.ts');
 const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
 

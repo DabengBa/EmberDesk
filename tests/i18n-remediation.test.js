@@ -1,4 +1,4 @@
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 import { readRepoFile } from './helpers/frontend-structure-contract.js';
 
 describe('locale remediation wiring', () => {

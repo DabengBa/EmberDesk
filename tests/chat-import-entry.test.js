@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { jest } from '@jest/globals';
+import { vi } from 'vitest';
 import { createChatImportOperation } from '../public/scripts/chat-import-protocol.js';
 
 const source = readFileSync(new URL('../app/lib/chat/session-runtime.js', import.meta.url), 'utf8');
@@ -7,7 +7,7 @@ const code = source.match(/export (async function importCharacterChat\([\s\S]*?\
 const zh = JSON.parse(readFileSync(new URL('../public/locales/zh-cn.json', import.meta.url), 'utf8'));
 
 function setup(fetch) {
-    const toastr = { error: jest.fn(), success: jest.fn() };
+    const toastr = { error: vi.fn(), success: vi.fn() };
     const t = (strings, ...values) => {
         const key = strings.reduce((text, part, index) => text + (index ? `\${${index - 1}}` : '') + part, '');
         return (zh[key] ?? key).replace(/\$\{(\d+)\}/g, (_, index) => values[index]);
@@ -17,7 +17,7 @@ function setup(fetch) {
 }
 
 test('real import entry sends the required operation id for each upload', async () => {
-    const fetch = jest.fn(async (_url, options) => {
+    const fetch = vi.fn(async (_url, options) => {
         expect(options.body.get('operationId')).toMatch(/^[A-Za-z0-9_-]{1,128}$/);
         return { ok: true, json: async () => ({ res: true, fileNames: ['imported'] }) };
     });
@@ -36,7 +36,7 @@ test.each([
     const attachmentRejected = error === 'unregistered_attachment';
     const body = attachmentRejected ? { error: 'canonical_chat_write_rejected', reason: error, completed: ['first'] }
         : error === 'empty_chat_import' ? { error } : { error: true, report: { reason: error } };
-    const fetch = jest.fn(async () => Response.json(body, { status: typeof body.error === 'string' ? 400 : 200 }));
+    const fetch = vi.fn(async () => Response.json(body, { status: typeof body.error === 'string' ? 400 : 200 }));
     const { entry, toastr } = setup(fetch);
     const form = new FormData();
     form.set('avatar', new File(['fixture'], 'history.jsonl'));
@@ -60,7 +60,7 @@ test.each([
     [409, { error: 'chat_conflict', completed: ['first'] }, 1],
     [409, { error: 'chat_operation_mismatch' }, 0],
 ])('preserves retry for existing or unrecognized failures (%s, %j)', async (status, body, completed) => {
-    const fetch = jest.fn().mockResolvedValueOnce(Response.json(body, { status }))
+    const fetch = vi.fn().mockResolvedValueOnce(Response.json(body, { status }))
         .mockResolvedValueOnce(Response.json({ res: true, fileNames: ['imported'] }));
     const { entry, toastr } = setup(fetch);
     const form = new FormData();

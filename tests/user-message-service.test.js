@@ -1,4 +1,4 @@
-import { expect, test } from '@jest/globals';
+import { expect, test } from 'vitest';
 import { createUserMessageService } from '../app/lib/chat/user-message-service.js';
 import { createChatPublicationAccessors } from '../app/lib/chat/index.js';
 

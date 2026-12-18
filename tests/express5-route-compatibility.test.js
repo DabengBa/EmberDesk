@@ -1,5 +1,5 @@
 /* global globalThis */
-import { describe, test, expect, beforeAll, afterAll, afterEach } from '@jest/globals';
+import { describe, test, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import express from 'express';
 import multer from 'multer';
 import path from 'node:path';

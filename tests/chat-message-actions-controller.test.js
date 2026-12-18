@@ -1,4 +1,4 @@
-import { describe, test, expect, jest } from '@jest/globals';
+import { describe, test, expect, vi } from 'vitest';
 
 class FakeClassList {
     constructor(classNames = []) {
@@ -62,8 +62,8 @@ class FakeElement {
     dispatchClick(target, extra = {}) {
         const event = {
             target,
-            preventDefault: jest.fn(),
-            stopPropagation: jest.fn(),
+            preventDefault: vi.fn(),
+            stopPropagation: vi.fn(),
             ...extra,
         };
 
@@ -191,7 +191,7 @@ describe('chat message actions controller', () => {
             for (const element of [hint, buttons]) {
                 element.animate = () => {
                     let resolve;
-                    const animation = { finished: new Promise(done => { resolve = done; }), cancel: jest.fn(), resolve };
+                    const animation = { finished: new Promise(done => { resolve = done; }), cancel: vi.fn(), resolve };
                     animations.push(animation);
                     return animation;
                 };
@@ -232,7 +232,7 @@ describe('chat message actions controller', () => {
         for (const element of [hint, buttons]) {
             element.animate = () => {
                 let resolve;
-                const animation = { finished: new Promise(done => { resolve = done; }), cancel: jest.fn(), resolve };
+                const animation = { finished: new Promise(done => { resolve = done; }), cancel: vi.fn(), resolve };
                 animations.push(animation);
                 return animation;
             };
@@ -256,7 +256,7 @@ describe('chat message actions controller', () => {
         const { createChatMessageActionsController } = await importFreshControllerModule();
         const { root, row, hint, buttons } = createMessageActionsRoot();
         let resolve;
-        hint.animate = () => ({ finished: new Promise(done => { resolve = done; }), cancel: jest.fn() });
+        hint.animate = () => ({ finished: new Promise(done => { resolve = done; }), cancel: vi.fn() });
         const controller = createChatMessageActionsController(root, { animationDuration: 100 });
         controller.init();
         root.dispatchClick(hint);
@@ -270,10 +270,10 @@ describe('chat message actions controller', () => {
         const { createChatMessageActionsController } = await importFreshControllerModule();
         const { root, hint, buttons, outside } = createMessageActionsRoot();
         const pending = [];
-        hint.animate = jest.fn(() => {
+        hint.animate = vi.fn(() => {
             let resolve;
             const finished = new Promise(done => { resolve = done; });
-            const animation = { finished, cancel: jest.fn(), resolve };
+            const animation = { finished, cancel: vi.fn(), resolve };
             pending.push(animation);
             return animation;
         });
@@ -359,7 +359,7 @@ describe('chat message actions controller', () => {
     test('opens the delegated extra message actions menu', async () => {
         const { createChatMessageActionsController } = await importFreshControllerModule();
         const { root, hint, buttons } = createMessageActionsRoot();
-        const transitionElement = jest.fn((element, options) => options.complete?.call(element));
+        const transitionElement = vi.fn((element, options) => options.complete?.call(element));
 
         const controller = createChatMessageActionsController(root, { transitionElement });
         controller.init();
@@ -380,7 +380,7 @@ describe('chat message actions controller', () => {
         const buttons = messageRow.appendChild(new FakeElement(['mes_buttons']));
         const hint = buttons.appendChild(new FakeElement(['extraMesButtonsHint']));
         const extraButtons = buttons.appendChild(new FakeElement(['extraMesButtons']));
-        const transitionElement = jest.fn((element, options) => options.complete?.call(element));
+        const transitionElement = vi.fn((element, options) => options.complete?.call(element));
 
         const controller = createChatMessageActionsController(root, { transitionElement });
         controller.init();
@@ -396,8 +396,8 @@ describe('chat message actions controller', () => {
     test('reports state changes when the delegated extra message actions menu opens', async () => {
         const { createChatMessageActionsController } = await importFreshControllerModule();
         const { root, hint } = createMessageActionsRoot();
-        const onStateChanged = jest.fn();
-        const transitionElement = jest.fn((element, options) => options.complete?.call(element));
+        const onStateChanged = vi.fn();
+        const transitionElement = vi.fn((element, options) => options.complete?.call(element));
 
         const controller = createChatMessageActionsController(root, {
             onStateChanged,
@@ -413,7 +413,7 @@ describe('chat message actions controller', () => {
     test('does not bind duplicate delegated listeners after repeated init', async () => {
         const { createChatMessageActionsController } = await importFreshControllerModule();
         const { root, hint } = createMessageActionsRoot();
-        const transitionElement = jest.fn((element, options) => options.complete?.call(element));
+        const transitionElement = vi.fn((element, options) => options.complete?.call(element));
 
         const controller = createChatMessageActionsController(root, { transitionElement });
         controller.init();
@@ -427,7 +427,7 @@ describe('chat message actions controller', () => {
     test('closes visible extra actions on outside click unless expanded actions are enabled', async () => {
         const { createChatMessageActionsController } = await importFreshControllerModule();
         const { root, hint, buttons, outside } = createMessageActionsRoot();
-        const transitionElement = jest.fn((element, options) => options.complete?.call(element));
+        const transitionElement = vi.fn((element, options) => options.complete?.call(element));
 
         const controller = createChatMessageActionsController(root, { transitionElement });
         controller.init();
@@ -443,8 +443,8 @@ describe('chat message actions controller', () => {
     test('reports state changes when visible extra actions close on outside click', async () => {
         const { createChatMessageActionsController } = await importFreshControllerModule();
         const { root, hint, outside } = createMessageActionsRoot();
-        const onStateChanged = jest.fn();
-        const transitionElement = jest.fn((element, options) => options.complete?.call(element));
+        const onStateChanged = vi.fn();
+        const transitionElement = vi.fn((element, options) => options.complete?.call(element));
 
         const controller = createChatMessageActionsController(root, {
             onStateChanged,
@@ -461,8 +461,8 @@ describe('chat message actions controller', () => {
     test('ignores synthetic outside clicks so focus-keeping triggers cannot close menus', async () => {
         const { createChatMessageActionsController } = await importFreshControllerModule();
         const { root, hint, buttons, outside } = createMessageActionsRoot();
-        const onReactOwnedOutsideClick = jest.fn();
-        const transitionElement = jest.fn((element, options) => options.complete?.call(element));
+        const onReactOwnedOutsideClick = vi.fn();
+        const transitionElement = vi.fn((element, options) => options.complete?.call(element));
 
         const controller = createChatMessageActionsController(root, {
             onReactOwnedOutsideClick,
@@ -481,7 +481,7 @@ describe('chat message actions controller', () => {
     test('leaves visible extra actions open when expanded actions are enabled', async () => {
         const { createChatMessageActionsController } = await importFreshControllerModule();
         const { root, hint, buttons, outside } = createMessageActionsRoot();
-        const transitionElement = jest.fn((element, options) => options.complete?.call(element));
+        const transitionElement = vi.fn((element, options) => options.complete?.call(element));
 
         const controller = createChatMessageActionsController(root, {
             getExpandMessageActions: () => true,
@@ -499,7 +499,7 @@ describe('chat message actions controller', () => {
     test('cleanup removes delegated listeners', async () => {
         const { createChatMessageActionsController } = await importFreshControllerModule();
         const { root, hint, buttons } = createMessageActionsRoot();
-        const transitionElement = jest.fn((element, options) => options.complete?.call(element));
+        const transitionElement = vi.fn((element, options) => options.complete?.call(element));
 
         const controller = createChatMessageActionsController(root, { transitionElement });
         controller.init();
@@ -514,7 +514,7 @@ describe('chat message actions controller', () => {
     test('can initialize again after cleanup with a fresh listener signal', async () => {
         const { createChatMessageActionsController } = await importFreshControllerModule();
         const { root, hint, buttons } = createMessageActionsRoot();
-        const transitionElement = jest.fn((element, options) => options.complete?.call(element));
+        const transitionElement = vi.fn((element, options) => options.complete?.call(element));
 
         const controller = createChatMessageActionsController(root, { transitionElement });
         controller.init();

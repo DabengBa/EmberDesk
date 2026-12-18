@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { createUserMessageService, publishQuietToLoud } from '../app/lib/chat/index.js';
 
 function deferred() {
@@ -75,11 +75,11 @@ test('chat owner publishes quiet-to-loud output in order with one supplied save'
     let current = chat;
     let owned = true;
     let savedWith;
-    const render = jest.fn();
-    const createMessage = jest.fn(text => ({ mes: text }));
-    const markTainted = jest.fn();
-    const emitSent = jest.fn(async () => {});
-    const emitRendered = jest.fn(async () => {});
+    const render = vi.fn();
+    const createMessage = vi.fn(text => ({ mes: text }));
+    const markTainted = vi.fn();
+    const emitSent = vi.fn(async () => {});
+    const emitRendered = vi.fn(async () => {});
 
     await publishQuietToLoud({
         reply: 'answer',
@@ -107,10 +107,10 @@ test('chat owner never publishes quiet output into a chat switched during transf
     const chat = [];
     let current = chat;
     const wait = deferred();
-    const markTainted = jest.fn();
-    const emitSent = jest.fn(async () => {});
-    const render = jest.fn();
-    const save = jest.fn(async () => {});
+    const markTainted = vi.fn();
+    const emitSent = vi.fn(async () => {});
+    const render = vi.fn();
+    const save = vi.fn(async () => {});
 
     const pending = publishQuietToLoud({
         reply: 'answer',

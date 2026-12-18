@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, jest, test } from '@jest/globals';
+import { beforeAll, describe, expect, vi, test } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
 import {
@@ -19,7 +19,7 @@ import {
     simulateGenerationCommandOutcome,
 } from '../public/scripts/chat-generation-command-service.js';
 
-const typedAttemptExecutor = jest.fn((await loadTsModule('app/lib/generation/attempt-executor.ts')).executeGenerationAttempts);
+const typedAttemptExecutor = vi.fn((await loadTsModule('app/lib/generation/attempt-executor.ts')).executeGenerationAttempts);
 const typedSharedState = await loadTsModule('app/lib/generation/shared-state.ts');
 beforeAll(() => installGenerationAttemptExecutor(typedAttemptExecutor));
 test.each([
@@ -53,17 +53,20 @@ test('synchronous compatibility facades expose the same typed generation policie
     }
 });
 test('the attempt facade rejects execution before the typed runtime is installed', async () => {
-    await jest.isolateModulesAsync(async () => {
+    vi.resetModules();
+    try {
         const fresh = await import('../public/scripts/chat-generation-command-service.js');
         await expect(fresh.executeGenerationAttempts({ attempts: [], runAttempt: async () => {}, handleFailure: async () => ({}) })).rejects.toThrow('Generation attempt executor is not installed.');
-    });
+    } finally {
+        vi.resetModules();
+    }
 });
 
 test('stop while a retry is preparing prevents the next transport attempt', async () => {
     let resume;
     const waiting = new Promise(resolve => { resume = resolve; });
     const controller = new AbortController();
-    const runAttempt = jest.fn().mockRejectedValueOnce(new TypeError('network'));
+    const runAttempt = vi.fn().mockRejectedValueOnce(new TypeError('network'));
     const pending = executeGenerationAttempts({
         attempts: [{}, {}], signal: controller.signal, runAttempt,
         handleFailure: async () => ({ action: 'retry' }),
@@ -80,7 +83,7 @@ test('stop before a late transport rejection prevents recovery', async () => {
     let rejectTransport;
     const waiting = new Promise((_resolve, reject) => { rejectTransport = reject; });
     const controller = new AbortController();
-    const handleFailure = jest.fn(async () => ({ action: 'retry' }));
+    const handleFailure = vi.fn(async () => ({ action: 'retry' }));
     const pending = executeGenerationAttempts({ attempts: [{}, {}], signal: controller.signal, runAttempt: () => waiting, handleFailure });
     await new Promise(resolve => setImmediate(resolve));
     controller.abort();

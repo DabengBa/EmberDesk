@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, describe, expect, vi, test } from 'vitest';
 import { canonicalSqliteManager } from '../src/canonical-sqlite.ts';
 import { runCanonicalMigrations } from '../src/canonical-sqlite-migrations.ts';
 import { upsertCanonicalCharacter } from '../src/endpoints/character-store.ts';
@@ -24,7 +24,7 @@ function fixture() {
         body: { file_type: 'json', preserved_name: 'name.png' },
         file: { destination: dir, filename: 'upload' },
     };
-    const response = { status: jest.fn().mockReturnThis(), send: jest.fn().mockReturnThis(), sendStatus: jest.fn().mockReturnThis() };
+    const response = { status: vi.fn().mockReturnThis(), send: vi.fn().mockReturnThis(), sendStatus: vi.fn().mockReturnThis() };
     return { dir, request, response };
 }
 
@@ -39,7 +39,7 @@ describe('character import route', () => {
             fullPayload: { name: 'Name' },
             shallowPayload: { name: 'Name' },
         });
-        const importer = jest.fn().mockResolvedValue({ ok: true, fileName: 'saved' });
+        const importer = vi.fn().mockResolvedValue({ ok: true, fileName: 'saved' });
         await createCharacterImportHandler(importer)(request, response, () => {});
         expect(importer).toHaveBeenCalledWith(expect.objectContaining({ preservedFileName: 'name', format: 'json' }));
         expect(response.send).toHaveBeenCalledWith({ file_name: 'saved' });
@@ -47,7 +47,7 @@ describe('character import route', () => {
 
     test.each(['failure result', 'exception'])('removes upload after %s', async failure => {
         const { dir, request, response } = fixture();
-        const importer = failure === 'exception' ? jest.fn().mockRejectedValue(new Error('import failed')) : jest.fn().mockResolvedValue({ ok: false });
+        const importer = failure === 'exception' ? vi.fn().mockRejectedValue(new Error('import failed')) : vi.fn().mockResolvedValue({ ok: false });
         await createCharacterImportHandler(importer)(request, response, () => {});
         expect(fs.existsSync(path.join(dir, 'upload'))).toBe(false);
         if (failure === 'exception') {

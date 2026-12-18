@@ -1,4 +1,4 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 
 import { createCharacterImportCoordinator } from '../src/endpoints/character-import-service.ts';
 
@@ -8,7 +8,7 @@ describe('character import service', () => {
         ['png', 'importFromPng'], ['CHARX', 'importFromCharX'], ['BYAF', 'importFromByaf'],
     ])('dispatches %s to %s with the original request context', async (format, handler) => {
         const importers = Object.fromEntries(['importFromYaml', 'importFromJson', 'importFromPng', 'importFromCharX', 'importFromByaf']
-            .map(name => [name, jest.fn(async () => ({ ok: true, fileName: 'Alice.png', avatarName: 'other', refreshHandled: true }))]));
+            .map(name => [name, vi.fn(async () => ({ ok: true, fileName: 'Alice.png', avatarName: 'other', refreshHandled: true }))]));
         const request = { user: { directories: {} } };
         const response = {};
         const run = createCharacterImportCoordinator(importers);
@@ -26,21 +26,21 @@ describe('character import service', () => {
         [{ ok: true, fileName: '' }, { ok: false, reason: 'import_failed', message: undefined }],
         [{ fileName: 'Alice.PNG', refreshHandled: true }, { ok: true, fileName: 'Alice.PNG', avatarName: 'Alice.PNG.png' }],
     ])('preserves result normalization for %p', async (value, expected) => {
-        const handler = jest.fn(async () => value);
+        const handler = vi.fn(async () => value);
         const run = createCharacterImportCoordinator({ importFromYaml: handler, importFromJson: handler, importFromPng: handler, importFromCharX: handler, importFromByaf: handler });
         await expect(run({ uploadPath: '/tmp/card', format: 'json', request: {}, response: {} })).resolves.toEqual(expected);
     });
 
     test('propagates importer failures unchanged', async () => {
         const failure = new Error('import failed');
-        const handler = jest.fn(async () => { throw failure; });
+        const handler = vi.fn(async () => { throw failure; });
         const run = createCharacterImportCoordinator({ importFromYaml: handler, importFromJson: handler, importFromPng: handler, importFromCharX: handler, importFromByaf: handler });
         await expect(run({ uploadPath: '/tmp/card', format: 'png', request: {}, response: {} })).rejects.toBe(failure);
     });
 
     test('dispatches supported formats through the matching importer without touching the derived index', async () => {
         const order = [];
-        const importFromPng = jest.fn(async (uploadPath, { request, response }, preservedFileName) => {
+        const importFromPng = vi.fn(async (uploadPath, { request, response }, preservedFileName) => {
             order.push('import:png');
             expect(uploadPath).toBe('/tmp/upload.png');
             expect(request).toEqual(expect.objectContaining({ user: { directories: { characters: '/chars' } } }));
@@ -49,11 +49,11 @@ describe('character import service', () => {
             return 'Preserved';
         });
         const importCharacterUpload = createCharacterImportCoordinator({
-            importFromYaml: jest.fn(),
-            importFromJson: jest.fn(),
+            importFromYaml: vi.fn(),
+            importFromJson: vi.fn(),
             importFromPng,
-            importFromCharX: jest.fn(),
-            importFromByaf: jest.fn(),
+            importFromCharX: vi.fn(),
+            importFromByaf: vi.fn(),
         });
 
         await expect(importCharacterUpload({
@@ -73,11 +73,11 @@ describe('character import service', () => {
 
     test('rejects unsupported import formats before any importer or derived cache side effect runs', async () => {
         const importCharacterUpload = createCharacterImportCoordinator({
-            importFromYaml: jest.fn(),
-            importFromJson: jest.fn(),
-            importFromPng: jest.fn(),
-            importFromCharX: jest.fn(),
-            importFromByaf: jest.fn(),
+            importFromYaml: vi.fn(),
+            importFromJson: vi.fn(),
+            importFromPng: vi.fn(),
+            importFromCharX: vi.fn(),
+            importFromByaf: vi.fn(),
         });
 
         await expect(importCharacterUpload({
@@ -91,11 +91,11 @@ describe('character import service', () => {
 
     test('preserves route-level failure mapping by returning a failed result when the importer produces no canonical file', async () => {
         const importCharacterUpload = createCharacterImportCoordinator({
-            importFromYaml: jest.fn(async () => ''),
-            importFromJson: jest.fn(),
-            importFromPng: jest.fn(),
-            importFromCharX: jest.fn(),
-            importFromByaf: jest.fn(),
+            importFromYaml: vi.fn(async () => ''),
+            importFromJson: vi.fn(),
+            importFromPng: vi.fn(),
+            importFromCharX: vi.fn(),
+            importFromByaf: vi.fn(),
         });
 
         await expect(importCharacterUpload({

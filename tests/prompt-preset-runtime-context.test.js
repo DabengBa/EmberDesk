@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
@@ -31,8 +31,8 @@ function presetFixture() {
         getSelectedPreset: () => ({ Alice: '0', Bob: '1' })[selected],
         getSelectedPresetName: () => selected,
         getSelectionRevision: () => 0,
-        select: jest.fn(async name => { selected = name; }),
-        save: jest.fn(async name => name),
+        select: vi.fn(async name => { selected = name; }),
+        save: vi.fn(async name => name),
     };
     let chatChanged;
     const api = new Function('getOpenAIPresetService', 'eventSource', 'event_types', 'openai_setting_names', 'openai_settings', 'oai_settings', 'ensurePlainObject', 'lodash', 'structuredClone', `${code}; return { installPresetManagerContext, initPresetManager, getPresetManager, saveSettingsStrict };`)(
@@ -40,7 +40,7 @@ function presetFixture() {
         value => value, { set: (obj, path, value) => { obj[path] = value; } }, structuredClone,
     );
     const state = { main_api: 'openai', characters: [{ name: 'Alice' }, { name: 'Bob' }], this_chid: 0 };
-    const saveSettings = jest.fn(async () => {});
+    const saveSettings = vi.fn(async () => {});
     api.installPresetManagerContext({ get main_api() { return state.main_api; }, get characters() { return state.characters; }, get this_chid() { return state.this_chid; }, saveSettings });
     return { api, state, saveSettings, service, settings, preset, chat: () => chatChanged() };
 }

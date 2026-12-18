@@ -16,15 +16,13 @@
         "lint:fix": "eslint \"**/*.js\" ./*.js --fix"
     },
     "dependencies": {
-        "@jest/globals": "^30.5.2",
         "@playwright/test": "^1.65.1",
-        "@types/jest": "^30.0.0",
+        "@vitest/browser-playwright": "^5.1.2",
         "eslint": "10.15.0",
-        "jest": "^30.5.2"
+        "vitest": "^5.1.2"
     },
     "devDependencies": {
         "@eslint/js": "10.0.1",
-        "eslint-plugin-jest": "29.17.1",
         "eslint-plugin-playwright": "2.12.2",
         "globals": "17.14.0"
     }

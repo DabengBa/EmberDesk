@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { stripTypeScriptTypes } from 'node:module';
@@ -26,14 +26,14 @@ function setup() {
         apiId: 'api', getSelectedPresetName: () => selected,
         getCompletionPresetByName: name => name === 'one' ? preset : undefined,
         readPresetExtensionField: ({ path }) => path === 'regex_scripts' ? preset.extensions.regex_scripts : [],
-        writePresetExtensionField: jest.fn(async () => {}),
+        writePresetExtensionField: vi.fn(async () => {}),
     };
     const context = {
         SCRIPT_TYPES: { GLOBAL: 0, SCOPED: 1, PRESET: 2 }, SCRIPT_TYPE_UNKNOWN: -1,
         DEFAULT_GET_REGEX_SCRIPTS_OPTIONS: { allowedOnly: false }, characters: [alice, bob], this_chid: 0,
-        feature_settings: {}, getPresetManager: () => manager, saveSettingsDebounced: jest.fn(),
+        feature_settings: {}, getPresetManager: () => manager, saveSettingsDebounced: vi.fn(),
         requestSettingsSave: (...args) => context.saveSettingsDebounced(...args),
-        saveSettingsStrict: jest.fn(async () => {}), withStrictSettingsSaveFailureHandler, writeExtensionField: jest.fn(async () => {}),
+        saveSettingsStrict: vi.fn(async () => {}), withStrictSettingsSaveFailureHandler, writeExtensionField: vi.fn(async () => {}),
         lodash: { set: (obj, [key, id], val) => { obj[key] ??= {}; obj[key][id] = val; } }, console,
     };
     context.getCurrentPresetAPI = () => manager.apiId;
@@ -193,7 +193,7 @@ test('global toolbar setter mirrors the persisted scope and refresh contract', a
     const source = readFileSync(new URL('../public/scripts/extensions/regex/index.js', import.meta.url), 'utf8');
     const start = source.indexOf('const regexToolbar = {') + 'const regexToolbar = '.length;
     const end = source.indexOf('\n};', start) + 2;
-    const reloadCurrentChat = jest.fn(async () => {});
+    const reloadCurrentChat = vi.fn(async () => {});
     const context = { ...s.context, captureRegexTarget: s.captureRegexTarget, authorizeRegexTarget: s.authorizeRegexTarget,
         reloadCurrentChat, t: text => text[0] };
     const toolbar = runInNewContext(`(${source.slice(start, end)})`, context);
@@ -271,15 +271,15 @@ function settingsSetup(featureSettings = {}) {
         resolvePersistedCurrentVersion: () => '1', accountStorage: { getState: () => ({}) }, active_character: null,
         amount_gen: 1, max_context: 1, main_api: 'x', getWorldInfoSettings: () => ({}), power_user: {},
         feature_settings: featureSettings, tags: [], tag_map: {}, oai_settings: {}, background_settings: {}, settingsDocumentRevision: 1,
-        beginSettingsSaveSnapshot: () => ({}), finishSettingsSaveSnapshot: jest.fn(), compressRequest: async x => x,
+        beginSettingsSaveSnapshot: () => ({}), finishSettingsSaveSnapshot: vi.fn(), compressRequest: async x => x,
         getRequestHeaders: () => ({}), withWorkspaceTabHeader: headers => headers,
         fetchWithCsrfRecovery: (_, request) => new Promise(resolve => requests.push({ request, resolve })),
         requestSettings: async () => ({ ok: true, json: async () => ({ settings_revision: 4, settings: { amount_gen: 3 } }) }),
         resolveStartupSettingsPlan: ({ data }) => data,
         eventSource: { emit: async () => {} }, event_types: { SETTINGS_UPDATED: 'updated' },
-        toastr: { error: jest.fn(), warning: jest.fn() }, t: strings => strings[0], console: { warn: jest.fn(), error: jest.fn() },
-        saveSettingsDebounced: jest.fn(),
-        runtimeSettingsConflict: createRuntimeSettingsConflictGuard(), window: { dispatchEvent: jest.fn() }, Event: class Event {},
+        toastr: { error: vi.fn(), warning: vi.fn() }, t: strings => strings[0], console: { warn: vi.fn(), error: vi.fn() },
+        saveSettingsDebounced: vi.fn(),
+        runtimeSettingsConflict: createRuntimeSettingsConflictGuard(), window: { dispatchEvent: vi.fn() }, Event: class Event {},
     };
     context.createRuntimeSettingsPersistence = createRuntimeSettingsPersistence;
     const source = readFileSync(new URL('../app/lib/settings/runtime.js', import.meta.url), 'utf8');
@@ -376,7 +376,7 @@ test('character strict non-OK rejects without reverting a later edit', async () 
         extensionFieldWrites: new WeakMap(),
         getCharacterPatchVersion: async () => 'card-version',
         setValueByPath: (object, path, value) => { object.data.extensions.regex_scripts = value; },
-        deleteValueByPath: jest.fn(), getRequestHeaders: () => ({}), console,
+        deleteValueByPath: vi.fn(), getRequestHeaders: () => ({}), console,
         fetch: () => new Promise(resolve => { finish = resolve; }),
     };
     const write = extract('public/scripts/feature-settings.js', 'export async function writeExtensionField(', '\n/**', context);
@@ -392,12 +392,12 @@ test('bulk extension write sends roster snapshots and applies only successful ve
     const alice = { avatar: 'alice.png', canonical_card_version: 'alice-old', data: { extensions: {} } };
     const bob = { avatar: 'bob.png', canonical_card_version: 'bob-old', data: { extensions: {} } };
     const response = { updated: ['alice.png'], skipped: [], failed: ['bob.png'], conflicts: ['bob.png'], canonical_card_versions: { 'alice.png': 'alice-new' } };
-    const fetch = jest.fn(async () => ({ ok: true, json: async () => response }));
+    const fetch = vi.fn(async () => ({ ok: true, json: async () => response }));
     const context = {
         getContext: () => ({ characters: [alice, bob] }), UNSET_VALUE: '__@@UNSET@@__',
         getCharacterPatchVersion: async character => character.canonical_card_version,
-        acknowledgeLegacyCharacterWrite: jest.fn(),
-        getRequestHeaders: () => ({}), setValueByPath, deleteValueByPath: jest.fn(), fetch, console,
+        acknowledgeLegacyCharacterWrite: vi.fn(),
+        getRequestHeaders: () => ({}), setValueByPath, deleteValueByPath: vi.fn(), fetch, console,
     };
     const write = extract('public/scripts/feature-settings.js', 'export async function writeExtensionFieldBulk(', '\nconst coreFeatureInitPromises', context);
     const result = await write([], 'example', 'value', { filterPath: 'data.extensions.example' });
@@ -417,7 +417,7 @@ function presetSetup() {
     let revision = 0;
     const context = {
         ensurePlainObject: value => value, lodash: { set: (obj, key, value) => { obj[key] = value; } },
-        saveSettings: jest.fn(async () => {}), structuredClone,
+        saveSettings: vi.fn(async () => {}), structuredClone,
         getOpenAIPresetService: () => ({ getSelectionRevision: () => revision }),
     };
     const source = readFileSync(new URL('../public/scripts/preset-manager.js', import.meta.url), 'utf8');
@@ -426,7 +426,7 @@ function presetSetup() {
     const method = runInNewContext(`({${source.slice(start, end)}}).writePresetExtensionField`, context);
     const manager = { getPresetList: () => ({ settings }), getSelectedPresetName: () => selected,
         getCompletionPresetByName: name => name === 'one' ? preset : undefined,
-        savePreset: jest.fn(async () => {}) };
+        savePreset: vi.fn(async () => {}) };
     return { write: options => method.call(manager, { name: 'one', path: 'regex_scripts', value: [], strict: true, expectedPreset: preset, ...options }),
         context, manager, preset, select: name => { selected = name; revision++; } };
 }
@@ -557,7 +557,7 @@ test('toolbar propagates strict authorization errors and does not undo a committ
     const source = readFileSync(new URL('../public/scripts/extensions/regex/index.js', import.meta.url), 'utf8');
     const start = source.indexOf('const regexToolbar = {') + 'const regexToolbar = '.length;
     const end = source.indexOf('\n};', start) + 2;
-    const reloadCurrentChat = jest.fn(async () => { throw new Error('refresh failed'); });
+    const reloadCurrentChat = vi.fn(async () => { throw new Error('refresh failed'); });
     const context = { ...s.context, captureRegexTarget: s.captureRegexTarget, authorizeRegexTarget: s.authorizeRegexTarget,
         reloadCurrentChat, t: text => text[0] };
     const toolbar = runInNewContext(`(${source.slice(start, end)})`, context);
@@ -578,8 +578,8 @@ function presetControllerSetup() {
     const controller = create({ getScriptsByType: type => type === 0 ? s.context.feature_settings.regex : [],
         getScriptsForTarget: s.getScriptsForTarget, captureTarget: type => type === 0 ? s.captureRegexTarget(type) : null,
         saveScriptsByType: s.saveScriptsByType, featureSettings: s.context.feature_settings,
-        saveSettings: jest.fn(), afterChange: jest.fn(), confirmUnsaved: jest.fn(), confirmDelete: jest.fn(),
-        promptName: jest.fn(), notify: { error: jest.fn(), success: jest.fn() }, uuid: jest.fn(), SCRIPT_TYPES: { GLOBAL: 0, SCOPED: 1, PRESET: 2 } });
+        saveSettings: vi.fn(), afterChange: vi.fn(), confirmUnsaved: vi.fn(), confirmDelete: vi.fn(),
+        promptName: vi.fn(), notify: { error: vi.fn(), success: vi.fn() }, uuid: vi.fn(), SCRIPT_TYPES: { GLOBAL: 0, SCOPED: 1, PRESET: 2 } });
     return { ...s, controller };
 }
 
@@ -607,7 +607,7 @@ function debugOrderSetup() {
     const context = { ...s.context, DEBUG_GROUP_ORDER: [{ key: 'global', type: 0 }, { key: 'scoped', type: 1 }, { key: 'preset', type: 2 }],
         captureRegexTarget: s.captureRegexTarget, getScriptsForTarget: s.getScriptsForTarget,
         getScriptsByType: type => type === 0 ? s.context.feature_settings.regex : [], translate: text => text,
-        saveScriptsByType: s.saveScriptsByType, regexListBridge: { refresh: jest.fn() } };
+        saveScriptsByType: s.saveScriptsByType, regexListBridge: { refresh: vi.fn() } };
     const save = extract('public/scripts/extensions/regex/index.js', 'async function saveDebugOrder(', '\n/**', context);
     const getGroups = extract('public/scripts/extensions/regex/index.js', 'function getDebugGroups()', '\n/**', context);
     return { ...s, save, getGroups };
@@ -651,11 +651,11 @@ async function integratedPresetSetup() {
     const presets = [{ extensions: { regex_scripts: [] } }, { extensions: { regex_scripts: [] } }];
     const names = { A: 0, B: 1 };
     const port = { read: () => ({ settings, presets, names }), fields: { extensions: 'extensions' },
-        persist: jest.fn(async name => name), remove: jest.fn(async () => {}), emit: jest.fn(async () => {}),
+        persist: vi.fn(async name => name), remove: vi.fn(async () => {}), emit: vi.fn(async () => {}),
         changed: () => {}, normalize: x => x, afterApply: () => {} };
     const service = createPresetService(port);
     const context = { ensurePlainObject: x => x, lodash: { set: (o, k, v) => { o[k] = v; }, get: (o, k) => o[k] },
-        saveSettings: jest.fn(async () => {}), getOpenAIPresetService: () => service, structuredClone };
+        saveSettings: vi.fn(async () => {}), getOpenAIPresetService: () => service, structuredClone };
     const sourceManager = readFileSync(new URL('../public/scripts/preset-manager.js', import.meta.url), 'utf8');
     const start = sourceManager.indexOf('    async writePresetExtensionField(');
     const end = sourceManager.indexOf('\n    }\n}', start) + 6;
@@ -666,8 +666,8 @@ async function integratedPresetSetup() {
         savePreset: (name, body, options) => service.save(name, body, options), writePresetExtensionField: options => write.call(manager, options) };
     const engineContext = { SCRIPT_TYPES: { GLOBAL: 0, SCOPED: 1, PRESET: 2 }, SCRIPT_TYPE_UNKNOWN: -1,
         DEFAULT_GET_REGEX_SCRIPTS_OPTIONS: { allowedOnly: false }, feature_settings: { regex: [{ id: 'r' }] },
-        characters: [], this_chid: undefined, requestSettingsSave: jest.fn(),
-        getPresetManager: () => manager, saveSettingsStrict: jest.fn(async () => {}), withStrictSettingsSaveFailureHandler, console };
+        characters: [], this_chid: undefined, requestSettingsSave: vi.fn(),
+        getPresetManager: () => manager, saveSettingsStrict: vi.fn(async () => {}), withStrictSettingsSaveFailureHandler, console };
     const engine = functions('public/scripts/extensions/regex/engine.js', 'export function getRegexScripts(', '\n/**\n * Check if character', engineContext);
     return { service, port, settings, presets, names, manager, context, engine, engineContext };
 }
@@ -752,7 +752,7 @@ function integratedMoveSetup(sourceType, { noJQuery = false, missingField = fals
 
     const requests = [];
     let failUrl;
-    const fetch = jest.fn(async (url, request) => {
+    const fetch = vi.fn(async (url, request) => {
         requests.push({ url, body: JSON.parse(request.body) });
         if (url === failUrl) { failUrl = undefined; return { ok: false, status: 500, statusText: 'offline' }; }
         if (url === '/api/characters/merge-attributes') return { ok: true, json: async () => ({ canonical_card_version: 'saved-card-version' }) };
@@ -763,9 +763,9 @@ function integratedMoveSetup(sourceType, { noJQuery = false, missingField = fals
         getContext: () => ({ characters: [character], characterId: 0 }), UNSET_VALUE: '__@@UNSET@@__',
         extensionFieldWrites: new WeakMap(),
         getCharacterPatchVersion: async () => 'card-version',
-        acknowledgeLegacyCharacterWrite: jest.fn(),
+        acknowledgeLegacyCharacterWrite: vi.fn(),
         setValueByPath, deleteValueByPath: extract('public/scripts/utils.js', 'export function deleteValueByPath(', '\n/**', {}),
-        getRequestHeaders: () => ({}), fetch, console: { error: jest.fn(), warn: jest.fn() },
+        getRequestHeaders: () => ({}), fetch, console: { error: vi.fn(), warn: vi.fn() },
         $: () => ({ val: value => value === undefined ? domValue : (domValue = value) }),
         document: { getElementById: id => !missingField && id === 'character_json_data' ? {
             get value() { return domValue; }, set value(value) { domValue = value; },
@@ -775,7 +775,7 @@ function integratedMoveSetup(sourceType, { noJQuery = false, missingField = fals
     const writeExtensionField = extract('public/scripts/feature-settings.js', 'export async function writeExtensionField(', '\n/**', characterContext);
     const engineContext = { SCRIPT_TYPES: { GLOBAL: 0, SCOPED: 1, PRESET: 2 }, SCRIPT_TYPE_UNKNOWN: -1,
         DEFAULT_GET_REGEX_SCRIPTS_OPTIONS: { allowedOnly: false }, characters: [character], this_chid: 0,
-        requestSettingsSave: jest.fn(),
+        requestSettingsSave: vi.fn(),
         feature_settings: featureSettings, getPresetManager: () => null,
         saveSettingsStrict: () => settings.save(0, { strict: true }), withStrictSettingsSaveFailureHandler, writeExtensionField, console };
     const engine = functions('public/scripts/extensions/regex/engine.js', 'export function getRegexScripts(', '\n/**\n * Check if character', engineContext);

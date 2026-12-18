@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../public/scripts/message-service.js', import.meta.url), 'utf8');
@@ -6,7 +6,7 @@ const code = source.slice(source.indexOf('export function updateMessageBlock('),
 
 test.each([true, false])('message block refresh updates the model and schedules React with rerenderMessage=%s', rerenderMessage => {
     const state = { chat: [{}], get chatElement() { throw Error('React owns the list'); } };
-    const mount = jest.fn();
+    const mount = vi.fn();
     const update = new Function('state', 'mountReactMainChatMessageListPanel', `${code}; return updateMessageBlock;`)(state, mount);
     const message = { mes: 'original', name: 'A', extra: { display_text: 'display', reasoning: 'thinking', media: [{ type: 'image', url: '/files/image.png' }] } };
     update(0, message, { rerenderMessage });

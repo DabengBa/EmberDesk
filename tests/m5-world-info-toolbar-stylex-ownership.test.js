@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import fs from 'node:fs';
 
 const read = relative => fs.readFileSync(new URL(`../${relative}`, import.meta.url), 'utf8');
@@ -9,9 +9,9 @@ const styleXmock = {
     props: style => ({ className: `_wi_${style.__name ?? 'root'}` }),
     create: styles => Object.fromEntries(Object.entries(styles).map(([name, value]) => [name, { ...value, __name: name }])),
 };
-jest.unstable_mockModule('@stylexjs/stylex', () => styleXmock);
+vi.doMock('@stylexjs/stylex', () => styleXmock);
 
-jest.unstable_mockModule('@/styles/world-info-workbench.styles', () => ({
+vi.doMock('@/styles/world-info-workbench.styles', () => ({
     worldInfoNativeToolbarStyles: Object.fromEntries(
         ['toolbar', 'group', 'worldGroup', 'filterGroup', 'createButton', 'search', 'sort', 'moreWrapper', 'dropdown', 'menuItem', 'menuIcon', 'menuDivider'].map(name => [name, { __name: name }]),
     ),

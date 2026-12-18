@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { expect, test } from '@jest/globals';
+import { expect, test } from 'vitest';
 
 test('Node loads the native TypeScript chat-completions router', () => {
     const entry = new URL('../src/endpoints/backends/chat-completions.ts', import.meta.url).href;

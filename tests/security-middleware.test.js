@@ -1,4 +1,4 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 
 const settings = {
     whitelist: ['127.0.0.1'],
@@ -12,7 +12,7 @@ const settings = {
     'hostWhitelist.scan': false,
 };
 
-jest.unstable_mockModule('../src/util.ts', () => ({
+vi.doMock('../src/util.ts', () => ({
     color: { red: value => value, yellow: value => value, green: value => value },
     getConfigValue: (key, fallback) => settings[key] ?? fallback,
     safeReadFileSync: () => '',
@@ -25,8 +25,8 @@ globalThis.DATA_ROOT = process.env.DATA_ROOT;
 describe('independent inbound security checks', () => {
     test('checks both socket and enabled forwarded IP against the whitelist', async () => {
         const middleware = await getWhitelistMiddleware();
-        const next = jest.fn();
-        const response = { status: jest.fn().mockReturnThis(), send: jest.fn() };
+        const next = vi.fn();
+        const response = { status: vi.fn().mockReturnThis(), send: vi.fn() };
         const request = { socket: { remoteAddress: '127.0.0.1' }, headers: { 'x-real-ip': '10.0.0.5' }, path: '/favicon.ico' };
         middleware(request, response, next);
         expect(response.status).toHaveBeenCalledWith(403);
@@ -37,8 +37,8 @@ describe('independent inbound security checks', () => {
     });
 
     test('checks Host separately from IP', async () => {
-        const next = jest.fn();
-        const response = { writeHead: jest.fn(), end: jest.fn() };
+        const next = vi.fn();
+        const response = { writeHead: vi.fn(), end: vi.fn() };
         await hostWhitelistMiddleware({ headers: { host: 'untrusted.example' } }, response, next);
         expect(response.writeHead).toHaveBeenCalledWith(403, expect.any(Object));
         expect(next).not.toHaveBeenCalled();

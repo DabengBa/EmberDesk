@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { expect, test } from '@jest/globals';
+import { expect, test } from 'vitest';
 
 test('Node loads the native TypeScript presets router graph', () => {
     const entry = new URL('../src/endpoints/presets.ts', import.meta.url).href;

@@ -1,35 +1,35 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { createGenerationPromptBridges } from '../app/lib/generation/prompt-bridges.js';
 
 function fixture(overrides = {}) {
     const storage = {};
-    const panelService = jest.fn(() => ({ subscribe: jest.fn(), getState: jest.fn() }));
+    const panelService = vi.fn(() => ({ subscribe: vi.fn(), getState: vi.fn() }));
     const ports = {
         storage,
         createPromptPanelService: panelService,
         settings: () => ({ stream_openai: true }),
         order: () => [],
-        ensureOrder: jest.fn(),
-        save: jest.fn(),
-        syncTools: jest.fn(),
+        ensureOrder: vi.fn(),
+        save: vi.fn(),
+        syncTools: vi.fn(),
         uuid: () => 'uuid',
         dirty: () => true,
         normalizePipeline: value => value,
         triggerTag: () => 'trigger',
         toolNames: () => ['tool'],
         modelNames: () => ['gpt'],
-        count: jest.fn(),
+        count: vi.fn(),
         lastRunCounts: () => ({ a: 3 }),
-        bindEvents: jest.fn(),
-        openInspector: jest.fn(),
+        bindEvents: vi.fn(),
+        openInspector: vi.fn(),
         characterSelected: () => true,
         usesWorkspaceGeneration: () => true,
         getWorkspaceGenerationTarget: () => ({ version: 2, history: [1] }),
         hasContinuableReply: () => true,
         getChat: () => [{ mes: 'hi' }],
-        previewWorkspaceGeneration: jest.fn(async () => 'workspace-preview'),
-        previewNextGenerationRequest: jest.fn(async () => 'legacy-preview'),
-        closeInspector: jest.fn(),
+        previewWorkspaceGeneration: vi.fn(async () => 'workspace-preview'),
+        previewNextGenerationRequest: vi.fn(async () => 'legacy-preview'),
+        closeInspector: vi.fn(),
         ...overrides,
     };
     return { ports, storage, panelService, bridges: createGenerationPromptBridges(ports) };
@@ -37,7 +37,7 @@ function fixture(overrides = {}) {
 
 test('prompt panel bridge is cached and wires all live ports once', () => {
     const { ports, bridges, panelService } = fixture();
-    const presetService = { subscribe: jest.fn() };
+    const presetService = { subscribe: vi.fn() };
     const first = bridges.getPromptPanelBridge(presetService);
     expect(bridges.getPromptPanelBridge(presetService)).toBe(first);
     expect(panelService).toHaveBeenCalledTimes(1);
@@ -79,7 +79,7 @@ test('legacy preview path and absent workspace history keep send-only actions', 
 test('panel uses the prompt and preset services and preserves the live order array', () => {
     const order = [];
     const { ports, bridges, panelService } = fixture({ order: () => order });
-    const presetService = { subscribe: jest.fn() };
+    const presetService = { subscribe: vi.fn() };
     bridges.getPromptPanelBridge(presetService);
     const panelPorts = panelService.mock.calls[0][0];
     const changed = () => {};

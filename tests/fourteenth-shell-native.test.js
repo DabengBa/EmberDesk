@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as authoring from '../app/lib/characters/authoring-ops.js';
 
@@ -24,11 +24,11 @@ test('textarea autofit preserves native chat scroll while updating height', () =
 
 
 test('character authoring inputs update create state and respect edit mirror writes natively', () => {
-    let spoiler = { replaceChildren: jest.fn() };
+    let spoiler = { replaceChildren: vi.fn() };
     const draft = {};
     let mode = 'create';
-    const save = jest.fn();
-    const field = { value: '', dispatchEvent: jest.fn(event => {
+    const save = vi.fn();
+    const field = { value: '', dispatchEvent: vi.fn(event => {
         expect(event).toMatchObject({ type: 'input', bubbles: true });
         input('depth_prompt_depth', field.value);
     }) };
@@ -66,8 +66,8 @@ function createAvatarPanelToggle(panel, getComputedStyle) {
 }
 
 test('avatar panel toggle animates closed and can be reopened without jQuery', async () => {
-    const animation = { finished: Promise.resolve(), cancel: jest.fn() };
-    const panel = { style: { display: '', overflow: '' }, scrollHeight: 48, animate: jest.fn(() => animation) };
+    const animation = { finished: Promise.resolve(), cancel: vi.fn() };
+    const panel = { style: { display: '', overflow: '' }, scrollHeight: 48, animate: vi.fn(() => animation) };
     const getComputedStyle = element => ({ display: element.style.display === 'none' ? 'none' : 'block' });
     const click = createAvatarPanelToggle(panel, getComputedStyle);
     click();
@@ -85,7 +85,7 @@ test('rapid avatar panel toggles restore the original overflow after cancellatio
         style: { display: '', overflow: 'visible' }, scrollHeight: 48,
         animate: () => {
             let finish;
-            const animation = { finished: new Promise(resolve => { finish = resolve; }), cancel: jest.fn() };
+            const animation = { finished: new Promise(resolve => { finish = resolve; }), cancel: vi.fn() };
             finishes.push(finish);
             return animation;
         },

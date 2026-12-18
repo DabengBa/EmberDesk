@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { beforeEach, describe, expect, vi, test } from 'vitest';
 
 describe('settings cache invalidation', () => {
     beforeEach(() => {
-        jest.resetModules();
+        vi.resetModules();
     });
 
     test('does not repopulate cache with a stale payload after invalidation during rebuild', async () => {

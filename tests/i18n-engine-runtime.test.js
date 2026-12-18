@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, vi, test } from 'vitest';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -11,10 +11,10 @@ const localesDir = path.join(repoRoot, 'public', 'locales');
 // public/scripts/i18n.js pulls in the whole legacy shell through power-user.js,
 // which needs a browser. Only that import is stubbed; the locale engine, its
 // data helpers and the shared ui-locale module all run for real.
-await jest.unstable_mockModule('../public/scripts/power-user.js', () => ({
+await vi.doMock('../public/scripts/power-user.js', () => ({
     registerDebugFunction: () => {},
 }));
-await jest.unstable_mockModule('../public/scripts/notifications.js', () => ({
+await vi.doMock('../public/scripts/notifications.js', () => ({
     default: { success: () => {}, info: () => {}, warning: () => {} },
 }));
 
@@ -57,7 +57,7 @@ function installBrowserStubs({ savedLanguage = null, localeDataAvailable = true 
     // is empty; applyLocale still has to reach its notification step.
     globalThis.$ = () => ({ find: () => ({ each: () => {} }), on: () => {}, get: () => ({}) });
     globalThis.toastr = { success: () => {}, info: () => {}, warning: () => {} };
-    globalThis.location = { reload: jest.fn() };
+    globalThis.location = { reload: vi.fn() };
 
     return { storage, dispatched };
 }
@@ -68,7 +68,7 @@ function installBrowserStubs({ savedLanguage = null, localeDataAvailable = true 
  */
 async function loadEngine(options = {}) {
     const stubs = installBrowserStubs(options);
-    jest.resetModules();
+    vi.resetModules();
     const engine = await import('../public/scripts/i18n.js');
     await engine.initLocales();
     return { engine, ...stubs };
@@ -81,7 +81,7 @@ describe('i18n engine runtime', () => {
 
     afterEach(() => {
         browserGlobals.forEach(key => delete globalThis[key]);
-        jest.resetModules();
+        vi.resetModules();
     });
 
     test('new installs without a saved language load zh-cn', async () => {

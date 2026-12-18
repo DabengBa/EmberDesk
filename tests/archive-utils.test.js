@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from '@jest/globals';
+import { afterEach, describe, expect, test } from 'vitest';
 import { ZipArchive } from 'archiver';
 import fs from 'node:fs';
 import os from 'node:os';

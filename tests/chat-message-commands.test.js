@@ -1,4 +1,4 @@
-import { describe, test, expect, jest } from '@jest/globals';
+import { describe, test, expect, vi } from 'vitest';
 import { createChatMessageCommands } from '../public/scripts/chat-message-commands.js';
 import { createChatMessageRowCommands } from '../public/scripts/chat-message-row-commands.js';
 import { getMessageUid } from '../public/scripts/message-uid.js';
@@ -16,8 +16,8 @@ function fixture() {
         isBlocked: () => false, isGenerating: () => false,
         prepareEdit: text => text.trim(), applyEdit: (id, text) => { chat[id].mes = text.trim(); },
         save: async () => { calls.push('save'); }, saveDebounced: () => calls.push('debounce'),
-        emit: async (event, id) => { calls.push([event, id]); }, refresh: jest.fn(), resetWindow: jest.fn(), taint: jest.fn(),
-        copyText: jest.fn(), notifyCopied: jest.fn(), createId: () => 'new-id',
+        emit: async (event, id) => { calls.push([event, id]); }, refresh: vi.fn(), resetWindow: vi.fn(), taint: vi.fn(),
+        copyText: vi.fn(), notifyCopied: vi.fn(), createId: () => 'new-id',
         confirmDelete: async () => true,
     };
     return { chat, ui, calls, deps, commands: createChatMessageCommands(deps), switchChat: () => { chatId = 'second'; } };
@@ -163,7 +163,7 @@ describe('stable React row command identities', () => {
     test.each(methods)('%s resolves a moved object and rejects a removed object or switched chat', (name, ...args) => {
         const chat = [{}, {}, {}], message = chat[1], uid = getMessageUid(message);
         let current = true;
-        const commands = Object.fromEntries(methods.map(([method]) => [method, jest.fn(() => true)]));
+        const commands = Object.fromEntries(methods.map(([method]) => [method, vi.fn(() => true)]));
         const row = createChatMessageRowCommands({ commands, getChat: () => chat, isCurrentChat: () => current });
         chat.splice(1, 1); chat.unshift(message);
         expect(row[name](uid, ...args)).toBe(true);
@@ -181,7 +181,7 @@ describe('stable React row command identities', () => {
         const uid = getMessageUid(f.chat[1]), moved = f.chat[1], neighbor = f.chat[0];
         const row = createChatMessageRowCommands({ commands: f.commands, getChat: () => f.chat, isCurrentChat: () => true });
         let release;
-        f.deps.save = jest.fn(() => new Promise(resolve => { release = resolve; }));
+        f.deps.save = vi.fn(() => new Promise(resolve => { release = resolve; }));
         row.startMessageEdit(uid);
         row.updateMessageEdit(uid, 'before move');
         f.deps.refresh.mockClear();
@@ -200,7 +200,7 @@ describe('stable React row command identities', () => {
         const removedUid = getMessageUid(f.chat[0]), survivorUid = getMessageUid(f.chat[1]);
         const row = createChatMessageRowCommands({ commands: f.commands, getChat: () => f.chat, isCurrentChat: () => true });
         let release;
-        f.deps.save = jest.fn(() => new Promise(resolve => { release = resolve; }));
+        f.deps.save = vi.fn(() => new Promise(resolve => { release = resolve; }));
         const pending = f.commands.deleteMatching((_, index) => index === 0);
         expect(f.deps.refresh).toHaveBeenCalledTimes(1);
         expect(row.startMessageReasoningEdit(removedUid)).toBe(false);

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, describe, expect, vi, test } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -40,7 +40,8 @@ function withScriptContractFixture(files, callback) {
 }
 
 async function importRequestContextModule() {
-    return import(`../public/scripts/request-context.js?requestContext=${Date.now()}-${Math.random()}`);
+    vi.resetModules();
+    return import('../public/scripts/request-context.js');
 }
 
 const originalGlobals = {
@@ -131,7 +132,7 @@ describe('request context runtime contract', () => {
 
     test('loads the CSRF token into subsequent request headers', async () => {
         const module = await importRequestContextModule();
-        globalThis.fetch = jest.fn(async () => ({
+        globalThis.fetch = vi.fn(async () => ({
             json: async () => ({ token: 'csrf-test-token' }),
         }));
 
@@ -144,7 +145,7 @@ describe('request context runtime contract', () => {
 
     test('propagates CSRF fetch errors to the bootstrap owner', async () => {
         const module = await importRequestContextModule();
-        globalThis.fetch = jest.fn(async () => {
+        globalThis.fetch = vi.fn(async () => {
             throw new Error('csrf unavailable');
         });
 
@@ -153,7 +154,7 @@ describe('request context runtime contract', () => {
 
     test('provides the current token for multipart requests without setting a content type', async () => {
         const module = await importRequestContextModule();
-        globalThis.fetch = jest.fn(async () => ({ json: async () => ({ token: 'loaded-token' }) }));
+        globalThis.fetch = vi.fn(async () => ({ json: async () => ({ token: 'loaded-token' }) }));
         await module.loadCsrfToken();
         expect(module.getRequestHeaders({ omitContentType: true })).toEqual({ 'X-CSRF-Token': 'loaded-token' });
     });
@@ -163,7 +164,7 @@ describe('standalone mode runtime contract', () => {
     test.each([true, false])('preserves body classes when standalone is %s', standalone => {
         const classes = new Set(['existing']);
         const body = { classList: { add: value => classes.add(value) } };
-        const matchMedia = jest.fn(() => ({ matches: standalone }));
+        const matchMedia = vi.fn(() => ({ matches: standalone }));
         initStandaloneMode({ matchMedia }, { body });
 
         expect(matchMedia).toHaveBeenCalledWith('(display-mode: standalone)');

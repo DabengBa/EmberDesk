@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { createGenerationRecoveryActions } from '../app/lib/generation/recovery-actions.js';
 
 function fixture(overrides = {}) {
@@ -8,11 +8,11 @@ function fixture(overrides = {}) {
     ];
     const ports = {
         getChat: () => chat,
-        setMessageUiState: jest.fn(),
-        clearMessageUiState: jest.fn(),
-        scheduleRefresh: jest.fn(),
-        mountMessageList: jest.fn(async () => {}),
-        replaceRecoveryMessage: jest.fn(async () => 'replaced'),
+        setMessageUiState: vi.fn(),
+        clearMessageUiState: vi.fn(),
+        scheduleRefresh: vi.fn(),
+        mountMessageList: vi.fn(async () => {}),
+        replaceRecoveryMessage: vi.fn(async () => 'replaced'),
         t: strings => strings[0],
         ...overrides,
     };

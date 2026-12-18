@@ -1,4 +1,4 @@
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 import { MacroLexer } from '../../public/scripts/macros/engine/MacroLexer.js';
 
 /** @typedef {import('chevrotain').ILexingResult} ILexingResult */

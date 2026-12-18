@@ -1,6 +1,6 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ translate: text => text }));
+vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
 
 function deferred() {
     let resolve;

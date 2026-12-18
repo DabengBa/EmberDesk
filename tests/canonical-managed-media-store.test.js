@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { afterEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, describe, expect, vi, test } from 'vitest';
 
 import { createCanonicalSqliteManager } from '../src/canonical-sqlite.ts';
 import { runCanonicalMigrations } from '../src/canonical-sqlite-migrations.ts';
@@ -47,7 +47,7 @@ function createDirectories(root) {
 
 function createManager() {
     const manager = createCanonicalSqliteManager({
-        logger: { info: jest.fn(), warn: jest.fn() },
+        logger: { info: vi.fn(), warn: vi.fn() },
     });
     managers.push(manager);
     return manager;

@@ -1,11 +1,11 @@
-import { expect, jest, test } from '@jest/globals';
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ translate: text => text }));
+import { expect, vi, test } from 'vitest';
+vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
 const { createWorldInfoWorkbenchSession, createWorldInfoWorkbenchCommands } = await import('../public/scripts/world-info-workbench-service.js');
 
 test('selector snapshots are stable, replay notifies, and opening never changes activation', async () => {
-    const load = jest.fn(async () => ({ entries: { 1: { uid: 1 } } }));
+    const load = vi.fn(async () => ({ entries: { 1: { uid: 1 } } }));
     const session = createWorldInfoWorkbenchSession({ worldNames: [], loadWorldInfo: load });
-    const changes = jest.fn();
+    const changes = vi.fn();
     const unsubscribe = session.subscribeSelectors(changes);
     const initial = session.getSelectorSnapshot();
     expect(session.getSelectorSnapshot()).toBe(initial);
@@ -34,7 +34,7 @@ test('global activation filters and deduplicates through the existing command, s
     let selected = [];
     const session = createWorldInfoWorkbenchSession({ worldNames: ['A', 'B'], loadWorldInfo: async () => ({ entries: {} }) });
     await session.selectWorldName('B');
-    const save = jest.fn(), emitUpdated = jest.fn();
+    const save = vi.fn(), emitUpdated = vi.fn();
     const commands = createWorldInfoWorkbenchCommands({ getWorldNames: () => ['A', 'B'], getSelectedNames: () => selected, setSelectedNames: value => { selected = value; }, getSession: () => session, save, emitUpdated });
     expect(commands.setGlobalActiveNames(['A', 'A', 'missing'])).toEqual(['A']);
     expect(session.getSelectorSnapshot()).toMatchObject({ globalActiveNames: ['A'], editorWorldName: 'B' });

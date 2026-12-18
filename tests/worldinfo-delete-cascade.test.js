@@ -1,21 +1,21 @@
-import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, vi, test } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const readCharacterCardMock = jest.fn();
-const writeCharacterCardMock = jest.fn();
-const parseCharacterCardMock = jest.fn();
-const invalidateDirectoryMock = jest.fn();
+const readCharacterCardMock = vi.fn();
+const writeCharacterCardMock = vi.fn();
+const parseCharacterCardMock = vi.fn();
+const invalidateDirectoryMock = vi.fn();
 
-jest.unstable_mockModule('../src/character-card-parser.ts', () => ({
+vi.doMock('../src/character-card-parser.ts', () => ({
     read: readCharacterCardMock,
     write: writeCharacterCardMock,
     parse: parseCharacterCardMock,
     extractImageData: image => image,
 }));
 
-jest.unstable_mockModule('../src/endpoints/settings-cache.ts', () => ({
+vi.doMock('../src/endpoints/settings-cache.ts', () => ({
     invalidateDirectory: invalidateDirectoryMock,
 }));
 

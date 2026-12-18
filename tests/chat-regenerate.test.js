@@ -1,10 +1,11 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 import { createGenerationCallerService } from '../app/lib/generation/caller.ts';
 
 async function importFreshCore() {
-    return import(`../public/scripts/chat-regenerate.js?cacheBust=${Date.now()}-${Math.random()}`);
+    vi.resetModules();
+    return import('../public/scripts/chat-regenerate.js');
 }
 
 const userMessage = (mes = 'hi') => ({ is_user: true, is_system: false, mes, extra: {} });
@@ -25,10 +26,10 @@ async function restoreFixture() {
         getCurrentChatId: () => env.chatId,
         getCurrentGenerationContextIdentity: () => ({ chatId: env.chatId, chatReference: env.chat, contextRevision: env.revision }),
         isReactMainChatOwner: () => false, mainChatVisibleStartIndices: new Map(),
-        saveChatDebounced: jest.fn(), eventSource: { emit: jest.fn(async () => {}) },
-        event_types: { MESSAGE_DELETED: 'deleted' }, redisplayChat: jest.fn(async () => {}),
-        saveChatConditional: jest.fn(async predicate => predicate ? predicate() : true),
-        scrollChatToBottom: jest.fn(), console,
+        saveChatDebounced: vi.fn(), eventSource: { emit: vi.fn(async () => {}) },
+        event_types: { MESSAGE_DELETED: 'deleted' }, redisplayChat: vi.fn(async () => {}),
+        saveChatConditional: vi.fn(async predicate => predicate ? predicate() : true),
+        scrollChatToBottom: vi.fn(), console,
     };
     const lifecycle = createGenerationLifecycleService(env.getCurrentGenerationContextIdentity);
     env.getGenerationLifecycleService = () => lifecycle;
@@ -85,7 +86,7 @@ test('typed lifecycle removes a generated tail synchronously and registers its r
 test('real regenerate removal uses the installed typed owner', async () => {
     const f = await restoreFixture();
     const lifecycle = f.env.getGenerationLifecycleService();
-    const owner = jest.spyOn(lifecycle, 'removeRegenerateTail');
+    const owner = vi.spyOn(lifecycle, 'removeRegenerateTail');
     const snapshot = f.removeRegenerateTurnTail();
     expect(owner).toHaveBeenCalledTimes(1);
     expect(snapshot.messages[0].mes).toBe('original');

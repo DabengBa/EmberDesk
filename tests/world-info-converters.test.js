@@ -1,6 +1,6 @@
-import { jest } from '@jest/globals';
+import { vi } from 'vitest';
 
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ translate: text => text }));
+vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
 
 const {
     convertAgnaiMemoryBook,

@@ -1,4 +1,4 @@
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
 test.each(['bridge', 'list', 'popup', 'stale'])('past chat failures notify only the active query: %s', async scenario => {

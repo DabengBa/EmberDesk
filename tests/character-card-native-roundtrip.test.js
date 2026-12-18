@@ -1,8 +1,8 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { TavernCardValidator } from '../src/validator/TavernCardValidator.ts';
 
-jest.unstable_mockModule('../src/endpoints/worldinfo-routes.ts', () => ({
-    readWorldInfoFile: jest.fn(() => ({
+vi.doMock('../src/endpoints/worldinfo-routes.ts', () => ({
+    readWorldInfoFile: vi.fn(() => ({
         entries: { 0: { uid: 0, key: ['Alice'], content: 'A linked world entry', position: 0 } },
     })),
 }));

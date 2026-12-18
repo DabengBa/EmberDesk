@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals';
+import { vi } from 'vitest';
 import { createChatImportOperation } from '../public/scripts/chat-import-protocol.js';
 
 function response(status, body) {
@@ -9,7 +9,7 @@ test('retries an ambiguous upload with the same operation and immutable file dat
     const form = new FormData();
     form.set('avatar', new Blob(['original']), 'one.jsonl');
     form.set('file_type', 'jsonl');
-    const send = jest.fn().mockRejectedValueOnce(new Error('lost response'))
+    const send = vi.fn().mockRejectedValueOnce(new Error('lost response'))
         .mockResolvedValueOnce(response(200, { res: true, fileNames: ['imported'] }));
     const operation = createChatImportOperation(form, { send, operationId: 'stable-id' });
     form.set('file_type', 'json');
@@ -23,7 +23,7 @@ test('retries an ambiguous upload with the same operation and immutable file dat
 });
 
 test('partial conflict is reported and a later retry retains the same operation id', async () => {
-    const send = jest.fn().mockResolvedValueOnce(response(409, { error: 'chat_conflict', completed: ['first'] }))
+    const send = vi.fn().mockResolvedValueOnce(response(409, { error: 'chat_conflict', completed: ['first'] }))
         .mockResolvedValueOnce(response(200, { res: true, fileNames: ['first', 'second'] }));
     const operation = createChatImportOperation(new FormData(), { send, operationId: 'retry-id' });
     expect(await operation.run()).toEqual({ ok: false, error: 'chat_conflict', completed: ['first'], status: 409 });
@@ -32,7 +32,7 @@ test('partial conflict is reported and a later retry retains the same operation 
 });
 
 test('independent files receive distinct operation ids and failed imports are not reported as success', async () => {
-    const send = jest.fn().mockResolvedValue(response(200, { error: true }));
+    const send = vi.fn().mockResolvedValue(response(200, { error: true }));
     const first = createChatImportOperation(new FormData(), { send });
     const second = createChatImportOperation(new FormData(), { send });
     expect((await first.run()).ok).toBe(false);
@@ -41,7 +41,7 @@ test('independent files receive distinct operation ids and failed imports are no
 });
 
 test('uses the reported format rejection as the reason without retrying the upload', async () => {
-    const send = jest.fn().mockResolvedValue(response(200, { error: true, report: { reason: 'unsupported-json-format' } }));
+    const send = vi.fn().mockResolvedValue(response(200, { error: true, report: { reason: 'unsupported-json-format' } }));
     const operation = createChatImportOperation(new FormData(), { send });
     expect(await operation.run()).toEqual({ ok: false, error: 'unsupported-json-format', completed: [], status: 200 });
     expect(send).toHaveBeenCalledTimes(1);

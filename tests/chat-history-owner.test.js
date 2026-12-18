@@ -1,4 +1,4 @@
-import { expect, test } from '@jest/globals';
+import { expect, test } from 'vitest';
 import { formatMessageHistoryItem } from '../app/lib/chat/history-ops.js';
 import { IGNORE_SYMBOL } from '../public/scripts/constants.js';
 

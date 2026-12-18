@@ -1,16 +1,16 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { createCharacterCompatibilityBindings } from '../app/lib/characters/compatibility-bindings.js';
-jest.unstable_mockModule('../public/scripts/world-info-state.js', () => ({ world_names: [] }));
+vi.doMock('../public/scripts/world-info-state.js', () => ({ world_names: [] }));
 const { createWorldInfoPanelUi } = await import('../public/scripts/world-info-panel-ui.js');
 
 test('panel menu and file picker retain keyboard, busy, reset and outside-click behavior without panel jQuery', async () => {
     class Element {
-        constructor() { this.handlers = {}; this.style = {}; this.attrs = {}; this.classList = { toggle: jest.fn(), remove: jest.fn() }; this.focus = jest.fn(); this.click = jest.fn(() => this.fire('click')); }
+        constructor() { this.handlers = {}; this.style = {}; this.attrs = {}; this.classList = { toggle: vi.fn(), remove: vi.fn() }; this.focus = vi.fn(); this.click = vi.fn(() => this.fire('click')); }
         addEventListener(type, handler) { (this.handlers[type] ??= []).push(handler); }
         setAttribute(key, value) { this.attrs[key] = value; }
         querySelectorAll() { return [item]; }
         getClientRects() { return [1]; }
-        fire(type, event = {}) { return Promise.all((this.handlers[type] ?? []).map(handler => handler.call(this, { target: this, currentTarget: this, stopPropagation: jest.fn(), preventDefault: jest.fn(), ...event }))); }
+        fire(type, event = {}) { return Promise.all((this.handlers[type] ?? []).map(handler => handler.call(this, { target: this, currentTarget: this, stopPropagation: vi.fn(), preventDefault: vi.fn(), ...event }))); }
     }
     class Input extends Element {}
     const input = new Input(), item = new Element(), menu = new Element(), dropdown = new Element();
@@ -22,12 +22,12 @@ test('panel menu and file picker retain keyboard, busy, reset and outside-click 
     globalThis.document = doc; globalThis.HTMLInputElement = Input; globalThis.Element = Element;
     globalThis.$ = value => {
         if (value !== '#world_button') throw new Error(`unexpected jQuery: ${value}`);
-        return { on: jest.fn() };
+        return { on: vi.fn() };
     };
     let busy = true;
-    const importFiles = jest.fn(async () => {});
+    const importFiles = vi.fn(async () => {});
     try {
-        const init = createWorldInfoPanelUi({ addLongPressEvent: jest.fn(), isWorldInfoImportBusy: () => busy, importWorldInfoFiles: importFiles, DragAndDropHandler: class {}, t: strings => strings[0] });
+        const init = createWorldInfoPanelUi({ addLongPressEvent: vi.fn(), isWorldInfoImportBusy: () => busy, importWorldInfoFiles: importFiles, DragAndDropHandler: class {}, t: strings => strings[0] });
         init(); init();
         await item.fire('click'); expect(input.click).not.toHaveBeenCalled();
         busy = false; await item.fire('click'); expect(input.click).toHaveBeenCalledTimes(1);
@@ -54,13 +54,13 @@ test('chat lorebook delegation accepts dynamic nested clicks and management acti
 
     button.click = () => listeners.click.forEach(handler => handler({ target: button, shiftKey: false, altKey: false }));
     const child = Object.assign(new Element(), { closest: selector => selector === '.chat_lorebook_button' ? button : null });
-    const assign = jest.fn();
-    const longPress = jest.fn();
+    const assign = vi.fn();
+    const longPress = vi.fn();
     const previous = { document: globalThis.document, Element: globalThis.Element, $: globalThis.$ };
     globalThis.document = doc; globalThis.Element = Element;
     globalThis.$ = value => {
         if (value !== '#world_button') throw new Error(`unexpected jQuery: ${value}`);
-        return { on: jest.fn() };
+        return { on: vi.fn() };
     };
     try {
         const init = createWorldInfoPanelUi({ addLongPressEvent: longPress, assignLorebookToChat: assign });
@@ -88,7 +88,7 @@ test('world button reads current character identity and routes numeric draft sen
     const menuOrder = [];
     const button = { addEventListener: (_type, fn) => { click = fn; } };
     const dropdown = { set value(value) { menuOrder.push(value); }, dispatchEvent(event) { menuOrder.push(event.type); } };
-    const doc = { getElementById: id => ({ world_button: button, set_character_world: control, 'char-management-dropdown': dropdown })[id], querySelector: () => null, addEventListener: jest.fn() };
+    const doc = { getElementById: id => ({ world_button: button, set_character_world: control, 'char-management-dropdown': dropdown })[id], querySelector: () => null, addEventListener: vi.fn() };
     const previous = { document: globalThis.document, $: globalThis.$ };
     globalThis.document = doc;
     globalThis.$ = selector => {
@@ -97,12 +97,12 @@ test('world button reads current character identity and routes numeric draft sen
         if (selector === '#char-management-dropdown') return { val: value => { menuOrder.push(value); return { trigger: type => menuOrder.push(type) }; } };
         throw new Error(`unexpected jQuery: ${selector}`);
     };
-    const edit = jest.fn(), embedded = jest.fn(() => false);
+    const edit = vi.fn(), embedded = vi.fn(() => false);
     const { world_names } = await import('../public/scripts/world-info-state.js');
     try {
         world_names.push('Alice lore');
         createWorldInfoPanelUi({ characters: [{ data: { extensions: { world: 'Alice lore' } } }, { data: { extensions: {} } }],
-            checkEmbeddedWorld: embedded, openWorldInfoEditor: edit, addLongPressEvent: jest.fn() })();
+            checkEmbeddedWorld: embedded, openWorldInfoEditor: edit, addLongPressEvent: vi.fn() })();
         await click({ shiftKey: false, altKey: false });
 
         expect(edit).toHaveBeenCalledWith('Alice lore');
@@ -119,13 +119,13 @@ test('world button reads current character identity and routes numeric draft sen
 test('world button uses native click and bubbling management change', async () => {
     const callbacks = {};
     const option = { dataset: { chid: '-1' }, value: 'world-action' };
-    const dropdown = { value: '', dispatchEvent: jest.fn() };
+    const dropdown = { value: '', dispatchEvent: vi.fn() };
     const button = { addEventListener: (type, cb) => { callbacks[type] = cb; } };
     const previous = { document: globalThis.document, $: globalThis.$ };
-    globalThis.document = { getElementById: id => ({ world_button: button, set_character_world: option, 'char-management-dropdown': dropdown })[id], querySelector: () => null, addEventListener: jest.fn() };
+    globalThis.document = { getElementById: id => ({ world_button: button, set_character_world: option, 'char-management-dropdown': dropdown })[id], querySelector: () => null, addEventListener: vi.fn() };
     globalThis.$ = () => { throw new Error('world button must not use jQuery'); };
     try {
-        createWorldInfoPanelUi({ addLongPressEvent: jest.fn() })();
+        createWorldInfoPanelUi({ addLongPressEvent: vi.fn() })();
         await callbacks.click({ shiftKey: false, altKey: false });
 
         expect(dropdown.value).toBe('world-action');
@@ -136,7 +136,7 @@ test('world button uses native click and bubbling management change', async () =
 test('native management listener handles world action before resetting selection', async () => {
     let listener;
     const target = { selectedOptions: [{ id: 'set_character_world' }], selectedIndex: 2, addEventListener: (_type, fn) => { listener = fn; } };
-    const popup = jest.fn(async () => { expect(target.selectedIndex).toBe(2); });
+    const popup = vi.fn(async () => { expect(target.selectedIndex).toBe(2); });
     createCharacterCompatibilityBindings({
         document: { getElementById: id => id === 'char-management-dropdown' ? target : null },
         openCharacterWorldPopup: popup,

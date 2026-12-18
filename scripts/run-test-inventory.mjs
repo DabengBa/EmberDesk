@@ -15,7 +15,7 @@ import {
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const testsRoot = path.join(repoRoot, 'tests');
-const jestEntry = path.join(testsRoot, 'node_modules', 'jest', 'bin', 'jest.js');
+const vitestEntry = path.join(testsRoot, 'node_modules', 'vitest', 'vitest.mjs');
 const playwrightEntry = path.join(
     testsRoot,
     'node_modules',
@@ -23,7 +23,7 @@ const playwrightEntry = path.join(
     'test',
     'cli.js',
 );
-const inventoryConfig = path.join(testsRoot, 'jest.inventory.config.cjs');
+const vitestConfig = path.join(testsRoot, 'vitest.config.mjs');
 const playwrightConfig = path.join(testsRoot, 'playwright.config.js');
 
 function readOption(args, name) {
@@ -71,11 +71,11 @@ if (!staticOnly) {
     const result = spawnSync(
         process.execPath,
         [
-            '--experimental-vm-modules',
-            jestEntry,
+            vitestEntry,
+            'run',
             '--config',
-            inventoryConfig,
-            '--json',
+            vitestConfig,
+            '--reporter=json',
             `--outputFile=${jestOutput}`,
         ],
         {

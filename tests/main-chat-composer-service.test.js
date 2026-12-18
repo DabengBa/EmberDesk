@@ -1,7 +1,8 @@
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 
 async function importFreshService() {
-    return import(`../public/scripts/main-chat-composer-service.js?cacheBust=${Date.now()}-${Math.random()}`);
+    vi.resetModules();
+    return import('../public/scripts/main-chat-composer-service.js');
 }
 
 describe('main chat composer service', () => {

@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-import { afterEach, describe, expect, test } from '@jest/globals';
+import { afterEach, describe, expect, test } from 'vitest';
 import { resolveCanonicalChatProjectionPath } from '../src/endpoints/canonical-chat-projection-path.ts';
 
 const roots = [];

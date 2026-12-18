@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals';
+import { vi } from 'vitest';
 
 import {
     buildTextMatcher,
@@ -370,21 +370,21 @@ describe('runCharacterTextReplace orchestration', () => {
 
     function makeDependencies(overrides = {}) {
         return {
-            getCanonicalCharacterCardJson: jest.fn(async () => cardJson),
-            getCharacterWriteDependencies: jest.fn(() => ({ getCardJson: () => undefined })),
-            getWorldInfoWriteState: jest.fn(async () => ({ ok: true, db: { fake: true } })),
-            getWorldBookSnapshot: jest.fn(() => ({ payload: structuredClone(worldBook), revision: 1 })),
-            commitWorldBookWithProjectionIntent: jest.fn(() => 'world-path-v1:test'),
-            replayWorldProjection: jest.fn(),
-            listCanonicalCharactersBoundToWorld: jest.fn(() => [{ avatar: 'Seraphina.png' }, { avatar: 'Other.png' }]),
-            convertWorldInfoToCharacterBook: jest.fn((name, entries) => ({ name, entries: Object.values(entries) })),
-            getCharacterFeatureFlags: jest.fn(() => ({ enabled: true })),
-            openChatSession: jest.fn(async () => ({
+            getCanonicalCharacterCardJson: vi.fn(async () => cardJson),
+            getCharacterWriteDependencies: vi.fn(() => ({ getCardJson: () => undefined })),
+            getWorldInfoWriteState: vi.fn(async () => ({ ok: true, db: { fake: true } })),
+            getWorldBookSnapshot: vi.fn(() => ({ payload: structuredClone(worldBook), revision: 1 })),
+            commitWorldBookWithProjectionIntent: vi.fn(() => 'world-path-v1:test'),
+            replayWorldProjection: vi.fn(),
+            listCanonicalCharactersBoundToWorld: vi.fn(() => [{ avatar: 'Seraphina.png' }, { avatar: 'Other.png' }]),
+            convertWorldInfoToCharacterBook: vi.fn((name, entries) => ({ name, entries: Object.values(entries) })),
+            getCharacterFeatureFlags: vi.fn(() => ({ enabled: true })),
+            openChatSession: vi.fn(async () => ({
                 ok: true, db: { fake: true }, locator: { session_id: 's1' }, filePath: '/data/chats/Seraphina/chat.jsonl', cardName: 'Seraphina',
             })),
-            writeChatSession: jest.fn(() => ({ ok: true })),
-            readCanonicalChatVersionedPayload: jest.fn(() => ({ payload: structuredClone(chatPayload), version: 'test-version' })),
-            editCharacterCard: jest.fn(async () => ({ ok: true })),
+            writeChatSession: vi.fn(() => ({ ok: true })),
+            readCanonicalChatVersionedPayload: vi.fn(() => ({ payload: structuredClone(chatPayload), version: 'test-version' })),
+            editCharacterCard: vi.fn(async () => ({ ok: true })),
             ...overrides,
         };
     }
@@ -444,8 +444,8 @@ describe('runCharacterTextReplace orchestration', () => {
         };
         let persisted = imported;
         const deps = makeDependencies({
-            getWorldBookSnapshot: jest.fn(() => ({ payload: persisted, revision: 1 })),
-            commitWorldBookWithProjectionIntent: jest.fn((_db, { payload }) => { persisted = payload; return 'world-path-v1:test'; }),
+            getWorldBookSnapshot: vi.fn(() => ({ payload: persisted, revision: 1 })),
+            commitWorldBookWithProjectionIntent: vi.fn((_db, { payload }) => { persisted = payload; return 'world-path-v1:test'; }),
         });
         const body = { ...fullBody, excluded: ['entries[0].comment'] };
         const result = await runCharacterTextReplace({ request: makeRequest(body), apply: true, dependencies: deps });
@@ -464,14 +464,14 @@ describe('runCharacterTextReplace orchestration', () => {
     test('apply writes world book first, then card with refreshed snapshot, then chat', async () => {
         const order = [];
         const deps = makeDependencies({
-            commitWorldBookWithProjectionIntent: jest.fn(() => { order.push('world'); return 'world-path-v1:test'; }),
-            editCharacterCard: jest.fn(async ({ characterData }) => {
+            commitWorldBookWithProjectionIntent: vi.fn(() => { order.push('world'); return 'world-path-v1:test'; }),
+            editCharacterCard: vi.fn(async ({ characterData }) => {
                 order.push('card');
                 const card = JSON.parse(characterData);
                 expect(card.data.character_book).toBeDefined();
                 return { ok: true };
             }),
-            writeChatSession: jest.fn(() => { order.push('chat'); return { ok: true }; }),
+            writeChatSession: vi.fn(() => { order.push('chat'); return { ok: true }; }),
         });
         const result = await runCharacterTextReplace({
             request: makeRequest(fullBody),
@@ -488,8 +488,8 @@ describe('runCharacterTextReplace orchestration', () => {
 
     test('reports committed card and chat even when their compatibility projections fail', async () => {
         const deps = makeDependencies({
-            editCharacterCard: jest.fn(async () => ({ ok: false, authorityCommitted: true, reason: 'projection_failed', repairKey: 'card:repair' })),
-            writeChatSession: jest.fn(() => ({ ok: false, authorityCommitted: true, reason: 'projection_failed', repairKey: 'chat:repair' })),
+            editCharacterCard: vi.fn(async () => ({ ok: false, authorityCommitted: true, reason: 'projection_failed', repairKey: 'card:repair' })),
+            writeChatSession: vi.fn(() => ({ ok: false, authorityCommitted: true, reason: 'projection_failed', repairKey: 'chat:repair' })),
         });
         const result = await runCharacterTextReplace({ request: makeRequest(fullBody), apply: true, dependencies: deps });
 
@@ -508,7 +508,7 @@ describe('runCharacterTextReplace orchestration', () => {
 
     test('reports a changed bound book separately from an uncommitted embedded snapshot', async () => {
         const deps = makeDependencies({
-            editCharacterCard: jest.fn(async () => ({ ok: false, authorityCommitted: false, reason: 'card_write_failed' })),
+            editCharacterCard: vi.fn(async () => ({ ok: false, authorityCommitted: false, reason: 'card_write_failed' })),
         });
         const result = await runCharacterTextReplace({ request: makeRequest(fullBody), apply: true, dependencies: deps });
 
@@ -527,7 +527,7 @@ describe('runCharacterTextReplace orchestration', () => {
 
     test('stops after an unexpected world commit failure and returns progress', async () => {
         const deps = makeDependencies({
-            commitWorldBookWithProjectionIntent: jest.fn(() => { throw new Error('database unavailable'); }),
+            commitWorldBookWithProjectionIntent: vi.fn(() => { throw new Error('database unavailable'); }),
         });
         const result = await runCharacterTextReplace({ request: makeRequest(fullBody), apply: true, dependencies: deps });
         expect(result).toMatchObject({ ok: false, status: 500, partial: false, reason: 'world_book_write_failed' });
@@ -539,7 +539,7 @@ describe('runCharacterTextReplace orchestration', () => {
     });
 
     test('reports a concurrent chat conflict with the earlier committed progress', async () => {
-        const deps = makeDependencies({ writeChatSession: jest.fn(() => ({ ok: false, reason: 'conflict' })) });
+        const deps = makeDependencies({ writeChatSession: vi.fn(() => ({ ok: false, reason: 'conflict' })) });
         const result = await runCharacterTextReplace({ request: makeRequest(fullBody), apply: true, dependencies: deps });
         expect(result).toMatchObject({ ok: false, status: 409, partial: true, reason: 'chat_write_failed', applied: { card: true, worldBook: true, chat: false } });
         expect(result.areas.chats).toMatchObject({ status: 'failed', reason: 'conflict' });
@@ -547,7 +547,7 @@ describe('runCharacterTextReplace orchestration', () => {
 
     test('reports a concurrent card conflict after the world commit and stops before chat', async () => {
         const conflict = Object.assign(new Error('character_card_conflict'), { code: 'CHARACTER_CARD_CONFLICT' });
-        const deps = makeDependencies({ editCharacterCard: jest.fn(async () => { throw conflict; }) });
+        const deps = makeDependencies({ editCharacterCard: vi.fn(async () => { throw conflict; }) });
         const result = await runCharacterTextReplace({ request: makeRequest(fullBody), apply: true, dependencies: deps });
         expect(result).toMatchObject({ ok: false, status: 409, partial: true, reason: 'card_conflict', applied: { card: false, worldBook: true, chat: false } });
         expect(deps.editCharacterCard).toHaveBeenCalledWith(expect.objectContaining({ expectedCardJson: cardJson }));
@@ -562,8 +562,8 @@ describe('runCharacterTextReplace orchestration', () => {
         const body = { ...fullBody, areas: { card: false, worldBook: true, chats: 'off' } };
         for (const committed of [false, true]) {
             const deps = makeDependencies({
-                getCanonicalCharacterCardJson: jest.fn(async () => embeddedCard),
-                editCharacterCard: jest.fn(async () => committed
+                getCanonicalCharacterCardJson: vi.fn(async () => embeddedCard),
+                editCharacterCard: vi.fn(async () => committed
                     ? { ok: false, authorityCommitted: true, reason: 'projection_failed', repairKey: 'card:repair' }
                     : { ok: false, authorityCommitted: false, reason: 'card_write_failed' }),
             });
@@ -590,7 +590,7 @@ describe('runCharacterTextReplace orchestration', () => {
 
     test('canonical chat unavailable returns 503', async () => {
         const deps = makeDependencies({
-            openChatSession: jest.fn(async () => ({ ok: false, reason: 'canonical_chat_write_blocked' })),
+            openChatSession: vi.fn(async () => ({ ok: false, reason: 'canonical_chat_write_blocked' })),
         });
         const result = await runCharacterTextReplace({
             request: makeRequest({ ...fullBody, areas: { card: true, worldBook: false, chats: 'current' } }),
@@ -604,7 +604,7 @@ describe('runCharacterTextReplace orchestration', () => {
 
     test('a world book snapshot read failure returns the structured text_replace_failed result', async () => {
         const deps = makeDependencies({
-            getWorldBookSnapshot: jest.fn(() => { throw new Error('snapshot unavailable'); }),
+            getWorldBookSnapshot: vi.fn(() => { throw new Error('snapshot unavailable'); }),
         });
         const result = await runCharacterTextReplace({
             request: makeRequest(fullBody),
@@ -622,7 +622,7 @@ describe('runCharacterTextReplace orchestration', () => {
 
     test('a chat snapshot read failure returns the structured text_replace_failed result', async () => {
         const deps = makeDependencies({
-            readCanonicalChatVersionedPayload: jest.fn(() => { throw new Error('chat snapshot unavailable'); }),
+            readCanonicalChatVersionedPayload: vi.fn(() => { throw new Error('chat snapshot unavailable'); }),
         });
         const result = await runCharacterTextReplace({
             request: makeRequest(fullBody),
@@ -638,7 +638,7 @@ describe('runCharacterTextReplace orchestration', () => {
 
     test('missing character returns 404', async () => {
         const deps = makeDependencies({
-            getCanonicalCharacterCardJson: jest.fn(async () => null),
+            getCanonicalCharacterCardJson: vi.fn(async () => null),
         });
         const result = await runCharacterTextReplace({
             request: makeRequest({ ...fullBody, areas: { card: true, worldBook: false, chats: 'off' } }),
@@ -663,7 +663,7 @@ describe('runCharacterTextReplace orchestration', () => {
             },
         });
         const deps = makeDependencies({
-            getCanonicalCharacterCardJson: jest.fn(async () => embeddedCard),
+            getCanonicalCharacterCardJson: vi.fn(async () => embeddedCard),
         });
         const result = await runCharacterTextReplace({
             request: makeRequest({ ...fullBody, areas: { card: false, worldBook: true, chats: 'off' } }),

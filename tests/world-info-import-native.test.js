@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
@@ -6,10 +6,10 @@ test('import busy state updates native controls and clears its toast', () => {
     const source = readFileSync(new URL('../public/scripts/world-info-import-runtime-state.js', import.meta.url), 'utf8');
     const from = source.indexOf('    let worldInfoImportBusy');
     const to = source.indexOf('    return {', from);
-    const icon = { classList: { remove: jest.fn(), add: jest.fn() } };
+    const icon = { classList: { remove: vi.fn(), add: vi.fn() } };
     const input = {};
-    const menu = { querySelector: () => icon, classList: { toggle: jest.fn() }, setAttribute: jest.fn() };
-    const toastr = { info: jest.fn(() => ({})), clear: jest.fn() };
+    const menu = { querySelector: () => icon, classList: { toggle: vi.fn() }, setAttribute: vi.fn() };
+    const toastr = { info: vi.fn(() => ({})), clear: vi.fn() };
     const helper = runInNewContext(`(() => { ${source.slice(from, to)}; return setWorldImportBusy; })()`, {
         document: { querySelector: selector => selector === '#world_import_file' ? input : menu },
         toastr, t: strings => strings[0],
@@ -28,12 +28,12 @@ test('batch progress updates the notification node and cancellation without jQue
     const source = readFileSync(new URL('../public/scripts/world-info-import-runtime-progress.js', import.meta.url), 'utf8');
     const from = source.indexOf('    function updateWorldInfoBatchProgress');
     const to = source.indexOf('    return {', from);
-    const button = { addEventListener: jest.fn((_event, handler) => { button.handler = handler; }) };
-    const message = { setAttribute: jest.fn() }, title = {}, progress = { style: {} };
+    const button = { addEventListener: vi.fn((_event, handler) => { button.handler = handler; }) };
+    const message = { setAttribute: vi.fn() }, title = {}, progress = { style: {} };
     const node = { querySelector: selector => ({ '.toast-title': title, '.toast-message': message, '.toast-progress': progress, '.world-info-batch-cancel': button })[selector] };
-    const setHtml = jest.fn();
+    const setHtml = vi.fn();
     const make = runInNewContext(`(() => { ${source.slice(from, to)}; return updateWorldInfoBatchProgress; })()`, {
-        state: { getImportToast: () => [node], setImportToast: jest.fn() }, toastr: { info: jest.fn() },
+        state: { getImportToast: () => [node], setImportToast: vi.fn() }, toastr: { info: vi.fn() },
         setNotificationHtml: setHtml, buildWorldInfoBatchProgressHtml: () => 'safe html', t: strings => strings[0],
         showLocalDialog: async () => ({ action: 'stop' }),
     });
@@ -53,12 +53,12 @@ test('batch progress also accepts a native notification handle', async () => {
     const source = readFileSync(new URL('../public/scripts/world-info-import-runtime-progress.js', import.meta.url), 'utf8');
     const from = source.indexOf('    function updateWorldInfoBatchProgress');
     const to = source.indexOf('    return {', from);
-    const button = { addEventListener: jest.fn((_event, handler) => { button.handler = handler; }) };
-    const message = { setAttribute: jest.fn() }, title = {}, progress = { style: {} };
+    const button = { addEventListener: vi.fn((_event, handler) => { button.handler = handler; }) };
+    const message = { setAttribute: vi.fn() }, title = {}, progress = { style: {} };
     const node = { nodeType: 1, querySelector: selector => ({ '.toast-title': title, '.toast-message': message, '.toast-progress': progress, '.world-info-batch-cancel': button })[selector] };
-    const setHtml = jest.fn();
+    const setHtml = vi.fn();
     const make = runInNewContext(`(() => { ${source.slice(from, to)}; return updateWorldInfoBatchProgress; })()`, {
-        state: { getImportToast: () => node, setImportToast: jest.fn() }, toastr: { info: jest.fn() },
+        state: { getImportToast: () => node, setImportToast: vi.fn() }, toastr: { info: vi.fn() },
         setNotificationHtml: setHtml, buildWorldInfoBatchProgressHtml: () => 'content', t: strings => strings[0],
         showLocalDialog: async () => ({ action: 'stop' }),
     });

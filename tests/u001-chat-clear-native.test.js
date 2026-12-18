@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 test('clearing a React-owned chat removes only zoomed character avatars without jQuery', async () => {
@@ -6,10 +6,10 @@ test('clearing a React-owned chat removes only zoomed character avatars without 
     const start = source.indexOf('export async function clearChat(');
     const end = source.indexOf('\n}', start) + 2;
     const clearSource = source.slice(start, end).replace('export ', '');
-    const avatars = [{ remove: jest.fn() }, { remove: jest.fn() }];
-    const document = { querySelectorAll: jest.fn(() => avatars) };
+    const avatars = [{ remove: vi.fn() }, { remove: vi.fn() }];
+    const document = { querySelectorAll: vi.fn(() => avatars) };
     const state = { extension_prompts: { a: 1 }, chat: [1], is_delete_mode: false };
-    const mount = jest.fn();
+    const mount = vi.fn();
     const names = ['document', 'state', 'beginChatTransition', 'checkpointChatTransition', 'cancelDebouncedChatSave', 'cancelDebouncedMetadataSave', 'closeMessageEditor', 'persistMainChatMessageListScrollSnapshotBeforeClear', 'isReactMainChatOwner', 'mountReactMainChatMessageListPanel', '$'];
     const noop = () => {};
     const values = [document, state, noop, async () => {}, noop, noop, noop, noop, () => true, mount, () => { throw Error('clear chat must not use jQuery for avatar cleanup'); }];
@@ -27,13 +27,13 @@ test.each(['native root', 'existing collection'])('clear updates the React proje
     const start = source.indexOf('export async function clearChat(');
     const end = source.indexOf('\n}', start) + 2;
     const clearSource = source.slice(start, end).replace('export ', '');
-    const message = { remove: jest.fn() };
-    const loadMore = { remove: jest.fn() };
+    const message = { remove: vi.fn() };
+    const loadMore = { remove: vi.fn() };
     const root = { children: [message, loadMore] };
     const state = { extension_prompts: {}, chat: [1], is_delete_mode: false,
         chatElement: kind === 'native root' ? root : Object.assign([root], { jquery: '3.5.1' }) };
-    const document = { querySelectorAll: jest.fn(() => []) };
-    const mount = jest.fn();
+    const document = { querySelectorAll: vi.fn(() => []) };
+    const mount = vi.fn();
     const names = ['document', 'state', 'beginChatTransition', 'checkpointChatTransition', 'cancelDebouncedChatSave', 'cancelDebouncedMetadataSave', 'closeMessageEditor', 'persistMainChatMessageListScrollSnapshotBeforeClear', 'isReactMainChatOwner', 'mountReactMainChatMessageListPanel'];
     const noop = () => {};
     const values = [document, state, noop, async () => {}, noop, noop, noop, noop, () => false, mount];

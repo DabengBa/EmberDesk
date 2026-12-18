@@ -1,23 +1,23 @@
-import { beforeEach, expect, jest, test } from '@jest/globals';
+import { beforeEach, expect, vi, test } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 import { readFileSync } from 'node:fs';
 
-const emit = jest.fn(async () => {});
-const notificationInfo = jest.fn();
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: { info: notificationInfo } }));
-jest.unstable_mockModule('../public/scripts/events.js', () => ({ eventSource: { emit }, event_types: { MESSAGE_RECEIVED: 'received', CHARACTER_MESSAGE_RENDERED: 'rendered' } }));
-jest.unstable_mockModule('../public/scripts/chat-message-render-descriptor.js', () => ({ buildChatMessageRenderDescriptor: jest.fn(), buildChatMessageRowPopulation: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/chat-message-render-service.js', () => ({ buildChatMessageRichBodyRender: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/frontend-frame.js', () => ({ isFrontendContent: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/external-media-policy.js', () => ({ isCharacterExternalMediaAllowed: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/message-css-policy.js', () => ({ filterMessageInlineStyles: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/utils.js', () => ({ uuidv4: () => 'id' }));
-jest.unstable_mockModule('../public/scripts/world-info-service.js', () => ({ getWorldInfoPrompt: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ t: strings => strings[0] }));
-jest.unstable_mockModule('../public/scripts/openai.js', () => ({ oai_settings: {} }));
-jest.unstable_mockModule('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [] } }));
-jest.unstable_mockModule('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: jest.fn() }));
+const emit = vi.fn(async () => {});
+const notificationInfo = vi.fn();
+vi.doMock('../public/scripts/notifications.js', () => ({ default: { info: notificationInfo } }));
+vi.doMock('../public/scripts/events.js', () => ({ eventSource: { emit }, event_types: { MESSAGE_RECEIVED: 'received', CHARACTER_MESSAGE_RENDERED: 'rendered' } }));
+vi.doMock('../public/scripts/chat-message-render-descriptor.js', () => ({ buildChatMessageRenderDescriptor: vi.fn(), buildChatMessageRowPopulation: vi.fn() }));
+vi.doMock('../public/scripts/chat-message-render-service.js', () => ({ buildChatMessageRichBodyRender: vi.fn() }));
+vi.doMock('../public/scripts/frontend-frame.js', () => ({ isFrontendContent: vi.fn() }));
+vi.doMock('../public/scripts/external-media-policy.js', () => ({ isCharacterExternalMediaAllowed: vi.fn() }));
+vi.doMock('../public/scripts/message-css-policy.js', () => ({ filterMessageInlineStyles: vi.fn() }));
+vi.doMock('../public/scripts/utils.js', () => ({ uuidv4: () => 'id' }));
+vi.doMock('../public/scripts/world-info-service.js', () => ({ getWorldInfoPrompt: vi.fn() }));
+vi.doMock('../public/scripts/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
+vi.doMock('../public/scripts/i18n.js', () => ({ t: strings => strings[0] }));
+vi.doMock('../public/scripts/openai.js', () => ({ oai_settings: {} }));
+vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [] } }));
+vi.doMock('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
 const { registerMessageShellContext } = await import('../public/scripts/message-shell-context.js');
 const { addCopyToCodeBlocks, addOneMessage, appendMediaToMessage, saveReply } = await import('../public/scripts/message-service.js');
 const { createUserMessageService } = await import('../app/lib/chat/user-message-service.js');
@@ -30,12 +30,12 @@ let state, saveBase64AsFile, saveImageToMessage, mount;
 beforeEach(() => {
     emit.mockReset().mockResolvedValue(undefined);
     state = { chat: [], name2: 'Assistant' };
-    saveBase64AsFile = jest.fn();
-    saveImageToMessage = jest.fn();
-    mount = jest.fn();
-    globalThis.$ = jest.fn(() => ({}));
-    globalThis.requestAnimationFrame = jest.fn(() => 1);
-    globalThis.cancelAnimationFrame = jest.fn();
+    saveBase64AsFile = vi.fn();
+    saveImageToMessage = vi.fn();
+    mount = vi.fn();
+    globalThis.$ = vi.fn(() => ({}));
+    globalThis.requestAnimationFrame = vi.fn(() => 1);
+    globalThis.cancelAnimationFrame = vi.fn();
     registerMessageShellContext({ state, getGeneratingApi: () => 'api', getGeneratingModel: () => 'model', getMessageTimeStamp: () => 'now',
         onlyUnique: () => true, isDataURL: value => value.startsWith('data:'), saveBase64AsFile, saveImageToMessage,
         isReactMainChatOwner: () => true, mountReactMainChatMessageListPanel: mount });
@@ -93,22 +93,22 @@ test('edit control update leaves React-owned rows alone', () => {
 
 test('native message preview adds copy action without requiring jQuery', async () => {
     const listeners = {};
-    const button = { classList: { add: jest.fn() }, addEventListener: (type, listener) => { listeners[type] = listener; } };
-    const code = { textContent: 'const value = 1;', closest: () => ({ textContent: 'const value = 1;' }), appendChild: jest.fn() };
-    const root = { querySelectorAll: jest.fn(() => [code]) };
-    const copyText = jest.fn(async () => {});
+    const button = { classList: { add: vi.fn() }, addEventListener: (type, listener) => { listeners[type] = listener; } };
+    const code = { textContent: 'const value = 1;', closest: () => ({ textContent: 'const value = 1;' }), appendChild: vi.fn() };
+    const root = { querySelectorAll: vi.fn(() => [code]) };
+    const copyText = vi.fn(async () => {});
 
-    state.hljs = { highlightElement: jest.fn() };
+    state.hljs = { highlightElement: vi.fn() };
     registerMessageShellContext({ state, copyText, t: strings => strings[0] });
     globalThis.$ = () => { throw new Error('jQuery must not be used for a native preview'); };
-    globalThis.document = { createElement: jest.fn(() => button) };
+    globalThis.document = { createElement: vi.fn(() => button) };
 
     try {
         addCopyToCodeBlocks(root);
         expect(root.querySelectorAll).toHaveBeenCalledWith('pre code');
         expect(state.hljs.highlightElement).toHaveBeenCalledWith(code);
         expect(code.appendChild).toHaveBeenCalledWith(button);
-        const stopPropagation = jest.fn();
+        const stopPropagation = vi.fn();
         listeners.click({ stopPropagation });
         expect(stopPropagation).toHaveBeenCalled();
         await listeners.pointerup();
@@ -121,12 +121,12 @@ test('native message preview adds copy action without requiring jQuery', async (
 
 test('revisiting a code block does not add a second copy button', () => {
     let added;
-    const button = { classList: { add: jest.fn() }, addEventListener: jest.fn() };
+    const button = { classList: { add: vi.fn() }, addEventListener: vi.fn() };
     const code = { textContent: 'code', closest: () => ({ textContent: 'code' }),
         querySelector: selector => selector === '.code-copy' ? added : null,
         appendChild: child => { added = child; } };
-    state.hljs = { highlightElement: jest.fn() };
-    globalThis.document = { createElement: jest.fn(() => button) };
+    state.hljs = { highlightElement: vi.fn() };
+    globalThis.document = { createElement: vi.fn(() => button) };
     try {
         const root = { querySelectorAll: () => [code] };
         addCopyToCodeBlocks(root);
@@ -140,14 +140,14 @@ test('copy remains usable while lazy highlighting is pending and after load fail
     let reject;
     const pending = new Promise((resolve, fail) => { reject = fail; });
     const listeners = {};
-    const button = { classList: { add: jest.fn() }, addEventListener: (type, listener) => { listeners[type] = listener; } };
+    const button = { classList: { add: vi.fn() }, addEventListener: (type, listener) => { listeners[type] = listener; } };
     const code = { className: 'language-rust', parentNode: { className: '' }, dataset: {}, textContent: 'fn main() {}',
-        closest: () => ({ textContent: 'fn main() {}' }), appendChild: jest.fn() };
-    const copyText = jest.fn(async () => {});
-    state.hljs = { getLanguage: () => false, highlightElement: jest.fn(), loadAllLanguages: () => pending };
+        closest: () => ({ textContent: 'fn main() {}' }), appendChild: vi.fn() };
+    const copyText = vi.fn(async () => {});
+    state.hljs = { getLanguage: () => false, highlightElement: vi.fn(), loadAllLanguages: () => pending };
     registerMessageShellContext({ state, copyText, t: strings => strings[0] });
     globalThis.document = { createElement: () => button };
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
         addCopyToCodeBlocks({ querySelectorAll: () => [code] });
         await listeners.pointerup();
@@ -162,12 +162,12 @@ test('copy remains usable while lazy highlighting is pending and after load fail
 });
 
 test('native message row highlights code blocks once in document order without jQuery traversal', () => {
-    const code = position => ({ position, closest: () => ({ textContent: 'code' }), appendChild: jest.fn(),
+    const code = position => ({ position, closest: () => ({ textContent: 'code' }), appendChild: vi.fn(),
         compareDocumentPosition(other) { return this.position < other.position ? 4 : 2; } });
     const first = code(1), second = code(2);
     const row = { querySelectorAll: selector => selector === 'pre code' ? [first, second] : [] };
-    const button = { classList: { add: jest.fn() }, addEventListener: jest.fn() };
-    state.hljs = { highlightElement: jest.fn() };
+    const button = { classList: { add: vi.fn() }, addEventListener: vi.fn() };
+    state.hljs = { highlightElement: vi.fn() };
     globalThis.$ = () => { throw Error('native row must not be wrapped'); };
     globalThis.document = { createElement: () => button };
     try {
@@ -181,10 +181,10 @@ test('native message row highlights code blocks once in document order without j
 });
 
 test('empty or disconnected native message rows preserve call order without jQuery', () => {
-    const first = { closest: () => null, appendChild: jest.fn(), compareDocumentPosition: () => 1 };
-    const second = { closest: () => null, appendChild: jest.fn(), compareDocumentPosition: () => 1 };
-    const button = { classList: { add: jest.fn() }, addEventListener: jest.fn() };
-    state.hljs = { highlightElement: jest.fn() };
+    const first = { closest: () => null, appendChild: vi.fn(), compareDocumentPosition: () => 1 };
+    const second = { closest: () => null, appendChild: vi.fn(), compareDocumentPosition: () => 1 };
+    const button = { classList: { add: vi.fn() }, addEventListener: vi.fn() };
+    state.hljs = { highlightElement: vi.fn() };
     globalThis.$ = () => { throw Error('must not use jQuery'); };
     globalThis.document = { createElement: () => button };
     try {
@@ -200,17 +200,17 @@ test('empty or disconnected native message rows preserve call order without jQue
 test('React swipe reaches the real media service without a global jQuery binding', async () => {
     const source = readFileSync(new URL('../public/scripts/chat-interactions.js', import.meta.url), 'utf8');
     const code = source.slice(source.indexOf('async function onImageSwiped('), source.indexOf('\nlet openAttachmentPicker'));
-    const refresh = jest.fn();
-    const save = jest.fn(async () => {});
+    const refresh = vi.fn();
+    const save = vi.fn(async () => {});
     const row = { querySelector: () => null };
     const message = { extra: { media: [{ url: 'a' }, { url: 'b' }], media_index: 0 } };
     state.chat = [message];
     registerMessageShellContext({ state, isReactMainChatOwner: () => true, scheduleMainChatMessageListPanelRefresh: refresh });
-    const event = jest.fn(async () => {});
+    const event = vi.fn(async () => {});
     const env = { chat: state.chat, getMediaIndex: () => 0, getMediaDisplay: () => 'gallery',
         MEDIA_DISPLAY: { GALLERY: 'gallery' }, SWIPE_DIRECTION: { LEFT: 'left', RIGHT: 'right' },
         eventSource: { emit: event }, event_types: { IMAGE_SWIPED: 'image_swiped' },
-        saveChatConditional: save, appendMediaToMessage, console: { warn: jest.fn() } };
+        saveChatConditional: save, appendMediaToMessage, console: { warn: vi.fn() } };
     const swipe = new Function(...Object.keys(env), `${code}; return onImageSwiped;`)(...Object.values(env));
     const previousJQuery = globalThis.$;
     delete globalThis.$;
@@ -226,10 +226,10 @@ test('React swipe reaches the real media service without a global jQuery binding
 });
 
 test('media refresh accepts a native message row for React', () => {
-    const fileWrapper = { replaceChildren: jest.fn() };
-    const mediaWrapper = { replaceChildren: jest.fn() };
-    const row = { nodeType: 1, removeAttribute: jest.fn(), querySelectorAll: selector => ({ '.mes_file_wrapper': [fileWrapper], '.mes_media_wrapper': [mediaWrapper] })[selector] ?? [] };
-    const refresh = jest.fn();
+    const fileWrapper = { replaceChildren: vi.fn() };
+    const mediaWrapper = { replaceChildren: vi.fn() };
+    const row = { nodeType: 1, removeAttribute: vi.fn(), querySelectorAll: selector => ({ '.mes_file_wrapper': [fileWrapper], '.mes_media_wrapper': [mediaWrapper] })[selector] ?? [] };
+    const refresh = vi.fn();
     registerMessageShellContext({ state, isReactMainChatOwner: () => true, scheduleMainChatMessageListPanelRefresh: refresh });
     globalThis.$ = () => { throw Error('React media refresh must not wrap the row'); };
     appendMediaToMessage({ extra: {} }, row);
@@ -288,7 +288,7 @@ test('streaming reply attaches image and renders without non-stream events', asy
 });
 
 test('saveReply exposes the exact committed message to recovery without changing its return value', async () => {
-    const onMessageCreated = jest.fn();
+    const onMessageCreated = vi.fn();
     await expect(saveReply({ type: 'normal', getMessage: '', fromStreaming: true, onMessageCreated })).resolves.toEqual({ type: 'normal', getMessage: '' });
     expect(onMessageCreated).toHaveBeenCalledWith(state.chat[0]);
 });
@@ -312,7 +312,7 @@ test('recovery replacement does not mutate the prior message when image conversi
     let release;
     saveBase64AsFile.mockImplementationOnce(() => new Promise(resolve => { release = resolve; }));
     let owned = true;
-    const render = jest.fn();
+    const render = vi.fn();
     const pending = replaceGenerationRecoveryMessage(0, { type: 'normal', getMessage: 'recovered', imageUrls: ['data:image/png;base64,YQ=='], ownsRun: () => owned, render });
     owned = false;
     release('/image.png');
@@ -328,7 +328,7 @@ test('recovery replacement stops after received event if ownership is lost', asy
     let release;
     emit.mockImplementationOnce(() => new Promise(resolve => { release = resolve; }));
     let owned = true;
-    const pending = replaceGenerationRecoveryMessage(0, { type: 'normal', getMessage: 'recovered', ownsRun: () => owned, render: jest.fn() });
+    const pending = replaceGenerationRecoveryMessage(0, { type: 'normal', getMessage: 'recovered', ownsRun: () => owned, render: vi.fn() });
     await new Promise(resolve => setImmediate(resolve));
     owned = false;
     release();
@@ -340,7 +340,7 @@ test('owned recovery replacement updates the existing message and emits in order
     const { replaceGenerationRecoveryMessage } = await import('../public/scripts/message-service.js');
     const message = { mes: 'original', extra: {} };
     state.chat.push(message);
-    const render = jest.fn();
+    const render = vi.fn();
     const result = await replaceGenerationRecoveryMessage(0, { type: 'normal', getMessage: 'recovered', ownsRun: () => true, render });
     expect(result).toEqual({ type: 'normal', getMessage: 'recovered' });
     expect(state.chat[0]).toBe(message);

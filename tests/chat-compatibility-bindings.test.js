@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { beforeEach, describe, expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 const read = relativePath => readFileSync(new URL(`../${relativePath}`, import.meta.url), 'utf8');
@@ -15,13 +15,13 @@ class FakeElement {
 }
 
 function clickEvent(target, button = 0) {
-    return { target, button, stopPropagation: jest.fn(), preventDefault: jest.fn() };
+    return { target, button, stopPropagation: vi.fn(), preventDefault: vi.fn() };
 }
 
 function createDocumentStub() {
     const listeners = new Map();
     return {
-        addEventListener: jest.fn((type, handler) => {
+        addEventListener: vi.fn((type, handler) => {
             if (!listeners.has(type)) listeners.set(type, []);
             listeners.get(type).push(handler);
         }),
@@ -43,11 +43,11 @@ describe('app-owned chat compatibility bindings', () => {
         const disabledAlternate = new FakeElement('.open_alternate_greetings', { disabled: true });
         const showMore = new FakeElement('#show_more_messages');
         const library = new FakeElement('.open_characters_library');
-        const popup = { completeAffirmative: jest.fn(async () => { calls.push(['complete']); }) };
-        const findPopup = jest.fn(node => node === library ? popup : null);
+        const popup = { completeAffirmative: vi.fn(async () => { calls.push(['complete']); }) };
+        const findPopup = vi.fn(node => node === library ? popup : null);
         const openAlternateGreetings = function () { calls.push(['alternate', this]); };
-        const loadEarlierChatMessages = jest.fn(async () => { calls.push(['load']); });
-        const openCharacterLibrary = jest.fn(() => { calls.push(['library']); });
+        const loadEarlierChatMessages = vi.fn(async () => { calls.push(['load']); });
+        const openCharacterLibrary = vi.fn(() => { calls.push(['library']); });
 
         const bindings = createChatCompatibilityBindings({
             document: documentPort,
@@ -58,7 +58,7 @@ describe('app-owned chat compatibility bindings', () => {
             openCharacterLibrary,
             DragAndDropHandler: class {},
             HTMLInputElement: class {},
-            runHistoryRowCommand: jest.fn(),
+            runHistoryRowCommand: vi.fn(),
         });
         bindings.bindChatActions();
 
@@ -95,8 +95,8 @@ describe('app-owned chat compatibility bindings', () => {
         }
         const input = new FakeInput();
         const otherInput = {};
-        const getElementById = jest.fn(id => id === 'chat_import_file' ? input : otherInput);
-        const runHistoryRowCommand = jest.fn(async () => {});
+        const getElementById = vi.fn(id => id === 'chat_import_file' ? input : otherInput);
+        const runHistoryRowCommand = vi.fn(async () => {});
 
         class FakeDragAndDropHandler {
             constructor(selector, callback) { handlers.push({ selector, callback }); }
@@ -104,17 +104,17 @@ describe('app-owned chat compatibility bindings', () => {
 
         const bindings = createChatCompatibilityBindings({
             document: {
-                addEventListener: jest.fn(),
+                addEventListener: vi.fn(),
                 getElementById,
             },
             Element: FakeElement,
             DragAndDropHandler: FakeDragAndDropHandler,
             HTMLInputElement: FakeInput,
             runHistoryRowCommand,
-            openAlternateGreetings: jest.fn(),
-            loadEarlierChatMessages: jest.fn(),
-            getCharacterLibraryPopup: jest.fn(),
-            openCharacterLibrary: jest.fn(),
+            openAlternateGreetings: vi.fn(),
+            loadEarlierChatMessages: vi.fn(),
+            getCharacterLibraryPopup: vi.fn(),
+            openCharacterLibrary: vi.fn(),
         });
         bindings.bindHistoryDrop();
 

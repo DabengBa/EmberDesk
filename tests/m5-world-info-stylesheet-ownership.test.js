@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,14 +12,14 @@ const styleXmock = {
     props: style => ({ className: `_wi_${style.__name ?? 'root'}` }),
     create: styles => Object.fromEntries(Object.entries(styles).map(([name, value]) => [name, { ...value, __name: name }])),
 };
-jest.unstable_mockModule('@stylexjs/stylex', () => styleXmock);
+vi.doMock('@stylexjs/stylex', () => styleXmock);
 
 const styleNames = {
     toolbar: ['toolbar', 'group', 'worldGroup', 'filterGroup', 'createButton', 'search', 'sort', 'moreWrapper', 'dropdown', 'menuItem', 'menuIcon', 'menuDivider'],
     popup: ['root', 'entryList', 'conflictDetails'],
     editor: ['workbench', 'entry', 'card', 'toggle', 'accordion', 'actions', 'form', 'modal', 'bottom'],
 };
-jest.unstable_mockModule('@/styles/world-info-workbench.styles', () => ({
+vi.doMock('@/styles/world-info-workbench.styles', () => ({
     worldInfoNativeToolbarStyles: Object.fromEntries(styleNames.toolbar.map(name => [name, { __name: name }])),
     worldInfoNativePopupStyles: Object.fromEntries(styleNames.popup.map(name => [name, { __name: name }])),
     worldInfoNativeEditorStyles: Object.fromEntries(styleNames.editor.map(name => [name, { __name: name }])),

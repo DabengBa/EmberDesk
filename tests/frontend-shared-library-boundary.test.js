@@ -1,10 +1,10 @@
 /* global globalThis, window */
-import { describe, test, expect, beforeEach, afterEach, jest } from '@jest/globals';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-jest.setTimeout(120000);
+vi.setConfig({ testTimeout: 120000 });
 
 const expectedExportNames = [
     'lodash',
@@ -47,7 +47,8 @@ const legacyGlobalNames = [
 ];
 
 async function importFreshLib() {
-    return import(`../public/lib.js?cacheBust=${Date.now()}-${Math.random()}`);
+    vi.resetModules();
+    return import('../public/lib.js');
 }
 
 describe('frontend shared library boundary', () => {
@@ -122,7 +123,7 @@ describe('frontend shared library boundary', () => {
         // Vite 构建应该已经完成（由 CI 或手动运行 pnpm run build:lib）
         expect(fs.existsSync(viteOutputFile)).toBe(true);
 
-        const builtLib = await import(`${pathToFileURL(viteOutputFile).href}?cacheBust=${Date.now()}`);
+        const builtLib = await import(/* @vite-ignore */ pathToFileURL(viteOutputFile).href);
         expect(builtLib).not.toHaveProperty('sha256');
         expect(Object.keys(builtLib.default).sort()).toEqual(expectedExportNames.toSorted());
         expect(Object.keys(builtLib).sort()).toEqual([...expectedExportNames, 'default'].sort());

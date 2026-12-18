@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
-import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, vi, test } from 'vitest';
 import express from 'express';
 
 const state = {
@@ -10,12 +10,12 @@ const state = {
     shouldRedirect: false,
 };
 
-jest.unstable_mockModule('../src/user-storage.ts', () => ({
+vi.doMock('../src/user-storage.ts', () => ({
     getEnableAccounts: () => true,
     needsSetup: async () => state.needsSetup,
 }));
 
-jest.unstable_mockModule('../src/user-auth.ts', () => ({
+vi.doMock('../src/user-auth.ts', () => ({
     shouldRedirectToLogin: () => state.shouldRedirect,
     tryAutoLogin: async () => false,
 }));

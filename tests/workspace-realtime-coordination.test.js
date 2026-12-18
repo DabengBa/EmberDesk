@@ -1,4 +1,4 @@
-import { jest, test, expect } from '@jest/globals';
+import { vi, test, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createWorkspaceRealtimeCoordinator } from '../app/lib/workspace-realtime-coordinator.js';
 
@@ -10,12 +10,12 @@ test('realtime coordination is owned outside the composition root', () => {
 
 test('realtime events respect live guards, versions and in-flight chat refreshes', async () => {
     let receive, resolveReload, settingsListener;
-    const reload = jest.fn(() => new Promise(resolve => { resolveReload = resolve; }));
-    const refreshSettings = jest.fn();
-    const refreshCharacters = jest.fn(async () => {});
-    const publish = jest.fn();
+    const reload = vi.fn(() => new Promise(resolve => { resolveReload = resolve; }));
+    const refreshSettings = vi.fn();
+    const refreshCharacters = vi.fn(async () => {});
+    const publish = vi.fn();
     const state = { saving: false, busy: false, conflict: false, revision: 4 };
-    const client = { start: jest.fn(), reconnect: jest.fn() };
+    const client = { start: vi.fn(), reconnect: vi.fn() };
     const coordinator = createWorkspaceRealtimeCoordinator({
         createClient: options => { receive = options.onEvent; return client; },
         onSettingsUpdated: listener => { settingsListener = listener; }, publish,

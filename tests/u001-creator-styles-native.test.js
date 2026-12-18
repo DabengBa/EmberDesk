@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../public/scripts/chat-creator-styles.js', import.meta.url), 'utf8');
@@ -6,8 +6,8 @@ const stylesSource = source.slice(source.indexOf('async function openGlobalStyle
 
 function setup({ stored = 'false', result = 1001 } = {}) {
     let value = stored;
-    const navigate = jest.fn();
-    const toggle = jest.fn();
+    const navigate = vi.fn();
+    const toggle = vi.fn();
     const radios = ['global_styles_allowed', 'global_styles_forbidden'].map(id => ({ id, checked: false, addEventListener(_type, fn) { this.change = fn; } }));
     const textarea = { value: '' };
     const templates = [];
@@ -24,7 +24,7 @@ function setup({ stored = 'false', result = 1001 } = {}) {
         get() { return value === 'true'; }
         set(next) { value = String(next); }
     }
-    const popup = jest.fn(async () => result);
+    const popup = vi.fn(async () => result);
     const env = {
         document, StylesPreference, getCurrentEntityId: () => 'avatar', DOMPurify: { sanitize: html => html },
         renderTemplateAsync: async name => `<div>${name}</div>`, callGenericPopup: popup,

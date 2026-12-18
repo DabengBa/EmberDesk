@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 
-import { afterEach, beforeEach, describe, expect, test } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
 import { runCanonicalMigrations } from '../src/canonical-sqlite-migrations.ts';
 import * as coordinator from '../src/character-replace-write-coordinator.ts';

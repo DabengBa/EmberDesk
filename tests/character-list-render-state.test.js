@@ -1,4 +1,4 @@
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 
 import {
     CHARACTER_LIST_PAGE_SIZE_OPTIONS,

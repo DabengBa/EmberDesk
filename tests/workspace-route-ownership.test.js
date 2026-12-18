@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, vi, test } from 'vitest';
 
 const {
     installWorkspaceRouteDomainOwners,
@@ -44,32 +44,32 @@ function installAccessors({
     const order = [];
     const domainOwners = {
         charactersOwner: {
-            getCharacters: jest.fn(() => characters),
-            getCharacterId: jest.fn(() => state.index),
-            setActiveCharacter: jest.fn(id => order.push(`active:${id}`)),
+            getCharacters: vi.fn(() => characters),
+            getCharacterId: vi.fn(() => state.index),
+            setActiveCharacter: vi.fn(id => order.push(`active:${id}`)),
         },
         chatStateOwner: {
 
-            getCurrentChatId: jest.fn((cards, characterId) => {
+            getCurrentChatId: vi.fn((cards, characterId) => {
                 if (characterId !== undefined) return cards?.[characterId]?.chat;
             }),
         },
         chatOperationsOwner: {
-            closeCurrentChat: jest.fn(async () => {
+            closeCurrentChat: vi.fn(async () => {
                 order.push('close');
                 state.index = undefined;
                 await syncWorkspaceSessionFromRuntime({ replace: false });
                 return await closeCurrentChat();
             }),
-            selectCharacterById: jest.fn(async (id, options) => {
+            selectCharacterById: vi.fn(async (id, options) => {
                 order.push(`select:${id}:${options?.switchMenu === false ? 'quiet' : 'menu'}`);
                 state.index = id;
             }),
-            getPastCharacterChats: jest.fn(async id => {
+            getPastCharacterChats: vi.fn(async id => {
                 order.push(`past:${id}`);
                 return pastChats;
             }),
-            openCharacterChat: jest.fn(async fileName => {
+            openCharacterChat: vi.fn(async fileName => {
                 order.push(`open:${fileName}`);
                 characters[state.index] = { ...characters[state.index], chat: fileName };
             }),
@@ -109,7 +109,7 @@ describe('workspace route ownership', () => {
 
         });
         characters[0].chat = 'chat-1';
-        const navigate = jest.fn();
+        const navigate = vi.fn();
         const uninstallNavigator = installWorkspaceRouteNavigator(navigate);
 
         syncWorkspaceSessionFromRuntime({ forceNavigate: true });
@@ -147,7 +147,7 @@ describe('workspace route ownership', () => {
             index: 0,
             pastChats: [{ file_name: 'past-chat' }],
         });
-        const navigate = jest.fn();
+        const navigate = vi.fn();
         const uninstallNavigator = installWorkspaceRouteNavigator(navigate);
         deactivateRouteRuntime = activateWorkspaceRouteRuntime();
         getWorkspaceSessionStore().getState().setRouteHydrated(true);
@@ -171,7 +171,7 @@ describe('workspace route ownership', () => {
             index: 0,
 
         });
-        const navigate = jest.fn();
+        const navigate = vi.fn();
         const uninstallNavigator = installWorkspaceRouteNavigator(navigate);
         deactivateRouteRuntime = activateWorkspaceRouteRuntime();
         getWorkspaceSessionStore().getState().setRouteHydrated(true);

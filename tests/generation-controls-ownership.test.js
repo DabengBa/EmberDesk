@@ -1,9 +1,9 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { createGenerationControls, is_send_press, setSending, setStreamingProcessor } from '../app/lib/generation/shared-state.ts';
 import { readFileSync } from 'node:fs';
 
 test('generation controls own synchronous presentation and emit end only for a visible stop', () => {
-    const style = { display: '', removeProperty: jest.fn(() => { style.display = ''; }) };
+    const style = { display: '', removeProperty: vi.fn(() => { style.display = ''; }) };
     const document = { body: { dataset: {} }, getElementById: () => ({ style }) };
     const calls = [];
     const controls = createGenerationControls({ document, resetTerminal: () => calls.push('reset'), emitEnded: () => calls.push('end'), mountMessageList: () => calls.push('mount') });

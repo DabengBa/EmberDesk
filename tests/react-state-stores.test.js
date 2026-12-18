@@ -1,4 +1,4 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 
 import {
     getWorkspacePanelDockSnapshot,
@@ -75,7 +75,7 @@ describe('React state stores', () => {
 
     test('records workspace panel lifecycle without requiring DOM globals', () => {
         resetWorkspacePanelStore();
-        const listener = jest.fn();
+        const listener = vi.fn();
         const unsubscribe = subscribeWorkspacePanel('worldInfo', listener);
 
         expect(getWorkspacePanelSnapshot('worldInfo')).toEqual({
@@ -124,7 +124,7 @@ describe('React state stores', () => {
 
     test('records transient workspace panel dock state for shell coordination', () => {
         resetWorkspacePanelStore();
-        const listener = jest.fn();
+        const listener = vi.fn();
         const unsubscribe = subscribeWorkspacePanelDock(listener);
 
         expect(getWorkspacePanelDockSnapshot()).toEqual({
@@ -288,7 +288,7 @@ describe('React state stores', () => {
 
     test('records sanitized main-chat observation snapshots and resets safely', () => {
         resetMainChatObservationStore();
-        const listener = jest.fn();
+        const listener = vi.fn();
         const unsubscribe = subscribeMainChatObservation(listener);
 
         expect(getMainChatObservationSnapshot()).toEqual({

@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createRuntimeSettingsPersistence, withStrictSettingsSaveFailureHandler } from '../app/lib/settings/runtime-settings-persistence.js';
 import { createSettingsWriteOwner } from '../app/lib/settings-write-owner.ts';
@@ -59,7 +59,7 @@ test('overlapping runtime saves use the revision committed by the previous save'
     let rules = [];
     f.ports.featureSettings = () => ({ regex: [...rules] });
     const requests = [];
-    f.ports.post = jest.fn(async request => {
+    f.ports.post = vi.fn(async request => {
         requests.push(JSON.parse(request.body));
         if (requests.length === 1) await firstResponse;
         return { ok: true, json: async () => ({ result: 'ok', settings_revision: requests.length + 2 }) };
@@ -85,7 +85,7 @@ test('a true overlap blocks queued strict saves and keeps an optimistic draft af
 
     let release;
     const wait = new Promise(resolve => { release = resolve; });
-    f.ports.post = jest.fn(async () => {
+    f.ports.post = vi.fn(async () => {
         await wait;
         return { status: 409 };
     });
@@ -115,7 +115,7 @@ test('a true overlap blocks queued strict saves and keeps an optimistic draft af
 
 test('a no-change runtime save does not POST or emit a settings update', async () => {
     const f = fixture();
-    f.ports.post = jest.fn();
+    f.ports.post = vi.fn();
     await f.initialize().saveSettings(0, { strict: true });
     expect(f.ports.post).not.toHaveBeenCalled();
     expect(f.calls).toEqual([['begin', 2], ['finish', 'token', 2]]);
@@ -123,7 +123,7 @@ test('a no-change runtime save does not POST or emit a settings update', async (
 
 test('rebasing one field does not mark an unseen remote field as reviewed', async () => {
     const f = fixture();
-    f.ports.post = jest.fn()
+    f.ports.post = vi.fn()
         .mockResolvedValueOnce({ status: 409 })
         .mockResolvedValueOnce({ ok: true, json: async () => ({ result: 'ok', settings_revision: 4 }) });
     f.ports.fetchLatest = async () => ({ document: { amount_gen: 80, oai_settings: { openai_model: 'remote' } }, revision: 3 });
@@ -147,7 +147,7 @@ test('a settings-updated subscriber may await another save without deadlocking',
             await service.saveSettings(0, { strict: true });
         }
     };
-    f.ports.post = jest.fn(f.ports.post);
+    f.ports.post = vi.fn(f.ports.post);
     service = f.initialize();
     f.live.amount = 100;
     await service.saveSettings(0, { strict: true });
@@ -157,9 +157,9 @@ test('a settings-updated subscriber may await another save without deadlocking',
 
 test('strict rollback handler belongs only to its synchronous save invocation', async () => {
     const f = fixture();
-    const rollback = jest.fn();
-    const errorLog = jest.spyOn(console, 'error').mockImplementation(() => {});
-    f.ports.post = jest.fn(async () => ({ ok: false, status: 500, statusText: 'offline' }));
+    const rollback = vi.fn();
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+    f.ports.post = vi.fn(async () => ({ ok: false, status: 500, statusText: 'offline' }));
     try {
         const service = f.initialize();
         f.live.amount = 100;
@@ -179,7 +179,7 @@ test('production settings exports forward payload and strict saves to the real o
     const end = source.indexOf('\n}', source.indexOf('export async function saveSettings(', start)) + 2;
     expect(start).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(start);
-    const scheduled = jest.fn();
+    const scheduled = vi.fn();
     const env = {
         createRuntimeSettingsPersistence,
         runtimeSettingsConflict: createSettingsWriteOwner(), settingsReady: false, saveSettingsDebounced: scheduled,
@@ -189,7 +189,7 @@ test('production settings exports forward payload and strict saves to the real o
         accountStorage: { getState: () => ({ test: true }) }, active_character: 'alice', amount_gen: 80,
         max_context: 2048, main_api: 'openai', getWorldInfoSettings: () => ({}), power_user: {}, feature_settings: {},
         tags: [], tag_map: {}, oai_settings: {}, getBackgroundSettings: () => ({}),
-        settingsOwner: { setSettings: jest.fn() },
+        settingsOwner: { setSettings: vi.fn() },
         beginSettingsSaveSnapshot: () => {}, finishSettingsSaveSnapshot: () => {},
         compressRequest: async x => x, getRequestHeaders: () => ({}),
     };

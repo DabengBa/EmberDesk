@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, test } from '@jest/globals';
+import { afterEach, beforeAll, describe, expect, test } from 'vitest';
 import express from 'express';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -115,10 +115,13 @@ function createRequestContext(isLoggedIn = true) {
 
 async function createSettingsRouteApp({ isLoggedIn = true, reactLoginDistRoot } = {}) {
     globalThis.COMMAND_LINE_ARGS = { basicAuthMode: false };
+    vi.resetModules();
+    const utilModule = await import('../src/util.ts');
+    utilModule.setConfigFilePath(configPath);
 
     const usersModule = await import('../src/user-pages.ts');
-    const middlewareModule = await import(`../src/middleware/react-login-serve.ts?settingsRoute=${Date.now()}-${Math.random()}`);
-    const basePathModule = await import(`../src/react-login-feature.ts?settingsRoute=${Date.now()}-${Math.random()}`);
+    const middlewareModule = await import('../src/middleware/react-login-serve.ts');
+    const basePathModule = await import('../src/react-login-feature.ts');
 
     const app = express();
     app.use((request, _response, next) => {
@@ -144,7 +147,7 @@ describe('settings React route flag', () => {
         const settingsStylePartsSource = fs.readFileSync(path.join(repoRoot, 'app', 'styles', 'settings-surface.settings-styles.styles-part1.ts'), 'utf8') + fs.readFileSync(path.join(repoRoot, 'app', 'styles', 'settings-surface.settings-styles.styles-part2.ts'), 'utf8');
         const publicStyleSource = fs.readFileSync(path.join(repoRoot, 'app', 'styles', 'workspace-effects.css'), 'utf8');
         const workspaceHostSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'workspace', 'WorkspaceHost.tsx'), 'utf8');
-        const helperModule = await import(`../app/lib/settings-helpers.js?settingsHelpers=${Date.now()}-${Math.random()}`);
+        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.js'));
 
         expect(routeSource).not.toContain('waifuMode');
         expect(helperModule.settingsFormFieldPaths.some(path => path.startsWith('userInterface.'))).toBe(false);
@@ -533,7 +536,7 @@ describe('settings React route flag', () => {
     });
 
     test('sends React settings saves through the injected runtime command port', async () => {
-        const helperModule = await import(`../app/lib/settings-helpers.js?settingsRuntimePort=${Date.now()}-${Math.random()}`);
+        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.js'));
         const routeSource = readSettingsSurface(repoRoot);
         const savedSettings = [];
         const runtime = {
@@ -558,7 +561,7 @@ describe('settings React route flag', () => {
     });
 
     test('coerces string numeric enums into form numbers for lossless save validation', async () => {
-        const helperModule = await import(`../app/lib/settings-helpers.js?settingsCoerce=${Date.now()}-${Math.random()}`);
+        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.js'));
         const defaults = helperModule.buildSettingsFormDefaults({
             power_user: {
                 chat_display: '2',
@@ -706,7 +709,7 @@ describe('settings React route flag', () => {
     });
 
     test('downgrades legacy Vertex AI source to OpenAI and keeps advanced reasoning effort values saveable', async () => {
-        const helperModule = await import(`../app/lib/settings-helpers.js?settingsCompat=${Date.now()}-${Math.random()}`);
+        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.js'));
         const parsed = helperModule.parseSettingsPayload({
             settings: JSON.stringify({
                 untouched: { keep: true },
@@ -731,7 +734,7 @@ describe('settings React route flag', () => {
     });
 
     test('normalizes retired Claude source to OpenAI and preserves legacy keys', async () => {
-        const helperModule = await import(`../app/lib/settings-helpers.js?settingsClaude=${Date.now()}-${Math.random()}`);
+        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.js'));
         const parsed = helperModule.parseSettingsPayload({
             settings: JSON.stringify({
                 untouched: { keep: true },
@@ -752,7 +755,7 @@ describe('settings React route flag', () => {
     });
 
     test('saves only changed fields from a minimal settings document', async () => {
-        const helperModule = await import(`../app/lib/settings-helpers.js?settingsSparse=${Date.now()}-${Math.random()}`);
+        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.js'));
         const fixture = {
             untouched: { keep: true },
         };
@@ -775,7 +778,7 @@ describe('settings React route flag', () => {
 
 
     test('retired instruct and context template keys are stripped on settings save', async () => {
-        const helperModule = await import(`../app/lib/settings-helpers.js?settingsAf=${Date.now()}-${Math.random()}`);
+        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.js'));
         const routeSource = readSettingsSurface(repoRoot);
         const pageRouteSource = fs.readFileSync(path.join(repoRoot, 'app', 'routes', 'settings.tsx'), 'utf8');
         expect(routeSource).toContain('settings-workspace-link');
@@ -813,7 +816,7 @@ describe('settings React route flag', () => {
     });
 
     test('stale frame streaming and blob preferences never survive a settings save', async () => {
-        const helperModule = await import(`../app/lib/settings-helpers.js?settingsStreamingSave=${Date.now()}-${Math.random()}`);
+        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.js'));
         const fixture = {
             power_user: {
                 frontend_frames: {
@@ -843,8 +846,8 @@ describe('settings React route flag', () => {
 
     test('keeps secrets out of settings JSON and retires the connection-profile picker', async () => {
         const routeSource = readSettingsSurface(repoRoot);
-        const helperModule = await import(`../app/lib/settings-helpers.js?settingsSecrets=${Date.now()}-${Math.random()}`);
-        const secretHelpers = await import(`../public/scripts/provider-secret-field-state.js?settingsSecrets=${Date.now()}-${Math.random()}`);
+        const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.js'));
+        const secretHelpers = (vi.resetModules(), await import('../public/scripts/provider-secret-field-state.js'));
 
         expect(routeSource).not.toContain('vertexai_service_account_json');
         expect(routeSource).not.toContain('providers.connectionProfileId');

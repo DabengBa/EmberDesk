@@ -1,4 +1,4 @@
-import { afterEach, jest } from '@jest/globals';
+import { afterEach, vi } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
 const { createAuxiliaryPanelController } = await loadTsModule('app/lib/auxiliary-panel-service.ts');
@@ -22,7 +22,7 @@ test('typed prompt domain normalizes presets and creates compatible prompt colle
         { identifier: 'charDescription', marker: true },
         { identifier: 'chatHistory', marker: true },
     ] };
-    const diagnostics = { debug: jest.fn() };
+    const diagnostics = { debug: vi.fn() };
     const { Prompt, PromptCollection, PromptManager } = createPromptManagerDomain({
         defaults, defaultOrder: defaults.prompts.map(p => ({ identifier: p.identifier, enabled: true })),
         removeRetiredExamples(settings) {
@@ -55,7 +55,7 @@ test('typed manager initialization retains lifecycle persistence and token bookk
     const { createPromptManagerDomain } = await loadTsModule('app/lib/prompt-manager.ts');
     const listeners = new Map();
     const counts = {};
-    const tokenHandler = { resetCounts: jest.fn(), getCounts: () => counts, getTotal: () => 7 };
+    const tokenHandler = { resetCounts: vi.fn(), getCounts: () => counts, getTotal: () => 7 };
     const { PromptManager } = createPromptManagerDomain({
         defaults: { prompts: [{ identifier: 'chatHistory' }] },
         defaultOrder: [{ identifier: 'chatHistory', enabled: true }],
@@ -67,7 +67,7 @@ test('typed manager initialization retains lifecycle persistence and token bookk
     const manager = new PromptManager();
     expect(manager.serviceSettings).toBeNull();
     expect(manager.tokenHandler).toBeNull();
-    manager.saveServiceSettings = jest.fn();
+    manager.saveServiceSettings = vi.fn();
     const settings = { prompts: [], prompt_order: [] };
     manager.init({}, settings);
     expect([...listeners.keys()]).toEqual(['load', 'edit', 'delete', 'preset']);
@@ -150,7 +150,7 @@ test('auxiliary open restores focus to the shell trigger and reports browser err
 
 test('auxiliary snapshots notify React subscribers once per committed transition', async () => {
     installAuxiliaryFixture();
-    const listener = jest.fn();
+    const listener = vi.fn();
     const originalDocument = globalThis.document;
     const originalEvent = globalThis.Event;
     const eventTarget = new EventTarget();
@@ -224,10 +224,10 @@ test('closing a mounted panel restores its captured focus and reports mount erro
 });
 
 test('preset change invalidates an already-running recount immediately', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const count = deferred();
     let identity = 'A';
-    const changed = jest.fn();
+    const changed = vi.fn();
     const recount = createPromptTokenRecount({
         identity: () => identity,
         snapshot: () => ({ identity, prompts: [{ identifier: 'same', content: identity }], order: [{ identifier: 'same' }], lastRunCounts: {} }),
@@ -235,7 +235,7 @@ test('preset change invalidates an already-running recount immediately', async (
         changed,
     });
     recount.schedule();
-    jest.advanceTimersByTime(400);
+    vi.advanceTimersByTime(400);
     identity = 'B';
     recount.schedule();
     count.resolve(9);
@@ -245,37 +245,37 @@ test('preset change invalidates an already-running recount immediately', async (
     expect(recount.getCounts().same).not.toBe(9);
     expect(changed).not.toHaveBeenCalled();
     recount.dispose();
-    jest.useRealTimers();
+    vi.useRealTimers();
 });
 
 test('token recount debounces, preserves marker counts and tolerates failures', async () => {
-    jest.useFakeTimers();
-    const count = jest.fn().mockRejectedValue(new Error('offline'));
-    const changed = jest.fn();
+    vi.useFakeTimers();
+    const count = vi.fn().mockRejectedValue(new Error('offline'));
+    const changed = vi.fn();
     const recount = createPromptTokenRecount({
         identity: () => 'A',
         snapshot: () => ({ identity: 'A', order: ['marker', 'empty', 'ordinary', 'missing'].map(identifier => ({ identifier })), prompts: [{ identifier: 'marker', marker: true }, { identifier: 'empty', marker: true }, { identifier: 'ordinary', content: 'hello' }], lastRunCounts: { marker: 12, empty: 0 } }),
         count, changed,
     });
     recount.schedule();
-    jest.advanceTimersByTime(399);
+    vi.advanceTimersByTime(399);
     expect(count).not.toHaveBeenCalled();
-    await jest.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
     expect(count).toHaveBeenCalledWith({ role: 'system', content: 'hello' });
     expect(recount.getCounts()).toEqual({ marker: 12, empty: null, ordinary: null, missing: null });
     expect(changed).toHaveBeenCalledTimes(1);
     recount.schedule();
-    await jest.advanceTimersByTimeAsync(400);
+    await vi.advanceTimersByTimeAsync(400);
     expect(changed).toHaveBeenCalledTimes(1);
     recount.dispose();
-    jest.useRealTimers();
+    vi.useRealTimers();
 });
 
 test('identity change or disposal rejects pending recount results', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     let identity = 'A';
     let pending = deferred();
-    const changed = jest.fn();
+    const changed = vi.fn();
     const recount = createPromptTokenRecount({
         identity: () => identity,
         snapshot: () => ({ identity, order: [{ identifier: 'one' }], prompts: [{ identifier: 'one' }], lastRunCounts: {} }),
@@ -283,28 +283,28 @@ test('identity change or disposal rejects pending recount results', async () => 
         changed,
     });
     recount.schedule();
-    jest.advanceTimersByTime(400);
+    vi.advanceTimersByTime(400);
     identity = 'B';
     pending.resolve(1);
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     expect(recount.getCounts()).toEqual({});
     pending = deferred();
     recount.schedule();
-    jest.advanceTimersByTime(400);
+    vi.advanceTimersByTime(400);
     recount.dispose();
     pending.resolve(2);
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     expect(recount.getCounts()).toEqual({});
     expect(changed).not.toHaveBeenCalled();
-    jest.useRealTimers();
+    vi.useRealTimers();
 });
 
 test('prompt panel service guards stale edits and keeps pipeline final and tool sync', async () => {
     const { createPromptPanelService } = await loadTsModule('app/lib/prompt-panel-service.ts');
     const settings = { preset_settings_openai: 'A', prompts: [{ identifier: 'one', name: 'A', content: 'old' }], reply_pipeline: { enabled: false, steps: [] } };
     const order = [{ identifier: 'one', enabled: true }];
-    const save = jest.fn();
-    const syncTools = jest.fn();
+    const save = vi.fn();
+    const syncTools = vi.fn();
     const service = createPromptPanelService({
         settings: () => settings, order: () => order, ensureOrder: () => order,
         save, syncTools, uuid: () => 'new-uuid', dirty: () => false,
@@ -333,16 +333,16 @@ test('prompt panel service guards stale edits and keeps pipeline final and tool 
 });
 
 test('prompt service edits the live order once and preserves advanced pipeline fields', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const { createPromptPanelService } = await loadTsModule('app/lib/prompt-panel-service.ts');
     const settings = { preset_settings_openai: 'A', prompts: [{ identifier: 'marker', marker: true }], reply_pipeline: { enabled: true, steps: [{ id: 'x', tool: 'first', max_tokens: 17 }, { id: 'y', tool: 'last' }] } };
     const order = [{ identifier: 'marker', enabled: true }];
-    const save = jest.fn();
+    const save = vi.fn();
     let changed;
-    const listener = jest.fn();
+    const listener = vi.fn();
     const service = createPromptPanelService({
         settings: () => settings, order: () => order, ensureOrder: () => order, save,
-        syncTools: jest.fn(), uuid: () => 'unique', dirty: () => false,
+        syncTools: vi.fn(), uuid: () => 'unique', dirty: () => false,
         normalizePipeline: pipeline => pipeline, triggerTag: name => `pipeline:${name}`,
         toolNames: () => [], modelNames: () => [], count: async () => 0,
         lastRunCounts: () => ({}), bindEvents: callback => { changed = callback; }, openInspector: () => {},
@@ -365,6 +365,6 @@ test('prompt service edits the live order once and preserves advanced pipeline f
     unsubscribe();
     changed();
     expect(listener).toHaveBeenCalledTimes(6);
-    jest.clearAllTimers();
-    jest.useRealTimers();
+    vi.clearAllTimers();
+    vi.useRealTimers();
 });

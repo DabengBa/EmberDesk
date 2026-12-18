@@ -1,4 +1,4 @@
-import { describe, expect, test, jest } from '@jest/globals';
+import { describe, expect, test, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,7 +22,7 @@ function createFormatMessage() {
 describe('main chat store projection', () => {
     test('invalidates cached formatted CSS when character authorization changes', () => {
         const chat = [{ name: 'Assistant', mes: 'x', extra: {} }];
-        const formatMessage = jest.fn(createFormatMessage());
+        const formatMessage = vi.fn(createFormatMessage());
         const options = { chatId: 'authorization-test', chat, formatMessage };
         buildMainChatSnapshotFromLegacyChat({ ...options, allowExternalMedia: false });
         const before = formatMessage.mock.calls.length;
@@ -76,7 +76,7 @@ describe('main chat store projection', () => {
     });
 
     test('formats display text and preserves reasoning and media in the React projection', () => {
-        const formatMessage = jest.fn(createFormatMessage());
+        const formatMessage = vi.fn(createFormatMessage());
         const record = buildMainChatMessageRecord({
             name: 'A', mes: 'original', is_user: false, is_system: false,
             extra: { display_text: 'display', reasoning: 'thinking', media: [{ type: 'image', url: '/files/image.png' }] },
@@ -94,7 +94,7 @@ describe('main chat store projection', () => {
                 { name: 'User', mes: 'hello', is_user: true, is_system: false, extra: {} },
                 { name: 'Assistant', mes: 'hi', is_user: false, is_system: false, extra: {} },
             ],
-            formatMessage: jest.fn(createFormatMessage()),
+            formatMessage: vi.fn(createFormatMessage()),
             timestampForMessage: (_message, messageId) => `timestamp-${messageId}`,
             visibleMessageIds: ['1'],
             composer: {
@@ -155,7 +155,7 @@ describe('main chat store projection', () => {
     });
 
     test('keeps full chat ordering while avoiding formatting hidden records', () => {
-        const formatMessage = jest.fn(createFormatMessage());
+        const formatMessage = vi.fn(createFormatMessage());
         const snapshot = buildMainChatSnapshotFromLegacyChat({
             chat: [
                 { name: 'User', mes: 'older', is_user: true, is_system: false, extra: {} },
@@ -366,7 +366,7 @@ describe('main chat store projection', () => {
             { name: 'User', mes: 'kept-0', is_user: true, is_system: false, extra: {} },
             { name: 'Assistant', mes: 'kept-1', is_user: false, is_system: false, extra: {} },
         ];
-        const formatMessage = jest.fn(createFormatMessage());
+        const formatMessage = vi.fn(createFormatMessage());
 
         const first = buildMainChatSnapshotFromLegacyChat({
             chatId: 'reuse-chat',
@@ -393,7 +393,7 @@ describe('main chat store projection', () => {
             { name: 'User', mes: 'a', is_user: true, is_system: false, extra: {} },
             { name: 'Assistant', mes: 'b', is_user: false, is_system: false, extra: {} },
         ];
-        const formatMessage = jest.fn(createFormatMessage());
+        const formatMessage = vi.fn(createFormatMessage());
         const build = (overrides = {}) => buildMainChatSnapshotFromLegacyChat({
             chatId: 'drift-chat',
             chat,
@@ -424,7 +424,7 @@ describe('main chat store projection', () => {
 
     test('invalidation forces records to rebuild for display-context changes', () => {
         const chat = [{ name: 'Assistant', mes: 'ctx', is_user: false, is_system: false, extra: {} }];
-        const formatMessage = jest.fn(createFormatMessage());
+        const formatMessage = vi.fn(createFormatMessage());
         const build = () => buildMainChatSnapshotFromLegacyChat({
             chatId: 'invalidate-chat',
             chat,
@@ -446,7 +446,7 @@ describe('main chat store projection', () => {
     test('reuses historical records during streaming when projectedChat is a new array wrapper', () => {
         const userMsg = { name: 'User', mes: 'question', is_user: true, is_system: false, extra: {} };
         const assistantMsg = { name: 'Assistant', mes: 'tok1', is_user: false, is_system: false, extra: {} };
-        const formatMessage = jest.fn(createFormatMessage());
+        const formatMessage = vi.fn(createFormatMessage());
 
         const first = buildMainChatSnapshotFromLegacyChat({
             chatId: 'stream-reuse-chat',

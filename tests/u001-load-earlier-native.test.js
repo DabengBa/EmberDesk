@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../app/lib/chat/chat-ops-history.js', import.meta.url), 'utf8');
@@ -6,9 +6,9 @@ const code = source.slice(source.indexOf('export async function loadEarlierChatM
 
 test.each([[['4', '5'], 2, 2], [['1'], 5, 0], [[], null, 1]])('load earlier expands the React window and emits the event', async (ids, count, expected) => {
     const state = { chat: [0, 1, 2, 3], mainChatVisibleStartIndices: new Map(), reactMainChatProjectionCleared: false };
-    const publishChatEvent = jest.fn(async () => {});
-    const mount = jest.fn();
-    const env = { state, getMainChatReactVisibleWindow: jest.fn(() => ({ visibleMessageIds: ids })), getCurrentChatId: () => 'chat', CHAT_TRUNCATION: 3, publishChatEvent, mountReactMainChatMessageListPanel: mount };
+    const publishChatEvent = vi.fn(async () => {});
+    const mount = vi.fn();
+    const env = { state, getMainChatReactVisibleWindow: vi.fn(() => ({ visibleMessageIds: ids })), getCurrentChatId: () => 'chat', CHAT_TRUNCATION: 3, publishChatEvent, mountReactMainChatMessageListPanel: mount };
     const load = new Function(...Object.keys(env), code + '; return loadEarlierChatMessages;')(...Object.values(env));
     await load(count);
     expect(state.mainChatVisibleStartIndices.get('chat')).toBe(expected);

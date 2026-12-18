@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 
 const runner = fileURLToPath(new URL('../scripts/interaction-performance-runner.mjs', import.meta.url));
 

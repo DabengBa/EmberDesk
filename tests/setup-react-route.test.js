@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, beforeAll, describe, expect, vi, test } from 'vitest';
 import express from 'express';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -90,8 +90,8 @@ async function createSetupRouteApp({ reactLoginDistRoot } = {}) {
     globalThis.COMMAND_LINE_ARGS = { basicAuthMode: false };
 
     const usersModule = await import('../src/user-pages.ts');
-    const middlewareModule = await import(`../src/middleware/react-login-serve.ts?setupRoute=${Date.now()}-${Math.random()}`);
-    const basePathModule = await import(`../src/react-login-feature.ts?setupRoute=${Date.now()}-${Math.random()}`);
+    const middlewareModule = (vi.resetModules(), await import('../src/middleware/react-login-serve.ts'));
+    const basePathModule = (vi.resetModules(), await import('../src/react-login-feature.ts'));
 
     const app = express();
     app.use((request, _response, next) => {
@@ -108,7 +108,7 @@ async function createSetupRouteApp({ reactLoginDistRoot } = {}) {
 }
 
 describe('setup React sole owner route', () => {
-    jest.setTimeout(20_000);
+    vi.setConfig({ testTimeout: 20_000 });
 
     test('wires the React setup route through shared helpers and TanStack Form/Query/Zod', () => {
         const routeSource = fs.readFileSync(path.join(repoRoot, 'app', 'routes', 'setup.tsx'), 'utf8');

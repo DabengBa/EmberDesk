@@ -1,4 +1,4 @@
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 
 import {
     MAIN_CHAT_MESSAGE_ACTION_SNAPSHOT_SCHEMA,

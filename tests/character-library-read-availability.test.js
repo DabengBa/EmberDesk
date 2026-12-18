@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, jest, test } from '@jest/globals';
+import { afterAll, beforeAll, expect, vi, test } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -116,7 +116,7 @@ test('range errors keep the list overflow response', async () => {
     process.env[flag] = 'true';
     // Exercise the actual route and store with a controlled clone failure.
     const original = globalThis.structuredClone;
-    const spy = jest.spyOn(globalThis, 'structuredClone').mockImplementation((value, ...args) => {
+    const spy = vi.spyOn(globalThis, 'structuredClone').mockImplementation((value, ...args) => {
         if (value?.name === 'Alpha') throw new RangeError('private detail');
         return original(value, ...args);
     });

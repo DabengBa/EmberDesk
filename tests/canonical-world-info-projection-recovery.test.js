@@ -4,7 +4,7 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, vi, test } from 'vitest';
 
 import { createCanonicalSqliteManager, withCanonicalTransaction } from '../src/canonical-sqlite.ts';
 import { runCanonicalMigrations } from '../src/canonical-sqlite-migrations.ts';
@@ -138,13 +138,13 @@ describe('world info projection recovery protocol', () => {
         const key = commitWorldBookWithProjectionIntent(db, { directories, name: 'Lore', payload: payload('Lore', 'new'), mode: 'off' });
         const realRename = fs.renameSync.bind(fs);
         const realUnlink = fs.unlinkSync.bind(fs);
-        const rename = jest.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+        const rename = vi.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
             if (String(to).startsWith(directories.storage)) { const error = new Error('cross device'); error.code = 'EXDEV'; throw error; }
             const result = realRename(from, to);
             if (from === source) fs.writeFileSync(source, 'replacement bytes');
             return result;
         });
-        const unlink = jest.spyOn(fs, 'unlinkSync').mockImplementation(p => {
+        const unlink = vi.spyOn(fs, 'unlinkSync').mockImplementation(p => {
             if (p === source) { realUnlink(source); fs.writeFileSync(source, 'replacement bytes'); }
             return realUnlink(p);
         });
@@ -181,7 +181,7 @@ describe('world info projection recovery protocol', () => {
         const key = commitWorldBookWithProjectionIntent(db, { directories, name: 'Lore', payload: payload('Lore', 'new'), mode: 'off' });
         const realRename = fs.renameSync.bind(fs);
         let interrupted = false;
-        const rename = jest.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+        const rename = vi.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
             if (String(to).startsWith(directories.storage)) { const e = new Error('cross device'); e.code = 'EXDEV'; throw e; }
             if (!interrupted) { interrupted = true; throw new Error('interrupted'); }
             return realRename(from, to);
@@ -647,7 +647,7 @@ describe('world info projection recovery protocol', () => {
         const db = openDb(directories);
         const other = openDb(directories);
         upsertCanonicalWorldInfoBook(db, { name: 'Bound Lore', payload: payload('Bound Lore', 'old text') });
-        const editCharacterCard = jest.fn();
+        const editCharacterCard = vi.fn();
         const result = await runCharacterTextReplace({
             request: {
                 body: { avatar_url: 'Alice.png', areas: { card: true, worldBook: true, chats: 'off' }, query: 'old', replacement: 'new' },
@@ -674,7 +674,7 @@ describe('world info projection recovery protocol', () => {
         const directories = createDirectories(makeRoot());
         const db = openDb(directories);
         upsertCanonicalWorldInfoBook(db, { name: 'Bound Lore', payload: payload('Bound Lore', 'old text') });
-        const writeChatSession = jest.fn();
+        const writeChatSession = vi.fn();
         const result = await runCharacterTextReplace({
             request: {
                 body: { avatar_url: 'Alice.png', areas: { card: true, worldBook: true, chats: 'current' }, chatFileName: 'one', query: 'old', replacement: 'new' },

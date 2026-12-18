@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { afterEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, describe, expect, vi, test } from 'vitest';
 
 import { createCanonicalSqliteManager } from '../src/canonical-sqlite.ts';
 import { runCanonicalMigrations } from '../src/canonical-sqlite-migrations.ts';
@@ -83,8 +83,8 @@ function createDependencies(overrides = {}) {
     return {
         fs,
         path,
-        getChatInfo: jest.fn(getChatInfo),
-        warn: jest.fn(),
+        getChatInfo: vi.fn(getChatInfo),
+        warn: vi.fn(),
         ...overrides,
     };
 }
@@ -102,7 +102,7 @@ afterEach(() => {
     for (const root of tempRoots.splice(0)) {
         fs.rmSync(root, { recursive: true, force: true });
     }
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
 });
 
 describe('canonical chat query service', () => {

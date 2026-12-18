@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { afterEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, describe, expect, vi, test } from 'vitest';
 
 import { createCanonicalSqliteManager } from '../src/canonical-sqlite.ts';
 import { runCanonicalMigrations } from '../src/canonical-sqlite-migrations.ts';
@@ -54,8 +54,8 @@ function createDirectories(root) {
 function createManager() {
     const manager = createCanonicalSqliteManager({
         logger: {
-            info: jest.fn(),
-            warn: jest.fn(),
+            info: vi.fn(),
+            warn: vi.fn(),
         },
     });
     managers.push(manager);
@@ -324,10 +324,10 @@ describe('canonical secrets store', () => {
         setCanonicalEnv();
         process.env.EMBERDESK_FEATURES_STORAGE_CANONICALSQLITE_SLICES_SECRETS_PROJECTION = 'sync';
 
-        jest.resetModules();
+        vi.resetModules();
         const { setConfigFilePath } = await import('../src/util.ts');
         setConfigFilePath(fileURLToPath(new URL('../default/config.jsonc', import.meta.url)));
-        const { SecretManager } = await import(`../src/endpoints/secrets.ts?canonicalSecrets=${Date.now()}-${Math.random()}`);
+        const { SecretManager } = (vi.resetModules(), await import('../src/endpoints/secrets.ts'));
         const { canonicalSqliteManager } = await import('../src/canonical-sqlite.ts');
         const secretManager = new SecretManager(directories);
 
@@ -384,10 +384,10 @@ describe('canonical secrets store', () => {
         setCanonicalEnv();
         process.env.EMBERDESK_FEATURES_STORAGE_CANONICALSQLITE_SLICES_SECRETS_PROJECTION = 'sync';
 
-        jest.resetModules();
+        vi.resetModules();
         const { setConfigFilePath } = await import('../src/util.ts');
         setConfigFilePath(fileURLToPath(new URL('../default/config.jsonc', import.meta.url)));
-        const { SecretManager } = await import(`../src/endpoints/secrets.ts?canonicalRepair=${Date.now()}-${Math.random()}`);
+        const { SecretManager } = (vi.resetModules(), await import('../src/endpoints/secrets.ts'));
         const { canonicalSqliteManager } = await import('../src/canonical-sqlite.ts');
         const secretManager = new SecretManager(directories);
         expect(secretManager.readSecret('api_key_openai')).toBe(`${canary}-seed`);
@@ -455,10 +455,10 @@ describe('canonical secrets store', () => {
         setCanonicalEnv();
         process.env.EMBERDESK_FEATURES_STORAGE_CANONICALSQLITE_SLICES_SECRETS_PROJECTION = 'off';
 
-        jest.resetModules();
+        vi.resetModules();
         const { setConfigFilePath } = await import('../src/util.ts');
         setConfigFilePath(fileURLToPath(new URL('../default/config.jsonc', import.meta.url)));
-        const { SecretManager } = await import(`../src/endpoints/secrets.ts?canonicalOff=${Date.now()}-${Math.random()}`);
+        const { SecretManager } = (vi.resetModules(), await import('../src/endpoints/secrets.ts'));
         const { canonicalSqliteManager } = await import('../src/canonical-sqlite.ts');
         const secretManager = new SecretManager(directories);
 

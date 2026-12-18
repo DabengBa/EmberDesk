@@ -1,12 +1,12 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createAuthoringCharacterOperations } from '../app/lib/characters/authoring-ops.js';
 
 function cropHarness(show, mode = 'create') {
 
-    const save = jest.fn(async () => true);
-    const preview = { setAttribute: jest.fn() };
-    const fetch = jest.fn(async () => {});
+    const save = vi.fn(async () => true);
+    const preview = { setAttribute: vi.fn() };
+    const fetch = vi.fn(async () => {});
     class Popup { cropData = { x: 12 }; show = show; }
     const create = createAuthoringCharacterOperations;
     let characterWorldDraftIdentity = {}, create_save = {}, chat = {};

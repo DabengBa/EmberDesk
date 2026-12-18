@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 test('help link descendants dispatch the selected help type and prevent navigation without jQuery', () => {
@@ -7,12 +7,12 @@ test('help link descendants dispatch the selected help type and prevent navigati
     const registration = source.slice(source.indexOf('\n}\n', functionStart) + 3);
     const listeners = [];
     const document = { addEventListener: (type, fn) => { if (type === 'click') listeners.push(fn); } };
-    const send = jest.fn();
+    const send = vi.fn();
     const types = { FORMATTING: 'format', HOTKEYS: 'hotkeys', MACROS: 'macros', HELP: 'help' };
     new Function('document', '$', 'sendSystemMessage', 'system_message_types', registration)(
         document, () => { throw Error('help delegation must not depend on jQuery'); }, send, types,
     );
-    const preventDefault = jest.fn();
+    const preventDefault = vi.fn();
     for (const value of ['2', ' HotKey ', 'macros', '1']) {
         const link = { getAttribute: () => value };
         const child = { closest: selector => selector.toLowerCase() === '[data-displayhelp]' ? link : null };
@@ -29,10 +29,10 @@ test('system messages append to the imported live chat array', () => {
     const functionSource = source.slice(functionStart, functionEnd).replace('export function', 'function');
     const liveChat = [];
     const genericChat = [];
-    const getWorkspaceChat = jest.fn(() => genericChat);
+    const getWorkspaceChat = vi.fn(() => genericChat);
     const message = { mes: 'system message' };
-    const addOneMessage = jest.fn();
-    const setSending = jest.fn();
+    const addOneMessage = vi.fn();
+    const setSending = vi.fn();
     const sendSystemMessage = new Function(
         'chat', 'getWorkspaceChat', 'getSystemMessageByType', 'addOneMessage', 'setSending',
         `${functionSource}; return sendSystemMessage;`,

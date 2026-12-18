@@ -1,22 +1,25 @@
-import { describe, test, expect, jest, beforeAll, beforeEach, afterAll } from '@jest/globals';
+import { describe, test, expect, vi, beforeAll, beforeEach, afterAll } from 'vitest';
 
-const mockNetConnect = jest.fn(() => ({ type: 'net-socket' }));
-const mockTlsConnect = jest.fn(() => ({ type: 'tls-socket' }));
-const mockLookup = jest.fn();
+const mockNetConnect = vi.fn(() => ({ type: 'net-socket' }));
+const mockTlsConnect = vi.fn(() => ({ type: 'tls-socket' }));
+const mockLookup = vi.fn();
 
-jest.unstable_mockModule('node:net', () => ({
-    default: { connect: mockNetConnect, isIP: jest.requireActual('node:net').isIP },
-}));
+vi.doMock('node:net', async () => {
+    const actual = await vi.importActual('node:net');
+    return {
+        default: { connect: mockNetConnect, isIP: actual.isIP },
+    };
+});
 
-jest.unstable_mockModule('node:tls', () => ({
+vi.doMock('node:tls', () => ({
     default: { connect: mockTlsConnect },
 }));
 
-jest.unstable_mockModule('node:dns', () => ({
+vi.doMock('node:dns', () => ({
     default: { promises: { lookup: mockLookup } },
 }));
 
-jest.unstable_mockModule('../src/util.ts', () => ({
+vi.doMock('../src/util.ts', () => ({
     color: {
         red: text => text,
         green: text => text,
@@ -25,7 +28,7 @@ jest.unstable_mockModule('../src/util.ts', () => ({
     },
 }));
 
-jest.unstable_mockModule('../src/express-common.ts', () => ({
+vi.doMock('../src/express-common.ts', () => ({
     filterValidIpPatterns: patterns => patterns,
 }));
 

@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
@@ -7,7 +7,7 @@ const source = readFileSync(new URL('../public/scripts/world-info.js', import.me
 test('runtime updates every chat lorebook button without jQuery', () => {
     const start = source.indexOf('const ensureWorldInfoRuntimeInitialized =');
     const end = source.indexOf('\nexport function rehydrateWorldInfoPanel', start);
-    const toggles = [jest.fn(), jest.fn()];
+    const toggles = [vi.fn(), vi.fn()];
     const context = {
         createWorldInfoRuntimeInitializer: options => options,
         document: { querySelectorAll: () => toggles.map(toggle => ({ classList: { toggle } })) },
@@ -22,10 +22,10 @@ test('runtime updates every chat lorebook button without jQuery', () => {
 test('opening a selected world only opens the drawer when needed', async () => {
     const start = source.indexOf('export async function openWorldInfoEditor(');
     const end = source.indexOf('\nexport const initWorldInfo', start);
-    const open = jest.fn(async () => {});
+    const open = vi.fn(async () => {});
     let isOpen = false;
     const context = {
-        world_names: ['A'], selectWorldInfoEditorName: jest.fn(async () => true),
+        world_names: ['A'], selectWorldInfoEditorName: vi.fn(async () => true),
         document: { querySelector: () => ({ classList: { contains: () => isOpen } }) },
         getWorldInfoShell: () => ({ openWorldInfoPanel: open }), console,
     };

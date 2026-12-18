@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, describe, expect, vi, test } from 'vitest';
 import { cancelOpacity, scrollChatTo, transitionOpacity } from '../public/scripts/chat-ui-motion.js';
 
 const originalMatchMedia = globalThis.matchMedia;
@@ -8,10 +8,10 @@ function animatedElement() {
     const animations = [];
     const element = {
         style: { opacity: '1' },
-        animate: jest.fn(() => {
+        animate: vi.fn(() => {
             let resolve, reject;
             const finished = new Promise((done, fail) => { resolve = done; reject = fail; });
-            const animation = { finished, resolve, reject, cancel: jest.fn() };
+            const animation = { finished, resolve, reject, cancel: vi.fn() };
             animations.push(animation);
             return animation;
         }),
@@ -22,7 +22,7 @@ function animatedElement() {
 describe('chat UI motion', () => {
     test('settles bookkeeping after stale or rejected animation without committing', async () => {
         const { element, animations } = animatedElement();
-        const complete = jest.fn(), settled = jest.fn();
+        const complete = vi.fn(), settled = vi.fn();
         transitionOpacity(element, { opacity: 0, duration: 100, complete, settled, isCurrent: () => false });
         animations[0].resolve();
         await Promise.resolve();
@@ -37,7 +37,7 @@ describe('chat UI motion', () => {
 
     test('only the latest animation may complete, even if canceled finished resolves', async () => {
         const { element, animations } = animatedElement();
-        const old = jest.fn(), latest = jest.fn();
+        const old = vi.fn(), latest = vi.fn();
         transitionOpacity(element, { opacity: 0, duration: 100, complete: old });
         transitionOpacity(element, { opacity: 1, duration: 100, complete: latest });
         expect(animations[0].cancel).toHaveBeenCalledTimes(1);
@@ -53,7 +53,7 @@ describe('chat UI motion', () => {
 
     test('cancel, rejected finished and stale identity never commit', async () => {
         const { element, animations } = animatedElement();
-        const complete = jest.fn();
+        const complete = vi.fn();
         transitionOpacity(element, { opacity: 0, duration: 100, complete });
         cancelOpacity(element);
         animations[0].reject(new Error('canceled'));
@@ -67,7 +67,7 @@ describe('chat UI motion', () => {
 
     test('zero duration, missing animate, reduced motion, and unsupported easing settle immediately', () => {
         const { element } = animatedElement();
-        const complete = jest.fn();
+        const complete = vi.fn();
         transitionOpacity(element, { opacity: 0, duration: 0, complete });
         expect(element.style.opacity).toBe('0');
         globalThis.matchMedia = () => ({ matches: true });
@@ -83,7 +83,7 @@ describe('chat UI motion', () => {
     });
 
     test('scroll uses native smooth, reduced instant and scrollTop fallback', () => {
-        const chat = { scrollTo: jest.fn() };
+        const chat = { scrollTo: vi.fn() };
         globalThis.matchMedia = () => ({ matches: false });
         scrollChatTo(chat, 130);
         globalThis.matchMedia = () => ({ matches: true });

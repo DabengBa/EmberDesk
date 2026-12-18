@@ -1,9 +1,9 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({
+vi.doMock('../public/scripts/i18n.js', () => ({
     translate: text => text === 'World book' ? '世界书' : text,
 }));
 
@@ -134,7 +134,7 @@ describe('world info domain and workbench services', () => {
     });
 
     test('workbench service owns selection state and entry list without workbench DOM', async () => {
-        const service = await import(`../public/scripts/world-info-workbench-service.js?t=${Date.now()}`);
+        const service = (vi.resetModules(), await import('../public/scripts/world-info-workbench-service.js'));
 
         const books = {
             Alpha: {
@@ -242,7 +242,7 @@ describe('world info domain and workbench services', () => {
     });
 
     test('workbench service builds React panel state without workbench DOM', async () => {
-        const service = await import(`../public/scripts/world-info-workbench-service.js?t=${Date.now()}`);
+        const service = (vi.resetModules(), await import('../public/scripts/world-info-workbench-service.js'));
         const books = {
             Alpha: {
                 entries: {
@@ -294,7 +294,7 @@ describe('world info domain and workbench services', () => {
     });
 
     test('workbench service preserves injected fuzzy filters and relevance scores', async () => {
-        const service = await import(`../public/scripts/world-info-workbench-service.js?t=${Date.now()}`);
+        const service = (vi.resetModules(), await import('../public/scripts/world-info-workbench-service.js'));
         const entries = {
             1: { uid: 1, comment: 'First', group: 'target', key: [], keysecondary: [], order: 100, position: 0, content: '', constant: false, disable: false },
             2: { uid: 2, comment: 'Second', group: 'target', key: [], keysecondary: [], order: 1, position: 0, content: '', constant: false, disable: false },

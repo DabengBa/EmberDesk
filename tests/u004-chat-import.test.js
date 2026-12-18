@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { expect, test } from '@jest/globals';
+import { expect, test } from 'vitest';
 
 import { createCanonicalSqliteManager } from '../src/canonical-sqlite.ts';
 import { runCanonicalChatShadowImport, reconcileCanonicalChatSources, auditCanonicalChatShadowImport } from '../src/canonical-chat-shadow-import.ts';

@@ -1,5 +1,5 @@
 import express from 'express';
-import { afterAll, beforeAll, describe, expect, test } from '@jest/globals';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { createCharacterTextReplaceHandlers } from '../src/endpoints/character-replace-routes.ts';
 
 let server;

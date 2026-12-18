@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import express from 'express';
-import { afterEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, describe, expect, vi, test } from 'vitest';
 
 import { createCanonicalSqliteManager } from '../src/canonical-sqlite.ts';
 import { runCanonicalMigrations } from '../src/canonical-sqlite-migrations.ts';
@@ -200,7 +200,7 @@ describe('phase 2 workspace-events SSE endpoint', () => {
 
 describe('phase 2 client realtime, session scope, and runtime sync', () => {
     test('workspace-realtime ignores own sourceTabId, deduplicates BroadcastChannel + SSE, and reconnects on close/watchdog', async () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         try {
             const received = [];
             const sources = [];
@@ -219,7 +219,7 @@ describe('phase 2 client realtime, session scope, and runtime sync', () => {
                         emit: (name, data) => {
                             for (const fn of listeners.get(name) ?? []) fn({ data: JSON.stringify(data) });
                         },
-                        close: jest.fn(),
+                        close: vi.fn(),
                     };
                     sources.push(es);
                     return es;
@@ -228,9 +228,9 @@ describe('phase 2 client realtime, session scope, and runtime sync', () => {
                     const listeners = [];
                     channelInstance = {
                         addEventListener: (_type, fn) => listeners.push(fn),
-                        postMessage: jest.fn(),
+                        postMessage: vi.fn(),
                         deliverRemote: data => listeners.forEach(fn => fn({ data })),
-                        close: jest.fn(),
+                        close: vi.fn(),
                     };
                     return channelInstance;
                 },
@@ -255,19 +255,19 @@ describe('phase 2 client realtime, session scope, and runtime sync', () => {
             expect(received[0]).toMatchObject({ type: 'chat.updated', version: 'v2' });
 
             // Watchdog expiry triggers close + backoff reconnect
-            await jest.advanceTimersByTimeAsync(5200);
+            await vi.advanceTimersByTimeAsync(5200);
             expect(sources[0].close).toHaveBeenCalled();
             expect(sources).toHaveLength(2);
 
             // EventSource CLOSED error triggers reconnect (attempt=1 -> 200ms)
             sources[1].readyState = 2;
             sources[1].emit('error', {});
-            await jest.advanceTimersByTimeAsync(250);
+            await vi.advanceTimersByTimeAsync(250);
             expect(sources).toHaveLength(3);
 
             client.stop();
         } finally {
-            jest.useRealTimers();
+            vi.useRealTimers();
         }
     });
 
@@ -290,7 +290,7 @@ describe('phase 2 client realtime, session scope, and runtime sync', () => {
         const live = { amount: 80, model: 'orig', active: 'alice.png' };
         let revision = 2;
         const conflict = createSettingsWriteOwner();
-        const post = jest.fn(async () => ({ ok: true, json: async () => ({ result: 'ok', settings_revision: 4 }) }));
+        const post = vi.fn(async () => ({ ok: true, json: async () => ({ result: 'ok', settings_revision: 4 }) }));
         const service = createRuntimeSettingsPersistence({
             conflict,
             isReady: () => true,

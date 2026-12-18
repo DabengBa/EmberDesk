@@ -1,10 +1,10 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 
-const save = jest.fn();
-const show = jest.fn();
-jest.unstable_mockModule('../public/scripts/openai.js', () => ({ main_api: 'openai' }));
-jest.unstable_mockModule('../public/scripts/templates.js', () => ({ renderTemplateFragment: async () => ({ id: 'sampler-template' }) }));
-jest.unstable_mockModule('../public/scripts/popup.js', () => ({ Popup: class { constructor(...args) { show(...args); } show() { return Promise.resolve(); } }, POPUP_TYPE: { TEXT: 'text' } }));
+const save = vi.fn();
+const show = vi.fn();
+vi.doMock('../public/scripts/openai.js', () => ({ main_api: 'openai' }));
+vi.doMock('../public/scripts/templates.js', () => ({ renderTemplateFragment: async () => ({ id: 'sampler-template' }) }));
+vi.doMock('../public/scripts/popup.js', () => ({ Popup: class { constructor(...args) { show(...args); } show() { return Promise.resolve(); } }, POPUP_TYPE: { TEXT: 'text' } }));
 
 const { installSharedSettingsSave, resetSharedSettingsSave } = await import('/react/login/workspace/settings.js');
 const { initCustomSelectedSamplers, validateDisabledSamplers } = await import('../public/scripts/samplerSelect.js');

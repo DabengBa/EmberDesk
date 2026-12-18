@@ -1,6 +1,6 @@
-import { beforeEach, expect, jest, test } from '@jest/globals';
+import { beforeEach, expect, vi, test } from 'vitest';
 
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
 const state = { chat: [], chat_metadata: {}, characters: [{ chat: 'first', name: 'Alice', avatar: 'a.png' }], this_chid: 0, system_message_types: { NARRATOR: 'narrator' } };
 const shell = {
@@ -9,14 +9,14 @@ const shell = {
     delay: () => new Promise(() => {}), t: strings => strings.join(''),
     compressRequest: async request => request,
 };
-jest.unstable_mockModule('../public/scripts/events.js', () => ({ eventSource: { emit: jest.fn() }, event_types: {} }));
-jest.unstable_mockModule('../public/scripts/constants.js', () => ({ CHAT_TRUNCATION: {}, debounce_timeout: {} }));
-jest.unstable_mockModule('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({}) }));
-jest.unstable_mockModule('../public/scripts/character-lifecycle-service.js', () => ({ createOrEditCharacter: jest.fn(), acknowledgeLegacyCharacterWrite: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/message-service.js', () => ({ ensureMessageMediaIsArray: jest.fn(), scrollChatToBottom: jest.fn(), updateMessageElement: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/delete-character-preflight.js', () => ({ runDeleteCharacterClosePreflight: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/chat-ops-shell-context.js', () => ({ getChatOpsShellContext: () => shell, requireChatOpsShellContext: () => shell }));
-jest.unstable_mockModule('../public/scripts/main-chat-greetings.js', () => ({ buildGreetingOptions: jest.fn(), canSwitchGreeting: jest.fn(), replaceGreeting: jest.fn() }));
+vi.doMock('../public/scripts/events.js', () => ({ eventSource: { emit: vi.fn() }, event_types: {} }));
+vi.doMock('../public/scripts/constants.js', () => ({ CHAT_TRUNCATION: {}, debounce_timeout: {} }));
+vi.doMock('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({}), fetchWithCsrfRecovery: undefined }));
+vi.doMock('../public/scripts/character-lifecycle-service.js', () => ({ createOrEditCharacter: vi.fn(), acknowledgeLegacyCharacterWrite: vi.fn() }));
+vi.doMock('../public/scripts/message-service.js', () => ({ ensureMessageMediaIsArray: vi.fn(), scrollChatToBottom: vi.fn(), updateMessageElement: vi.fn() }));
+vi.doMock('../public/scripts/delete-character-preflight.js', () => ({ runDeleteCharacterClosePreflight: vi.fn() }));
+vi.doMock('../public/scripts/chat-ops-shell-context.js', () => ({ getChatOpsShellContext: () => shell, requireChatOpsShellContext: () => shell }));
+vi.doMock('../public/scripts/main-chat-greetings.js', () => ({ buildGreetingOptions: vi.fn(), canSwitchGreeting: vi.fn(), replaceGreeting: vi.fn() }));
 const { getComposerSnapshot, setComposerDraftContext, setComposerValue } = await import('../public/scripts/main-chat-composer-service.js');
 const { getChat, saveChat, withCurrentChatDeleteVersion, renamePastChats, deleteCharacterChatByName, renameCharacterChat } = await import('../app/lib/chat/chat-ops-service.js');
 const response = (data, version) => ({ ok: true, headers: new Headers(version ? { 'X-Chat-Version': version } : {}), json: async () => structuredClone(data) });
@@ -25,12 +25,12 @@ beforeEach(() => {
     state.characters[0].chat = 'first';
     state.chat = [];
     state.chat_metadata = {};
-    globalThis.toastr = { error: jest.fn() };
+    globalThis.toastr = { error: vi.fn() };
 });
 
 test('loads a version and advances it for consecutive actual saves', async () => {
     const calls = [];
-    globalThis.fetch = jest.fn(async (url, request) => {
+    globalThis.fetch = vi.fn(async (url, request) => {
         if (url.endsWith('/get')) return response([{ chat_metadata: {} }, { mes: 'hello' }], 'a'.repeat(32));
         const body = JSON.parse(request.body);
         calls.push(body);
@@ -46,7 +46,7 @@ test('loads a version and advances it for consecutive actual saves', async () =>
 
 test('missing chat and branch use create instead of an update', async () => {
     const saves = [];
-    globalThis.fetch = jest.fn(async (url, request) => {
+    globalThis.fetch = vi.fn(async (url, request) => {
         if (url.endsWith('/get')) return response({});
         const body = JSON.parse(request.body); saves.push(body);
         return body.create && body.operationId ? response({ version: 'd'.repeat(32) }) : { ok: false, status: 428, json: async () => ({}) };
@@ -59,7 +59,7 @@ test('missing chat and branch use create instead of an update', async () => {
 
 test('retries an ambiguous network failure using the identical operation and payload', async () => {
     const saves = [];
-    globalThis.fetch = jest.fn(async (url, request) => {
+    globalThis.fetch = vi.fn(async (url, request) => {
         if (url.endsWith('/get')) return response([{ chat_metadata: {} }], 'a'.repeat(32));
         saves.push(request.body);
         if (saves.length === 1) throw new TypeError('disconnected');
@@ -72,27 +72,27 @@ test('retries an ambiguous network failure using the identical operation and pay
 });
 
 test('a stalled save stops blocking after bounded attempts and keeps its operation for retry', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     try {
         const requests = [];
-        globalThis.fetch = jest.fn(async (url, request) => {
+        globalThis.fetch = vi.fn(async (url, request) => {
             if (url.endsWith('/get')) return response([{ chat_metadata: {} }], 'a'.repeat(32));
             requests.push(request.body);
             return new Promise((resolve, reject) => request.signal?.addEventListener('abort', () => reject(new Error('timed out')), { once: true }));
         });
         await getChat();
         const saving = saveChat();
-        await jest.advanceTimersByTimeAsync(31000);
+        await vi.advanceTimersByTimeAsync(31000);
         expect(await saving).toBe(false);
         expect(requests).toHaveLength(2);
         expect(requests[0]).toBe(requests[1]);
     } finally {
-        jest.useRealTimers();
+        vi.useRealTimers();
     }
 });
 
 test('conflicts stop further writes and inform the user without overwriting local chat', async () => {
-    globalThis.fetch = jest.fn(async url => url.endsWith('/get')
+    globalThis.fetch = vi.fn(async url => url.endsWith('/get')
         ? response([{ chat_metadata: {} }, { mes: 'local' }], 'a'.repeat(32))
         : { ok: false, status: 409, json: async () => ({ error: 'chat_conflict' }) });
     await getChat();
@@ -109,7 +109,7 @@ test('an in-place reload waiting on a conflicting save cannot replace local edit
     const started = new Promise(resolve => { entered = resolve; });
     shell.captureChatSaveRecovery = () => ({});
     shell.preserveChatSaveConflict = async () => {};
-    globalThis.fetch = jest.fn(async url => {
+    globalThis.fetch = vi.fn(async url => {
         if (url.endsWith('/get')) return response([{ chat_metadata: {} }, { mes: 'server copy' }], 'a'.repeat(32));
         entered(); await gate;
         return { ok: false, status: 409 };
@@ -130,7 +130,7 @@ test('a response for an old session cannot give the new session its version', as
     let release, entered;
     const gate = new Promise(resolve => { release = resolve; });
     const started = new Promise(resolve => { entered = resolve; });
-    globalThis.fetch = jest.fn(async (url, request) => {
+    globalThis.fetch = vi.fn(async (url, request) => {
         if (url.endsWith('/get')) {
             const name = JSON.parse(request.body).file_name;
             return response([{ chat_metadata: {} }, { mes: name }], (name === 'first' ? 'a' : 'c').repeat(32));
@@ -154,7 +154,7 @@ test('current delete waits for a running save and uses its confirmed version, no
     let release, entered;
     const gate = new Promise(resolve => { release = resolve; });
     const started = new Promise(resolve => { entered = resolve; });
-    globalThis.fetch = jest.fn(async url => {
+    globalThis.fetch = vi.fn(async url => {
         if (url.endsWith('/get')) return response([{ chat_metadata: {} }], 'a'.repeat(32));
         entered(); await gate;
         return response({ version: 'b'.repeat(32) });
@@ -162,7 +162,7 @@ test('current delete waits for a running save and uses its confirmed version, no
     await getChat();
     const saving = saveChat();
     await started;
-    const remove = jest.fn(async version => { expect(version).toBe('b'.repeat(32)); });
+    const remove = vi.fn(async version => { expect(version).toBe('b'.repeat(32)); });
     const deleting = Promise.resolve().then(() => withCurrentChatDeleteVersion({ avatar: 'a.png', chat: 'first' }, remove));
     deleting.catch(() => {});
     await Promise.resolve();
@@ -179,7 +179,7 @@ test('current delete rejects identity change while waiting rather than deleting 
     let release, entered;
     const gate = new Promise(resolve => { release = resolve; });
     const started = new Promise(resolve => { entered = resolve; });
-    globalThis.fetch = jest.fn(async url => {
+    globalThis.fetch = vi.fn(async url => {
         if (url.endsWith('/get')) return response([{ chat_metadata: {} }], 'a'.repeat(32));
         entered(); await gate;
         return response({ version: 'b'.repeat(32) });
@@ -187,7 +187,7 @@ test('current delete rejects identity change while waiting rather than deleting 
     await getChat();
     const saving = saveChat();
     await started;
-    const remove = jest.fn();
+    const remove = vi.fn();
     const deleting = Promise.resolve().then(() => withCurrentChatDeleteVersion({ avatar: 'a.png', chat: 'first' }, remove));
     deleting.catch(() => {});
     state.characters[0].chat = 'other'; state.chat = [];
@@ -198,7 +198,7 @@ test('current delete rejects identity change while waiting rather than deleting 
 
 test('rename past chats uses the version returned by the matching read and a stable retry body', async () => {
     const bodies = [];
-    globalThis.fetch = jest.fn(async (url, request) => {
+    globalThis.fetch = vi.fn(async (url, request) => {
         if (url.endsWith('/chats') && !url.endsWith('/get')) return response([{ file_name: 'past.jsonl' }]);
         if (url.endsWith('/get')) return response([{ chat_metadata: {} }, { name: 'old', mes: 'hi' }], 'a'.repeat(32));
         bodies.push(request.body);
@@ -213,17 +213,17 @@ test('rename past chats uses the version returned by the matching read and a sta
 });
 
 test('a newly replaced same-name chat cannot reuse an earlier session version', async () => {
-    globalThis.fetch = jest.fn(async () => response([{ chat_metadata: {} }], 'a'.repeat(32)));
+    globalThis.fetch = vi.fn(async () => response([{ chat_metadata: {} }], 'a'.repeat(32)));
     await getChat();
     state.chat = [];
-    const remove = jest.fn();
+    const remove = vi.fn();
     await expect(withCurrentChatDeleteVersion({ avatar: 'a.png', chat: 'first' }, remove)).rejects.toThrow('version is unavailable');
     expect(await saveChat()).toBe(false);
     expect(remove).not.toHaveBeenCalled();
 });
 
 test('an ambiguous delete leaves the old token unusable for a queued save', async () => {
-    globalThis.fetch = jest.fn(async () => response([{ chat_metadata: {} }], 'a'.repeat(32)));
+    globalThis.fetch = vi.fn(async () => response([{ chat_metadata: {} }], 'a'.repeat(32)));
     await getChat();
     await expect(withCurrentChatDeleteVersion({ avatar: 'a.png', chat: 'first' }, async () => { throw new TypeError('connection lost'); })).rejects.toThrow('connection lost');
     expect(await saveChat()).toBe(false);
@@ -231,8 +231,8 @@ test('an ambiguous delete leaves the old token unusable for a queued save', asyn
 });
 
 test('deleting a non-current history chat still delegates without entering current recovery', async () => {
-    shell.beginChatRecovery = jest.fn();
-    shell.deleteHistoryChatConditional = jest.fn(async () => {});
+    shell.beginChatRecovery = vi.fn();
+    shell.deleteHistoryChatConditional = vi.fn(async () => {});
     await deleteCharacterChatByName(0, 'other');
     expect(shell.beginChatRecovery).not.toHaveBeenCalled();
     expect(shell.deleteHistoryChatConditional).toHaveBeenCalledWith({ avatar: 'a.png', chat: 'other' });
@@ -244,7 +244,7 @@ test('renaming the open chat uses its confirmed version and retries the same ope
     shell.reloadCurrentChat = async () => {};
     globalThis.$ = () => ({ val: () => {} });
     const writes = [];
-    globalThis.fetch = jest.fn(async (url, request) => {
+    globalThis.fetch = vi.fn(async (url, request) => {
         if (url.endsWith('/get')) return response([{ chat_metadata: {} }], 'a'.repeat(32));
         writes.push(request.body);
         if (writes.length === 1) throw new TypeError('lost');
@@ -261,7 +261,7 @@ test('renaming the open chat uses its confirmed version and retries the same ope
 test('renaming a non-current chat reads its own version', async () => {
     shell.getCurrentChatId = () => null;
     shell.equalsIgnoreCaseAndAccents = () => false;
-    globalThis.fetch = jest.fn(async (url, request) => {
+    globalThis.fetch = vi.fn(async (url, request) => {
         if (url.endsWith('/get')) {
             expect(JSON.parse(request.body).file_name).toBe('past');
             return response([{ chat_metadata: {} }], 'e'.repeat(32));
@@ -280,7 +280,7 @@ test('renaming the open chat preserves its avatar-scoped draft before the reload
         setComposerDraftContext({ avatarId: 'a.png', chatId: state.characters[0].chat });
     };
     globalThis.$ = () => ({ val: () => {} });
-    globalThis.fetch = jest.fn(async url => url.endsWith('/get')
+    globalThis.fetch = vi.fn(async url => url.endsWith('/get')
         ? response([{ chat_metadata: {} }], 'a'.repeat(32))
         : response({ version: 'b'.repeat(32), sanitizedFileName: 'renamed' }));
     setComposerDraftContext({ avatarId: 'a.png', chatId: 'first' });
@@ -297,11 +297,11 @@ test('renaming the open chat preserves its avatar-scoped draft before the reload
 test('late rename completion does not change or reload a switched chat', async () => {
     shell.getCurrentChatId = () => 'first';
     shell.equalsIgnoreCaseAndAccents = () => false;
-    shell.reloadCurrentChat = jest.fn();
+    shell.reloadCurrentChat = vi.fn();
     let release, entered;
     const gate = new Promise(resolve => { release = resolve; });
     const started = new Promise(resolve => { entered = resolve; });
-    globalThis.fetch = jest.fn(async url => {
+    globalThis.fetch = vi.fn(async url => {
         if (url.endsWith('/get')) return response([{ chat_metadata: {} }], 'a'.repeat(32));
         entered(); await gate;
         return response({ version: 'b'.repeat(32), sanitizedFileName: 'renamed' });

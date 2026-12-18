@@ -1,9 +1,9 @@
-import { beforeEach, expect, jest, test } from '@jest/globals';
+import { beforeEach, expect, vi, test } from 'vitest';
 import { createMainChatGenerationTransportProjection } from '../app/lib/generation/transport-projection.js';
 
 function fixture(overrides = {}) {
     const storage = {};
-    const refresh = jest.fn();
+    const refresh = vi.fn();
     const chat = [
         { mes: 'hello', is_user: true },
         { mes: '...', is_user: false, is_system: false },
@@ -13,16 +13,16 @@ function fixture(overrides = {}) {
     let generating = false;
     const ports = {
         storage,
-        getRecoveryUiState: jest.fn(() => ({ recovery: null, failure: null })),
-        getMessageUiState: jest.fn(() => new Map()),
-        getStreamingProcessor: jest.fn(() => processor),
+        getRecoveryUiState: vi.fn(() => ({ recovery: null, failure: null })),
+        getMessageUiState: vi.fn(() => new Map()),
+        getStreamingProcessor: vi.fn(() => processor),
         setStreamingProcessor: value => { processor = value; },
         getChat: () => chat,
         isGenerating: () => generating,
         setIsGenerating: value => { generating = value; },
-        findRegenerateTurnStart: jest.fn(() => 1),
-        getStreamingControlState: jest.fn(state => ({ state })),
-        getStreamingTransportState: jest.fn(state => ({ phase: 'idle', ...state })),
+        findRegenerateTurnStart: vi.fn(() => 1),
+        getStreamingControlState: vi.fn(state => ({ state })),
+        getStreamingTransportState: vi.fn(state => ({ phase: 'idle', ...state })),
         scheduleRefresh: refresh,
         ...overrides,
     };
@@ -91,7 +91,7 @@ test('visible terminal snapshots fall back to the last assistant message and non
 test('busy workspace regenerate control state points at the turn start plus invocations', () => {
     const { projection, ports } = fixture();
     const runView = { kind: 'regenerate', invocations: ['one'], reconciling: false };
-    ports.getRecoveryUiState = jest.fn(() => ({ recovery: null, failure: null }));
+    ports.getRecoveryUiState = vi.fn(() => ({ recovery: null, failure: null }));
     const busy = { busy: () => true, display: () => runView };
     const state = projection.getMainChatGenerationControlBridgeState(busy);
     expect(ports.getStreamingControlState).toHaveBeenCalledWith({
@@ -110,7 +110,7 @@ test('busy workspace generation is reflected by the streaming transport bridge',
             busy: () => true,
             display: () => ({ kind: 'send', text: 'Unified ', pendingText: 'Unified composer transport proof.', invocations: [], reconciling: false }),
         }),
-        getStreamingTransportState: jest.fn(state => ({
+        getStreamingTransportState: vi.fn(state => ({
             phase: state.observedTokenCount > 0 ? 'streaming' : 'idle',
             ...state,
         })),

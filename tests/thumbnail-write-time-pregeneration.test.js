@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { afterEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, describe, expect, vi, test } from 'vitest';
 import { CharXParser } from '../src/charx.ts';
 import sharp from 'sharp';
 import extract from '../src/png/extract.ts';
@@ -44,14 +44,14 @@ function makeUserDirectories(prefix) {
 }
 
 async function importCharacterRoutes({ generateThumbnailImpl, thumbnailsEnabled = true, parseImpl, realImages = false } = {}) {
-    jest.resetModules();
+    vi.resetModules();
 
-    const mockGenerateThumbnail = jest.fn(generateThumbnailImpl ?? (() => Promise.resolve({ path: 'thumb.png', aspectRatio: 1, resolution: 1 })));
-    const mockInvalidateThumbnail = jest.fn();
-    const mockWrite = jest.fn(realImages ? realCharacterCard.write : () => Buffer.from('character-png'));
-    const mockParse = jest.fn(parseImpl ?? (realImages ? realCharacterCard.parse : async () => '{"spec":"chara_card_v2","data":{"name":"Character"}}'));
+    const mockGenerateThumbnail = vi.fn(generateThumbnailImpl ?? (() => Promise.resolve({ path: 'thumb.png', aspectRatio: 1, resolution: 1 })));
+    const mockInvalidateThumbnail = vi.fn();
+    const mockWrite = vi.fn(realImages ? realCharacterCard.write : () => Buffer.from('character-png'));
+    const mockParse = vi.fn(parseImpl ?? (realImages ? realCharacterCard.parse : async () => '{"spec":"chara_card_v2","data":{"name":"Character"}}'));
 
-    jest.unstable_mockModule('../src/util.ts', () => ({
+    vi.doMock('../src/util.ts', () => ({
         deepMerge: (target, source) => ({ ...target, ...source }),
         getConfig: () => ({}),
         hasConfigFilePath: () => true,
@@ -85,18 +85,18 @@ async function importCharacterRoutes({ generateThumbnailImpl, thumbnailsEnabled 
         uuidv4: () => 'test-managed-media-id',
     }));
 
-    jest.unstable_mockModule('../src/image-processing.ts', () => ({
+    vi.doMock('../src/image-processing.ts', () => ({
         avatarToPng: realImages ? realImageProcessing.avatarToPng : async () => Buffer.from('cropped'),
     }));
 
-    jest.unstable_mockModule('../src/character-card-parser.ts', () => ({
+    vi.doMock('../src/character-card-parser.ts', () => ({
         parse: mockParse,
         read: realImages ? realCharacterCard.read : () => '{"spec":"chara_card_v2","data":{"name":"Character"}}',
         write: mockWrite,
         extractImageData: realImages ? realCharacterCard.extractImageData : image => image,
     }));
 
-    jest.unstable_mockModule('../src/constants.ts', () => ({
+    vi.doMock('../src/constants.ts', () => ({
         AVATAR_WIDTH: 400,
         AVATAR_HEIGHT: 600,
         DEFAULT_AVATAR_PATH: path.join(repoRoot, 'public/img/ai4.png'),
@@ -104,20 +104,20 @@ async function importCharacterRoutes({ generateThumbnailImpl, thumbnailsEnabled 
         LOG_LEVELS: { DEBUG: 0, INFO: 1, WARN: 2, ERROR: 3 },
     }));
 
-    jest.unstable_mockModule('../src/middleware/validateFileName.ts', () => ({
+    vi.doMock('../src/middleware/validateFileName.ts', () => ({
         default: (_request, _response, next) => next(),
         getFileNameValidationFunction: () => (_request, _response, next) => next(),
         forbiddenRegExp: /[<>:"|?*]/,
     }));
 
-    jest.unstable_mockModule('../src/validator/TavernCardValidator.ts', () => ({
+    vi.doMock('../src/validator/TavernCardValidator.ts', () => ({
         TavernCardValidator: class {
             validate() { return true; }
             get lastValidationError() { return null; }
         },
     }));
 
-    jest.unstable_mockModule('../src/endpoints/worldinfo-routes.ts', () => ({
+    vi.doMock('../src/endpoints/worldinfo-routes.ts', () => ({
         findCharactersBoundToWorldFromFiles: () => [],
         readWorldInfoFile: async () => ({}),
         scanCharacterWorldBindingsFromFiles: () => ({
@@ -128,46 +128,46 @@ async function importCharacterRoutes({ generateThumbnailImpl, thumbnailsEnabled 
         writeWorldInfoProjectionFile: () => {},
     }));
 
-    jest.unstable_mockModule('../src/endpoints/thumbnails.ts', () => ({
+    vi.doMock('../src/endpoints/thumbnails.ts', () => ({
         areThumbnailsEnabled: () => thumbnailsEnabled,
         invalidateThumbnail: mockInvalidateThumbnail,
         generateThumbnail: mockGenerateThumbnail,
     }));
 
-    jest.unstable_mockModule('../src/user-directories.ts', () => ({
+    vi.doMock('../src/user-directories.ts', () => ({
         getUserDirectories: () => ({}),
     }));
 
-    jest.unstable_mockModule('../src/endpoints/chats.ts', () => ({
+    vi.doMock('../src/endpoints/chats.ts', () => ({
         getChatInfo: async () => ({}),
         openCanonicalChatForTextReplace: async () => ({ ok: false }),
         writeCanonicalChatForTextReplace: async () => ({ ok: false }),
     }));
 
-    jest.unstable_mockModule('../src/byaf.ts', () => ({
+    vi.doMock('../src/byaf.ts', () => ({
         ByafParser: class {},
     }));
 
-    jest.unstable_mockModule('../src/charx.ts', () => ({
+    vi.doMock('../src/charx.ts', () => ({
         CharXParser: class {},
         persistCharXAssets: () => ({}),
     }));
 
-    jest.unstable_mockModule('../src/middleware/cacheBuster.ts', () => ({
-        default: { bust: jest.fn() },
+    vi.doMock('../src/middleware/cacheBuster.ts', () => ({
+        default: { bust: vi.fn() },
     }));
 
-    jest.unstable_mockModule('../src/endpoints/canonical-managed-media-write-service.ts', () => ({
+    vi.doMock('../src/endpoints/canonical-managed-media-write-service.ts', () => ({
         deleteCanonicalManagedMediaReference: async () => ({ authorityCommitted: false }),
         invalidateCanonicalManagedMediaAudit: () => false,
         writeCanonicalManagedMedia: realImages ? realManagedMediaWrites.writeCanonicalManagedMedia : async () => ({ authorityCommitted: false }),
     }));
 
-    jest.unstable_mockModule('node-persist', () => ({
+    vi.doMock('node-persist', () => ({
         default: { create: async () => ({ getItem: async () => null, setItem: async () => {}, removeItem: async () => {}, getDatumPath: () => 'datum' }) },
     }));
 
-    jest.unstable_mockModule('write-file-atomic', () => ({
+    vi.doMock('write-file-atomic', () => ({
         sync: (targetPath, data) => fs.writeFileSync(targetPath, data),
     }));
 
@@ -234,8 +234,8 @@ afterEach(() => {
         const root = tempRoots.pop();
         fs.rmSync(root, { recursive: true, force: true });
     }
-    jest.resetModules();
-    jest.clearAllMocks();
+    vi.resetModules();
+    vi.clearAllMocks();
 });
 
 async function exportCharacterPng(router, directories, avatar) {
@@ -280,7 +280,7 @@ describe('thumbnail write-time pregeneration hooks', () => {
             file: { destination: directories.root, filename: 'upload.tmp' }, query: {},
             user: { directories, profile: { handle: 'default-user' } },
         };
-        const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
         try {
             const response = await invokeRoute(router, 'post', '/create', request);
             const cardPath = path.join(directories.characters, 'ImageTest.png');
@@ -397,7 +397,7 @@ describe('thumbnail write-time pregeneration hooks', () => {
     });
 
     test('character create remains successful when avatar pregeneration rejects', async () => {
-        const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const directories = makeUserDirectories('emberdesk-pregen-character-failure-');
         const { router, mocks } = await importCharacterRoutes({
             generateThumbnailImpl: async () => {

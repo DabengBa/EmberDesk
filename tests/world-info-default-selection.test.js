@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ translate: text => text }));
+vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
 
 const __filename = fileURLToPath(import.meta.url);
 const repoRoot = path.resolve(path.dirname(__filename), '..');
@@ -13,7 +13,8 @@ function read(relativePath) {
 }
 
 async function loadService() {
-    return import(`../public/scripts/world-info-workbench-service.js?t=${Date.now()}`);
+    vi.resetModules();
+    return import('../public/scripts/world-info-workbench-service.js');
 }
 
 function createBooks() {

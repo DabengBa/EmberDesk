@@ -1,8 +1,8 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ translate: text => text }));
-const notifications = { info: jest.fn(), warning: jest.fn(), error: jest.fn(), success: jest.fn() };
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: notifications, setNotificationHtml: jest.fn() }));
+vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
+const notifications = { info: vi.fn(), warning: vi.fn(), error: vi.fn(), success: vi.fn() };
+vi.doMock('../public/scripts/notifications.js', () => ({ default: notifications, setNotificationHtml: vi.fn() }));
 
 test('batch cancellation leaves the remaining files unprocessed in selection order', async () => {
     const { runWorldInfoImportQueue } = await import('../public/scripts/world-info-import-command.js');
@@ -29,7 +29,7 @@ test('batch orchestration recovers from conflict prescan failure and releases bu
     const { runWorldInfoBatchImport } = await import('../public/scripts/world-info-import-command.js');
     const file = { name: 'one.json' };
     const busy = [];
-    const warn = jest.fn();
+    const warn = vi.fn();
     const results = await runWorldInfoBatchImport([file], {
         prepare: () => ({ selectedFiles: [file], queue: [file], unsupportedFiles: [], overflowFiles: [], skippedResults: [] }),
         isBusy: () => false, setBusy: value => busy.push(value),
@@ -51,9 +51,9 @@ test('format detection and conversion are owned by the import command', async ()
 
 test('import acquires the shared owner before overwrite preparation or posting', async () => {
     const { runWorldInfoFileImport } = await import('../public/scripts/world-info-import-command.js');
-    const run = jest.fn(async (_names, _operation, blocked) => blocked);
-    const prepare = jest.fn();
-    const post = jest.fn();
+    const run = vi.fn(async (_names, _operation, blocked) => blocked);
+    const prepare = vi.fn();
+    const post = vi.fn();
     const result = await runWorldInfoFileImport({ name: 'book.json', size: 1 }, {}, {
         parseJsonFile: async () => ({ entries: {} }), getWorldInfoImportBaseName: () => 'book',
         getSanitizedFilename: async name => name, prepareWorldInfoImportOverwrite: prepare,
@@ -83,7 +83,7 @@ test('overwrite keeps the session locked from deletion through failed import and
         runDestructiveOperation: session.runDestructiveOperation,
         fetch: async () => { started(); await gate; return { ok: false, status: 503 }; },
         getRequestHeaders: () => ({}), FormData: class { append() {} },
-        toastr: { error: jest.fn() }, t: (s, ...v) => String.raw({ raw: s }, ...v),
+        toastr: { error: vi.fn() }, t: (s, ...v) => String.raw({ raw: s }, ...v),
     });
     await posted;
     expect(states.at(-1)).toBe(true);
@@ -97,13 +97,13 @@ test('overwrite keeps the session locked from deletion through failed import and
 test('single import cancellation never posts and 413 reports a failed result', async () => {
     const { runWorldInfoFileImport } = await import('../public/scripts/world-info-import-command.js');
     const file = { name: 'book.json', size: 1 };
-    const post = jest.fn(async () => ({ ok: false, status: 413, statusText: 'too large' }));
-    const error = jest.fn();
+    const post = vi.fn(async () => ({ ok: false, status: 413, statusText: 'too large' }));
+    const error = vi.fn();
     const deps = {
         parseJsonFile: async () => ({ entries: {} }), getWorldInfoImportBaseName: () => 'book',
         getSanitizedFilename: async name => name, prepareWorldInfoImportOverwrite: async () => false,
         fetch: post, getRequestHeaders: () => ({}), FormData: class { append() {} },
-        toastr: { error, info: jest.fn(), success: jest.fn() }, t: (parts, ...values) => String.raw({ raw: parts }, ...values),
+        toastr: { error, info: vi.fn(), success: vi.fn() }, t: (parts, ...values) => String.raw({ raw: parts }, ...values),
     };
     expect(await runWorldInfoFileImport(file, {}, deps)).toMatchObject({ status: 'cancelled' });
     expect(post).not.toHaveBeenCalled();
@@ -130,9 +130,9 @@ test('owner cancellation stops a batch after the current file without opening th
 test.each(['confirm', 'overwrite'])('World Info %s waits for deletion and stops on deletion failure', async mode => {
     const { createWorldInfoImportUi } = await import('../public/scripts/world-info-import-ui.js');
     const previous = { fetch: globalThis.fetch, FormData: globalThis.FormData };
-    const post = jest.fn();
+    const post = vi.fn();
     let resolveDelete;
-    const deleteWorldInfo = jest.fn(() => new Promise(resolve => { resolveDelete = resolve; }));
+    const deleteWorldInfo = vi.fn(() => new Promise(resolve => { resolveDelete = resolve; }));
     globalThis.fetch = post;
     globalThis.FormData = class { append() {} };
     notifications.error.mockClear();

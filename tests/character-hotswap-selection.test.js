@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
@@ -9,10 +9,10 @@ test('hotswap selection reads native identity and ignores disabled or non-primar
     const listeners = [];
     const nodes = ['7', null].map(id => ({ getAttribute: () => id, addEventListener: (_type, handler) => listeners.push(handler) }));
     const container = { querySelectorAll: () => nodes };
-    const selectCharacterById = jest.fn(), setActiveCharacter = jest.fn(), saveSettingsDebounced = jest.fn();
+    const selectCharacterById = vi.fn(), setActiveCharacter = vi.fn(), saveSettingsDebounced = vi.fn();
     const context = { document: { querySelectorAll: () => [container] },
         getEntitiesList: () => [{ type: 'character', item: { fav: true } }],
-        buildAvatarList: jest.fn(), selectCharacterById, setActiveCharacter, requestSettingsSave: saveSettingsDebounced,
+        buildAvatarList: vi.fn(), selectCharacterById, setActiveCharacter, requestSettingsSave: saveSettingsDebounced,
         $: () => { throw new Error('hotswap selection must not use jQuery'); } };
     const refresh = runInNewContext(`(${source.slice(start, end).replace('export ', '')})`, context);
     await refresh();

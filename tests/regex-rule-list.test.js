@@ -1,4 +1,4 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 import { createRegexListBridge } from '../public/scripts/extensions/regex/regex-list-bridge.js';
 
 function setup() {
@@ -6,12 +6,12 @@ function setup() {
     const lists = new Map(targets.map(target => [target, []]));
     lists.set(targets[0], [{ id: 'same', scriptName: 'Global', disabled: false }, { id: 'two', scriptName: 'Second', disabled: false }]);
     lists.set(targets[1], [{ id: 'same', scriptName: 'Preset', disabled: false }]);
-    const save = jest.fn(async (rules, type, target) => { lists.set(target, rules); });
-    const authorize = jest.fn(async () => {});
-    const confirm = jest.fn(async () => true);
-    const edit = jest.fn(async () => 'saved');
-    const exportScripts = jest.fn();
-    const bridge = createRegexListBridge({ capture: type => targets.find(target => target.type === type), read: target => lists.get(target), save, authorize, confirm, edit, exportScripts, afterChange: jest.fn(async () => {}) });
+    const save = vi.fn(async (rules, type, target) => { lists.set(target, rules); });
+    const authorize = vi.fn(async () => {});
+    const confirm = vi.fn(async () => true);
+    const edit = vi.fn(async () => 'saved');
+    const exportScripts = vi.fn();
+    const bridge = createRegexListBridge({ capture: type => targets.find(target => target.type === type), read: target => lists.get(target), save, authorize, confirm, edit, exportScripts, afterChange: vi.fn(async () => {}) });
     bridge.refresh();
     const ref = type => ({ groupKey: bridge.getSnapshot().groups.find(group => group.type === type).key, id: 'same' });
     return { bridge, targets, lists, save, authorize, confirm, edit, exportScripts, ref };
@@ -57,15 +57,15 @@ describe('React Regex list adapter', () => {
         let resolveConfirmation;
         const confirmation = new Promise(resolve => { resolveConfirmation = resolve; });
         const rules = [{ id: 'rule', scriptName: 'Scoped' }];
-        const save = jest.fn(async () => {});
+        const save = vi.fn(async () => {});
         const bridge = createRegexListBridge({
             capture: type => type === 1 ? current : undefined,
             read: target => {
                 if (target !== current) throw new Error('Character no longer exists');
                 return rules;
             },
-            save, authorize: jest.fn(), confirm: () => confirmation,
-            edit: jest.fn(), exportScripts: jest.fn(), afterChange: jest.fn(),
+            save, authorize: vi.fn(), confirm: () => confirmation,
+            edit: vi.fn(), exportScripts: vi.fn(), afterChange: vi.fn(),
         });
         bridge.refresh();
         const action = bridge.execute({ kind: 'delete', refs: [{ groupKey: 'character:a.png', id: 'rule' }] });

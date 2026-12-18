@@ -1,4 +1,4 @@
-import { afterEach, expect, jest, test } from '@jest/globals';
+import { afterEach, expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import * as generation from '../app/compat/workspace-generation-compat.js';
@@ -12,8 +12,8 @@ test('metadata preserves the preinstall fallback and forwards live context with 
 
     let api = 'openai';
     let model = 'preset';
-    const getGeneratingApi = jest.fn(() => api);
-    const getGeneratingModel = jest.fn((...args) => args.length ? args[0].model : model);
+    const getGeneratingApi = vi.fn(() => api);
+    const getGeneratingModel = vi.fn((...args) => args.length ? args[0].model : model);
     generation.installGenerationCompatFacade({}, {}, { getGeneratingApi, getGeneratingModel });
     expect(generation.getGeneratingApi()).toBe('openai');
     expect(generation.getGeneratingModel()).toBe('preset');

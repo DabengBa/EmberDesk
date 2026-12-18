@@ -1,4 +1,4 @@
-import { describe, expect, test, jest } from '@jest/globals';
+import { describe, expect, test, vi } from 'vitest';
 
 async function importFreshRenderService() {
     return import('../public/scripts/chat-message-render-service.js');
@@ -48,7 +48,7 @@ describe('chat message render service', () => {
 
         const documentCreateElement = globalThis.document?.createElement;
         const createElementSpy = documentCreateElement
-            ? jest.spyOn(globalThis.document, 'createElement')
+            ? vi.spyOn(globalThis.document, 'createElement')
             : null;
 
         const result = buildChatMessageRichBodyRender(createMessage({
@@ -90,7 +90,7 @@ describe('chat message render service', () => {
 
     test('formats system and user message bodies through the same service path', async () => {
         const { buildChatMessageRichBodyRender } = await importFreshRenderService();
-        const formatMessage = jest.fn(createFormatMessage());
+        const formatMessage = vi.fn(createFormatMessage());
 
         const systemResult = buildChatMessageRichBodyRender(createMessage({
             name: 'System',
@@ -205,7 +205,7 @@ describe('chat message render service', () => {
 
     test('passes system-ui sanitizer overrides and empty reasoning when absent', async () => {
         const { buildChatMessageRichBodyRender } = await importFreshRenderService();
-        const formatMessage = jest.fn(createFormatMessage());
+        const formatMessage = vi.fn(createFormatMessage());
 
         const result = buildChatMessageRichBodyRender(createMessage({
             mes: 'unsafe',

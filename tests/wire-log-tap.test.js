@@ -1,4 +1,4 @@
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 
 async function importTap() {
     return import('../src/wire-log-tap.ts');

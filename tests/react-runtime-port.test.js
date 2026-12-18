@@ -1,4 +1,4 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 
 import {
     createReactRuntimeProvider,
@@ -15,7 +15,7 @@ describe('React runtime provider', () => {
         expect(() => guard.assertWritable()).toThrow('runtime settings conflict');
     });
     test('defers context reads until a consumer requests a snapshot', () => {
-        const getContext = jest.fn(() => ({
+        const getContext = vi.fn(() => ({
             chatId: 'chat-1',
             characterId: 3,
             name2: 'Assistant',
@@ -23,8 +23,8 @@ describe('React runtime provider', () => {
         const runtime = createReactRuntimeProvider({
             getContext,
             eventSource: {
-                on: jest.fn(),
-                removeListener: jest.fn(),
+                on: vi.fn(),
+                removeListener: vi.fn(),
             },
             eventTypes: {},
             commands: {
@@ -53,16 +53,16 @@ describe('React runtime provider', () => {
             chatCompletionSettings: { preset_settings_openai: 'New', temp_openai: 0.82 },
         };
         const commands = {
-            submitMessage: jest.fn(),
-            stopGeneration: jest.fn(),
-            loadEarlier: jest.fn(),
-            saveSettings: jest.fn(),
-            connectProvider: jest.fn(),
-            testProviderConnection: jest.fn(),
+            submitMessage: vi.fn(),
+            stopGeneration: vi.fn(),
+            loadEarlier: vi.fn(),
+            saveSettings: vi.fn(),
+            connectProvider: vi.fn(),
+            testProviderConnection: vi.fn(),
         };
         const eventSource = {
-            on: jest.fn(),
-            removeListener: jest.fn(),
+            on: vi.fn(),
+            removeListener: vi.fn(),
         };
         const runtime = createReactRuntimeProvider({
             getContext: () => context,
@@ -131,8 +131,8 @@ describe('React runtime provider', () => {
     test('subscribes only to named lifecycle events and detaches them', () => {
         const listeners = new Map();
         const eventSource = {
-            on: jest.fn((eventName, listener) => listeners.set(eventName, listener)),
-            removeListener: jest.fn((eventName, listener) => listeners.delete(eventName, listener)),
+            on: vi.fn((eventName, listener) => listeners.set(eventName, listener)),
+            removeListener: vi.fn((eventName, listener) => listeners.delete(eventName, listener)),
         };
         const runtime = createReactRuntimeProvider({
             getContext: () => ({}),
@@ -154,7 +154,7 @@ describe('React runtime provider', () => {
                 testProviderConnection: () => undefined,
             },
         });
-        const listener = jest.fn();
+        const listener = vi.fn();
 
         const unsubscribe = runtime.subscribe(listener);
 
@@ -183,8 +183,8 @@ describe('React runtime provider', () => {
         };
         const listeners = new Map();
         const eventSource = {
-            on: jest.fn((eventName, listener) => listeners.set(eventName, listener)),
-            removeListener: jest.fn((eventName, listener) => listeners.delete(eventName, listener)),
+            on: vi.fn((eventName, listener) => listeners.set(eventName, listener)),
+            removeListener: vi.fn((eventName, listener) => listeners.delete(eventName, listener)),
         };
         const runtime = createReactRuntimeProvider({
             getContext: () => context,
@@ -207,7 +207,7 @@ describe('React runtime provider', () => {
             },
         });
         const initialSnapshot = runtime.getSnapshot();
-        const listener = jest.fn();
+        const listener = vi.fn();
 
         expect(runtime.getSnapshot()).toBe(initialSnapshot);
 

@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { expect, test } from '@jest/globals';
+import { expect, test } from 'vitest';
 
 const repoRoot = fileURLToPath(new URL('../', import.meta.url));
 const modulePath = name => JSON.stringify(path.join(repoRoot, 'src/endpoints', name));

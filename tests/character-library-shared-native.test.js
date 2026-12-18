@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { createAlternateGreetingsEditor } from '../app/lib/characters/authoring-ops.js';
@@ -24,10 +24,10 @@ function extractFrom(source, start, end, context) {
 test('React bulk toggle follows the live list class without jQuery', () => {
     let active = false;
     let list = { classList: { contains: name => name === 'bulk_select' && active } };
-    const overlay = { browseState: jest.fn(), selectState: jest.fn() };
+    const overlay = { browseState: vi.fn(), selectState: vi.fn() };
     const context = { globalThis: {}, document: { getElementById: () => list }, characterGroupOverlay: overlay,
-        openCharacterFilePicker: jest.fn(), openExternalCharacterImport: jest.fn(),
-        openCharacterLibraryExternalImportDialog: jest.fn(),
+        openCharacterFilePicker: vi.fn(), openExternalCharacterImport: vi.fn(),
+        openCharacterLibraryExternalImportDialog: vi.fn(),
         $: () => { throw new Error('bulk toggle must not use jQuery'); } };
     const bridge = bridgeFor(context);
     bridge.toggleBulkEdit(); expect(overlay.selectState).toHaveBeenCalledTimes(1);
@@ -37,12 +37,12 @@ test('React bulk toggle follows the live list class without jQuery', () => {
 });
 
 test('React external-import command opens the declarative dialog state without loading a native mount', () => {
-    const nativeOpen = jest.fn();
-    const openDialog = jest.fn();
+    const nativeOpen = vi.fn();
+    const openDialog = vi.fn();
     const context = {
         globalThis: {},
         document: { getElementById: () => null, querySelector: () => null },
-        openCharacterFilePicker: jest.fn(),
+        openCharacterFilePicker: vi.fn(),
         openExternalCharacterImport: nativeOpen,
         openCharacterLibraryExternalImportDialog: openDialog,
         $: () => { throw new Error('external import must not use jQuery'); },
@@ -58,7 +58,7 @@ test('real favorite mirror updates selected and draft states without jQuery or i
     const checkbox = new EventTarget(); checkbox.checked = false;
     const classes = new Set();
     const button = { classList: { toggle: (name, ...args) => (args.length ? args[0] : !classes.has(name)) ? classes.add(name) : classes.delete(name) } };
-    const change = jest.fn(); checkbox.addEventListener('change', change);
+    const change = vi.fn(); checkbox.addEventListener('change', change);
     const context = { fav_ch_checked: false, document: { getElementById: id => id === 'fav_checkbox' ? checkbox : id === 'favorite_button' ? button : null },
         writeFavChChecked: value => { context.fav_ch_checked = value; },
         $: () => { throw new Error('favorite mirror must not use jQuery'); } };
@@ -75,14 +75,14 @@ test('real favorite mirror updates selected and draft states without jQuery or i
 test('created character navigation scrolls and highlights its React row without jQuery', async () => {
     let timer; const list = { scrollTop: 0, getBoundingClientRect: () => ({ top: 60 }) };
     const row = { parentElement: list, getBoundingClientRect: () => ({ top: 180 }) };
-    const hit = { parentElement: row }, flash = jest.fn(), request = jest.fn();
+    const hit = { parentElement: row }, flash = vi.fn(), request = vi.fn();
     const context = { document: { querySelector: () => hit, querySelectorAll: () => [hit] }, characters: [],
         $: () => { throw new Error('created character highlight must not use jQuery'); },
-        toastr: { success: jest.fn(), warning: jest.fn(), error: jest.fn() }, t: x => x.join(''),
-        selectRightMenuWithAnimation: jest.fn(), clearTimeout: jest.fn(), setTimeout: fn => { timer = fn; return 1; },
-        writeImportFlashTimeout: jest.fn(), importFlashTimeout: null,
+        toastr: { success: vi.fn(), warning: vi.fn(), error: vi.fn() }, t: x => x.join(''),
+        selectRightMenuWithAnimation: vi.fn(), clearTimeout: vi.fn(), setTimeout: fn => { timer = fn; return 1; },
+        writeImportFlashTimeout: vi.fn(), importFlashTimeout: null,
         getEntitiesList: () => [{ item: { avatar: 'alice.png' } }], accountStorage: { getItem: () => '10' }, per_page_default: 10,
-        createCharacterListEntitySnapshot: x => x, currentCharacterListEntitySnapshot: null, writeCurrentCharacterListEntitySnapshot: jest.fn(), requestCharacterListPage: request,
+        createCharacterListEntitySnapshot: x => x, currentCharacterListEntitySnapshot: null, writeCurrentCharacterListEntitySnapshot: vi.fn(), requestCharacterListPage: request,
         waitUntilCondition: async fn => fn(), flashHighlight: flash, console };
     const info = extractFrom(selectionSource, 'function select_rm_info(', 'function select_rm_create(', context);
     info('char_create', 'alice.png'); timer(); await Promise.resolve();
@@ -91,14 +91,14 @@ test('created character navigation scrolls and highlights its React row without 
 
 test('create mode restores authoring mirrors and presentation without jQuery or field events', () => {
     const ids = ['delete_button_div', 'delete_button', 'export_button', 'world_button', 'create_button_label', 'create_button', 'rm_button_back', 'character_import_button', 'character_popup-button-h3', 'character_name_pole', 'description_textarea', 'character_world', 'creator_notes_textarea', 'creator_notes_spoiler', 'post_history_instructions_textarea', 'system_prompt_textarea', 'tags_textarea', 'creator_textarea', 'character_version_textarea', 'firstmessage_textarea', 'scenario_pole', 'depth_prompt_prompt', 'depth_prompt_depth', 'depth_prompt_role', 'character_json_data', 'avatar_div', 'avatar_load_preview', 'renameCharButton', 'name_div', 'form_create', 'set_character_world'];
-    const elements = Object.fromEntries(ids.map(id => [id, Object.assign(new EventTarget(), { value: 'old', style: {}, dataset: {}, attributes: {}, classList: { add: jest.fn(), remove: jest.fn() }, setAttribute(key, value) { this.attributes[key] = String(value); } })]));
-    const change = jest.fn(); for (const el of Object.values(elements)) { el.addEventListener('input', change); el.addEventListener('change', change); }
+    const elements = Object.fromEntries(ids.map(id => [id, Object.assign(new EventTarget(), { value: 'old', style: {}, dataset: {}, attributes: {}, classList: { add: vi.fn(), remove: vi.fn() }, setAttribute(key, value) { this.attributes[key] = String(value); } })]));
+    const change = vi.fn(); for (const el of Object.values(elements)) { el.addEventListener('input', change); el.addEventListener('change', change); }
     const context = { document: { getElementById: id => elements[id] ?? null, querySelectorAll: () => [] },
         $: () => { throw new Error('create mirrors must not use jQuery'); }, selected_button: '',
         create_save: { name: 'Alice', description: undefined, world: 'W', creator_notes: 'notes', tags: ['a', 'b'], depth_prompt_depth: 0 },
         default_avatar: 'default.png', formatCreatorNotes: notes => `<b>${notes}</b>`, DOMPurify: { sanitize: html => html },
-        setMenuType: jest.fn(), selectRightMenuWithAnimation: jest.fn(), writeFavChChecked: jest.fn(), setCharacterSelectionVisibility: jest.fn(),
-        setWorldInfoButtonClass: jest.fn(), updateFavButtonState: jest.fn(), checkEmbeddedWorld: jest.fn() };
+        setMenuType: vi.fn(), selectRightMenuWithAnimation: vi.fn(), writeFavChChecked: vi.fn(), setCharacterSelectionVisibility: vi.fn(),
+        setWorldInfoButtonClass: vi.fn(), updateFavButtonState: vi.fn(), checkEmbeddedWorld: vi.fn() };
     extractFrom(selectionSource, 'function select_rm_create(', 'function updateFavButtonState(', context)({ switchMenu: false });
     expect(elements.character_name_pole.value).toBe('Alice'); expect(elements.description_textarea.value).toBe('');
     expect(elements.tags_textarea.value).toBe('a,b'); expect(elements.depth_prompt_depth.value).toBe('0');
@@ -112,16 +112,16 @@ test('create mode restores authoring mirrors and presentation without jQuery or 
 test('React search bridge feeds the actual input handler and debounce without jQuery input access', () => {
     class Input extends EventTarget { constructor() { super(); this.value = ''; this.attributes = {}; } setAttribute(key, value) { this.attributes[key] = value; } }
     const input = new Input(), status = { hidden: true };
-    const noop = { on: jest.fn(), toggle: jest.fn(), toggleClass: jest.fn() };
+    const noop = { on: vi.fn(), toggle: vi.fn(), toggleClass: vi.fn() };
     let pending;
-    const filter = { setFilterData: jest.fn() }, owner = jest.fn(), sync = jest.fn();
+    const filter = { setFilterData: vi.fn() }, owner = vi.fn(), sync = vi.fn();
     const context = { globalThis: {}, HTMLInputElement: Input, Event, document: { getElementById: id => id === 'emberdesk-react-character-search' ? input : null, querySelector: selector => selector === '[data-character-library-command="search-status"]' ? status : null },
-        openCharacterFilePicker: jest.fn(), openExternalCharacterImport: jest.fn(),
-        openCharacterLibraryExternalImportDialog: jest.fn(),
+        openCharacterFilePicker: vi.fn(), openExternalCharacterImport: vi.fn(),
+        openCharacterLibraryExternalImportDialog: vi.fn(),
         $: selector => { if (selector === '#emberdesk-react-character-search' || selector === '#character-library-search-status') throw new Error('React search input must not use jQuery'); return noop; },
         debounce: fn => value => { pending = () => fn(value); }, entitiesFilter: filter, FILTER_TYPES: { SEARCH: 'search' },
         updateCharacterLibraryToolbarStateOwner: owner, syncReactCharacterLibraryToolbarState: sync,
-        eventSource: { on: jest.fn() }, event_types: { APP_READY: 'ready' } };
+        eventSource: { on: vi.fn() }, event_types: { APP_READY: 'ready' } };
     installCharacterLibrarySearch({ document: context.document, scope: context.globalThis, debounce: context.debounce,
         applyFilter: value => filter.setFilterData('search', value) });
     const bridge = bridgeFor(context);
@@ -174,14 +174,14 @@ test('authoring popup draft reads the world mirror, fallbacks and greetings with
 });
 
 test('create mode restores the world mirror without emitting events', () => {
-    const field = new EventTarget(); field.value = 'old'; const event = jest.fn();
+    const field = new EventTarget(); field.value = 'old'; const event = vi.fn();
     field.addEventListener('input', event); field.addEventListener('change', event);
     const chain = new Proxy({}, { get: () => () => chain });
     const context = { document: { getElementById: id => id === 'character_world' ? field : null, querySelectorAll: () => [] },
         $: selector => { if (selector === '#character_world') throw new Error('world restore must not use jQuery'); return chain; },
         selected_button: '', create_save: { world: 'Story' }, default_avatar: '', formatCreatorNotes: () => '',
-        setMenuType: jest.fn(), selectRightMenuWithAnimation: jest.fn(), writeFavChChecked: jest.fn(),
-        setWorldInfoButtonClass: jest.fn(), updateFavButtonState: jest.fn(), checkEmbeddedWorld: jest.fn(), setCharacterSelectionVisibility: jest.fn() };
+        setMenuType: vi.fn(), selectRightMenuWithAnimation: vi.fn(), writeFavChChecked: vi.fn(),
+        setWorldInfoButtonClass: vi.fn(), updateFavButtonState: vi.fn(), checkEmbeddedWorld: vi.fn(), setCharacterSelectionVisibility: vi.fn() };
     const create = extractFrom(selectionSource, 'function select_rm_create(', 'function updateFavButtonState(', context);
     create({ switchMenu: false });
     expect(field.value).toBe('Story'); expect(event).not.toHaveBeenCalled();
@@ -190,7 +190,7 @@ test('create mode restores the world mirror without emitting events', () => {
 
 test('delete reconcile passes the live bulk class to its page plan without jQuery', async () => {
     const list = { classList: { contains: key => key === 'bulk_select' } };
-    const plan = jest.fn(() => ({ mode: 'fallback' }));
+    const plan = vi.fn(() => ({ mode: 'fallback' }));
     const reconcile = createCharacterListPublication({
         characters: [],
         entitiesFilter: { hasAnyFilter: () => false },
@@ -203,7 +203,7 @@ test('delete reconcile passes the live bulk class to its page plan without jQuer
         createDeleteReconcilePlan: plan,
         getListElement: () => list,
         isBogusFolderOpen: () => false,
-        logWarn: jest.fn(),
+        logWarn: vi.fn(),
     }).reconcileCharacterListAfterDelete;
     expect(await reconcile({ beforeSnapshot: {}, deletedAvatars: [] })).toBe(false);
     expect(plan).toHaveBeenCalledWith(expect.objectContaining({ isBulkEdit: true }));
@@ -227,8 +227,8 @@ test('greetings popup edits a draft, reorders and commits without jQuery', async
     class Popup { constructor(content, _type, _value, options) { root = content; this.options = options; instance = this; } show() {} async complete(result) { this.result = result; await this.options.onClose(this); } }
     const context = { document: { querySelector: selector => selector === '.open_alternate_greetings' ? { dataset: { chid: '-1' } } : selector === '#alternate_greetings_template .alternate_grettings' ? { cloneNode: makeRoot } : selector === '#alternate_greeting_form_template .alternate_greeting' ? { cloneNode: makeRow } : null },
         $: () => { throw new Error('greetings popup must not use jQuery'); }, menu_type: 'create', create_save, characters: {}, Popup,
-        POPUP_TYPE: { TEXT: 1, CONFIRM: 2 }, POPUP_RESULT: { AFFIRMATIVE: 1 }, t: strings => strings.join(''), callGenericPopup: jest.fn() };
-    context.unshallowCharacter = jest.fn(async () => {}); context.createOrEditCharacter = jest.fn(async () => {});
+        POPUP_TYPE: { TEXT: 1, CONFIRM: 2 }, POPUP_RESULT: { AFFIRMATIVE: 1 }, t: strings => strings.join(''), callGenericPopup: vi.fn() };
+    context.unshallowCharacter = vi.fn(async () => {}); context.createOrEditCharacter = vi.fn(async () => {});
     const openAlternateGreetings = createAlternateGreetingsEditor({
         ...context,
         getCharactersList: () => context.characters ?? [],

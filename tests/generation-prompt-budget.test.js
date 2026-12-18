@@ -1,4 +1,4 @@
-import { expect, test } from '@jest/globals';
+import { expect, test } from 'vitest';
 import { createPromptTokenUtilities } from '../app/lib/generation/prompt-budget.js';
 import { readFileSync } from 'node:fs';
 

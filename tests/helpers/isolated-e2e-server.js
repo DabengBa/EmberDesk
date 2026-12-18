@@ -1,7 +1,7 @@
 import { test as base, expect } from '@playwright/test';
 import { spawn, execFile } from 'node:child_process';
 import { once } from 'node:events';
-import { cpSync } from 'node:fs';
+import { cpSync, existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import net from 'node:net';
 import os from 'node:os';
@@ -24,10 +24,25 @@ async function seed(root, profile = 'medium') {
     ], { cwd: repoRoot });
 }
 
+async function resolveGoldenSeedConfig(profile = 'medium') {
+    const goldenDir = process.env.PLAYWRIGHT_GOLDEN_SEEDS_DIR;
+    if (!goldenDir) return null;
+    const configPath = path.join(goldenDir, profile, 'config.jsonc');
+    const dataPath = path.join(goldenDir, profile, 'data');
+    if (!existsSync(configPath) || !existsSync(dataPath)) return null;
+    const config = JSON.parse(await fs.readFile(configPath, 'utf8'));
+    return { ...config, dataRoot: dataPath };
+}
+
 const seeded = base.extend({
     seedProfile: ['medium', { scope: 'worker' }],
     isolatedSeed: [async ({ seedProfile }, use) => {
-        // This directory is never served. Each test owns its writable copy.
+        const golden = await resolveGoldenSeedConfig(seedProfile);
+        if (golden) {
+            await use(golden);
+            return;
+        }
+        // Fallback when running outside playwright.config.js globalSetup.
         const root = await fs.mkdtemp(path.join(os.tmpdir(), 'emberdesk-seed-'));
         try {
             await seed(root, seedProfile);
@@ -47,8 +62,7 @@ const seeded = base.extend({
  * @param {{ scope?: 'worker' | 'test', lazy?: boolean }} [options]
  */
 export function createIsolatedServerTest({ scope = 'worker', lazy = false } = {}) {
-    const fixtures = scope === 'test' ? seeded : base.extend({ isolatedSeed: [null, { scope: 'worker' }] });
-    return fixtures.extend({
+    return seeded.extend({
         isolatedServer: [async ({ isolatedSeed }, use) => {
             const root = await fs.mkdtemp(path.join(os.tmpdir(), 'emberdesk-isolated-e2e-'));
             const data = path.join(root, 'data');

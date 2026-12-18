@@ -1,4 +1,4 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 import { createCharacterWriteHandlers } from '../src/endpoints/character-write-routes.ts';
 
 import {
@@ -31,28 +31,28 @@ function makeDependencies({
 
     const dependencies = {
         defaultAvatarPath: 'default-avatar.png',
-        sanitizeName: jest.fn(value => value.replace(/[^\w.-]/g, '')),
-        formatCharacterData: jest.fn(body => ({ name: body.ch_name })),
-        getPngName: jest.fn(name => name),
-        writeCharacterData: jest.fn(async (inputFile, data, outputFile, request, crop, options) => {
+        sanitizeName: vi.fn(value => value.replace(/[^\w.-]/g, '')),
+        formatCharacterData: vi.fn(body => ({ name: body.ch_name })),
+        getPngName: vi.fn(name => name),
+        writeCharacterData: vi.fn(async (inputFile, data, outputFile, request, crop, options) => {
             calls.push(['write', inputFile, data, outputFile, crop, options]);
             return writeResult;
         }),
-        fileExists: jest.fn(target => existing.has(target)),
-        makeDirectory: jest.fn(target => calls.push(['mkdir', target])),
-        unlinkFile: jest.fn(target => calls.push(['unlink', target])),
-        copyDirectory: jest.fn((from, to) => calls.push(['copy', from, to])),
-        removeDirectory: jest.fn(target => calls.push(['remove-dir', target])),
+        fileExists: vi.fn(target => existing.has(target)),
+        makeDirectory: vi.fn(target => calls.push(['mkdir', target])),
+        unlinkFile: vi.fn(target => calls.push(['unlink', target])),
+        copyDirectory: vi.fn((from, to) => calls.push(['copy', from, to])),
+        removeDirectory: vi.fn(target => calls.push(['remove-dir', target])),
         joinPath,
         parsePath: target => ({ name: target.replace(/\.png$/i, '') }),
-        readCharacterData: jest.fn(async target => {
+        readCharacterData: vi.fn(async target => {
             calls.push(['read', target]);
             return rawCharacterData;
         }),
-        readCanonicalCharacterData: jest.fn(async () => rawCharacterData),
-        characterExists: jest.fn(async (dirs, avatarName) => existing.has(joinPath(dirs.characters, avatarName))),
-        getCharaCardV2: jest.fn(value => value),
-        setValue: jest.fn((target, key, value) => {
+        readCanonicalCharacterData: vi.fn(async () => rawCharacterData),
+        characterExists: vi.fn(async (dirs, avatarName) => existing.has(joinPath(dirs.characters, avatarName))),
+        getCharaCardV2: vi.fn(value => value),
+        setValue: vi.fn((target, key, value) => {
             calls.push(['set', key, value]);
             const path = key.split('.');
             let current = target;
@@ -62,17 +62,17 @@ function makeDependencies({
             }
             current[path.at(-1)] = value;
         }),
-        invalidateCanonicalAudit: jest.fn((handle, directories, source) => calls.push(['invalidate-audit', handle, directories, source])),
-        invalidateThumbnail: jest.fn((directories, type, avatar) => calls.push(['invalidate-thumb', type, avatar])),
-        bustCache: jest.fn(() => calls.push(['cache-bust'])),
+        invalidateCanonicalAudit: vi.fn((handle, directories, source) => calls.push(['invalidate-audit', handle, directories, source])),
+        invalidateThumbnail: vi.fn((directories, type, avatar) => calls.push(['invalidate-thumb', type, avatar])),
+        bustCache: vi.fn(() => calls.push(['cache-bust'])),
     };
 
     if (includeCanonicalSeam) {
-        dependencies.performCanonicalWrite = jest.fn(async (operation, payload) => {
+        dependencies.performCanonicalWrite = vi.fn(async (operation, payload) => {
             calls.push(['canonical-write', operation, payload]);
             return canonicalResult;
         });
-        dependencies.recordProjectionRepair = jest.fn(async repair => {
+        dependencies.recordProjectionRepair = vi.fn(async repair => {
             calls.push(['repair', repair]);
             return repairResult;
         });
@@ -714,7 +714,7 @@ describe('character write service', () => {
                 projection: 'off',
             },
         });
-        dependencies.characterExists = jest.fn(async () => true);
+        dependencies.characterExists = vi.fn(async () => true);
 
         const result = await deleteCharacterCard({
             request,
@@ -748,7 +748,7 @@ describe('character write service', () => {
                 projection: 'off',
             },
         });
-        dependencies.characterExists = jest.fn(async () => false);
+        dependencies.characterExists = vi.fn(async () => false);
 
         const result = await deleteCharacterCard({
             request,
@@ -775,7 +775,7 @@ describe('character write service', () => {
                 projection: 'off',
             },
         });
-        dependencies.readCanonicalCharacterData = jest.fn(async () => '{"name":"Old","data":{"name":"Old"}}');
+        dependencies.readCanonicalCharacterData = vi.fn(async () => '{"name":"Old","data":{"name":"Old"}}');
 
         const result = await renameCharacterCard({
             request,

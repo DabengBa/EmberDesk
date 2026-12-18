@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 import { createCharacterTagsService } from '../public/scripts/character-tags-service.js';
 
 describe('character tag service', () => {

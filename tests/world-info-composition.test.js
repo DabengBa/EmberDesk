@@ -1,6 +1,6 @@
-import { expect, jest, test } from '@jest/globals';
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: { info: jest.fn(), success: jest.fn(), warning: jest.fn(), error: jest.fn(), clear: jest.fn() } }));
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ translate: text => text }));
+import { expect, vi, test } from 'vitest';
+vi.doMock('../public/scripts/notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
+vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
 
 test('editor composition owns one session and synchronizes live world lists', async () => {
     const { createWorldInfoEditorComposition } = await import('../public/scripts/world-info-editor-composition.js');
@@ -49,7 +49,7 @@ test('runtime composition registers events once without a command subsystem', as
 
 test('reference UI forwards explicit names to the existing global command without reading DOM', async () => {
     const { createWorldInfoReferenceUi } = await import('../public/scripts/world-info-reference-ui.js');
-    const setGlobal = jest.fn(names => names);
+    const setGlobal = vi.fn(names => names);
     const ui = createWorldInfoReferenceUi({ setWorldInfoGlobalActiveNames: setGlobal });
     expect(ui.onWorldInfoChange(['book', 'missing'])).toEqual(['book', 'missing']);
     expect(setGlobal).toHaveBeenCalledTimes(1);

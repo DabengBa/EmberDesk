@@ -1,21 +1,21 @@
-import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { beforeEach, describe, expect, vi, test } from 'vitest';
 
 const users = new Map();
 
 const storageMock = {
-    getItem: jest.fn(async key => users.get(key)),
-    setItem: jest.fn(async (key, value) => {
+    getItem: vi.fn(async key => users.get(key)),
+    setItem: vi.fn(async (key, value) => {
         users.set(key, value);
     }),
 };
 
-const ensurePublicDirectoriesExistMock = jest.fn(async () => {});
+const ensurePublicDirectoriesExistMock = vi.fn(async () => {});
 
-jest.unstable_mockModule('node-persist', () => ({
+vi.doMock('node-persist', () => ({
     default: storageMock,
 }));
 
-jest.unstable_mockModule('../src/util.ts', () => ({
+vi.doMock('../src/util.ts', () => ({
     Cache: class {
         #values = new Map();
         set(key, value) { this.#values.set(key, value); }
@@ -26,7 +26,7 @@ jest.unstable_mockModule('../src/util.ts', () => ({
         blue: value => value,
         magenta: value => value,
     },
-    getConfigValue: jest.fn((key, defaultValue) => {
+    getConfigValue: vi.fn((key, defaultValue) => {
         if (key === 'rateLimiting.accountsSetupMaxAttempts') {
             return 1;
         }
@@ -34,8 +34,8 @@ jest.unstable_mockModule('../src/util.ts', () => ({
     }),
 }));
 
-const ensureCanonicalSettingsForUserMock = jest.fn(async () => ({ ok: true }));
-jest.unstable_mockModule('../src/endpoints/settings-routes.ts', () => ({
+const ensureCanonicalSettingsForUserMock = vi.fn(async () => ({ ok: true }));
+vi.doMock('../src/endpoints/settings-routes.ts', () => ({
     ensureCanonicalSettingsForUser: ensureCanonicalSettingsForUserMock,
 }));
 
@@ -55,9 +55,9 @@ const usersMock = {
     needsSetup: async () => users.size === 0,
     toKey: handle => `user:${handle}`,
 };
-jest.unstable_mockModule('../src/user-storage.ts', () => usersMock);
-jest.unstable_mockModule('../src/user-directories.ts', () => usersMock);
-jest.unstable_mockModule('../src/user-auth.ts', () => usersMock);
+vi.doMock('../src/user-storage.ts', () => usersMock);
+vi.doMock('../src/user-directories.ts', () => usersMock);
+vi.doMock('../src/user-auth.ts', () => usersMock);
 
 const { router } = await import('../src/endpoints/users-public-routes.ts');
 
@@ -194,7 +194,7 @@ describe('users public setup route', () => {
             enabled: true,
         });
 
-        const output = jest.spyOn(process.stdout, 'write').mockReturnValue(true);
+        const output = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
         try {
             const step1 = await invokeRoute('/recover-step1', createRequest({ handle: 'alice' }, '127.0.0.30'));
             expect(step1.statusCode).toBe(204);

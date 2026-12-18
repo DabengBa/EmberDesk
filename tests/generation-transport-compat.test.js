@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import {
     installGenerationCompatFacade,
     resetGenerationCompatFacadeForTests,
@@ -13,7 +13,7 @@ test('native macro and tool readers share the live generation model and preserve
     expect(getGeneratingApi()).toBe('');
     expect(getGeneratingModel()).toBe('');
     let active = 'first';
-    const model = jest.fn(() => active);
+    const model = vi.fn(() => active);
     try {
         installGenerationCompatFacade({}, {}, { getGeneratingApi: () => 'openai', getGeneratingModel: model });
         expect(getGeneratingApi()).toBe('openai');
@@ -31,10 +31,10 @@ test('native macro and tool readers share the live generation model and preserve
 function fixture(mainApi = 'openai') {
     resetGenerationCompatFacadeForTests();
     const ports = {
-        mainApi: jest.fn(() => mainApi),
-        abortController: jest.fn(() => null),
-        streamingProcessor: jest.fn(() => null),
-        sendOpenAIRequest: jest.fn(async () => ({ text: 'reply' })),
+        mainApi: vi.fn(() => mainApi),
+        abortController: vi.fn(() => null),
+        streamingProcessor: vi.fn(() => null),
+        sendOpenAIRequest: vi.fn(async () => ({ text: 'reply' })),
     };
     installGenerationCompatFacade({}, {}, ports);
     return ports;

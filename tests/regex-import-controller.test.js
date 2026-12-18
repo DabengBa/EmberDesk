@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { createRegexImportController } from '../public/scripts/extensions/regex/regex-import-controller.js';
 
 // Unit lane: mocked dependencies, no real server or test files; lane owns
@@ -8,9 +8,9 @@ function setup(text) {
     const list = [];
     let sequence = 0;
     const deps = {
-        getFileText: jest.fn(async () => text), uuid: jest.fn(() => `new-${++sequence}`),
-        captureTarget: jest.fn(() => target), getScriptsForTarget: jest.fn(() => list),
-        saveScriptsByType: jest.fn(async () => {}), authorizeRegexTarget: jest.fn(async () => {}),
+        getFileText: vi.fn(async () => text), uuid: vi.fn(() => `new-${++sequence}`),
+        captureTarget: vi.fn(() => target), getScriptsForTarget: vi.fn(() => list),
+        saveScriptsByType: vi.fn(async () => {}), authorizeRegexTarget: vi.fn(async () => {}),
     };
     return { ...createRegexImportController(deps), deps, target, list };
 }

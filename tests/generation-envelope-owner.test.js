@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { createGenerationCallerService } from '../app/lib/generation/caller.ts';
 
 async function fixture() {
@@ -10,17 +10,17 @@ async function fixture() {
         chat: [{ is_user: false, is_system: false, mes: 'reply', extra: { api: 'openai' } }], chatId: 'same', revision: 1,
         getComposerSnapshot: () => ({ value: 'draft', contextRevision: env.revision }),
         createGenerationRequestEnvelope: input => input,
-        generationBootstrapAdmission: { enter: () => ({ signal: new AbortController().signal, release: jest.fn() }) },
+        generationBootstrapAdmission: { enter: () => ({ signal: new AbortController().signal, release: vi.fn() }) },
         getCurrentGenerationContextIdentity: () => ({ chatId: env.chatId, chatReference: env.chat, contextRevision: env.revision }),
-        ensureGenerationRuntime: jest.fn(async () => {}),
-        executeGenerationRequestInShell: jest.fn(async () => {
+        ensureGenerationRuntime: vi.fn(async () => {}),
+        executeGenerationRequestInShell: vi.fn(async () => {
             env.setSnapshot({ messages: ['old'] });
             throw new Error('transport failed');
         }),
         isUserStoppedGeneration: () => false,
-        restoreRegenerateTurnTail: jest.fn(),
-        toastr: { warning: jest.fn(), error: jest.fn() },
-        t: strings => strings[0], endPipelineRun: jest.fn(), unblockGeneration: jest.fn(),
+        restoreRegenerateTurnTail: vi.fn(),
+        toastr: { warning: vi.fn(), error: vi.fn() },
+        t: strings => strings[0], endPipelineRun: vi.fn(), unblockGeneration: vi.fn(),
     };
     let nextSnapshot;
     const lifecycle = {
@@ -121,7 +121,7 @@ test.each([
     ['normal', {}, true, false],
 ])('real Generate preserves admission for %s %j dryRun=%s', async (type, options, dryRun, foreground) => {
     const { env, generate } = await fixture();
-    env.generationBootstrapAdmission.enter = jest.fn(() => ({ signal: new AbortController().signal, release: jest.fn() }));
+    env.generationBootstrapAdmission.enter = vi.fn(() => ({ signal: new AbortController().signal, release: vi.fn() }));
     env.executeGenerationRequestInShell.mockResolvedValue('result');
     await expect(generate(type, options, dryRun)).resolves.toBe('result');
     expect(env.generationBootstrapAdmission.enter).toHaveBeenCalledTimes(foreground ? 1 : 0);
@@ -131,7 +131,7 @@ test.each([
 test('real Generate drops a stopped bootstrap or replacement chat before dispatch', async () => {
     const { env, generate } = await fixture();
     const controller = new AbortController();
-    env.generationBootstrapAdmission.enter = () => ({ signal: controller.signal, release: jest.fn() });
+    env.generationBootstrapAdmission.enter = () => ({ signal: controller.signal, release: vi.fn() });
     let resume;
     env.ensureGenerationRuntime.mockImplementation(() => new Promise(resolve => { resume = resolve; }));
     const stopped = generate('normal');
@@ -179,14 +179,14 @@ async function quietFixture() {
     const hook = () => {};
     const env = {
         ...shared, main_api: 'openai', console,
-        createGenerationCommand: jest.fn(input => ({ commandKind: input.kind })),
-        createQuietGenerationLifecycleContract: jest.fn(input => ({ background: input.backgroundGeneration })),
-        rememberMainChatQuietTransportSnapshot: jest.fn(),
-        trimToEndSentence: jest.fn(value => `trim(${value})`),
-        removeReasoningFromString: jest.fn(value => `reason(${value})`),
-        TempResponseLength: { save: jest.fn(), setupEventHook: jest.fn(() => hook), isCustomized: jest.fn(() => true), restore: jest.fn(), removeEventHook: jest.fn() },
+        createGenerationCommand: vi.fn(input => ({ commandKind: input.kind })),
+        createQuietGenerationLifecycleContract: vi.fn(input => ({ background: input.backgroundGeneration })),
+        rememberMainChatQuietTransportSnapshot: vi.fn(),
+        trimToEndSentence: vi.fn(value => `trim(${value})`),
+        removeReasoningFromString: vi.fn(value => `reason(${value})`),
+        TempResponseLength: { save: vi.fn(), setupEventHook: vi.fn(() => hook), isCustomized: vi.fn(() => true), restore: vi.fn(), removeEventHook: vi.fn() },
         isMainChatQuietTransportStopException: error => error?.name === 'AbortError',
-        Generate: jest.fn(),
+        Generate: vi.fn(),
     };
     const identity = { chatId: 'chat', chatReference: [], contextRevision: 1 };
     const service = createGenerationCallerService({
@@ -199,11 +199,11 @@ async function quietFixture() {
         getIdentity: () => identity, ensureRuntime: async () => {}, execute: envelope => env.Generate(envelope.type, envelope.options),
     });
     env.TempResponseLength = service.TempResponseLength;
-    jest.spyOn(env.TempResponseLength, 'save');
-    jest.spyOn(env.TempResponseLength, 'restore');
-    jest.spyOn(env.TempResponseLength, 'removeEventHook');
+    vi.spyOn(env.TempResponseLength, 'save');
+    vi.spyOn(env.TempResponseLength, 'restore');
+    vi.spyOn(env.TempResponseLength, 'removeEventHook');
     // Keep the legacy fixture's observable event hook identity.
-    jest.spyOn(env.TempResponseLength, 'setupEventHook').mockImplementation(() => hook);
+    vi.spyOn(env.TempResponseLength, 'setupEventHook').mockImplementation(() => hook);
     const generateQuietPrompt = service.generateQuietPrompt;
     return { env, generateQuietPrompt, hook };
 }
@@ -211,7 +211,7 @@ async function quietFixture() {
 test('real quiet entry transforms completion under its lease and restores temporary length', async () => {
     const { env, generateQuietPrompt, hook } = await quietFixture();
     const ownsRun = () => true;
-    const publish = jest.fn(async () => {});
+    const publish = vi.fn(async () => {});
     env.Generate.mockImplementation(async (type, options) => {
         expect(type).toBe('quiet');
         expect(options.backgroundGeneration).toBe(true);
@@ -237,7 +237,7 @@ test('real quiet entry records stop and always restores temporary length', async
 
 test('real quiet entry preserves positional arguments and records transport errors', async () => {
     const { env, generateQuietPrompt } = await quietFixture();
-    const trace = jest.spyOn(console, 'trace').mockImplementation(() => {});
+    const trace = vi.spyOn(console, 'trace').mockImplementation(() => {});
     try {
         env.Generate.mockRejectedValue(new Error('offline'));
         await expect(generateQuietPrompt('question', true, true, 'image', 'name', 20, { schema: true })).rejects.toThrow('offline');

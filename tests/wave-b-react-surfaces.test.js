@@ -1,4 +1,4 @@
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 import { readRepoFile } from './helpers/frontend-compatibility-contract.js';
 import fs from 'node:fs';
 import path from 'node:path';

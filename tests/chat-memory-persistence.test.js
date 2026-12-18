@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-import { afterEach, describe, expect, test } from '@jest/globals';
+import { afterEach, describe, expect, test } from 'vitest';
 
 import { setConfigFilePath } from '../src/util.ts';
 import { resetCanonicalBackendsForTests } from '../src/canonical-backend.ts';

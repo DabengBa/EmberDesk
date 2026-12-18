@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { expect, test } from '@jest/globals';
+import { expect, test } from 'vitest';
 import { CANONICAL_SQLITE_MIGRATIONS } from '../src/canonical-sqlite-migrations.ts';
 import {
     assertCanonicalCharacterCardCurrent, clearCanonicalCharacterWorldBinding,

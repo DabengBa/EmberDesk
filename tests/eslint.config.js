@@ -1,5 +1,4 @@
 import js from '@eslint/js';
-import jest from 'eslint-plugin-jest';
 import playwright from 'eslint-plugin-playwright';
 import globals from 'globals';
 
@@ -25,8 +24,6 @@ const testRules = {
     'no-inner-declarations': 'off',
     'no-redeclare': ['error', { builtinGlobals: false }],
     'no-useless-assignment': 'off',
-    'jest/expect-expect': 'off',
-    'jest/no-conditional-expect': 'off',
 };
 
 export default [
@@ -37,24 +34,33 @@ export default [
         ],
     },
     js.configs.recommended,
-    jest.configs['flat/recommended'],
     {
         languageOptions: {
             ecmaVersion: 'latest',
             sourceType: 'module',
             globals: {
                 ...globals.node,
-                ...globals.jest,
                 globalThis: 'readonly',
-
-            },
-        },
-        settings: {
-            jest: {
-                version: 29,
+                describe: 'readonly',
+                test: 'readonly',
+                it: 'readonly',
+                expect: 'readonly',
+                beforeAll: 'readonly',
+                afterAll: 'readonly',
+                beforeEach: 'readonly',
+                afterEach: 'readonly',
+                vi: 'readonly',
             },
         },
         rules: testRules,
+    },
+    {
+        files: ['**/*.component.test.{js,jsx,ts,tsx}'],
+        languageOptions: {
+            globals: {
+                ...globals.browser,
+            },
+        },
     },
     {
         ...playwrightRecommended,

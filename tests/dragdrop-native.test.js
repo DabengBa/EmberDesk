@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
+import { afterEach, beforeEach, expect, vi, test } from 'vitest';
 import { DragAndDropHandler } from '../public/scripts/dragdrop.js';
 
 // Component-level DOM double: dispatch bubbles to the real production handler.
@@ -32,7 +32,7 @@ let body;
 const oldDocument = globalThis.document;
 const oldDollar = globalThis.$;
 beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     body = new Node('body');
     globalThis.document = { body, querySelectorAll: selector => {
         const found = [];
@@ -42,13 +42,13 @@ beforeEach(() => {
     globalThis.$ = () => { throw new Error('dragdrop must not require jQuery'); };
 });
 afterEach(() => {
-    jest.clearAllTimers(); jest.useRealTimers();
+    vi.clearAllTimers(); vi.useRealTimers();
     if (oldDocument === undefined) delete globalThis.document; else globalThis.document = oldDocument;
     if (oldDollar === undefined) delete globalThis.$; else globalThis.$ = oldDollar;
 });
 
 test('delegated targets take priority over body, preserve real files and legacy originalEvent, including dynamic descendants', () => {
-    const fallback = jest.fn(); const chat = jest.fn(); const wi = jest.fn();
+    const fallback = vi.fn(); const chat = vi.fn(); const wi = vi.fn();
     const bodyHandler = new DragAndDropHandler('body', fallback, { noAnimation: true });
     const chatHandler = new DragAndDropHandler('#select_chat_popup', chat);
     const wiHandler = new DragAndDropHandler('#world_popup', wi);
@@ -68,12 +68,12 @@ test('delegated targets take priority over body, preserve real files and legacy 
 });
 
 test('drag styling and debounced leave, destroy and repeat init stop and restart without duplicate callbacks', () => {
-    const popup = body.append(new Node('form_sheld')); const callback = jest.fn();
+    const popup = body.append(new Node('form_sheld')); const callback = vi.fn();
     const handler = new DragAndDropHandler('#form_sheld', callback, { noAnimation: true });
     expect(popup.classList.contains('drop_target')).toBe(true);
     expect(popup.classList.contains('no_animation')).toBe(true);
     popup.dispatch('dragover'); expect(popup.classList.contains('dragover')).toBe(true);
-    popup.dispatch('dragleave'); jest.advanceTimersByTime(10000);
+    popup.dispatch('dragleave'); vi.advanceTimersByTime(10000);
     expect(popup.classList.contains('dragover')).toBe(false);
     popup.dispatch('dragover'); popup.dispatch('drop', { files: ['file'], items: [] });
     expect(popup.classList.contains('dragover')).toBe(false);
@@ -107,14 +107,14 @@ test('stopImmediatePropagation in one drop callback prevents later handlers for 
 
 test('destroy clears a pending leave before restart and leaves other selectors operational', () => {
     const firstTarget = body.append(new Node('world_popup')); const secondTarget = body.append(new Node('form_sheld'));
-    const firstCallback = jest.fn(); const secondCallback = jest.fn();
+    const firstCallback = vi.fn(); const secondCallback = vi.fn();
     const first = new DragAndDropHandler('#world_popup', firstCallback);
     const second = new DragAndDropHandler('#form_sheld', secondCallback);
     firstTarget.dispatch('dragover'); firstTarget.dispatch('dragleave'); first.destroy();
     expect(firstTarget.classList.contains('dragover')).toBe(false);
     firstTarget.dispatch('drop'); expect(firstCallback).not.toHaveBeenCalled();
     secondTarget.dispatch('drop'); expect(secondCallback).toHaveBeenCalledTimes(1);
-    first.init(); firstTarget.dispatch('dragover'); jest.advanceTimersByTime(10000);
+    first.init(); firstTarget.dispatch('dragover'); vi.advanceTimersByTime(10000);
     expect(firstTarget.classList.contains('dragover')).toBe(true);
     firstTarget.dispatch('drop'); expect(firstCallback).toHaveBeenCalledTimes(1);
     first.destroy(); second.destroy();

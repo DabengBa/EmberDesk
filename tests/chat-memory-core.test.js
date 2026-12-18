@@ -1,7 +1,7 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 
-jest.unstable_mockModule('../public/scripts/constants.js', () => ({ IGNORE_SYMBOL: 'ignore' }));
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({
+vi.doMock('../public/scripts/constants.js', () => ({ IGNORE_SYMBOL: 'ignore' }));
+vi.doMock('../public/scripts/i18n.js', () => ({
     translate: value => value === 'Turn ${0}: ${1}' ? '第${0}轮：${1}' : value,
 }));
 const { IGNORE_SYMBOL } = await import('../public/scripts/constants.js');

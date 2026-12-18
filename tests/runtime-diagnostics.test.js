@@ -1,11 +1,11 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { EventEmitter } from '../public/lib/eventemitter.js';
 import { createWorkspaceDiagnostics } from '../app/lib/workspace-diagnostics.ts';
 
 test('workspace diagnostics identify the operation without flattening the original error', () => {
-    const output = { trace: jest.fn(), log: jest.fn() };
+    const output = { trace: vi.fn(), log: vi.fn() };
     const diagnostics = createWorkspaceDiagnostics(output);
     const cause = new Error('offline');
     diagnostics.operationFailed('Reload chat', cause);
@@ -31,7 +31,7 @@ test('a closed stdout consumer does not terminate the server when writing diagno
 
 test('startup notices survive level filtering while runtime records honor the configured threshold', async () => {
     const { setRuntimeLogLevel, record, notice } = await import('../src/runtime-log.ts');
-    const write = jest.spyOn(process.stdout, 'write').mockReturnValue(true);
+    const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
     try {
         record('startup', 'before setup');
         setRuntimeLogLevel(2);
@@ -52,7 +52,7 @@ test('startup notices survive level filtering while runtime records honor the co
 });
 
 test('both dispatch modes consult tracing at dispatch time even without listeners', async () => {
-    const output = { debug: jest.fn(), trace: jest.fn(), error: jest.fn() };
+    const output = { debug: vi.fn(), trace: vi.fn(), error: vi.fn() };
     const emitter = new EventEmitter([], output);
     const previous = globalThis.localStorage;
     let tracing = 'false';

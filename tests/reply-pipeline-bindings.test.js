@@ -1,4 +1,4 @@
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 import * as core from '../public/scripts/tool-bindings-core.js';
 import { extractFinalStepText } from '../public/scripts/reply-pipeline-core.js';
 

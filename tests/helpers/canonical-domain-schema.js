@@ -1,4 +1,4 @@
-import { expect } from '@jest/globals';
+import { expect } from 'vitest';
 
 import { CANONICAL_SQLITE_MIGRATIONS } from '../../src/canonical-sqlite-migrations.ts';
 

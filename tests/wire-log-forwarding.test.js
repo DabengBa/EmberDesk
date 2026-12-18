@@ -1,4 +1,4 @@
-import { test, expect } from '@jest/globals';
+import { test, expect } from 'vitest';
 import http from 'node:http';
 import fetch from 'node-fetch';
 import { forwardFetchResponse } from '../src/util.ts';

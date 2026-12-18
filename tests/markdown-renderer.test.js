@@ -1,22 +1,22 @@
-import { afterEach, expect, jest, test } from '@jest/globals';
+import { afterEach, expect, vi, test } from 'vitest';
 import showdownReal from 'showdown';
 import { addShowdownPatch as patchReal } from '../public/scripts/util/showdown-patch.js';
 import { markdownUnderscoreExt } from '../public/scripts/showdown-underscore.js';
 
-const makeHtml = jest.fn(text => `<p>${text}</p>`);
-const addShowdownPatch = jest.fn();
+const makeHtml = vi.fn(text => `<p>${text}</p>`);
+const addShowdownPatch = vi.fn();
 const converter = { makeHtml };
 const showdown = {
-    Converter: jest.fn(() => converter),
+    Converter: vi.fn(function () { return converter; }),
 };
 
-jest.unstable_mockModule('/lib.js', () => ({ showdown }), { virtual: true });
-jest.unstable_mockModule('../public/scripts/util/showdown-patch.js', () => ({ addShowdownPatch }));
+vi.doMock('/lib.js', () => ({ showdown }), { virtual: true });
+vi.doMock('../public/scripts/util/showdown-patch.js', () => ({ addShowdownPatch }));
 
 const markdown = await import('../app/lib/generation/markdown.js');
 
 afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
 });
 
 test('renderWorkspaceMarkdown falls back to raw text before converter initialization', () => {

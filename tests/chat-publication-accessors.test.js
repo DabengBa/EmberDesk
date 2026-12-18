@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { createChatPublicationAccessors } from '../app/lib/chat/index.js';
 
 function deferred() {
@@ -10,9 +10,9 @@ function deferred() {
 function makeOwner({ reload = async () => {} } = {}) {
     const chat = [];
     const calls = [];
-    const clearChat = jest.fn(async () => { calls.push('clear'); });
-    const getChat = jest.fn(() => chat);
-    const reloadChat = jest.fn(async () => { calls.push('reload-chat'); return true; });
+    const clearChat = vi.fn(async () => { calls.push('clear'); });
+    const getChat = vi.fn(() => chat);
+    const reloadChat = vi.fn(async () => { calls.push('reload-chat'); return true; });
     let timeout = 11;
     const owner = createChatPublicationAccessors({
         getChat, reloadChat,
@@ -73,7 +73,7 @@ test('chat owner owns guarded reload and supplies one user publication service',
 
 test('chat owner drops concurrent reload requests instead of mutating parallel state', async () => {
     const gate = deferred();
-    const clearChat = jest.fn(async () => { await gate.promise; });
+    const clearChat = vi.fn(async () => { await gate.promise; });
     const calls = [];
     const owner = createChatPublicationAccessors({
         getChat: () => [],
@@ -115,7 +115,7 @@ test('chat owner drops concurrent reload requests instead of mutating parallel s
 
 test('chat owner serializes external refresh and cancels both debounced saves', async () => {
     const gate = deferred();
-    const refreshChat = jest.fn(async () => { await gate.promise; return true; });
+    const refreshChat = vi.fn(async () => { await gate.promise; return true; });
     const { calls, owner } = makeOwner({ reload: refreshChat });
 
     const first = owner.refreshAfterCharacterTextReplace();

@@ -1,4 +1,4 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 import { readFileSync } from 'node:fs';
 
@@ -33,7 +33,7 @@ describe('settings write owner', () => {
         expect(shell).toContain('const runtimeSettingsConflict = createSettingsWriteOwner();');
         expect(shell).toContain('settingsWriteOwner: runtimeSettingsConflict');
         const owner = createSettingsWriteOwner();
-        const getContext = jest.fn(() => { throw new Error('not booted'); });
+        const getContext = vi.fn(() => { throw new Error('not booted'); });
         const provider = createReactRuntimeProvider({ getContext, eventSource: { on() {}, removeListener() {} }, eventTypes: {}, commands: {
             settingsWriteOwner: owner, submitMessage() {}, stopGeneration() {}, loadEarlier() {}, saveSettings() {}, connectProvider() {}, testProviderConnection() {},
         } });
@@ -43,8 +43,8 @@ describe('settings write owner', () => {
     test('rebases form once, but a runtime conflict prevents subsequent writes', async () => {
         const { createSettingsWriteOwner } = await loadTsModule('app/lib/settings-write-owner.ts');
         const owner = createSettingsWriteOwner();
-        const post = jest.fn().mockResolvedValueOnce({ ok: false, status: 409 }).mockResolvedValueOnce({ ok: true, status: 200 });
-        const rebase = jest.fn().mockResolvedValue({ value: 'merged' });
+        const post = vi.fn().mockResolvedValueOnce({ ok: false, status: 409 }).mockResolvedValueOnce({ ok: true, status: 200 });
+        const rebase = vi.fn().mockResolvedValue({ value: 'merged' });
         const result = await owner.saveForm({ payload: { value: 'draft' }, post, rebase });
         expect(result.payload).toEqual({ value: 'merged' });
         expect(post).toHaveBeenCalledTimes(2);
@@ -57,10 +57,10 @@ describe('settings write owner', () => {
     test('a runtime conflict during a form rebase prevents the second POST', async () => {
         const { createSettingsWriteOwner } = await loadTsModule('app/lib/settings-write-owner.ts');
         const owner = createSettingsWriteOwner();
-        const post = jest.fn().mockResolvedValue({ ok: false, status: 409 });
+        const post = vi.fn().mockResolvedValue({ ok: false, status: 409 });
         let resume;
         const waiting = new Promise(resolve => { resume = resolve; });
-        const rebase = jest.fn(async () => { await waiting; return { value: 2 }; });
+        const rebase = vi.fn(async () => { await waiting; return { value: 2 }; });
         const save = owner.saveForm({ payload: { value: 1 }, post, rebase });
         await Promise.resolve();
         await Promise.resolve();

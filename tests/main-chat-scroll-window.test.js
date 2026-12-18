@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { createMainChatScrollWindow } from '../app/lib/chat/main-chat-scroll-window.js';
 
 test('scroll window captures the first visible row and restores its viewport offset', () => {

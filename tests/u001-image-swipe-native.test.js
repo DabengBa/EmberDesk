@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { EventEmitter } from '../public/lib/eventemitter.js';
 
@@ -8,20 +8,20 @@ const initSource = source.slice(source.indexOf('function delegateClick('), sourc
 
 function setup({ count = 2, animating = false, gallery = true } = {}) {
     const message = { extra: { media: Array.from({ length: count }, (_, index) => ({ url: String(index) })), media_index: 0 } };
-    const row = { querySelector: jest.fn(() => animating ? {} : null) };
-    const wrap = jest.fn(() => { throw Error('must not wrap native row'); });
+    const row = { querySelector: vi.fn(() => animating ? {} : null) };
+    const wrap = vi.fn(() => { throw Error('must not wrap native row'); });
     const sequence = [];
-    const emit = jest.fn(async (_event, payload) => {
+    const emit = vi.fn(async (_event, payload) => {
         sequence.push(['event', payload.message.extra.media_index]);
         expect(payload.element).toBe(row);
     });
-    const save = jest.fn(async () => { sequence.push(['save', message.extra.media_index]); });
-    const append = jest.fn((mes, element) => { sequence.push(['append', mes.extra.media_index, element]); });
+    const save = vi.fn(async () => { sequence.push(['save', message.extra.media_index]); });
+    const append = vi.fn((mes, element) => { sequence.push(['append', mes.extra.media_index, element]); });
     const chat = [message];
     const env = { chat, $: wrap, getMediaIndex: mes => mes.extra.media_index,
         getMediaDisplay: () => gallery ? 'gallery' : 'list', MEDIA_DISPLAY: { GALLERY: 'gallery' },
         SWIPE_DIRECTION: { LEFT: 'left', RIGHT: 'right' }, eventSource: { emit }, event_types: { IMAGE_SWIPED: 'image_swiped' },
-        saveChatConditional: save, appendMediaToMessage: append, console: { warn: jest.fn() } };
+        saveChatConditional: save, appendMediaToMessage: append, console: { warn: vi.fn() } };
     const swipe = new Function(...Object.keys(env), `${functionSource}; return onImageSwiped;`)(...Object.values(env));
     return { swipe, row, message, wrap, emit, save, append, sequence };
 }
@@ -68,16 +68,16 @@ test.each([{ animating: true }, { gallery: false }, { count: 0 }])('ignored swip
 
 test('without jQuery a swipe emits, saves and renders with the native row', async () => {
     const emitter = new EventEmitter();
-    const emit = jest.spyOn(emitter, 'emit');
-    const save = jest.fn(async () => {});
-    const append = jest.fn();
+    const emit = vi.spyOn(emitter, 'emit');
+    const save = vi.fn(async () => {});
+    const append = vi.fn();
     const row = { querySelector: () => null };
     const previousStorage = globalThis.localStorage;
     globalThis.localStorage = { getItem: () => 'true' };
-    const trace = jest.spyOn(console, 'trace').mockImplementation(() => {});
+    const trace = vi.spyOn(console, 'trace').mockImplementation(() => {});
     const message = { extra: { media: [{}, {}], media_index: 0 } };
     const observations = [];
-    const listener = jest.fn(async payload => {
+    const listener = vi.fn(async payload => {
         observations.push([payload.element, payload.message.extra.media_index, save.mock.calls.length]);
     });
     emitter.on('image_swiped', listener);
@@ -86,7 +86,7 @@ test('without jQuery a swipe emits, saves and renders with the native row', asyn
         getMediaDisplay: () => 'gallery', MEDIA_DISPLAY: { GALLERY: 'gallery' },
         SWIPE_DIRECTION: { LEFT: 'left', RIGHT: 'right' }, eventSource: emitter,
         event_types: { IMAGE_SWIPED: 'image_swiped' }, saveChatConditional: save,
-        appendMediaToMessage: append, console: { warn: jest.fn() } };
+        appendMediaToMessage: append, console: { warn: vi.fn() } };
     const swipe = new Function(...Object.keys(env), `${functionSource}; return onImageSwiped;`)(...Object.values(env));
     try {
         await swipe(0, row, 'right');
@@ -108,17 +108,17 @@ test('real emitter traces the native payload even with no listeners', async () =
     const emitter = new EventEmitter();
     const previousStorage = globalThis.localStorage;
     globalThis.localStorage = { getItem: () => 'true' };
-    const trace = jest.spyOn(console, 'trace').mockImplementation(() => {});
+    const trace = vi.spyOn(console, 'trace').mockImplementation(() => {});
     const row = { querySelector: () => null };
 
     const message = { extra: { media: [{}, {}], media_index: 0 } };
-    const append = jest.fn();
+    const append = vi.fn();
     const chat = [message];
     const env = { chat, $: () => { throw Error('must not wrap native row'); }, getMediaIndex: () => 0,
         getMediaDisplay: () => 'gallery', MEDIA_DISPLAY: { GALLERY: 'gallery' },
         SWIPE_DIRECTION: { LEFT: 'left', RIGHT: 'right' }, eventSource: emitter,
-        event_types: { IMAGE_SWIPED: 'image_swiped' }, saveChatConditional: jest.fn(async () => {}),
-        appendMediaToMessage: append, console: { warn: jest.fn() } };
+        event_types: { IMAGE_SWIPED: 'image_swiped' }, saveChatConditional: vi.fn(async () => {}),
+        appendMediaToMessage: append, console: { warn: vi.fn() } };
     const swipe = new Function(...Object.keys(env), `${functionSource}; return onImageSwiped;`)(...Object.values(env));
     try {
         await swipe(0, row, 'right');
@@ -134,7 +134,7 @@ test('real emitter traces the native payload even with no listeners', async () =
 test('React swipe buttons delegate the native row using a native chat root', async () => {
     const handlers = [];
     const root = { nodeType: 1, contains: () => true, addEventListener: (type, fn) => { if (type === 'click') handlers.push(fn); } };
-    const swipe = jest.fn(async () => {});
+    const swipe = vi.fn(async () => {});
     const env = { document: { addEventListener() {}, getElementById: id => id === 'chat' ? root : id === 'send_textarea' ? { addEventListener() {} } : null },
         eventSource: { on() {} }, event_types: { CHAT_CHANGED: 'changed' },
         openAttachmentPicker: null, DragAndDropHandler: class {}, checkForCreatorNotesStyles() {},

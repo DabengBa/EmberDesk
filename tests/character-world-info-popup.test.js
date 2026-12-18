@@ -1,17 +1,17 @@
-import { beforeEach, expect, jest, test } from '@jest/globals';
+import { beforeEach, expect, vi, test } from 'vitest';
 
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
-const publish = jest.fn();
-const load = jest.fn(async () => ({ publishCharacterWorldInfoEditorProps: publish }));
-jest.unstable_mockModule('../public/scripts/workspace-panels-react-bridge.js', () => ({ loadWorkspacePanelsModule: load, getDefaultWorkspaceReactFeatures: () => ({}), isReactWorkspacePanelEnabled: () => true }));
-jest.unstable_mockModule('../public/scripts/events.js', () => ({ eventSource: { emit: jest.fn() }, event_types: {} }));
-jest.unstable_mockModule('../public/scripts/character-authoring.js', () => ({ buildCharacterAuthoringFormData: jest.fn(), getCharacterAuthoringWriteUrl: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/character-list-state.js', () => ({ getCharacterDeleteCandidates: jest.fn(), shouldRefreshCharacterAfterEdit: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/request-context.js', () => ({ getRequestHeaders: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/utils.js', () => ({ escapeHtml: value => value, waitUntilCondition: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: jest.fn(), showDeleteConfirmWithCascade: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/world-info-state.js', () => ({ world_info: {}, world_names: [], selected_world_info: [], setWorldNames: jest.fn() }));
+const publish = vi.fn();
+const load = vi.fn(async () => ({ publishCharacterWorldInfoEditorProps: publish }));
+vi.doMock('../public/scripts/workspace-panels-react-bridge.js', () => ({ loadWorkspacePanelsModule: load, getDefaultWorkspaceReactFeatures: () => ({}), isReactWorkspacePanelEnabled: () => true }));
+vi.doMock('../public/scripts/events.js', () => ({ eventSource: { emit: vi.fn() }, event_types: {} }));
+vi.doMock('../public/scripts/character-authoring.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
+vi.doMock('../public/scripts/character-list-state.js', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: vi.fn() }));
+vi.doMock('../public/scripts/request-context.js', () => ({ getRequestHeaders: vi.fn() }));
+vi.doMock('../public/scripts/utils.js', () => ({ escapeHtml: value => value, waitUntilCondition: vi.fn() }));
+vi.doMock('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
+vi.doMock('../public/scripts/world-info-state.js', () => ({ world_info: {}, world_names: [], selected_world_info: [], setWorldNames: vi.fn() }));
 
 const { registerCharacterLifecycleShellContext } = await import('../public/scripts/character-lifecycle-shell-context.js');
 const { installCharacterReadPorts, openCharacterWorldPopup } = await import('../public/scripts/character-lifecycle-service.js');
@@ -21,15 +21,15 @@ beforeEach(() => {
     const character = { avatar: 'alice.png', data: { name: 'Alice', extensions: { world: '1' } } };
     state = { menu_type: 'edit', this_chid: 0, characters: [character], create_save: {}, world_names: ['1', 'Lore'], world_info: { charLore: [{ name: 'alice', extraBooks: ['Lore'] }] } };
     draftIdentity = {};
-    cleanup = jest.fn();
+    cleanup = vi.fn();
     publish.mockReset().mockImplementation((_host, options) => { props = options; return cleanup; });
     load.mockReset().mockImplementation(async () => ({ publishCharacterWorldInfoEditorProps: publish }));
     shell = {
         state, getCurrentCharacterAuthoringMode: () => state.menu_type === 'create' ? 'create' : 'edit',
         getCurrentCharacterAuthoringSource: () => state.characters[state.this_chid],
         getCharacterWorldDraftIdentity: () => draftIdentity,
-        getCharaFilename: () => 'alice', unshallowCharacter: jest.fn(async () => {}),
-        charUpdatePrimaryWorld: jest.fn(async () => {}), charSetAuxWorlds: jest.fn(),
+        getCharaFilename: () => 'alice', unshallowCharacter: vi.fn(async () => {}),
+        charUpdatePrimaryWorld: vi.fn(async () => {}), charSetAuxWorlds: vi.fn(),
         Popup: class { async show() { await new Promise(resolve => { finish = resolve; }); } }, POPUP_TYPE: { TEXT: 1 },
     };
     registerCharacterLifecycleShellContext(shell);
@@ -47,7 +47,7 @@ beforeEach(() => {
     globalThis.$ = () => legacy;
     globalThis.Option = class {};
     globalThis.document = { createElement: () => ({}), getElementById: id => id === 'set_character_world' ? worldControl : null };
-    globalThis.toastr = { error: jest.fn() };
+    globalThis.toastr = { error: vi.fn() };
 });
 
 test('existing character, new draft, and another character retain identity and stale commands are rejected', async () => {
@@ -221,7 +221,7 @@ test('primary completion does not repaint a newly opened session of the same cha
     const { createWorldInfoBookCommands } = await import('../public/scripts/world-info-book-commands.js');
     globalThis.$ = () => ({ val: () => '' });
     let resolve;
-    const paint = jest.fn();
+    const paint = vi.fn();
     const commands = createWorldInfoBookCommands({
         characters: state.characters, getCurrentShellCharacterId: () => 0,
         getCurrentShellMenuType: () => 'edit', getCharacterWorldDraftIdentity: () => draftIdentity,
@@ -243,15 +243,15 @@ test('delegates actual command owner semantics for embedded primary and debounce
     const values = { character_world: { value: 'Lore' }, character_json_data: { value: JSON.stringify({ data: { character_book: { entries: [] } } }) } };
     globalThis.document.getElementById = id => id === 'set_character_world' ? worldControl : values[id] ?? null;
     globalThis.$ = () => { throw new Error('world info field access must not use jQuery'); };
-    toastr.info = jest.fn();
-    const saveCharacter = jest.fn(async () => {
+    toastr.info = vi.fn();
+    const saveCharacter = vi.fn(async () => {
         expect(values.character_world.value).toBe('');
         expect(JSON.parse(values.character_json_data.value).data.character_book).toBeUndefined();
     });
-    const saveSettings = jest.fn();
+    const saveSettings = vi.fn();
     const commands = createWorldInfoBookCommands({
         getCurrentShellMenuType: () => state.menu_type, create_save: state.create_save,
-        createOrEditCharacter: saveCharacter, setWorldInfoButtonClass: jest.fn(),
+        createOrEditCharacter: saveCharacter, setWorldInfoButtonClass: vi.fn(),
         saveSettingsDebounced: saveSettings, normalizeArray: values => [...new Set(values)],
         t: strings => strings.join(''),
     });

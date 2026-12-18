@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { initializeWorkspaceUi } from '../app/lib/workspace-startup.ts';
 import { bindWorkspacePanelDismissal } from '../app/lib/workspace-drawer-domain.ts';
 
@@ -12,11 +12,11 @@ test('workspace UI composition retains startup order', () => {
 test('dismissal handles escape and passes pointer targets to export and drawer owners', () => {
     const handlers = {};
     const page = { addEventListener: (type, fn) => { handlers[type] = fn; }, documentElement: { addEventListener: (type, fn) => { handlers[type] = fn; } } };
-    const dismissal = { key: jest.fn(() => true), pointer: jest.fn() };
-    const drawer = { handleOutsidePointer: jest.fn() };
+    const dismissal = { key: vi.fn(() => true), pointer: vi.fn() };
+    const drawer = { handleOutsidePointer: vi.fn() };
     class ElementStub { closest(selector) { return selector === '#export_button' ? this : null; } }
     bindWorkspacePanelDismissal({ page, ElementType: ElementStub, createExportDismissal: () => dismissal, getDrawerService: () => drawer });
-    const key = { key: 'Escape', preventDefault: jest.fn(), stopImmediatePropagation: jest.fn() };
+    const key = { key: 'Escape', preventDefault: vi.fn(), stopImmediatePropagation: vi.fn() };
     handlers.keydown(key);
     expect(dismissal.key).toHaveBeenCalledWith('Escape');
     expect(key.preventDefault).toHaveBeenCalled();

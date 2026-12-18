@@ -1,7 +1,7 @@
-import { describe, test, expect, jest, beforeAll } from '@jest/globals';
+import { describe, test, expect, vi, beforeAll } from 'vitest';
 
-jest.unstable_mockModule('../src/util.ts', () => ({
-    getConfigValue: jest.fn((_key, defaultValue) => defaultValue),
+vi.doMock('../src/util.ts', () => ({
+    getConfigValue: vi.fn((_key, defaultValue) => defaultValue),
     tryParse: (str) => { try { return JSON.parse(str); } catch { return undefined; } },
 }));
 

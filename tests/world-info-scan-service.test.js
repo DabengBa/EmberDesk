@@ -1,9 +1,9 @@
-import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, vi, test } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 import { EventEmitter } from '../public/lib/eventemitter.js';
 
 // Translation is a browser boundary, not part of the scanner under test.
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ translate: text => text }));
+vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
 
 const state = await import('../public/scripts/world-info-state.js');
 const { registerWorldInfoShellContext, clearWorldInfoShellContext } = await import('../public/scripts/world-info-shell-context.js');
@@ -32,7 +32,7 @@ beforeEach(() => {
         getExtensionContext: () => ({ extensionPrompts: {}, tagMap: {} }),
         getExtensionPromptByName: async () => '',
         substituteParams: value => value,
-        getRegexedString: jest.fn(value => value),
+        getRegexedString: vi.fn(value => value),
         regexPlacement: { WORLD_INFO: 5 },
         extensionPromptRoles: { SYSTEM: 0 },
         eventTypes: {
@@ -42,15 +42,15 @@ beforeEach(() => {
         eventSource: { emit: async (type, ...args) => { events.push([type, ...args]); } },
     };
     registerWorldInfoShellContext(shell);
-    jest.spyOn(console, 'debug').mockImplementation(() => {});
-    jest.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'debug').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => {});
 });
 
 afterEach(() => {
     globalThis.fetch = originalFetch;
     globalThis.localStorage = originalStorage;
     clearWorldInfoShellContext();
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
 });
 
 test('consuming a snapshot preserves newer activations and uses the current map', () => {
@@ -194,7 +194,7 @@ describe('World Info scan uses confirmed repository data without an editor', () 
         const old = { entries: { 1: entry(1, 10, { content: 'confirmed' }) } };
         const draft = { entries: { 1: entry(1, 10, { content: 'draft' }) } };
         state.worldInfoCache.set('Book', old);
-        globalThis.fetch = jest.fn().mockResolvedValueOnce({ ok: false, status: 500 }).mockResolvedValueOnce({ ok: true });
+        globalThis.fetch = vi.fn().mockResolvedValueOnce({ ok: false, status: 500 }).mockResolvedValueOnce({ ok: true });
         await expect(worldInfoRepository.save('Book', draft)).rejects.toThrow('HTTP 500');
         expect((await getWorldInfoPrompt(['cat'], 4096, true)).worldInfo).toBe('confirmed');
         expect(events.some(event => event[0] === 'updated')).toBe(false);
@@ -233,7 +233,7 @@ describe('World Info scan uses confirmed repository data without an editor', () 
         let entered;
         const waiting = new Promise(resolve => { release = resolve; });
         const started = new Promise(resolve => { entered = resolve; });
-        globalThis.fetch = jest.fn(async () => {
+        globalThis.fetch = vi.fn(async () => {
             entered();
             await waiting;
             return { ok: true, json: async () => ({ entries: { 1: entry(1, 10) } }) };
@@ -264,9 +264,9 @@ describe('World Info scan uses confirmed repository data without an editor', () 
             if (type === 'scan') { entered(); await waiting; }
         };
         const ports = {
-            ownsRun: () => owns, quiet: () => 'quiet-token', clearQuiet: jest.fn(),
+            ownsRun: () => owns, quiet: () => 'quiet-token', clearQuiet: vi.fn(),
             scan: (...args) => getWorldInfoPrompt(...args, { ownsRun: () => owns }),
-            flush: jest.fn(), inject: jest.fn(), anchor: jest.fn(), render: jest.fn(), clearStory: jest.fn(),
+            flush: vi.fn(), inject: vi.fn(), anchor: vi.fn(), render: vi.fn(), clearStory: vi.fn(),
         };
         const pending = lifecycle.assembleWorldInfoStory({ messages: ['cat'], quietPrompt: '', maxContext: 100, dryRun: false, skipWIAN: false, description: '', system: '', characterDepthPrompt: '', creatorNotes: '', scenario: '', character: '', user: '' }, ports);
         await started;

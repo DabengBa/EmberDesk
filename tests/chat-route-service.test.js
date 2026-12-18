@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { afterEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, describe, expect, vi, test } from 'vitest';
 
 import {
     createTextMatcher,
@@ -38,7 +38,7 @@ function createDependencies(overrides = {}) {
     return {
         fs,
         path,
-        getChatInfo: jest.fn(async (filePath, additionalData = {}, withMetadata = false, matcher = null) => {
+        getChatInfo: vi.fn(async (filePath, additionalData = {}, withMetadata = false, matcher = null) => {
             const fileId = path.basename(filePath, '.jsonl');
             const text = fs.readFileSync(filePath, 'utf8');
             const lines = text ? text.trim().split('\n') : [];
@@ -57,7 +57,7 @@ function createDependencies(overrides = {}) {
                 ...additionalData,
             };
         }),
-        warn: jest.fn(),
+        warn: vi.fn(),
         ...overrides,
     };
 }
@@ -66,7 +66,7 @@ afterEach(() => {
     for (const root of tempRoots.splice(0)) {
         fs.rmSync(root, { recursive: true, force: true });
     }
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
 });
 
 describe('chat route service', () => {

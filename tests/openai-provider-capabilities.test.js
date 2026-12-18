@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
 import {
@@ -111,7 +111,7 @@ describe('OpenAI provider capability helpers', () => {
 
     test('rejects a connection without credentials before issuing a request', async () => {
         const { connectProvider } = await loadTsModule('app/lib/provider-connection-service.ts');
-        const dependencies = { fetch: jest.fn(), requestHeaders: jest.fn() };
+        const dependencies = { fetch: vi.fn(), requestHeaders: vi.fn() };
         await expect(connectProvider({ customUrl: '', openaiModel: 'model', hasSavedSecret: false }, dependencies))
             .rejects.toThrow('Save an API key or configure a custom endpoint URL first.');
         expect(dependencies.fetch).not.toHaveBeenCalled();
@@ -120,7 +120,7 @@ describe('OpenAI provider capability helpers', () => {
 
     test('rejects missing test credentials and model before issuing a request', async () => {
         const { testProviderConnection } = await loadTsModule('app/lib/provider-connection-service.ts');
-        const dependencies = { fetch: jest.fn(), requestHeaders: jest.fn() };
+        const dependencies = { fetch: vi.fn(), requestHeaders: vi.fn() };
         await expect(testProviderConnection({ customUrl: '', openaiModel: 'model', hasSavedSecret: false }, dependencies))
             .rejects.toThrow('Save an API key or configure a custom endpoint URL first.');
         await expect(testProviderConnection({ customUrl: '', openaiModel: ' ', hasSavedSecret: true }, dependencies))
@@ -131,9 +131,9 @@ describe('OpenAI provider capability helpers', () => {
 
     test('bounds test requests to 15 seconds, aborts and cleans up the timer', async () => {
         const { testProviderConnection } = await loadTsModule('app/lib/provider-connection-service.ts');
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         try {
-            const fetch = jest.fn((_url, { signal }) => new Promise((_resolve, reject) => {
+            const fetch = vi.fn((_url, { signal }) => new Promise((_resolve, reject) => {
                 signal.addEventListener('abort', () => reject(new Error('private details')));
             }));
             const pending = testProviderConnection(
@@ -141,15 +141,15 @@ describe('OpenAI provider capability helpers', () => {
                 { fetch, requestHeaders: () => ({}) },
             );
             const result = expect(pending).rejects.toThrow('API connection test timed out.');
-            await jest.advanceTimersByTimeAsync(14999);
+            await vi.advanceTimersByTimeAsync(14999);
             expect(fetch).toHaveBeenCalledTimes(1);
             expect(fetch.mock.calls[0][1].signal.aborted).toBe(false);
-            await jest.advanceTimersByTimeAsync(1);
+            await vi.advanceTimersByTimeAsync(1);
             await result;
             expect(fetch.mock.calls[0][1].signal.aborted).toBe(true);
-            expect(jest.getTimerCount()).toBe(0);
+            expect(vi.getTimerCount()).toBe(0);
         } finally {
-            jest.useRealTimers();
+            vi.useRealTimers();
         }
     });
 

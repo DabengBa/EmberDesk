@@ -1,17 +1,17 @@
-import { beforeEach, expect, jest, test } from '@jest/globals';
+import { beforeEach, expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 import { createUserMessageService } from '../app/lib/chat/user-message-service.js';
 
-const events = { emit: jest.fn(async () => {}) };
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: { info: jest.fn(), warning: jest.fn(), error: jest.fn(), success: jest.fn() } }));
-jest.unstable_mockModule('../public/scripts/events.js', () => ({ eventSource: events, event_types: { GENERATION_STARTED: 'started', GENERATION_AFTER_COMMANDS: 'commands' } }));
-jest.unstable_mockModule('../public/scripts/world-info-service.js', () => ({ getWorldInfoPrompt: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ t: strings => strings[0] }));
-jest.unstable_mockModule('../public/scripts/openai.js', () => ({ oai_settings: {} }));
-jest.unstable_mockModule('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [] } }));
-jest.unstable_mockModule('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: jest.fn() }));
+const events = { emit: vi.fn(async () => {}) };
+vi.doMock('../public/scripts/notifications.js', () => ({ default: { info: vi.fn(), warning: vi.fn(), error: vi.fn(), success: vi.fn() } }));
+vi.doMock('../public/scripts/events.js', () => ({ eventSource: events, event_types: { GENERATION_STARTED: 'started', GENERATION_AFTER_COMMANDS: 'commands' } }));
+vi.doMock('../public/scripts/world-info-service.js', () => ({ getWorldInfoPrompt: vi.fn() }));
+vi.doMock('../public/scripts/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
+vi.doMock('../public/scripts/i18n.js', () => ({ t: strings => strings[0] }));
+vi.doMock('../public/scripts/openai.js', () => ({ oai_settings: {} }));
+vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [] } }));
+vi.doMock('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
 const composer = await import('../public/scripts/main-chat-composer-service.js');
 const { registerGenerationShellContext: registerContext, installGenerationLifecycleService } = await import('../public/scripts/generation-shell-context.js');
 const generationEvents = await import('../public/scripts/events.js');
@@ -32,16 +32,16 @@ beforeEach(() => {
     submission = composer.getComposerSnapshot();
     context = {
         state: { main_api: 'openai', online_status: 'connected', characters: [], chat: [], chat_metadata: {}, name2: 'Original', oai_settings: { send_if_empty: '' } },
-        processCommands: jest.fn(async () => false),
-        unshallowCharacter: jest.fn(async () => {}),
+        processCommands: vi.fn(async () => false),
+        unshallowCharacter: vi.fn(async () => {}),
         pingServer: async () => true,
         getBiasStrings: () => ({ messageBias: '', promptBias: '' }),
         hasPendingFileAttachment: () => false,
         // Stop at the user-message boundary; no model or downstream assembly is needed.
-        sendMessageAsUser: jest.fn(async () => { throw new Error('user-message-boundary'); }),
-        unblockGeneration: jest.fn(),
+        sendMessageAsUser: vi.fn(async () => { throw new Error('user-message-boundary'); }),
+        unblockGeneration: vi.fn(),
     };
-    registerGenerationShellContext(new Proxy(context, { get: (obj, key) => obj[key] ?? jest.fn() }));
+    registerGenerationShellContext(new Proxy(context, { get: (obj, key) => obj[key] ?? vi.fn() }));
 });
 
 function generate() {
@@ -50,12 +50,12 @@ function generate() {
 
 test('streaming media refreshes the React projection without mutating native rows', async () => {
     context.state.ReasoningHandler = class {};
-    const querySelector = jest.fn();
+    const querySelector = vi.fn();
     context.state.chatElement = { querySelector };
-    context.appendMediaToMessage = jest.fn();
-    context.addCopyToCodeBlocks = jest.fn();
-    context.scheduleMainChatMessageListPanelRefresh = jest.fn();
-    const spy = jest.spyOn(lifecycle, 'startStreamMessage').mockImplementation((_session, ports) => {
+    context.appendMediaToMessage = vi.fn();
+    context.addCopyToCodeBlocks = vi.fn();
+    context.scheduleMainChatMessageListPanelRefresh = vi.fn();
+    const spy = vi.spyOn(lifecycle, 'startStreamMessage').mockImplementation((_session, ports) => {
         ports.renderImages({});
         ports.addCopyButtons(7);
     });
@@ -76,7 +76,7 @@ test('stopping while a preview user message is being built discards the stale pr
     let enter, release;
     const entered = new Promise(resolve => { enter = resolve; });
     const waiting = new Promise(resolve => { release = resolve; });
-    context.buildUserMessage = jest.fn(async () => { enter(); await waiting; return { mes: 'pending' }; });
+    context.buildUserMessage = vi.fn(async () => { enter(); await waiting; return { mes: 'pending' }; });
     const pending = executeGenerationRequestInShell({ type: 'normal', options: { preview: {}, signal: controller.signal }, dryRun: true });
     await Promise.race([entered, pending.then(() => { throw new Error('preview ended before user-message preparation'); })]);
     controller.abort();
@@ -87,7 +87,7 @@ test('stopping while a preview user message is being built discards the stale pr
 test('preview preparation does not invoke a global prompt accessor while writing its private depth prompt', async () => {
     const { getWorldInfoPrompt } = await import('../public/scripts/world-info-service.js');
     const { applyChatMemoryToCoreChat } = await import('../public/scripts/chat-memory-service.js');
-    const getter = jest.fn(() => ({ value: 'external' }));
+    const getter = vi.fn(() => ({ value: 'external' }));
     const prompts = {};
     Object.defineProperty(prompts, 'external', { enumerable: true, configurable: true, get: getter });
     getWorldInfoPrompt.mockImplementationOnce(async () => { throw new Error('scan-boundary'); });
@@ -492,7 +492,7 @@ test.each([['switch', null], ['stop', null], ['switch', 0], ['stop', 0]])('queue
 test.each([null, 0])('current user message is saved and published (insertAt=%s)', async insertAt => {
     const chat = [];
     const saved = [];
-    const emit = jest.fn(async () => {});
+    const emit = vi.fn(async () => {});
     const service = userMessageFixture({ chat, save: async predicate => { if (predicate()) saved.push([...chat]); }, emit });
     await service.sendMessageAsUser('hello', '', insertAt, false, 'user');
     expect(saved).toEqual([[expect.objectContaining({ mes: 'hello' })]]);
@@ -527,9 +527,9 @@ test.each([false, true])('streaming updates React state without writing legacy m
     context.countOccurrences = () => 0;
     context.isOdd = () => false;
     context.isReactMainChatOwner = () => owner;
-    context.messageFormatting = jest.fn(() => '<img src=x onerror=alert(1)>');
+    context.messageFormatting = vi.fn(() => '<img src=x onerror=alert(1)>');
     context.formatGenerationTimer = () => ({ timerValue: '', timerTitle: '' });
-    context.scheduleMainChatMessageListPanelRefresh = jest.fn();
+    context.scheduleMainChatMessageListPanelRefresh = vi.fn();
     try {
         const session = new GenerationStreamSession('normal', false, new Date(), null);
         await session.onProgressStreaming(0, 'streamed text', true);
@@ -549,16 +549,16 @@ function attachmentHarness() {
     class Input {}
     const original = { name: 'original.png', type: 'image/png', size: 10 };
     const input = Object.assign(new Input(), { files: [original] });
-    const reset = jest.fn();
+    const reset = vi.fn();
     let release;
     const read = new Promise(resolve => { release = resolve; });
-    const save = jest.fn(async () => '/old.png');
+    const save = vi.fn(async () => '/old.png');
     const env = {
         document: { getElementById: id => id === 'file_form' ? { reset } : input }, HTMLInputElement: Input,
         getStringHash: () => 'test', getBase64Async: () => read, getFileExtension: () => 'png',
         MEDIA_TYPE: { getFromMime: () => 'image' }, MEDIA_SOURCE: { UPLOAD: 'upload' },
         saveBase64AsFile: save, name2: 'Original character', $: () => { throw new Error('attachment reset must not depend on jQuery'); },
-        toastr: { error: jest.fn() }, t: strings => strings[0], console,
+        toastr: { error: vi.fn() }, t: strings => strings[0], console,
     };
     const run = new Function(...Object.keys(env), `${attachmentSource.replace('export ', '')}; return populateFileAttachment;`)(...Object.values(env));
     return { input, original, reset, save, release, run };

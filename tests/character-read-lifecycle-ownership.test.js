@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,24 +6,24 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = relativePath => fs.readFileSync(path.join(repoRoot, relativePath), 'utf8');
 
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: { error: jest.fn(), warning: jest.fn() } }));
-jest.unstable_mockModule('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({}) }));
-jest.unstable_mockModule('../public/scripts/character-lifecycle-shell-context.js', () => ({ requireCharacterLifecycleShellContext: () => shell }));
-jest.unstable_mockModule('../public/scripts/workspace-panels-react-bridge.js', () => ({ loadWorkspacePanelsModule: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/character-authoring.js', () => ({ buildCharacterAuthoringFormData: jest.fn(), getCharacterAuthoringWriteUrl: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/character-list-state.js', () => ({ getCharacterDeleteCandidates: jest.fn(), shouldRefreshCharacterAfterEdit: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/character-external-media-authorization.js', () => ({
-    captureCharacterAuthorizationClock: jest.fn(),
-    characterAuthorizationChangedSince: jest.fn(() => false),
-    hasPendingCharacterAuthorizationRevoke: jest.fn(() => false),
-    invalidateCharacterExternalMediaAuthorization: jest.fn(),
-    isCharacterAuthorizationRetired: jest.fn(() => false),
-    reconcileCharacterAuthorizationBaseline: jest.fn(),
+vi.doMock('../public/scripts/notifications.js', () => ({ default: { error: vi.fn(), warning: vi.fn() } }));
+vi.doMock('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({}) }));
+vi.doMock('../public/scripts/character-lifecycle-shell-context.js', () => ({ requireCharacterLifecycleShellContext: () => shell }));
+vi.doMock('../public/scripts/workspace-panels-react-bridge.js', () => ({ loadWorkspacePanelsModule: vi.fn() }));
+vi.doMock('../public/scripts/character-authoring.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
+vi.doMock('../public/scripts/character-list-state.js', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: vi.fn() }));
+vi.doMock('../public/scripts/character-external-media-authorization.js', () => ({
+    captureCharacterAuthorizationClock: vi.fn(),
+    characterAuthorizationChangedSince: vi.fn(() => false),
+    hasPendingCharacterAuthorizationRevoke: vi.fn(() => false),
+    invalidateCharacterExternalMediaAuthorization: vi.fn(),
+    isCharacterAuthorizationRetired: vi.fn(() => false),
+    reconcileCharacterAuthorizationBaseline: vi.fn(),
 }));
-jest.unstable_mockModule('../public/scripts/utils.js', () => ({ escapeHtml: value => value, waitUntilCondition: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/constants.js', () => ({ debounce_timeout: {} }));
-jest.unstable_mockModule('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: jest.fn(), showDeleteConfirmWithCascade: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/workspace-session-scope.js', () => ({ beginWorkspaceSessionScope: jest.fn(), isWorkspaceAbortError: jest.fn(() => false) }));
+vi.doMock('../public/scripts/utils.js', () => ({ escapeHtml: value => value, waitUntilCondition: vi.fn() }));
+vi.doMock('../public/scripts/constants.js', () => ({ debounce_timeout: {} }));
+vi.doMock('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
+vi.doMock('../public/scripts/workspace-session-scope.js', () => ({ beginWorkspaceSessionScope: vi.fn(), isWorkspaceAbortError: vi.fn(() => false) }));
 
 const defaultState = { characters: [], this_chid: undefined, chat_metadata: {} };
 const shell = { state: defaultState };
@@ -38,16 +38,16 @@ const {
 function installReadPorts({ onRead, refreshCharacters } = {}) {
     const records = shell.state.characters;
     const ports = {
-        readCharacter: jest.fn(async avatar => {
+        readCharacter: vi.fn(async avatar => {
             onRead?.(avatar);
             return avatar === 'alice.png' ? { avatar, chat: 'fresh', shallow: false } : null;
         }),
-        refreshCharacters: refreshCharacters ?? jest.fn(async () => {}),
-        preserveLoadedCharacterChat: jest.fn(),
-        replaceCharacterAt: jest.fn((index, character) => { records[index] = character; }),
+        refreshCharacters: refreshCharacters ?? vi.fn(async () => {}),
+        preserveLoadedCharacterChat: vi.fn(),
+        replaceCharacterAt: vi.fn((index, character) => { records[index] = character; }),
         getCharacters: () => records,
         getCharacterId: () => shell.state.this_chid,
-        warnCharacterMissingFromList: jest.fn(),
+        warnCharacterMissingFromList: vi.fn(),
     };
     installCharacterReadPorts(ports);
     return { ports, getRecords: () => records };
@@ -86,7 +86,7 @@ test('unshallowCharacter loads only shallow characters with an avatar', async ()
 });
 
 test('getCharacters delegates to the installed refresh port', async () => {
-    const refreshCharacters = jest.fn(async () => 'refreshed');
+    const refreshCharacters = vi.fn(async () => 'refreshed');
     installReadPorts({ refreshCharacters });
     expect(await getCharacters()).toBe('refreshed');
 });

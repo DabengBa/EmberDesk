@@ -1,16 +1,16 @@
-import { beforeEach, expect, jest, test } from '@jest/globals';
+import { beforeEach, expect, vi, test } from 'vitest';
 import fs from 'node:fs';
 
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
-const emit = jest.fn(async () => {});
-jest.unstable_mockModule('../public/scripts/events.js', () => ({ eventSource: { emit }, event_types: { CHARACTER_DUPLICATED: 'duplicated', CHARACTER_EDITOR_OPENED: 'editor-opened' } }));
-jest.unstable_mockModule('../public/scripts/character-authoring.js', () => ({ buildCharacterAuthoringFormData: jest.fn(), getCharacterAuthoringWriteUrl: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/character-list-state.js', () => ({ getCharacterDeleteCandidates: jest.fn(), shouldRefreshCharacterAfterEdit: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({ 'Content-Type': 'application/json' }) }));
-jest.unstable_mockModule('../public/scripts/workspace-panels-react-bridge.js', () => ({ loadWorkspacePanelsModule: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/utils.js', () => ({ escapeHtml: value => value, waitUntilCondition: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: jest.fn(), showDeleteConfirmWithCascade: jest.fn() }));
+const emit = vi.fn(async () => {});
+vi.doMock('../public/scripts/events.js', () => ({ eventSource: { emit }, event_types: { CHARACTER_DUPLICATED: 'duplicated', CHARACTER_EDITOR_OPENED: 'editor-opened' } }));
+vi.doMock('../public/scripts/character-authoring.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
+vi.doMock('../public/scripts/character-list-state.js', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: vi.fn() }));
+vi.doMock('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({ 'Content-Type': 'application/json' }) }));
+vi.doMock('../public/scripts/workspace-panels-react-bridge.js', () => ({ loadWorkspacePanelsModule: vi.fn() }));
+vi.doMock('../public/scripts/utils.js', () => ({ escapeHtml: value => value, waitUntilCondition: vi.fn() }));
+vi.doMock('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
 const { registerCharacterLifecycleShellContext } = await import('../public/scripts/character-lifecycle-shell-context.js');
 const lifecycle = await import('../public/scripts/character-lifecycle-service.js');
 const { selectCharacterById, duplicateCharacter, select_selected_character, runCharacterNavigation } = lifecycle;
@@ -18,32 +18,32 @@ let state, shell, order;
 beforeEach(() => {
     order = [];
     lifecycle.installCharacterReadPorts({
-        readCharacter: jest.fn(),
-        refreshCharacters: jest.fn(async () => order.push('refresh')),
-        preserveLoadedCharacterChat: jest.fn(),
-        replaceCharacterAt: jest.fn(),
+        readCharacter: vi.fn(),
+        refreshCharacters: vi.fn(async () => order.push('refresh')),
+        preserveLoadedCharacterChat: vi.fn(),
+        replaceCharacterAt: vi.fn(),
         getCharacters: () => state.characters,
         getCharacterId: () => state.this_chid,
-        warnCharacterMissingFromList: jest.fn(),
+        warnCharacterMissingFromList: vi.fn(),
     });
     state = { characters: [{ avatar: 'alice.png' }, { avatar: 'bob.png' }], this_chid: '0', chat_metadata: { old: true }, this_edit_mes_id: 4, is_send_press: false, isChatSaving: false };
     shell = {
         state, t: strings => strings.join(''), POPUP_TYPE: { CONFIRM: 1 },
         persistMainChatMessageListScrollSnapshotBeforeClear: () => order.push('scroll'),
-        clearChat: jest.fn(async options => { expect(options).toEqual({ clearData: true }); order.push('clear'); }),
+        clearChat: vi.fn(async options => { expect(options).toEqual({ clearData: true }); order.push('clear'); }),
         setCharacterId: id => { state.this_chid = id; order.push(['id', id]); },
         setCharacterName: name => order.push(['name', name]), cancelTtsPlay: () => order.push('tts'),
-        getChat: jest.fn(async () => { order.push('chat'); expect(state.this_chid).toBe('1'); expect(state.chat_metadata).toEqual({}); }),
-        closeWorkspaceChildSlotHost: jest.fn(), renderTemplateFragment: jest.fn(async () => ({ nodeType: 11, textContent: 'Confirm' })),
-        callGenericPopup: jest.fn(async () => true), getCharacters: jest.fn(async () => order.push('refresh')),
+        getChat: vi.fn(async () => { order.push('chat'); expect(state.this_chid).toBe('1'); expect(state.chat_metadata).toEqual({}); }),
+        closeWorkspaceChildSlotHost: vi.fn(), renderTemplateFragment: vi.fn(async () => ({ nodeType: 11, textContent: 'Confirm' })),
+        callGenericPopup: vi.fn(async () => true), getCharacters: vi.fn(async () => order.push('refresh')),
     };
     registerCharacterLifecycleShellContext(shell);
     emit.mockReset().mockImplementation(async (...args) => { order.push(['event', ...args]); });
-    globalThis.toastr = { warning: jest.fn(), error: jest.fn(), success: jest.fn(), info: jest.fn() };
+    globalThis.toastr = { warning: vi.fn(), error: vi.fn(), success: vi.fn(), info: vi.fn() };
     globalThis.window = { matchMedia: () => ({ matches: true }) };
-    globalThis.document = { createElement: () => ({ append: jest.fn() }) };
+    globalThis.document = { createElement: () => ({ append: vi.fn() }) };
     globalThis.$ = value => value;
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ path: 'copy.png' }) }));
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ path: 'copy.png' }) }));
 });
 
 test('selection keeps scroll, clear, state and chat-load order under the lifecycle owner', async () => {
@@ -70,18 +70,18 @@ test.each(['present', 'deleted', 'unset'])('current navigation selects or falls 
     class Input extends EventTarget { value = 'Alice'; }
     globalThis.HTMLInputElement = Input;
     const search = new Input();
-    const input = jest.fn(() => order.push(['input', search.value]));
+    const input = vi.fn(() => order.push(['input', search.value]));
     search.addEventListener('input', input);
     state.this_chid = condition === 'present' ? '0' : condition === 'deleted' ? '99' : undefined;
-    state.accountStorage = { setItem: jest.fn((...args) => order.push(['preference', ...args])) };
+    state.accountStorage = { setItem: vi.fn((...args) => order.push(['preference', ...args])) };
     Object.assign(shell, {
-        select_rm_characters: jest.fn(() => order.push(['list', state.selected_button])),
-        select_rm_create: jest.fn(() => order.push(['editor', state.selected_button])),
-        setMenuType: jest.fn(), queueReactCharacterAuthoringRemount: jest.fn(), resetCharacterSearch: jest.fn(),
-        setTemporaryChatStatus: jest.fn(), updateFavButtonState: jest.fn(),
+        select_rm_characters: vi.fn(() => order.push(['list', state.selected_button])),
+        select_rm_create: vi.fn(() => order.push(['editor', state.selected_button])),
+        setMenuType: vi.fn(), queueReactCharacterAuthoringRemount: vi.fn(), resetCharacterSearch: vi.fn(),
+        setTemporaryChatStatus: vi.fn(), updateFavButtonState: vi.fn(),
         timestampToMoment: () => ({ toISOString: () => '' }), renderCreatorNotesFragment: () => '',
-        getThumbnailUrl: () => '', setWorldInfoButtonClass: jest.fn(), checkEmbeddedWorld: jest.fn(),
-        getCharacterSource: () => null, saveSettingsDebounced: jest.fn(),
+        getThumbnailUrl: () => '', setWorldInfoButtonClass: vi.fn(), checkEmbeddedWorld: vi.fn(),
+        getCharacterSource: () => null, saveSettingsDebounced: vi.fn(),
     });
     globalThis.document = { getElementById: id => id === 'character_search_bar' ? search : null, querySelectorAll: () => [] };
     try {
@@ -110,8 +110,8 @@ test.each(['present', 'deleted', 'unset'])('current navigation selects or falls 
 });
 
 test.each([['characters', true], ['back', false]])('%s navigation opens the list with its own preference semantics', (action, storesPreference) => {
-    shell.select_rm_characters = jest.fn(() => order.push(state.selected_button));
-    state.accountStorage = { setItem: jest.fn() };
+    shell.select_rm_characters = vi.fn(() => order.push(state.selected_button));
+    state.accountStorage = { setItem: vi.fn() };
     runCharacterNavigation(action);
     expect(order).toEqual(['characters']);
     if (storesPreference) expect(state.accountStorage.setItem).toHaveBeenCalledWith('SelectedNavTab', 'rm_button_characters');
@@ -151,8 +151,8 @@ test('cancelled or missing duplication never sends a request', async () => {
 
 test('duplication confirmation uses a native popup element and preserves cancellation', async () => {
     const oldDocument = globalThis.document, oldDollar = globalThis.$;
-    const host = { append: jest.fn() };
-    globalThis.document = { createElement: jest.fn(() => host) };
+    const host = { append: vi.fn() };
+    globalThis.document = { createElement: vi.fn(() => host) };
     globalThis.$ = () => { throw new Error('duplication confirmation must not use jQuery'); };
     const confirmation = { nodeType: 11, textContent: 'Confirm' };
     shell.renderTemplateFragment.mockResolvedValue(confirmation);
@@ -179,12 +179,12 @@ test('selecting a character refreshes the React-owned active row and authoring m
         data: { creator_notes: 'Notes', tags: ['one', 'two'], extensions: { world: 'Lore', depth_prompt: { depth: 0, role: 0 } } },
     });
     Object.assign(shell, {
-        setTemporaryChatStatus: jest.fn(), select_rm_create: jest.fn(),
-        updateFavButtonState: jest.fn(), timestampToMoment: () => ({ toISOString: () => 'iso-date' }),
-        renderCreatorNotesFragment: jest.fn(textContent => ({ nodeType: 11, textContent })), getThumbnailUrl: () => '/alice.png',
-        setWorldInfoButtonClass: jest.fn(), checkEmbeddedWorld: jest.fn(),
-        getCharacterSource: () => 'local', saveSettingsDebounced: jest.fn(),
-        syncReactCharacterLibraryToolbarState: jest.fn(() => {
+        setTemporaryChatStatus: vi.fn(), select_rm_create: vi.fn(),
+        updateFavButtonState: vi.fn(), timestampToMoment: () => ({ toISOString: () => 'iso-date' }),
+        renderCreatorNotesFragment: vi.fn(textContent => ({ nodeType: 11, textContent })), getThumbnailUrl: () => '/alice.png',
+        setWorldInfoButtonClass: vi.fn(), checkEmbeddedWorld: vi.fn(),
+        getCharacterSource: () => 'local', saveSettingsDebounced: vi.fn(),
+        syncReactCharacterLibraryToolbarState: vi.fn(() => {
             projections.push(state.characters.map((item, id) => {
                 const row = projectCharacterEntityToRowModel({ type: 'character', id, item }, { activeCharacterId: state.this_chid });
                 return buildCharacterRowClassName({ isFav: row.isFav, isActive: row.isActive }).includes(' is_active');
@@ -207,11 +207,11 @@ test('selecting a character refreshes the React-owned active row and authoring m
     const legacyHeading = { textContent: '' };
     elements.rm_button_selected_ch = { querySelectorAll: () => [legacyHeading] };
     elements.avatar_load_preview = { setAttribute(name, value) { this[name] = value; } };
-    elements.creator_notes_spoiler = { replaceChildren: jest.fn() };
-    elements.character_world = { value: 'previous', dispatchEvent: jest.fn() };
-    elements.name_div = { classList: { add: jest.fn(), remove: jest.fn() } };
-    elements.form_create = { setAttribute: jest.fn() };
-    elements.character_source = { setAttribute: jest.fn(), removeAttribute: jest.fn() };
+    elements.creator_notes_spoiler = { replaceChildren: vi.fn() };
+    elements.character_world = { value: 'previous', dispatchEvent: vi.fn() };
+    elements.name_div = { classList: { add: vi.fn(), remove: vi.fn() } };
+    elements.form_create = { setAttribute: vi.fn() };
+    elements.character_source = { setAttribute: vi.fn(), removeAttribute: vi.fn() };
     const nativeSelectors = ['delete_button', 'export_button', 'world_button', 'rm_button_back', 'create_button',
         'create_button_label', 'renameCharButton', 'character_popup-button-h3', 'rm_button_selected_ch', 'avatar_load_preview',
         'name_div', 'form_create', 'character_source', 'creator_notes_spoiler', 'character_world'];

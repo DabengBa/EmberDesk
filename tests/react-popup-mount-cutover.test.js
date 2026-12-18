@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readRepoFile } from './helpers/frontend-compatibility-contract.js';
 
 test('regex and tool-binding popup surfaces have one declarative React owner', () => {
@@ -83,9 +83,9 @@ test('popup panel stores support independent same-kind instances and workspace t
     };
     const removeListener = (event, listener) => listeners.get(event)?.delete(listener);
     globalThis.document = {
-        addEventListener: jest.fn(addListener),
-        removeEventListener: jest.fn(removeListener),
-        dispatchEvent: jest.fn(event => {
+        addEventListener: vi.fn(addListener),
+        removeEventListener: vi.fn(removeListener),
+        dispatchEvent: vi.fn(event => {
             for (const listener of listeners.get(event.type) ?? []) listener();
             return true;
         }),
@@ -129,8 +129,8 @@ test('popup panel stores support independent same-kind instances and workspace t
         // Workspace teardown must drop every live panel in both stores and
         // notify the shared teardown event before the popup runtime cancels
         // its dialogs.
-        const teardownListener = jest.fn();
-        const declarativeClose = jest.fn();
+        const teardownListener = vi.fn();
+        const declarativeClose = vi.fn();
         declarative.publishTagManagementProps(firstHost, firstProps, declarativeClose);
         openWithClose('toolBindingEditor', firstEditorProps, firstEditorHost);
         const offDeclarativeTeardown = declarative.subscribeWorkspacePopupPanelTeardown(teardownListener);
@@ -147,7 +147,7 @@ test('popup panel stores support independent same-kind instances and workspace t
 
         declarative.activateDeclarativePopupPanels();
         workspace.activateWorkspacePopupPanels();
-        const lateClose = jest.fn();
+        const lateClose = vi.fn();
 
         const staleActivation = declarative.getDeclarativePopupPanelsActivation();
         declarative.teardownWorkspacePopupPanels();

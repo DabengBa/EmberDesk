@@ -1,16 +1,16 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 const read = relative => readFileSync(new URL(`../${relative}`, import.meta.url), 'utf8');
 
 test('popup panel stores publish owner state with independent session cleanup', async () => {
     const store = await import('../app/compat/declarative-popup-panels.ts');
-    const notify = jest.fn();
+    const notify = vi.fn();
     const previousDocument = globalThis.document;
     globalThis.document = {
-        addEventListener: jest.fn((event, listener) => { if (event === store.TAG_MANAGEMENT_PROPS_EVENT) documentListener = listener; }),
-        removeEventListener: jest.fn(),
-        dispatchEvent: jest.fn(event => {
+        addEventListener: vi.fn((event, listener) => { if (event === store.TAG_MANAGEMENT_PROPS_EVENT) documentListener = listener; }),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(event => {
             if (event.type === store.TAG_MANAGEMENT_PROPS_EVENT) documentListener?.();
             return true;
         }),
@@ -22,12 +22,12 @@ test('popup panel stores publish owner state with independent session cleanup', 
     const firstHost = { id: 'first' };
     const secondHost = { id: 'second' };
     try {
-        const firstClose = jest.fn();
+        const firstClose = vi.fn();
         const releaseFirst = store.publishTagManagementProps(firstHost, first, firstClose);
         expect(store.getTagManagementProps()).toMatchObject([{ host: firstHost, props: first }]);
         expect(notify).toHaveBeenCalledTimes(1);
 
-        const secondClose = jest.fn();
+        const secondClose = vi.fn();
         const releaseSecond = store.publishTagManagementProps(secondHost, second, secondClose);
         expect(notify).toHaveBeenCalledTimes(2);
         expect(store.getTagManagementProps()).toMatchObject([

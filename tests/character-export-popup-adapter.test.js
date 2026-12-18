@@ -1,10 +1,10 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { createCharacterExportPopupAdapter } from '/react/login/workspace/characters.js';
 import { createExportPopupController } from '../app/lib/history-panel-service.ts';
 
 test('compiled character adapter preserves lazy positioning, focus, and export targets', () => {
     class Element {
-        constructor() { this.style = {}; this.focus = jest.fn(); }
+        constructor() { this.style = {}; this.focus = vi.fn(); }
     }
     const popup = new Element();
     const button = new Element();
@@ -23,8 +23,8 @@ test('compiled character adapter preserves lazy positioning, focus, and export t
         contains: element => element === visible || element === button,
     };
     const poppers = [];
-    const Popper = { createPopper: jest.fn((...args) => {
-        const popper = { update: jest.fn(), destroy: jest.fn() };
+    const Popper = { createPopper: vi.fn((...args) => {
+        const popper = { update: vi.fn(), destroy: vi.fn() };
         poppers.push(popper);
         return popper;
     }) };

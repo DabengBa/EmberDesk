@@ -7,7 +7,7 @@ import { makeAnimatedImages, makeBmp } from './helpers/animated-image-fixtures.j
 import { read as readCharacterCard } from '../src/character-card-parser.ts';
 import { AVATAR_HEIGHT, AVATAR_WIDTH } from '../src/constants.ts';
 
-import { afterEach, describe, expect, test } from '@jest/globals';
+import { afterEach, describe, expect, test } from 'vitest';
 
 import { createCanonicalSqliteManager } from '../src/canonical-sqlite.ts';
 import { recordWorldProjectionIntent } from '../src/canonical-world-info-projection.ts';

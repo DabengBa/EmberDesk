@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { createWorkspaceSettingsLifecycle } from '../app/lib/settings/lifecycle.ts';
 
 function lifecycleFixture() {
@@ -62,9 +62,9 @@ function lifecycleFixture() {
 
 test('generation flush cancels the actual pending lifecycle debounce and strictly saves once', async () => {
     const { ports } = lifecycleFixture();
-    const pending = jest.fn();
-    const cancel = jest.fn();
-    const save = jest.fn(async () => 'saved');
+    const pending = vi.fn();
+    const cancel = vi.fn();
+    const save = vi.fn(async () => 'saved');
     ports.debounce = () => pending;
     ports.cancelDebounce = cancel;
     ports.getPersistence = () => ({ saveSettings: save });
@@ -144,8 +144,8 @@ test('getSettings owns fetch, apply, and stage measurement with live ports', asy
         stages.push(`end:${name}`);
         return result;
     };
-    const fetch = jest.fn(async () => ({ ok: true, json: async () => loaded }));
-    const applyCore = jest.fn(async () => applied);
+    const fetch = vi.fn(async () => ({ ok: true, json: async () => loaded }));
+    const applyCore = vi.fn(async () => applied);
     ports.fetchSettings = fetch;
     ports.measureStartupStage = measure;
     const lifecycle = createWorkspaceSettingsLifecycle(ports);

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, test } from '@jest/globals';
+import { expect, test } from 'vitest';
 
 test('import feedback has an explicit owner outside the World Info facade', () => {
     const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');

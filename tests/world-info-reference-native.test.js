@@ -1,12 +1,12 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: {} }));
-jest.unstable_mockModule('../public/scripts/world-info-state.js', () => ({ world_names: ['Book'] }));
+vi.doMock('../public/scripts/notifications.js', () => ({ default: {} }));
+vi.doMock('../public/scripts/world-info-state.js', () => ({ world_names: ['Book'] }));
 const { createWorldInfoReferenceUi } = await import('../public/scripts/world-info-reference-ui.js');
 
 test('character world button classes use the live world and explicit override', () => {
     const previousDocument = globalThis.document;
-    const toggles = [jest.fn(), jest.fn()];
+    const toggles = [vi.fn(), vi.fn()];
     globalThis.document = { querySelectorAll: () => toggles.map(toggle => ({ classList: { toggle } })) };
     try {
         const ui = createWorldInfoReferenceUi({ characters: [{ data: { extensions: { world: 'Book' } } }, { data: {} }] });

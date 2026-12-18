@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-import { afterEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, describe, expect, vi, test } from 'vitest';
 
 import { createCanonicalSqliteManager, withCanonicalTransaction } from '../src/canonical-sqlite.ts';
 import { CANONICAL_SQLITE_MIGRATIONS, runCanonicalMigrations } from '../src/canonical-sqlite-migrations.ts';
@@ -50,8 +50,8 @@ function createDirectories(root) {
 
 function createLogger() {
     return {
-        info: jest.fn(),
-        warn: jest.fn(),
+        info: vi.fn(),
+        warn: vi.fn(),
     };
 }
 
@@ -439,13 +439,13 @@ describe('canonical settings route integration', () => {
     }
 
     async function loadSettingsRouter() {
-        jest.resetModules();
+        vi.resetModules();
         const { setConfigFilePath } = await import('../src/util.ts');
         const configRoot = makeRoot();
         const configPath = path.join(configRoot, 'config.jsonc');
         fs.writeFileSync(configPath, JSON.stringify({ port: 8000 }), 'utf8');
         setConfigFilePath(configPath);
-        const settingsModule = await import(`../src/endpoints/settings-routes.ts?settingsCanonical=${Date.now()}-${Math.random()}`);
+        const settingsModule = (vi.resetModules(), await import('../src/endpoints/settings-routes.ts'));
         return settingsModule.router;
     }
 
@@ -507,7 +507,7 @@ describe('canonical settings route integration', () => {
         const directories = createRouteDirectories(makeRoot());
         const router = await loadSettingsRouter();
         const body = new Proxy({}, { ownKeys() { throw new Error('simulated settings failure'); } });
-        const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+        const log = vi.spyOn(console, 'error').mockImplementation(() => {});
         try {
             const response = await invokeRoute(router, '/save', { body, directories });
             expect(response.statusCode).toBe(500);
@@ -966,13 +966,13 @@ describe('canonical settings snapshots and rollback', () => {
     }
 
     async function loadSettingsRouter() {
-        jest.resetModules();
+        vi.resetModules();
         const { setConfigFilePath } = await import('../src/util.ts');
         const configRoot = makeRoot();
         const configPath = path.join(configRoot, 'config.jsonc');
         fs.writeFileSync(configPath, JSON.stringify({ port: 8000 }), 'utf8');
         setConfigFilePath(configPath);
-        const settingsModule = await import(`../src/endpoints/settings-routes.ts?settingsSnap=${Date.now()}-${Math.random()}`);
+        const settingsModule = (vi.resetModules(), await import('../src/endpoints/settings-routes.ts'));
         return settingsModule.router;
     }
 

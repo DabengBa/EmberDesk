@@ -1,40 +1,40 @@
-import { beforeEach, expect, jest, test } from '@jest/globals';
+import { beforeEach, expect, vi, test } from 'vitest';
 
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: { info: jest.fn(), success: jest.fn(), warning: jest.fn(), error: jest.fn(), clear: jest.fn() } }));
+vi.doMock('../public/scripts/notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
 
-const state = { settingsReady: true, create_save: {}, characters: [{ avatar: 'a', canonical_card_version: 'v1' }], this_chid: 0, favsToHotswap: jest.fn(), chat: [], chat_metadata: {} };
+const state = { settingsReady: true, create_save: {}, characters: [{ avatar: 'a', canonical_card_version: 'v1' }], this_chid: 0, favsToHotswap: vi.fn(), chat: [], chat_metadata: {} };
 const shell = {
     state,
     getCharacterWorldDraftIdentity: () => state.create_save,
     t: strings => strings.join(''),
     getCurrentCharacterAuthoringMode: () => 'edit',
     getCurrentCharacterAuthoringSource: () => state.characters[0],
-    getDraftTagIds: jest.fn(() => []),
-    applyCharacterAuthoringSaveModel: jest.fn(), getOneCharacter: jest.fn(),
-    getFirstMessage: jest.fn((_text, options) => ({ mes: 'transformed new', extra: options?.recordGreetingIdentity ? { greeting_identity: { index: 0, text: 'new', rendered: 'transformed new' } } : {} })),
-    clearChat: jest.fn(), printMessages: jest.fn(), saveChatConditional: jest.fn(),
-    setTemporaryChatStatus: jest.fn(), select_rm_create: jest.fn(), formatCreatorNotes: () => '',
-    timestampToMoment: () => ({ toISOString: () => '' }), updateFavButtonState: jest.fn(), getThumbnailUrl: () => '',
-    setWorldInfoButtonClass: jest.fn(), checkEmbeddedWorld: jest.fn(), getCharacterSource: () => null, saveSettingsDebounced: jest.fn(),
+    getDraftTagIds: vi.fn(() => []),
+    applyCharacterAuthoringSaveModel: vi.fn(), getOneCharacter: vi.fn(),
+    getFirstMessage: vi.fn((_text, options) => ({ mes: 'transformed new', extra: options?.recordGreetingIdentity ? { greeting_identity: { index: 0, text: 'new', rendered: 'transformed new' } } : {} })),
+    clearChat: vi.fn(), printMessages: vi.fn(), saveChatConditional: vi.fn(),
+    setTemporaryChatStatus: vi.fn(), select_rm_create: vi.fn(), formatCreatorNotes: () => '',
+    timestampToMoment: () => ({ toISOString: () => '' }), updateFavButtonState: vi.fn(), getThumbnailUrl: () => '',
+    setWorldInfoButtonClass: vi.fn(), checkEmbeddedWorld: vi.fn(), getCharacterSource: () => null, saveSettingsDebounced: vi.fn(),
 };
-jest.unstable_mockModule('../public/scripts/events.js', () => ({ eventSource: { emit: jest.fn() }, event_types: {} }));
-jest.unstable_mockModule('../public/scripts/character-authoring.js', () => ({ buildCharacterAuthoringFormData: () => ({ get: () => 'a' }), getCharacterAuthoringWriteUrl: () => '/edit' }));
-jest.unstable_mockModule('../public/scripts/character-list-state.js', () => ({ getCharacterDeleteCandidates: jest.fn(), shouldRefreshCharacterAfterEdit: () => true }));
-jest.unstable_mockModule('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({}) }));
-jest.unstable_mockModule('../public/scripts/utils.js', () => ({ escapeHtml: value => value, waitUntilCondition: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: jest.fn(), showDeleteConfirmWithCascade: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/character-lifecycle-shell-context.js', () => ({ requireCharacterLifecycleShellContext: () => shell }));
+vi.doMock('../public/scripts/events.js', () => ({ eventSource: { emit: vi.fn() }, event_types: {} }));
+vi.doMock('../public/scripts/character-authoring.js', () => ({ buildCharacterAuthoringFormData: () => ({ get: () => 'a' }), getCharacterAuthoringWriteUrl: () => '/edit' }));
+vi.doMock('../public/scripts/character-list-state.js', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: () => true }));
+vi.doMock('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({}) }));
+vi.doMock('../public/scripts/utils.js', () => ({ escapeHtml: value => value, waitUntilCondition: vi.fn() }));
+vi.doMock('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
+vi.doMock('../public/scripts/character-lifecycle-shell-context.js', () => ({ requireCharacterLifecycleShellContext: () => shell }));
 const lifecycle = await import('../public/scripts/character-lifecycle-service.js');
 const { createOrEditCharacter, saveCharacterAuthoringFromPayload, select_selected_character } = lifecycle;
 
 lifecycle.installCharacterReadPorts({
-    readCharacter: jest.fn(async avatar => shell.getOneCharacter(avatar) ?? { avatar }),
-    refreshCharacters: jest.fn(),
-    preserveLoadedCharacterChat: jest.fn(),
-    replaceCharacterAt: jest.fn(),
+    readCharacter: vi.fn(async avatar => shell.getOneCharacter(avatar) ?? { avatar }),
+    refreshCharacters: vi.fn(),
+    preserveLoadedCharacterChat: vi.fn(),
+    replaceCharacterAt: vi.fn(),
     getCharacters: () => state.characters,
     getCharacterId: () => state.this_chid,
-    warnCharacterMissingFromList: jest.fn(),
+    warnCharacterMissingFromList: vi.fn(),
 });
 
 beforeEach(() => {
@@ -43,11 +43,11 @@ beforeEach(() => {
     shell.getFirstMessage.mockClear();
     shell.saveChatConditional.mockClear();
     globalThis.document = {
-        getElementById: id => id === 'form_create' ? { getAttribute: () => 'editcharacter', setAttribute: jest.fn() } : null,
+        getElementById: id => id === 'form_create' ? { getAttribute: () => 'editcharacter', setAttribute: vi.fn() } : null,
         querySelector: () => null,
         querySelectorAll: () => [],
     };
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ canonical_card_version: 'v2' }) }));
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ canonical_card_version: 'v2' }) }));
     globalThis.CustomEvent = class CustomEvent {};
     globalThis.FormData = class FormData { get(key) { return key === 'avatar_url' ? 'a' : null; } set() {} delete() {} append() {} };
     globalThis.$ = () => ({ html() { return this; }, get() { return {}; }, attr() { return 'editcharacter'; }, val() { return this; }, clone() { return this; }, replaceWith() { return this; }, data() { return 0; } });

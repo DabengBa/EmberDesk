@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, beforeAll, describe, expect, vi, test } from 'vitest';
 
 import {
     CanonicalSqliteDisabledError,
@@ -29,8 +29,8 @@ function makeRoot() {
 
 function createLogger() {
     return {
-        info: jest.fn(),
-        warn: jest.fn(),
+        info: vi.fn(),
+        warn: vi.fn(),
     };
 }
 

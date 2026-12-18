@@ -1,4 +1,4 @@
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 import {
     buildInventoryReport,
     classifyTestSource,
@@ -11,7 +11,7 @@ describe('test inventory helpers', () => {
         const result = classifyTestSource({
             relativePath: 'tests/util-pure.test.js',
             source: `
-                import { describe, expect, test } from '@jest/globals';
+                import { describe, expect, test } from 'vitest';
                 test('adds values', () => expect(1 + 1).toBe(2));
             `,
         });
@@ -81,7 +81,7 @@ describe('test inventory helpers', () => {
             source: 'test("adds values", () => expect(1 + 1).toBe(2));',
         });
 
-        expect(result.runner).toBe('jest');
+        expect(result.runner).toBe('vitest');
         expect(result.layer).toBe('unit');
     });
 

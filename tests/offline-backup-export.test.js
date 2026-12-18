@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { expect, test } from '@jest/globals';
+import { expect, test } from 'vitest';
 import extractPngChunks from '../src/png/extract.ts';
 
 const repo = path.dirname(path.dirname(fileURLToPath(import.meta.url)));

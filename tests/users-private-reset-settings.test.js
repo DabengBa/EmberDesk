@@ -2,25 +2,25 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { afterAll, afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { afterAll, afterEach, beforeEach, describe, expect, vi, test } from 'vitest';
 
-const checkForNewContentMock = jest.fn(async () => {});
+const checkForNewContentMock = vi.fn(async () => {});
 const defaultsPayload = JSON.parse(
     fs.readFileSync(new URL('../default/templates/settings-defaults.json', import.meta.url), 'utf8'),
 );
 
-jest.unstable_mockModule('node-persist', () => ({
-    default: { getItem: jest.fn(async () => undefined), setItem: jest.fn(async () => {}) },
+vi.doMock('node-persist', () => ({
+    default: { getItem: vi.fn(async () => undefined), setItem: vi.fn(async () => {}) },
 }));
 
 // Deterministic reset code for the /reset-step1 -> /reset-step2 flow.
-jest.unstable_mockModule('node:crypto', async () => {
-    const actual = await jest.requireActual('node:crypto');
+vi.doMock('node:crypto', async () => {
+    const actual = await vi.importActual('node:crypto');
     const randomInt = () => 4242;
     return { ...actual, default: { ...actual, randomInt }, randomInt };
 });
 
-jest.unstable_mockModule('../src/endpoints/content-manager.ts', () => ({
+vi.doMock('../src/endpoints/content-manager.ts', () => ({
     checkForNewContent: checkForNewContentMock,
     getDefaultTemplateFile: (name) => (name === 'settings-defaults.json' ? structuredClone(defaultsPayload) : null),
     getDefaultPresets: () => [],
@@ -39,10 +39,10 @@ const usersMock = {
     getAllUserHandles: async () => [],
     getUserDirectories: () => ({}),
 };
-jest.unstable_mockModule('../src/user-storage.ts', () => usersMock);
-jest.unstable_mockModule('../src/user-directories.ts', () => usersMock);
-jest.unstable_mockModule('../src/user-auth.ts', () => usersMock);
-jest.unstable_mockModule('../src/user-backup.ts', () => usersMock);
+vi.doMock('../src/user-storage.ts', () => usersMock);
+vi.doMock('../src/user-directories.ts', () => usersMock);
+vi.doMock('../src/user-auth.ts', () => usersMock);
+vi.doMock('../src/user-backup.ts', () => usersMock);
 
 const { setConfigFilePath } = await import('../src/util.ts');
 const configRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'emberdesk-reset-config-'));

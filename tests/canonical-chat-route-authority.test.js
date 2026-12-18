@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { afterEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, describe, expect, vi, test } from 'vitest';
 import { createChatImportOperation } from '../public/scripts/chat-import-protocol.js';
 
 import { setConfigFilePath } from '../src/util.ts';
@@ -97,7 +97,7 @@ afterEach(() => {
 describe('canonical chat route authority', () => {
     // Each case spins up a fresh data root and lazy canonical init (migrations
     // + shadow import + audit), which can exceed the default 5s under load.
-    jest.setTimeout(20000);
+    vi.setConfig({ testTimeout: 20000 });
 
     test('reports detected chat format rejections without changing the legacy error response', async () => {
         const root = fs.mkdtempSync(path.join(os.tmpdir(), 'emberdesk-chat-import-rejection-'));
@@ -492,7 +492,7 @@ describe('chats projection off', () => {
         for (const [key, value] of Object.entries({ file_type: 'jsonl', avatar_url: 'alice.png', character_name: 'Alice', user_name: 'User', avatar: upload })) {
             form.set(key, value);
         }
-        const send = jest.fn(async (_url, { body }) => {
+        const send = vi.fn(async (_url, { body }) => {
             const filename = 'attachment-upload.jsonl';
             fs.writeFileSync(path.join(directories.root, filename), await body.get('avatar').text());
             const response = makeResponse();
@@ -505,7 +505,7 @@ describe('chats projection off', () => {
         });
         const source = fs.readFileSync(new URL('../app/lib/chat/session-runtime.js', import.meta.url), 'utf8');
         const entry = source.match(/export (async function importCharacterChat\([\s\S]*?\n}\n)/)[1];
-        const toastr = { error: jest.fn() };
+        const toastr = { error: vi.fn() };
         const t = (strings, ...values) => String.raw(strings, ...values);
         const importChat = new Function('fetch', 'getRequestHeaders', 'createChatImportOperation', 'toastr', 't', `return (${entry});`)(send, () => ({}), createChatImportOperation, toastr, t);
         expect(await importChat(form, { refresh: false })).toEqual([]);

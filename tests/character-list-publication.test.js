@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import {
     createCharacterListPublication,
     createCharacterListEntities,
@@ -25,47 +25,47 @@ function setup({
         characters: [{ avatar: 'a.png' }, { avatar: 'b.png' }],
         tags: [],
         entitiesFilter: {
-            getFilterData: jest.fn(),
-            hasAnyFilter: jest.fn(() => false),
-            applyFilters: jest.fn(entities => entities),
-            clearFuzzySearchCaches: jest.fn(),
+            getFilterData: vi.fn(),
+            hasAnyFilter: vi.fn(() => false),
+            applyFilters: vi.fn(entities => entities),
+            clearFuzzySearchCaches: vi.fn(),
         },
         getDeleteState: () => ({
             isDeleteInProgress: state.isCharacterDeleteReconcileInProgress,
             currentGeneration: state.characterDeleteReconcileGeneration,
         }),
         getState: () => state,
-        accountStorage: { getItem: jest.fn(() => storedPageSize) },
+        accountStorage: { getItem: vi.fn(() => storedPageSize) },
         pageSizeOptions: [10, 25, 50, 100],
         defaultPageSize: 50,
         perPageStorageKey: 'Characters_PerPage',
-        delay: jest.fn(async () => {}),
-        verifySearchSort: jest.fn(() => calls.push('verify')),
-        printTagFilters: jest.fn(() => calls.push('tags')),
-        applyTagsOnCharacterSelect: jest.fn(() => calls.push('applyTags')),
-        createEntitySnapshot: jest.fn(entities => ({ total: entities.length, entities })),
-        getEntitiesList: jest.fn(() => [{ type: 'character', item: { avatar: 'a.png' } }, { type: 'character', item: { avatar: 'b.png' } }]),
-        getPageEntities: jest.fn((snapshot, page, size) => [{ type: 'character', id: `p${page}-${size}` }]),
-        createPageRenderPlan: jest.fn(() => ({ showEmptyBlock: false })),
-        createBulkDeletePagePlan: jest.fn(() => ({ mode: 'incremental', currentPage: 1 })),
-        createDeleteReconcilePlan: jest.fn(() => ({ mode: 'incremental', currentPage: 1 })),
-        shouldSuppressReprint: jest.fn(({ startedAtGeneration, currentGeneration, isDeleteInProgress, allowDuringDelete }) =>
+        delay: vi.fn(async () => {}),
+        verifySearchSort: vi.fn(() => calls.push('verify')),
+        printTagFilters: vi.fn(() => calls.push('tags')),
+        applyTagsOnCharacterSelect: vi.fn(() => calls.push('applyTags')),
+        createEntitySnapshot: vi.fn(entities => ({ total: entities.length, entities })),
+        getEntitiesList: vi.fn(() => [{ type: 'character', item: { avatar: 'a.png' } }, { type: 'character', item: { avatar: 'b.png' } }]),
+        getPageEntities: vi.fn((snapshot, page, size) => [{ type: 'character', id: `p${page}-${size}` }]),
+        createPageRenderPlan: vi.fn(() => ({ showEmptyBlock: false })),
+        createBulkDeletePagePlan: vi.fn(() => ({ mode: 'incremental', currentPage: 1 })),
+        createDeleteReconcilePlan: vi.fn(() => ({ mode: 'incremental', currentPage: 1 })),
+        shouldSuppressReprint: vi.fn(({ startedAtGeneration, currentGeneration, isDeleteInProgress, allowDuringDelete }) =>
             isDeleteInProgress && !allowDuringDelete && startedAtGeneration <= currentGeneration),
-        getPanelState: jest.fn(({ listElement: elementForState, pageEntities, currentPage, pageSize, totalCount }) => ({
+        getPanelState: vi.fn(({ listElement: elementForState, pageEntities, currentPage, pageSize, totalCount }) => ({
             listElement: elementForState,
             pageEntities,
             currentPage,
             pageSize,
             totalCount,
         })),
-        renderPanel: jest.fn(async () => { calls.push('render'); return true; }),
-        emit: jest.fn(async () => { calls.push('emit'); }),
-        afterRender: jest.fn(() => { calls.push('hotswap'); }),
-        afterPrint: jest.fn(() => { calls.push('toolbar'); }),
-        getListElement: jest.fn(() => element),
-        isBogusFolderOpen: jest.fn(() => false),
-        logError: jest.fn(),
-        logWarn: jest.fn(),
+        renderPanel: vi.fn(async () => { calls.push('render'); return true; }),
+        emit: vi.fn(async () => { calls.push('emit'); }),
+        afterRender: vi.fn(() => { calls.push('hotswap'); }),
+        afterPrint: vi.fn(() => { calls.push('toolbar'); }),
+        getListElement: vi.fn(() => element),
+        isBogusFolderOpen: vi.fn(() => false),
+        logError: vi.fn(),
+        logWarn: vi.fn(),
     };
     const publication = createCharacterListPublication(dependencies);
     return { publication, dependencies, state, calls, element };
@@ -138,7 +138,7 @@ test('entity derivation reads filters and tags installed after workspace composi
     };
 
     const { getEntitiesList } = createCharacterListEntities(context);
-    context.entitiesFilter = { applyFilters: entities => entities, clearFuzzySearchCaches: jest.fn() };
+    context.entitiesFilter = { applyFilters: entities => entities, clearFuzzySearchCaches: vi.fn() };
     context.tags = [{ id: 'folder', name: 'Folder' }];
     const entities = getEntitiesList({ doFilter: true });
 

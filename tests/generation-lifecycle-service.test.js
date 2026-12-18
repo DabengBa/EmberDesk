@@ -1,4 +1,4 @@
-import { beforeAll, expect, jest, test } from '@jest/globals';
+import { beforeAll, expect, vi, test } from 'vitest';
 
 import { readFileSync } from 'node:fs';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
@@ -6,7 +6,7 @@ import { loadTsModule } from './helpers/load-ts-module.mjs';
 test.each(['pipeline', 'tools'])('typed dispatch selects %s continuation depth', async mode => {
     const { createGenerationLifecycleService, executeGenerationAttempts } = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'chat' }));
-    const continueGeneration = jest.fn(async (type, depth) => `${type}:${depth}`);
+    const continueGeneration = vi.fn(async (type, depth) => `${type}:${depth}`);
     const result = await lifecycle.runGenerationDispatch({ type: 'normal', depth: 2, canPerformTools: mode === 'tools', pipeline: {}, isOpenAI: true, command: { depth: 2, capabilities: { autoRecover: false } }, trace: {}, jsonSchema: null }, {
         ownsRun: () => true, currentProcessor: () => null, isRecoveryMessage: () => false, createRecoveryMessage: async () => 0,
         getModel: () => null, setModel: () => {}, continueGeneration,
@@ -29,7 +29,7 @@ test('typed dispatch tags an empty transport reply for the recovery classifier',
     let classified;
     const pending = lifecycle.runGenerationDispatch({ type: 'normal', depth: 0, canPerformTools: false, pipeline: null, isOpenAI: true, command: { depth: 0, capabilities: { autoRecover: false } }, trace: {}, jsonSchema: null }, {
         ownsRun: () => true, currentProcessor: () => null, isRecoveryMessage: () => false, createRecoveryMessage: async () => 0,
-        getModel: () => null, setModel: () => {}, continueGeneration: jest.fn(),
+        getModel: () => null, setModel: () => {}, continueGeneration: vi.fn(),
         round: () => ({ showStop: () => {}, plan: () => ({ attempts: [{ label: 'primary', status: '', fallbackProvider: false }], shouldAutoRecover: false }),
             activeRunId: () => null, meta: () => null, step: () => null, isFallback: () => false, execute: executeGenerationAttempts,
             successfulMessageId: () => 0, clearSuccessStatus: () => {}, processorMessageId: () => null,
@@ -128,8 +128,8 @@ test('base preparation does not install depth prompts if reading the card loses 
     const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'chat' }));
     let owned = true;
-    const depth = jest.fn();
-    const history = jest.fn();
+    const depth = vi.fn();
+    const history = vi.fn();
     const result = await lifecycle.prepareGenerationBase({
         ownsRun: () => owned,
         card: () => { owned = false; return { charDepthPrompt: 'stale' }; },
@@ -149,7 +149,7 @@ test('history preparation abandons reasoning when a file read finishes after can
     let enter, release;
     const entered = new Promise(resolve => { enter = resolve; });
     const waiting = new Promise(resolve => { release = resolve; });
-    const addReasoning = jest.fn(message => message);
+    const addReasoning = vi.fn(message => message);
     const request = lifecycle.assemblePromptHistory({ chat: [{ mes: 'hello' }], preview: true, canUseTools: false, userPlacement: 'user', assistantPlacement: 'assistant', reasoningPlacement: 'reasoning' }, {
         ownsRun: () => owned,
         substitute: text => text,
@@ -170,8 +170,8 @@ test('stream completion does not attribute a message after cleaning loses owners
     const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'chat' }));
     let owned = true;
-    const setModel = jest.fn();
-    const finishMessage = jest.fn();
+    const setModel = vi.fn();
+    const finishMessage = vi.fn();
     const processor = { isStopped: false, isFinished: true, toolCalls: [], result: 'reply', messageId: 2, reasoningHandler: { reasoning: '' }, reasoningSignature: null };
     await expect(lifecycle.finishStreamAttempt({ type: 'normal', isOpenAI: true, canPerformTools: true, attemptModel: 'model', text: 'reply', processor }, {
         ownsRun: () => owned,
@@ -233,8 +233,8 @@ test.each([
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'chat', contextRevision: 0 }));
     let owned = true;
     const state = {};
-    const dispatch = jest.fn();
-    const cancelled = jest.fn();
+    const dispatch = vi.fn();
+    const cancelled = vi.fn();
     const result = await lifecycle.runOwnedRequest({
         ownsRun: () => owned,
         prepare: async () => ({ kind: 'ready', state }),
@@ -250,7 +250,7 @@ test.each([
 test('isolated prompt snapshot does not invoke a top-level accessor', async () => {
     const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'chat' }));
-    const getter = jest.fn(() => ({ value: 'computed' }));
+    const getter = vi.fn(() => ({ value: 'computed' }));
     const global = {};
     Object.defineProperty(global, 'dynamic', { get: getter, enumerable: true, configurable: true });
     const context = lifecycle.createPromptContext({ globalPrompts: () => global, isolated: true, set() {} });
@@ -262,7 +262,7 @@ test('isolated prompt snapshot does not invoke a top-level accessor', async () =
 test('prompt snapshots let scoped entries override accessors and retain opaque references', async () => {
     const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'chat' }));
-    const getter = jest.fn(() => 'global');
+    const getter = vi.fn(() => 'global');
     const opaque = new Date(123);
     const global = { opaque };
     Object.defineProperty(global, 'shared', { get: getter, enumerable: true });
@@ -280,7 +280,7 @@ test('prompt snapshots let scoped entries override accessors and retain opaque r
 test('isolated prompt data preserves aliases, cycles, functions and accessors without invoking getters', async () => {
     const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'chat' }));
-    const getter = jest.fn(() => 'computed');
+    const getter = vi.fn(() => 'computed');
     const shared = { list: [{ value: 'original' }] };
     shared.self = shared;
     const prompt = { value: 'text', first: shared, second: shared, filter: () => true };
@@ -399,7 +399,7 @@ test('foreground and background generation can remain active simultaneously', as
 test('typed stale-submission policy unblocks only a stale live composer', async () => {
     const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'chat' }));
-    const unblock = jest.fn();
+    const unblock = vi.fn();
     const submitted = { contextKey: 'chat', contextRevision: 1 };
     const chat = [];
     const input = { composerSubmission: submitted, dryRun: false, submittedChat: chat, currentChat: chat,
@@ -431,9 +431,9 @@ test.each([
 test('typed prompt policy owns preview support, tool eligibility, and assembly model selection', async () => {
     const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'chat' }));
-    const canUse = jest.fn(() => true);
-    const model = jest.fn(value => `live:${value}`);
-    const previewModel = jest.fn(value => `preview:${value}`);
+    const canUse = vi.fn(() => true);
+    const model = vi.fn(value => `live:${value}`);
+    const previewModel = vi.fn(value => `preview:${value}`);
     const ports = { canUseTools: canUse, recurseLimit: () => 3, liveModel: model, previewModel };
     expect(lifecycle.preparePromptPolicy({ preview: true, isOpenAI: false, dryRun: true, type: 'normal', depth: 0, warnings: ['w'] }, ports))
         .toEqual({ terminal: { kind: 'prompt-preview-empty', reason: 'unsupported-api', warnings: ['w'] } });
@@ -449,15 +449,15 @@ test('typed prompt policy owns preview support, tool eligibility, and assembly m
     expect(preview.assemblyModel('preset')).toBe('preview:preset');
 });
 
-jest.unstable_mockModule('../public/scripts/events.js', () => ({ eventSource: { emit: jest.fn(async () => {}) }, event_types: {} }));
-jest.unstable_mockModule('../public/scripts/world-info-service.js', () => ({ getWorldInfoPrompt: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ t: strings => strings[0] }));
-jest.unstable_mockModule('../public/scripts/openai.js', () => ({ oai_settings: {} }));
-jest.unstable_mockModule('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [] } }));
-jest.unstable_mockModule('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: jest.fn() }));
+vi.doMock('../public/scripts/events.js', () => ({ eventSource: { emit: vi.fn(async () => {}) }, event_types: {} }));
+vi.doMock('../public/scripts/world-info-service.js', () => ({ getWorldInfoPrompt: vi.fn() }));
+vi.doMock('../public/scripts/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
+vi.doMock('../public/scripts/i18n.js', () => ({ t: strings => strings[0] }));
+vi.doMock('../public/scripts/openai.js', () => ({ oai_settings: {} }));
+vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [] } }));
+vi.doMock('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
 // Generation tests exercise the real service; notification rendering needs a browser.
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: { info: jest.fn(), warning: jest.fn(), error: jest.fn(), success: jest.fn() } }));
+vi.doMock('../public/scripts/notifications.js', () => ({ default: { info: vi.fn(), warning: vi.fn(), error: vi.fn(), success: vi.fn() } }));
 
 const { registerGenerationShellContext: registerContext, installGenerationLifecycleService } = await import('../public/scripts/generation-shell-context.js');
 const generationEvents = await import('../public/scripts/events.js');
@@ -507,9 +507,9 @@ test('shell entry requires the installed typed lifecycle and does not create a f
 test('runtime bootstrap loads one typed lifecycle and attempt executor before concurrent generation', async () => {
     const { createGenerationRuntimeBootstrap } = await import('../public/scripts/generation-shell-context.js');
     const runtime = await loadTsModule('app/lib/generation/attempt-executor.ts');
-    const installLifecycle = jest.fn();
-    const installAttempt = jest.fn();
-    const load = jest.fn(async () => runtime);
+    const installLifecycle = vi.fn();
+    const installAttempt = vi.fn();
+    const load = vi.fn(async () => runtime);
     const bootstrap = createGenerationRuntimeBootstrap({ load, readIdentity: () => ({ chatId: 'a', contextRevision: 1 }), installLifecycle, installAttempt });
 
     await Promise.all([bootstrap(), bootstrap()]);
@@ -541,7 +541,7 @@ test('typed request entry owns preview, regenerate, submission and cancellation 
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'a', contextRevision: 1 }));
     const existing = new AbortController();
     const snapshot = { value: 'draft', contextKey: 'a', contextRevision: 1 };
-    const ports = { getController: jest.fn(() => existing), setController: jest.fn(), getComposer: jest.fn(() => snapshot), setSignal: jest.fn() };
+    const ports = { getController: vi.fn(() => existing), setController: vi.fn(), getComposer: vi.fn(() => snapshot), setSignal: vi.fn() };
     const preview = lifecycle.createRequestEntry({ type: 'normal', dryRun: false, depth: 0, preview: {}, regenerate: true, signal: undefined, composerSubmission: undefined }, ports);
     expect(preview).toEqual(expect.objectContaining({ isPreview: true, dryRun: true, isRegenerate: false, composerSubmission: snapshot, submissionSignal: existing.signal }));
     expect(ports.setController).not.toHaveBeenCalled();
@@ -561,7 +561,7 @@ test('typed composer admission preserves draft edits and prevents concurrent reg
     const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'a', contextRevision: 1 }));
     const submitted = { value: 'original' };
-    const ports = { isSending: jest.fn(() => false), setSending: jest.fn(), currentValue: jest.fn(() => 'new draft'), clear: jest.fn(), onBusy: jest.fn() };
+    const ports = { isSending: vi.fn(() => false), setSending: vi.fn(), currentValue: vi.fn(() => 'new draft'), clear: vi.fn(), onBusy: vi.fn() };
     const input = { type: 'normal', depth: 0, dryRun: false, preview: false, regenerate: false, submission: submitted };
     expect(lifecycle.prepareComposer(input, ports)).toEqual({ text: 'original' });
     expect(ports.clear).not.toHaveBeenCalled();
@@ -583,7 +583,7 @@ test('typed composer admission preserves draft edits and prevents concurrent reg
 test('typed transport attempt applies the tool recursion limit after model capability', async () => {
     const ports = {
         ownsRun: () => true, presetModel: () => 'model', pipelineModel: model => model,
-        setAttemptModel: jest.fn(), canPerformTools: jest.fn(() => true), recurseLimit: () => 2, setCanPerformTools: jest.fn(),
+        setAttemptModel: vi.fn(), canPerformTools: vi.fn(() => true), recurseLimit: () => 2, setCanPerformTools: vi.fn(),
         isOpenAIStreaming: () => false, send: async () => 'reply', hasToolCalls: () => false, isEmpty: () => false,
     };
     const input = { type: 'normal', isOpenAI: true, attempt: { fallbackProvider: false }, index: 0, attemptCount: 1, jsonSchema: null, trace: {}, depth: 2 };
@@ -599,7 +599,7 @@ test.each([
     [false, false, -1, { suppressErrorRecovery: false, fromFallbackAttempt: false, messageId: -1 }],
 ])('typed stream initialization applies retry and recovery policy', (intermediate, fallback, recoveryMessageId, expected) => {
     const processor = { suppressErrorRecovery: false, fromFallbackAttempt: false, messageId: -1 };
-    const create = jest.fn(() => processor);
+    const create = vi.fn(() => processor);
     expect(installedLifecycle.initializeAttemptStream({ intermediate, fallback, recoveryMessageId }, create)).toBe(processor);
     expect(create).toHaveBeenCalledTimes(1);
     expect(processor).toEqual(expected);
@@ -611,12 +611,12 @@ test('typed transport attempt selects fallback pipeline model and preserves stre
     const ports = {
         ownsRun: () => true, presetModel: () => 'primary', fallbackModel: () => 'backup',
         pipelineModel: (model, options) => `${model}:${options.fallbackModel}`,
-        setAttemptModel: jest.fn(), canPerformTools: jest.fn(() => true), setCanPerformTools: jest.fn(),
-        isOpenAIStreaming: jest.fn(() => true), isStreaming: jest.fn(),
-        createStream: jest.fn(), sendStream: jest.fn(async () => 'generator'), setStreamGenerator: jest.fn(),
-        consumeStream: jest.fn(async () => 'text'), streamAborted: () => false,
-        finishStream: jest.fn(async (context) => context), send: jest.fn(), hasToolCalls: jest.fn(),
-        assertAllowed: jest.fn(), isEmpty: jest.fn(), emptyFailure: jest.fn(),
+        setAttemptModel: vi.fn(), canPerformTools: vi.fn(() => true), setCanPerformTools: vi.fn(),
+        isOpenAIStreaming: vi.fn(() => true), isStreaming: vi.fn(),
+        createStream: vi.fn(), sendStream: vi.fn(async () => 'generator'), setStreamGenerator: vi.fn(),
+        consumeStream: vi.fn(async () => 'text'), streamAborted: () => false,
+        finishStream: vi.fn(async (context) => context), send: vi.fn(), hasToolCalls: vi.fn(),
+        assertAllowed: vi.fn(), isEmpty: vi.fn(), emptyFailure: vi.fn(),
     };
     const trace = { pipelineRun: 'run' };
     const result = await lifecycle.runTransportAttempt({ type: 'normal', isOpenAI: true, attempt: { fallbackProvider: true }, index: 1, attemptCount: 3, jsonSchema: null, trace }, ports);
@@ -635,10 +635,10 @@ test('non-OpenAI transport streams normal messages but not quiet requests', asyn
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'a', contextRevision: 1 }));
     const ports = {
         ownsRun: () => true, presetModel: () => 'model', pipelineModel: model => model,
-        setAttemptModel: jest.fn(), isStreaming: jest.fn(() => true), createStream: jest.fn(),
-        sendStream: jest.fn(async () => 'generator'), setStreamGenerator: jest.fn(),
-        consumeStream: jest.fn(async () => 'stream'), streamAborted: () => false,
-        finishStream: jest.fn(async () => 'stream-result'), send: jest.fn(async () => 'quiet-result'),
+        setAttemptModel: vi.fn(), isStreaming: vi.fn(() => true), createStream: vi.fn(),
+        sendStream: vi.fn(async () => 'generator'), setStreamGenerator: vi.fn(),
+        consumeStream: vi.fn(async () => 'stream'), streamAborted: () => false,
+        finishStream: vi.fn(async () => 'stream-result'), send: vi.fn(async () => 'quiet-result'),
         hasToolCalls: () => false, isEmpty: () => false,
     };
     const input = { type: 'normal', isOpenAI: false, canPerformTools: false, attempt: { fallbackProvider: false }, index: 0, attemptCount: 1, jsonSchema: null, trace: {} };
@@ -653,11 +653,11 @@ test('typed transport attempt protects nonstream late results and keeps quiet em
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'a', contextRevision: 1 }));
     let owned = true;
     const ports = {
-        ownsRun: () => owned, presetModel: () => 'primary', fallbackModel: () => 'backup', pipelineModel: jest.fn(),
-        setAttemptModel: jest.fn(), canPerformTools: jest.fn(), setCanPerformTools: jest.fn(),
-        isOpenAIStreaming: jest.fn(), isStreaming: () => true, createStream: jest.fn(),
-        send: jest.fn(async () => { owned = false; return { text: 'late' }; }), hasToolCalls: jest.fn(() => false),
-        assertAllowed: jest.fn(), isEmpty: jest.fn(() => false), emptyFailure: () => new Error('empty reply'),
+        ownsRun: () => owned, presetModel: () => 'primary', fallbackModel: () => 'backup', pipelineModel: vi.fn(),
+        setAttemptModel: vi.fn(), canPerformTools: vi.fn(), setCanPerformTools: vi.fn(),
+        isOpenAIStreaming: vi.fn(), isStreaming: () => true, createStream: vi.fn(),
+        send: vi.fn(async () => { owned = false; return { text: 'late' }; }), hasToolCalls: vi.fn(() => false),
+        assertAllowed: vi.fn(), isEmpty: vi.fn(() => false), emptyFailure: () => new Error('empty reply'),
     };
     const input = { type: 'quiet', isOpenAI: false, canPerformTools: false, attempt: { fallbackProvider: false }, index: 0, attemptCount: 1, jsonSchema: null, trace: {} };
     await expect(lifecycle.runTransportAttempt(input, ports)).rejects.toThrow('Generation was aborted.');
@@ -676,10 +676,10 @@ test('typed transport attempt never assigns a late stream generator after owners
     let owned = true;
     const ports = {
         ownsRun: () => owned, presetModel: () => 'primary', fallbackModel: () => null, pipelineModel: model => model,
-        setAttemptModel: jest.fn(), canPerformTools: () => false, setCanPerformTools: jest.fn(),
-        isOpenAIStreaming: () => true, createStream: jest.fn(),
-        sendStream: jest.fn(async () => { owned = false; return 'late generator'; }),
-        setStreamGenerator: jest.fn(), consumeStream: jest.fn(), finishStream: jest.fn(),
+        setAttemptModel: vi.fn(), canPerformTools: () => false, setCanPerformTools: vi.fn(),
+        isOpenAIStreaming: () => true, createStream: vi.fn(),
+        sendStream: vi.fn(async () => { owned = false; return 'late generator'; }),
+        setStreamGenerator: vi.fn(), consumeStream: vi.fn(), finishStream: vi.fn(),
     };
     await expect(lifecycle.runTransportAttempt({ type: 'normal', isOpenAI: true, attempt: { fallbackProvider: false }, index: 0, attemptCount: 1, jsonSchema: null, trace: {} }, ports)).rejects.toThrow('Generation was aborted.');
     expect(ports.setStreamGenerator).not.toHaveBeenCalled();
@@ -689,8 +689,8 @@ test('typed retry controller reuses recovery row and stops when ownership is los
     const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'a', contextRevision: 1 }));
     let owned = true;
-    const recovery = { messageId: 7, ensure: jest.fn(async () => {}) };
-    const ports = { recovery, ownsRun: () => owned, clearMessage: jest.fn(), showStatus: jest.fn(), deactivate: jest.fn(), showStop: jest.fn(), clearProcessor: jest.fn(), processorMessageId: () => null, decideFailure: jest.fn(), isRecoveryMessage: () => true, clearStatus: jest.fn(), showFailure: jest.fn() };
+    const recovery = { messageId: 7, ensure: vi.fn(async () => {}) };
+    const ports = { recovery, ownsRun: () => owned, clearMessage: vi.fn(), showStatus: vi.fn(), deactivate: vi.fn(), showStop: vi.fn(), clearProcessor: vi.fn(), processorMessageId: () => null, decideFailure: vi.fn(), isRecoveryMessage: () => true, clearStatus: vi.fn(), showFailure: vi.fn() };
     const controller = lifecycle.createAttemptRecoveryController({ shouldAutoRecover: true, attemptCount: 3 }, ports);
     await controller.prepareRetryAttempt({ status: 'retrying', label: 'fallback' }, 1);
     expect(ports.clearMessage).toHaveBeenCalledWith(7);
@@ -703,8 +703,8 @@ test('typed retry controller reuses recovery row and stops when ownership is los
 test('typed retry controller applies final failure decision using the current recovery row', async () => {
     const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'a', contextRevision: 1 }));
-    const recovery = { messageId: null, ensure: jest.fn(async id => { recovery.messageId = id; }) };
-    const ports = { recovery, ownsRun: () => true, clearMessage: jest.fn(), showStatus: jest.fn(), deactivate: jest.fn(), showStop: jest.fn(), clearProcessor: jest.fn(), processorMessageId: () => 3, decideFailure: jest.fn(() => ({ action: 'throw', shouldRestoreAttemptMessage: true, shouldShowFailureRecovery: true })), isRecoveryMessage: id => id === 3, clearStatus: jest.fn(), showFailure: jest.fn() };
+    const recovery = { messageId: null, ensure: vi.fn(async id => { recovery.messageId = id; }) };
+    const ports = { recovery, ownsRun: () => true, clearMessage: vi.fn(), showStatus: vi.fn(), deactivate: vi.fn(), showStop: vi.fn(), clearProcessor: vi.fn(), processorMessageId: () => 3, decideFailure: vi.fn(() => ({ action: 'throw', shouldRestoreAttemptMessage: true, shouldShowFailureRecovery: true })), isRecoveryMessage: id => id === 3, clearStatus: vi.fn(), showFailure: vi.fn() };
     const controller = lifecycle.createAttemptRecoveryController({ shouldAutoRecover: true, attemptCount: 2 }, ports);
     const error = new Error('failure');
     const attempt = { status: 'failed', label: 'fallback' };
@@ -721,9 +721,9 @@ test('typed request scope restores the previous attempt model on success and fai
     const ports = {
         getModel: () => currentModel,
         setModel: model => { currentModel = model; },
-        execute: jest.fn(async () => { currentModel = 'inner'; return 'response'; }),
-        success: jest.fn(async value => `${value}:${currentModel}`),
-        failure: jest.fn(error => `failure:${error.message}:${currentModel}`),
+        execute: vi.fn(async () => { currentModel = 'inner'; return 'response'; }),
+        success: vi.fn(async value => `${value}:${currentModel}`),
+        failure: vi.fn(error => `failure:${error.message}:${currentModel}`),
     };
     await expect(lifecycle.runRequestScope(ports)).resolves.toBe('response:inner');
     expect(currentModel).toBe('outer');
@@ -750,7 +750,7 @@ test('nested request scopes restore the enclosing model and then its baseline', 
 });
 
 test('typed empty-result policy preserves schema, streaming and cleaned response behavior', () => {
-    const ports = { extract: jest.fn(value => value.text), clean: jest.fn(value => value.trim()) };
+    const ports = { extract: vi.fn(value => value.text), clean: vi.fn(value => value.trim()) };
     expect(installedLifecycle.isGenerationResultEmpty({ jsonSchema: {}, result: {} }, ports)).toBe(false);
     expect(installedLifecycle.isGenerationResultEmpty({ jsonSchema: null, result: Object.assign(new String('  '), { fromStream: true }) }, ports)).toBe(true);
     expect(ports.extract).not.toHaveBeenCalled();
@@ -787,11 +787,11 @@ test('typed preview owner shapes a side-effect-free request and identifies the p
     const entries = [{ identifier: 'chatHistory-2' }, { identifier: 'chatHistory-6' }];
     const ports = {
         ownsRun: () => true,
-        previewModel: jest.fn(index => `pipeline-model-${index}`),
-        build: jest.fn(async () => ({ generate_data: { model: 'chosen' }, stream: true })),
-        shape: jest.fn(() => ({ fallback: false })), canUseTools: () => true,
+        previewModel: vi.fn(index => `pipeline-model-${index}`),
+        build: vi.fn(async () => ({ generate_data: { model: 'chosen' }, stream: true })),
+        shape: vi.fn(() => ({ fallback: false })), canUseTools: () => true,
         responseTokens: () => 20, maxPromptTokens: () => 80,
-        budget: jest.fn(() => ({ budget: { remaining: -1 }, warning: 'budget-exceeded' })),
+        budget: vi.fn(() => ({ budget: { remaining: -1 }, warning: 'budget-exceeded' })),
     };
     const input = { type: 'normal', isOpenAI: true, data: { prompt: [{ role: 'user' }, { role: 'assistant', tool_calls: [{}] }] }, round: 1, warnings: ['initial'], pending: { name: 'User', mes: 'hello' }, pendingIdentifier: null, summarized: ['summary'], completion: { getChatEntries: () => entries, getDroppedEntries: () => ['dropped'] } };
     const result = await installedLifecycle.buildPreviewResult(input, ports);
@@ -817,7 +817,7 @@ test('preview request assembly losing ownership while awaiting build does not in
     const ports = {
         ownsRun: () => owns, previewModel: () => 'model',
         build: async () => { await waiting; return { generate_data: { model: 'model' }, stream: false }; },
-        shape: jest.fn(() => ({ fallback: false })), canUseTools: jest.fn(() => true),
+        shape: vi.fn(() => ({ fallback: false })), canUseTools: vi.fn(() => true),
         responseTokens: () => 20, maxPromptTokens: () => 80, budget: () => ({ budget: null, warning: null }),
     };
     const pending = installedLifecycle.buildPreviewResult({ type: 'normal', isOpenAI: true, data: { prompt: [] }, round: 0, warnings: [], pending: null, pendingIdentifier: null, summarized: [], completion: null }, ports);
@@ -831,7 +831,7 @@ test('preview request assembly losing ownership while awaiting build does not in
 test('typed attempt planning confines continuation recovery to its round and records pipeline provenance', () => {
     const command = { depth: 3, capabilities: { autoRecover: false, other: true } };
     const trace = {};
-    const plan = jest.fn(value => ({ command: value }));
+    const plan = vi.fn(value => ({ command: value }));
     const ports = { plan, activeRunId: () => 'active', meta: () => ({ runId: 'meta-run' }), step: () => ({ tool: 'search' }), isFallback: () => false };
     expect(installedLifecycle.prepareAttemptPlan({ type: 'normal', depth: 3, isOpenAI: true, hasPipeline: true, command, trace }, ports)).toEqual({ command: { depth: 0, capabilities: { autoRecover: true, other: true } } });
     expect(command).toEqual({ depth: 3, capabilities: { autoRecover: false, other: true } });
@@ -847,7 +847,7 @@ test('typed retry orchestration retains one recovery row and clears status only 
     const { executeGenerationAttempts } = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const attempts = [{ label: 'primary', status: '' }, { label: 'fallback', status: 'retrying' }];
     const events = [];
-    const recovery = { messageId: null, ensure: jest.fn(async () => { recovery.messageId = 7; }) };
+    const recovery = { messageId: null, ensure: vi.fn(async () => { recovery.messageId = 7; }) };
     const result = await installedLifecycle.runRecoveryAttempts({ attempts, shouldAutoRecover: true }, {
         recovery, ownsRun: () => true, isCancelled: () => false,
         execute: executeGenerationAttempts,
@@ -904,15 +904,15 @@ test('typed stopped cleanup only touches the captured chat, processor and pipeli
 test('late retry success cannot clear another run recovery status', async () => {
     const { executeGenerationAttempts } = await loadTsModule('app/lib/generation/attempt-executor.ts');
     let owns = true;
-    const clear = jest.fn();
-    const recovery = { messageId: 7, ensure: jest.fn() };
+    const clear = vi.fn();
+    const recovery = { messageId: 7, ensure: vi.fn() };
     await expect(installedLifecycle.runRecoveryAttempts({ attempts: [{ label: 'primary', status: '' }], shouldAutoRecover: true }, {
         recovery, ownsRun: () => owns, isCancelled: () => !owns, execute: executeGenerationAttempts,
         run: async () => { owns = false; return 'late'; },
         successfulMessageId: () => 99, clearSuccessStatus: clear,
-        processorMessageId: () => null, decideFailure: jest.fn(), clearProcessor: jest.fn(),
-        clearMessage: jest.fn(), showStatus: jest.fn(), deactivate: jest.fn(), showStop: jest.fn(),
-        isRecoveryMessage: () => false, clearStatus: jest.fn(), showFailure: jest.fn(),
+        processorMessageId: () => null, decideFailure: vi.fn(), clearProcessor: vi.fn(),
+        clearMessage: vi.fn(), showStatus: vi.fn(), deactivate: vi.fn(), showStop: vi.fn(),
+        isRecoveryMessage: () => false, clearStatus: vi.fn(), showFailure: vi.fn(),
     })).rejects.toThrow('Generation was aborted.');
     expect(clear).not.toHaveBeenCalled();
 });
@@ -965,8 +965,8 @@ test.each(['first', 'second'])('overlapping previews restore the original prompt
 
 test('typed generation preflight owns quiet substitution and offline early exit', () => {
     expect(installedLifecycle.prepareGenerationPreflight).toBeDefined();
-    const substitute = jest.fn(value => `${value}:substituted`);
-    const clearSending = jest.fn();
+    const substitute = vi.fn(value => `${value}:substituted`);
+    const clearSending = vi.fn();
     expect(installedLifecycle.prepareGenerationPreflight({ quietPrompt: 'quiet', dryRun: false }, {
         substitute, hasBackendConnection: () => true, clearSending,
     })).toEqual({ quietPrompt: 'quiet:substituted' });
@@ -982,7 +982,7 @@ test('typed generation preflight owns quiet substitution and offline early exit'
 
 test('typed regeneration preflight owns the real-vs-dry-run removal decision', () => {
     expect(installedLifecycle.prepareRegeneration).toBeDefined();
-    const remove = jest.fn(() => ({ insertIndex: 2 }));
+    const remove = vi.fn(() => ({ insertIndex: 2 }));
     expect(installedLifecycle.prepareRegeneration({ isRegenerate: false, dryRun: false }, { remove })).toBeNull();
     expect(installedLifecycle.prepareRegeneration({ isRegenerate: true, dryRun: true }, { remove })).toBeNull();
     expect(remove).not.toHaveBeenCalled();
@@ -991,7 +991,7 @@ test('typed regeneration preflight owns the real-vs-dry-run removal decision', (
 });
 
 test('typed regenerate restore preparation validates ownership and the current tail', () => {
-    const collect = jest.fn(() => ({ insertIndex: 2 }));
+    const collect = vi.fn(() => ({ insertIndex: 2 }));
     const snapshot = { chatId: 'chat', insertIndex: 2, messages: [{}], ownsRestore: () => true };
     expect(installedLifecycle.prepareRegenerateRestore(null, { chatId: 'chat', collect })).toEqual({ kind: 'empty' });
     expect(installedLifecycle.prepareRegenerateRestore(snapshot, { chatId: 'other', collect })).toEqual({ kind: 'stale' });
@@ -1041,10 +1041,10 @@ test('typed failure owner stops cleanup when ownership changes during regenerate
     let owns = true;
     const error = new Error('provider');
     const ports = {
-        ownsRun: () => owns, cleanupStopped: jest.fn(), reportError: jest.fn(), endPipeline: jest.fn(),
+        ownsRun: () => owns, cleanupStopped: vi.fn(), reportError: vi.fn(), endPipeline: vi.fn(),
         hasRegenerateSnapshot: true, isUserStopped: () => false,
         restore: async () => { owns = false; return true; },
-        reportRestore: jest.fn(), unblock: jest.fn(), log: jest.fn(), clearProcessor: jest.fn(),
+        reportRestore: vi.fn(), unblock: vi.fn(), log: vi.fn(), clearProcessor: vi.fn(),
     };
     await expect(installedLifecycle.failGeneration(error, ports)).rejects.toBe(error);
     expect(ports.reportRestore).not.toHaveBeenCalled();
@@ -1058,9 +1058,9 @@ test.each([
     [new Error('network failed'), null],
 ])('typed failure owner classifies visible errors and regenerate restoration', async (error, message) => {
     const ports = {
-        ownsRun: () => true, cleanupStopped: jest.fn(), reportError: jest.fn(), endPipeline: jest.fn(),
-        hasRegenerateSnapshot: true, isUserStopped: () => false, restore: jest.fn(async () => true),
-        reportRestore: jest.fn(), unblock: jest.fn(), log: jest.fn(), clearProcessor: jest.fn(),
+        ownsRun: () => true, cleanupStopped: vi.fn(), reportError: vi.fn(), endPipeline: vi.fn(),
+        hasRegenerateSnapshot: true, isUserStopped: () => false, restore: vi.fn(async () => true),
+        reportRestore: vi.fn(), unblock: vi.fn(), log: vi.fn(), clearProcessor: vi.fn(),
     };
     await expect(installedLifecycle.failGeneration(error, ports)).rejects.toBe(error);
     if (message) expect(ports.reportError).toHaveBeenCalledWith(message);
@@ -1071,7 +1071,7 @@ test.each([
 
 test('typed failure owner never restores a stopped regenerate', async () => {
     const error = new Error('stopped');
-    const ports = { ownsRun: () => true, cleanupStopped: jest.fn(), reportError: jest.fn(), endPipeline: jest.fn(), hasRegenerateSnapshot: true, isUserStopped: () => true, restore: jest.fn(), reportRestore: jest.fn(), unblock: jest.fn(), log: jest.fn(), clearProcessor: jest.fn() };
+    const ports = { ownsRun: () => true, cleanupStopped: vi.fn(), reportError: vi.fn(), endPipeline: vi.fn(), hasRegenerateSnapshot: true, isUserStopped: () => true, restore: vi.fn(), reportRestore: vi.fn(), unblock: vi.fn(), log: vi.fn(), clearProcessor: vi.fn() };
     await expect(installedLifecycle.failGeneration(error, ports)).rejects.toBe(error);
     expect(ports.restore).not.toHaveBeenCalled();
 });
@@ -1111,9 +1111,9 @@ test('world-info owner preserves a newer quiet prompt after a stale scan', async
         ownsRun: () => owns,
         quiet: () => prompt,
         currentQuiet: () => prompt,
-        clearQuiet: jest.fn(() => { prompt = null; }),
+        clearQuiet: vi.fn(() => { prompt = null; }),
         scan: async () => { prompt = { value: 'new' }; owns = false; return { worldInfo: 'wi', worldInfoBefore: '', worldInfoAfter: '', worldInfoDepth: [] }; },
-        flush: jest.fn(), inject: jest.fn(), anchor: jest.fn(async () => ''), render: jest.fn(), clearStory: jest.fn(),
+        flush: vi.fn(), inject: vi.fn(), anchor: vi.fn(async () => ''), render: vi.fn(), clearStory: vi.fn(),
     };
     const input = { messages: [], quietPrompt: 'quiet', maxContext: 100, dryRun: false, skipWIAN: false, description: '', system: '', characterDepthPrompt: '', creatorNotes: '', scenario: '', character: '', user: '' };
     expect(await installedLifecycle.assembleWorldInfoStory(input, ports)).toBeNull();
@@ -1125,9 +1125,9 @@ test('world-info scan cannot write prompts after generation ownership is lost', 
     let owns = true;
     const ports = {
         ownsRun: () => owns,
-        quiet: jest.fn(() => 'token'), clearQuiet: jest.fn(),
+        quiet: vi.fn(() => 'token'), clearQuiet: vi.fn(),
         scan: async () => { owns = false; return { worldInfo: 'wi', worldInfoBefore: '', worldInfoAfter: '', worldInfoDepth: [] }; },
-        flush: jest.fn(), inject: jest.fn(), anchor: jest.fn(async () => ''), render: jest.fn(), clearStory: jest.fn(),
+        flush: vi.fn(), inject: vi.fn(), anchor: vi.fn(async () => ''), render: vi.fn(), clearStory: vi.fn(),
     };
     const input = { messages: [], quietPrompt: 'quiet', maxContext: 100, dryRun: false, skipWIAN: false, description: '', system: '', characterDepthPrompt: '', creatorNotes: '', scenario: '', character: '', user: '' };
     expect(await installedLifecycle.assembleWorldInfoStory(input, ports)).toBeNull();
@@ -1157,9 +1157,9 @@ test('typed prompt assembly stops before later stages when history formatting lo
     let owns = true;
     const ports = {
         ownsRun: () => owns,
-        formatHistory: jest.fn(async () => { owns = false; return 'history'; }),
-        makeOpenAIMessages: jest.fn(), prepareText: jest.fn(), combine: jest.fn(), afterCombine: jest.fn(),
-        assembleOpenAI: jest.fn(), setOpenAIContext: jest.fn(),
+        formatHistory: vi.fn(async () => { owns = false; return 'history'; }),
+        makeOpenAIMessages: vi.fn(), prepareText: vi.fn(), combine: vi.fn(), afterCombine: vi.fn(),
+        assembleOpenAI: vi.fn(), setOpenAIContext: vi.fn(),
     };
     expect(await installedLifecycle.assembleRequestPrompt({ isOpenAI: true, dryRun: false }, ports)).toBeNull();
     expect(ports.makeOpenAIMessages).not.toHaveBeenCalled();
@@ -1201,7 +1201,7 @@ test('text prompt token counting does not update UI state after ownership is los
         ownsRun: () => owns,
         separator: text => text,
         countInitial: async () => { owns = false; return 1; },
-        countHistory: jest.fn(async () => 1), setContext: jest.fn(), setSending: jest.fn(),
+        countHistory: vi.fn(async () => 1), setContext: vi.fn(), setSending: vi.fn(),
     };
     const input = { history: ['hello'], injectedIndices: [], story: '', maxContext: 100, isOpenAI: false, dryRun: false, tail: { quiet: '', quietToLoud: false, forceName: false, character: '' } };
     expect(await installedLifecycle.prepareTextPrompt(input, ports)).toBeNull();
@@ -1214,7 +1214,7 @@ test('text prompt history counting does not publish counts after ownership is lo
     let owns = true;
     const ports = {
         ownsRun: () => owns, separator: text => text, countInitial: async () => 1,
-        countHistory: async () => { owns = false; return 1; }, setContext: jest.fn(), setSending: jest.fn(),
+        countHistory: async () => { owns = false; return 1; }, setContext: vi.fn(), setSending: vi.fn(),
     };
     const input = { history: ['hello'], injectedIndices: [], story: '', maxContext: 100, isOpenAI: false, dryRun: false, tail: { quiet: '', quietToLoud: false, forceName: false, character: '' } };
     expect(await installedLifecycle.prepareTextPrompt(input, ports)).toBeNull();
@@ -1256,7 +1256,7 @@ test('prompt content owner assembles preview OpenAI inputs through the ordered s
         presetModel: () => 'preset', assemblyModel: model => `assembly:${model}`,
         setMessages: (messages, model) => { events.push(`messages:${model}`); return messages; },
         separator: text => text, countInitial: async () => 1, countHistory: async () => 1,
-        setContext: jest.fn(), setSending: jest.fn(),
+        setContext: vi.fn(), setSending: vi.fn(),
         before: async () => {}, after: async data => { events.push('after'); data.prompt = 'edited'; }, extensionPrompts: () => ({ local: 'value' }),
         openAI: {
             getRunnablePipeline: () => null, getPresetModel: () => 'preset', previewTag: round => `tag:${round}`,
@@ -1269,7 +1269,7 @@ test('prompt content owner assembles preview OpenAI inputs through the ordered s
                 return ['assembled', null, 'completion'];
             },
         },
-        setOpenAIContext: jest.fn(),
+        setOpenAIContext: vi.fn(),
     };
     expect(await installedLifecycle.assemblePromptContent(input, ports)).toEqual({ prompt: 'edited', generateData: { prompt: 'assembled' }, chatCompletion: 'completion' });
     expect(events).toEqual(['messages:assembly:preset', 'after', 'prepare']);
@@ -1279,8 +1279,8 @@ test('prompt content owner assembles preview OpenAI inputs through the ordered s
 
 test('prompt content owner stops after a cancelled combine event before assembling or updating context', async () => {
     let owns = true;
-    const prepare = jest.fn();
-    const setOpenAIContext = jest.fn();
+    const prepare = vi.fn();
+    const setOpenAIContext = vi.fn();
     const result = await installedLifecycle.assemblePromptContent({
         type: 'normal', isOpenAI: true, dryRun: false, isPreview: false, round: 0,
         messages: [{ mes: 'hello', is_user: true }], maxContext: 100, storyString: '',
@@ -1304,8 +1304,8 @@ test('typed user input assembly preserves send, preview, bias-only and empty rep
     const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'a', contextRevision: 1 }));
     const ports = {
-        hasAttachment: jest.fn(() => false), removeMacros: text => text.replace(/\{\{bias\}\}/g, ''), emptyText: () => ' fallback ',
-        sendSystem: jest.fn(), sendUser: jest.fn(async () => {}), buildUser: jest.fn(async (text, bias) => ({ mes: text, bias })), isStale: () => false,
+        hasAttachment: vi.fn(() => false), removeMacros: text => text.replace(/\{\{bias\}\}/g, ''), emptyText: () => ' fallback ',
+        sendSystem: vi.fn(), sendUser: vi.fn(async () => {}), buildUser: vi.fn(async (text, bias) => ({ mes: text, bias })), isStale: () => false,
     };
     const input = { text: 'hello', type: 'normal', bias: '', automatic: false, dryRun: false, depth: 0, regenerate: false, preview: false, isOpenAI: true };
     expect(await lifecycle.assembleUserInput(input, ports)).toEqual({ pending: null, warnings: [] });
@@ -1341,8 +1341,8 @@ test('typed message-history formatting preserves OpenAI indexing and text user a
     const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'a', contextRevision: 1 }));
     const messages = [{ mes: 'old', is_user: true }, { mes: 'new', is_user: false }];
-    const inject = jest.fn(async () => [2]);
-    const format = jest.fn(item => `formatted:${item.mes}`);
+    const inject = vi.fn(async () => [2]);
+    const format = vi.fn(item => `formatted:${item.mes}`);
     await expect(lifecycle.formatPromptHistory(messages, false, { inject, format })).resolves.toEqual({
         messages: ['formatted:new', 'formatted:old'], userIndices: [1], injectedIndices: [2],
     });
@@ -1374,7 +1374,7 @@ test('typed non-OpenAI prompt combination exposes untrimmed anchors and respects
     const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'a', contextRevision: 1 }));
     const messages = [{ message: 'older\n', extensionPrompts: ['ext:'] }, { message: 'newer', extensionPrompts: [] }];
-    const before = jest.fn(async data => {
+    const before = vi.fn(async data => {
         expect(data.beforeScenarioAnchor).toBe(' raw before ');
         expect(data.afterScenarioAnchor).toBe(' raw after ');
         // The legacy event is emitted before message flattening.
@@ -1399,7 +1399,7 @@ test('typed prompt history assembly filters, projects, decorates and reasons in 
     const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'a', contextRevision: 1 }));
     const chat = [{ mes: 'first', is_user: true }, { mes: 'hidden', is_system: true }, { mes: 'answer', extra: { reasoning: 'think', title: 'doc', append_title: true } }];
-    const reasoning = jest.fn((message, value) => `${message}[${value}]`);
+    const reasoning = vi.fn((message, value) => `${message}[${value}]`);
     const ports = { substitute: s => s.toUpperCase(), project: items => ({ items, summarized: ['summary'] }), regex: (s, placement, depth) => `${placement}:${depth}:${s}`, appendFile: async (_item, text) => `${text}:file`, addReasoning: reasoning, reasoningLimitReached: () => false };
     const result = await lifecycle.assemblePromptHistory({ chat, preview: true, pending: { mes: 'pending', is_user: true }, canUseTools: false, userPlacement: 'user', assistantPlacement: 'ai', reasoningPlacement: 'reason' }, ports);
     expect(chat[0].mes).toBe('first');
@@ -1410,8 +1410,8 @@ test('typed prompt history assembly filters, projects, decorates and reasons in 
 
 test('typed streaming completion removes provisional pipeline prose instead of assigning it a model', async () => {
     const processor = { isStopped: false, isFinished: true, toolCalls: [[{}]], result: 'working', messageId: 2, reasoningHandler: { reasoning: '' }, reasoningSignature: null };
-    const setModel = jest.fn();
-    const ports = { ownsRun: () => true, clean: text => text, lastMessage: () => ({ mes: 'working' }), hasToolCalls: () => true, setModel, deleteLast: jest.fn(async () => {}), finalizeIntermediary: jest.fn(async () => {}), invokeTools: async () => ({ invocations: [], stealthCalls: [{}] }), endPipeline: jest.fn(), unblock: jest.fn(), clearProcessor: jest.fn(), hasPipeline: () => false };
+    const setModel = vi.fn();
+    const ports = { ownsRun: () => true, clean: text => text, lastMessage: () => ({ mes: 'working' }), hasToolCalls: () => true, setModel, deleteLast: vi.fn(async () => {}), finalizeIntermediary: vi.fn(async () => {}), invokeTools: async () => ({ invocations: [], stealthCalls: [{}] }), endPipeline: vi.fn(), unblock: vi.fn(), clearProcessor: vi.fn(), hasPipeline: () => false };
     await installedLifecycle.finishStreamAttempt({ type: 'normal', isOpenAI: true, canPerformTools: true, attemptModel: 'm', text: 'working', processor }, ports);
     expect(setModel).not.toHaveBeenCalled();
     ports.hasPipeline = () => true;
@@ -1425,7 +1425,7 @@ test('typed streaming tool completion saves one round and finalizes its pipeline
     const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'a', contextRevision: 1 }));
     const processor = { isStopped: false, isFinished: true, toolCalls: [[{ id: 'call' }]], result: 'working', messageId: 2, reasoningHandler: { reasoning: 'thought' }, reasoningSignature: 'sig' };
-    const ports = { ownsRun: () => true, clean: text => text, assertAllowed: jest.fn(), lastMessage: () => ({ mes: 'working' }), hasToolCalls: () => true, deleteLast: jest.fn(), setModel: jest.fn(), finalizeIntermediary: jest.fn(async () => {}), invokeTools: jest.fn(async () => ({ invocations: [{ id: 'tool' }], stealthCalls: [], errors: [] })), showErrors: jest.fn(), endPipeline: jest.fn(), unblock: jest.fn(), clearProcessor: jest.fn(), prepareRound: jest.fn(() => ({ action: 'final', text: 'done', step: 'step', meta: 'meta' })), saveInvocations: jest.fn(async () => {}), markComplete: jest.fn(), finalizePipeline: jest.fn(async input => input), hasPipeline: () => true, continueGeneration: jest.fn(), emptyFailure: jest.fn(), finishMessage: jest.fn(), refresh: jest.fn(), clearRecovery: jest.fn() };
+    const ports = { ownsRun: () => true, clean: text => text, assertAllowed: vi.fn(), lastMessage: () => ({ mes: 'working' }), hasToolCalls: () => true, deleteLast: vi.fn(), setModel: vi.fn(), finalizeIntermediary: vi.fn(async () => {}), invokeTools: vi.fn(async () => ({ invocations: [{ id: 'tool' }], stealthCalls: [], errors: [] })), showErrors: vi.fn(), endPipeline: vi.fn(), unblock: vi.fn(), clearProcessor: vi.fn(), prepareRound: vi.fn(() => ({ action: 'final', text: 'done', step: 'step', meta: 'meta' })), saveInvocations: vi.fn(async () => {}), markComplete: vi.fn(), finalizePipeline: vi.fn(async input => input), hasPipeline: () => true, continueGeneration: vi.fn(), emptyFailure: vi.fn(), finishMessage: vi.fn(), refresh: vi.fn(), clearRecovery: vi.fn() };
     const result = await lifecycle.finishStreamAttempt({ type: 'normal', isOpenAI: true, canPerformTools: true, attemptModel: 'm', text: 'working', processor }, ports);
     expect(ports.invokeTools).toHaveBeenCalledWith(processor.toolCalls, {
         reasoningText: 'thought', assistantMessage: { role: 'assistant', content: 'working', reasoning: 'thought', signature: 'sig' },
@@ -1438,8 +1438,8 @@ test('typed streaming tool completion saves one round and finalizes its pipeline
 
 test('typed streaming tool completion formats empty assistant content without optional reasoning fields', async () => {
     const processor = { isStopped: false, isFinished: true, toolCalls: [[{}]], result: '...', messageId: 1, reasoningHandler: { reasoning: '' }, reasoningSignature: null };
-    const invokeTools = jest.fn(async () => ({ invocations: [], stealthCalls: [], errors: [] }));
-    const ports = { ownsRun: () => true, clean: text => text, lastMessage: () => ({ mes: '...' }), hasToolCalls: () => true, hasPipeline: () => false, deleteLast: async () => {}, invokeTools, endPipeline: jest.fn(), unblock: jest.fn(), clearProcessor: jest.fn() };
+    const invokeTools = vi.fn(async () => ({ invocations: [], stealthCalls: [], errors: [] }));
+    const ports = { ownsRun: () => true, clean: text => text, lastMessage: () => ({ mes: '...' }), hasToolCalls: () => true, hasPipeline: () => false, deleteLast: async () => {}, invokeTools, endPipeline: vi.fn(), unblock: vi.fn(), clearProcessor: vi.fn() };
     await installedLifecycle.finishStreamAttempt({ type: 'normal', isOpenAI: true, canPerformTools: true, attemptModel: 'm', text: '', processor }, ports);
     expect(invokeTools).toHaveBeenCalledWith(processor.toolCalls, { reasoningText: '', assistantMessage: { role: 'assistant', content: null } });
 });
@@ -1449,7 +1449,7 @@ test('typed streaming tool completion cannot publish a final round after ownersh
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'a', contextRevision: 1 }));
     let owned = true;
     const processor = { isStopped: false, isFinished: true, toolCalls: [[{}]], result: 'working', messageId: 2, reasoningHandler: { reasoning: '' }, reasoningSignature: null };
-    const ports = { ownsRun: () => owned, clean: text => text, lastMessage: () => ({ mes: 'working' }), hasToolCalls: () => true, hasPipeline: () => true, deleteLast: async () => {}, finalizeIntermediary: async () => {}, setModel: jest.fn(), invokeTools: async () => ({ invocations: [{}], stealthCalls: [], errors: [] }), prepareRound: () => ({ action: 'final', text: 'done' }), clearProcessor: jest.fn(), saveInvocations: async () => { owned = false; }, finalizePipeline: jest.fn(), markComplete: jest.fn() };
+    const ports = { ownsRun: () => owned, clean: text => text, lastMessage: () => ({ mes: 'working' }), hasToolCalls: () => true, hasPipeline: () => true, deleteLast: async () => {}, finalizeIntermediary: async () => {}, setModel: vi.fn(), invokeTools: async () => ({ invocations: [{}], stealthCalls: [], errors: [] }), prepareRound: () => ({ action: 'final', text: 'done' }), clearProcessor: vi.fn(), saveInvocations: async () => { owned = false; }, finalizePipeline: vi.fn(), markComplete: vi.fn() };
     await expect(lifecycle.finishStreamAttempt({ type: 'normal', isOpenAI: true, canPerformTools: true, attemptModel: 'm', text: 'working', processor }, ports)).rejects.toThrow('Generation was aborted.');
     expect(ports.finalizePipeline).not.toHaveBeenCalled();
     expect(ports.markComplete).not.toHaveBeenCalled();
@@ -1477,7 +1477,7 @@ test('typed lifecycle executes one foreground run and releases ownership on comp
     const waiting = new Promise(resolve => { release = resolve; });
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'chat-a', contextRevision: 1 }));
     const first = lifecycle.run({ foreground: true, execute: async lease => { await waiting; return lease.owns(); } });
-    const duplicate = jest.fn(async () => 'duplicate');
+    const duplicate = vi.fn(async () => 'duplicate');
     await expect(lifecycle.run({ foreground: true, execute: duplicate })).resolves.toBeUndefined();
     expect(duplicate).not.toHaveBeenCalled();
     release();
@@ -1492,7 +1492,7 @@ test('typed lifecycle invalidates a queued save when context or cancellation cha
     const waiting = new Promise(resolve => { release = resolve; });
 
 
-    const save = jest.fn();
+    const save = vi.fn();
     const controller = new AbortController();
     const lifecycle = createGenerationLifecycleService(() => context);
     const pending = lifecycle.run({ foreground: true, signal: controller.signal, execute: async lease => {
@@ -1533,7 +1533,7 @@ test('typed attempt executor blocks recovery when stop races transport rejection
     let rejectTransport;
     const transport = new Promise((_resolve, reject) => { rejectTransport = reject; });
     const controller = new AbortController();
-    const recover = jest.fn(async () => ({ action: 'retry' }));
+    const recover = vi.fn(async () => ({ action: 'retry' }));
     const pending = executeGenerationAttempts({ attempts: [{}, {}], signal: controller.signal, runAttempt: () => transport, handleFailure: recover });
     await new Promise(resolve => setImmediate(resolve));
     controller.abort();
@@ -1548,7 +1548,7 @@ test('typed execution rejects a transport result when its owning chat changes', 
     const lifecycle = createGenerationLifecycleService(() => context);
     let release;
     const pendingTransport = new Promise(resolve => { release = resolve; });
-    const publish = jest.fn();
+    const publish = vi.fn();
     const pending = lifecycle.run({ foreground: true, execute: async lease => {
         const result = await executeGenerationAttempts({
             attempts: [{}], runAttempt: () => pendingTransport, handleFailure: async () => ({ action: 'retry' }),
@@ -1569,7 +1569,7 @@ test('typed recovery state reuses the current row and does not adopt a row after
     let owned = true;
     let release;
     const wait = new Promise(resolve => { release = resolve; });
-    const createMessage = jest.fn(async () => { await wait; return 4; });
+    const createMessage = vi.fn(async () => { await wait; return 4; });
     const recovery = lifecycle.createRecoveryState({ ownsRun: () => owned, isRecoveryMessage: id => id === 2 || id === 4, createMessage });
     expect(await recovery.ensure(2)).toBe(2);
     expect(await recovery.ensure(null)).toBe(2);
@@ -1596,9 +1596,9 @@ test('typed response owner finalizes a non-stream reply and does not publish aft
         extractReasoning: () => ' thought ', extractImages: () => [], extractSignature: () => null,
         clean: text => text.trim(), cleanReasoning: text => text,
         hasRecoveryMessage: () => false,
-        saveReply: jest.fn(async reply => { await waiting; return reply; }),
-        setType: jest.fn(),
-        endPipeline: jest.fn(), saveChat: jest.fn(), unblock: jest.fn(), clearProcessor: jest.fn(),
+        saveReply: vi.fn(async reply => { await waiting; return reply; }),
+        setType: vi.fn(),
+        endPipeline: vi.fn(), saveChat: vi.fn(), unblock: vi.fn(), clearProcessor: vi.fn(),
     };
     const pending = lifecycle.completeGenerationResponse({ data: { choices: [] }, type: 'normal', canPerformToolCalls: false }, ports);
     await Promise.resolve();
@@ -1614,19 +1614,19 @@ test('typed response owner finalizes a non-stream reply and does not publish aft
 function responsePorts(overrides = {}) {
     return {
         ownsRun: () => true,
-        continuePipeline: jest.fn(async () => 'pipeline continuation'),
-        continueAfterTools: jest.fn(async () => 'tool continuation'),
-        unblock: jest.fn(), showApiError: jest.fn(), extractJson: jest.fn(() => '{"ok":true}'),
+        continuePipeline: vi.fn(async () => 'pipeline continuation'),
+        continueAfterTools: vi.fn(async () => 'tool continuation'),
+        unblock: vi.fn(), showApiError: vi.fn(), extractJson: vi.fn(() => '{"ok":true}'),
         extractMessage: () => ' answer ', extractTitle: () => undefined,
         extractReasoning: () => ' thought ', extractImages: () => [], extractSignature: () => 'sig',
         clean: text => text.trim(), cleanReasoning: text => text,
-        hasRecoveryMessage: () => false, replaceRecovery: jest.fn(async reply => reply),
-        clearRecoveryStatus: jest.fn(), saveReply: jest.fn(async reply => reply), setType: jest.fn(),
-        hasToolCalls: () => false, deleteLastMessage: jest.fn(async () => {}),
-        invokeTools: jest.fn(async () => ({ invocations: [], stealthCalls: [], errors: [] })),
-        showToolErrors: jest.fn(), preparePipeline: jest.fn(), saveTools: jest.fn(async () => {}),
-        finalizePipeline: jest.fn(async () => 'final pipeline reply'), logSave: jest.fn(),
-        endPipeline: jest.fn(), saveChat: jest.fn(async predicate => predicate()), clearProcessor: jest.fn(),
+        hasRecoveryMessage: () => false, replaceRecovery: vi.fn(async reply => reply),
+        clearRecoveryStatus: vi.fn(), saveReply: vi.fn(async reply => reply), setType: vi.fn(),
+        hasToolCalls: () => false, deleteLastMessage: vi.fn(async () => {}),
+        invokeTools: vi.fn(async () => ({ invocations: [], stealthCalls: [], errors: [] })),
+        showToolErrors: vi.fn(), preparePipeline: vi.fn(), saveTools: vi.fn(async () => {}),
+        finalizePipeline: vi.fn(async () => 'final pipeline reply'), logSave: vi.fn(),
+        endPipeline: vi.fn(), saveChat: vi.fn(async predicate => predicate()), clearProcessor: vi.fn(),
         ...overrides,
     };
 }
@@ -1634,7 +1634,7 @@ function responsePorts(overrides = {}) {
 test('typed request assembly freezes preview history at the first pipeline round while shaping the requested round', async () => {
     const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'a', contextRevision: 1 }));
-    const prepare = jest.fn(async (request, dryRun, options) => [[request.pipelineStepModel], null, { request, dryRun, options }]);
+    const prepare = vi.fn(async (request, dryRun, options) => [[request.pipelineStepModel], null, { request, dryRun, options }]);
     const ports = {
         getRunnablePipeline: () => ({ steps: [{ id: 'first' }, { id: 'last' }] }),
         getPresetModel: () => 'model',
@@ -1653,7 +1653,7 @@ test('typed request assembly freezes preview history at the first pipeline round
 test('typed request assembly preserves live normal and quiet pipeline model and bookkeeping policy', async () => {
     const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'a', contextRevision: 1 }));
-    const ports = { getRunnablePipeline: jest.fn(), getPresetModel: jest.fn(() => 'base'), previewTag: jest.fn(), previewModel: jest.fn(), liveModel: model => `${model}-live`, liveTag: type => `tag-${type}`, prepare: jest.fn(async () => ['prompt', null, null]) };
+    const ports = { getRunnablePipeline: vi.fn(), getPresetModel: vi.fn(() => 'base'), previewTag: vi.fn(), previewModel: vi.fn(), liveModel: model => `${model}-live`, liveTag: type => `tag-${type}`, prepare: vi.fn(async () => ['prompt', null, null]) };
     await lifecycle.assembleOpenAIRequest({ type: 'normal', isPreview: false, round: 0, dryRun: false, presetModel: 'base', request: {} }, ports);
     expect(ports.prepare).toHaveBeenLastCalledWith(expect.objectContaining({ assemblyModel: 'base-live', pipelineStepModel: 'base-live', pipelineStepTag: 'tag-normal', pipelinePreviewBase: null, pipelineHistory: false }), false, { squash: null, bookkeep: true });
     ports.getPresetModel.mockClear();
@@ -1666,7 +1666,7 @@ test('typed request assembly preserves live normal and quiet pipeline model and 
 test('typed prompt assembly reserves injected history before filling the remaining strict token budget', async () => {
     const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'a', contextRevision: 1 }));
-    const counted = jest.fn(async text => text.length);
+    const counted = vi.fn(async text => text.length);
     const result = await lifecycle.selectPromptHistory({
         messages: ['aa', 'bbb', 'cc', 'dddd'], injectedIndices: [2], initialTokens: 1, maxContext: 7, isOpenAI: false,
     }, counted);
@@ -1677,7 +1677,7 @@ test('typed prompt assembly reserves injected history before filling the remaini
 test('typed prompt history leaves OpenAI assembly to its existing prompt manager', async () => {
     const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'a', contextRevision: 1 }));
-    const counted = jest.fn();
+    const counted = vi.fn();
     const result = await lifecycle.selectPromptHistory({ messages: ['a'], injectedIndices: [0], initialTokens: 0, maxContext: 10, isOpenAI: true }, counted);
     expect(result).toEqual({ messages: [], injectedIndices: [] });
     expect(counted).not.toHaveBeenCalled();
@@ -1690,11 +1690,11 @@ test('typed pipeline finalization folds the run card into its final reply and pe
     const chat = [{ mes: 'old' }, { extra: { reply_pipeline_run: 'run-1', tool_invocations: invocations } }];
     const ports = {
         ownsRun: () => true, chat,
-        clean: text => text.trim(), formatTags: jest.fn((_calls, text) => `<final-tool>${text}</final-tool>`),
-        regexOutput: text => text, removeCardView: jest.fn(), emitDeleted: jest.fn(async () => {}),
-        saveReply: jest.fn(async reply => { chat.push({ mes: reply.getMessage, extra: {} }); return reply; }),
-        endPipeline: jest.fn(), saveChat: jest.fn(async owns => owns()), unblock: jest.fn(),
-        clearProcessor: jest.fn(), refresh: jest.fn(),
+        clean: text => text.trim(), formatTags: vi.fn((_calls, text) => `<final-tool>${text}</final-tool>`),
+        regexOutput: text => text, removeCardView: vi.fn(), emitDeleted: vi.fn(async () => {}),
+        saveReply: vi.fn(async reply => { chat.push({ mes: reply.getMessage, extra: {} }); return reply; }),
+        endPipeline: vi.fn(), saveChat: vi.fn(async owns => owns()), unblock: vi.fn(),
+        clearProcessor: vi.fn(), refresh: vi.fn(),
     };
     const result = await lifecycle.finalizePipelineReply({ type: 'normal', text: ' answer ', step: { id: 'step-1', tool: 'final-tool' }, meta: { runId: 'run-1' }, fromStream: true }, ports);
     expect(String(result)).toBe('<final-tool>answer</final-tool>');
@@ -1715,11 +1715,11 @@ test('typed pipeline finalization appends an untagged final reply and stops afte
     const wait = new Promise(resolve => { release = resolve; });
     const chat = [{ extra: { reply_pipeline_run: 'run-1', tool_invocations: [{ name: 'previous' }] } }];
     const ports = {
-        ownsRun: () => owns, chat, clean: text => text, formatTags: jest.fn(() => '<previous></previous>'), regexOutput: text => text,
-        removeCardView: jest.fn(), emitDeleted: jest.fn(async () => {}),
-        saveReply: jest.fn(async reply => { chat.push({ extra: {} }); return reply; }), endPipeline: jest.fn(),
-        saveChat: jest.fn(async predicate => { await wait; expect(predicate()).toBe(false); }),
-        unblock: jest.fn(), clearProcessor: jest.fn(), refresh: jest.fn(),
+        ownsRun: () => owns, chat, clean: text => text, formatTags: vi.fn(() => '<previous></previous>'), regexOutput: text => text,
+        removeCardView: vi.fn(), emitDeleted: vi.fn(async () => {}),
+        saveReply: vi.fn(async reply => { chat.push({ extra: {} }); return reply; }), endPipeline: vi.fn(),
+        saveChat: vi.fn(async predicate => { await wait; expect(predicate()).toBe(false); }),
+        unblock: vi.fn(), clearProcessor: vi.fn(), refresh: vi.fn(),
     };
     const pending = lifecycle.finalizePipelineReply({ type: 'normal', text: 'answer', step: { tool: 'last' }, meta: { runId: 'run-1' } }, ports);
     await new Promise(resolve => setImmediate(resolve));
@@ -1740,8 +1740,8 @@ test('typed pipeline finalization stops after a deletion listener invalidates ow
         ownsRun: () => owns,
         chat: [{ extra: { reply_pipeline_run: 'run-1', tool_invocations: [{ name: 'tool' }] } }],
         clean: text => text, formatTags: () => '<tool>answer</tool>', regexOutput: text => text,
-        removeCardView: jest.fn(), emitDeleted: jest.fn(async () => { owns = false; }),
-        saveReply: jest.fn(), endPipeline: jest.fn(), saveChat: jest.fn(), unblock: jest.fn(), clearProcessor: jest.fn(), refresh: jest.fn(),
+        removeCardView: vi.fn(), emitDeleted: vi.fn(async () => { owns = false; }),
+        saveReply: vi.fn(), endPipeline: vi.fn(), saveChat: vi.fn(), unblock: vi.fn(), clearProcessor: vi.fn(), refresh: vi.fn(),
     };
     await expect(lifecycle.finalizePipelineReply({ type: 'normal', text: 'answer', step: { tool: 'tool' }, meta: { runId: 'run-1' } }, ports)).resolves.toBeUndefined();
     expect(ports.saveReply).not.toHaveBeenCalled();
@@ -1780,10 +1780,10 @@ test('typed response owner does not unblock or clear the new run after ownership
     let owns = true;
     let release;
     const wait = new Promise(resolve => { release = resolve; });
-    const committed = jest.fn();
+    const committed = vi.fn();
     const ports = responsePorts({
         ownsRun: () => owns,
-        saveChat: jest.fn(async predicate => { await wait; if (predicate()) committed(); }),
+        saveChat: vi.fn(async predicate => { await wait; if (predicate()) committed(); }),
     });
     const pending = lifecycle.completeGenerationResponse({ data: { choices: [] }, type: 'normal', canPerformToolCalls: false }, ports);
     await new Promise(resolve => setImmediate(resolve));
@@ -1803,8 +1803,8 @@ test('typed response owner reuses recovery and commits a final tool pipeline rou
     const decision = { action: 'final', text: 'tool answer', step: { id: 's1' }, meta: { runId: 'run' } };
     const ports = responsePorts({
         hasRecoveryMessage: () => true, hasToolCalls: () => true,
-        invokeTools: jest.fn(async () => ({ invocations, stealthCalls: [], errors: [] })),
-        preparePipeline: jest.fn(() => decision),
+        invokeTools: vi.fn(async () => ({ invocations, stealthCalls: [], errors: [] })),
+        preparePipeline: vi.fn(() => decision),
     });
     expect(await lifecycle.completeGenerationResponse({ data: { choices: [] }, type: 'normal', canPerformToolCalls: true }, ports)).toBe('final pipeline reply');
     expect(ports.replaceRecovery).toHaveBeenCalledTimes(1);
@@ -1831,7 +1831,7 @@ test('typed attempt executor retains the bounded attempt order and result', asyn
 
 test('the actual stream session reads and writes its single typed state owner', () => {
     registerGenerationShellContext({ state: { ReasoningHandler: class {} } });
-    const create = jest.spyOn(installedLifecycle, 'createStreamState');
+    const create = vi.spyOn(installedLifecycle, 'createStreamState');
     try {
         const session = new GenerationStreamSession('normal', false, new Date(), null);
         const ownedState = create.mock.results[0].value;
@@ -1854,20 +1854,20 @@ test('the actual stream session reads and writes its single typed state owner', 
 
 test('the real stream session delegates start, progress and finalization to the installed typed owner', async () => {
     const chat = [{ mes: '...' }];
-    const save = jest.fn(async predicate => predicate());
+    const save = vi.fn(async predicate => predicate());
     registerGenerationShellContext({
         state: { chat, scrollLock: true, ReasoningHandler: class { async process() {} async finish() {} } },
-        saveReply: jest.fn(async () => {}), saveChatConditional: save,
+        saveReply: vi.fn(async () => {}), saveChatConditional: save,
         isReactMainChatOwner: () => true, cleanUpMessage: ({ getMessage }) => getMessage,
         countOccurrences: () => 0, isOdd: () => false,
-        deactivateSendButtons: jest.fn(), unblockGeneration: jest.fn(), scrollChatToBottom: jest.fn(),
-        mountReactMainChatMessageListPanel: jest.fn(), scheduleMainChatMessageListPanelRefresh: jest.fn(),
+        deactivateSendButtons: vi.fn(), unblockGeneration: vi.fn(), scrollChatToBottom: vi.fn(),
+        mountReactMainChatMessageListPanel: vi.fn(), scheduleMainChatMessageListPanelRefresh: vi.fn(),
     });
 
-    const start = jest.spyOn(installedLifecycle, 'startStreamMessage');
-    const progress = jest.spyOn(installedLifecycle, 'progressStreamMessage');
-    const finalize = jest.spyOn(installedLifecycle, 'finalizeStreamMessage');
-    const finish = jest.spyOn(installedLifecycle, 'finishStreamMessage');
+    const start = vi.spyOn(installedLifecycle, 'startStreamMessage');
+    const progress = vi.spyOn(installedLifecycle, 'progressStreamMessage');
+    const finalize = vi.spyOn(installedLifecycle, 'finalizeStreamMessage');
+    const finish = vi.spyOn(installedLifecycle, 'finishStreamMessage');
     try {
         const session = new GenerationStreamSession('normal', false, new Date(), null);
         session.messageId = await session.onStartStreaming('...');
@@ -1891,7 +1891,7 @@ test('typed stream progress balances incomplete formatting but final text is lef
         isReactMainChatOwner: () => true, cleanUpMessage: ({ getMessage }) => getMessage,
         countOccurrences: (text, token) => text.split(token).length - 1,
         isOdd: count => count % 2 === 1,
-        scheduleMainChatMessageListPanelRefresh: jest.fn(),
+        scheduleMainChatMessageListPanelRefresh: vi.fn(),
     });
     const session = new GenerationStreamSession('normal', false, new Date(), null);
     await session.onProgressStreaming(0, '```js', false);
@@ -1901,10 +1901,10 @@ test('typed stream progress balances incomplete formatting but final text is lef
 });
 
 test('a completed stream saves while its session remains active', async () => {
-    const save = jest.fn(async shouldSave => shouldSave());
+    const save = vi.fn(async shouldSave => shouldSave());
     registerGenerationShellContext({ state: { ReasoningHandler: class {} }, saveChatConditional: save });
     const session = new GenerationStreamSession('normal', false, new Date(), null);
-    session.finalizeIntermediaryMessage = jest.fn(async () => {});
+    session.finalizeIntermediaryMessage = vi.fn(async () => {});
     await session.onFinishStreaming(0, 'response');
     expect(save).toHaveBeenCalledTimes(1);
     expect(await save.mock.results[0].value).toBe(true);
@@ -1913,16 +1913,16 @@ test('a completed stream saves while its session remains active', async () => {
 test('stopping while the stream finalizer awaits prevents a late save', async () => {
     let release;
     const waiting = new Promise(resolve => { release = resolve; });
-    const save = jest.fn(async () => true);
+    const save = vi.fn(async () => true);
     const context = {
         state: { ReasoningHandler: class {} },
         saveChatConditional: save,
-        rememberMainChatStreamingTransportProcessorTerminal: jest.fn(),
-        mountReactMainChatMessageListPanel: jest.fn(),
+        rememberMainChatStreamingTransportProcessorTerminal: vi.fn(),
+        mountReactMainChatMessageListPanel: vi.fn(),
     };
     registerGenerationShellContext(context);
     const session = new GenerationStreamSession('normal', false, new Date(), null);
-    session.finalizeIntermediaryMessage = jest.fn(async () => waiting);
+    session.finalizeIntermediaryMessage = vi.fn(async () => waiting);
     const pending = session.onFinishStreaming(0, 'response');
     session.onStopStreaming();
     release();
@@ -1933,20 +1933,20 @@ test('stopping while the stream finalizer awaits prevents a late save', async ()
 test('a save queued behind the save lock is invalidated by stop', async () => {
     let release;
     const waiting = new Promise(resolve => { release = resolve; });
-    const committed = jest.fn();
-    const save = jest.fn(async shouldSave => {
+    const committed = vi.fn();
+    const save = vi.fn(async shouldSave => {
         await waiting;
         if (typeof shouldSave !== 'function' || shouldSave()) committed();
     });
     const context = {
         state: { ReasoningHandler: class {} },
         saveChatConditional: save,
-        rememberMainChatStreamingTransportProcessorTerminal: jest.fn(),
-        mountReactMainChatMessageListPanel: jest.fn(),
+        rememberMainChatStreamingTransportProcessorTerminal: vi.fn(),
+        mountReactMainChatMessageListPanel: vi.fn(),
     };
     registerGenerationShellContext(context);
     const session = new GenerationStreamSession('normal', false, new Date(), null);
-    session.finalizeIntermediaryMessage = jest.fn(async () => {});
+    session.finalizeIntermediaryMessage = vi.fn(async () => {});
     const pending = session.onFinishStreaming(0, 'response');
     await Promise.resolve();
     expect(save).toHaveBeenCalledTimes(1);
@@ -1960,10 +1960,10 @@ test('a stream whose owning chat changes while finalizing does not save', async 
     let release;
     let owns = true;
     const waiting = new Promise(resolve => { release = resolve; });
-    const save = jest.fn(async () => true);
+    const save = vi.fn(async () => true);
     registerGenerationShellContext({ state: { ReasoningHandler: class {} }, saveChatConditional: save });
     const session = new GenerationStreamSession('normal', false, new Date(), null, () => owns);
-    session.finalizeIntermediaryMessage = jest.fn(async () => waiting);
+    session.finalizeIntermediaryMessage = vi.fn(async () => waiting);
     const pending = session.onFinishStreaming(0, 'response');
     owns = false;
     release();
@@ -1975,11 +1975,11 @@ test('a stream save queued behind the lock checks live run ownership', async () 
     let release;
     let owns = true;
     const waiting = new Promise(resolve => { release = resolve; });
-    const committed = jest.fn();
-    const save = jest.fn(async predicate => { await waiting; if (predicate()) committed(); });
+    const committed = vi.fn();
+    const save = vi.fn(async predicate => { await waiting; if (predicate()) committed(); });
     registerGenerationShellContext({ state: { ReasoningHandler: class {} }, saveChatConditional: save });
     const session = new GenerationStreamSession('normal', false, new Date(), null, () => owns);
-    session.finalizeIntermediaryMessage = jest.fn(async () => {});
+    session.finalizeIntermediaryMessage = vi.fn(async () => {});
     const pending = session.onFinishStreaming(0, 'response');
     await Promise.resolve();
     owns = false;
@@ -1998,7 +1998,7 @@ test('a stream progress callback cannot write to the replacement chat after an a
         countOccurrences: () => 0,
         isOdd: () => false,
         isReactMainChatOwner: () => true,
-        scheduleMainChatMessageListPanelRefresh: jest.fn(),
+        scheduleMainChatMessageListPanelRefresh: vi.fn(),
     };
     registerGenerationShellContext(context);
     const session = new GenerationStreamSession('normal', false, new Date(), null, () => owns);
@@ -2013,14 +2013,14 @@ test('a stream progress callback cannot write to the replacement chat after an a
 test('stopping while a stream starts prevents late UI activation', async () => {
     let release;
     const waiting = new Promise(resolve => { release = resolve; });
-    const deactivateSendButtons = jest.fn();
+    const deactivateSendButtons = vi.fn();
     registerGenerationShellContext({
         state: { chat: [{ mes: '...' }], ReasoningHandler: class {} },
-        saveReply: jest.fn(() => waiting), deactivateSendButtons,
-        rememberMainChatStreamingTransportProcessorTerminal: jest.fn(),
-        mountReactMainChatMessageListPanel: jest.fn(),
+        saveReply: vi.fn(() => waiting), deactivateSendButtons,
+        rememberMainChatStreamingTransportProcessorTerminal: vi.fn(),
+        mountReactMainChatMessageListPanel: vi.fn(),
         isReactMainChatOwner: () => true,
-        scrollChatToBottom: jest.fn(),
+        scrollChatToBottom: vi.fn(),
     });
     const session = new GenerationStreamSession('normal', false, new Date(), null);
     const pending = session.onStartStreaming('...');
@@ -2032,15 +2032,15 @@ test('stopping while a stream starts prevents late UI activation', async () => {
 
 test('stopping during stream progress prevents a late message update', async () => {
     const chat = [{ mes: 'before stop' }];
-    const refresh = jest.fn();
+    const refresh = vi.fn();
     registerGenerationShellContext({
         state: { chat, ReasoningHandler: class { async process() {} }, scrollLock: true },
         cleanUpMessage: ({ getMessage }) => getMessage,
         countOccurrences: () => 0, isOdd: () => false,
         isReactMainChatOwner: () => true,
         scheduleMainChatMessageListPanelRefresh: refresh,
-        rememberMainChatStreamingTransportProcessorTerminal: jest.fn(),
-        mountReactMainChatMessageListPanel: jest.fn(),
+        rememberMainChatStreamingTransportProcessorTerminal: vi.fn(),
+        mountReactMainChatMessageListPanel: vi.fn(),
     });
     const session = new GenerationStreamSession('normal', false, new Date(), null);
     const pending = session.onProgressStreaming(0, 'late text', false);
@@ -2055,18 +2055,18 @@ test('stopping while reasoning finalizes prevents late completion events', async
     let finishStarted;
     const started = new Promise(resolve => { finishStarted = resolve; });
     const waiting = new Promise(resolve => { release = resolve; });
-    const unblockGeneration = jest.fn();
+    const unblockGeneration = vi.fn();
     registerGenerationShellContext({
         state: { chat: [{ mes: 'text' }], ReasoningHandler: class { async finish() { finishStarted(); await waiting; } } },
         isReactMainChatOwner: () => true,
         unblockGeneration,
-        rememberMainChatStreamingTransportProcessorTerminal: jest.fn(),
-        mountReactMainChatMessageListPanel: jest.fn(),
+        rememberMainChatStreamingTransportProcessorTerminal: vi.fn(),
+        mountReactMainChatMessageListPanel: vi.fn(),
     });
     const { eventSource } = await import('../public/scripts/events.js');
     eventSource.emit.mockClear();
     const session = new GenerationStreamSession('normal', false, new Date(), null);
-    session.onProgressStreaming = jest.fn(async () => {});
+    session.onProgressStreaming = vi.fn(async () => {});
     const pending = session.finalizeIntermediaryMessage(0, 'text', { unlockUI: true });
     await started;
     session.onStopStreaming();
@@ -2083,10 +2083,10 @@ test('the generation shell entry executes through the installed typed lifecycle'
     const { getComposerSnapshot } = await import('../public/scripts/main-chat-composer-service.js');
     let release;
     const waiting = new Promise(resolve => { release = resolve; });
-    const unshallowCharacter = jest.fn(() => waiting);
+    const unshallowCharacter = vi.fn(() => waiting);
     const context = {
         state: { chat: [], this_chid: 0 },
-        setGenerationProgress: jest.fn(), unshallowCharacter, unblockGeneration: jest.fn(),
+        setGenerationProgress: vi.fn(), unshallowCharacter, unblockGeneration: vi.fn(),
     };
     registerGenerationShellContext(context);
     const bootstrap = createGenerationRuntimeBootstrap({
@@ -2109,11 +2109,11 @@ test('the generation shell entry executes through the installed typed lifecycle'
 test('a stopped quiet request does not continue preparation after character loading', async () => {
     let release;
     const waiting = new Promise(resolve => { release = resolve; });
-    const pingServer = jest.fn(async () => true);
+    const pingServer = vi.fn(async () => true);
     registerGenerationShellContext({
         state: { chat: [], this_chid: 0, chat_metadata: {}, online_status: 'no_connection' },
-        setGenerationProgress: jest.fn(), unshallowCharacter: () => waiting,
-        unblockGeneration: jest.fn(), pingServer,
+        setGenerationProgress: vi.fn(), unshallowCharacter: () => waiting,
+        unblockGeneration: vi.fn(), pingServer,
     });
     const controller = new AbortController();
     const pending = executeGenerationRequestInShell({ type: 'quiet', options: { signal: controller.signal }, dryRun: false });
@@ -2154,9 +2154,9 @@ test('stopping during stream startup delay does not reset scroll or start token 
     const context = {
         state: { ReasoningHandler: class {}, scrollLock: true },
         delay: () => { delayStarted(); return waiting; },
-        rememberMainChatStreamingTransportProcessorTerminal: jest.fn(),
-        mountReactMainChatMessageListPanel: jest.fn(),
-        getStoppingStrings: jest.fn(),
+        rememberMainChatStreamingTransportProcessorTerminal: vi.fn(),
+        mountReactMainChatMessageListPanel: vi.fn(),
+        getStoppingStrings: vi.fn(),
     };
     registerGenerationShellContext(context);
     const session = new GenerationStreamSession('normal', false, new Date(), null);
@@ -2174,18 +2174,18 @@ test('typed stream stops before scheduling progress when a token listener cancel
     const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'a', contextRevision: 1 }));
     const controller = new AbortController();
-    const progress = jest.fn(async () => {});
-    const tick = jest.fn(async fn => fn());
-    const mount = jest.fn();
+    const progress = vi.fn(async () => {});
+    const tick = vi.fn(async fn => fn());
+    const mount = vi.fn();
     const session = {
         result: '', messageId: 0, firstMessageText: '', isStopped: false, isFinished: false,
         abortController: controller, ownsRun: () => true, createdAt: new Date(), timeToFirstToken: null,
         toolCalls: [], images: [], reasoningSignature: null, observedTokenCount: 0, observedChunkCount: 0,
-        reasoningHandler: { updateReasoning: jest.fn() }, onProgressStreaming: progress,
+        reasoningHandler: { updateReasoning: vi.fn() }, onProgressStreaming: progress,
         generator: async function* () { yield { text: 'partial', toolCalls: [] }; },
     };
     const ports = {
-        stoppingStrings: () => [], createStopwatch: () => ({ tick }), refresh: jest.fn(),
+        stoppingStrings: () => [], createStopwatch: () => ({ tick }), refresh: vi.fn(),
         emitToken: async () => { controller.abort(); }, mount,
     };
     await expect(lifecycle.generateStream(session, ports)).resolves.toBe('partial');

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { expect, test } from '@jest/globals';
+import { expect, test } from 'vitest';
 
 test.each(['fallback', 'managed-first', 'clean-media-repair', 'legacy-chat', 'delete-shared', 'delete-chat-linked'])(
     'native managed-media integration: %s', scenario => {

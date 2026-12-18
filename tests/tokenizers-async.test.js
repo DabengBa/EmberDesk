@@ -1,19 +1,19 @@
-import { afterAll, beforeEach, expect, jest, test } from '@jest/globals';
+import { afterAll, beforeEach, expect, vi, test } from 'vitest';
 
 const characters = [{ chat: '' }];
 const settings = { openai_model: 'gpt-test' };
-jest.unstable_mockModule('../public/lib.js', () => ({ localforage: { createInstance: () => ({}) }, Popper: {} }));
-jest.unstable_mockModule('../public/scripts/power-user.js', () => ({ registerDebugFunction: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/openai.js', () => ({ oai_settings: settings, main_api: 'openai' }));
-jest.unstable_mockModule('../public/scripts/utils.js', () => ({ getStringHash: value => value }));
+vi.doMock('../public/lib.js', () => ({ localforage: { createInstance: () => ({}) }, Popper: {} }));
+vi.doMock('../public/scripts/power-user.js', () => ({ registerDebugFunction: vi.fn() }));
+vi.doMock('../public/scripts/openai.js', () => ({ oai_settings: settings, main_api: 'openai' }));
+vi.doMock('../public/scripts/utils.js', () => ({ getStringHash: value => value }));
 
 const { getCharactersOwner } = await import('/react/login/workspace/characters.js');
 const { loadCsrfToken } = await import('../public/scripts/request-context.js');
 const { TOKEN_PADDING } = await import('../public/scripts/constants.js');
 const { countTokensOpenAI, countTokensOpenAIAsync, getTokenCount, getTextTokens, decodeTextTokens, guesstimate, tokenizers } = await import('../public/scripts/tokenizers.js');
-const fetchMock = jest.fn();
+const fetchMock = vi.fn();
 globalThis.fetch = fetchMock;
-globalThis.jQuery = { ajax: jest.fn(() => { throw new Error('unexpected jQuery.ajax'); }) };
+globalThis.jQuery = { ajax: vi.fn(() => { throw new Error('unexpected jQuery.ajax'); }) };
 const ok = data => ({ ok: true, json: async () => data });
 let chat = 0;
 

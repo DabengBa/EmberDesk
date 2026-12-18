@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals';
+import { vi } from 'vitest';
 import { publishQuietToLoud } from '../app/lib/chat/generation-publication.js';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
@@ -14,9 +14,9 @@ function fixture() {
     let owned = true;
     const ports = {
         reply: 'answer', ownsRun: () => owned, getChat: () => current,
-        transform: jest.fn(async text => text), createMessage: jest.fn(text => ({ mes: text })),
-        markTainted: jest.fn(), emitSent: jest.fn(async () => {}), render: jest.fn(),
-        emitRendered: jest.fn(async () => {}), save: jest.fn(async () => {}),
+        transform: vi.fn(async text => text), createMessage: vi.fn(text => ({ mes: text })),
+        markTainted: vi.fn(), emitSent: vi.fn(async () => {}), render: vi.fn(),
+        emitRendered: vi.fn(async () => {}), save: vi.fn(async () => {}),
     };
     return { chat, ports, stop: () => { owned = false; }, switchChat: () => { current = []; }, current: () => current };
 }
@@ -87,7 +87,7 @@ test('completion is suppressed if ownership is lost before quiet generation retu
     let chat = [];
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'a', chatReference: chat, contextRevision: 0 }));
     const wait = deferred();
-    const onComplete = jest.fn();
+    const onComplete = vi.fn();
     const pending = lifecycle.run({ foreground: true, execute: () => wait.promise, onComplete });
     chat = [];
     wait.resolve('reply');
@@ -103,7 +103,7 @@ test('typed lifecycle retains foreground admission until asynchronous publicatio
     const entered = deferred();
     const first = lifecycle.run({ foreground: true, execute: async () => 'reply', onComplete: async () => { entered.resolve(); await wait.promise; } });
     await entered.promise;
-    const duplicate = jest.fn();
+    const duplicate = vi.fn();
     expect(await lifecycle.run({ foreground: true, execute: duplicate })).toBeUndefined();
     expect(duplicate).not.toHaveBeenCalled();
     wait.resolve();

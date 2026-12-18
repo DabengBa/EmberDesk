@@ -1,12 +1,12 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../public/scripts/message-service-media.js', import.meta.url), 'utf8');
 const code = source.slice(source.indexOf('export function appendMediaToMessage(')).replace('export ', '');
 
 test('media adapter normalizes the message and schedules a React refresh without accessing the legacy row', () => {
-    const refresh = jest.fn();
-    const normalize = jest.fn();
+    const refresh = vi.fn();
+    const normalize = vi.fn();
     const append = new Function('ensureMessageMediaIsArray', 'scheduleMainChatMessageListPanelRefresh', `${code}; return appendMediaToMessage;`)(normalize, refresh);
     const message = { extra: { files: [{ name: 'notes.txt', size: 12 }] } };
     const row = Object.freeze({});

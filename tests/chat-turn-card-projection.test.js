@@ -1,4 +1,4 @@
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 import { projectChatTurnCards } from '../public/scripts/chat-turn-card-projection.js';
 import { readRepoFile } from './helpers/frontend-structure-contract.js';
 

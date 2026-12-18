@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { afterEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, describe, expect, vi, test } from 'vitest';
 
 import { setConfigFilePath } from '../src/util.ts';
 import {
@@ -71,7 +71,7 @@ function createDirectories(root) {
 }
 
 function createManager() {
-    const manager = createCanonicalSqliteManager({ logger: { info: jest.fn(), warn: jest.fn() } });
+    const manager = createCanonicalSqliteManager({ logger: { info: vi.fn(), warn: vi.fn() } });
     managers.push(manager);
     return manager;
 }

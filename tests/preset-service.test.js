@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 
 import { stripTypeScriptTypes } from 'node:module';
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 
 let factory;
 beforeAll(async () => {

@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../app/lib/chat/chat-ops-history.js', import.meta.url), 'utf8');
@@ -7,7 +7,7 @@ const code = source.slice(start, source.indexOf('\n}', start) + 2).replace('expo
 
 test.each([true, false])('print projects chat and respects queued scroll restoration (%s)', async restore => {
     const state = { mainChatMessageUiState: new Map([[1, {}]]), reactMainChatProjectionCleared: true };
-    const mount = jest.fn(), scroll = jest.fn();
+    const mount = vi.fn(), scroll = vi.fn();
     const env = {
         state,
         document: { getElementById: () => ({ hasAttribute: () => false }) },

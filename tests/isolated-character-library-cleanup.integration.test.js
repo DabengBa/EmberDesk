@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 
 const testsRoot = fileURLToPath(new URL('.', import.meta.url));
 const playwright = path.join(testsRoot, 'node_modules/@playwright/test/cli.js');

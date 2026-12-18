@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { parseI18nAttributeSpecs } from '../public/scripts/i18n-data.js';
 
 function load(name, context, exports) {
@@ -16,7 +16,7 @@ function load(name, context, exports) {
 }
 
 test('session timer starts once at DOM ready and pings only a loaded user', async () => {
-    const listeners = {}, timers = [], deferred = [], fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ handle: 'alice' }) });
+    const listeners = {}, timers = [], deferred = [], fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ handle: 'alice' }) });
     const context = { document: { readyState: 'loading', addEventListener: (name, fn) => { listeners[name] = fn; } },
         setInterval: (fn, ms) => timers.push([fn, ms]), setTimeout: fn => deferred.push(fn), fetch, getRequestHeaders: () => ({}), console };
     const user = load('user', context, 'setUserControls');
@@ -34,7 +34,7 @@ test('session timer starts once at DOM ready and pings only a loaded user', asyn
 });
 
 test('session timer starts when module loads after DOM ready', () => {
-    const setInterval = jest.fn(), deferred = [];
+    const setInterval = vi.fn(), deferred = [];
     load('user', { document: { readyState: 'complete' }, setInterval, setTimeout: fn => deferred.push(fn), console }, 'setUserControls');
     expect(setInterval).not.toHaveBeenCalled();
     deferred[0]();
@@ -46,7 +46,7 @@ test('drawer binding replaces same namespace per element without affecting other
     const element = { addEventListener: (type, fn) => handlers.add(fn), removeEventListener: (type, fn) => handlers.delete(fn) };
     const document = { querySelectorAll: () => [element] };
     const { initWorkspacePanelDrawerBridge } = load('workspace-panel-host-controller', { document }, 'initWorkspacePanelDrawerBridge');
-    const first = jest.fn(), second = jest.fn(), other = jest.fn();
+    const first = vi.fn(), second = vi.fn(), other = vi.fn();
     const init = (drawerNamespace, remount) => initWorkspacePanelDrawerBridge({ drawerSelector: '.drawer', drawerNamespace, remount });
     init('one', first); init('two', other); init('one', second);
     for (const handler of handlers) handler();
@@ -58,7 +58,7 @@ test('drawer binding replaces same namespace per element without affecting other
 test('action loader uses native toast nodes and retains independent handles', async () => {
     const children = [];
     const document = { createElement: () => ({ dataset: {}, appendChild(node) { children.push(node); }, setAttribute() {}, addEventListener() {}, closest() { return null; } }) };
-    const info = jest.fn(() => ({ nodeType: 1 })), clear = jest.fn();
+    const info = vi.fn(() => ({ nodeType: 1 })), clear = vi.fn();
     const context = { document, toastr: { info, clear }, t: strings => strings[0], console };
     const { showActionLoader } = load('action-loader', context, 'showActionLoader');
     const first = showActionLoader({ blocking: false, message: 'first' });
@@ -86,11 +86,11 @@ test.each(['transitionend', 'timeout'])('blocking loaders share overlay until th
     const overlay = new HTMLElement(), spinner = new HTMLElement(), preloader = new HTMLElement();
     const document = { createElement: () => new HTMLElement(), getElementById: id => ({ loader: overlay, 'load-spinner': spinner, preloader })[id] };
     class Popup {
-        constructor() { popup = this; this.dlg = new HTMLElement(); this.closeButton = new HTMLElement(); this.complete = jest.fn().mockResolvedValue(); }
+        constructor() { popup = this; this.dlg = new HTMLElement(); this.closeButton = new HTMLElement(); this.complete = vi.fn().mockResolvedValue(); }
         show() {}
     }
     const context = { document, HTMLElement, Popup, POPUP_TYPE: { DISPLAY: 1 }, POPUP_RESULT: { AFFIRMATIVE: 1 },
-        toastr: { info: () => new HTMLElement(), clear: jest.fn() }, t: strings => strings[0], console,
+        toastr: { info: () => new HTMLElement(), clear: vi.fn() }, t: strings => strings[0], console,
         shouldAnimateOverlayHide: () => true, getComputedStyle: () => ({ transitionDuration: '1s' }),
         setTimeout: fn => { const id = ++timerId; timers.set(id, fn); return id; }, clearTimeout: id => timers.delete(id) };
     const { showActionLoader } = load('action-loader', context, 'showActionLoader');
@@ -109,7 +109,7 @@ test.each(['transitionend', 'timeout'])('blocking loaders share overlay until th
 });
 
 test('locale application translates documents and markup and emits document event', async () => {
-    const translated = [], events = [], observer = { observe: jest.fn() };
+    const translated = [], events = [], observer = { observe: vi.fn() };
     class Document { constructor() { this.documentElement = {}; this.body = { innerHTML: 'translated markup' }; } querySelectorAll() { return [this.element]; } dispatchEvent(e) { events.push(e.type); } }
     const document = new Document(); document.element = { getAttribute: () => 'key' };
     const parsed = new Document(); parsed.element = { getAttribute: () => 'key' };
@@ -128,7 +128,7 @@ test('locale application translates documents and markup and emits document even
 });
 
 test('missing translation debug report reads native text and attribute fallbacks', async () => {
-    const functions = {}, table = jest.fn();
+    const functions = {}, table = vi.fn();
     const element = { textContent: ' Text fallback ', getAttribute: name => ({ 'data-i18n': '[title][placeholder]Missing;Text missing', placeholder: 'Hint' })[name] ?? null,
         hasAttribute: name => name === 'placeholder' };
     class Document { constructor() { this.documentElement = {}; } querySelectorAll() { return [element]; } dispatchEvent() {} }

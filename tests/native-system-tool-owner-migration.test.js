@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 const systemSource = readFileSync(new URL('../public/scripts/system-messages.js', import.meta.url), 'utf8');
@@ -19,8 +19,8 @@ test('system messages use the message-service owner and preserve send-button sta
     const functionSource = systemSource.slice(start, end).replace('export function', 'function');
     const liveChat = [];
     const message = { mes: 'system message' };
-    const addOneMessage = jest.fn();
-    const setSending = jest.fn();
+    const addOneMessage = vi.fn();
+    const setSending = vi.fn();
     const sendSystemMessage = new Function(
         'chat', 'getSystemMessageByType', 'addOneMessage', 'setSending',
         `${functionSource}; return sendSystemMessage;`,
@@ -44,11 +44,11 @@ test('tool cards add through the message-service owner and queue the live chat-o
         .replace('ToolManager.#formatToolInvocationMessage(merged)', 'helpers.formatToolInvocationMessage(merged)')
         .replace(/ToolManager\./g, '');
     const liveChat = [];
-    const addOneMessage = jest.fn();
-    const saveChatConditional = jest.fn(async predicate => {
+    const addOneMessage = vi.fn();
+    const saveChatConditional = vi.fn(async predicate => {
         if (!predicate || predicate()) return true;
     });
-    const eventSource = { emit: jest.fn(async () => {}) };
+    const eventSource = { emit: vi.fn(async () => {}) };
     const eventTypes = { TOOL_CALLS_PERFORMED: 'performed', TOOL_CALLS_RENDERED: 'rendered' };
     const card = { mes: 'tool card', extra: {} };
     const saveFunctionToolInvocations = new Function(
@@ -59,9 +59,9 @@ test('tool cards add through the message-service owner and queue the live chat-o
             formatToolInvocationMessage: () => card.mes,
         };
         ${methodSource}; return saveFunctionToolInvocations;`,
-    )(liveChat, eventSource, eventTypes, addOneMessage, saveChatConditional, value => value, {}, jest.fn(), card, () => card);
+    )(liveChat, eventSource, eventTypes, addOneMessage, saveChatConditional, value => value, {}, vi.fn(), card, () => card);
     const invocations = [{ name: 'outside', parameters: '{}', result: 'result' }];
-    const ownsRun = jest.fn(() => true);
+    const ownsRun = vi.fn(() => true);
 
     await saveFunctionToolInvocations(invocations, { ownsRun });
 

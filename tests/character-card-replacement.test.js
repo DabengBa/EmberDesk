@@ -1,11 +1,11 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { replaceCharacterCard } from '../public/scripts/character-card-replacement.js';
 
 test.each(['file', 'url'])('replacement via %s keeps the captured target and does not reopen a different chat', async method => {
     const target = { avatar: 'original.png', chat: 'original chat', session: 1 };
     let current = target;
-    const replace = jest.fn(async () => { current = { avatar: 'other.png', chat: 'other chat', session: 2 }; return true; });
-    const reopen = jest.fn();
+    const replace = vi.fn(async () => { current = { avatar: 'other.png', chat: 'other chat', session: 2 }; return true; });
+    const reopen = vi.fn();
     await replaceCharacterCard(target, async avatar => replace(method, avatar), () => current, reopen);
     expect(replace).toHaveBeenCalledWith(method, 'original.png');
     expect(reopen).not.toHaveBeenCalled();
@@ -13,7 +13,7 @@ test.each(['file', 'url'])('replacement via %s keeps the captured target and doe
 
 test('only a successful replacement reloads the original live chat', async () => {
     const target = { avatar: 'original.png', chat: 'original chat', session: 1 };
-    const reopen = jest.fn();
+    const reopen = vi.fn();
     await replaceCharacterCard(target, async () => false, () => target, reopen);
     expect(reopen).not.toHaveBeenCalled();
     await replaceCharacterCard(target, async () => true, () => ({ ...target }), reopen);
@@ -24,7 +24,7 @@ test('only a successful replacement reloads the original live chat', async () =>
 test('the replacement reload can recheck its session after it begins', async () => {
     const target = { avatar: 'original.png', chat: 'original chat', session: 1 };
     let current = target;
-    const reopen = jest.fn(async (_, isCurrent) => {
+    const reopen = vi.fn(async (_, isCurrent) => {
         expect(isCurrent()).toBe(true);
         await Promise.resolve();
         current = { ...target, session: 2 };

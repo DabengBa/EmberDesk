@@ -1,24 +1,24 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 
-const button = { addEventListener: jest.fn((_event, handler) => { button.handler = handler; }) };
-const message = { setAttribute: jest.fn() };
+const button = { addEventListener: vi.fn((_event, handler) => { button.handler = handler; }) };
+const message = { setAttribute: vi.fn() };
 const toastNode = { querySelector: selector => ({ '.toast-message': message, '.toast-title': {}, '.toast-progress': { style: {} }, '.world-info-batch-cancel': button })[selector] };
 const toast = [toastNode];
-const notify = { info: jest.fn(() => toast), clear: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() };
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: notify, setNotificationHtml: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ translate: text => text }));
+const notify = { info: vi.fn(() => toast), clear: vi.fn(), warning: vi.fn(), success: vi.fn(), error: vi.fn() };
+vi.doMock('../public/scripts/notifications.js', () => ({ default: notify, setNotificationHtml: vi.fn() }));
+vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
 const { createWorldInfoImportUi } = await import('../public/scripts/world-info-import-ui.js');
 
 test('batch import uses native progress cancellation while the in-flight file completes', async () => {
-    const input = {}, icon = { classList: { add: jest.fn(), remove: jest.fn() } };
-    const menu = { querySelector: () => icon, classList: { toggle: jest.fn() }, setAttribute: jest.fn() };
+    const input = {}, icon = { classList: { add: vi.fn(), remove: vi.fn() } };
+    const menu = { querySelector: () => icon, classList: { toggle: vi.fn() }, setAttribute: vi.fn() };
     const saved = { document: globalThis.document, fetch: globalThis.fetch, FormData: globalThis.FormData };
     globalThis.document = { querySelector: selector => selector === '#world_import_file' ? input : menu };
     globalThis.FormData = class { append() {} };
     let resolveFetch, onFetch;
     const fetchStarted = new Promise(resolve => { onFetch = resolve; });
-    globalThis.fetch = jest.fn(() => { onFetch(); return new Promise(resolve => { resolveFetch = resolve; }); });
-    const release = jest.fn(), refresh = jest.fn(async () => {}), select = jest.fn(async () => {});
+    globalThis.fetch = vi.fn(() => { onFetch(); return new Promise(resolve => { resolveFetch = resolve; }); });
+    const release = vi.fn(), refresh = vi.fn(async () => {}), select = vi.fn(async () => {});
     let names = [];
     const ui = createWorldInfoImportUi({
         getWorldNames: () => names, getSanitizedFilename: name => name,
@@ -27,7 +27,7 @@ test('batch import uses native progress cancellation while the in-flight file co
         parseJsonFile: async () => ({ entries: {} }), getRequestHeaders: () => ({}),
         updateWorldInfoList: refresh, selectWorldInfoEditorName: select,
         showLocalDialog: async () => ({ action: 'stop' }),
-        eventSource: { emit: jest.fn() }, event_types: { WORLDINFO_SETTINGS_UPDATED: 'updated' },
+        eventSource: { emit: vi.fn() }, event_types: { WORLDINFO_SETTINGS_UPDATED: 'updated' },
         t: (parts, ...args) => parts.reduce((s, part, i) => s + part + (args[i] ?? ''), ''),
         translate: value => value, escapeHtml: value => value,
     });

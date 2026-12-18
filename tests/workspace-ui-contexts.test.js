@@ -1,10 +1,10 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { installWorkspaceUiContexts } from '../app/lib/workspace-ui-contexts.ts';
 
 test('workspace UI contexts are installed in order with live getters and forwarding', () => {
     let currentMainApi = 'openai';
-    const getExtensionPrompt = jest.fn((...args) => ['extension', ...args]);
-    const substituteParams = jest.fn((...args) => ['substituted', ...args]);
+    const getExtensionPrompt = vi.fn((...args) => ['extension', ...args]);
+    const substituteParams = vi.fn((...args) => ['substituted', ...args]);
     const calls = [];
     const ports = {
 

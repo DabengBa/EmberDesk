@@ -4,13 +4,13 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 
 import express from 'express';
-import { afterAll, beforeAll, expect, jest, test } from '@jest/globals';
+import { afterAll, beforeAll, expect, vi, test } from 'vitest';
 import { setConfigFilePath } from '../src/util.ts';
 import { canonicalSqliteManager } from '../src/canonical-sqlite.ts';
 import { runCanonicalMigrations } from '../src/canonical-sqlite-migrations.ts';
 import { auditCanonicalChatShadowImport, runCanonicalChatShadowImport } from '../src/canonical-chat-shadow-import.ts';
 
-jest.setTimeout(20000);
+vi.setConfig({ testTimeout: 20000 });
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'emberdesk-chat-http-concurrency-'));
 const configPath = path.join(root, 'config.jsonc');
 fs.writeFileSync(configPath, JSON.stringify({

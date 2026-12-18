@@ -1,11 +1,11 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 
 const callbacks = new Map();
-jest.unstable_mockModule('../public/scripts/events.js', () => ({
+vi.doMock('../public/scripts/events.js', () => ({
     event_types: { CHARACTER_PAGE_LOADED: 'page' },
     eventSource: { on: (name, callback) => callbacks.set(name, callback) },
 }));
-jest.unstable_mockModule('../public/scripts/BulkEditOverlay.js', () => ({
+vi.doMock('../public/scripts/BulkEditOverlay.js', () => ({
     BulkEditOverlay: class { static containerId = 'rm_print_characters_block'; static characterClass = 'character_select'; },
     BulkEditOverlayState: { select: 'select', browse: 'browse' },
     CharacterContextMenu: class {},
@@ -42,11 +42,11 @@ test('React bulk controls, page reload and selection work without jQuery', async
         state: 'browse', callbacks: [], addStateChangeCallback(fn) { this.callbacks.push(fn); },
         selectState() { if (this.state !== 'select') { this.state = 'select'; this.callbacks.forEach(fn => fn(this.state)); } },
         browseState() { if (this.state !== 'browse') { this.state = 'browse'; this.callbacks.forEach(fn => fn(this.state)); } },
-        updateSelectedCount: jest.fn(), onPageLoad: jest.fn(),
-        toggleSingleCharacter: jest.fn(element => { element.checked = !element.checked; }),
-        handleContextMenuDelete: jest.fn(),
+        updateSelectedCount: vi.fn(), onPageLoad: vi.fn(),
+        toggleSingleCharacter: vi.fn(element => { element.checked = !element.checked; }),
+        handleContextMenuDelete: vi.fn(),
     };
-    const sync = jest.fn();
+    const sync = vi.fn();
     registerCharacterLifecycleShellContext({ state: { characterGroupOverlay: overlay }, syncReactCharacterLibraryToolbarState: sync });
     try {
         initBulkEdit();
@@ -60,7 +60,7 @@ test('React bulk controls, page reload and selection work without jQuery', async
         expect(overlay.handleContextMenuDelete).toHaveBeenCalledTimes(1);
         callbacks.get('page')(); callbacks.get('page')();
         expect(overlay.onPageLoad).toHaveBeenCalledTimes(2);
-        const laterListener = jest.fn(); doc.addEventListener('click', laterListener);
+        const laterListener = vi.fn(); doc.addEventListener('click', laterListener);
         doc.isCheckbox = true; doc.dispatchEvent(new Event('click'));
         expect(laterListener).not.toHaveBeenCalled();
         doc.isCheckbox = false; doc.dispatchEvent(new Event('click'));
@@ -103,9 +103,9 @@ test('legacy rows gain one checkbox per page refresh and are cleaned on exit', (
         state: 'browse', callbacks: [], addStateChangeCallback(fn) { this.callbacks.push(fn); },
         selectState() { if (this.state !== 'select') { this.state = 'select'; this.callbacks.forEach(fn => fn(this.state)); } },
         browseState() { if (this.state !== 'browse') { this.state = 'browse'; this.callbacks.forEach(fn => fn(this.state)); } },
-        updateSelectedCount: jest.fn(), onPageLoad: jest.fn(),
+        updateSelectedCount: vi.fn(), onPageLoad: vi.fn(),
     };
-    registerCharacterLifecycleShellContext({ state: { characterGroupOverlay: overlay }, syncReactCharacterLibraryToolbarState: jest.fn() });
+    registerCharacterLifecycleShellContext({ state: { characterGroupOverlay: overlay }, syncReactCharacterLibraryToolbarState: vi.fn() });
     try {
         initBulkEdit(); overlay.selectState();
         expect(row.children).toHaveLength(1);

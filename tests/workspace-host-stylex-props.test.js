@@ -1,4 +1,4 @@
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 import fs from 'node:fs';
 
 const read = relativePath => fs.readFileSync(`../${relativePath}`, 'utf8');

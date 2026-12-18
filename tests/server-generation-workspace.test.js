@@ -1,9 +1,9 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { captureWorkspaceWorldRuntime, createWorkspaceGeneration, createWorkspaceGenerationPreparation, getWorkspaceGenerationTargetSnapshot, subscribeWorkspaceGenerationEvents } from '../app/lib/generation/workspace.ts';
 
 test('snapshot requests release their transport when a tab detaches', async () => {
     const { createWorkspaceGenerationRequest } = await import('../app/lib/generation/workspace.ts');
-    const transport = jest.fn(async () => new Response(null, { status: 204 }));
+    const transport = vi.fn(async () => new Response(null, { status: 204 }));
     const request = createWorkspaceGenerationRequest(() => ({}), transport);
     const controller = new AbortController();
     await request('/run?snapshot=1', undefined, { signal: controller.signal });
@@ -12,34 +12,34 @@ test('snapshot requests release their transport when a tab detaches', async () =
 });
 
 test('generation event subscription resets its watchdog and closes on disconnect', () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const handlers = {};
-    const source = { addEventListener: (type, handler) => { handlers[type] = handler; }, close: jest.fn(), readyState: 0 };
-    const notifyDisconnect = jest.fn();
-    const listener = jest.fn();
+    const source = { addEventListener: (type, handler) => { handlers[type] = handler; }, close: vi.fn(), readyState: 0 };
+    const notifyDisconnect = vi.fn();
+    const listener = vi.fn();
     try {
         const close = subscribeWorkspaceGenerationEvents('run/1', listener, { open: url => {
             expect(url).toBe('/api/chats/generation/run%2F1/events');
             return source;
         }, notifyDisconnect, closedState: 2 });
-        jest.advanceTimersByTime(40_000);
+        vi.advanceTimersByTime(40_000);
         handlers.delta({ data: '{"type":"delta","text":"hello"}' });
-        jest.advanceTimersByTime(40_000);
+        vi.advanceTimersByTime(40_000);
         expect(source.close).not.toHaveBeenCalled();
-        jest.advanceTimersByTime(5_000);
+        vi.advanceTimersByTime(5_000);
         expect(source.close).toHaveBeenCalledTimes(1);
         expect(notifyDisconnect).toHaveBeenCalledTimes(1);
         expect(listener.mock.calls.map(([event]) => event)).toEqual([{ type: 'delta', text: 'hello' }, { type: 'disconnected' }]);
         close();
-        jest.runOnlyPendingTimers();
+        vi.runOnlyPendingTimers();
         expect(notifyDisconnect).toHaveBeenCalledTimes(1);
     } finally {
-        jest.useRealTimers();
+        vi.useRealTimers();
     }
 });
 
 test('temporary request target preserves system history and generation metadata', () => {
-    const current = jest.fn();
+    const current = vi.fn();
     const target = getWorkspaceGenerationTargetSnapshot({ characterSelected: false, characterName: 'neutral', neutralName: 'neutral', preview: false,
         hasDraft: () => false, current, history: [{ is_system: true, mes: null }, { is_user: true, mes: 'hi', extra: { api: 'openai', type: 'note', files: ['a'], ignored: 1 } }] });
     expect(target).toEqual({ temporary: true, history: [
@@ -50,9 +50,9 @@ test('temporary request target preserves system history and generation metadata'
 });
 
 test.each(['regenerate', 'continue'])('preview %s ignores the composer and stages no attachments', async action => {
-    const target = jest.fn(() => ({ version: 'v' }));
-    const stageAttachments = jest.fn();
-    const preview = jest.fn(async () => ({ connection: { model: 'm' }, messages: [], budget: { contextTokens: 100, responseTokens: 20, promptTokens: 30 } }));
+    const target = vi.fn(() => ({ version: 'v' }));
+    const stageAttachments = vi.fn();
+    const preview = vi.fn(async () => ({ connection: { model: 'm' }, messages: [], budget: { contextTokens: 100, responseTokens: 20, promptTokens: 30 } }));
     const preparation = createWorkspaceGenerationPreparation({ generation: {}, target, text: () => 'draft',
         snapshot: () => ({ contextKey: 'chat' }), hasAttachments: () => true, stageAttachments,
         activations: () => [], captureWorld: async () => ({ worldInfo: [], scanPrompts: [] }), ownsComposer: () => true,
@@ -66,7 +66,7 @@ test.each(['regenerate', 'continue'])('preview %s ignores the composer and stage
 
 test('continue preparation is cancellable before creation', async () => {
     const world = Promise.withResolvers();
-    const request = jest.fn();
+    const request = vi.fn();
     const generation = createWorkspaceGeneration({ request, subscribe() {}, changed() {}, finished() {} });
     const preparation = createWorkspaceGenerationPreparation({ generation, target: () => ({ version: 'v' }), snapshot: () => ({ contextKey: 'c' }),
         ownsComposer: () => true, requestId: () => 'r', clearViewport() {}, beginViewport() {}, scrollForPreparation() {},
@@ -95,7 +95,7 @@ test('send preparation preserves attachment, world, settings and creation order'
 });
 
 test('preview stops after a changed composer and does not issue a request', async () => {
-    const preview = jest.fn();
+    const preview = vi.fn();
     const preparation = createWorkspaceGenerationPreparation({ generation: {}, target: () => ({ temporary: true }), text: () => 'draft',
         snapshot: () => ({ contextKey: 'old' }), hasAttachments: () => false, activations: () => [],
         captureWorld: async () => ({ worldInfo: [], scanPrompts: [] }), ownsComposer: () => false, preview });
@@ -104,7 +104,7 @@ test('preview stops after a changed composer and does not issue a request', asyn
 });
 
 test('preview carries staged files and world snapshot into the request and maps its budget', async () => {
-    const preview = jest.fn(async () => ({ connection: { model: 'm' }, messages: [{ role: 'user' }, { role: 'system' }],
+    const preview = vi.fn(async () => ({ connection: { model: 'm' }, messages: [{ role: 'user' }, { role: 'system' }],
         budget: { contextTokens: 100, responseTokens: 20, promptTokens: 30 }, tools: [{ name: 't' }], toolChoice: 'auto' }));
     const preparation = createWorkspaceGenerationPreparation({ generation: {}, target: () => ({ temporary: true }), text: () => 'draft',
         snapshot: () => ({ contextKey: 'chat' }), hasAttachments: () => true, stageAttachments: async () => ['file'],
@@ -118,7 +118,7 @@ test('preview carries staged files and world snapshot into the request and maps 
 });
 
 test('preview includes sampling parameters and marks trailing pending user entry', async () => {
-    const preview = jest.fn(async () => ({
+    const preview = vi.fn(async () => ({
         connection: { model: 'gpt-4o-mini', temperature: 0.7, topP: 0.9, frequencyPenalty: 0.1, presencePenalty: 0.2 },
         messages: [{ role: 'system', content: 'sys' }, { role: 'user', content: 'hi' }],
         budget: { contextTokens: 1000, responseTokens: 100, promptTokens: 50 },
@@ -152,7 +152,7 @@ test('world runtime captures active entries and only non-empty scan prompts in o
 });
 
 test.each(['fast', 'slow', 'stop'])('a prepared send only shows waiting after the delay (%s)', async outcome => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     try {
         const run = { id: 'send', status: 'running', kind: 'send' };
         let deliver;
@@ -172,19 +172,19 @@ test.each(['fast', 'slow', 'stop'])('a prepared send only shows waiting after th
             expect(await workspace.create(target, command, view)).toBeUndefined();
         } else {
             await workspace.create(target, command, view);
-            jest.advanceTimersByTime(249);
+            vi.advanceTimersByTime(249);
             expect(workspace.display().waiting).toBeFalsy();
             if (outcome === 'slow') {
-                jest.advanceTimersByTime(1);
+                vi.advanceTimersByTime(1);
                 expect(workspace.display().waiting).toBe(true);
             }
             deliver({ type: 'terminal', run: { ...run, status: 'completed' } });
         }
-        jest.advanceTimersByTime(250);
+        vi.advanceTimersByTime(250);
         expect(workspace.display()).toBeNull();
-        expect(jest.getTimerCount()).toBe(0);
+        expect(vi.getTimerCount()).toBe(0);
     } finally {
-        jest.useRealTimers();
+        vi.useRealTimers();
     }
 });
 
@@ -368,7 +368,7 @@ test('a permanently disconnected temporary stream releases the workspace', async
 });
 
 test('a disconnected persistent stream backs off, reconnects, and resyncs without losing timers', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     try {
         const run = { id: 'persist-run', status: 'running', kind: 'send' };
         const listeners = [];
@@ -393,7 +393,7 @@ test('a disconnected persistent stream backs off, reconnects, and resyncs withou
         expect(workspace.busy()).toBe(true);
         expect(listeners[0].closed).toBe(true);
 
-        jest.advanceTimersByTime(100);
+        vi.advanceTimersByTime(100);
         expect(listeners).toHaveLength(2);
         listeners[1].listener({ type: 'snapshot', run, text: 'part 1 + part 2' });
         expect(workspace.reconnecting()).toBe(false);
@@ -406,9 +406,9 @@ test('a disconnected persistent stream backs off, reconnects, and resyncs withou
         listeners[2].listener({ type: 'terminal', run: { ...run, status: 'completed' } });
         expect(workspace.reconnecting()).toBe(false);
         expect(finished).toEqual([{ ...run, status: 'completed' }]);
-        expect(jest.getTimerCount()).toBe(0);
+        expect(vi.getTimerCount()).toBe(0);
     } finally {
-        jest.useRealTimers();
+        vi.useRealTimers();
     }
 });
 

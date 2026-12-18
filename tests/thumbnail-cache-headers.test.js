@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import express from 'express';
-import { afterAll, beforeAll, describe, expect, test } from '@jest/globals';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
 import { USER_DIRECTORY_TEMPLATE } from '../src/constants.ts';
 import { setConfigFilePath } from '../src/util.ts';

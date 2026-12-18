@@ -1,4 +1,4 @@
-import { afterEach, expect, jest, test } from '@jest/globals';
+import { afterEach, expect, vi, test } from 'vitest';
 
 const characters = [
     { avatar: 'a.png', name: 'A', data: { character_book: { name: 'A book', entries: [] } } },
@@ -8,17 +8,17 @@ const characters = [
     ] } } },
 ];
 let reference;
-const storage = { getItem: jest.fn(() => 'true'), setItem: jest.fn() };
-jest.unstable_mockModule('../public/scripts/util/AccountStorage.js', () => ({ accountStorage: storage }));
-jest.unstable_mockModule('../public/scripts/popup.js', () => ({ callGenericPopup: jest.fn(), POPUP_RESULT: {}, POPUP_TYPE: {} }));
-jest.unstable_mockModule('../public/scripts/tags.js', () => ({ tag_import_setting: {} }));
-jest.unstable_mockModule('../public/scripts/extensions/regex/engine.js', () => ({ isScopedScriptsAllowed: jest.fn(), allowScopedScripts: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/world-info.js', () => ({ importEmbeddedWorldInfo: (...args) => reference.importEmbeddedWorldInfo(...args), world_names: [] }));
-jest.unstable_mockModule('../public/scripts/world-info-state.js', () => ({ world_names: [] }));
-const notifications = { info: jest.fn(), success: jest.fn(), error: jest.fn(), warning: jest.fn() };
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: notifications }));
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ translate: x => x, t: (s, ...v) => s.reduce((a, x, i) => a + x + (v[i] ?? ''), '') }));
-jest.unstable_mockModule('/react/login/workspace/prompt-runtime.js', () => ({
+const storage = { getItem: vi.fn(() => 'true'), setItem: vi.fn() };
+vi.doMock('../public/scripts/util/AccountStorage.js', () => ({ accountStorage: storage }));
+vi.doMock('../public/scripts/popup.js', () => ({ callGenericPopup: vi.fn(), POPUP_RESULT: {}, POPUP_TYPE: {} }));
+vi.doMock('../public/scripts/tags.js', () => ({ tag_import_setting: {} }));
+vi.doMock('../public/scripts/extensions/regex/engine.js', () => ({ isScopedScriptsAllowed: vi.fn(), allowScopedScripts: vi.fn() }));
+vi.doMock('../public/scripts/world-info.js', () => ({ importEmbeddedWorldInfo: (...args) => reference.importEmbeddedWorldInfo(...args), world_names: [] }));
+vi.doMock('../public/scripts/world-info-state.js', () => ({ world_names: [] }));
+const notifications = { info: vi.fn(), success: vi.fn(), error: vi.fn(), warning: vi.fn() };
+vi.doMock('../public/scripts/notifications.js', () => ({ default: notifications }));
+vi.doMock('../public/scripts/i18n.js', () => ({ translate: x => x, t: (s, ...v) => s.reduce((a, x, i) => a + x + (v[i] ?? ''), '') }));
+vi.doMock('/react/login/workspace/prompt-runtime.js', () => ({
     substituteParams: text => text,
     renderWorkspaceMarkdown: text => text,
 }), { virtual: true });
@@ -28,14 +28,14 @@ const { convertCharacterBook } = await import('../public/scripts/world-info-conv
 const previousDocument = globalThis.document, previousDollar = globalThis.$;
 afterEach(() => { globalThis.document = previousDocument; globalThis.$ = previousDollar; });
 
-function fixture(control, persist = jest.fn(async () => {})) {
-    const change = jest.fn();
+function fixture(control, persist = vi.fn(async () => {})) {
+    const change = vi.fn();
     globalThis.document = { querySelector: () => control, querySelectorAll: () => [], getElementById: () => ({ value: '', dispatchEvent: change }) };
     let release;
     const saved = new Promise(resolve => { release = resolve; });
-    const save = jest.fn(() => saved);
+    const save = vi.fn(() => saved);
     reference = createWorldInfoReferenceUi({ characters, accountStorage: storage, saveWorldInfo: save,
-        convertCharacterBook, updateWorldInfoList: jest.fn(), persistEmbeddedWorldLink: persist,
+        convertCharacterBook, updateWorldInfoList: vi.fn(), persistEmbeddedWorldLink: persist,
         getSanitizedFilename: async name => name.replaceAll('/', ''),
         t: (s, ...v) => s.reduce((a, x, i) => a + x + (v[i] ?? ''), '') });
     return { save, release, change, persist };
@@ -50,7 +50,7 @@ test('unified import persists the captured character even when the selected char
     // Exercise an existing numeric draft sentinel as the previous identity.
     control.worldInfoChid = -1;
     const pending = applyImportChoices(characters[1], { importWorldBook: true });
-    await Promise.resolve();
+    await vi.waitFor(() => expect(save).toHaveBeenCalled());
     expect(save).toHaveBeenCalledWith('B book', expect.objectContaining({
         entries: {
             0: expect.objectContaining({ content: 'depth lore', position: 0, depth: 2, role: 1 }),
@@ -69,7 +69,7 @@ test('unified import persists the captured character even when the selected char
 
 test('saved book with a failed character update is not reported as linked', async () => {
     notifications.success.mockClear();
-    const { release } = fixture({ style: {}, worldInfoChid: 1 }, jest.fn(async () => { throw new Error('conflict'); }));
+    const { release } = fixture({ style: {}, worldInfoChid: 1 }, vi.fn(async () => { throw new Error('conflict'); }));
     const pending = reference.importEmbeddedWorldInfo(true);
     release();
     await pending;

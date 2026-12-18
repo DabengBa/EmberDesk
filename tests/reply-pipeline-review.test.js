@@ -1,14 +1,14 @@
-import { beforeEach, expect, jest, test } from '@jest/globals';
+import { beforeEach, expect, vi, test } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
 globalThis.localStorage = { getItem: () => null };
-jest.unstable_mockModule('../public/scripts/openai.js', () => ({ oai_settings: { reply_pipeline: {
+vi.doMock('../public/scripts/openai.js', () => ({ oai_settings: { reply_pipeline: {
     enabled: true, steps: [{ tool: 'analyze' }, { tool: 'review' }, { tool: 'respond' }],
 } } }));
-jest.unstable_mockModule('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [
+vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [
     { name: 'analyze', enabled: true }, { name: 'review', enabled: true }, { name: 'respond', enabled: true },
 ] } }));
-jest.unstable_mockModule('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: jest.fn() }));
+vi.doMock('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
 const runtime = await import('../public/scripts/reply-pipeline.js');
 const { assertPipelineResponseAllowed, getPipelineRunState } = await import('../public/scripts/reply-pipeline-core.js');
 const { isRecoverableGenerationFailure } = await import('../public/scripts/chat-generation-auto-recovery.js');
@@ -25,7 +25,7 @@ beforeEach(() => {
 // real completion policy. Only provider and browser effects are controlled.
 async function runClosingRound({ streaming, calls, type = 'normal', text = 'closing prose', depth = 10 }) {
     let canPerformTools;
-    const invokeTools = jest.fn();
+    const invokeTools = vi.fn();
     const processor = { isStopped: false, isFinished: true, toolCalls: calls ? [[{ id: 'bad' }]] : [],
         result: text, messageId: 7, reasoningHandler: { reasoning: '' }, reasoningSignature: null };
     const emptyFailure = () => Object.assign(new Error('empty reply'), { emptyReply: true, messageId: 7 });
@@ -108,8 +108,8 @@ test.each([true, false])('empty response retains recoverable classification with
 test('final story reply tags the final pipeline step using carrier metadata', async () => {
     const invocation = { name: 'submit_story', pipeline: { tool: 'respond' } };
     const chat = [{ extra: { reply_pipeline_run: 'run', tool_invocations: [invocation] } }];
-    const formatTags = jest.fn((_calls, text) => `<respond>${text}</respond>`);
-    const saveReply = jest.fn(async reply => { chat.push({ extra: {} }); return reply; });
+    const formatTags = vi.fn((_calls, text) => `<respond>${text}</respond>`);
+    const saveReply = vi.fn(async reply => { chat.push({ extra: {} }); return reply; });
     await lifecycle.finalizePipelineReply({ type: 'normal', text: 'answer', step: { tool: 'respond' }, meta: { runId: 'run' } }, {
         ownsRun: () => true, chat, clean: value => value, formatTags, regexOutput: value => value,
         removeCardView: () => {}, emitDeleted: async () => {}, saveReply,
@@ -120,8 +120,8 @@ test('final story reply tags the final pipeline step using carrier metadata', as
 });
 
 test('stream story call removes provisional prose before saving the pipeline card', async () => {
-    const deleteLast = jest.fn(async () => {});
-    const finalizeIntermediary = jest.fn(async () => {});
+    const deleteLast = vi.fn(async () => {});
+    const finalizeIntermediary = vi.fn(async () => {});
     const processor = { isStopped: false, isFinished: true, toolCalls: [[{ id: 'one' }]], result: 'provisional', messageId: 1,
         reasoningHandler: { reasoning: 'thinking' }, reasoningSignature: null };
     await lifecycle.finishStreamAttempt({ type: 'normal', isOpenAI: true, canPerformTools: true, attemptModel: 'model', text: 'provisional', processor }, {
@@ -134,7 +134,7 @@ test('stream story call removes provisional prose before saving the pipeline car
 });
 
 test('nonstream story call removes provisional prose before saving the pipeline card', async () => {
-    const deleteLastMessage = jest.fn(async () => {});
+    const deleteLastMessage = vi.fn(async () => {});
     await lifecycle.completeGenerationResponse({ data: {}, type: 'normal', canPerformToolCalls: true }, {
         ownsRun: () => true, extractMessage: () => 'provisional', extractTitle: () => '', extractReasoning: () => 'thinking',
         extractImages: () => null, extractSignature: () => null, clean: value => value, cleanReasoning: value => value,

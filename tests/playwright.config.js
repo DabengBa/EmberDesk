@@ -1,3 +1,5 @@
+import os from 'node:os';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { defineConfig } from '@playwright/test';
@@ -7,17 +9,20 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${process.e
 const port = new URL(baseURL).port || '80';
 const dataRoot = process.env.PLAYWRIGHT_DATA_ROOT ?? '.tmp/playwright-e2e-data';
 const configPath = process.env.PLAYWRIGHT_CONFIG_PATH ?? '.tmp/playwright-e2e-config.jsonc';
+const storageStatePath = process.env.PLAYWRIGHT_STORAGE_STATE_PATH
+    ? path.resolve(repoRoot, process.env.PLAYWRIGHT_STORAGE_STATE_PATH)
+    : path.resolve(repoRoot, '.tmp/playwright-storage-state.json');
 const testUser = process.env.PLAYWRIGHT_USER ?? 'playwright-e2e';
 const testPassword = process.env.PLAYWRIGHT_PASSWORD ?? 'playwright';
 const chromeExecutablePath = process.env.PLAYWRIGHT_CHROME_EXECUTABLE || undefined;
 const shouldReuseExistingServer = !process.env.CI
     && process.env.PLAYWRIGHT_REUSE_SERVER !== '0';
 
-// Each worker can boot its own server and browser. More workers contend for CPU.
 const configuredWorkers = Number(process.env.PLAYWRIGHT_WORKERS);
+const defaultWorkers = Math.max(4, Math.min(8, Math.floor(os.cpus().length / 2)));
 const workers = Number.isInteger(configuredWorkers) && configuredWorkers > 0
     ? configuredWorkers
-    : 4;
+    : defaultWorkers;
 const webServerCommand = [
     process.env.PLAYWRIGHT_SKIP_REACT_BUILD === '1' ? null : 'pnpm run build:react',
     `node scripts/seed-dev-environment.mjs --data-root "${dataRoot}" --config "${configPath}" --user-handle "${testUser}" --user-password "${testPassword}"`,
@@ -25,9 +30,11 @@ const webServerCommand = [
 ].filter(Boolean).join(' && ');
 
 process.env.PLAYWRIGHT_BASE_URL = baseURL;
+process.env.PLAYWRIGHT_STORAGE_STATE_PATH = storageStatePath;
 
 export default defineConfig({
     testMatch: '*.e2e.js',
+    globalSetup: './playwright.global-setup.mjs',
     webServer: {
         command: webServerCommand,
         cwd: repoRoot,
@@ -37,6 +44,7 @@ export default defineConfig({
     },
     use: {
         baseURL,
+        storageState: storageStatePath,
 
         channel: chromeExecutablePath ? undefined : 'chrome',
         launchOptions: chromeExecutablePath ? { executablePath: chromeExecutablePath } : undefined,

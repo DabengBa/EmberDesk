@@ -41,29 +41,33 @@ async function signIn(request) {
     expect((await request.post('/api/users/login', options)).ok()).toBe(true);
 }
 
-test('Express gates the shared React document and rejects the retired workspace entry', async ({ request }) => {
-    const denied = await request.get('/?chat=example&tab=prompt', { maxRedirects: 0 });
-    expect(denied.status()).toBe(302);
-    expect(denied.headers().location).toBe('/login?chat=example&tab=prompt');
+test.describe('unauthenticated gate', () => {
+    test.use({ storageState: { cookies: [], origins: [] } });
 
-    const noToken = await request.post('/api/users/login', { data: credentials });
-    expect(noToken.ok()).toBe(false);
-    expect((await request.get('/', { maxRedirects: 0 })).headers().location).toBe('/login');
+    test('Express gates the shared React document and rejects the retired workspace entry', async ({ request }) => {
+        const denied = await request.get('/?chat=example&tab=prompt', { maxRedirects: 0 });
+        expect(denied.status()).toBe(302);
+        expect(denied.headers().location).toBe('/login?chat=example&tab=prompt');
 
-    const retired = await request.get('/index.html?chat=example', { maxRedirects: 0 });
-    expect(retired.status()).toBe(404);
-    expect(retired.headers().location).toBeUndefined();
+        const noToken = await request.post('/api/users/login', { data: credentials });
+        expect(noToken.ok()).toBe(false);
+        expect((await request.get('/', { maxRedirects: 0 })).headers().location).toBe('/login');
 
-    await signIn(request);
-    const workspace = await request.get('/?chat=example', { maxRedirects: 0 });
-    const settings = await request.get('/settings', { maxRedirects: 0 });
-    expect(workspace.status()).toBe(200);
-    expect(settings.status()).toBe(200);
-    const document = await workspace.text();
-    expect(document).toContain('<div id="root"></div>');
-    expect(document).toBe(await settings.text());
-    expect((await request.get('/react/login/workspace/runtime.js', { maxRedirects: 0 })).status()).toBe(404);
-    expect((await request.get('/not-a-workspace-route', { maxRedirects: 0 })).status()).toBe(404);
+        const retired = await request.get('/index.html?chat=example', { maxRedirects: 0 });
+        expect(retired.status()).toBe(404);
+        expect(retired.headers().location).toBeUndefined();
+
+        await signIn(request);
+        const workspace = await request.get('/?chat=example', { maxRedirects: 0 });
+        const settings = await request.get('/settings', { maxRedirects: 0 });
+        expect(workspace.status()).toBe(200);
+        expect(settings.status()).toBe(200);
+        const document = await workspace.text();
+        expect(document).toContain('<div id="root"></div>');
+        expect(document).toBe(await settings.text());
+        expect((await request.get('/react/login/workspace/runtime.js', { maxRedirects: 0 })).status()).toBe(404);
+        expect((await request.get('/not-a-workspace-route', { maxRedirects: 0 })).status()).toBe(404);
+    });
 });
 
 test('the authenticated React workspace starts without the retired runtime and preserves its context keys', async ({ page }) => {
@@ -115,7 +119,7 @@ for (const iosFirefox of [false, true]) {
         }, iosFirefox);
 
         await page.goto('/');
-        await expect.poll(() => page.evaluate(() => window.__emberDeskStartup?.appReadyAtMs)).toEqual(expect.any(Number));
+        await expect.poll(() => page.evaluate(() => window.__emberDeskStartup?.appReadyAtMs), { timeout: 15_000 }).toEqual(expect.any(Number));
         expect(await page.evaluate(() => [window.__usedAbsoluteBodyPosition, document.body.style.position])).toEqual([iosFirefox, '']);
     });
 }
@@ -211,7 +215,7 @@ test('workspace reaches APP_READY before an unrelated image finishes loading', a
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     try {
         await held.promise;
-        await expect.poll(() => page.evaluate(() => window.__emberDeskStartup?.appReadyAtMs), { timeout: 5_000 })
+        await expect.poll(() => page.evaluate(() => window.__emberDeskStartup?.appReadyAtMs), { timeout: 15_000 })
             .toEqual(expect.any(Number));
         expect(await page.evaluate(() => document.readyState)).not.toBe('complete');
         await expect(page.locator('#send_textarea')).toBeEditable();

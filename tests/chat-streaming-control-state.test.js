@@ -1,7 +1,8 @@
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 
 async function importFreshControlStateModule() {
-    return import(`../public/scripts/chat-streaming-control-state.js?cacheBust=${Date.now()}-${Math.random()}`);
+    vi.resetModules();
+    return import('../public/scripts/chat-streaming-control-state.js');
 }
 
 describe('chat streaming control state', () => {
@@ -151,7 +152,8 @@ describe('chat streaming control state', () => {
 });
 
 async function importFreshTransportStateModule() {
-    return import(`../public/scripts/main-chat-streaming-transport-state.js?cacheBust=${Date.now()}-${Math.random()}`);
+    vi.resetModules();
+    return import('../public/scripts/main-chat-streaming-transport-state.js');
 }
 
 describe('main chat streaming transport bridge state', () => {

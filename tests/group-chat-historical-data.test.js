@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { afterEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, describe, expect, vi, test } from 'vitest';
 
 import { createCanonicalSqliteManager } from '../src/canonical-sqlite.ts';
 import { runCanonicalMigrations } from '../src/canonical-sqlite-migrations.ts';
@@ -108,7 +108,7 @@ function openDb(manager, directories) {
 }
 
 function createDependencies() {
-    return { fs, path, getChatInfo: jest.fn(getChatInfo), warn: jest.fn() };
+    return { fs, path, getChatInfo: vi.fn(getChatInfo), warn: vi.fn() };
 }
 
 const GROUP_CHAT_CONTENTS = [
@@ -124,7 +124,7 @@ afterEach(() => {
     for (const root of tempRoots.splice(0)) {
         fs.rmSync(root, { recursive: true, force: true });
     }
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
 });
 
 describe('canonical backup restore preserves group sessions', () => {

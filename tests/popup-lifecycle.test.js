@@ -1,12 +1,12 @@
-import { afterEach, expect, jest, test } from '@jest/globals';
+import { afterEach, expect, vi, test } from 'vitest';
 
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: { info: jest.fn(), success: jest.fn(), warning: jest.fn(), error: jest.fn(), clear: jest.fn() } }));
+vi.doMock('../public/scripts/notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
 
-jest.unstable_mockModule('../public/scripts/RossAscends-mods.js', () => ({ shouldSendOnEnter: () => true }));
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ t: strings => strings.join(''), translate: text => text }));
-jest.unstable_mockModule('../public/scripts/power-user.js', () => ({ toastPositionClasses: [] }));
-jest.unstable_mockModule('../public/scripts/utils.js', () => ({
-    loadFileToDocument: jest.fn(async () => {}),
+vi.doMock('../public/scripts/RossAscends-mods.js', () => ({ shouldSendOnEnter: () => true }));
+vi.doMock('../public/scripts/i18n.js', () => ({ t: strings => strings.join(''), translate: text => text }));
+vi.doMock('../public/scripts/power-user.js', () => ({ toastPositionClasses: [] }));
+vi.doMock('../public/scripts/utils.js', () => ({
+    loadFileToDocument: vi.fn(async () => {}),
     removeFromArray: (array, item) => { const index = array.indexOf(item); if (index >= 0) array.splice(index, 1); },
     runAfterAnimation: (_element, callback) => { void callback(); },
     uuidv4: () => 'popup-id',
@@ -28,11 +28,11 @@ test('consumers receive synchronous references and keep the runtime result and c
     const { Popup, POPUP_TYPE, POPUP_RESULT, installPopupRuntime } = await import('../public/scripts/popup.js');
     const result = Promise.resolve('saved input');
     const refs = { dlg: { open: true }, content: {}, okButton: {}, closeButton: {} };
-    const runtime = { refs, show: jest.fn(() => result), complete: jest.fn(() => result), setAutoFocus: jest.fn() };
-    const factory = jest.fn(() => runtime);
+    const runtime = { refs, show: vi.fn(() => result), complete: vi.fn(() => result), setAutoFocus: vi.fn() };
+    const factory = vi.fn(() => runtime);
     installPopupRuntime(factory);
     const content = {};
-    const options = { onOpen: jest.fn(), onClosing: jest.fn(), onClose: jest.fn(), customInputs: [{ id: 'enabled' }] };
+    const options = { onOpen: vi.fn(), onClosing: vi.fn(), onClose: vi.fn(), customInputs: [{ id: 'enabled' }] };
     const popup = new Popup(content, POPUP_TYPE.INPUT, 'initial', options);
 
     expect(popup.dlg).toBe(refs.dlg);
@@ -64,8 +64,8 @@ test('consumers receive synchronous references and keep the runtime result and c
 
 test('callGenericPopup forwards input cancellation without converting its value', async () => {
     const { callGenericPopup, installPopupRuntime, POPUP_TYPE } = await import('../public/scripts/popup.js');
-    const show = jest.fn(async () => false);
-    installPopupRuntime(() => ({ refs: { dlg: { open: false } }, show, complete: jest.fn(), setAutoFocus: jest.fn() }));
+    const show = vi.fn(async () => false);
+    installPopupRuntime(() => ({ refs: { dlg: { open: false } }, show, complete: vi.fn(), setAutoFocus: vi.fn() }));
     expect(await callGenericPopup('Input', POPUP_TYPE.INPUT, 'draft', { rows: 2 })).toBe(false);
     expect(show).toHaveBeenCalledTimes(1);
 });

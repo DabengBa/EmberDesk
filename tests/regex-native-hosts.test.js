@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
@@ -15,10 +15,10 @@ const t = (parts, ...values) => parts.reduce((s, part, i) => s + part + (values[
 
 test('regex debugger uses a text-safe native pre for final output', async () => {
     let props;
-    const popup = jest.fn();
+    const popup = vi.fn();
     const context = {
         document: { createElement: element }, t,
-        openWorkspacePopupPanel: (kind, value, host) => { props = value; props.host = host; return jest.fn(); },
+        openWorkspacePopupPanel: (kind, value, host) => { props = value; props.host = host; return vi.fn(); },
         getDebugGroups: () => [], saveDebugOrder: () => {}, runForDebug: () => {}, debuggerRef: {},
         callGenericPopup: popup, POPUP_TYPE: { TEXT: 1 },
         Popup: class { async show() {} },
@@ -53,13 +53,13 @@ test('regex editor publishes props into the native host passed to Popup', async 
 
 test('regex init publishes drawer props for the declarative React owner', async () => {
     const panel = element('section');
-    const mount = jest.fn();
+    const mount = vi.fn();
     const events = [];
     const context = {
         document: {
             getElementById: () => panel,
             createElement: element,
-            addEventListener: jest.fn(),
+            addEventListener: vi.fn(),
             dispatchEvent: event => { events.push(event); },
         },
         CustomEvent: class {
@@ -67,12 +67,12 @@ test('regex init publishes drawer props for the declarative React owner', async 
         },
         feature_settings: {}, migrateSettings: () => {},
         loadWorkspacePanelsModule: async () => ({ mountRegexSettings: mount }),
-        regexListBridge: { refresh: jest.fn() }, createRegexPresetController: () => ({ id: 'presets' }),
+        regexListBridge: { refresh: vi.fn() }, createRegexPresetController: () => ({ id: 'presets' }),
         getScriptsByType: () => {}, getScriptsForTarget: () => {}, captureRegexTarget: () => {},
         saveScriptsByType: () => {}, saveSettingsStrict: () => {}, refreshRegexEffects: () => {},
         toastr: {}, uuidv4: () => {}, SCRIPT_TYPES: {}, regexToolbar: { id: 'toolbar' },
         getToolBindingsBridge: () => ({ id: 'bindings' }),
-        loadRegexScripts: async () => {}, eventSource: { on: jest.fn() },
+        loadRegexScripts: async () => {}, eventSource: { on: vi.fn() },
         event_types: {}, onMainApiChanged: () => {}, checkCharEmbeddedRegexScripts: () => {},
         purgeEmbeddedRegexScripts: () => {}, onPresetRenamed: () => {},
         checkPresetEmbeddedRegexScripts: () => {}, purgePresetEmbeddedRegexScripts: () => {},

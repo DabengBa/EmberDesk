@@ -1,4 +1,4 @@
-import { expect, test } from '@jest/globals';
+import { expect, test } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
 import { scanCharacterDeleteWorldReferences } from '../src/endpoints/character-delete-preflight-routes.ts';
 

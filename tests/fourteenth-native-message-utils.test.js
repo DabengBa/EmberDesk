@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
+import { afterEach, beforeEach, expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 const read = name => readFileSync(new URL(`../public/scripts/${name}.js`, import.meta.url), 'utf8');
@@ -24,7 +24,7 @@ test('native height and CSS order utilities require no jQuery', async () => {
 test('native shake does not reference a jQuery global', () => {
     const shake = extract(read('utils'), 'export function shakeElement(', '\n/**');
     const animation = {};
-    const element = { animate: jest.fn(() => animation) };
+    const element = { animate: vi.fn(() => animation) };
     expect(shake(element, 12, 150, 'linear')).toBe(animation);
     expect(element.animate).toHaveBeenCalledWith([{ transform: 'translateX(0)' }, { transform: 'translateX(12px)' }, { transform: 'translateX(0)' }], { duration: 150, easing: 'linear' });
 });
@@ -32,7 +32,7 @@ test('native shake does not reference a jQuery global', () => {
 test('pagination helpers update native DOM titles and selected attributes', () => {
     const source = read('utils');
     const localized = new Map(['Next page', 'Previous page', 'First page', 'Last page'].map(title => [title, { title }]));
-    const old = { removeAttribute: jest.fn() }, selected = { setAttribute: jest.fn() };
+    const old = { removeAttribute: vi.fn() }, selected = { setAttribute: vi.fn() };
     const select = { querySelectorAll: () => [old], options: [{ value: '10' }, Object.assign(selected, { value: '20' })] };
     const container = { querySelectorAll: selector => {
         const match = selector.match(/^\[title="(.+)"\]$/);
@@ -73,10 +73,10 @@ test('message adapters no longer use jQuery or collection-specific shell contrac
 });
 
 // Exercise the actual media module with native DOM-shaped fixtures.
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: {} }));
-jest.unstable_mockModule('../public/scripts/events.js', () => ({ eventSource: {}, event_types: {} }));
-jest.unstable_mockModule('../public/scripts/frontend-frame.js', () => ({ isFrontendContent: () => false }));
-jest.unstable_mockModule('../public/scripts/utils.js', () => ({ uuidv4: () => 'id', formatTime: value => String(value) }));
+vi.doMock('../public/scripts/notifications.js', () => ({ default: {} }));
+vi.doMock('../public/scripts/events.js', () => ({ eventSource: {}, event_types: {} }));
+vi.doMock('../public/scripts/frontend-frame.js', () => ({ isFrontendContent: () => false }));
+vi.doMock('../public/scripts/utils.js', () => ({ uuidv4: () => 'id', formatTime: value => String(value) }));
 const { registerMessageShellContext } = await import('../public/scripts/message-shell-context.js');
 const { appendMediaToMessage, updateMessageBlock } = await import('../public/scripts/message-service.js');
 
@@ -115,7 +115,7 @@ class Element {
 }
 class Media extends Element {
     static HAVE_NOTHING = 0; static HAVE_METADATA = 1; static HAVE_CURRENT_DATA = 2;
-    constructor(name) { super(name); this.readyState = 0; this.currentTime = 0; this.paused = true; this.play = jest.fn(); }
+    constructor(name) { super(name); this.readyState = 0; this.currentTime = 0; this.paused = true; this.play = vi.fn(); }
     get currentSrc() { return this.getAttribute('src') ?? ''; }
 }
 const flush = () => new Promise(resolve => setImmediate(resolve));
@@ -143,7 +143,7 @@ beforeEach(() => {
     globalThis.HTMLMediaElement = Media;
     globalThis.$ = () => { throw new Error('media rendering must not invoke jQuery'); };
     timeout = {}; timeout.promise = new Promise(resolve => { timeout.resolve = resolve; });
-    mount = jest.fn(); players = []; chatRoot = { scrollHeight: 100, scrollTop: 30 };
+    mount = vi.fn(); players = []; chatRoot = { scrollHeight: 100, scrollTop: 30 };
     class AudioPlayer { constructor(audio, container) { players.push({ audio, container }); } }
     registerMessageShellContext({ state: { chatElement: chatRoot, AudioPlayer }, isReactMainChatOwner: () => false,
         delay: () => timeout.promise, humanFileSize: size => `${size} bytes`, mountReactMainChatMessageListPanel: mount });
@@ -151,7 +151,7 @@ beforeEach(() => {
 afterEach(() => { delete globalThis.document; delete globalThis.HTMLMediaElement; delete globalThis.$; });
 
 test('React owner schedules refresh without mutating the native row', () => {
-    const schedule = jest.fn();
+    const schedule = vi.fn();
     registerMessageShellContext({ state: { chatElement: chatRoot }, isReactMainChatOwner: () => true, scheduleMainChatMessageListPanelRefresh: schedule });
     appendMediaToMessage({ extra: { media: [{ type: 'image', url: '/image' }] } }, row);
     expect(mediaWrapper.children).toEqual([]);

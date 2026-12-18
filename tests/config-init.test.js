@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, vi, test } from 'vitest';
 import { parse } from 'jsonc-parser';
 import yaml from 'yaml';
 
@@ -24,8 +24,8 @@ describe('config initialization characterization', () => {
         target = path.join(root, 'config.yaml');
         env = Object.fromEntries(envKeys.map(key => [key, process.env[key]]));
         for (const key of envKeys) delete process.env[key];
-        jest.spyOn(console, 'log').mockImplementation(() => {});
-        jest.spyOn(console, 'warn').mockImplementation(() => {});
+        vi.spyOn(console, 'log').mockImplementation(() => {});
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
     });
 
     afterEach(() => {
@@ -33,7 +33,7 @@ describe('config initialization characterization', () => {
             if (env[key] === undefined) delete process.env[key];
             else process.env[key] = env[key];
         }
-        jest.restoreAllMocks();
+        vi.restoreAllMocks();
         fs.rmSync(root, { recursive: true, force: true });
     });
 
@@ -127,7 +127,7 @@ describe('config initialization characterization', () => {
         const defaults = fs.readFileSync(new URL('../default/config.jsonc', import.meta.url), 'utf8');
         target = path.join(root, 'config.jsonc');
         fs.writeFileSync(target, defaults);
-        const write = jest.spyOn(fs, 'writeFileSync');
+        const write = vi.spyOn(fs, 'writeFileSync');
         prepareConfig(target);
         expect(write).not.toHaveBeenCalled();
         expect(fs.readFileSync(target, 'utf8')).toBe(defaults);

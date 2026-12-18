@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { afterEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, describe, expect, vi, test } from 'vitest';
 
 import { USER_DIRECTORY_TEMPLATE } from '../src/constants.ts';
 
@@ -38,15 +38,15 @@ function getOriginalDirectory(directories, type) {
 }
 
 async function runGenerationScenario({ type = 'avatar', format = 'jpg', quality } = {}) {
-    jest.resetModules();
+    vi.resetModules();
 
     const config = { format, quality };
-    const mockThumbnailImage = jest.fn(async (_input, options) => ({
+    const mockThumbnailImage = vi.fn(async (_input, options) => ({
         aspectRatio: 4 / 3,
         buffer: Buffer.from(JSON.stringify(options)),
     }));
 
-    jest.unstable_mockModule('../src/util.ts', () => ({
+    vi.doMock('../src/util.ts', () => ({
         getConfigValue: (key, defaultValue = null) => {
             switch (key) {
                 case 'thumbnails.enabled':
@@ -62,13 +62,13 @@ async function runGenerationScenario({ type = 'avatar', format = 'jpg', quality 
         invalidateFirefoxCache: () => {},
     }));
 
-    jest.unstable_mockModule('../src/express-common.ts', () => ({
+    vi.doMock('../src/express-common.ts', () => ({
         isFirefox: () => false,
     }));
 
-    jest.unstable_mockModule('../src/image-processing.ts', () => ({ thumbnailImage: mockThumbnailImage }));
+    vi.doMock('../src/image-processing.ts', () => ({ thumbnailImage: mockThumbnailImage }));
 
-    jest.unstable_mockModule('write-file-atomic', () => ({
+    vi.doMock('write-file-atomic', () => ({
         sync: (targetPath, buffer) => fs.writeFileSync(targetPath, buffer),
     }));
 
@@ -95,7 +95,7 @@ afterEach(() => {
         fs.rmSync(root, { recursive: true, force: true });
     }
 
-    jest.resetModules();
+    vi.resetModules();
 });
 
 describe('thumbnail jpeg quality tuning', () => {

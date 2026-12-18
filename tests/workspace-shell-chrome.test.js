@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import {
     WORKSPACE_SHELL_CHROME_STATE_EVENT,
     createWorkspaceShellChromeSync,
@@ -41,7 +41,7 @@ test('workspace shell chrome state falls back to assistant or empty context', ()
 
 test('workspace shell chrome sync dispatches the stable event with current state', () => {
     const state = { activeContext: 'none', contextTitle: '', status: 'empty' };
-    const dispatchEvent = jest.fn();
+    const dispatchEvent = vi.fn();
     const sync = createWorkspaceShellChromeSync({
         getState: () => state,
         dispatchEvent,

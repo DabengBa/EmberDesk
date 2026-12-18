@@ -1,4 +1,4 @@
-import { describe, test, expect, jest, beforeEach, afterEach } from '@jest/globals';
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import path from 'node:path';
 import os from 'node:os';
 import fs from 'node:fs';
@@ -90,7 +90,7 @@ describe('parseArgv', () => {
     let warnSpy;
 
     beforeEach(() => {
-        warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     });
 
     afterEach(() => {
@@ -232,8 +232,8 @@ describe('resolveConfig', () => {
     });
 
     test('invalid enableIPv6 value: falls back to default, warns', () => {
-        const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
-        const logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
         // stringToBool('yes') returns 'yes' (non-null), so ?? skips getConfigValue
         const argv = makeArgv({ enableIPv6: 'yes' });
         const result = resolveConfig(argv, makeDefaults());
@@ -243,8 +243,8 @@ describe('resolveConfig', () => {
     });
 
     test('invalid enableIPv4 value: falls back to default', () => {
-        const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
-        const logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
         const argv = makeArgv({ enableIPv4: 'nope' });
         const result = resolveConfig(argv, makeDefaults());
         expect(result.enableIPv4).toBe(true);

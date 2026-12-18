@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { completeWorkspaceStartup } from '../app/lib/workspace-startup.ts';
 
 test('cold startup awaits ready and route hydration before marking ready and deferring work', async () => {
@@ -23,7 +23,7 @@ test('cold startup awaits ready and route hydration before marking ready and def
         startDeferred: () => events.push('deferred'),
     });
     expect(events).toEqual(['register', 'reveal', 'emitAppReady', 'ready']);
-    const event = { preventDefault: jest.fn(), returnValue: false };
+    const event = { preventDefault: vi.fn(), returnValue: false };
     unload(event);
     expect(event.preventDefault).not.toHaveBeenCalled();
     saving = true;

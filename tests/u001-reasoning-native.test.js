@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 test('legacy message collection and selector reach reasoning without jQuery', () => {
@@ -7,7 +7,7 @@ test('legacy message collection and selector reach reasoning without jQuery', ()
     const row = { getAttribute: () => '0' };
     const collection = { 0: row, jquery: '3.5.1' };
     const $ = () => { throw Error('reasoning input must not use jQuery'); };
-    const document = { querySelector: jest.fn(() => row) };
+    const document = { querySelector: vi.fn(() => row) };
     class HTMLElement {}
     const handler = new Function('requireMessageShellContext', 'HTMLElement', 'ReasoningState', '$', 'document', `return new class { #isHiddenReasoningModel = false; state = 'none'; updateDom = () => {}; ${method} };`)(
         () => ({ state: { chat: [{ extra: { reasoning: 'draft' } }] } }), HTMLElement, { Done: 'done', Hidden: 'hidden', None: 'none', Thinking: 'thinking' }, $, document,

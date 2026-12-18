@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { createDeferredWorkspaceStartup } from '../app/lib/workspace-startup.ts';
 
 test('deferred startup shares version work, waits for it before core, and warms world info on idle', async () => {
@@ -7,11 +7,11 @@ test('deferred startup shares version work, waits for it before core, and warms 
     const events = [];
     let idle;
     const tasks = createDeferredWorkspaceStartup({
-        fetchVersion: jest.fn(() => version),
+        fetchVersion: vi.fn(() => version),
         setClientVersion: value => events.push(value),
         measure: async (stage, task) => { events.push(stage); return task(); },
         initCoreFeatures: async () => { events.push('core'); },
-        notifyCoreFailure: jest.fn(), logError: jest.fn(),
+        notifyCoreFailure: vi.fn(), logError: vi.fn(),
         requestIdle: callback => { idle = callback; },
         ensureWorldInfo: async () => { events.push('world-info'); },
     });
@@ -31,12 +31,12 @@ test('deferred startup shares version work, waits for it before core, and warms 
 
 test('version errors are logged and core failures notify and log without breaking idle warmup', async () => {
     const error = new Error('failed');
-    const logError = jest.fn();
-    const notifyCoreFailure = jest.fn();
+    const logError = vi.fn();
+    const notifyCoreFailure = vi.fn();
     let idle;
-    const ensureWorldInfo = jest.fn().mockRejectedValue(error);
+    const ensureWorldInfo = vi.fn().mockRejectedValue(error);
     const tasks = createDeferredWorkspaceStartup({
-        fetchVersion: async () => { throw error; }, setClientVersion: jest.fn(),
+        fetchVersion: async () => { throw error; }, setClientVersion: vi.fn(),
         measure: async (_stage, task) => task(),
         initCoreFeatures: async () => { throw error; }, notifyCoreFailure, logError,
         requestIdle: callback => { idle = callback; }, ensureWorldInfo,

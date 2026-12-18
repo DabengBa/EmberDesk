@@ -9,7 +9,7 @@ import express from 'express';
 import { zipSync } from 'fflate';
 import multer from 'multer';
 import extractPngChunks from '../src/png/extract.ts';
-import { afterEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, describe, expect, vi, test } from 'vitest';
 
 import { humanizedDateTime, setConfigFilePath } from '../src/util.ts';
 import { canonicalSqliteManager } from '../src/canonical-sqlite.ts';
@@ -216,7 +216,7 @@ function sliceImportCharacterOps(context) {
 }
 
 async function runByafImportNotice(response) {
-    const toastr = { success: jest.fn(), warning: jest.fn(), error: jest.fn() };
+    const toastr = { success: vi.fn(), warning: vi.fn(), error: vi.fn() };
     const ops = sliceImportCharacterOps({
         is_send_press: false, document: { getElementById: () => null },
         name1: 'User', FormData, HTMLInputElement: class {}, toastr, console,
@@ -338,7 +338,7 @@ describe('characters projection off', () => {
         });
 
         try {
-            const toastr = { success: jest.fn(), warning: jest.fn(), error: jest.fn() };
+            const toastr = { success: vi.fn(), warning: vi.fn(), error: vi.fn() };
             let response;
             const ops = sliceImportCharacterOps({
                 is_send_press: false, document: { getElementById: () => null },
@@ -465,7 +465,7 @@ describe('characters projection off', () => {
         const directories = makeDirectories();
         const db = openDb(directories);
         const nowMs = Date.UTC(2026, 0, 2, 3, 4, 5, 6);
-        const clock = jest.spyOn(Date, 'now').mockReturnValue(nowMs);
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(nowMs);
         try {
             const ownerId = 'BYAF Alice';
             const chatName = `Collision - ${humanizedDateTime(nowMs)} imported.jsonl`;

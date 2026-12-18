@@ -1,10 +1,10 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 import { readFile } from 'node:fs/promises';
 
 // The i18n engine imports power-user's browser-wide dependency graph only to
 // register debug actions. Keep the real locale engine and data in this test.
-jest.unstable_mockModule('../public/scripts/power-user.js', () => ({ registerDebugFunction: jest.fn() }));
-jest.unstable_mockModule('../public/scripts/notifications.js', () => ({ default: { info: jest.fn(), success: jest.fn() } }));
+vi.doMock('../public/scripts/power-user.js', () => ({ registerDebugFunction: vi.fn() }));
+vi.doMock('../public/scripts/notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn() } }));
 const originalMutationObserver = globalThis.MutationObserver;
 globalThis.MutationObserver = class { observe() {} };
 const {
@@ -20,17 +20,17 @@ else globalThis.MutationObserver = originalMutationObserver;
 test('a selection change during refresh reports the successful republication', async () => {
     const characters = [{ avatar: 'a.png' }];
     let active = 'a.png';
-    const publishSnapshotEvent = jest.fn();
+    const publishSnapshotEvent = vi.fn();
     const lifecycle = createCharacterListLifecycle({
         getCharacters: () => characters,
         getActiveAvatar: () => active,
         isRealtimeRefreshBlocked: () => false,
         fetchSnapshot: async () => [{ avatar: 'b.png' }],
         prepareChatTransition: async () => { active = 'b.png'; },
-        preserveLoadedCharacterChat: jest.fn(),
-        setCharacterId: jest.fn(),
-        selectCharacterById: jest.fn(),
-        printCharacters: jest.fn(),
+        preserveLoadedCharacterChat: vi.fn(),
+        setCharacterId: vi.fn(),
+        selectCharacterById: vi.fn(),
+        printCharacters: vi.fn(),
         publishSnapshotEvent,
     });
     await expect(lifecycle.refresh({ reportStatus: true })).resolves.toBe(true);
@@ -42,10 +42,10 @@ test('serializes reads through asynchronous publication without replacing the li
     const characters = [];
     const entered = Promise.withResolvers();
     const release = Promise.withResolvers();
-    const fetchSnapshot = jest.fn()
+    const fetchSnapshot = vi.fn()
         .mockResolvedValueOnce([{ avatar: 'first.png' }])
         .mockResolvedValueOnce([{ avatar: 'second.png' }]);
-    const printCharacters = jest.fn().mockImplementationOnce(() => {
+    const printCharacters = vi.fn().mockImplementationOnce(() => {
         entered.resolve();
         return release.promise;
     });
@@ -69,13 +69,13 @@ test.each([true, false])('preserves the list page on delete fallback (reconciled
     const beforeSnapshot = {};
     const deletedAvatars = ['delete.png'];
     const deleteContext = { source: 'bulk' };
-    const reconcileAfterDelete = jest.fn(async () => {
+    const reconcileAfterDelete = vi.fn(async () => {
         expect(characters).toEqual([{ avatar: 'keep.png' }]);
         return reconciled;
     });
-    const printCharacters = jest.fn();
+    const printCharacters = vi.fn();
     const lifecycle = createCharacterListLifecycle({
-        getCharacters: () => characters, reconcileAfterDelete, printCharacters, markMetric: jest.fn(),
+        getCharacters: () => characters, reconcileAfterDelete, printCharacters, markMetric: vi.fn(),
     });
 
     await lifecycle.reconcileAfterDelete({ beforeSnapshot, deletedAvatars, deleteContext });
@@ -87,14 +87,14 @@ test.each([true, false])('preserves the list page on delete fallback (reconciled
 
 test('routes membership publication through the injected state owner', async () => {
     const characters = [];
-    const replaceCharacters = jest.fn(next => {
+    const replaceCharacters = vi.fn(next => {
         characters.splice(0, characters.length, ...next);
     });
-    const fetchSnapshot = jest.fn().mockResolvedValue([{ avatar: 'owner.png' }]);
+    const fetchSnapshot = vi.fn().mockResolvedValue([{ avatar: 'owner.png' }]);
     const lifecycle = createCharacterListLifecycle({
         getCharacters: () => characters, getActiveAvatar: () => null,
         preserveLoadedCharacterChat: () => {}, publishSnapshotEvent: () => {},
-        fetchSnapshot, printCharacters: jest.fn(),
+        fetchSnapshot, printCharacters: vi.fn(),
         replaceCharacters,
     });
 
@@ -107,7 +107,7 @@ test('routes membership publication through the injected state owner', async () 
 test('routes delete removal through the injected state owner', async () => {
     const characters = [{ avatar: 'keep.png' }, { avatar: 'delete.png' }];
     const removed = [];
-    const removeCharacters = jest.fn(avatars => {
+    const removeCharacters = vi.fn(avatars => {
         for (const avatar of avatars) {
             const index = characters.findIndex(character => character.avatar === avatar);
             if (index !== -1) removed.push(...characters.splice(index, 1));
@@ -116,8 +116,8 @@ test('routes delete removal through the injected state owner', async () => {
     });
     const lifecycle = createCharacterListLifecycle({
         getCharacters: () => characters,
-        reconcileAfterDelete: jest.fn(async () => true),
-        printCharacters: jest.fn(), markMetric: jest.fn(),
+        reconcileAfterDelete: vi.fn(async () => true),
+        printCharacters: vi.fn(), markMetric: vi.fn(),
         removeCharacters,
     });
 
@@ -133,7 +133,7 @@ function createFakeButton() {
     const attributes = new Map();
 
     return {
-        blur: jest.fn(),
+        blur: vi.fn(),
         classList: {
             contains: className => classes.has(className),
             toggle: (className, enabled) => {
@@ -207,7 +207,7 @@ async function withDocumentLanguage(language, callback) {
             }
         };
         globalThis.$ = () => ({ find: () => ({ each() {} }) });
-        await jest.isolateModulesAsync(async () => {
+        await (async fn => { vi.resetModules(); try { return await fn(); } finally { vi.resetModules(); } })(async () => {
             const engine = await import('../public/scripts/i18n.js');
             const state = await import('../public/scripts/character-list-state.js');
             await engine.initLocales();
@@ -230,7 +230,7 @@ function createFakeCharacterContainer(rows) {
 describe('updateBulkDeleteButtonState', () => {
     test('disables bulk delete, removes it from tab order, and moves focus away', () => {
         const deleteButton = createFakeButton();
-        const fallbackFocusElement = { focus: jest.fn() };
+        const fallbackFocusElement = { focus: vi.fn() };
         const previousDocument = globalThis.document;
         globalThis.document = { activeElement: deleteButton };
 
@@ -249,7 +249,7 @@ describe('updateBulkDeleteButtonState', () => {
 
     test('enables bulk delete and restores keyboard reachability', () => {
         const deleteButton = createFakeButton();
-        const fallbackFocusElement = { focus: jest.fn() };
+        const fallbackFocusElement = { focus: vi.fn() };
         deleteButton.classList.toggle('disabled', true);
         deleteButton.setAttribute('aria-disabled', 'true');
         deleteButton.setAttribute('tabindex', '-1');

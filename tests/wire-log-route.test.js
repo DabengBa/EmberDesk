@@ -1,5 +1,5 @@
 /* global globalThis */
-import { describe, test, expect, beforeAll, afterAll, afterEach } from '@jest/globals';
+import { describe, test, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import express from 'express';
 import http from 'node:http';
 import os from 'node:os';
@@ -389,20 +389,19 @@ describe('/api/wire-logs/config', () => {
         // Canonical storage frozen off makes the route fall back to the
         // normalizer defaults. The config cache is read once per process, so a
         // child process is the only faithful way to exercise that branch.
+        const childEnv = { ...process.env };
+        delete childEnv.EMBERDESK_FEATURES_STORAGE_CANONICALSQLITE_ENABLED;
         const finished = spawnSync(
             process.execPath,
             [
-                '--experimental-vm-modules',
-                // jest is hoisted to the workspace root; the tests package
-                // only lists it in package.json.
-                path.join(testsDirectory, 'node_modules', 'jest', 'bin', 'jest.js'),
-                '--config', 'jest.integration.config.cjs',
-                '--runTestsByPath', path.join(testsDirectory, 'wire-log-config-fallback.test.js'),
+                path.join(testsDirectory, 'node_modules', 'vitest', 'vitest.mjs'),
+                'run',
+                '--config', 'vitest.config.mjs',
+                path.join(testsDirectory, 'wire-log-config-fallback.test.js'),
             ],
-            { cwd: testsDirectory, encoding: 'utf8' },
+            { cwd: testsDirectory, encoding: 'utf8', env: childEnv },
         );
-        // jest writes its report to stderr.
-        expect(finished.stderr).toContain('1 passed');
+        expect(finished.stdout).toContain('1 passed');
         expect(finished.status).toBe(0);
     });
 

@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-import { afterEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, describe, expect, vi, test } from 'vitest';
 
 import { createCanonicalSqliteManager, withCanonicalTransaction } from '../src/canonical-sqlite.ts';
 import * as worldStore from '../src/endpoints/world-info-store.ts';
@@ -48,8 +48,8 @@ function createDirectories(root) {
 
 function createLogger() {
     return {
-        info: jest.fn(),
-        warn: jest.fn(),
+        info: vi.fn(),
+        warn: vi.fn(),
     };
 }
 
@@ -103,7 +103,7 @@ describe('canonical world info store', () => {
         other.exec('PRAGMA busy_timeout = 0');
         const original = fs.readdirSync;
         let blocked = false;
-        const spy = jest.spyOn(fs, 'readdirSync').mockImplementation((...args) => {
+        const spy = vi.spyOn(fs, 'readdirSync').mockImplementation((...args) => {
             if (String(args[0]) === directories.worlds) {
                 try { other.exec('INSERT INTO world_books (id,name,payload_json,created_at_ms,updated_at_ms) VALUES (\'race\',\'Race\',\'{}\',1,1)'); }
                 catch (error) { blocked = /locked|busy/i.test(String(error)); }
@@ -306,7 +306,7 @@ describe('canonical world info store', () => {
         const target = path.join(directories.worlds, 'Lore.json');
         fs.writeFileSync(source, JSON.stringify({ entries: {} }));
         const originalExists = fs.existsSync.bind(fs);
-        const exists = jest.spyOn(fs, 'existsSync').mockImplementation(p => p === target && originalExists(source) ? true : originalExists(p));
+        const exists = vi.spyOn(fs, 'existsSync').mockImplementation(p => p === target && originalExists(source) ? true : originalExists(p));
         try {
             const result = await runCanonicalWorldInfoShadowImport({ handle: 'alice', directories, manager, featureFlags: { enabled: true, shadowImport: true } });
             expect(result.ok).toBe(true);
@@ -326,7 +326,7 @@ describe('canonical world info store', () => {
         if (race === 'target' && fs.existsSync(target)) return;
         const realRename = fs.renameSync.bind(fs);
         let injected = false;
-        const rename = jest.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+        const rename = vi.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
             if (!injected && from === source) {
                 injected = true;
                 if (race === 'target') fs.writeFileSync(target, replacement);

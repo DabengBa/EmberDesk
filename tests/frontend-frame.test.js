@@ -1,4 +1,4 @@
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 
 import * as frontendFrameModule from '../public/scripts/frontend-frame.js';
 import {

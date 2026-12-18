@@ -6,7 +6,7 @@ import sharp from 'sharp';
 import { makeBmp } from './helpers/animated-image-fixtures.js';
 import { read as readCharacterCard } from '../src/character-card-parser.ts';
 
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 
 import { setConfigFilePath } from '../src/util.ts';
 import {
@@ -33,7 +33,7 @@ function createResponse({
     ok = true,
     status = 200,
     statusText = 'OK',
-    body = { pipe: jest.fn() },
+    body = { pipe: vi.fn() },
     url = 'https://example.test/file.png',
     contentType = 'image/png',
     jsonBody = { ok: true },
@@ -49,9 +49,9 @@ function createResponse({
         headers: {
             get: key => key.toLowerCase() === 'content-type' ? contentType : null,
         },
-        text: jest.fn(async () => textBody),
-        json: jest.fn(async () => jsonBody),
-        arrayBuffer: jest.fn(async () => toArrayBuffer(buffer)),
+        text: vi.fn(async () => textBody),
+        json: vi.fn(async () => jsonBody),
+        arrayBuffer: vi.fn(async () => toArrayBuffer(buffer)),
     };
 }
 
@@ -121,7 +121,7 @@ describe('external content import service', () => {
     test('downloads a wildcard asset with its original signed URL', async () => {
         const url = 'https://CDN.example.test:443/file.png?signature=a%2Fb%3D&x=1&x=2';
         const response = createResponse();
-        const fetchImpl = jest.fn(async () => response);
+        const fetchImpl = vi.fn(async () => response);
         await expect(downloadExternalAsset({ url, allowlist: ['*.example.test'], fetchImpl })).resolves.toEqual({
             ok: true,
             host: 'cdn.example.test',
@@ -134,7 +134,7 @@ describe('external content import service', () => {
         const url = 'https://CDN.example.test:443/card.png?signature=a%2Fb%3D&x=1&x=2';
         const classification = classifyExternalContentUrl(url, ['*.example.test']);
         expect(classification.ok).toBe(true);
-        const fetchImpl = jest.fn(async () => createResponse({ url }));
+        const fetchImpl = vi.fn(async () => createResponse({ url }));
         const result = await downloadExternalContentArtifact({
             descriptor: classification.descriptor,
             downloaders: await getExternalContentDownloaders(),
@@ -208,7 +208,7 @@ describe('external content import service', () => {
     });
 
     test('classifies fetch non-2xx and network failures through one wrapper', async () => {
-        const nonOkFetch = jest.fn(async () => createResponse({ ok: false, status: 503, statusText: 'Unavailable' }));
+        const nonOkFetch = vi.fn(async () => createResponse({ ok: false, status: 503, statusText: 'Unavailable' }));
         await expect(fetchExternalResource({
             url: 'https://provider.test/metadata',
             source: 'chub_character',
@@ -228,7 +228,7 @@ describe('external content import service', () => {
             },
         });
 
-        const networkFetch = jest.fn(async () => {
+        const networkFetch = vi.fn(async () => {
             throw new Error('socket closed');
         });
         await expect(fetchExternalResource({
@@ -278,7 +278,7 @@ describe('external content import service', () => {
     });
 
     test('wraps provider downloaders into stable artifact envelopes with secondary fetch trace', async () => {
-        const fetchImpl = jest.fn(async () => createResponse());
+        const fetchImpl = vi.fn(async () => createResponse());
         const descriptor = {
             source: 'chub_lorebook',
             type: 'lorebook',
@@ -433,7 +433,7 @@ describe('external content import service', () => {
 
         for (const item of cases) {
             const responses = [...item.responses];
-            const fetchImpl = jest.fn(async () => responses.shift());
+            const fetchImpl = vi.fn(async () => responses.shift());
             const result = await downloadExternalContentArtifact({
                 descriptor: item.descriptor,
                 downloaders,
@@ -486,9 +486,9 @@ describe('external content import service', () => {
             },
         });
 
-        const body = { pipe: jest.fn() };
+        const body = { pipe: vi.fn() };
         const response = createResponse({ body });
-        const fetchImpl = jest.fn(async () => response);
+        const fetchImpl = vi.fn(async () => response);
         await expect(downloadExternalAsset({
             url: 'https://cdn.example.test/file.mp3',
             allowlist: ['cdn.example.test'],

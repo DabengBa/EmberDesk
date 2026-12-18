@@ -1,4 +1,4 @@
-import { test, expect } from '@jest/globals';
+import { test, expect } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 import { createGenerationCallerService } from '../app/lib/generation/caller.ts';

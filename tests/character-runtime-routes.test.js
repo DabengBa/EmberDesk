@@ -4,7 +4,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-import { afterAll, afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals';
+import { afterAll, afterEach, beforeAll, describe, expect, vi, test } from 'vitest';
 import extract from '../src/png/extract.ts';
 import * as PNGtext from '../src/png/text.ts';
 import sanitize from 'sanitize-filename';
@@ -31,7 +31,7 @@ import { getCanonicalSettingsDocument, upsertCanonicalSettingsDocument } from '.
 import { buildCharacterFileSnapshotRow } from '../src/endpoints/character-file-snapshot.ts';
 // These state helpers are exercised in Node; loading the browser i18n shell
 // would initialize window-dependent UI dependencies before the tests run.
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ translate: text => text }));
+vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
 const {
     getCharacterDeleteCandidates,
     shouldRefreshCharacterAfterEdit,
@@ -279,7 +279,7 @@ function expectNoCharacterReadEnvelope(payload) {
 // Most cases below spin up a fresh data root and lazy canonical init
 // (migrations + shadow import + audit), which can exceed the default 5s
 // under parallel worker load.
-jest.setTimeout(20000);
+vi.setConfig({ testTimeout: 20000 });
 
 test('frontend getCharacters refresh owner uses /api/characters/all to preserve eager payload mode', () => {
     const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'characters', 'library-runtime.js'), 'utf8');
@@ -677,13 +677,13 @@ async function invokeChatSave(directories, avatar, fileName, chat) {
         user: { directories, profile: { handle: `chat-test-${path.basename(directories.root)}` } },
     };
     const response = createMockResponse();
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     try {
         await handler(request, response);
-        jest.runAllTimers();
-        jest.clearAllTimers();
+        vi.runAllTimers();
+        vi.clearAllTimers();
     } finally {
-        jest.useRealTimers();
+        vi.useRealTimers();
     }
     return response;
 }
@@ -712,13 +712,13 @@ async function invokeChatDelete(directories, avatar, chatfile) {
         user: { directories, profile: { handle: 'default-user' } },
     };
     const response = createMockResponse();
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     try {
         await handler(request, response);
-        jest.runAllTimers();
-        jest.clearAllTimers();
+        vi.runAllTimers();
+        vi.clearAllTimers();
     } finally {
-        jest.useRealTimers();
+        vi.useRealTimers();
     }
     return response;
 }
@@ -2228,7 +2228,7 @@ describe('character and chat runtime routes', () => {
         const filePath = path.join(directories.characters, 'alpha.png');
         const originalStatSync = fs.statSync;
         let swappedFile = false;
-        const statSpy = jest.spyOn(fs, 'statSync').mockImplementation((targetPath, ...args) => {
+        const statSpy = vi.spyOn(fs, 'statSync').mockImplementation((targetPath, ...args) => {
             const stat = originalStatSync.call(fs, targetPath, ...args);
 
             if (!swappedFile && targetPath === filePath) {

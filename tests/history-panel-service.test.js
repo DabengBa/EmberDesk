@@ -1,4 +1,4 @@
-import { describe, expect, test, jest } from '@jest/globals';
+import { describe, expect, test, vi } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
 describe('history panel controller', () => {
@@ -28,7 +28,7 @@ describe('history panel controller', () => {
     test('export popup dismisses only on Escape or outside pointer, with appropriate focus', async () => {
         const { createExportPopupDismissal } = await loadTsModule('app/lib/history-panel-service.ts');
         let open = false;
-        const close = jest.fn();
+        const close = vi.fn();
         const dismissal = createExportPopupDismissal({ isOpen: () => open, close });
         expect(dismissal.key('Escape')).toBe(false);
         open = true;
@@ -128,9 +128,9 @@ describe('history panel controller', () => {
         const { deleteHistoryChat } = await loadTsModule('app/lib/history-panel-service.ts');
         let confirm;
         let current = true;
-        const close = jest.fn();
-        const remove = jest.fn();
-        const showLoader = jest.fn(() => ({ hide: async () => {} }));
+        const close = vi.fn();
+        const remove = vi.fn();
+        const showLoader = vi.fn(() => ({ hide: async () => {} }));
         const deleting = deleteHistoryChat('same-name', false, {
             confirm: () => new Promise(resolve => { confirm = resolve; }),
             isCurrent: () => current, close, remove, showLoader,
@@ -304,7 +304,7 @@ describe('history panel controller', () => {
     });
     test('compatibility loads preserve the original query while normalizing displayed text', async () => {
         const { createHistoryPanelController } = await loadTsModule('app/lib/history-panel-service.ts');
-        const load = jest.fn(async () => []);
+        const load = vi.fn(async () => []);
         const controller = createHistoryPanelController({ load, focusSearch() {}, restoreFocus() {} });
         await controller.displayChats('', [], { rawQuery: undefined });
         expect(load).toHaveBeenLastCalledWith(undefined, []);
@@ -316,7 +316,7 @@ describe('history panel controller', () => {
         const { createHistoryPanelController } = await loadTsModule('app/lib/history-panel-service.ts');
         let finish;
         const failure = new Error('rename failed');
-        const deleteChat = jest.fn();
+        const deleteChat = vi.fn();
         const controller = createHistoryPanelController({
             load: async () => [], focusSearch() {}, restoreFocus() {},
             renameChat: () => new Promise((_, reject) => { finish = () => reject(failure); }),
@@ -380,7 +380,7 @@ describe('history panel controller', () => {
     test('failed save prevents export and exposes the failure', async () => {
         const { createHistoryPanelController } = await loadTsModule('app/lib/history-panel-service.ts');
         const failure = new Error('save failed');
-        const exportChat = jest.fn();
+        const exportChat = vi.fn();
         const controller = createHistoryPanelController({
             load: async () => [], focusSearch() {}, restoreFocus() {},
             saveChat: async () => { throw failure; }, exportChat,
@@ -393,7 +393,7 @@ describe('history panel controller', () => {
     test('a pending open cannot close a newly reopened history', async () => {
         const { createHistoryPanelController } = await loadTsModule('app/lib/history-panel-service.ts');
         let finish;
-        const restoreFocus = jest.fn();
+        const restoreFocus = vi.fn();
         const controller = createHistoryPanelController({
             load: async () => [], focusSearch() {}, restoreFocus,
             openChat: () => new Promise(resolve => { finish = resolve; }),
@@ -411,10 +411,10 @@ describe('history panel controller', () => {
     test('a search that resolves after closing cannot replace a reopened history', async () => {
         const { createHistoryPanelController } = await loadTsModule('app/lib/history-panel-service.ts');
         let resolveOld;
-        const load = jest.fn()
+        const load = vi.fn()
             .mockImplementationOnce(() => new Promise(resolve => { resolveOld = resolve; }))
             .mockResolvedValueOnce(['new']);
-        const controller = createHistoryPanelController({ load, focusSearch: jest.fn(), restoreFocus: jest.fn() });
+        const controller = createHistoryPanelController({ load, focusSearch: vi.fn(), restoreFocus: vi.fn() });
         const old = controller.displayChats('old');
         controller.closeSelectChatPopup();
         await controller.displayChats('new');

@@ -1,19 +1,20 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 import * as chevrotain from 'chevrotain';
 
-jest.unstable_mockModule('../public/lib.js', () => ({ DOMPurify: {}, chevrotain }));
-jest.unstable_mockModule('../public/scripts/utils.js', () => ({ debounce: fn => fn, escapeRegex: value => value }));
-jest.unstable_mockModule('../public/scripts/autocomplete/MacroAutoCompleteStyles.js', () => ({
+vi.doMock('../public/lib.js', () => ({ DOMPurify: {}, chevrotain }));
+vi.doMock('../public/scripts/utils.js', () => ({ debounce: fn => fn, escapeRegex: value => value }));
+vi.doMock('../public/scripts/autocomplete/MacroAutoCompleteStyles.js', () => ({
     styleMacroAutocompleteDetails: element => element,
     styleMacroAutocompleteItem: element => element,
 }));
-jest.unstable_mockModule('../public/scripts/macros/engine/MacroBrowser.js', () => ({
-    formatMacroSignature: jest.fn(), createSourceIndicator: jest.fn(), createAliasIndicator: jest.fn(), renderMacroDetails: jest.fn(),
+vi.doMock('../public/scripts/macros/engine/MacroBrowser.js', () => ({
+    formatMacroSignature: vi.fn(), createSourceIndicator: vi.fn(), createAliasIndicator: vi.fn(), renderMacroDetails: vi.fn(),
 }));
 
 
 async function importFreshAutocompleteModule() {
-    return import(`../public/scripts/autocomplete/autocomplete-ranking.js?cacheBust=${Date.now()}-${Math.random()}`);
+    vi.resetModules();
+    return import('../public/scripts/autocomplete/autocomplete-ranking.js');
 }
 
 describe('autocomplete ranking helpers', () => {

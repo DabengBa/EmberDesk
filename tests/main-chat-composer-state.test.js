@@ -1,7 +1,8 @@
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 
 async function importFreshComposerStateModule() {
-    return import(`../public/scripts/main-chat-composer-state.js?cacheBust=${Date.now()}-${Math.random()}`);
+    vi.resetModules();
+    return import('../public/scripts/main-chat-composer-state.js');
 }
 
 describe('main chat composer bridge state', () => {

@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../public/scripts/chat-interactions.js', import.meta.url), 'utf8');
@@ -7,9 +7,9 @@ const NODE_TYPE_ELEMENT = 1;
 
 function setup() {
     const listeners = new Map();
-    const form = { addEventListener: jest.fn(), classList: { add: jest.fn() } };
-    const input = { files: [], addEventListener: jest.fn(), removeEventListener: jest.fn(), click: jest.fn() };
-    const textarea = { addEventListener: jest.fn() };
+    const form = { addEventListener: vi.fn(), classList: { add: vi.fn() } };
+    const input = { files: [], addEventListener: vi.fn(), removeEventListener: vi.fn(), click: vi.fn() };
+    const textarea = { addEventListener: vi.fn() };
     const mediaListeners = new Map();
     const chatRoot = {
         contains: () => true,
@@ -19,24 +19,24 @@ function setup() {
         addEventListener: (type, fn) => listeners.set(type, [...(listeners.get(type) ?? []), fn]),
         getElementById: id => ({ chat: chatRoot, file_form: form, file_form_input: input, send_textarea: textarea }[id] ?? null),
     };
-    const jq = jest.fn(() => ({ on: jest.fn(), off: jest.fn(), trigger: jest.fn() }));
+    const jq = vi.fn(() => ({ on: vi.fn(), off: vi.fn(), trigger: vi.fn() }));
     const chat = [{ extra: {} }];
-    const save = jest.fn(async () => {});
-    const emit = jest.fn(async () => {});
-    const refresh = jest.fn();
-    const hide = jest.fn(async () => {});
-    const expand = jest.fn(() => ({ click: jest.fn() }));
-    const remove = jest.fn(async () => {});
-    const openFile = jest.fn(async () => {});
+    const save = vi.fn(async () => {});
+    const emit = vi.fn(async () => {});
+    const refresh = vi.fn();
+    const hide = vi.fn(async () => {});
+    const expand = vi.fn(() => ({ click: vi.fn() }));
+    const remove = vi.fn(async () => {});
+    const openFile = vi.fn(async () => {});
     const env = {
         document, $: jq, chat, saveChatConditional: save,
-        eventSource: { emit, on: jest.fn() }, event_types: { MESSAGE_UPDATED: 'updated', CHAT_CHANGED: 'changed' },
+        eventSource: { emit, on: vi.fn() }, event_types: { MESSAGE_UPDATED: 'updated', CHAT_CHANGED: 'changed' },
         requireGenerationShellContext: () => ({ scheduleMainChatMessageListPanelRefresh: refresh }),
         hideChatMessageRange: hide, chatElement: chatRoot,
         expandMessageMedia: expand, deleteMessageMedia: remove,
         viewMessageFile: openFile,
         openAttachmentPicker: null, HTMLInputElement: class {}, DragAndDropHandler: class {},
-        checkForCreatorNotesStyles: jest.fn(), console,
+        checkForCreatorNotesStyles: vi.fn(), console,
     };
     const init = new Function(...Object.keys(env), `${initSource.replace('export ', '')}; return initChatUtilities;`)(...Object.values(env));
     init(() => []);
@@ -106,10 +106,10 @@ test('embedding twice replaces the prior picker handler and updates the latest m
     }
     const input = new Input();
     const messages = [{}, {}];
-    const populate = jest.fn(async () => {});
-    const emit = jest.fn(async () => {});
-    const append = jest.fn();
-    const save = jest.fn(async () => {});
+    const populate = vi.fn(async () => {});
+    const emit = vi.fn(async () => {});
+    const append = vi.fn();
+    const save = vi.fn(async () => {});
     const env = {
         document: { getElementById: () => input }, HTMLInputElement: Input, chat: messages,
         $: () => { throw new Error('embed picker must not depend on jQuery'); },
@@ -141,9 +141,9 @@ test('attachment picker merges the latest selection once without jQuery', async 
         files = [];
         items = { add: file => this.files.push(file) };
     }
-    const attach = jest.fn(async () => {});
+    const attach = vi.fn(async () => {});
 
-    const merge = jest.fn((old, current) => [...old, ...current]);
+    const merge = vi.fn((old, current) => [...old, ...current]);
     const document = {
         addEventListener() {},
         getElementById: id => id === 'file_form_input' ? input : id === 'send_textarea' ? { addEventListener() {} } : null,
@@ -175,19 +175,19 @@ test('expanded editor copies input back to its original field and emits a bubbli
         getAttribute: name => name === 'aria-label' ? 'Description' : null,
         hasAttribute: () => false,
         labels: [], previousElementSibling: null, selectionStart: 1, selectionEnd: 3,
-        dispatchEvent: jest.fn(),
+        dispatchEvent: vi.fn(),
     };
     const created = [];
     const document = {
         addEventListener: (type, fn) => { if (type === 'click') listeners.push(fn); },
         getElementById: id => id === 'description' ? original : id === 'send_textarea' ? { addEventListener() {} } : null,
         createElement: tag => {
-            const element = { tag, dataset: {}, classList: { add() {} }, setAttribute() {}, append() {}, appendChild() {}, addEventListener(type, fn) { this[type] = fn; }, focus() {}, setSelectionRange: jest.fn() };
+            const element = { tag, dataset: {}, classList: { add() {} }, setAttribute() {}, append() {}, appendChild() {}, addEventListener(type, fn) { this[type] = fn; }, focus() {}, setSelectionRange: vi.fn() };
             created.push(element);
             return element;
         },
     };
-    const popup = jest.fn(async (_wrapper, _type, _text, options) => options.onOpen());
+    const popup = vi.fn(async (_wrapper, _type, _text, options) => options.onOpen());
     class FakeEvent { constructor(type, options) { this.type = type; this.bubbles = options.bubbles; } }
     const env = {
         document, Event: FakeEvent, $: () => { throw Error('editor must not depend on jQuery'); },
@@ -204,7 +204,7 @@ test('expanded editor copies input back to its original field and emits a bubbli
     new Function(...Object.keys(env), `${initSource.replace('export ', '')}; initChatUtilities(() => []);`)(...Object.values(env));
     const button = { getAttribute: name => name === 'data-for' ? 'description' : null };
     const child = { closest: selector => selector === '.editor_maximize' ? button : null };
-    const event = { target: child, preventDefault: jest.fn(), stopPropagation: jest.fn() };
+    const event = { target: child, preventDefault: vi.fn(), stopPropagation: vi.fn() };
     for (const listener of listeners) listener(event);
     const textarea = created.find(element => element.tag === 'textarea');
     expect(textarea.value).toBe('original');
@@ -220,13 +220,13 @@ test('expanded editor copies input back to its original field and emits a bubbli
 
 test('creator styles button registers natively and preserves its state classes', () => {
     const clickHandlers = [];
-    const toggle = jest.fn();
+    const toggle = vi.fn();
     const button = { addEventListener: (type, fn) => { if (type === 'click') clickHandlers.push(fn); }, classList: { toggle } };
     const document = {
         addEventListener() {},
         getElementById: id => id === 'creators_note_styles_button' ? button : id === 'send_textarea' ? { addEventListener() {} } : null,
     };
-    const dialog = jest.fn();
+    const dialog = vi.fn();
     const env = {
         document, $: () => { throw Error('creator styles button must not use jQuery'); },
         openGlobalStylesPreferenceDialog: dialog, openAttachmentPicker: null,
@@ -234,7 +234,7 @@ test('creator styles button registers natively and preserves its state classes',
         event_types: { CHAT_CHANGED: 'changed' }, checkForCreatorNotesStyles() {},
     };
     new Function(...Object.keys(env), `${initSource.replace('export ', '')}; initChatUtilities(() => []);`)(...Object.values(env));
-    const event = { stopPropagation: jest.fn() };
+    const event = { stopPropagation: vi.fn() };
     expect(clickHandlers).toHaveLength(1);
     clickHandlers[0](event);
     expect(event.stopPropagation).toHaveBeenCalled();

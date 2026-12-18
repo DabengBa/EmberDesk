@@ -1,11 +1,11 @@
-import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { beforeEach, describe, expect, vi, test } from 'vitest';
 
 const settings = { reply_pipeline: { enabled: true, steps: [{ tool: 'analyze' }, { tool: 'reply' }] } };
-jest.unstable_mockModule('../public/scripts/openai.js', () => ({ oai_settings: settings }));
-jest.unstable_mockModule('../public/scripts/feature-settings.js', () => ({ feature_settings: {
+vi.doMock('../public/scripts/openai.js', () => ({ oai_settings: settings }));
+vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: {
     tool_bindings: [{ name: 'analyze', enabled: true }, { name: 'reply', enabled: true }],
 } }));
-jest.unstable_mockModule('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: jest.fn() }));
+vi.doMock('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
 const runtime = await import('../public/scripts/reply-pipeline.js');
 const core = await import('../public/scripts/reply-pipeline-core.js');
 const tools = ['analyze', 'reply', 'other'].map(name => ({ type: 'function', function: { name } }));

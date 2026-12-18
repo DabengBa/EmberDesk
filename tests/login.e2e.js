@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 
+test.use({ storageState: { cookies: [], origins: [] } });
+
 test.describe('touch typography', () => {
     test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 

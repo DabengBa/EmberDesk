@@ -1,12 +1,12 @@
-import { afterAll, beforeEach, expect, jest, test } from '@jest/globals';
+import { afterAll, beforeEach, expect, vi, test } from 'vitest';
 
 const metadata = {};
 const settings = { variables: { global: {} } };
-const saveMetadata = jest.fn();
-const saveSettings = jest.fn();
-const convertValueType = jest.fn((value, type) => type === 'number' ? Number(value) : value);
-jest.unstable_mockModule('../public/scripts/feature-settings.js', () => ({ feature_settings: settings, saveMetadataDebounced: saveMetadata }));
-jest.unstable_mockModule('../public/scripts/utils.js', () => ({ convertValueType }));
+const saveMetadata = vi.fn();
+const saveSettings = vi.fn();
+const convertValueType = vi.fn((value, type) => type === 'number' ? Number(value) : value);
+vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: settings, saveMetadataDebounced: saveMetadata }));
+vi.doMock('../public/scripts/utils.js', () => ({ convertValueType }));
 const { installSharedSettingsSave, resetSharedSettingsSave } = await import('/react/login/workspace/settings.js');
 const {
     resetMainChatStore,

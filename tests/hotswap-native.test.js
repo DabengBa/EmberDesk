@@ -1,4 +1,4 @@
-import { afterEach, expect, jest, test } from '@jest/globals';
+import { afterEach, expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { createAuthoringCharacterOperations } from '../app/lib/characters/authoring-ops.js';
@@ -40,9 +40,9 @@ function setup(entities) {
     const document = { querySelectorAll: selector => selector === '#right-nav-panel .hotswap' ? [container] : selector === '#inline_avatar_template .avatar' ? [avatar] : [] };
     const context = { document, default_avatar: 'img/ai4.png', INTERACTABLE_CONTROL_CLASS: 'interactable',
         getThumbnailUrl: (type, file) => `${type}:${file}`, getEntitiesList: () => entities,
-        DOMPurify: { sanitize: value => `clean:${value}` }, selectCharacterById: jest.fn(), setActiveCharacter: jest.fn(), saveSettingsDebounced: jest.fn(), requestSettingsSave: jest.fn() };
+        DOMPurify: { sanitize: value => `clean:${value}` }, selectCharacterById: vi.fn(), setActiveCharacter: vi.fn(), saveSettingsDebounced: vi.fn(), requestSettingsSave: vi.fn() };
     context.authoringCharacterOperations = createAuthoringCharacterOperations({ ...context, doc: document });
-    context.buildAvatarList = jest.fn(context.authoringCharacterOperations.buildAvatarList);
+    context.buildAvatarList = vi.fn(context.authoringCharacterOperations.buildAvatarList);
     portRestorers.push(installSharedHotswapPorts({
         getEntitiesList: () => context.getEntitiesList(),
         buildAvatarList: (...args) => context.buildAvatarList(...args),
@@ -110,7 +110,7 @@ test('real entity builder and favourite caller preserve order and the 25-charact
     const s = setup([]);
     Object.assign(s.context, { characters: Array.from({ length: 28 }, (_, i) => ({ name: `Character ${i}`, fav: true })), tags: [],
         isBogusFolder: () => false, compareTagsForSort: () => 0, sortEntitiesList: items => items.reverse(),
-        entitiesFilter: { clearFuzzySearchCaches: jest.fn() } });
+        entitiesFilter: { clearFuzzySearchCaches: vi.fn() } });
     s.context.getEntitiesList = createCharacterListEntities({ ...s.context, characterToEntity, tagToEntity }).getEntitiesList;
     await s.refresh();
     expect(s.container.children).toHaveLength(25);

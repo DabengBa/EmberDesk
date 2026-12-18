@@ -1,4 +1,4 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
 describe('legacy dialogue runtime', () => {
@@ -13,15 +13,15 @@ describe('legacy dialogue runtime', () => {
                 .map(id => [id, {
                     style: {},
                     dataset: {},
-                    classList: { add: jest.fn(), remove: jest.fn(), toggle: jest.fn() },
-                    setAttribute: jest.fn(),
-                    getAttribute: jest.fn(name => name === 'data-react-dialogue-input' && nodes.dialogue_popup_input.dataset.reactDialogueInput === 'true' ? 'true' : null),
-                    focus: jest.fn(),
-                    querySelector: jest.fn(() => ({ textContent: '' })),
-                    getAttribute: jest.fn(name => name === 'data-react-dialogue-input' && nodes.dialogue_popup_input.dataset.reactDialogueInput === 'true' ? 'true' : null),
-                    replaceChildren: jest.fn(),
-                    insertAdjacentHTML: jest.fn(),
-                    append: jest.fn(),
+                    classList: { add: vi.fn(), remove: vi.fn(), toggle: vi.fn() },
+                    setAttribute: vi.fn(),
+                    getAttribute: vi.fn(name => name === 'data-react-dialogue-input' && nodes.dialogue_popup_input.dataset.reactDialogueInput === 'true' ? 'true' : null),
+                    focus: vi.fn(),
+                    querySelector: vi.fn(() => ({ textContent: '' })),
+                    getAttribute: vi.fn(name => name === 'data-react-dialogue-input' && nodes.dialogue_popup_input.dataset.reactDialogueInput === 'true' ? 'true' : null),
+                    replaceChildren: vi.fn(),
+                    insertAdjacentHTML: vi.fn(),
+                    append: vi.fn(),
                 }]),
         );
         return { nodes, document: { getElementById: id => nodes[id] } };
@@ -30,11 +30,11 @@ describe('legacy dialogue runtime', () => {
     function createPorts(overrides = {}) {
         const { nodes, document } = createDom();
         const controller = {
-            getSnapshot: jest.fn(() => ({ open: false, type: '', input: '', rows: 1 })),
-            callPopup: jest.fn(() => Promise.resolve('result')),
-            setInput: jest.fn(),
-            confirmDialoguePopup: jest.fn(),
-            cancelDialoguePopup: jest.fn(),
+            getSnapshot: vi.fn(() => ({ open: false, type: '', input: '', rows: 1 })),
+            callPopup: vi.fn(() => Promise.resolve('result')),
+            setInput: vi.fn(),
+            confirmDialoguePopup: vi.fn(),
+            cancelDialoguePopup: vi.fn(),
         };
         return {
             controller,
@@ -44,7 +44,7 @@ describe('legacy dialogue runtime', () => {
                 controller,
                 document,
                 presentation: null,
-                transitionOpacity: jest.fn(),
+                transitionOpacity: vi.fn(),
                 getAnimationDuration: () => 10,
                 getAnimationEasing: () => 'linear',
                 translate: strings => strings[0],

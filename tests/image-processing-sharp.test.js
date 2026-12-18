@@ -1,4 +1,4 @@
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 import sharp from 'sharp';
 import extract from '../src/png/extract.ts';
 import encode from '../src/png/encode.ts';

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, vi, test } from 'vitest';
 
 import {
     flattenChubChat,
@@ -18,12 +18,12 @@ function parseJsonl(jsonl) {
 
 describe('chat import converters', () => {
     beforeEach(() => {
-        jest.useFakeTimers();
-        jest.setSystemTime(new Date(FIXED_ISO_DATE));
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date(FIXED_ISO_DATE));
     });
 
     afterEach(() => {
-        jest.useRealTimers();
+        vi.useRealTimers();
     });
 
     test('imports oobabooga visible chat pairs and skips empty sides', () => {

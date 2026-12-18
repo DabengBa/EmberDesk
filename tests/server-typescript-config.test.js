@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { afterAll, beforeAll, describe, expect, test } from '@jest/globals';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
 const repoRoot = fileURLToPath(new URL('../', import.meta.url));
 const compiler = path.join(repoRoot, 'node_modules/typescript/bin/tsc');

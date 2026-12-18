@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
-jest.unstable_mockModule('../public/scripts/i18n.js', () => ({ translate: text => text }));
+import { afterEach, beforeEach, expect, vi, test } from 'vitest';
+vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
 const state = await import('../public/scripts/world-info-state.js');
 const { createWorldInfoWorkbenchSession } = await import('../public/scripts/world-info-workbench-service.js');
 const { createWorldInfoBookSync } = await import('../public/scripts/world-info-book-sync.js');
@@ -11,13 +11,13 @@ afterEach(() => { globalThis.fetch = originalFetch; globalThis.$ = originalDolla
 async function fixture() {
     const session = createWorldInfoWorkbenchSession({ worldNames: ['A', 'B'], selectedWorldInfo: ['A'], loadWorldInfo: async () => ({ entries: {} }) });
     await session.selectWorldName('B');
-    const hide = jest.fn(async () => session.selectWorldName(''));
+    const hide = vi.fn(async () => session.selectWorldName(''));
     const sync = createWorldInfoBookSync({ getRequestHeaders: () => ({}), getSelectedWorldInfoEditorName: () => session.getSelectedWorldName(), getWorldInfoWorkbenchSession: () => session, hideWorldEditor: hide });
     return { session, hide, ...sync };
 }
 test('successful list refresh updates session without DOM, removes deleted activation and clears invalid editor', async () => {
     const f = await fixture();
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ world_names: ['C'] }) }));
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ world_names: ['C'] }) }));
     await f.updateWorldInfoList();
     expect(state.world_names).toEqual(['C']);
     expect(state.selected_world_info).toEqual([]);
@@ -25,7 +25,7 @@ test('successful list refresh updates session without DOM, removes deleted activ
 });
 test.each(['http', 'reject'])('failed %s refresh preserves the same snapshot and all live lists', async kind => {
     const f = await fixture(), before = f.session.getSelectorSnapshot();
-    globalThis.fetch = jest.fn(async () => { if (kind === 'reject') throw new Error('offline'); return { ok: false }; });
+    globalThis.fetch = vi.fn(async () => { if (kind === 'reject') throw new Error('offline'); return { ok: false }; });
     if (kind === 'reject') await expect(f.updateWorldInfoList()).rejects.toThrow('offline');
     else expect(await f.updateWorldInfoList()).toBe(false);
     expect(f.session.getSelectorSnapshot()).toBe(before);
@@ -38,18 +38,18 @@ test.each(['http', 'reject'])('confirmed deletion still cleans up references whe
     const session = createWorldInfoWorkbenchSession({ worldNames: ['A', 'B'], selectedWorldInfo: ['A'], loadWorldInfo: async () => ({ entries: {} }) });
     await session.selectWorldName('A');
     state.worldInfoCache.set('A', { entries: {} });
-    const change = jest.fn();
+    const change = vi.fn();
     const characterWorld = { value: 'A', dispatchEvent: change };
     globalThis.document = { getElementById: () => characterWorld };
-    const saveCharacter = jest.fn(), saveSettings = jest.fn();
+    const saveCharacter = vi.fn(), saveSettings = vi.fn();
     const sync = createWorldInfoBookSync({
         getRequestHeaders: () => ({}), getSelectedWorldInfoEditorName: () => session.getSelectedWorldName(),
         getWorldInfoWorkbenchSession: () => session,
         hideWorldEditor: async () => session.selectWorldName(''),
-        setWorldInfoButtonClass: jest.fn(), getCurrentShellMenuType: () => 'edit',
+        setWorldInfoButtonClass: vi.fn(), getCurrentShellMenuType: () => 'edit',
         saveCharacterDebounced: saveCharacter, saveSettingsDebounced: saveSettings,
     });
-    globalThis.fetch = jest.fn(async () => { if (kind === 'reject') throw new Error('offline'); return { ok: false }; });
+    globalThis.fetch = vi.fn(async () => { if (kind === 'reject') throw new Error('offline'); return { ok: false }; });
     await expect(sync.flushDeletedWorldsFromUI(['A'])).resolves.toBeUndefined();
     expect(session.getSelectorSnapshot()).toEqual({ worldNames: ['B'], globalActiveNames: [], editorWorldName: '' });
     expect(state.world_names).toEqual(['B']);

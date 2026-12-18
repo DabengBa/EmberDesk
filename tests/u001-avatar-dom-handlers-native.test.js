@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../app/components/main-chat/main-chat-runtime.js', import.meta.url), 'utf8');
@@ -18,8 +18,8 @@ test('native avatar delegate opens and closes after animation', () => {
     const previews = [];
     const transitions = [];
     const handlers = {};
-    const previewImage = { setAttribute: jest.fn(), addEventListener: (name, fn) => { handlers[name] = fn; } };
-    const close = { addEventListener: (name, fn) => { handlers[name] = fn; }, focus: jest.fn() };
+    const previewImage = { setAttribute: vi.fn(), addEventListener: (name, fn) => { handlers[name] = fn; } };
+    const close = { addEventListener: (name, fn) => { handlers[name] = fn; }, focus: vi.fn() };
     const preview = {
         style: {}, attributes: {}, setAttribute(name, value) { this.attributes[name.toLowerCase()] = value; },
         getAttribute(name) { return this.attributes[name.toLowerCase()] ?? null; },
@@ -36,7 +36,7 @@ test('native avatar delegate opens and closes after animation', () => {
     class Element {}
     const image = { getAttribute: name => name === 'src' ? '/thumbnail?file=char.png' : 'Character' };
     const row = { getAttribute: name => name === 'is_user' ? 'false' : 'false' };
-    const opener = Object.assign(new Element(), { closest: selector => selector === '.mes' ? row : opener, querySelector: () => image, focus: jest.fn() });
+    const opener = Object.assign(new Element(), { closest: selector => selector === '.mes' ? row : opener, querySelector: () => image, focus: vi.fn() });
     const transition = (_element, options) => { transitions.push(options); };
     new Function('document', 'Element', 'getCharacters', 'getDuration', 'isDataURL', 'transitionOpacity', 't', source.slice(start, end))(document, Element, () => [{ avatar: 'char.png' }], () => 150, () => false, transition, () => 'Avatar preview');
     listener({ target: opener });
@@ -44,7 +44,7 @@ test('native avatar delegate opens and closes after animation', () => {
     expect(previewImage.setAttribute).toHaveBeenCalledWith('src', '/characters/char.png');
     expect(close.focus).toHaveBeenCalled();
     expect(transitions[0]).toMatchObject({ opacity: 1, duration: 150 });
-    const key = { key: 'Escape', preventDefault: jest.fn(), stopPropagation: jest.fn() };
+    const key = { key: 'Escape', preventDefault: vi.fn(), stopPropagation: vi.fn() };
     handlers.keydown(key);
     expect(key.preventDefault).toHaveBeenCalled();
     expect(key.stopPropagation).toHaveBeenCalled();
@@ -53,7 +53,7 @@ test('native avatar delegate opens and closes after animation', () => {
     transitions[1].complete();
     expect(previews).toHaveLength(0);
     expect(opener.focus).toHaveBeenCalled();
-    const drag = { preventDefault: jest.fn(), stopPropagation: jest.fn() };
+    const drag = { preventDefault: vi.fn(), stopPropagation: vi.fn() };
     handlers.dragstart(drag);
     expect(drag.preventDefault).toHaveBeenCalled();
     expect(drag.stopPropagation).toHaveBeenCalled();
