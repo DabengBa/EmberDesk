@@ -1,5 +1,6 @@
 import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
-const test = createIsolatedServerTest();
+const test = createIsolatedServerTest({ seedProfile: 'small' });
+const isolatedTest = createIsolatedServerTest({ scope: 'test', seedProfile: 'medium' });
 test.describe.configure({ mode: 'parallel' });
 import { testSetup } from './frontend/frontent-test-utils.js';
 
@@ -88,7 +89,7 @@ test.describe('world info workbench', () => {
         });
         await page.route('**/api/worldinfo/delete', route => route.fulfill({ status: 503, body: 'unavailable' }));
         await page.locator('[data-world-info-react-action="new-world"]').click();
-        await page.locator('dialog[data-local-dialog] [data-local-focus="name"]').fill('Dev World 12');
+        await page.locator('dialog[data-local-dialog] [data-local-focus="name"]').fill('Dev World 04');
         await page.locator('dialog[data-local-dialog] [data-local-focus="create"]').click();
         const overwrite = page.locator('dialog[data-local-dialog] [data-local-focus="overwrite"]');
         await expect(overwrite).toBeVisible();
@@ -96,7 +97,7 @@ test.describe('world info workbench', () => {
         await overwrite.click();
         expect((await failed).status()).toBe(503);
         await expect(page.locator('#toast-container .toast-error')).toBeVisible();
-        await expect(page.locator('[data-world-info-react-control="world-select"] option[value="Dev World 12"]')).toHaveCount(1);
+        await expect(page.locator('[data-world-info-react-control="world-select"] option[value="Dev World 04"]')).toHaveCount(1);
         expect(writes).toEqual([]);
     });
 
@@ -104,7 +105,7 @@ test.describe('world info workbench', () => {
         await testSetup.awaitST({ page });
         await openWorldInfo(page);
         const worldSelect = page.locator('[data-world-info-react-control="world-select"]');
-        await worldSelect.selectOption('Dev World 12');
+        await worldSelect.selectOption('Dev World 04');
         await page.route('**/api/worldinfo/delete', route => route.fulfill({ status: 503, body: 'unavailable' }));
         await page.locator('[data-world-info-react-menu-trigger="book-actions"]').click();
         await page.locator('[data-world-info-react-action="rename"]').click();
@@ -113,11 +114,11 @@ test.describe('world info workbench', () => {
         await page.locator('dialog[data-local-dialog] [data-local-focus="rename"]').click();
         expect((await failed).status()).toBe(503);
         await expect(page.locator('#toast-container .toast-error')).toContainText('新世界书已保存，但无法删除原世界书。');
-        await expect(worldSelect.locator('option[value="Dev World 12"]')).toHaveCount(1);
+        await expect(worldSelect.locator('option[value="Dev World 04"]')).toHaveCount(1);
         await page.reload();
         await testSetup.awaitST({ page });
         await openWorldInfo(page);
-        await expect(worldSelect.locator('option[value="Dev World 12"]')).toHaveCount(1);
+        await expect(worldSelect.locator('option[value="Dev World 04"]')).toHaveCount(1);
         await expect(worldSelect.locator('option[value="Rename failure example"]')).toHaveCount(1);
     });
 
@@ -125,7 +126,7 @@ test.describe('world info workbench', () => {
         await testSetup.awaitST({ page });
         await openWorldInfo(page);
         const worldSelect = page.locator('[data-world-info-react-control="world-select"]');
-        await worldSelect.selectOption('Dev World 12');
+        await worldSelect.selectOption('Dev World 04');
         await page.route('**/api/worldinfo/delete-preflight', route => route.fulfill({ json: { worldInfos: [] } }));
         await page.route('**/api/worldinfo/delete', route => route.fulfill({ status: 503, body: 'unavailable' }));
         await page.locator('[data-world-info-react-menu-trigger="book-actions"]').click();
@@ -137,23 +138,23 @@ test.describe('world info workbench', () => {
         expect((await failed).status()).toBe(503);
         await expect(dialog).toHaveCount(0);
         await expect(page.locator('#toast-container .toast-error')).toBeVisible();
-        await expect(worldSelect).toHaveValue('Dev World 12');
-        await expect(worldSelect.locator('option[value="Dev World 12"]')).toHaveCount(1);
+        await expect(worldSelect).toHaveValue('Dev World 04');
+        await expect(worldSelect.locator('option[value="Dev World 04"]')).toHaveCount(1);
     });
 
     test('network failure while deleting a book is visible in the workbench', async ({ page }) => {
         await testSetup.awaitST({ page });
         await openWorldInfo(page);
         const worldSelect = page.locator('[data-world-info-react-control="world-select"]');
-        await worldSelect.selectOption('Dev World 12');
+        await worldSelect.selectOption('Dev World 04');
         await page.route('**/api/worldinfo/delete-preflight', route => route.fulfill({ json: { worldInfos: [] } }));
         await page.route('**/api/worldinfo/delete', route => route.abort('failed'));
         await page.locator('[data-world-info-react-menu-trigger="book-actions"]').click();
         await page.locator('[data-world-info-react-action="delete"]').click();
         await page.locator('dialog[data-local-dialog] [data-local-focus="delete"]').click();
         await expect(page.locator('[data-world-info-react-workflow="workbench"] [role="alert"]')).toBeVisible();
-        await expect(worldSelect).toHaveValue('Dev World 12');
-        await expect(worldSelect.locator('option[value="Dev World 12"]')).toHaveCount(1);
+        await expect(worldSelect).toHaveValue('Dev World 04');
+        await expect(worldSelect.locator('option[value="Dev World 04"]')).toHaveCount(1);
     });
 
     test('unmount during a per-file import confirmation stops the remaining batch', async ({ page }) => {
@@ -176,7 +177,7 @@ test.describe('world info workbench', () => {
         expect(writes).toEqual([]);
     });
 
-    test('batch import conflicts disclose all names and Escape cancels the batch', async ({ page }) => {
+    isolatedTest('batch import conflicts disclose all names and Escape cancels the batch', async ({ page }) => {
         await testSetup.awaitST({ page });
         await openWorldInfo(page);
         const writes = [];
@@ -268,7 +269,7 @@ test.describe('world info workbench', () => {
         const worldSelect = page.locator('[data-world-info-react-control="world-select"]');
         // The mobile editor test blurs/saves the first book in another browser.
         // Keep this persistence assertion on its own seeded book.
-        const worldName = 'Dev World 12';
+        const worldName = 'Dev World 04';
         await worldSelect.selectOption(worldName);
         await expect(worldSelect).toHaveValue(worldName);
         const toggle = page.locator('[data-world-info-react-entry-toggle]').first();
@@ -978,7 +979,7 @@ test.describe('UI hardening', () => {
                 return rejectSave ? route.fulfill({ status: failureStatus, json: { error: 'world_info_conflict', revision: 2 } }) : route.continue();
             });
             // Keep the real retry write separate from other parallel browser fixtures.
-            const worldName = failureStatus === 409 ? 'Dev World 11' : 'Dev World 12';
+            const worldName = failureStatus === 409 ? 'Dev World 03' : 'Dev World 04';
             await openEntry(page, worldName);
             const comment = page.locator('[data-world-info-react-field="comment"]');
             const draft = `${await comment.inputValue()} (audited)`;

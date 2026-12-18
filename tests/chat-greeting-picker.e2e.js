@@ -3,7 +3,7 @@ import { selectCharacterFromLibrary } from './helpers/character-selection.js';
 
 import { testSetup } from './frontend/frontent-test-utils.js';
 
-const test = createIsolatedServerTest();
+const test = createIsolatedServerTest({ seedProfile: 'small' });
 
 async function readStoredState(page, avatar, chatName) {
     return page.evaluate(async ({ avatarUrl, fileName }) => {

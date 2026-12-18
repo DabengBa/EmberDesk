@@ -460,7 +460,15 @@ test('reply viewport preserves history while pending and jumps explicitly to the
         await chat.hover();
         await page.mouse.wheel(0, -1600);
         await expect.poll(() => chat.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeGreaterThan(500);
-        const historyPosition = await chat.evaluate(el => el.scrollTop);
+        const historyPosition = await chat.evaluate(async el => {
+            let prev = el.scrollTop;
+            for (let i = 0; i < 10; i++) {
+                await new Promise(resolve => requestAnimationFrame(resolve));
+                if (Math.abs(el.scrollTop - prev) < 1) break;
+                prev = el.scrollTop;
+            }
+            return el.scrollTop;
+        });
         release.resolve();
         await expect(chat.getByText('The new reply is ready.', { exact: true })).toBeAttached();
         await waitForRegenerateSettled(page);

@@ -1,6 +1,21 @@
 import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
 const test = createIsolatedServerTest({ scope: 'worker', seedProfile: 'small' });
 const isolatedTest = createIsolatedServerTest({ scope: 'test', seedProfile: 'small' });
+const uiTest = test.extend({
+    sharedUiPage: [async ({ browser, isolatedServer }, use) => {
+        const context = await browser.newContext({
+            baseURL: isolatedServer,
+            storageState: process.env.PLAYWRIGHT_STORAGE_STATE_PATH || undefined,
+        });
+        const page = await context.newPage();
+        await testSetup.awaitST({ page });
+        await use(page);
+        await context.close();
+    }, { scope: 'worker' }],
+    page: async ({ sharedUiPage }, use) => {
+        await use(sharedUiPage);
+    },
+});
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { testSetup } from './frontend/frontent-test-utils.js';
@@ -551,7 +566,7 @@ test('history import accepts a dispatched native change', async ({ page }) => {
     expect(bodies[0]).toMatch(/filename="synthetic\.json"/);
 });
 
-test('options programmatic native click toggles exactly once', async ({ page }) => {
+uiTest('options programmatic native click toggles exactly once', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.mouse.move(1, 1);
     await page.evaluate(() => document.activeElement?.blur());
@@ -563,7 +578,7 @@ test('options programmatic native click toggles exactly once', async ({ page }) 
     await expect(page.locator('#options_button')).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('options keyboard activation reports expanded state and Escape restores focus', async ({ page }) => {
+uiTest('options keyboard activation reports expanded state and Escape restores focus', async ({ page }) => {
     await testSetup.awaitST({ page });
     const button = page.locator('#options_button');
     await button.focus();
@@ -594,7 +609,7 @@ test('history programmatic native import click opens a single chooser', async ({
     expect(choosers).toBe(1);
 });
 
-test('options menu closes on outside click and Escape restores focus', async ({ page }) => {
+uiTest('options menu closes on outside click and Escape restores focus', async ({ page }) => {
     await testSetup.awaitST({ page });
     const button = page.locator('#options_button');
     const menu = page.locator('#options');
@@ -609,7 +624,7 @@ test('options menu closes on outside click and Escape restores focus', async ({ 
     await expect(button).toBeFocused();
 });
 
-test('history closes with Escape and restores focus to options', async ({ page }) => {
+uiTest('history closes with Escape and restores focus to options', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
@@ -624,7 +639,7 @@ test('history closes with Escape and restores focus to options', async ({ page }
     await expect(page.locator('#options_button')).toBeFocused();
 });
 
-test('history programmatic native close restores focus', async ({ page }) => {
+uiTest('history programmatic native close restores focus', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
@@ -639,7 +654,7 @@ test('history programmatic native close restores focus', async ({ page }) => {
     await expect(page.locator('#options_button')).toBeFocused();
 });
 
-test('history backdrop interaction preserves current close behavior', async ({ page }) => {
+uiTest('history backdrop interaction preserves current close behavior', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
@@ -657,7 +672,7 @@ test('history backdrop interaction preserves current close behavior', async ({ p
     await expect(page.locator('#options_button')).toBeFocused();
 });
 
-test('the compatibility confirmation presents content and Escape cancels', async ({ page }) => {
+uiTest('the compatibility confirmation presents content and Escape cancels', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
         const { callPopup } = await import('/react/login/workspace/dialogue.js');
@@ -671,7 +686,7 @@ test('the compatibility confirmation presents content and Escape cancels', async
     await expect(page.locator('#shadow_popup')).toBeHidden();
 });
 
-test('the exported context dialogue adapter resolves confirmation and input through React', async ({ page }) => {
+uiTest('the exported context dialogue adapter resolves confirmation and input through React', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
@@ -693,7 +708,7 @@ test('the exported context dialogue adapter resolves confirmation and input thro
     await expect.poll(() => page.evaluate(() => window.__contextDialogueResult)).toBe('edited');
 });
 
-test('dialogue input receives focus and Escape cancels', async ({ page }) => {
+uiTest('dialogue input receives focus and Escape cancels', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
         const { callPopup } = await import('/react/login/workspace/dialogue.js');
@@ -834,7 +849,7 @@ isolatedTest('history delete confirms and reopens after a delete request', async
     await expect(page.locator('#shadow_select_chat_popup')).toBeVisible({ timeout: 6000 });
 });
 
-test('dialogue content preserves HTML and DOM inputs across a close and reopen', async ({ page }) => {
+uiTest('dialogue content preserves HTML and DOM inputs across a close and reopen', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
         const { callPopup } = await import('/react/login/workspace/dialogue.js');
@@ -874,7 +889,7 @@ test('dialogue content preserves HTML and DOM inputs across a close and reopen',
     await expect(page.locator('#shadow_popup')).toBeHidden();
 });
 
-test('programmatic native dialogue buttons resolve the mounted controller', async ({ page }) => {
+uiTest('programmatic native dialogue buttons resolve the mounted controller', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
         const { callPopup } = await import('/react/login/workspace/dialogue.js');
@@ -895,7 +910,7 @@ test('programmatic native dialogue buttons resolve the mounted controller', asyn
     await expect.poll(() => page.evaluate(() => window.__syntheticDialogueResult)).toBe(false);
 });
 
-test('legacy popup commands resolve typed input and cancel results', async ({ page }) => {
+uiTest('legacy popup commands resolve typed input and cancel results', async ({ page }) => {
     await testSetup.awaitST({ page });
 
     await page.evaluate(async () => {

@@ -1631,9 +1631,9 @@ test.describe('chat message streaming', () => {
         await installRecoveryStatusRecorder(page);
         await installStreamingFetchSequenceStub(page, {
             responses: [
-                { chunks: ['Discarded primary partial.'], delayMs: 50, failAfterChunks: true },
-                { chunks: [], delayMs: 50 },
-                { chunks: ['Fallback recovery complete.'], delayMs: 50 },
+                { chunks: ['Discarded primary partial.'], delayMs: 120, failAfterChunks: true },
+                { chunks: [], delayMs: 120 },
+                { chunks: ['Fallback recovery complete.'], delayMs: 120 },
             ],
         });
 

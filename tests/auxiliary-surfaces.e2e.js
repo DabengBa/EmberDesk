@@ -350,9 +350,10 @@ test('prompt handles reorder across rows without changing enablement or editor s
             setPromptEnabled() {}, updatePrompt() {}, addPrompt() { return null; }, deletePrompt() {},
         }, { subscribe: () => () => {}, getSnapshot: () => presetSnapshot });
     });
-    const rows = page.locator('.prompt-panel-item');
+    const host = page.locator('#prompt-drag-host');
+    const rows = host.locator('.prompt-panel-item');
     const order = () => rows.evaluateAll(items => items.map(item => item.dataset.promptIdentifier));
-    const row = identifier => page.locator(`.prompt-panel-item[data-prompt-identifier="${identifier}"]`);
+    const row = identifier => host.locator(`.prompt-panel-item[data-prompt-identifier="${identifier}"]`);
     const drag = async (source, target, bottom) => {
         const handle = await row(source).locator('.prompt-panel-drag-handle').boundingBox();
         const destination = await row(target).locator('.prompt-panel-item-row').boundingBox();
@@ -362,8 +363,8 @@ test('prompt handles reorder across rows without changing enablement or editor s
         await page.mouse.move(destination.x + destination.width / 2, destination.y + (bottom ? destination.height - 2 : 2), { steps: 8 });
         await page.mouse.up();
     };
-    await expect(page.locator('.prompt-panel-drag-handle')).toHaveCount(4);
-    await expect(page.locator('.prompt-panel-move')).toHaveCount(0);
+    await expect(host.locator('.prompt-panel-drag-handle')).toHaveCount(4);
+    await expect(host.locator('.prompt-panel-move')).toHaveCount(0);
     await row('first').locator('.prompt-panel-item-name').click();
     await drag('first', 'third', true);
     await expect.poll(order).toEqual(['second', 'third', 'first', 'fourth']);

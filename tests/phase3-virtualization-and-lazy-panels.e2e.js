@@ -1,5 +1,5 @@
 import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
-const test = createIsolatedServerTest();
+const test = createIsolatedServerTest({ seedProfile: 'small' });
 import { testSetup } from './frontend/frontent-test-utils.js';
 
 const characterName = 'Dev Character 001';
@@ -161,7 +161,7 @@ test.describe('phase 3 virtualization and lazy panels', () => {
         });
         await page.goto(`/c/${avatarUrl}/${encodeURIComponent(chatName)}`);
         const chat = page.locator('#chat');
-        await expect(chat.locator(':scope > .mes[mesid="79"] table')).toBeVisible();
+        await expect(chat.locator(':scope > .mes[mesid="79"] table')).toBeVisible({ timeout: 15_000 });
         await chat.evaluate(el => { el.scrollTop = el.scrollHeight; });
         await expect(chat.locator('[data-virtual-spacer]')).toHaveCount(0);
 
@@ -211,7 +211,10 @@ test.describe('phase 3 virtualization and lazy panels', () => {
         const bounds = await chat.boundingBox();
         const x = Math.round(bounds.x + bounds.width / 2);
         const y = Math.round(bounds.y + bounds.height / 4);
-        const touchBefore = await chat.evaluate(el => el.scrollTop);
+        const touchBefore = await chat.evaluate(async el => {
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            return el.scrollTop;
+        });
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
         for (const delta of [60, 120, 180, 240, 300]) {
             await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + delta }] });

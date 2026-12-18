@@ -1,5 +1,5 @@
 import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
-const test = createIsolatedServerTest();
+const test = createIsolatedServerTest({ seedProfile: 'small' });
 import { testSetup } from './frontend/frontent-test-utils.js';
 import { selectCharacterFromLibrary } from './helpers/character-selection.js';
 

@@ -2,7 +2,7 @@ import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.
 import { testSetup } from './frontend/frontent-test-utils.js';
 import { openWorkspacePanelFixture } from './helpers/workspace-panel-fixture.js';
 
-const test = createIsolatedServerTest();
+const test = createIsolatedServerTest({ seedProfile: 'small' });
 
 test('bulk message checkbox selects a deletion range with Space', async ({ page }) => {
     await testSetup.awaitST({ page });

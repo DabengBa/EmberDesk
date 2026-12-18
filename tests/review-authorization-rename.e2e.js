@@ -4,7 +4,7 @@ import { AUTHORIZATION_FIXTURES, seededAvatar } from './helpers/authorization-fi
 import { expandAuthoringAdvanced, selectCharacterFromLibrary } from './helpers/character-selection.js';
 
 
-const test = createIsolatedServerTest({ scope: 'test', seedProfile: 'small' });
+const test = createIsolatedServerTest({ scope: 'test' });
 const permission = page => page.locator('[data-react-authoring-owner="characterAuthoring"]').getByRole('checkbox', { name: /允许此角色的消息 CSS 加载外部资源|Allow external CSS resources/ });
 async function select(page, name) {
     // The authorization scenarios don't exercise background summary writes.
