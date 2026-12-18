@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import DOMPurify from 'dompurify';
-import { MacroBrowserPanel } from '../macros/MacroBrowser';
 import type { MacroBrowserProps } from '../macros/MacroBrowser';
+
+const MacroBrowserPanel = lazy(() => import('../macros/MacroBrowser').then(m => ({ default: m.MacroBrowserPanel })));
 
 /**
  * Install sanitized rendered fragments without disturbing externally mounted frames.
@@ -103,5 +104,9 @@ export function MacroHelp() {
         });
         return () => { active = false; };
     }, []);
-    return props ? <MacroBrowserPanel {...props} /> : null;
+    return props ? (
+        <Suspense fallback={null}>
+            <MacroBrowserPanel {...props} />
+        </Suspense>
+    ) : null;
 }

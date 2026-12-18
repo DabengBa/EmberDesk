@@ -53,14 +53,14 @@ test('React message rows own live character tag attributes while legacy projecti
     };
     const React = req('react');
     const { jsx: _jsx, jsxs: _jsxs } = req('react/jsx-runtime');
-    const { memo, useEffect, useLayoutEffect, useRef, useState } = React;
+    const { Suspense, lazy, memo, useEffect, useLayoutEffect, useRef, useState } = React;
     const useSyncExternalStore = (subscribe, getSnapshot, getServerSnapshot = getSnapshot) => React.useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
     const { translate, useTranslated } = imports['../../compat/i18n.js'];
     const { useFrontendFrames } = imports['../../compat/frontend-frames'];
     const { getWorkspaceBulkDeleteController } = imports['../../lib/dialogue-service'];
     const DOMPurify = req('dompurify');
     const stylex = { props: () => ({ className: '' }) };
-    new Function('module', 'memo', 'useEffect', 'useLayoutEffect', 'useRef', 'useState', 'useSyncExternalStore', 'DOMPurify', 'translate', 'useTranslated', 'useFrontendFrames', 'getWorkspaceBulkDeleteController', 'stylex', 'm3ChatStyles', '_jsx', '_jsxs', `${compiledFragments}\n${compiled}\nmodule.exports = { MainChatMessageRow };`)(module, memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, DOMPurify, translate, useTranslated, useFrontendFrames, getWorkspaceBulkDeleteController, stylex, {}, _jsx, _jsxs);
+    new Function('module', 'Suspense', 'lazy', 'memo', 'useEffect', 'useLayoutEffect', 'useRef', 'useState', 'useSyncExternalStore', 'DOMPurify', 'translate', 'useTranslated', 'useFrontendFrames', 'getWorkspaceBulkDeleteController', 'stylex', 'm3ChatStyles', '_jsx', '_jsxs', `${compiledFragments}\n${compiled}\nmodule.exports = { MainChatMessageRow };`)(module, Suspense, lazy, memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, DOMPurify, translate, useTranslated, useFrontendFrames, getWorkspaceBulkDeleteController, stylex, {}, _jsx, _jsxs);
     const { renderToStaticMarkup } = req('react-dom/server');
     const message = { id: '0', uid: 'u', role: 'character', name: 'Alice', avatarUrl: '/thumbnail?file=a%20b.png', rootClassNames: [], state: 'finalized' };
     const render = () => renderToStaticMarkup(React.createElement(module.exports.MainChatMessageRow, { message }));

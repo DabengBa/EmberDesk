@@ -3,7 +3,8 @@ import type { RegexImportTargetHandle } from '../components/regex/RegexImportTar
 import type { ToolBinding } from '../lib/tool-bindings-service';
 import { dispatchDocumentEvent, runTeardownCallbacks, subscribeDocumentEvent } from './panel-props-store';
 
-export { getDeclarativePopupPanelsActivation, isDeclarativePopupPanelsActivationCurrent } from './declarative-popup-panels';
+import { WORKSPACE_POPUP_PANELS_TEARDOWN_EVENT } from './declarative-popup-panels';
+export { getDeclarativePopupPanelsActivation, isDeclarativePopupPanelsActivationCurrent, WORKSPACE_POPUP_PANELS_TEARDOWN_EVENT } from './declarative-popup-panels';
 
 export type WorkspacePopupPanelKind = 'regexEditor' | 'regexDebugger' | 'regexImportTarget' | 'toolBindingEditor';
 
@@ -57,7 +58,6 @@ export interface WorkspacePopupPanelPorts {
 }
 
 export const WORKSPACE_POPUP_PANELS_EVENT = 'emberdesk:workspace-popup-panels';
-export const WORKSPACE_POPUP_PANELS_TEARDOWN_EVENT = 'emberdesk:workspace-popup-panels-teardown';
 
 type PopupPanelScope = typeof globalThis & {
     __emberDeskWorkspacePopupPanelProps?: WorkspacePopupPanelSnapshots;
@@ -70,15 +70,6 @@ function scope(): PopupPanelScope {
     return globalThis as PopupPanelScope;
 }
 
-function snapshots(): WorkspacePopupPanelSnapshots {
-    return scope().__emberDeskWorkspacePopupPanelProps ??= {
-        regexEditor: [],
-        regexDebugger: [],
-        regexImportTarget: [],
-        toolBindingEditor: [],
-    };
-}
-
 function emptySnapshots(): WorkspacePopupPanelSnapshots {
     return {
         regexEditor: [],
@@ -86,6 +77,10 @@ function emptySnapshots(): WorkspacePopupPanelSnapshots {
         regexImportTarget: [],
         toolBindingEditor: [],
     };
+}
+
+function snapshots(): WorkspacePopupPanelSnapshots {
+    return scope().__emberDeskWorkspacePopupPanelProps ??= emptySnapshots();
 }
 
 function notify(): void {

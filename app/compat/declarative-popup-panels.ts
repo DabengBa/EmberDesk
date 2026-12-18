@@ -6,7 +6,7 @@ import { dispatchDocumentEvent, runTeardownCallbacks, subscribeDocumentEvent } f
 export const TAG_MANAGEMENT_PROPS_EVENT = 'emberdesk:tag-management-popup-props';
 const BULK_TAG_EDITOR_PROPS_EVENT = 'emberdesk:bulk-tag-editor-popup-props';
 const CHARACTER_WORLD_INFO_EDITOR_PROPS_EVENT = 'emberdesk:character-world-info-editor-popup-props';
-const WORKSPACE_POPUP_PANELS_TEARDOWN_EVENT = 'emberdesk:workspace-popup-panels-teardown';
+export const WORKSPACE_POPUP_PANELS_TEARDOWN_EVENT = 'emberdesk:workspace-popup-panels-teardown';
 
 export interface DeclarativePopupSnapshot<T> {
     host: HTMLElement | null;
@@ -65,10 +65,14 @@ function subscribe<K extends PanelKey>(key: K, listener: () => void): () => void
     return subscribeDocumentEvent(EVENTS[key], listener);
 }
 
+function bumpActivation(): void {
+    scope().__emberDeskDeclarativePopupPanelsActivation = (scope().__emberDeskDeclarativePopupPanelsActivation ?? 1) + 1;
+}
+
 export function activateDeclarativePopupPanels(): void {
     if (!scope().__emberDeskDeclarativePopupPanelsTornDown) return;
     scope().__emberDeskDeclarativePopupPanelsTornDown = false;
-    scope().__emberDeskDeclarativePopupPanelsActivation = (scope().__emberDeskDeclarativePopupPanelsActivation ?? 1) + 1;
+    bumpActivation();
 }
 
 // Native open actions can await optional assets (for example the tag color
@@ -121,7 +125,7 @@ function get<K extends PanelKey>(key: K): SnapshotMap[K] {
 
 export function teardownWorkspacePopupPanels(): void {
     scope().__emberDeskDeclarativePopupPanelsTornDown = true;
-    scope().__emberDeskDeclarativePopupPanelsActivation = (scope().__emberDeskDeclarativePopupPanelsActivation ?? 1) + 1;
+    bumpActivation();
     const current = root();
     let next: SnapshotMap | null = null;
     const ownedClose: Array<() => void> = [];

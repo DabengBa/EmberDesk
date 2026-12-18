@@ -214,7 +214,7 @@ function buildAuxiliaryPanelInstaller({ getChatMemoryView, toastr }: NativeStart
 
 function buildFeatureHydrator(deps: NativeStartupDeps) {
     const { initMacroAutoComplete, initWorldInfo, openWorkspaceShellWorldInfo, initBulkEdit, initReasoning, initChatMemory, initRossMods, subscribeComposerState } = deps;
-    return ({ scheduleChatPresentation, ...drawerCommands }: {
+    return ({ scheduleChatPresentation, refreshChatPresentation: _refreshChatPresentation, ...drawerCommands }: {
         scheduleChatPresentation: () => void;
         refreshChatPresentation?: () => void;
         openWorkspaceShellSettings: () => Promise<unknown>;
