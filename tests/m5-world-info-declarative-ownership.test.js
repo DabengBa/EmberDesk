@@ -38,7 +38,7 @@ test('native World Info publishes ordered snapshots instead of mounting a second
     expect(script).not.toContain('void mountReactWorldInfoPanel();');
 
     const openBlock = script.match(/export async function openWorkspaceShellWorldInfo\([\s\S]*?\n\}/)?.[0] ?? '';
-    expect(openBlock).toMatch(/await drawer\.waitForOpen\(\);\s*await drawer\.open\(workspaceChildSlotHostIds\.worldInfo, \{ preserveOpenDrawers \}\);\s*await drawer\.waitForOpen\(\);\s*const worldInfoMount = await publishReactWorldInfoPanelSnapshot\(\);\s*void ensurePanel\('world-info-body'\)/);
+    expect(openBlock).toMatch(/await drawer\.waitForOpen\(\);\s*await drawer\.open\(workspaceChildSlotHostIds\.worldInfo, \{ preserveOpenDrawers \}\);\s*await drawer\.waitForOpen\(\);\s*const worldInfoMount = await publishReactWorldInfoPanelSnapshot\(\);\s*return createWorkspaceShellPanelResult\('worldInfo', worldInfoMount\);/);
 
     expect(panelModule).not.toContain('WorldInfoWorkbenchPanel');
     expect(panelModule).not.toContain('WorldInfoWorkspacePanel');

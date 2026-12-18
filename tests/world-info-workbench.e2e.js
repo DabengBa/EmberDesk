@@ -217,27 +217,21 @@ test.describe('world info workbench', () => {
             const host = document.getElementById('emberdesk-react-world-info-panel-host');
             const owner = holder?.dataset.worldInfoVisibleOwner || 'legacy';
             const hostInsideHolder = Boolean(holder && host && holder.contains(host));
-            const editorInsideHolder = Boolean(holder && editor && holder.contains(editor));
+            const legacyEditorRemoved = editor === null;
             const reactWorldSelect = document.querySelectorAll('[data-world-info-react-control="world-select"]');
             const reactSearch = document.querySelectorAll('[data-world-info-react-control="search"]');
-            const legacyHidden = Array.from(holder?.children || []).filter((child) => (
-                child instanceof HTMLElement
-                && child.id !== 'emberdesk-react-world-info-panel-host'
-                && child.dataset.legacyWorldInfoHiddenByReact === 'true'
-            )).length;
             return {
                 owner,
                 hostInsideHolder,
-                editorInsideHolder,
+                legacyEditorRemoved,
                 reactMounted: Boolean(host && host.childElementCount > 0),
                 reactWorldSelectCount: reactWorldSelect.length,
                 reactSearchCount: reactSearch.length,
-                legacyHiddenCount: legacyHidden,
                 workbenchRoot: Boolean(document.querySelector('[data-world-info-react-workflow="workbench"]')),
             };
         });
 
-        expect(diagnostics.editorInsideHolder).toBe(true);
+        expect(diagnostics.legacyEditorRemoved).toBe(true);
 
         // World Info is React sole-owner; missing bundle is a hard failure, not a legacy product path.
         expect(diagnostics.reactMounted).toBe(true);
@@ -246,7 +240,6 @@ test.describe('world info workbench', () => {
         expect(diagnostics.reactWorldSelectCount).toBe(1);
         // Search tools mount only after a world is selected; empty workbench still has world-select.
         expect(diagnostics.reactSearchCount).toBeGreaterThanOrEqual(0);
-        expect(diagnostics.legacyHiddenCount).toBeGreaterThan(0);
         expect(diagnostics.workbenchRoot).toBe(true);
         await expect(page.locator('[data-world-info-react-workflow="workbench"]')).toBeVisible();
         await expect(page.locator('[data-world-info-react-layout="split"]')).toBeVisible();

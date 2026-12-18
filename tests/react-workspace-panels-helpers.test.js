@@ -707,10 +707,8 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).toContain('publishWorldInfoPanelProps({');
         expect(scriptSource).toContain('void publishReactWorldInfoPanelSnapshot();');
         const startupSource = read('app/compat/workspace-startup-native.ts');
-        const worldInfoReplayHook = startupSource.match(/registerPanelHook\('world-info-body', \(\) => \{[\s\S]*?\n\s*\}\);/)?.[0] ?? '';
-        expect(worldInfoReplayHook).toContain('initWorldInfo();');
-        expect(worldInfoReplayHook).toContain('rehydrateWorldInfoPanel({ resetEmptyEditor: false });');
-        expect(worldInfoReplayHook).not.toContain('publishReactWorldInfoPanelSnapshot();');
+        expect(startupSource).not.toContain('registerPanelHook(\'world-info-body\'');
+        expect(startupSource).toContain('initWorldInfo();');
         expect(scriptSource).not.toContain('mountReactWorkspacePanel({\n        kind: \'worldInfo\',\n        container: document.getElementById(\'world_popup\')');
 
         const declarativeOwner = read('app/components/workspace/WorkspaceWorldInfoPanel.tsx');

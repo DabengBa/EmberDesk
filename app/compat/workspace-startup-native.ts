@@ -25,7 +25,6 @@ import { publishOnlineStatus } from '../lib/settings/connection';
 import { getInstalledWorkspaceSettingsLifecycle, refreshWorkspaceBackground } from './workspace-settings';
 import { withGeneratingModel } from '../lib/generation/shared-state';
 import { closePromptInspector, installAuxiliaryPanelPorts, openPromptInspector } from './auxiliary-panels';
-import { applyWorldInfoNativeToolbarPresentation, applyWorldInfoNativeEditorPresentation } from './world-info-native-presentation';
 
 export let CLIENT_VERSION = 'EmberDesk:UNKNOWN:dev';
 
@@ -49,10 +48,6 @@ export const deferredStartup = createDeferredWorkspaceStartup({
     },
     logError: (message, error) => console.error(message, error),
     requestIdle: callback => requestIdleCallback(callback),
-    ensureWorldInfo: async () => {
-        const { ensurePanel } = await import('/scripts/deferred-panels.js');
-        await ensurePanel('world-info-body');
-    },
 });
 
 function nativeStartupPaths() {
@@ -70,7 +65,7 @@ const [
     { initCustomSelectedSamplers }, { initAccessibility }, { initFrontendFrameController },
     composer, { bindMessageEditAutofit, bindMessageAvatarPreview },
     { installPopupRuntime, Popup }, { bindNumericInputWheel }, { applyBrowserFixes },
-    { initMacroAutoComplete }, { registerPanelHook }, { initWorldInfo, rehydrateWorldInfoPanel, openWorkspaceShellWorldInfo, worldInfoSelectorRuntime, importEmbeddedWorldInfo },
+    { initMacroAutoComplete }, { initWorldInfo, openWorkspaceShellWorldInfo, worldInfoSelectorRuntime, importEmbeddedWorldInfo },
     { initBulkEdit }, { initReasoning }, { initChatMemory, getChatMemoryView }, { default: toastr }, { initRossMods }, { createChatMessageActionsController },
     filters, { DragAndDropHandler }, { loadEarlierChatMessages }, { installPromptManagerDomain }, { installToolBindingsServiceFactory, syncPipelineToolBindings },
     { getMediaDisplay, getMediaIndex }, { name1, extension_prompt_roles, extension_prompt_types, getExtensionPrompt, getExtensionPromptMaxDepth, substituteParams },
@@ -93,7 +88,7 @@ const [
     import('/scripts/a11y.js'), import('/scripts/frontend-frame-controller.js'),
     import('/scripts/main-chat-composer-service.js'), import('/scripts/message-dom-effects.js'),
     import('/scripts/popup.js'), import('/scripts/numeric-input-wheel.js'), import('/scripts/browser-fixes.js'),
-    import('/scripts/autocomplete/MacroAutoComplete.js'), import('/scripts/deferred-panels.js'), import('/scripts/world-info.js'),
+    import('/scripts/autocomplete/MacroAutoComplete.js'), import('/scripts/world-info.js'),
     import('/scripts/bulk-edit.js'), import('/scripts/reasoning.js'), import('/scripts/chat-memory-service.js'),
     import('/scripts/notifications.js'),
     import('/scripts/RossAscends-mods.js'), import('/scripts/chat-message-actions-controller.js'),
@@ -113,7 +108,7 @@ const { initOpenAI, installOpenAIContext, installOpenAIPresetService, installPro
 const { setComposerDraftContext, renameComposerDraftContext, subscribeComposerState, requestComposerFocus } = composer;
 eventSource.on(event_types.CHAT_CHANGED, refreshWorkspaceBackground);
 const characterFiles = installCharacterFileOperations({ importFromExternalUrl, importTags, tag_import_setting, scanImportedCharacter, showUnifiedImportConfirm, applyImportChoices, buildSkipAllChoices });
-    return { promptRuntimePath, chatOpsPath, characterLifecyclePath, eventSource, event_types, initSecrets, readSecretState, initSystemMessages, system_message_types, initTokenizers, countTokensOpenAIAsync, initKeyboard, initDynamicStyles, initTags, importTags, tag_import_setting, initBranchUI, showBranchChatButtons, delay, debounce, uuidv4, importFromExternalUrl, initChatUtilities, addDOMPurifyHooks, initPresetManager, installPresetManagerContext, initCustomSelectedSamplers, initAccessibility, initFrontendFrameController, bindMessageEditAutofit, bindMessageAvatarPreview, installPopupRuntime, Popup, bindNumericInputWheel, applyBrowserFixes, initMacroAutoComplete, registerPanelHook, initWorldInfo, rehydrateWorldInfoPanel, openWorkspaceShellWorldInfo, worldInfoSelectorRuntime, importEmbeddedWorldInfo, initBulkEdit, initReasoning, initChatMemory, getChatMemoryView, toastr, initRossMods, createChatMessageActionsController, DragAndDropHandler, loadEarlierChatMessages, installPromptManagerDomain, installToolBindingsServiceFactory, syncPipelineToolBindings, getMediaDisplay, getMediaIndex, name1, extension_prompt_roles, extension_prompt_types, getExtensionPrompt, getExtensionPromptMaxDepth, substituteParams, installChatRecovery, runHistoryRowCommand, runOptionsMenuCommand, openAlternateGreetings, getCharacterPreparationCommands, installCharacterFileOperations, normalizeReplyPipeline, pipelineTriggerTag, normalizeToolBindings, feature_settings, initOpenAI, installOpenAIContext, installOpenAIPresetService, installProviderConnectionService, getOpenAIModelList, isOpenAIPresetDirty, setComposerDraftContext, renameComposerDraftContext, subscribeComposerState, requestComposerFocus, openAI, composer, filters, characterFiles };
+    return { promptRuntimePath, chatOpsPath, characterLifecyclePath, eventSource, event_types, initSecrets, readSecretState, initSystemMessages, system_message_types, initTokenizers, countTokensOpenAIAsync, initKeyboard, initDynamicStyles, initTags, importTags, tag_import_setting, initBranchUI, showBranchChatButtons, delay, debounce, uuidv4, importFromExternalUrl, initChatUtilities, addDOMPurifyHooks, initPresetManager, installPresetManagerContext, initCustomSelectedSamplers, initAccessibility, initFrontendFrameController, bindMessageEditAutofit, bindMessageAvatarPreview, installPopupRuntime, Popup, bindNumericInputWheel, applyBrowserFixes, initMacroAutoComplete, initWorldInfo, openWorkspaceShellWorldInfo, worldInfoSelectorRuntime, importEmbeddedWorldInfo, initBulkEdit, initReasoning, initChatMemory, getChatMemoryView, toastr, initRossMods, createChatMessageActionsController, DragAndDropHandler, loadEarlierChatMessages, installPromptManagerDomain, installToolBindingsServiceFactory, syncPipelineToolBindings, getMediaDisplay, getMediaIndex, name1, extension_prompt_roles, extension_prompt_types, getExtensionPrompt, getExtensionPromptMaxDepth, substituteParams, installChatRecovery, runHistoryRowCommand, runOptionsMenuCommand, openAlternateGreetings, getCharacterPreparationCommands, installCharacterFileOperations, normalizeReplyPipeline, pipelineTriggerTag, normalizeToolBindings, feature_settings, initOpenAI, installOpenAIContext, installOpenAIPresetService, installProviderConnectionService, getOpenAIModelList, isOpenAIPresetDirty, setComposerDraftContext, renameComposerDraftContext, subscribeComposerState, requestComposerFocus, openAI, composer, filters, characterFiles };
 }
 function createNativeStartupTaskGroup1(deps: Record<string, any>) {
     const { showBranchChatButtons, openWorkspaceShellWorldInfo, worldInfoSelectorRuntime, toastr, requestComposerFocus, composer, characterFiles } = deps;
@@ -293,7 +288,7 @@ uiTasks: { installPopupRuntime, bindNumericInputWheel, addDOMPurifyHooks, applyB
     };
 }
 function createNativeStartupTaskGroup6(deps: Record<string, any>) {
-    const { initMacroAutoComplete, registerPanelHook, initWorldInfo, rehydrateWorldInfoPanel, openWorkspaceShellWorldInfo, initBulkEdit, initReasoning, initChatMemory, initRossMods, subscribeComposerState } = deps;
+    const { initMacroAutoComplete, initWorldInfo, openWorkspaceShellWorldInfo, initBulkEdit, initReasoning, initChatMemory, initRossMods, subscribeComposerState } = deps;
     return {
 hydrateFeatures: ({ scheduleChatPresentation, refreshChatPresentation, ...drawerCommands }: {
     scheduleChatPresentation: () => void;
@@ -321,13 +316,6 @@ hydrateFeatures: ({ scheduleChatPresentation, refreshChatPresentation, ...drawer
     }
     scheduleChatPresentation();
     initMacroAutoComplete();
-    registerPanelHook('world-info-body', () => {
-        applyWorldInfoNativeToolbarPresentation(document.querySelector('[data-deferred-panel="world-info-body"]'));
-        applyWorldInfoNativeEditorPresentation(document.querySelector('#entry_edit_template'));
-        initWorldInfo();
-        rehydrateWorldInfoPanel({ resetEmptyEditor: false });
-        refreshChatPresentation();
-    });
     initWorldInfo();
     initRossMods({ ...drawerCommands, openWorkspaceShellPromptManager, openWorkspaceShellWorldInfo, drawerService: getInstalledWorkspaceDrawerService() });
     initBulkEdit();

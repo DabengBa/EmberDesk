@@ -143,23 +143,11 @@ describe('world info import feedback', () => {
     });
 
     test('world import input supports multi-file selection', () => {
-        const panelHtml = read('public/panels/world-info-body.html');
-        const worldInfoStyles = read('app/styles/world-info-workbench.world-info-native-toolbar-styles.styles.ts');
-        const presentation = read('app/compat/world-info-native-presentation.ts');
+        const panel = read('app/components/panels/WorldInfoPanel.tsx');
 
-        expect(panelHtml).toContain('id="world_import_file"');
-        expect(panelHtml).toContain('accept=".json,.lorebook,.png"');
-        expect(panelHtml).toMatch(/<input[^>]+id="world_import_file"[^>]+multiple/);
-        expect(panelHtml).toContain('id="world_import_menu_item"');
-        expect(panelHtml).toContain('id="world_more_menu"');
-        expect(panelHtml).toContain('aria-haspopup="menu"');
-        expect(panelHtml).toContain('aria-expanded="false"');
-        expect(panelHtml).toContain('id="world_more_menu_dropdown" class="options-content" role="menu"');
-        expect(panelHtml).toContain('id="world_import_menu_item"');
-        expect(panelHtml).toContain('role="menuitem" tabindex="0" data-i18n="Import World Info" id="world_import_menu_item"');
-        expect(worldInfoStyles).toContain('\':is(#world_more_menu_dropdown .options-menu[aria-disabled="true"])\'');
-        expect(worldInfoStyles).toContain('pointerEvents: \'none\'');
-        expect(presentation).toContain('dropdown?.querySelectorAll(\'.options-menu\')');
+        expect(panel).toContain('id="world_import_file"');
+        expect(panel).toContain('accept=".json,.lorebook,.png"');
+        expect(panel).toMatch(/<input[^>]+id="world_import_file"[^>]+multiple/);
     });
 
     test('world import queue runs sequentially and summarizes partial outcomes', () => {

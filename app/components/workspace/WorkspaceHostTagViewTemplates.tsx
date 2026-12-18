@@ -1,6 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
 import { tagStyles } from '@/styles/character-contract.styles';
-import { WorldEntryTemplate } from './WorldEntryTemplate';
 
 // Native tag-view template reused by legacy workspace scripts.
 export function WorkspaceHostTagViewTemplates() {
@@ -23,7 +22,6 @@ export function WorkspaceHostTagViewTemplates() {
                 <div title="Delete tag" className={`tag_delete fa-solid fa-trash-can right_menu_button ${stylex.props(tagStyles.tagDelete).className ?? ''}`} data-i18n="[title]Delete tag"></div>
             </div>
         </div>
-        <WorldEntryTemplate />
         </>
     );
 }

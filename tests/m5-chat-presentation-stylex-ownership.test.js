@@ -50,7 +50,7 @@ describe('M5 chat presentation stylesheet ownership', () => {
 
         // Controls and responsive variations are owned by existing constants.
         expect(styles).toMatch(/menuGroup:\s*\{[\s\S]*flexDirection: 'column'/);
-        expect(styles).toMatch(/menuGroupDivider:[\s\S]*':is\(\+ \.mes_menu_group\)'/);
+        expect(styles).toMatch(/menuGroupDivider:\s*\{[\s\S]*borderTopWidth: '1px'/);
         expect(styles).toMatch(/menuLabel:\s*\{[\s\S]*fontSize: 'calc\(var\(--mainFontSize\) \* 0\.85\)'/);
         expect(styles).toMatch(/extraActionsVisible:\s*\{[\s\S]*actionButton:\s*\{/);
         expect(styles).toMatch(/actionButton:\s*\{[\s\S]*destructiveAction:\s*\{/);

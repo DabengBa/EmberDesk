@@ -37,11 +37,13 @@ describe('World Info drawer React surface', () => {
 
         const ids = [
             'wi-holder',
-            'wiEditorPanel', 'world_popup',
+            'world_import_file',
         ];
         for (const id of ids) {
             expect(panel).toContain(`id="${id}"`);
         }
+        expect(panel).not.toContain('id="wiEditorPanel"');
+        expect(panel).not.toContain('id="world_popup"');
         expect(panel).not.toContain('id="world_info"');
         const workbench = readRepoFile('app/world-info-workbench-panel.tsx');
         expect(workbench).toContain('<WorldInfoGlobalSelector runtime={bridgeState.selectorRuntime} />');

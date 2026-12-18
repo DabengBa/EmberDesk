@@ -9,7 +9,6 @@ export const workspaceEntries = {
     'workspace/action-loader': '/app/compat/workspace-action-loader.js',
     'workspace/notifications': '/app/compat/workspace-notifications.js',
     'workspace/macro-autocomplete-styles': '/app/compat/workspace-macro-autocomplete.js',
-    'workspace/world-info-presentation': '/app/compat/world-info-native-presentation.ts',
     'workspace/chat-media-presentation': '/app/compat/workspace-chat-media-presentation.ts',
     'workspace/font-icon-picker-presentation': '/app/compat/font-icon-picker-presentation.ts',
 

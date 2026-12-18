@@ -103,7 +103,7 @@ type DeferredStartupPorts = {
     notifyCoreFailure: () => Promise<void> | void;
     logError: (message: string, error: unknown) => void;
     requestIdle: (callback: () => void) => void;
-    ensureWorldInfo: () => Promise<unknown>;
+    ensureWorldInfo?: () => Promise<unknown>;
 };
 
 export function createDeferredWorkspaceStartup(ports: DeferredStartupPorts) {
@@ -138,7 +138,9 @@ export function createDeferredWorkspaceStartup(ports: DeferredStartupPorts) {
             if (coreTask) {
                 void coreTask.ensure().catch((error: unknown) => ports.logError('Deferred core feature startup failed.', error));
             }
-            ports.requestIdle(() => { ports.ensureWorldInfo().catch(() => {}); });
+            if (ports.ensureWorldInfo) {
+                ports.requestIdle(() => { ports.ensureWorldInfo?.().catch(() => {}); });
+            }
         },
     };
 }

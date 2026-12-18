@@ -10,7 +10,7 @@ export function createWorldInfoOwner({ document, HTMLElement, hostId }) {
         if (!isElement(workbench)) return;
 
         Array.from(workbench.children).forEach(child => {
-            if (!isElement(child) || child === host) return;
+            if (!isElement(child) || child === host || child.id === 'world_import_file') return;
             child.hidden = hidden;
             child.setAttribute('aria-hidden', hidden ? 'true' : 'false');
             if (hidden) child.setAttribute('inert', '');

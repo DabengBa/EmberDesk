@@ -6,7 +6,6 @@ import { callGenericPopup, Popup, POPUP_TYPE } from './popup.js';
 import { renderTemplateFragment } from './templates.js';
 import { t, translate } from './i18n.js';
 import { accountStorage } from './util/AccountStorage.js';
-import { ensurePanel } from './deferred-panels.js';
 import { showLocalDialog, beginLocalDialogOperation } from './local-dialogs.js';
 import { convertCharacterBook } from './world-info-converters.js';
 import { DragAndDropHandler } from './dragdrop.js';
@@ -166,13 +165,11 @@ export function requestWorldInfoImportSelection() {
     }
 
     const input = document.getElementById('world_import_file');
-    if (input) {
-        input.click();
-        return true;
+    if (!input) {
+        return false;
     }
 
-    // The toolbar body is deferred; retry the click once it has loaded.
-    void ensurePanel('world-info-body').then(() => document.getElementById('world_import_file')?.click());
+    input.click();
     return true;
 }
 
@@ -395,8 +392,5 @@ export async function openWorkspaceShellWorldInfo({ preserveOpenDrawers = false 
     await drawer.open(workspaceChildSlotHostIds.worldInfo, { preserveOpenDrawers });
     await drawer.waitForOpen();
     const worldInfoMount = await publishReactWorldInfoPanelSnapshot();
-    void ensurePanel('world-info-body').catch(error => {
-        console.warn('World Info could not preload its deferred panel.', error);
-    });
     return createWorkspaceShellPanelResult('worldInfo', worldInfoMount);
 }
