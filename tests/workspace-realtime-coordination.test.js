@@ -5,7 +5,7 @@ import { createWorkspaceRealtimeCoordinator } from '../app/lib/workspace-realtim
 test('realtime coordination is owned outside the composition root', () => {
     const source = readFileSync(new URL('../app/components/workspace/workspace-entry.ts', import.meta.url), 'utf8');
     expect(source).not.toContain('let remoteChatSyncInFlight');
-    expect(source).not.toContain("event.type === 'chat.updated'");
+    expect(source).not.toContain('event.type === \'chat.updated\'');
 });
 
 test('realtime events respect live guards, versions and in-flight chat refreshes', async () => {

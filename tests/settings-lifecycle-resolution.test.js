@@ -145,7 +145,6 @@ test('getSettings owns fetch, apply, and stage measurement with live ports', asy
         return result;
     };
     const fetch = vi.fn(async () => ({ ok: true, json: async () => loaded }));
-    const applyCore = vi.fn(async () => applied);
     ports.fetchSettings = fetch;
     ports.measureStartupStage = measure;
     const lifecycle = createWorkspaceSettingsLifecycle(ports);

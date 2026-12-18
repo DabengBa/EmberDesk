@@ -73,7 +73,7 @@ describe('options menu + character context menu React surfaces', () => {
         expect(block).toContain('id="options"');
         expect(block).toContain('style={{ display: "none" }}');
         expect(options).toContain('createOptionsMenuController(');
-        expect(options).toContain("placement: 'top-start', modifiers: [{ name: 'offset', options: { offset: [0, 7] } }]");
+        expect(options).toContain('placement: \'top-start\', modifiers: [{ name: \'offset\', options: { offset: [0, 7] } }]');
         expect(handlers).not.toContain('document.getElementById(\'options\').style.display');
         expect(handlers).not.toContain('getOptionsMenuControllerFactory');
         expect(readRepoFile('public/scripts/chat-history-commands.js')).toContain('hideMenu: closeOptionsMenu');
@@ -100,7 +100,7 @@ describe('options menu + character context menu React surfaces', () => {
         expect(options).toContain('disabled={!canRegenerate}');
         expect(options).toContain('disabled={!canContinue}');
         const styles = readRepoFile('app/components/options-menu/options-menu.styles.ts');
-        for (const value of ["'min(196px, calc(100dvw - 20px))'", "'10px'", "'5px'", "'blur(14px)'", "'7px'", "'15px'", '0.06', '65%']) {
+        for (const value of ['\'min(196px, calc(100dvw - 20px))\'', '\'10px\'', '\'5px\'', '\'blur(14px)\'', '\'7px\'', '\'15px\'', '0.06', '65%']) {
             expect(styles).toContain(value);
         }
         expect(styles).toContain(':hover');
@@ -108,14 +108,12 @@ describe('options menu + character context menu React surfaces', () => {
     });
 
     test('React options invoke explicit menu commands', () => {
-        const handlers = script;
         expect(options).toContain('onCommand');
         expect(script).toContain('runOptionsMenuCommand');
         expect(readRepoFile('public/scripts/chat-history-commands.js')).toContain('async function runOptionsMenuCommand');
     });
 
     test('current-chat memory is a Wire Log peer with lazy panel lifecycle and chat-change cleanup', () => {
-        const domHandlers = script;
         const historyService = readRepoFile('app/lib/history-panel-service.ts');
         expect(options).toContain('id="option_chat_memory"');
         expect(options.indexOf('id="option_chat_memory"')).toBeLessThan(options.indexOf('id="option_wire_log"'));
@@ -134,7 +132,6 @@ describe('options menu + character context menu React surfaces', () => {
     });
 
     test('regenerate availability is a React state projection with a shell sync point', () => {
-        const domHandlers = script;
         expect(options).toContain('canRegenerate');
         expect(script).toContain('export function setOptionsMenuRegenerateAvailability');
         expect(script).toContain('export function canRegenerateLastReply');

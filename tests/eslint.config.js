@@ -5,7 +5,7 @@ import globals from 'globals';
 const playwrightRecommended = playwright.configs['flat/recommended'];
 
 const testRules = {
-    'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }],
+    'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', varsIgnorePattern: '^_' }],
     'no-control-regex': 'off',
     'no-constant-condition': ['error', { checkLoops: false }],
     'require-yield': 'off',
@@ -63,8 +63,23 @@ export default [
         },
     },
     {
+        files: ['frontend/**/*.js', 'helpers/workspace-panel-fixture.js'],
+        languageOptions: {
+            globals: {
+                ...globals.browser,
+            },
+        },
+    },
+    {
         ...playwrightRecommended,
         files: ['**/*.e2e.js'],
+        settings: {
+            playwright: {
+                globalAliases: {
+                    test: ['isolatedTest'],
+                },
+            },
+        },
         languageOptions: {
             ...playwrightRecommended.languageOptions,
             globals: {

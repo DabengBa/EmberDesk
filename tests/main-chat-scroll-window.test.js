@@ -1,4 +1,4 @@
-import { expect, vi, test } from 'vitest';
+import { expect, test } from 'vitest';
 import { createMainChatScrollWindow } from '../app/lib/chat/main-chat-scroll-window.js';
 
 test('scroll window captures the first visible row and restores its viewport offset', () => {

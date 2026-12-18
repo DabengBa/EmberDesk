@@ -161,7 +161,7 @@ describe('presets canonical store', () => {
         const directories = makeDirectories();
         const db = canonicalSqliteManager.open({ handle: 'tester', directories, featureFlags: { enabled: true, strict: false } });
         runCanonicalMigrations(db, { migrations: CANONICAL_SQLITE_MIGRATIONS.slice(0, 18) });
-        db.prepare("INSERT INTO preset_documents (api_id, name, payload_json, revision, content_hash, source, created_at_ms, updated_at_ms) VALUES ('openai', 'Alpha', '{\"v\":1}', 7, 'hash', 'user', 1, 1)").run();
+        db.prepare('INSERT INTO preset_documents (api_id, name, payload_json, revision, content_hash, source, created_at_ms, updated_at_ms) VALUES (\'openai\', \'Alpha\', \'{"v":1}\', 7, \'hash\', \'user\', 1, 1)').run();
         expect(runCanonicalMigrations(db).ok).toBe(true);
         expect(getCanonicalPreset(db, { name: 'Alpha' }).revision).toBe(7);
         for (let oldRevision = 7; oldRevision < 10; oldRevision++) {

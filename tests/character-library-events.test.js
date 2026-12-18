@@ -95,11 +95,11 @@ test('real signed authentication, compression, ready, heartbeat, commit and reco
     expect(live.res.headers['content-encoding']).toBeUndefined();
     expect(live.res.headers['cache-control']).toContain('no-transform');
     await until(() => live.text.includes(': heartbeat'));
-    db.exec("INSERT INTO changes VALUES ('secret')");
+    db.exec('INSERT INTO changes VALUES (\'secret\')');
     await until(() => live.text.includes('event: invalidate'));
     expect(live.text).not.toMatch(/secret|alice|emberdesk|id:|\/tmp\//);
     live.req.destroy(); await pause(30);
-    db.exec("INSERT INTO changes VALUES ('offline')");
+    db.exec('INSERT INTO changes VALUES (\'offline\')');
     const again = await stream();
     await until(() => again.text.includes('event: ready'));
     expect(db.prepare('SELECT COUNT(*) AS n FROM changes').get().n).toBe(2);
@@ -162,7 +162,7 @@ test('production router mounts the SSE handler; commit during header flush follo
     const local = createCharacterLibraryChangeObserver({ pollMs: 10 });
     Object.assign(response, {
         status() { return this; }, set() { return this; },
-        flushHeaders() { db.exec("INSERT INTO changes VALUES ('handshake')"); },
+        flushHeaders() { db.exec('INSERT INTO changes VALUES (\'handshake\')'); },
         write(frame) { frames.push(frame); return true; }, destroy() {},
     });
     try {

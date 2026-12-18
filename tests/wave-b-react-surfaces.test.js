@@ -118,13 +118,13 @@ describe('Wave B React surfaces', () => {
         // handler bindings survive tab switches.
         expect(settings).toContain('id="regex_tab_content"');
         expect(settings).toContain('id="tool_bindings_tab_content"');
-        expect(settings).toContain("hidden={tab !== 'regex'}");
-        expect(settings).toContain("hidden={tab !== 'tools'}");
+        expect(settings).toContain('hidden={tab !== \'regex\'}');
+        expect(settings).toContain('hidden={tab !== \'tools\'}');
         expect(settings).toContain('<ToolBindingsPanel bridge={toolBindings} />');
         for (const id of ['open_tool_binding_editor', 'saved_tool_bindings']) {
             expect(panel).toContain(`id="${id}"`);
         }
-        expect(panel).toContain("<FieldSwitch attrs={{ id: 'tool_choice_required'");
+        expect(panel).toContain('<FieldSwitch attrs={{ id: \'tool_choice_required\'');
         expect(panel).toContain('useSyncExternalStore(service.subscribe, service.getSnapshot, service.getSnapshot)');
         expect(panel).toContain('onToggle={value => service.setForceTool(value)}');
         expect(panel).toContain('bridge.openEditor(null)');

@@ -52,16 +52,16 @@ describe('OpenAI provider capability helpers', () => {
 
         // The field survives in the preset map (NULL_SELECTOR: no drawer input
         // exists anymore; the React Providers tab owns the control).
-        expect(source).toContain("fallback_provider_model: ['#NULL_SELECTOR', 'fallback_provider_model', false, false]");
-        expect(source).toContain("fallback_provider_model: ''");
+        expect(source).toContain('fallback_provider_model: [\'#NULL_SELECTOR\', \'fallback_provider_model\', false, false]');
+        expect(source).toContain('fallback_provider_model: \'\'');
 
         // Retired two-endpoint fields keep no bindings, defaults, or send-path use.
         // (The load-time migration still reads the legacy literals to clean them.)
         for (const retired of [
-            "fallback_provider_enabled: ['#",
-            "fallback_provider_base_url: ['#",
+            'fallback_provider_enabled: [\'#',
+            'fallback_provider_base_url: [\'#',
             'fallback_provider_enabled: false',
-            "fallback_provider_base_url: ''",
+            'fallback_provider_base_url: \'\'',
             'fallback_provider_api_key',
             'oai_settings.proxy_password',
             'oai_settings.reverse_proxy',
@@ -76,7 +76,7 @@ describe('OpenAI provider capability helpers', () => {
         }
         // The retired reverse_proxy URL still folds into custom_url during load-time cleanup.
         expect(source).toContain('settings.custom_url = settings.reverse_proxy;');
-        expect(source).toContain("delete settings[key]");
+        expect(source).toContain('delete settings[key]');
     });
 
     test('marks fallback ready from the model alone; the primary key covers it', () => {

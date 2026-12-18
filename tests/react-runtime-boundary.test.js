@@ -125,7 +125,7 @@ describe('React runtime boundary', () => {
     test('keeps React-owned in-context marker in the snapshot path', () => {
         const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime-message-ui.js'), 'utf8');
         const contextBlock = scriptSource.match(
-            /function setInContextMessages\([\s\S]*?\n    \}/,
+            /function setInContextMessages\([\s\S]*?\n {4}\}/,
         )?.[0] ?? '';
         expect(contextBlock).toContain('setMainChatMessageUiState(lastMessageId, { lastInContext: true });');
         expect(contextBlock).not.toContain('chatElement.find(\'.mes\').removeClass(\'lastInContext\')');
@@ -134,7 +134,6 @@ describe('React runtime boundary', () => {
     test('moves React-owned messages without reading legacy message DOM', () => {
         const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime.js'), 'utf8');
 
-        const commandSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'chat-message-commands.js'), 'utf8');
         const mutationSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'chat-message-commands-mutation.js'), 'utf8');
         const moveCommand = mutationSource.match(/async function moveMessage\([\s\S]*?\n\}/)?.[0] ?? '';
 
@@ -157,7 +156,6 @@ describe('React runtime boundary', () => {
             path.join(repoRoot, 'app', 'components', 'main-chat', 'MainChatMessageRow.tsx'),
             'utf8',
         );
-        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime.js'), 'utf8');
         const bridgeCommandsSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime-bridge-commands.js'), 'utf8');
 
         expect(commandsSource).toContain('copyMessage(messageUid: string): CommandResult;');
@@ -264,7 +262,7 @@ describe('React runtime boundary', () => {
         expect(bindingBlock).toContain('submit: sendTextareaMessage');
         expect(bindingBlock).toContain('stop: stopGeneration');
         expect(native).toContain('/scripts/main-chat-composer-service.js');
-        expect(native).toContain("import('/scripts/main-chat-composer-service.js')");
+        expect(native).toContain('import(\'/scripts/main-chat-composer-service.js\')');
         expect(bindingBlock).not.toContain('replaceWith');
         expect(scriptSource).not.toContain('bindMainChatReactComposerCommandPort');
     });

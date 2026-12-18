@@ -124,7 +124,7 @@ describe('i18n locale resources', () => {
 
 describe('i18n engine wiring', () => {
     test('locale is resolved from the saved language value, not the browser locale', () => {
-        expect(i18nSource).toContain("} from './ui-locale.js';");
+        expect(i18nSource).toContain('} from \'./ui-locale.js\';');
         expect(i18nSource).toContain('let localeFile = readStoredUiLocale();');
         expect(i18nSource).not.toContain('navigator.language');
         expect(uiLocaleSource).toContain(`export const UI_LOCALE_STORAGE_KEY = '${STORAGE_KEY}';`);
@@ -132,8 +132,8 @@ describe('i18n engine wiring', () => {
     });
 
     test('declares Simplified Chinese and English as the shipped languages', () => {
-        expect(i18nSource).toContain("{ lang: 'zh-cn', display: '简体中文' }");
-        expect(i18nSource).toContain("{ lang: 'en', display: 'English' }");
+        expect(i18nSource).toContain('{ lang: \'zh-cn\', display: \'简体中文\' }');
+        expect(i18nSource).toContain('{ lang: \'en\', display: \'English\' }');
     });
 
     test('selection persists and reloads so one locale context survives', () => {
@@ -145,7 +145,7 @@ describe('i18n engine wiring', () => {
     test('the i18n:applied event fires even when the active locale has no translations', () => {
         expect(i18nSource).toContain('if (!localeData) {');
         expect(i18nSource).not.toContain('Object.keys(localeData).length === 0');
-        expect(i18nSource).toContain("document.dispatchEvent(new CustomEvent('i18n:applied'));");
+        expect(i18nSource).toContain('document.dispatchEvent(new CustomEvent(\'i18n:applied\'));');
     });
 
     test('the shared locale authority owns the storage key, default, and reload', () => {
@@ -189,14 +189,14 @@ describe('mixed-language regressions', () => {
         expect(surface).toContain('value={uiLocale}');
         expect(surface).toContain('onChange={event => setUiLocale(event.target.value)}');
         expect(surface).toContain('uiLocaleOptions.map');
-        expect(surface).toContain("t('Reloads on change')");
+        expect(surface).toContain('t(\'Reloads on change\')');
     });
 
     test('standalone react pages do not import the legacy shell', () => {
         for (const surface of ['app/client.tsx', 'app/components/settings/SettingsSurface.tsx', 'app/routes/login.tsx', 'app/routes/setup.tsx']) {
             const source = read(surface);
             expect(source).not.toMatch(/from '(?:\.\.\/)*(?:\.\.\/)?script\.js'/);
-            expect(source).not.toContain("from '@sillytavern/script.js'");
+            expect(source).not.toContain('from \'@sillytavern/script.js\'');
         }
         expect(read('app/client.tsx')).toContain('document.documentElement.lang = readStoredUiLocale();');
     });
@@ -206,11 +206,11 @@ describe('mixed-language regressions', () => {
         // render time, so switching locale re-renders it without the observer
         // writing textContent over React's children.
         const composer = read('app/components/composer/ChatComposer.tsx') + read('app/components/composer/ChatComposerFields.tsx');
-        expect(composer).toContain("translate('Connect an API to send messages')");
+        expect(composer).toContain('translate(\'Connect an API to send messages\')');
         expect(composer).not.toContain('data-react-i18n-children=""');
 
         // Mounted before initLocales, so the menu must re-render on i18n:applied.
         const contextMenu = read('app/components/context-menu/CharacterContextMenu.tsx');
-        expect(contextMenu).toContain("useTranslated('Favorite')");
+        expect(contextMenu).toContain('useTranslated(\'Favorite\')');
     });
 });

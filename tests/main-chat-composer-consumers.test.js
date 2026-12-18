@@ -1,3 +1,4 @@
+/* global document */
 import { describe, expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
@@ -96,7 +97,7 @@ describe('main chat composer composition and macro', () => {
 
     test('input macro reads composer state without accessing document', () => {
         const source = readFileSync(new URL('../public/scripts/macros/definitions/core-macros.js', import.meta.url), 'utf8');
-        const definition = source.match(/MacroRegistry\.registerMacro\('input', \{([\s\S]*?)\n    \}\);/)[1];
+        const definition = source.match(/MacroRegistry\.registerMacro\('input', \{([\s\S]*?)\n {4}\}\);/)[1];
         let macro;
         const register = new Function('MacroRegistry', 'MacroCategory', 'getComposerValue', 'document', `MacroRegistry.registerMacro('input', {${definition}\n});`);
         register({ registerMacro: (_name, value) => { macro = value; } }, { UTILITY: 'utility' }, () => 'state value', { querySelector: () => { throw new Error('unexpected DOM read'); } });

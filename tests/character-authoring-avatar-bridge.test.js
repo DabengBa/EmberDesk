@@ -1,5 +1,4 @@
 import { expect, vi, test } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { createAuthoringCharacterOperations } from '../app/lib/characters/authoring-ops.js';
 
 function cropHarness(show, mode = 'create') {

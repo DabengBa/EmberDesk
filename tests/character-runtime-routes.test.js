@@ -65,15 +65,6 @@ function makeDirectories(prefix) {
 /**
  * @param {{characters: string}} directories
  * @param {string} avatar
- * @param {string} [contents]
- */
-function writeAvatarFile(directories, avatar, contents = 'avatar') {
-    fs.writeFileSync(path.join(directories.characters, avatar), contents, 'utf8');
-}
-
-/**
- * @param {{characters: string}} directories
- * @param {string} avatar
  * @param {string} name
  * @param {number|string|null} [talkativeness=0.5]
  * @param {{ omitV2Talkativeness?: boolean, legacyTalkativeness?: number|string|null }} [options]

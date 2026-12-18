@@ -6,12 +6,12 @@ import { expect, test } from 'vitest';
 
 test.each(['fallback', 'managed-first', 'clean-media-repair', 'legacy-chat', 'delete-shared', 'delete-chat-linked'])(
     'native managed-media integration: %s', scenario => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'emberdesk-media-read-native-'));
-    try {
-        const config = path.join(root, 'config.jsonc');
-        fs.writeFileSync(config, JSON.stringify({ backups: { chat: { enabled: false } } }));
-        const url = name => new URL(`../src/${name}`, import.meta.url).href;
-        const result = spawnSync(process.execPath, ['--input-type=module', '--eval', `
+        const root = fs.mkdtempSync(path.join(os.tmpdir(), 'emberdesk-media-read-native-'));
+        try {
+            const config = path.join(root, 'config.jsonc');
+            fs.writeFileSync(config, JSON.stringify({ backups: { chat: { enabled: false } } }));
+            const url = name => new URL(`../src/${name}`, import.meta.url).href;
+            const result = spawnSync(process.execPath, ['--input-type=module', '--eval', `
             import assert from 'node:assert/strict';
             import fs from 'node:fs';
             import path from 'node:path';
@@ -163,14 +163,14 @@ test.each(['fallback', 'managed-first', 'clean-media-repair', 'legacy-chat', 'de
             }
             console.log('managed-media-read:native-route');
         `, url('util.ts'), config, root, url('canonical-sqlite.ts'), url('canonical-sqlite-migrations.ts'),
-        url('canonical-sqlite-shadow-import.ts'), url('endpoints/canonical-managed-media-store.ts'),
-        url('endpoints/canonical-managed-media-read-service.ts'), url('user-files.ts'), url('endpoints/assets.ts'),
-        url('endpoints/images.ts'), url('endpoints/files.ts'), url('canonical-avatar-blob-service.ts'), scenario, url('canonical-backend.ts')],
-        { encoding: 'utf8', timeout: 20_000 });
-        expect({ status: result.status, stderr: result.status === 0 ? '' : result.stderr })
-            .toEqual({ status: 0, stderr: '' });
-        expect(result.stdout).toContain('managed-media-read:native-route');
-    } finally {
-        fs.rmSync(root, { recursive: true, force: true });
-    }
-});
+            url('canonical-sqlite-shadow-import.ts'), url('endpoints/canonical-managed-media-store.ts'),
+            url('endpoints/canonical-managed-media-read-service.ts'), url('user-files.ts'), url('endpoints/assets.ts'),
+            url('endpoints/images.ts'), url('endpoints/files.ts'), url('canonical-avatar-blob-service.ts'), scenario, url('canonical-backend.ts')],
+            { encoding: 'utf8', timeout: 20_000 });
+            expect({ status: result.status, stderr: result.status === 0 ? '' : result.stderr })
+                .toEqual({ status: 0, stderr: '' });
+            expect(result.stdout).toContain('managed-media-read:native-route');
+        } finally {
+            fs.rmSync(root, { recursive: true, force: true });
+        }
+    });

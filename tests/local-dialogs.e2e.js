@@ -65,7 +65,7 @@ test('disclosure 10/11 boundary, plain text and keyboard focus', async ({ page }
     await page.keyboard.press('Enter');
     await expect(details).toHaveAttribute('open', '');
     await expect(dialog.locator('li:visible')).toHaveCount(11);
-    expect(await dialog.locator('li').allTextContents()).toEqual(Array.from({ length: 11 }, (_, index) => `Conflict ${index + 1} <b>plain</b>`));
+    await expect(dialog.locator('li')).toHaveText(Array.from({ length: 11 }, (_, index) => `Conflict ${index + 1} <b>plain</b>`));
     await expect(dialog.locator('li').last()).toHaveText('Conflict 11 <b>plain</b>');
     expect(await page.evaluate(() => window.disclosureState)).toBe('pending');
     await page.keyboard.press('Space');

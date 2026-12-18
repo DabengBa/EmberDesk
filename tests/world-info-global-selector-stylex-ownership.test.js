@@ -7,25 +7,13 @@ import { describe, expect, test } from 'vitest';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = relativePath => fs.readFileSync(path.join(repoRoot, relativePath), 'utf8');
 
-const RETIRED_SELECTORS = [
-    '#world_info {',
-    '.wi-global-selected',
-    '.wi-global-chip {',
-    '.wi-global-chip-open, .wi-global-chip-remove, .wi-global-clear',
-    '.wi-global-picker > summary',
-    '.wi-global-options',
-    '.wi-global-option {',
-    '.wi-global-empty, .wi-global-error',
-    '.wi-global-selector :is(button, input, summary):focus-visible',
-];
-
 describe('World Info global selector StyleX ownership', () => {
     test('global selector presentation lives in component StyleX, not world-info.css', () => {
         const styles = read('app/styles/world-info-workbench.global-selector-styles.styles.ts');
         const component = read('app/components/panels/WorldInfoGlobalSelector.tsx');
 
         expect(styles).toContain('export const globalSelectorStyles = stylex.create({');
-        expect(component).toContain("import { globalSelectorStyles } from '@/styles/world-info-workbench.styles'");
+        expect(component).toContain('import { globalSelectorStyles } from \'@/styles/world-info-workbench.styles\'');
         for (const [legacyClass, styleKey] of [
             ['wi-global-selector', 'root'],
             ['wi-global-count', 'count'],
@@ -76,10 +64,10 @@ describe('World Info global selector StyleX ownership', () => {
         for (const styleKey of finishStyleKeys) {
             expect(styles).toMatch(new RegExp(`\\b${styleKey}:\\s*\\{`));
         }
-        expect(styles).toContain("const webkitScrollbar = '::-webkit-scrollbar';");
+        expect(styles).toContain('const webkitScrollbar = \'::-webkit-scrollbar\';');
         expect(styles).toContain('::-webkit-scrollbar-thumb');
-        expect(styles).toContain("':focus': 'color-mix(in srgb, var(--SmartThemeQuoteColor) 55%, transparent)'");
-        expect(styles).toContain("accentColor: 'var(--SmartThemeQuoteColor)'");
+        expect(styles).toContain('\':focus\': \'color-mix(in srgb, var(--SmartThemeQuoteColor) 55%, transparent)\'');
+        expect(styles).toContain('accentColor: \'var(--SmartThemeQuoteColor)\'');
 
         expect(workbench).toContain('sx={[s.flexInput, s.bookSelect]}');
         expect(workbench).toContain('sx={s.searchInput}');
@@ -90,16 +78,5 @@ describe('World Info global selector StyleX ownership', () => {
         expect(workbench).toContain('{...stylex.props(s.editor)}');
         expect(workbench).toContain('{...stylex.props(s.globalPill, isBookGlobal ? s.globalPillOn : null)}');
 
-        for (const selector of [
-            '[data-world-info-react-control] option',
-            '[data-world-info-react-control="global-world-select"]',
-            '[data-world-info-react-workflow] .text_pole:focus-visible',
-            '[data-world-info-react-workflow] .text_pole:focus',
-            '[data-world-info-react-list-scroll]::-webkit-scrollbar',
-            '[data-world-info-react-editor]::-webkit-scrollbar',
-            '[data-world-info-react-advanced-toggle]',
-            '.wi-adv-chevron',
-        ]) {
-        }
     });
 });

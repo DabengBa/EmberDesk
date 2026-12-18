@@ -109,7 +109,7 @@ test('creation and completion failures roll back their paired chat change', asyn
     expect(service.find(f.db, one)).toBeNull();
     const a = send(f, service);
     const done = terminal(service, f.db, a.id);
-    f.db.exec("CREATE TEMP TRIGGER enqueue_message_fault BEFORE INSERT ON chat_messages WHEN json_extract(NEW.payload_json, '$.mes') = 'old' BEGIN SELECT RAISE(ABORT, 'reply fault'); END");
+    f.db.exec('CREATE TEMP TRIGGER enqueue_message_fault BEFORE INSERT ON chat_messages WHEN json_extract(NEW.payload_json, \'$.mes\') = \'old\' BEGIN SELECT RAISE(ABORT, \'reply fault\'); END');
     await Promise.resolve();
     calls[0].resolve(assistant);
     expect(await done).toMatchObject({ status: 'failed', error: 'chat_commit_failed' });

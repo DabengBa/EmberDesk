@@ -37,7 +37,7 @@ describe('thumbnail lazy image loading templates', () => {
         const shellSource = read('app/lib/chat/history-ops.js');
         const selectChatSource = read('app/components/select-chat/SelectChatList.tsx');
 
-        expect(shellSource).toContain("avatarImg: String(chatDetails?.avatarImgURL ?? '')");
+        expect(shellSource).toContain('avatarImg: String(chatDetails?.avatarImgURL ?? \'\')');
         expect(shellSource).toContain('avatarImgURL: getThumbnailUrl(\'avatar\', characters[thisChid].avatar)');
         expect(shellSource).not.toContain('replaceWith(groupAvatar.clone())');
         expect(selectChatSource).not.toContain('<img');

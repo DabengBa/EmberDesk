@@ -1,4 +1,3 @@
-/* global window */
 import { expect, test } from '@playwright/test';
 import { testSetup } from './frontend/frontent-test-utils.js';
 

@@ -60,7 +60,7 @@ describe('M5 chat message media StyleX ownership', () => {
         expect(styles).toMatch(/mediaPreviewToolbar:\s*\{[\s\S]*insetBlockStart: '10px'/);
         expect(styles).toMatch(/mediaPreviewToolbar:\s*\{[\s\S]*':focus-visible': \{/);
 
-        expect(row).toContain("appendSx('mes_media_wrapper', m3ChatStyles.mediaWrapper)");
+        expect(row).toContain('appendSx(\'mes_media_wrapper\', m3ChatStyles.mediaWrapper)');
         expect(bridge).toContain('export const chatMediaPresentationClasses');
         expect(bridge).toContain('m3ChatStyles.imgContainer');
         expect(bridge).toContain('active ? m3ChatStyles.mediaWrapperEmpty : m3ChatStyles.imageContainerVisible');
@@ -81,9 +81,9 @@ describe('M5 chat message media StyleX ownership', () => {
         expect(bridge).toContain('m3ChatStyles.mediaPreviewToolbar');
         expect(bridge).toContain('m3ChatStyles.mediaPreviewToolbarButton');
         expect(bridge).toContain('export function applyChatMediaPresentation');
-        expect(config).toContain("'workspace/chat-media-presentation': '/app/compat/workspace-chat-media-presentation.ts'");
+        expect(config).toContain('\'workspace/chat-media-presentation\': \'/app/compat/workspace-chat-media-presentation.ts\'');
 
-        expect(service).toContain("import { chatMediaPresentationClasses } from '/react/login/workspace/chat-media-presentation.js'");
+        expect(service).toContain('import { chatMediaPresentationClasses } from \'/react/login/workspace/chat-media-presentation.js\'');
         expect(service).toMatch(/\$\{p\.imgContainer\}/);
         expect(service).toMatch(/\$\{p\.videoContainer\}/);
         expect(service).toMatch(/\$\{p\.fileWrapper\}/);

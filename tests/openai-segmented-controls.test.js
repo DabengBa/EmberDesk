@@ -17,11 +17,11 @@ describe('OpenAI segmented controls', () => {
         const panel = read('app/components/ai-config/AiConfigPanel.tsx');
         const source = read('public/scripts/openai-context.js') + read('public/scripts/openai-presets.js');
         expect(panel).toContain('useSyncExternalStore(presetService.subscribe');
-        expect(panel).toContain("radio('reasoning_effort', option)");
+        expect(panel).toContain('radio(\'reasoning_effort\', option)');
         expect(panel).toContain('onChange: () => set(field, option)');
-        expect(panel).not.toContain("radio('verbosity'");
-        expect(source).toContain("verbosity: ['#openai_verbosity', 'verbosity'");
-        expect(source).not.toContain("$(document).on('change', '.segmented-control");
+        expect(panel).not.toContain('radio(\'verbosity\'');
+        expect(source).toContain('verbosity: [\'#openai_verbosity\', \'verbosity\'');
+        expect(source).not.toContain('$(document).on(\'change\', \'.segmented-control');
         expect(source).toContain('refreshOpenAIPresetService();');
     });
 

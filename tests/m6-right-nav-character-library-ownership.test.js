@@ -49,9 +49,9 @@ describe('M6 right-nav character library StyleX ownership', () => {
         ]) {
             expect(styles).toContain(`${key}:`);
         }
-        expect(styles).toContain("backgroundColor: { default: 'transparent', ':hover': 'var(--white30a)' }");
-        expect(styles).toContain("opacity: { default: 0.25, ':hover': 0.25 }");
-        expect(styles).toContain("flex: '0 100000 auto'");
+        expect(styles).toContain('backgroundColor: { default: \'transparent\', \':hover\': \'var(--white30a)\' }');
+        expect(styles).toContain('opacity: { default: 0.25, \':hover\': 0.25 }');
+        expect(styles).toContain('flex: \'0 100000 auto\'');
 
         expect(row).toContain('characterListStyles.rowShell');
         expect(row).toContain('characterListStyles.rowContent');

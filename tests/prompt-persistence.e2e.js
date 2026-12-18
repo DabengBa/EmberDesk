@@ -94,8 +94,8 @@ test('prompt edited in the drawer is saved to the preset and survives reload', a
     const editor = page.locator('#completion_prompt_manager [data-prompt-identifier].prompt-panel-item-expanded');
     await expect(editor).toHaveCount(1);
     await expect(editor.locator('.prompt-panel-field input[type="text"]').first()).toBeVisible();
-    const identifier = await editor.getAttribute('data-prompt-identifier');
-    expect(identifier).toBeTruthy();
+    const identifier = editor;
+    await expect(identifier).toHaveAttribute('data-prompt-identifier' );
     const name = 'Browser persistence prompt';
     const content = 'Persisted UI prompt: {{user}} and a second line.\nReload proof.';
     await editor.locator('.prompt-panel-field input[type="text"]').first().fill(name);

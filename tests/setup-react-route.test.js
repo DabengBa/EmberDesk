@@ -116,10 +116,10 @@ describe('setup React sole owner route', () => {
         const helperSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'setup-helpers.ts'), 'utf8');
         const sharedSource = fs.readFileSync(path.join(repoRoot, 'public', 'scripts', 'setup-shared.js'), 'utf8');
 
-        expect(partsSource).toContain("import { useForm } from '@tanstack/react-form';");
-        expect(partsSource).toContain("import { useMutation, useQuery } from '@tanstack/react-query';");
-        expect(partsSource).toContain("import { z } from 'zod';");
-        expect(partsSource).toContain("import { buildSetupRequestBody, getSetupErrorMessage, setupMessages } from '@/lib/setup-helpers';");
+        expect(partsSource).toContain('import { useForm } from \'@tanstack/react-form\';');
+        expect(partsSource).toContain('import { useMutation, useQuery } from \'@tanstack/react-query\';');
+        expect(partsSource).toContain('import { z } from \'zod\';');
+        expect(partsSource).toContain('import { buildSetupRequestBody, getSetupErrorMessage, setupMessages } from \'@/lib/setup-helpers\';');
         expect(partsSource).toContain('export const freshSchema = z.object(');
         expect(partsSource).toContain('export const setPasswordSchema = z.object(');
         expect(routeSource).toContain('const setupModeQuery = useSetupModeQuery();');
@@ -130,7 +130,7 @@ describe('setup React sole owner route', () => {
         expect(partsSource).toContain('return useForm({');
         // React reads lazily-resolved messages from auth-messages.ts, which the
         // shared legacy module owns the copy for.
-        expect(helperSource).toContain("from './auth-messages.js';");
+        expect(helperSource).toContain('from \'./auth-messages.js\';');
         expect(sharedSource).toContain('export function getSetupMessages()');
         expect(sharedSource).toContain('export function getSetupErrorMessage');
         expect(sharedSource).toContain('export function getSetupPasswordVisibilityState');
@@ -176,6 +176,6 @@ describe('setup React sole owner route', () => {
         expect(fs.existsSync(path.join(repoRoot, 'src', 'react-setup-feature.js'))).toBe(false);
         const usersSource = fs.readFileSync(path.join(repoRoot, 'src', 'user-pages.ts'), 'utf8');
         expect(usersSource).not.toContain('isReactSetupEnabled');
-        expect(usersSource).not.toContain("sendFile('setup.html'");
+        expect(usersSource).not.toContain('sendFile(\'setup.html\'');
     });
 });

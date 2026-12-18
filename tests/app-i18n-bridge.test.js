@@ -52,12 +52,12 @@ describe('app i18n bridge', () => {
 
     test('interpolates indexed placeholders through the bridge', () => {
         i18n.installWorkspaceI18n({
-                translate: (text) => text,
-                // Faithful legacy semantics: `${index}` placeholders replaced by value.
-                t: (strings, ...values) => strings
-                    .reduce((result, string, i) => result + string + (values[i] !== undefined ? `\${${i}}` : ''), '')
-                    .replace(/\$\{(\d+)\}/g, (match, index) => String(values[Number(index)])),
-                getCurrentLocale: () => 'en',
+            translate: (text) => text,
+            // Faithful legacy semantics: `${index}` placeholders replaced by value.
+            t: (strings, ...values) => strings
+                .reduce((result, string, i) => result + string + (values[i] !== undefined ? `\${${i}}` : ''), '')
+                .replace(/\$\{(\d+)\}/g, (match, index) => String(values[Number(index)])),
+            getCurrentLocale: () => 'en',
         });
 
         expect(t`Count ${3} items`).toBe('Count 3 items');

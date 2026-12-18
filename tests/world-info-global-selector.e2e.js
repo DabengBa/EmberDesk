@@ -179,45 +179,45 @@ test.describe('World Info global selector', () => {
     });
 
     for (const failure of ['http', 'network']) {
-    test(`create, rename, delete and import stay synchronized despite a ${failure} list refresh failure`, async ({ page }) => {
-        await openWorldInfo(page);
-        await page.evaluate(async () => (await import('/scripts/world-info.js')).setWorldInfoGlobalActiveNames([]));
-        await page.locator('[data-world-info-react-action="new-world"]').click();
-        await page.locator('dialog[data-local-dialog] [data-local-focus="name"]').fill('Selector Created');
-        // Native keyboard submission keeps this test within the World Info
-        // workflow, independent of the shell's outside-pointer drawer policy.
-        await page.locator('dialog[data-local-dialog] [data-local-focus="name"]').press('Enter');
-        await expect(editor(page)).toHaveValue('Selector Created');
-        const selector = await openPicker(page);
-        await selector.getByRole('checkbox', { name: 'Selector Created', exact: true }).check();
-        await page.route('**/api/settings/get', route => failure === 'http'
-            ? route.fulfill({ status: 503, body: 'unavailable' })
-            : route.abort('failed'));
-        await page.locator('[data-world-info-react-menu-trigger="book-actions"]').click();
-        await page.locator('[data-world-info-react-action="rename"]').click();
-        await page.locator('dialog[data-local-dialog] [data-local-focus="name"]').fill('Selector Renamed');
-        await page.locator('dialog[data-local-dialog] [data-local-focus="name"]').press('Enter');
-        await expect(editor(page)).toHaveValue('Selector Renamed');
-        await expect(page.locator('#world_editor_select')).toHaveValue('Selector Renamed');
-        await expect(selector.locator('.wi-global-chip-open')).toHaveText('Selector Renamed');
-        await expect(page.locator('#world_editor_select option[value="Selector Created"]')).toHaveCount(0);
-        await page.unroute('**/api/settings/get');
-        await page.evaluate(async () => (await import('/scripts/world-info.js')).updateWorldInfoList());
-        await expect(selector.locator('.wi-global-chip-open')).toHaveText('Selector Renamed');
-        await expect(page.locator('#world_editor_select')).toHaveValue('Selector Renamed');
-        await page.locator('[data-world-info-react-menu-trigger="book-actions"]').click();
-        await page.locator('[data-world-info-react-action="delete"]').click();
-        await page.locator('dialog[data-local-dialog] [data-local-focus="delete"]').press('Enter');
-        await expect(selector.locator('.wi-global-chip')).toHaveCount(0);
-        await expect(page.locator('#world_editor_select option[value="Selector Renamed"]')).toHaveCount(0);
-        const chooser = page.waitForEvent('filechooser');
-        await page.locator('[data-world-info-react-action="import"]').click();
-        await (await chooser).setFiles({ name: 'Selector Imported.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ entries: {} })) });
-        await expect(page.locator('#world_editor_select option[value="Selector Imported"]')).toHaveCount(1);
-        await openPicker(page);
-        await selector.locator('input[type="search"]').fill('Selector Imported');
-        await expect(selector.getByRole('checkbox', { name: 'Selector Imported', exact: true })).toBeVisible();
-    });
+        test(`create, rename, delete and import stay synchronized despite a ${failure} list refresh failure`, async ({ page }) => {
+            await openWorldInfo(page);
+            await page.evaluate(async () => (await import('/scripts/world-info.js')).setWorldInfoGlobalActiveNames([]));
+            await page.locator('[data-world-info-react-action="new-world"]').click();
+            await page.locator('dialog[data-local-dialog] [data-local-focus="name"]').fill('Selector Created');
+            // Native keyboard submission keeps this test within the World Info
+            // workflow, independent of the shell's outside-pointer drawer policy.
+            await page.locator('dialog[data-local-dialog] [data-local-focus="name"]').press('Enter');
+            await expect(editor(page)).toHaveValue('Selector Created');
+            const selector = await openPicker(page);
+            await selector.getByRole('checkbox', { name: 'Selector Created', exact: true }).check();
+            await page.route('**/api/settings/get', route => failure === 'http'
+                ? route.fulfill({ status: 503, body: 'unavailable' })
+                : route.abort('failed'));
+            await page.locator('[data-world-info-react-menu-trigger="book-actions"]').click();
+            await page.locator('[data-world-info-react-action="rename"]').click();
+            await page.locator('dialog[data-local-dialog] [data-local-focus="name"]').fill('Selector Renamed');
+            await page.locator('dialog[data-local-dialog] [data-local-focus="name"]').press('Enter');
+            await expect(editor(page)).toHaveValue('Selector Renamed');
+            await expect(page.locator('#world_editor_select')).toHaveValue('Selector Renamed');
+            await expect(selector.locator('.wi-global-chip-open')).toHaveText('Selector Renamed');
+            await expect(page.locator('#world_editor_select option[value="Selector Created"]')).toHaveCount(0);
+            await page.unroute('**/api/settings/get');
+            await page.evaluate(async () => (await import('/scripts/world-info.js')).updateWorldInfoList());
+            await expect(selector.locator('.wi-global-chip-open')).toHaveText('Selector Renamed');
+            await expect(page.locator('#world_editor_select')).toHaveValue('Selector Renamed');
+            await page.locator('[data-world-info-react-menu-trigger="book-actions"]').click();
+            await page.locator('[data-world-info-react-action="delete"]').click();
+            await page.locator('dialog[data-local-dialog] [data-local-focus="delete"]').press('Enter');
+            await expect(selector.locator('.wi-global-chip')).toHaveCount(0);
+            await expect(page.locator('#world_editor_select option[value="Selector Renamed"]')).toHaveCount(0);
+            const chooser = page.waitForEvent('filechooser');
+            await page.locator('[data-world-info-react-action="import"]').click();
+            await (await chooser).setFiles({ name: 'Selector Imported.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ entries: {} })) });
+            await expect(page.locator('#world_editor_select option[value="Selector Imported"]')).toHaveCount(1);
+            await openPicker(page);
+            await selector.locator('input[type="search"]').fill('Selector Imported');
+            await expect(selector.getByRole('checkbox', { name: 'Selector Imported', exact: true })).toBeVisible();
+        });
     }
 
     test('numeric names, long names and no search matches work in a narrow viewport', async ({ page }) => {

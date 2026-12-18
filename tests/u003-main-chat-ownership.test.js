@@ -87,7 +87,7 @@ test('composition commits initial panels before bootstrap and runtime reveal', a
     expect(entry.indexOf('...createWorkspaceCompletionPorts({', ready)).toBeGreaterThan(ready);
     const reveal = startup.indexOf('ports.reveal();');
     expect(reveal).toBeGreaterThan(-1);
-    expect(startup.indexOf("await ports.measure('emitAppReady', ports.emitAppReady);", reveal)).toBeGreaterThan(reveal);
+    expect(startup.indexOf('await ports.measure(\'emitAppReady\', ports.emitAppReady);', reveal)).toBeGreaterThan(reveal);
     expect(host).toContain('startWorkspace(value => flushSync(() => setPanels(value))');
     const start = entry.indexOf('commitPanels: () => {', prepare);
     const commitPort = entry.indexOf('commitPanels({', start);

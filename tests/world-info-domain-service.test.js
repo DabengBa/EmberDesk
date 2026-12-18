@@ -129,7 +129,7 @@ describe('world info domain and workbench services', () => {
         expect(filled[0].characterFilter).toEqual({ isExclude: false, names: [], tags: [] });
 
         const source = read('public/scripts/world-info-domain.js');
-        expect(source).not.toContain("$('#world_info_sort_order')");
+        expect(source).not.toContain('$(\'#world_info_sort_order\')');
         expect(source).not.toContain('worldInfoFilter');
     });
 
@@ -234,11 +234,11 @@ describe('world info domain and workbench services', () => {
 
     test('world-info facade reuses domain and workbench service modules', () => {
         const source = read('public/scripts/world-info.js');
-        expect(source).toContain("from './world-info-domain.js'");
-        expect(source).toContain("from './world-info-workbench-service.js'");
+        expect(source).toContain('from \'./world-info-domain.js\'');
+        expect(source).toContain('from \'./world-info-workbench-service.js\'');
         expect(source).toContain('createWorldInfoWorkbenchSession');
         // workbench projection helpers should not re-implement position labels inline once extracted
-        expect(source).not.toContain("case world_info_position.before: return '角色定义前'");
+        expect(source).not.toContain('case world_info_position.before: return \'角色定义前\'');
     });
 
     test('workbench service builds React panel state without workbench DOM', async () => {
@@ -331,7 +331,7 @@ describe('world info domain and workbench services', () => {
         expect(source).toContain('getWorldInfoReactPanelState');
         // Session is the mutable workbench state owner used by facade APIs.
         expect(source).toContain('createWorldInfoEditorComposition({');
-        expect(source).toContain("initialSortValue: String(accountStorage.getItem(SORT_ORDER_KEY) || '0')");
+        expect(source).toContain('initialSortValue: String(accountStorage.getItem(SORT_ORDER_KEY) || \'0\')');
         expect(source).toContain('applyFilters: entries => getWorldInfoFilter().applyFilters(entries)');
         expect(source).toContain('getSearchScore: uid => getWorldInfoFilter().getScore(FILTER_TYPES.WORLD_INFO_SEARCH, uid)');
         expect(source).toContain('export function setWorldInfoGlobalActiveNames(names)');
@@ -341,8 +341,8 @@ describe('world info domain and workbench services', () => {
         expect(editorUi).toContain('await session.selectEntry(entry.uid);');
         expect(source).toContain('getWorldInfoWorkbenchSession().getFacadeSnapshot()');
         // Shell context remains the only shell dependency seam (no script.js import).
-        expect(source).toContain("from './world-info-shell-adapter.js'");
-        expect(source).not.toContain("from '../script.js'");
+        expect(source).toContain('from \'./world-info-shell-adapter.js\'');
+        expect(source).not.toContain('from \'../script.js\'');
     });
 
 });

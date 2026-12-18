@@ -696,7 +696,6 @@ describe('React workspace panels bridge helpers', () => {
 
     test('wires World Info deferred replay to an independent React host with legacy editor/import state', () => {
         const scriptSource = read('public/scripts/world-info.js');
-        const workspacePanelSource = read('app/workspace-panels.tsx');
 
         expect(scriptSource).not.toContain('mountWorkspacePanelHost');
         expect(scriptSource).not.toContain('function ensureWorldInfoReactHost()');
@@ -729,7 +728,6 @@ describe('React workspace panels bridge helpers', () => {
     test('renders a World Info editor/import/export workflow through React-owned controls and explicit world-info helpers', () => {
         const scriptSource = read('public/scripts/world-info.js');
         const bridgeSource = read('public/scripts/workspace-panels-react-bridge.js');
-        const workspacePanelSource = read('app/workspace-panels.tsx');
         const worldInfoSource = read('public/scripts/world-info.js');
 
         expect(scriptSource).toContain('function getWorldInfoReactCommands()');
@@ -930,10 +928,6 @@ describe('React workspace panels bridge helpers', () => {
 
     test('passes only a typed main-chat snapshot into the React store', () => {
         const workspacePanelSource = read('app/compat/workspace-main-chat.ts');
-        const scriptSource = [
-            read('app/components/main-chat/main-chat-runtime.js'),
-            read('app/components/main-chat/main-chat-runtime-bridge-state.js'),
-        ].join('\n');
         const bridgeStateBlock = read('app/components/main-chat/main-chat-runtime-bridge-state.js');
 
         expect(workspacePanelSource).toContain('state: { mainChatSnapshot: MainChatSnapshot }');

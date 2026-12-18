@@ -103,7 +103,7 @@ describe('wire log viewer contract', () => {
         // Server-side filters must be the ones the route parses.
         expect(browser).toContain('params.set(\'status\', statusFilter)');
         expect(browser).toContain('params.set(\'date\', dateFilter)');
-        expect(browser).toContain("new URLSearchParams({ limit: '200' })");
+        expect(browser).toContain('new URLSearchParams({ limit: \'200\' })');
         expect(browser).not.toContain('params.set(\'q\'');
     });
 
@@ -197,7 +197,6 @@ describe('wire log viewer contract', () => {
 
     test('shows token usage in the structured detail grid and the list row', () => {
         const detail = sources['app/components/wire-log/WireLogDetail.tsx'];
-        const browser = sources['app/components/wire-log/WireLogBrowser.tsx'];
         const parts = sources['app/components/wire-log/WireLogBrowserParts.tsx'];
         const types = sources['app/components/wire-log/types.ts'];
         const helpers = sources['app/components/wire-log/wire-log-helpers.ts'];

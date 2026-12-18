@@ -230,7 +230,7 @@ describe('character avatar blobs', () => {
 
         retireCharacterAvatarBlobReference(db, 'eps2.png', { nowMs: 1735689600600 });
         expect(getCharacterAvatarBlobReference(db, 'eps2.png')).toBeNull();
-        const tombstone = db.prepare(`SELECT lifecycle_state FROM managed_blobs WHERE id = ?`).get(before.blobId);
+        const tombstone = db.prepare('SELECT lifecycle_state FROM managed_blobs WHERE id = ?').get(before.blobId);
         expect(tombstone.lifecycle_state).toBe('tombstoned');
     });
 

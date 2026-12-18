@@ -299,37 +299,37 @@ function settingsSetup(featureSettings = {}) {
 const tick = () => new Promise(setImmediate);
 const success = revision => ({ ok: true, json: async () => ({ result: 'ok', settings_revision: revision }) });
 
-test.each([1, 2].flatMap(type => [true, false].map(allowed => ({ type, allowed }))))
-('failed authorization rolls back before a queued settings save builds its payload: %j', async ({ type, allowed }) => {
-    const settings = settingsSetup();
-    const regex = setup();
-    const id = type === 1 ? 'alice.png' : 'one';
-    const list = allowed ? ['unrelated'] : [id, 'unrelated'];
-    if (type === 1) regex.context.feature_settings.character_allowed_regex = list;
-    else regex.context.feature_settings.preset_allowed_regex = { api: list };
-    const getSavedList = payload => type === 1
-        ? payload.feature_settings.character_allowed_regex
-        : payload.feature_settings.preset_allowed_regex.api;
-    settings.context.feature_settings = regex.context.feature_settings;
-    // Exercise the real strict wrapper's asynchronous forwarding boundary.
-    regex.context.saveSettingsStrict = extract('public/scripts/preset-manager.js', 'export async function saveSettingsStrict(', '\n/**', { saveSettings: settings.save });
-    const authorization = regex.authorizeRegexTarget(regex.captureRegexTarget(type), allowed);
-    const failed = expect(authorization).rejects.toThrow('offline');
-    await tick();
-    expect(getSavedList(JSON.parse(settings.requests[0].request.body)).includes(id)).toBe(allowed);
-    list.push('another');
-    const later = settings.save(0, { strict: true });
-    settings.requests[0].resolve({ ok: false, status: 500, statusText: 'offline' });
-    await failed;
-    await tick();
-    expect(settings.requests).toHaveLength(2);
-    const saved = JSON.parse(settings.requests[1].request.body);
-    settings.requests[1].resolve(success(2));
-    await later;
-    expect(list.includes(id)).toBe(!allowed);
-    expect(getSavedList(saved)).toEqual(list);
-    expect(getSavedList(saved)).toEqual(expect.arrayContaining(['unrelated', 'another']));
-});
+test.each([1, 2].flatMap(type => [true, false].map(allowed => ({ type, allowed }))))(
+    'failed authorization rolls back before a queued settings save builds its payload: %j', async ({ type, allowed }) => {
+        const settings = settingsSetup();
+        const regex = setup();
+        const id = type === 1 ? 'alice.png' : 'one';
+        const list = allowed ? ['unrelated'] : [id, 'unrelated'];
+        if (type === 1) regex.context.feature_settings.character_allowed_regex = list;
+        else regex.context.feature_settings.preset_allowed_regex = { api: list };
+        const getSavedList = payload => type === 1
+            ? payload.feature_settings.character_allowed_regex
+            : payload.feature_settings.preset_allowed_regex.api;
+        settings.context.feature_settings = regex.context.feature_settings;
+        // Exercise the real strict wrapper's asynchronous forwarding boundary.
+        regex.context.saveSettingsStrict = extract('public/scripts/preset-manager.js', 'export async function saveSettingsStrict(', '\n/**', { saveSettings: settings.save });
+        const authorization = regex.authorizeRegexTarget(regex.captureRegexTarget(type), allowed);
+        const failed = expect(authorization).rejects.toThrow('offline');
+        await tick();
+        expect(getSavedList(JSON.parse(settings.requests[0].request.body)).includes(id)).toBe(allowed);
+        list.push('another');
+        const later = settings.save(0, { strict: true });
+        settings.requests[0].resolve({ ok: false, status: 500, statusText: 'offline' });
+        await failed;
+        await tick();
+        expect(settings.requests).toHaveLength(2);
+        const saved = JSON.parse(settings.requests[1].request.body);
+        settings.requests[1].resolve(success(2));
+        await later;
+        expect(list.includes(id)).toBe(!allowed);
+        expect(getSavedList(saved)).toEqual(list);
+        expect(getSavedList(saved)).toEqual(expect.arrayContaining(['unrelated', 'another']));
+    });
 
 test('strict settings waits for response, fails closed on revision conflicts and rejects HTTP errors', async () => {
     const s = settingsSetup();
@@ -499,43 +499,43 @@ test('older authorization failure does not undo newer authorization for the same
     expect(s.context.feature_settings.character_allowed_regex).toContain('alice.png');
 });
 
-test.each([1, 2].flatMap(type => [false, true].flatMap(initial => [false, true].map(newerFirst => ({ type, initial, newerFirst })))))
-('two failed authorization changes restore confirmed state: %j', async ({ type, initial, newerFirst }) => {
-    const s = setup();
-    const id = type === 1 ? 'alice.png' : 'one';
-    const list = initial ? [id, 'unrelated'] : ['unrelated'];
-    if (type === 1) s.context.feature_settings.character_allowed_regex = list;
-    else s.context.feature_settings.preset_allowed_regex = { api: list };
-    const target = s.captureRegexTarget(type);
-    const rejects = [];
-    s.context.saveSettingsStrict.mockImplementation(() => new Promise((_, reject) => rejects.push(reject)));
-    const older = s.authorizeRegexTarget(target, !initial).catch(error => error.message);
-    const newer = s.authorizeRegexTarget(target, initial).catch(error => error.message);
-    list.push('added while saving');
-    const first = newerFirst ? 1 : 0;
-    rejects[first](new Error('offline'));
-    await (newerFirst ? newer : older);
-    rejects[1 - first](new Error('offline'));
-    expect(await Promise.all([older, newer])).toEqual(['offline', 'offline']);
-    expect(list.includes(id)).toBe(initial);
-    expect(list).toEqual(expect.arrayContaining(['unrelated', 'added while saving']));
-});
+test.each([1, 2].flatMap(type => [false, true].flatMap(initial => [false, true].map(newerFirst => ({ type, initial, newerFirst })))))(
+    'two failed authorization changes restore confirmed state: %j', async ({ type, initial, newerFirst }) => {
+        const s = setup();
+        const id = type === 1 ? 'alice.png' : 'one';
+        const list = initial ? [id, 'unrelated'] : ['unrelated'];
+        if (type === 1) s.context.feature_settings.character_allowed_regex = list;
+        else s.context.feature_settings.preset_allowed_regex = { api: list };
+        const target = s.captureRegexTarget(type);
+        const rejects = [];
+        s.context.saveSettingsStrict.mockImplementation(() => new Promise((_, reject) => rejects.push(reject)));
+        const older = s.authorizeRegexTarget(target, !initial).catch(error => error.message);
+        const newer = s.authorizeRegexTarget(target, initial).catch(error => error.message);
+        list.push('added while saving');
+        const first = newerFirst ? 1 : 0;
+        rejects[first](new Error('offline'));
+        await (newerFirst ? newer : older);
+        rejects[1 - first](new Error('offline'));
+        expect(await Promise.all([older, newer])).toEqual(['offline', 'offline']);
+        expect(list.includes(id)).toBe(initial);
+        expect(list).toEqual(expect.arrayContaining(['unrelated', 'added while saving']));
+    });
 
-test.each([false, true].flatMap(newerFirst => [false, true].map(olderFails => ({ newerFirst, olderFails }))))
-('overlapping authorization failure preserves the successful change: %j', async ({ newerFirst, olderFails }) => {
-    const s = setup();
-    const target = s.captureRegexTarget(1);
-    const saves = [];
-    s.context.saveSettingsStrict.mockImplementation(() => new Promise((resolve, reject) => saves.push({ resolve, reject })));
-    const pending = [s.authorizeRegexTarget(target, true), s.authorizeRegexTarget(target, false)]
-        .map(save => save.catch(error => error.message));
-    for (const index of newerFirst ? [1, 0] : [0, 1]) {
-        if ((index === 0) === olderFails) saves[index].reject(new Error('offline'));
-        else saves[index].resolve();
-        await pending[index];
-    }
-    expect(s.context.feature_settings.character_allowed_regex.includes('alice.png')).toBe(!olderFails);
-});
+test.each([false, true].flatMap(newerFirst => [false, true].map(olderFails => ({ newerFirst, olderFails }))))(
+    'overlapping authorization failure preserves the successful change: %j', async ({ newerFirst, olderFails }) => {
+        const s = setup();
+        const target = s.captureRegexTarget(1);
+        const saves = [];
+        s.context.saveSettingsStrict.mockImplementation(() => new Promise((resolve, reject) => saves.push({ resolve, reject })));
+        const pending = [s.authorizeRegexTarget(target, true), s.authorizeRegexTarget(target, false)]
+            .map(save => save.catch(error => error.message));
+        for (const index of newerFirst ? [1, 0] : [0, 1]) {
+            if ((index === 0) === olderFails) saves[index].reject(new Error('offline'));
+            else saves[index].resolve();
+            await pending[index];
+        }
+        expect(s.context.feature_settings.character_allowed_regex.includes('alice.png')).toBe(!olderFails);
+    });
 
 test.each([true, false])('preset authorization %s rolls back only the captured name after selection changes', async allowed => {
     const s = setup();

@@ -4,9 +4,6 @@ import { createGenerationRecoveryActions } from '../app/lib/generation/recovery-
 
 const mainChatRuntimeSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime.js', import.meta.url), 'utf8');
 const messageShellSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-message-shell-context.js', import.meta.url), 'utf8');
-const sessionRuntimeSource = readFileSync(new URL('../app/lib/chat/session-runtime.js', import.meta.url), 'utf8');
-const generationRuntimeSource = readFileSync(new URL('../app/lib/generation/runtime.js', import.meta.url), 'utf8');
-const messageServiceSource = readFileSync(new URL('../public/scripts/message-service.js', import.meta.url), 'utf8');
 const sessionShellStateSource = readFileSync(new URL('../app/lib/chat/session-runtime-shell-state.js', import.meta.url), 'utf8');
 const generationShellContextSource = readFileSync(new URL('../app/lib/generation/runtime-shell-context.js', import.meta.url), 'utf8');
 const messageScrollSource = readFileSync(new URL('../public/scripts/message-service-scroll.js', import.meta.url), 'utf8');

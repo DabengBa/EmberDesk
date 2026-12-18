@@ -355,7 +355,6 @@ test.describe('chat message layout', () => {
             expect(chatLayout.overflowY).toBe('scroll');
 
             const expectedButtonFontSize = await buttons.evaluate((node) => {
-                const elementStyle = getComputedStyle(node);
                 const probe = document.createElement('div');
                 probe.style.fontSize = 'var(--mainFontSize)';
                 node.append(probe);

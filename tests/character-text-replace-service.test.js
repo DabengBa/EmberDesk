@@ -65,7 +65,7 @@ describe('buildTextMatcher', () => {
 
 describe('replaceInString', () => {
     test('samples use the same context and replacement tokens as the real edit', () => {
-        const matcher = buildTextMatcher('(?<=pre )(?<animal>cat)(s)?(?=fish)', "$<animal>-$2-$10-$$-$&-$`-$'", { regex: true });
+        const matcher = buildTextMatcher('(?<=pre )(?<animal>cat)(s)?(?=fish)', '$<animal>-$2-$10-$$-$&-$`-$\'', { regex: true });
         const text = 'pre catfish';
         const result = replaceInString(text, matcher);
         expect(result.value).toBe(text.replace(matcher.pattern, matcher.replacer));

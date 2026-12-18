@@ -348,7 +348,7 @@ describe('canonical world info store', () => {
         const manager = createManager();
         const db = manager.open({ handle: 'alice', directories, featureFlags: { enabled: true } });
         runCanonicalMigrations(db);
-        db.exec("CREATE TRIGGER reject_world BEFORE INSERT ON world_books BEGIN SELECT RAISE(ABORT, 'import fault'); END");
+        db.exec('CREATE TRIGGER reject_world BEFORE INSERT ON world_books BEGIN SELECT RAISE(ABORT, \'import fault\'); END');
         const source = path.join(directories.worlds, 'Lore.JSON');
         fs.writeFileSync(source, JSON.stringify({ entries: {} }));
         const result = await runCanonicalWorldInfoShadowImport({ handle: 'alice', directories, manager, featureFlags: { enabled: true, shadowImport: true } });

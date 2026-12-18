@@ -18,7 +18,6 @@ function extractSendFormBlock(html) {
 describe('chat composer React surface', () => {
     const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
     const composer = readRepoFile('app/components/composer/ChatComposer.tsx') + readRepoFile('app/components/composer/ChatComposerFields.tsx');
-    const workspace = readRepoFile('app/workspace-panels.tsx');
 
     test('send_form shell is preserved while owned inner markup is replaced by React host', () => {
         const block = extractSendFormBlock(indexHtml);
@@ -62,10 +61,10 @@ describe('chat composer React surface', () => {
     test('mount runs before native workspace startup and options popper is lazy', () => {
         expect(indexHtml).toContain('<ChatComposer {...panels.composer} />');
         const entry = readRepoFile('app/components/workspace/workspace-entry.ts');
-        expect(entry).toContain("composer: { composer, submit: sendTextareaMessage, stop: stopGeneration, attachFile: () => { void runOptionsMenuCommand('attachFile'); } }");
+        expect(entry).toContain('composer: { composer, submit: sendTextareaMessage, stop: stopGeneration, attachFile: () => { void runOptionsMenuCommand(\'attachFile\'); } }');
         expect(entry).toMatch(/prepareWorkspaceRuntime\(\{\s*commitPanels: \(\) => \{[\s\S]*?\.\.\.preparationTasks,/);
         // The Options portal creates its Popper on first open, not at module evaluation.
         const options = readRepoFile('app/components/options-menu/OptionsMenu.tsx');
-        expect(options).toContain("popper ??= runtime.createPopper(button, menu, { placement: 'top-start',");
+        expect(options).toContain('popper ??= runtime.createPopper(button, menu, { placement: \'top-start\',');
     });
 });

@@ -795,7 +795,7 @@ test('HTTP discovery reconciles a persisted orphan as interrupted and releases t
     const user = users.get('alice');
     const db = canonicalSqliteManager.open({ handle: 'alice', directories: user.directories, featureFlags: { enabled: true } });
     // Persist exactly the state a new process sees after a crash between create and completion.
-    db.prepare("UPDATE chat_generation_runs SET status = 'running', finished_at_ms = NULL WHERE id = ?").run(prior.id);
+    db.prepare('UPDATE chat_generation_runs SET status = \'running\', finished_at_ms = NULL WHERE id = ?').run(prior.id);
     const read = await call('/get', target);
     const edit = await call('/save', { ...target, version: read.headers.get('X-Chat-Version'), operationId: 'after-restart-edit', chat: [...await read.json(), { mes: 'Ordinary edit' }] });
     expect(edit.status).toBe(200);

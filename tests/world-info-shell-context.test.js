@@ -106,9 +106,9 @@ describe('world info shell context', () => {
         const adapterSource = read('public/scripts/world-info-shell-adapter.js');
         const scriptSource = read('app/lib/characters/world-info-runtime.js');
 
-        expect(worldInfoSource).toContain("from './world-info-shell-adapter.js'");
-        expect(worldInfoSource).not.toContain("from '../script.js'");
-        expect(adapterSource).toContain("from './world-info-shell-context.js'");
+        expect(worldInfoSource).toContain('from \'./world-info-shell-adapter.js\'');
+        expect(worldInfoSource).not.toContain('from \'../script.js\'');
+        expect(adapterSource).toContain('from \'./world-info-shell-context.js\'');
         expect(adapterSource).toContain('requireWorldInfoShellContext');
         expect(adapterSource).toContain('getWorldInfoShellEventSourceProperty');
         expect(adapterSource).toContain('function getWorldInfoShell()');

@@ -8,7 +8,6 @@ const read = relativePath => fs.readFileSync(path.join(repoRoot, relativePath), 
 describe('composer send and textarea StyleX ownership', () => {
     const css = read('app/styles/workspace-effects.css');
     const styles = read('app/styles/composer.styles.ts');
-    const component = read('app/components/composer/ChatComposer.tsx');
     const fields = read('app/components/composer/ChatComposerFields.tsx');
     const host = read('app/components/workspace/WorkspaceHost.tsx');
 
@@ -25,17 +24,17 @@ describe('composer send and textarea StyleX ownership', () => {
     });
 
     test('legacy id and state hooks remain available to native code', () => {
-        expect(host).toContain("mergeSx('no-connection', composerStyles.mobileForm, composerStyles.shell)");
+        expect(host).toContain('mergeSx(\'no-connection\', composerStyles.mobileForm, composerStyles.shell)');
         expect(fields).toMatch(/id="options_button"[\s\S]*?className="interactable"/);
         expect(fields).toMatch(/id="mes_stop"[\s\S]*?className="mes_stop"/);
         expect(fields).toMatch(/id="send_but"[\s\S]*?className="interactable" style=\{isDisconnected \? \{ display: 'none' \} : undefined\}/);
-        expect(styles).toContain("':is(#send_form.no-connection)'");
-        expect(styles).toContain("':is(#send_form.composer-send-blocked)'");
-        expect(styles).toContain("':is(#send_form:has(#send_textarea:focus-visible))'");
-        expect(styles).toContain("':is(body[data-workspace-generation-running] #send_form .mes_stop)'");
-        expect(styles).toContain("':is(body[data-workspace-generation-running] #rightSendForm > #send_but)'");
-        expect(styles).toContain("':is(#send_textarea):focus'");
-        expect(styles).toContain("':is(#send_textarea):focus-visible'");
+        expect(styles).toContain('\':is(#send_form.no-connection)\'');
+        expect(styles).toContain('\':is(#send_form.composer-send-blocked)\'');
+        expect(styles).toContain('\':is(#send_form:has(#send_textarea:focus-visible))\'');
+        expect(styles).toContain('\':is(body[data-workspace-generation-running] #send_form .mes_stop)\'');
+        expect(styles).toContain('\':is(body[data-workspace-generation-running] #rightSendForm > #send_but)\'');
+        expect(styles).toContain('\':is(#send_textarea):focus\'');
+        expect(styles).toContain('\':is(#send_textarea):focus-visible\'');
     });
 
     test('migrated composer selectors are removed from the raw stylesheet', () => {
@@ -60,7 +59,7 @@ describe('composer send and textarea StyleX ownership', () => {
         ]) {
             expect(css).not.toContain(selector);
         }
-        expect(styles).toContain("':is(#send_textarea)::placeholder'");
-        expect(styles).toContain("':is(#send_form:not([hidden]))'");
+        expect(styles).toContain('\':is(#send_textarea)::placeholder\'');
+        expect(styles).toContain('\':is(#send_form:not([hidden]))\'');
     });
 });

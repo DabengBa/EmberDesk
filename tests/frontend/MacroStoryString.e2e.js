@@ -25,7 +25,7 @@ test.describe('MacroStoryString', () => {
     test('should produce equivalent story strings with new macro engine', async ({ page }) => {
         const output = await page.evaluate(async ([storyStringTemplates, url]) => {
             const { substituteParams, extension_prompt_types } = await import(url);
-            const { power_user, renderStoryString } = await import('./scripts/power-user.js');
+            const { renderStoryString } = await import('./scripts/power-user.js');
 
 
             const context = {

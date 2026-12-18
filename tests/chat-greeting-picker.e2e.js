@@ -73,7 +73,6 @@ test('loaded character chat previews greetings without writes, persists a select
     await page.evaluate(async fileName => (await import('/scripts/st-context.js')).getContext().openCharacterChat(fileName), chatName);
     const picker = page.getByTestId('main-chat-greeting-picker');
     const trigger = picker.locator('[data-greeting-picker-trigger]');
-    const previousGreeting = picker.getByRole('button', { name: /上一个开场白|Previous greeting/ });
     const nextGreeting = picker.getByRole('button', { name: /下一个开场白|Next greeting/ });
     await expect(trigger).toBeVisible();
     await expect(trigger).toBeEnabled();

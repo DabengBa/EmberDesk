@@ -18,10 +18,10 @@ test('native popup animation and backdrop are owned by the React StyleX runtime'
 
 test('popup phase effects keep native showModal and afterAnimation timing', () => {
     const runtime = fs.readFileSync('../app/components/local-dialogs/PopupRuntime.tsx', 'utf8');
-    expect(runtime).toContain("refs.dlg.setAttribute('opening', '')");
+    expect(runtime).toContain('refs.dlg.setAttribute(\'opening\', \'\')');
     expect(runtime).toContain('refs.dlg.showModal()');
     expect(runtime).toContain('services.afterAnimation(refs.dlg');
-    expect(runtime).toContain("refs.dlg.removeAttribute('opening')");
-    expect(runtime).toContain("refs.dlg.setAttribute('closing', '')");
+    expect(runtime).toContain('refs.dlg.removeAttribute(\'opening\')');
+    expect(runtime).toContain('refs.dlg.setAttribute(\'closing\', \'\')');
     expect(runtime).toContain('queueMicrotask(close)');
 });

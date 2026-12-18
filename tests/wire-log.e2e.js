@@ -5,7 +5,6 @@ import { isDeepStrictEqual } from 'node:util';
 import { testSetup } from './frontend/frontent-test-utils.js';
 
 const chatName = 'Dev Character 001 Session 01';
-const characterName = 'Dev Character 001';
 
 async function openChat(page, name) {
     await page.evaluate(async next => (await import('/scripts/st-context.js')).getContext().openCharacterChat(next), name);

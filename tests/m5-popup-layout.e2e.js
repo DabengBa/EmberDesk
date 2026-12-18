@@ -12,7 +12,7 @@ test('popup markup keeps form focus and heading without executable markup', asyn
     });
     const dialog = page.getByRole('dialog', { name: 'Form', exact: true });
     await expect(dialog.getByLabel('Alias')).toBeFocused();
-    expect(await dialog.locator('script').count()).toBe(0);
+    await expect(dialog.locator('script')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(opener).toBeFocused();

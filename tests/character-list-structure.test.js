@@ -293,7 +293,7 @@ describe('character list structure', () => {
         expect(renderStateSource).toMatch(/const displayCount = pageEntities\.filter\(entity => entity\.type === 'character'\)\.length;/);
         expect(renderStateSource).toMatch(/const hiddenCount = totalCharacters - displayCount;/);
         expect(read('app/lib/characters/character-import-request.js')).toContain('searchInput.dispatchEvent(ports.createInputEvent())');
-        expect(read('app/lib/characters/import-export.js')).toContain("new globalThis.Event('input', { bubbles: true })");
+        expect(read('app/lib/characters/import-export.js')).toContain('new globalThis.Event(\'input\', { bubbles: true })');
         expect(read('app/lib/characters/library-panel-bridge.js')).toContain('clearAllFiltersFn(entitiesFilterBridge)');
         expect(librarySource).toContain('clearAllFiltersFn: onClearAllFiltersClick');
         expect(statusBlockSource).toContain('empty_block_message');

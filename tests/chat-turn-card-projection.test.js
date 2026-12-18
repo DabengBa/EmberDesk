@@ -119,22 +119,22 @@ describe('chat turn card projection', () => {
     test('keeps the delete-mode selection highlight visible inside a turn card', () => {
         const css = readRepoFile('app/styles/workspace-effects.css');
         const rowStyles = (readRepoFile('app/styles/m3-chat.styles.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part1.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part2.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part3.ts') + readRepoFile('app/styles/m3-chat.m3-frame-styles.styles.ts'));
-        const selectedStyle = rowStyles.match(/\n    rowSelected: \{[\s\S]*?\n    \},/)?.[0] ?? '';
+        const selectedStyle = rowStyles.match(/\n {4}rowSelected: \{[\s\S]*?\n {4}\},/)?.[0] ?? '';
         const row = readRepoFile('app/components/main-chat/MainChatMessageRow.tsx');
-        const cardSurfaceStyle = rowStyles.match(/\n    turnCardSurface: \{[\s\S]*?\n    \},/)?.[0] ?? '';
+        const cardSurfaceStyle = rowStyles.match(/\n {4}turnCardSurface: \{[\s\S]*?\n {4}\},/)?.[0] ?? '';
 
         // The selected row keeps its highlight because the card surface never targets it.
         expect(selectedStyle).toContain('--SmartThemeQuoteColor');
         expect(row).toContain('m3ChatStyles.rowSelected');
-        expect(cardSurfaceStyle).toContain("':not(.selected)'");
-        expect(rowStyles).toContain("':is(:hover, :focus-within):not(.selected)'");
+        expect(cardSurfaceStyle).toContain('\':not(.selected)\'');
+        expect(rowStyles).toContain('\':is(:hover, :focus-within):not(.selected)\'');
         expect(css).not.toContain('#chat > .mes[data-turn-card]:not(.selected)');
 
         // Corner geometry must stay out of the :not(.selected) rule: painting
         // it there gave the `:not(.selected)` background selector a higher
         // specificity than the position selectors, so every row rendered four
         // square corners in the browser.
-        const unselectedRule = cardSurfaceStyle.slice(cardSurfaceStyle.indexOf("':not(.selected)'"));
+        const unselectedRule = cardSurfaceStyle.slice(cardSurfaceStyle.indexOf('\':not(.selected)\''));
         expect(unselectedRule.slice(0, unselectedRule.indexOf('},'))).not.toContain('borderRadius');
 
         // Every corner slot therefore has to carry [data-turn-card] to out-rank
@@ -143,8 +143,8 @@ describe('chat turn card projection', () => {
             expect(row).toContain(`m3ChatStyles.${styleName}`);
         }
         const summaryStyles = readRepoFile('app/components/main-chat/turn-summary-card.styles.ts');
-        expect(summaryStyles).toContain("':is([data-turn-card-position=\"single\"], [data-turn-card-position=\"start\"])'");
-        expect(summaryStyles).toContain("':is([data-turn-card-position=\"end\"])'");
+        expect(summaryStyles).toContain('\':is([data-turn-card-position="single"], [data-turn-card-position="start"])\'');
+        expect(summaryStyles).toContain('\':is([data-turn-card-position="end"])\'');
     });
 
     test('styles the turn summary header as part of the shared card surface', () => {
@@ -152,8 +152,8 @@ describe('chat turn card projection', () => {
         const css = readRepoFile('app/styles/workspace-effects.css');
 
         expect(styles).toContain('backgroundColor: \'color-mix(in srgb, var(--chat-bot-bubble-bg) 58%, var(--SmartThemeBlurTintColor) 42%)\'');
-        expect(styles).toContain("':is([data-turn-card-position=\"middle\"], [data-turn-card-position=\"end\"])'");
-        expect(styles).toContain("':is([data-turn-card-position=\"single\"], [data-turn-card-position=\"start\"])'");
+        expect(styles).toContain('\':is([data-turn-card-position="middle"], [data-turn-card-position="end"])\'');
+        expect(styles).toContain('\':is([data-turn-card-position="single"], [data-turn-card-position="start"])\'');
         expect(css).not.toContain('#chat > .turn-summary-row[data-turn-card]');
     });
 
@@ -164,8 +164,8 @@ describe('chat turn card projection', () => {
 
         // A collapsed turn renders only its summary; an expanded one renders
         // the summary header followed by the rows it reintroduces.
-        expect(entries).toContain("entries.push({ id: `summary:${turnSummary.turnKey}`, kind: 'summary', expanded: false });");
-        expect(entries).toContain("entries.push({ id: `summary:${turnSummary.turnKey}`, kind: 'summary', expanded: true });");
+        expect(entries).toContain('entries.push({ id: `summary:${turnSummary.turnKey}`, kind: \'summary\', expanded: false });');
+        expect(entries).toContain('entries.push({ id: `summary:${turnSummary.turnKey}`, kind: \'summary\', expanded: true });');
         expect(entries).toContain('entries.push({ id: message.id, role: message.role, rootClassNames: message.rootClassNames });');
         // Both summary render paths must receive the projected card.
         expect(panel.match(/turnCard=\{turnCardByEntryId\.get\(`summary:\$\{turnSummary\.turnKey\}`\)\}/g)).toHaveLength(2);

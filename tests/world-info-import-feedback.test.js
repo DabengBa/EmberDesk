@@ -87,7 +87,7 @@ describe('world info import feedback', () => {
         const state = read('public/scripts/world-info-import-runtime-state.js');
         const changeHandler = extractBlock(
             panel,
-            "document.querySelector('#world_import_file').addEventListener('change'",
+            'document.querySelector(\'#world_import_file\').addEventListener(\'change\'',
             '// More menu toggle',
         );
         const busyHelper = extractBlock(
@@ -110,8 +110,8 @@ describe('world info import feedback', () => {
         expect(changeHandler).toContain('e.target.value = \'\';');
         expect(changeHandler).not.toContain('e.target.files[0]');
         expect(busyHelper).toContain('importFile.disabled = worldInfoImportBusy');
-        expect(busyHelper).toContain("setAttribute('aria-disabled', String(worldInfoImportBusy))");
-        expect(busyHelper).toContain("'fa-spinner', 'fa-spin'");
+        expect(busyHelper).toContain('setAttribute(\'aria-disabled\', String(worldInfoImportBusy))');
+        expect(busyHelper).toContain('\'fa-spinner\', \'fa-spin\'');
         expect(busyHelper).toContain('toastr.clear(worldInfoImportToast');
     });
 
@@ -119,13 +119,13 @@ describe('world info import feedback', () => {
         const source = read('public/scripts/world-info-panel-ui.js');
         const clickHandler = extractBlock(
             source,
-            "document.querySelector('#world_import_menu_item')?.addEventListener('click'",
-            "document.querySelector('#world_import_file').addEventListener('change'",
+            'document.querySelector(\'#world_import_menu_item\')?.addEventListener(\'click\'',
+            'document.querySelector(\'#world_import_file\').addEventListener(\'change\'',
         );
 
         expect(clickHandler).toContain('if (isWorldInfoImportBusy()) {');
         expect(clickHandler).toContain('return;');
-        expect(clickHandler.indexOf('if (isWorldInfoImportBusy()) {')).toBeLessThan(clickHandler.indexOf("document.querySelector('#world_import_file')?.click();"));
+        expect(clickHandler.indexOf('if (isWorldInfoImportBusy()) {')).toBeLessThan(clickHandler.indexOf('document.querySelector(\'#world_import_file\')?.click();'));
     });
 
     test('embedded world import reports a selected character without embedded data', () => {
@@ -157,9 +157,9 @@ describe('world info import feedback', () => {
         expect(panelHtml).toContain('id="world_more_menu_dropdown" class="options-content" role="menu"');
         expect(panelHtml).toContain('id="world_import_menu_item"');
         expect(panelHtml).toContain('role="menuitem" tabindex="0" data-i18n="Import World Info" id="world_import_menu_item"');
-        expect(worldInfoStyles).toContain("':is(#world_more_menu_dropdown .options-menu[aria-disabled=\"true\"])'");
-        expect(worldInfoStyles).toContain("pointerEvents: 'none'");
-        expect(presentation).toContain("dropdown?.querySelectorAll('.options-menu')");
+        expect(worldInfoStyles).toContain('\':is(#world_more_menu_dropdown .options-menu[aria-disabled="true"])\'');
+        expect(worldInfoStyles).toContain('pointerEvents: \'none\'');
+        expect(presentation).toContain('dropdown?.querySelectorAll(\'.options-menu\')');
     });
 
     test('world import queue runs sequentially and summarizes partial outcomes', () => {
@@ -236,11 +236,11 @@ describe('world info import feedback', () => {
         expect(panelInit).toContain('new DragAndDropHandler(\'#wi-holder\'');
         expect(panelInit).toContain('await importWorldInfoFiles(files);');
         expect(conflicts).toContain('function showWorldInfoBatchConflictPopup(conflicts, signal)');
-        expect(conflicts).toContain("id: 'skip', label: t`Skip all`");
+        expect(conflicts).toContain('id: \'skip\', label: t`Skip all`');
         expect(conflicts).toContain('WORLD_INFO_IMPORT_CONFLICT_CHOICE');
         expect(progress).toContain('function updateWorldInfoBatchProgress(batchState, index, total, file, { status = \'importing\' } = {})');
         expect(progress).toContain('Checking import target for file ${index} of ${total}');
-        expect(command).toContain("overwriteMode === 'confirm' ? 'checking-target' : 'importing'");
+        expect(command).toContain('overwriteMode === \'confirm\' ? \'checking-target\' : \'importing\'');
         expect(progress).toContain('world-info-batch-cancel');
         expect(progress).toContain('batchState.cancelRequested = true;');
         expect(progress).toContain('role\', \'status\'');
@@ -259,12 +259,12 @@ describe('world info import feedback', () => {
         const menuSource = extractBlock(
             source,
             '// More menu toggle',
-            "document.addEventListener('click'",
+            'document.addEventListener(\'click\'',
         );
 
-        expect(menuSource).toContain("this.setAttribute('aria-expanded', String(isVisible));");
-        expect(menuSource).toContain("find(item => item.getClientRects().length)?.focus()");
-        expect(menuSource).toContain("document.querySelectorAll('#world_more_menu_dropdown .options-menu')");
+        expect(menuSource).toContain('this.setAttribute(\'aria-expanded\', String(isVisible));');
+        expect(menuSource).toContain('find(item => item.getClientRects().length)?.focus()');
+        expect(menuSource).toContain('document.querySelectorAll(\'#world_more_menu_dropdown .options-menu\')');
         expect(menuSource).toContain('e.key !== \'Enter\' && e.key !== \' \'');
         expect(menuSource).toContain('this.click();');
     });
@@ -312,9 +312,9 @@ describe('world info import feedback', () => {
         expect(command).toContain('function countWorldInfoEntries(data)');
         expect(source).toContain('function formatWorldInfoImportSummary(metadata)');
         expect(source).toContain('const formatLabel = translate(metadata.formatLabel);');
-        expect(command).toContain("formatLabel = 'Novel Lorebook'");
-        expect(command).toContain("formatLabel = 'Agnai Memory Book'");
-        expect(command).toContain("formatLabel = 'Risu Lorebook'");
+        expect(command).toContain('formatLabel = \'Novel Lorebook\'');
+        expect(command).toContain('formatLabel = \'Agnai Memory Book\'');
+        expect(command).toContain('formatLabel = \'Risu Lorebook\'');
         expect(command).toContain('formatLabel: sourceFormatLabel');
         expect(importSource).toContain('const isPngImport = file.name.toLowerCase().endsWith(\'.png\');');
         expect(importSource).toContain('if (isPngImport) {');
@@ -325,7 +325,6 @@ describe('world info import feedback', () => {
     });
 
     test('world import returns structured results for batch summaries', () => {
-        const source = read('public/scripts/world-info.js');
         const importSource = read('public/scripts/world-info-import-command.js');
 
         expect(importSource).toContain('return createWorldInfoImportResult(\'skipped\', file);');
@@ -362,15 +361,14 @@ describe('world info import feedback', () => {
         expect(importSource).toContain('prepareWorldInfoImportOverwrite(sanitizedWorldName, metadata, overwriteMode, signal)');
         expect(prepareOverwriteSource).toContain('contextHtml: buildWorldInfoImportContextHtml(metadata)');
         expect(prepareOverwriteSource).toContain('label: buildWorldInfoOverwriteButtonLabel(metadata)');
-        expect(prepareOverwriteSource).toContain("id: 'cancel', label: t`Cancel`");
-        expect(prepareOverwriteSource).toContain("initialFocus: 'cancel'");
+        expect(prepareOverwriteSource).toContain('id: \'cancel\', label: t`Cancel`');
+        expect(prepareOverwriteSource).toContain('initialFocus: \'cancel\'');
         expect(prepareOverwriteSource).toContain('formatWorldInfoImportSummary(metadata)');
         expect(prepareOverwriteSource).toContain('buildWorldInfoOverwriteButtonLabel(metadata)');
         expect(formattingSource).toContain('formatWorldInfoEntryCount(metadata?.entryCount)');
     });
 
     test('world import classifies parsing, PNG, large-file, and network outcomes', () => {
-        const source = read('public/scripts/world-info.js');
         const utilsSource = read('public/scripts/utils.js');
         const importSource = read('public/scripts/world-info-import-command.js');
         const parseJsonSource = extractBlock(

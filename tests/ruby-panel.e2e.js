@@ -32,7 +32,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 800 }], ['mo
             await ports.selectCharacterById(index);
         }, avatar);
         const dialog = page.getByRole('dialog', { name: '剧情分析（Ruby）' });
-        await expect(dialog).not.toBeVisible();
+        await expect(dialog).toBeHidden();
         const nav = page.locator('[data-react-workspace-shell-chrome] nav button');
         const settings = nav.filter({ hasText: /设置|Settings/ });
         await settings.click();

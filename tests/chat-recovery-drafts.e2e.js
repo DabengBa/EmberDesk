@@ -1510,7 +1510,7 @@ test('a failed checkpoint leaves the selected session and late edit in memory', 
     await page.route('**/api/chats/delete', route => route.abort('failed'));
     const deletion = page.evaluate(async file => {
         const { getContext } = await import('/scripts/st-context.js');
-        try { await (await import('/scripts/workspace-interaction-commands.js')).runHistoryRowCommand('deleteChat', file); } catch {}
+        try { await (await import('/scripts/workspace-interaction-commands.js')).runHistoryRowCommand('deleteChat', file); } catch { /* expected network abort */ }
         getContext().chat[0].mes = 'unsaved late edit';
         IDBObjectStore.prototype.put = function () { throw new DOMException('Storage full', 'QuotaExceededError'); };
     }, chat);

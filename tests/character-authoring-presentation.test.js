@@ -22,16 +22,16 @@ describe('character authoring presentation', () => {
     test('localizes mode labels and character counts as complete phrases', () => {
         const panel = source.slice(source.indexOf('export function AuthoringWorkspacePanel('));
         // The editing-mode kicker was removed; the header keeps save status only.
-        expect(panel).not.toContain("'Editing'");
-        expect(panel).toContain("translate('${0} characters').replace('${0}', String(descriptionValue.length))");
+        expect(panel).not.toContain('\'Editing\'');
+        expect(panel).toContain('translate(\'${0} characters\').replace(\'${0}\', String(descriptionValue.length))');
     });
 
     test('makes long-text expansion discoverable and gives toolbar actions a shared hierarchy', () => {
-        expect(source).toContain("title={translate('Maximize editing')}");
+        expect(source).toContain('title={translate(\'Maximize editing\')}');
         // Icon-only expand affordance — no visible 'Expand' label text.
-        expect(source).not.toContain("{translate('Expand')}");
+        expect(source).not.toContain('{translate(\'Expand\')}');
         expect(source).toContain('fa-solid fa-expand');
-        expect(styles).toContain("resize: 'vertical'");
+        expect(styles).toContain('resize: \'vertical\'');
         expect(styles).toContain('secondaryText:');
         expect(source).toContain('authoringStyles.toolbar');
         expect(source).toContain('authoringStyles.toolbarButton');

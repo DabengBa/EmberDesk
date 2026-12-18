@@ -46,7 +46,7 @@ test('version errors are logged and core failures notify and log without breakin
     idle();
     await new Promise(resolve => setTimeout(resolve, 0));
     expect(tasks.version()).toBe('0.0.0');
-    expect(logError).toHaveBeenCalledWith("Couldn't get client version", error);
+    expect(logError).toHaveBeenCalledWith('Couldn\'t get client version', error);
     expect(logError).toHaveBeenCalledWith('Deferred core feature startup failed.', error);
     expect(notifyCoreFailure).toHaveBeenCalledTimes(1);
     expect(ensureWorldInfo).toHaveBeenCalledTimes(1);

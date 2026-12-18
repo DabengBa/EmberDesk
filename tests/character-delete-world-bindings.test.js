@@ -15,7 +15,7 @@ test.each(['legacy', 'current'])('deleted cards cease protecting their %s primar
         db.prepare('INSERT INTO settings_documents VALUES (?, ?)').run('user', JSON.stringify(settings));
         const before = scanCharacterDeleteWorldReferences(db, 'user');
         expect(before.worldsByAvatar.get('one.png')).toEqual(new Set(['Primary', 'Extra', 'Shared', 'Global', 'Chat']));
-        db.exec("UPDATE characters SET deleted_at_ms = 1 WHERE avatar_filename = 'one.png'");
+        db.exec('UPDATE characters SET deleted_at_ms = 1 WHERE avatar_filename = \'one.png\'');
         const after = scanCharacterDeleteWorldReferences(db, 'user');
         expect(after.worldsByAvatar.has('one.png')).toBe(false);
         expect([...before.worldsByAvatar.get('one.png')].filter(name => !after.boundCharacters.has(name) && !after.otherReferences.has(name))).toEqual(['Primary', 'Extra']);

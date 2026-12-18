@@ -33,10 +33,10 @@ describe('M5 workspace drawer chrome StyleX ownership', () => {
         expect(styles).toMatch(/drawerContent[\s\S]*?':is\(\.fillLeft\)'[\s\S]*?position:\s*'fixed'/);
         expect(styles).toMatch(/drawerContent[\s\S]*?':is\(\.fillRight\)'[\s\S]*?position:\s*'fixed'/);
         expect(base).toMatch(/#SettingsPanel:not\(\.openDrawer\),\s*#RegexPanel:not\(\.openDrawer\)\s*\{[\s\S]*?pointer-events:\s*none/);
-        expect(styles).toContain("':is(.closedDrawer)'");
-        expect(styles).toContain("':is(.openDrawer)'");
+        expect(styles).toContain('\':is(.closedDrawer)\'');
+        expect(styles).toContain('\':is(.openDrawer)\'');
         expect(host).toContain('id="SettingsPanel"');
-        expect(host).toContain("drawerLegacyClass('SettingsPanel', 'drawer-content', drawerState)");
+        expect(host).toContain('drawerLegacyClass(\'SettingsPanel\', \'drawer-content\', drawerState)');
         expect(host).toContain('drawerAnimationStyles.open');
 
         // React components own the migrated declarations through StyleX.

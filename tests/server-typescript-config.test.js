@@ -73,7 +73,7 @@ describe('server TypeScript compiler environment', () => {
 
     test('checks Node types and existing server globals without emitting files', () => {
         const result = compile('node', [
-            "import { basename } from 'node:path';",
+            'import { basename } from \'node:path\';',
             'export const rootName: string = basename(globalThis.DATA_ROOT);',
             'export const nodeVersion: string = process.versions.node;',
         ].join('\n'));
@@ -84,10 +84,10 @@ describe('server TypeScript compiler environment', () => {
 
     test('checks explicit TypeScript imports in the native server module graph', () => {
         const result = compile('native', [
-            "import { value } from './dependency.ts';",
+            'import { value } from \'./dependency.ts\';',
             'export const result: string = value;',
         ].join('\n'), {
-            'dependency.ts': "export const value: string = 'native';",
+            'dependency.ts': 'export const value: string = \'native\';',
         });
 
         expect(result).toEqual({ status: 0, diagnostics: '' });
@@ -100,7 +100,7 @@ describe('server TypeScript compiler environment', () => {
     });
 
     test('rejects browser globals in a server module', () => {
-        const result = compile('dom', "export const node = document.createElement('div');");
+        const result = compile('dom', 'export const node = document.createElement(\'div\');');
 
         expect(result.status).not.toBe(0);
         expect(result.diagnostics).toMatch(/TS2584.*Cannot find name 'document'/);
@@ -114,7 +114,7 @@ describe('server TypeScript compiler environment', () => {
     });
 
     test('rejects extensionless relative imports', () => {
-        const result = compile('extensionless', "export { value } from './dependency';", {
+        const result = compile('extensionless', 'export { value } from \'./dependency\';', {
             'dependency.ts': 'export const value: number = 1;',
         });
 
@@ -123,7 +123,7 @@ describe('server TypeScript compiler environment', () => {
     });
 
     test('does not resolve frontend aliases in a server module', () => {
-        const result = compile('alias', "export { value } from '@/dependency';");
+        const result = compile('alias', 'export { value } from \'@/dependency\';');
 
         expect(result.status).not.toBe(0);
         expect(result.diagnostics).toMatch(/TS2307/);

@@ -2,7 +2,6 @@ import { describe, expect, test } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -25,7 +24,7 @@ describe('character library React row helpers', () => {
         expect(helperSource).toContain('export function buildCharacterRowDomId');
         expect(helperSource).toContain('export function projectCharacterEntityToRowModel');
         expect(helperSource).toContain('export function selectVisibleCharacterTags');
-        expect(helperSource).toContain("character_select entity_block flex-container wide100p alignitemsflexstart");
+        expect(helperSource).toContain('character_select entity_block flex-container wide100p alignitemsflexstart');
         expect(helperSource).toContain('CharID');
 
         expect(rowSource).toContain('ch_fav');
@@ -41,7 +40,7 @@ describe('character library React row helpers', () => {
 
         expect(panelSource).toContain('CharacterLibraryCharacterRow');
         expect(panelSource).toContain('projectCharacterEntityToRowModel');
-        expect(panelSource).toContain("entity.type === 'character' && entity.item");
+        expect(panelSource).toContain('entity.type === \'character\' && entity.item');
         expect(panelSource).toContain('resolveTags: () => entity.tags ?? []');
         expect(styleSource).toMatch(/virtualRow:[\s\S]*?height: 'max-content'/);
         expect(styleSource).toMatch(/rowInlineTags:[\s\S]*?maxHeight: 'none'/);

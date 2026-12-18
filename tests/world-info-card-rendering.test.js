@@ -13,42 +13,6 @@ function read(relativePath) {
     return fs.readFileSync(path.join(repoRoot, relativePath), 'utf8');
 }
 
-function getTopSettingsDrawerIds(indexHtml) {
-    const tagPattern = /<\/?div\b[^>]*>/gi;
-    const stack = [];
-    const drawers = [];
-    let inTopSettings = false;
-    let topSettingsDepth = -1;
-    let match;
-
-    while ((match = tagPattern.exec(indexHtml)) !== null) {
-        const tag = match[0];
-        const isClose = tag.startsWith('</');
-
-        if (!isClose) {
-            const id = tag.match(/id="([^"]+)"/)?.[1] ?? '';
-            const className = tag.match(/className="([^"]+)"/)?.[1] ?? '';
-
-            if (id === 'top-settings-holder') {
-                inTopSettings = true;
-                topSettingsDepth = stack.length;
-            } else if (inTopSettings && stack.length === topSettingsDepth + 1 && /\bdrawer\b/.test(className)) {
-                drawers.push(id);
-            }
-
-            stack.push({ id, className });
-        } else {
-            const openTag = stack.pop();
-
-            if (openTag?.id === 'top-settings-holder') {
-                break;
-            }
-        }
-    }
-
-    return drawers;
-}
-
 describe('world info card rendering', () => {
     test('switching books clears search through the command that restores the saved sort', () => {
         const source = read('public/scripts/world-info.js');
@@ -300,7 +264,6 @@ describe('world info card rendering', () => {
         const panelTsx = read('app/components/panels/WorldInfoPanel.tsx');
         const wiHolderOpen = panelTsx.indexOf('id="wi-holder"');
         const wiEditorOpen = panelTsx.indexOf('id="wiEditorPanel"');
-        const wiHolderCloseAfterEditor = panelTsx.indexOf('</div>', panelTsx.indexOf('id="world_popup"'));
 
         expect(wiHolderOpen).toBeGreaterThanOrEqual(0);
         expect(wiEditorOpen).toBeGreaterThan(wiHolderOpen);

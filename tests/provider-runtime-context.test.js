@@ -52,11 +52,11 @@ test('provider initialization does not bind retired preset textareas or Azure in
     const source = readFileSync(new URL('../public/scripts/openai-connection.js', import.meta.url), 'utf8');
     const initialization = source.slice(source.indexOf('export function initOpenAI()'));
     expect(/\$\(['"]#azure_(?:base_url|deployment_name|api_version)['"]\)/.test(initialization)).toBe(false);
-    expect(initialization).not.toContain("'#openai_settings .autoSetHeight'");
+    expect(initialization).not.toContain('\'#openai_settings .autoSetHeight\'');
     const panel = readFileSync(new URL('../app/components/ai-config/AiConfigPanel.tsx', import.meta.url), 'utf8');
     expect(panel).not.toContain('<textarea');
     expect(panel).not.toContain('autoHeightText');
-    expect(initialization).toContain("deleteSecret('api_key_openai_fallback')");
+    expect(initialization).toContain('deleteSecret(\'api_key_openai_fallback\')');
 });
 
 test('retired provider feature flag elements are not written; capability APIs remain exported', () => {

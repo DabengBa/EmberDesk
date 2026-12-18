@@ -4,15 +4,15 @@ import { readFileSync } from 'node:fs';
 const source = readFileSync(new URL('../app/components/main-chat/main-chat-runtime.js', import.meta.url), 'utf8');
 
 test('bulk message selection has no legacy row delegate', () => {
-    expect(source).not.toContain("delegate('click', '.mes', function () {");
-    expect(source).not.toContain("$(document).on('click', '.mes', function () {");
+    expect(source).not.toContain('delegate(\'click\', \'.mes\', function () {');
+    expect(source).not.toContain('$(document).on(\'click\', \'.mes\', function () {');
     expect(source).not.toContain('selectLegacyRange');
 });
 
 test('native avatar delegate opens and closes after animation', () => {
     const source = readFileSync(new URL('../public/scripts/message-dom-effects.js', import.meta.url), 'utf8');
-    const start = source.indexOf("    document.addEventListener('click', event => {\n        const target = event.target instanceof Element");
-    const end = source.lastIndexOf("\n}");
+    const start = source.indexOf('    document.addEventListener(\'click\', event => {\n        const target = event.target instanceof Element');
+    const end = source.lastIndexOf('\n}');
     expect(start).toBeGreaterThanOrEqual(0);
     let listener;
     const previews = [];

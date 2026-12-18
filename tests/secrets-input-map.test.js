@@ -27,7 +27,7 @@ describe('secrets input map', () => {
 
         expectContainsMarkers(openaiSource, [
             'secret_state.api_key_openai_fallback',
-            "deleteSecret('api_key_openai_fallback')",
+            'deleteSecret(\'api_key_openai_fallback\')',
         ], { contractName: 'retired fallback secret cleanup' });
         expect(openaiSource).not.toMatch(/oai_settings\.[a-zA-Z0-9_]*key/i);
     });
@@ -53,7 +53,7 @@ describe('secrets input map', () => {
         // the secrets API directly — never into settings JSON.
         expectContainsMarkers(settingsSurface, [
             'provider-secret-input',
-            "fetch('/api/secrets/write'",
+            'fetch(\'/api/secrets/write\'',
         ], { contractName: 'React provider secret field' });
     });
 });

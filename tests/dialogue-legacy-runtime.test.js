@@ -18,7 +18,6 @@ describe('legacy dialogue runtime', () => {
                     getAttribute: vi.fn(name => name === 'data-react-dialogue-input' && nodes.dialogue_popup_input.dataset.reactDialogueInput === 'true' ? 'true' : null),
                     focus: vi.fn(),
                     querySelector: vi.fn(() => ({ textContent: '' })),
-                    getAttribute: vi.fn(name => name === 'data-react-dialogue-input' && nodes.dialogue_popup_input.dataset.reactDialogueInput === 'true' ? 'true' : null),
                     replaceChildren: vi.fn(),
                     insertAdjacentHTML: vi.fn(),
                     append: vi.fn(),

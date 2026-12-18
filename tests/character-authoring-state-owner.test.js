@@ -106,5 +106,5 @@ test('shell menu adapter writes the DOM attribute synchronously', () => {
     const source = fs.readFileSync(lifecyclePortsPath, 'utf8');
     const setMenuType = source.match(/export function setMenuType\(value\) \{[\s\S]*?\n\}/)?.[0] ?? '';
     expect(setMenuType).toContain('authoringOwner.setMenuType(value)');
-    expect(setMenuType).toContain("document.getElementById('right-nav-panel').dataset.menuType = menu_type;");
+    expect(setMenuType).toContain('document.getElementById(\'right-nav-panel\').dataset.menuType = menu_type;');
 });

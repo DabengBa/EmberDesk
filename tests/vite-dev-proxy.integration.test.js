@@ -49,7 +49,7 @@ describe('Vite development proxy', () => {
                 error.message,
                 error.stdout,
                 error.stderr,
-            ].filter(Boolean).join('\n'));
+            ].filter(Boolean).join('\n'), { cause: error });
         }
     }, 30000);
 });

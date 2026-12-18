@@ -1,3 +1,4 @@
+/* global toastr */
 import { beforeEach, expect, vi, test } from 'vitest';
 import fs from 'node:fs';
 

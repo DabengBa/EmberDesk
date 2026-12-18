@@ -9,9 +9,9 @@ test('bootstrap installs the synchronous domain before settings and preset pipel
         const response = await route.fetch();
         let source = await response.text();
         source = source.replace('export function installToolBindingsServiceFactory(factory) {',
-            "export function installToolBindingsServiceFactory(factory) { (window.__toolBootTrace ??= []).push('install');");
+            'export function installToolBindingsServiceFactory(factory) { (window.__toolBootTrace ??= []).push(\'install\');');
         source = source.replace('function requireService() {',
-            "function requireService() { (window.__toolBootTrace ??= []).push(service ? 'use:installed' : 'use:missing');");
+            'function requireService() { (window.__toolBootTrace ??= []).push(service ? \'use:installed\' : \'use:missing\');');
         await route.fulfill({ response, body: source });
     });
     await testSetup.awaitST({ page });

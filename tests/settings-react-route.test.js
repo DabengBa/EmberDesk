@@ -157,12 +157,12 @@ describe('settings React route flag', () => {
         expect(workspaceHostSource).toContain('id="bg1"');
         expect(workspaceHostSource).not.toContain('id="rm_group_hidemutedsprites"');
 
-        expect(routeSource).toContain("import { useMutation } from '@tanstack/react-query';");
-        expect(routeSource).toContain("import { useQuery } from '@tanstack/react-query';");
-        expect(routeSource).toContain("import { z } from 'zod';");
+        expect(routeSource).toContain('import { useMutation } from \'@tanstack/react-query\';');
+        expect(routeSource).toContain('import { useQuery } from \'@tanstack/react-query\';');
+        expect(routeSource).toContain('import { z } from \'zod\';');
         expect(routeSource).toContain('const settingsQuery = useQuery(');
         expect(pageRouteSource).toContain('SettingsSurface');
-        expect(pageRouteSource).toContain("variant=\"page\"");
+        expect(pageRouteSource).toContain('variant="page"');
         expect(routeSource).toContain('const secretsQuery = useQuery(');
         expect(routeSource).toContain('const saveMutation = useSettingsSaveMutation(');
         expect(routeSource).toContain('return useMutation(');
@@ -187,19 +187,19 @@ describe('settings React route flag', () => {
         expect(routeSource).toContain('{isSettingsFormReady ? (');
         expect(routeSource).not.toContain('const settingsFormValues = useStore(settingsForm.store, state => state.values);');
         expect(routeSource).toContain('settingsStyles.tabPanelOverlay');
-        expect(routeSource).not.toContain("{activeTab === 'general' ? (");
-        expect(routeSource).toContain("{activeTab === 'providers' ? (");
-        expect(routeSource).not.toContain("{activeTab === 'userInterface' ? (");
+        expect(routeSource).not.toContain('{activeTab === \'general\' ? (');
+        expect(routeSource).toContain('{activeTab === \'providers\' ? (');
+        expect(routeSource).not.toContain('{activeTab === \'userInterface\' ? (');
         // The advanced tab is retired; only the providers tab remains.
-        expect(routeSource).not.toContain("{activeTab === 'advanced' ? (");
+        expect(routeSource).not.toContain('{activeTab === \'advanced\' ? (');
         expect(providerSectionsSource).toContain('name="providers.customUrl"');
         expect(providerSectionsSource).toContain('name="providers.fallbackProviderModel"');
         expect(routeSource).not.toContain('name="userInterface.customCss"');
         expect(routeSource).not.toContain('name="advanced.tokenizer"');
-        expect(routeSource).not.toContain("{activeTab === 'general' && (");
-        expect(routeSource).not.toContain("{activeTab === 'providers' && (");
+        expect(routeSource).not.toContain('{activeTab === \'general\' && (');
+        expect(routeSource).not.toContain('{activeTab === \'providers\' && (');
 
-        expect(routeSource).not.toContain("{activeTab === 'advanced' && (");
+        expect(routeSource).not.toContain('{activeTab === \'advanced\' && (');
         // Four-field provider contract: URL, key, model, fallback model only.
         expect(routeSource).not.toContain('chatCompletionSource: z.enum(');
         expect(routeSource).not.toContain('reverseProxy:');
@@ -223,24 +223,24 @@ describe('settings React route flag', () => {
         expect(routeSource).not.toContain('reasoningPrefix');
         expect(routeSource).not.toContain('contextPreset');
         expect(routeSource).not.toContain('instructPreset');
-        expect(routeSource).toContain("fetch('/api/settings/get', {");
-        expect(routeSource).toContain("fetch('/api/settings/save', {");
-        expect(routeSource).toContain("fetch('/api/secrets/read', {");
-        expect(routeSource).toContain("fetch('/api/secrets/write', {");
-        expect(routeSource).toContain("fetch('/api/secrets/delete', {");
+        expect(routeSource).toContain('fetch(\'/api/settings/get\', {');
+        expect(routeSource).toContain('fetch(\'/api/settings/save\', {');
+        expect(routeSource).toContain('fetch(\'/api/secrets/read\', {');
+        expect(routeSource).toContain('fetch(\'/api/secrets/write\', {');
+        expect(routeSource).toContain('fetch(\'/api/secrets/delete\', {');
         expect(routeSource).toContain('saveProviderSecretField({');
         expect(routeSource).toContain('clearProviderSecretField({');
-        expect(routeSource).toContain("const providerSource = 'openai' as const;");
+        expect(routeSource).toContain('const providerSource = \'openai\' as const;');
         expect(routeSource).not.toContain('providerSettingsValues');
         expect(settingsConstantSource).toContain('export const SAVE_STATUS_TIMEOUT_MS = 4000;');
-        expect(routeSource).toContain("const [saveStatus, setSaveStatus] = useState<{ kind: 'success' | 'info'; message: string } | null>(null);");
+        expect(routeSource).toContain('const [saveStatus, setSaveStatus] = useState<{ kind: \'success\' | \'info\'; message: string } | null>(null);');
         expect(routeSource).toContain('const [showDiagnostics, setShowDiagnostics] = useState(false);');
         expect(routeSource).toContain('window.setTimeout(() => {');
         expect(routeSource).toContain('setSaveStatus(null);');
-        expect(routeSource).toContain("setSaveStatus({ kind: 'success', message: t('Saved') });");
-        expect(routeSource).toContain("window.sessionStorage.setItem('emberdesk-settings-saved-at'");
+        expect(routeSource).toContain('setSaveStatus({ kind: \'success\', message: t(\'Saved\') });');
+        expect(routeSource).toContain('window.sessionStorage.setItem(\'emberdesk-settings-saved-at\'');
         expect(routeSource).toContain('setSaveStatus({ kind:');
-        expect(routeSource).toContain("t('Diagnostics')");
+        expect(routeSource).toContain('t(\'Diagnostics\')');
         expect(routeSource).toContain('{showDiagnostics && (');
         expect(routeSource).toContain('onClick={() => setShowDiagnostics(value => !value)}');
         expect(routeSource).not.toContain('<h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-zinc-300">Coverage</h2>');
@@ -249,12 +249,12 @@ describe('settings React route flag', () => {
         // The overlay layout keys are gone with the retired overlay variant;
         // the drawer styles keep the overlay-suffixed tab panel and save bar.
         expect(settingsStyleSource).not.toContain('overlayHost');
-        expect(settingsStylePartsSource).toContain("display: 'grid'");
+        expect(settingsStylePartsSource).toContain('display: \'grid\'');
         expect(settingsStyleSource).not.toContain('transform: translate(-50%, -50%)');
         expect(settingsStylePartsSource).toContain('tabPanelOverlay');
         expect(settingsStylePartsSource).toContain('saveBarOverlay');
         expect(publicStyleSource).not.toContain('.settings-page--overlay');
-        expect(settingFieldSource).toContain("{variant !== 'toggle' && (");
+        expect(settingFieldSource).toContain('{variant !== \'toggle\' && (');
         expect(settingFieldSource).toContain('getValueAtPath');
         expect(settingFieldSource).toContain('<form.Subscribe');
         expect(settingFieldSource).toContain('selector={(state: any) => getValueAtPath(state.values, name)}');
@@ -515,7 +515,7 @@ describe('settings React route flag', () => {
         const panelSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'ai-config', 'AiConfigPanel.tsx'), 'utf8');
 
         expect(routeSource).not.toContain('name="general.');
-        expect(routeSource).not.toContain("'Generation Defaults'");
+        expect(routeSource).not.toContain('\'Generation Defaults\'');
         expect(helperModule.settingsFormFieldPaths.some(path => path.startsWith('general.'))).toBe(false);
         expect(helperModule.defaultSettingsFormValues.general).toBeUndefined();
         // Generation controls belong to the React preset drawer, not Settings.
@@ -548,10 +548,10 @@ describe('settings React route flag', () => {
         };
 
         await expect(helperModule.saveSettingsToRuntime({
-                oai_settings: { temp_openai: 0.37 },
-                power_user: { fast_ui_mode: false },
-                feature_settings: { stale: false },
-            }, runtime)).resolves.toBe(true);
+            oai_settings: { temp_openai: 0.37 },
+            power_user: { fast_ui_mode: false },
+            feature_settings: { stale: false },
+        }, runtime)).resolves.toBe(true);
         expect(savedSettings).toEqual([{
             oai_settings: { temp_openai: 0.37 },
             power_user: { fast_ui_mode: false },
@@ -780,7 +780,6 @@ describe('settings React route flag', () => {
     test('retired instruct and context template keys are stripped on settings save', async () => {
         const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.js'));
         const routeSource = readSettingsSurface(repoRoot);
-        const pageRouteSource = fs.readFileSync(path.join(repoRoot, 'app', 'routes', 'settings.tsx'), 'utf8');
         expect(routeSource).toContain('settings-workspace-link');
         expect(routeSource).toContain('emberdesk-settings-saved-at');
         expect(helperModule.settingsCoverage.reactOwned.advanced).not.toEqual(expect.arrayContaining([
@@ -853,7 +852,7 @@ describe('settings React route flag', () => {
         expect(routeSource).not.toContain('providers.connectionProfileId');
         expect(routeSource).not.toContain('getConnectionProfileOptions');
         expect(routeSource).not.toContain('emberdesk-settings-apply-connection-profile');
-        expect(routeSource).toContain("fetch('/api/secrets/write'");
+        expect(routeSource).toContain('fetch(\'/api/secrets/write\'');
 
         const openaiKey = secretHelpers.resolveProviderSecretKeyForSettings({
             secretKey: 'api_key_openai',
@@ -891,12 +890,12 @@ describe('settings React route flag', () => {
         const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'workspace', 'workspace-entry.ts'), 'utf8');
 
         expect(routeSource).toContain('setHasRevisionConflict(true)');
-        expect(routeSource).toContain("t('Reload current settings')");
+        expect(routeSource).toContain('t(\'Reload current settings\')');
         expect(routeSource).toContain('disabled={isBusy || settingsQuery.isPending || settingsQuery.isFetching || isPristine || hasRevisionConflict}');
         // Legacy settings drawer toggles are deleted; no route-redirect listener remains.
         expect(scriptSource).not.toContain('LEGACY_SETTINGS_DRAWER_ROUTE_TARGETS');
         expect(scriptSource).toContain('openWorkspaceShellSettings');
-        expect(scriptSource).not.toContain("window.location.assign('/settings");
+        expect(scriptSource).not.toContain('window.location.assign(\'/settings');
     });
 
     test('settings surface hosts merged Frontend Frames fields with no drawer links left', () => {
@@ -912,20 +911,20 @@ describe('settings React route flag', () => {
         expect(workspaceHostSource).not.toContain('id="user-settings-block"');
         expect(workspaceHostSource).not.toContain('id="user-settings-button"');
         for (const binding of [
-            "settingsPath: 'power_user.frontend_frames.enabled'",
-            "settingsPath: 'power_user.frontend_frames.depth'",
-            "settingsPath: 'power_user.frontend_frames.collapse_code_block'",
+            'settingsPath: \'power_user.frontend_frames.enabled\'',
+            'settingsPath: \'power_user.frontend_frames.depth\'',
+            'settingsPath: \'power_user.frontend_frames.collapse_code_block\'',
         ]) {
             expect(helperSource).toContain(binding);
         }
         // The streaming preview is retired; its binding and field are gone.
         expect(helperSource).not.toContain('frontendFramesAllowStreaming');
-        expect(helperSource).not.toContain("settingsPath: 'power_user.frontend_frames.allow_streaming'");
+        expect(helperSource).not.toContain('settingsPath: \'power_user.frontend_frames.allow_streaming\'');
         expect(routeSource).not.toContain('frontendFramesAllowStreaming');
         expect(routeSource).not.toContain('Render while streaming');
         expect(routeSource).toContain('rendering.frontendFramesEnabled');
         expect(routeSource).toContain('rendering.frontendFramesCollapseCodeBlock');
-        expect(routeSource).toContain("label={t('Collapse ordinary code blocks')}");
+        expect(routeSource).toContain('label={t(\'Collapse ordinary code blocks\')}');
         expect(routeSource).not.toContain('frontend_only');
         expect(helperSource).not.toContain('frontend_only');
         expect(routeSource).not.toContain('openWorkspaceDrawer');
@@ -939,12 +938,12 @@ describe('settings React route flag', () => {
 
         // The retired API Connections, AI Response Configuration, and Advanced
         // Formatting drawers are gone from both surfaces.
-        expect(routeSource).not.toContain("'rm_api_block'");
-        expect(routeSource).not.toContain("'AdvancedFormatting'");
+        expect(routeSource).not.toContain('\'rm_api_block\'');
+        expect(routeSource).not.toContain('\'AdvancedFormatting\'');
         expect(workspaceHostSource).not.toContain('id="rm_api_block"');
         expect(workspaceHostSource).not.toContain('id="AdvancedFormatting"');
-        expect(scriptSource).not.toContain("'rm_api_block'");
-        expect(scriptSource).not.toContain("'AdvancedFormatting'");
+        expect(scriptSource).not.toContain('\'rm_api_block\'');
+        expect(scriptSource).not.toContain('\'AdvancedFormatting\'');
     });
 
     test('redirects unauthenticated /settings requests to /login', async () => {

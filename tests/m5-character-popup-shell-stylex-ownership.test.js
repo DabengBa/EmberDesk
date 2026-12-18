@@ -24,7 +24,7 @@ describe('M5 character popup shell StyleX ownership', () => {
         const popup = read('app/components/character-popup/CharacterPopup.tsx');
 
         expect(base).toContain('body:has(#character_popup.open)');
-        expect(characterStyles).toContain("const legacyDynamicViewportFallback = '@supports not (height: 1dvh)'");
+        expect(characterStyles).toContain('const legacyDynamicViewportFallback = \'@supports not (height: 1dvh)\'');
         expect(characterStyles).toMatch(/popupShell:\s*\{[\s\S]*display: 'none'/);
         expect(characterStyles).toMatch(/popupShell:\s*\{[\s\S]*backgroundColor: 'var\(--SmartThemeBlurTintColor\)'/);
         expect(characterStyles).toMatch(/popupShell:\s*\{[\s\S]*backdropFilter: 'blur\(calc\(var\(--SmartThemeBlurStrength\)\s*\*\s*2\)\)'/);
@@ -49,7 +49,7 @@ describe('M5 character popup shell StyleX ownership', () => {
         expect(characterStyles).toMatch(/popupShell:\s*\{[\s\S]*border: '1px solid var\(--SmartThemeBorderColor\)'/);
         expect(characterStyles).toMatch(/popupShell:\s*\{[\s\S]*borderRadius: '0 0 10px 10px'/);
         expect(characterStyles).toMatch(/popupShell:\s*\{[\s\S]*overflowY: 'auto'/);
-        expect(script).toContain("popup.style.display = 'none'");
-        expect(popup).toContain("if (popup) popup.style.display = 'none';");
+        expect(script).toContain('popup.style.display = \'none\'');
+        expect(popup).toContain('if (popup) popup.style.display = \'none\';');
     });
 });

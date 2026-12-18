@@ -34,7 +34,7 @@ async function installFrameSchedulingProbe(page) {
             'window.__flushFrameRaf = rounds => { for (let i = 0; i < (rounds || 8) && window.__hostFrameRafQueue.length; i += 1) { const batch = window.__hostFrameRafQueue.splice(0); batch.forEach(callback => callback(performance.now())); } };',
             'window.__holdFrameRaf = () => { window.__hostFrameHeldRafQueue.push(...window.__hostFrameRafQueue.splice(0)); };',
             'window.__runHeldFrameRaf = () => { const batch = window.__hostFrameHeldRafQueue.splice(0); batch.forEach(callback => callback(performance.now())); };',
-            "window.addEventListener('resize', () => { window.__hostFrameResizeEvents += 1; });",
+            'window.addEventListener(\'resize\', () => { window.__hostFrameResizeEvents += 1; });',
             'window.ResizeObserver = class { constructor(callback) { window.__hostFrameResizeCallbacks.push(callback); } observe() {} unobserve() {} disconnect() {} };',
             '</scr' + 'ipt>',
         ].join('\n');
@@ -43,7 +43,7 @@ async function installFrameSchedulingProbe(page) {
             configurable: true,
             get: descriptor.get,
             set(value) {
-                return descriptor.set.call(this, String(value).replace(headMarker, match => match + injected));
+                descriptor.set.call(this, String(value).replace(headMarker, match => match + injected));
             },
         });
     });
@@ -255,6 +255,6 @@ for (const useBlobUrl of [false, true]) {
         await expect(iframe).toHaveCount(0);
         const restored = page.locator('.mes_text > pre');
         await expect(restored).toBeVisible();
-        expect(await restored.textContent()).toBe(source);
+        await expect(restored).toHaveText(source);
     });
 }

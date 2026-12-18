@@ -322,7 +322,7 @@ describe('main chat store projection', () => {
     test('is connected to the main-chat composition root as a data snapshot', () => {
         const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime-bridge-state.js'), 'utf8');
 
-        expect(scriptSource).toContain("from '/react/login/workspace/chat-render-model.js';");
+        expect(scriptSource).toContain('from \'/react/login/workspace/chat-render-model.js\';');
         expect(scriptSource).toContain('const mainChatSnapshot = buildMainChatSnapshot(deps, proj);');
         expect(scriptSource).toContain('messageCount: mainChatSnapshot.orderedMessageIds.length,');
         expect(scriptSource).toContain('chat: projectedChat,');
@@ -402,7 +402,7 @@ describe('main chat store projection', () => {
             ...overrides,
         });
 
-        const baseline = build();
+        build();
         expect(formatMessage).toHaveBeenCalledTimes(2);
 
         // In-place content mutation must not be served from the reused record.

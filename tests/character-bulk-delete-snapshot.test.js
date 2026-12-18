@@ -33,7 +33,7 @@ vi.doMock('../public/scripts/world-cascade-dialog.js', () => ({
 }));
 vi.doMock('../public/scripts/utils.js', () => ({
     waitUntilCondition,
-    escapeHtml: value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]),
+    escapeHtml: value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' })[char]),
 }));
 vi.doMock('../public/scripts/constants.js', () => ({ debounce_timeout: { extended: 1 } }));
 vi.doMock('../public/scripts/tags.js', () => ({

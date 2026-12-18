@@ -58,7 +58,7 @@ describe('main chat message row i18n parity', () => {
         const found = rowSource.includes(`data-i18n="${spec}"`)
             || rowSource.includes(`data-i18n="${jsxSpec}"`)
             || rowSource.includes(`data-i18n={'${jsxSpec}'}`)
-            || rowSource.includes("translate('" + spec.replace(/'/g, "\\'") + "')")
+            || rowSource.includes('translate(\'' + spec.replace(/'/g, '\\\'') + '\')')
             || rowSource.includes('translate("' + spec + '")');
         expect(found).toBe(true);
     });
@@ -71,8 +71,8 @@ describe('main chat message row i18n parity', () => {
     });
 
     test('React row uses the shared i18n bridge for programmatic strings', () => {
-        expect(rowSource).toContain("from '../../compat/i18n.js'");
-        expect(rowSource).toContain("translate('Translate message')");
+        expect(rowSource).toContain('from \'../../compat/i18n.js\'');
+        expect(rowSource).toContain('translate(\'Translate message\')');
         expect(rowSource).not.toContain('翻译消息');
     });
 });

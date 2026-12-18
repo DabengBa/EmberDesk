@@ -84,9 +84,9 @@ for (const entry of ['page', 'drawer']) {
         const committed = await page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
             return ({
-            url: getContext().chatCompletionSettings.custom_url,
-            model: getContext().chatCompletionSettings.openai_model,
-        });
+                url: getContext().chatCompletionSettings.custom_url,
+                model: getContext().chatCompletionSettings.openai_model,
+            });
         });
         if (entry === 'page') await page.goto('/settings');
         else await openSettings(page);
@@ -122,9 +122,9 @@ for (const entry of ['page', 'drawer']) {
             expect(await page.evaluate(async () => {
                 const { getContext } = await import('/scripts/st-context.js');
                 return ({
-                url: getContext().chatCompletionSettings.custom_url,
-                model: getContext().chatCompletionSettings.openai_model,
-            });
+                    url: getContext().chatCompletionSettings.custom_url,
+                    model: getContext().chatCompletionSettings.openai_model,
+                });
             })).toEqual(committed);
         }
     });

@@ -5,7 +5,6 @@ const {
     resetWorkspaceRouteDomainOwners,
 } = await import('../app/lib/workspace-route-bridge.ts');
 const {
-    applyWorkspaceRouteTarget,
     getWorkspaceSessionStore,
     installWorkspaceRouteNavigator,
 } = await import('../app/stores/workspace-session-store.ts');
@@ -103,7 +102,7 @@ afterEach(() => {
 describe('workspace route ownership', () => {
 
     test('sync is inert before activation, then preserves hydration and history ordering', () => {
-        const { domainOwners, state, characters } = installAccessors({
+        const { domainOwners, characters } = installAccessors({
             characters: [{ avatar: 'alice.png' }],
             index: 0,
 

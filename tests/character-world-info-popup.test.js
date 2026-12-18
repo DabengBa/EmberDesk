@@ -1,3 +1,4 @@
+/* global toastr */
 import { beforeEach, expect, vi, test } from 'vitest';
 
 vi.doMock('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
@@ -159,7 +160,6 @@ test('does not publish when the selected character changes during unshallow', as
         getCharacterId: () => state.this_chid,
         warnCharacterMissingFromList: () => {},
     });
-    let resolve;
     const result = openCharacterWorldPopup();
     for (let i = 0; i < 32 && !resolveRead; i++) await Promise.resolve();
     state.characters[0] = { avatar: 'other.png' };

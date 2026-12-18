@@ -118,7 +118,6 @@ class Media extends Element {
     constructor(name) { super(name); this.readyState = 0; this.currentTime = 0; this.paused = true; this.play = vi.fn(); }
     get currentSrc() { return this.getAttribute('src') ?? ''; }
 }
-const flush = () => new Promise(resolve => setImmediate(resolve));
 let row, fileWrapper, mediaWrapper, templates, created, timeout, mount, players, chatRoot;
 
 beforeEach(() => {

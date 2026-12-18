@@ -33,7 +33,7 @@ describe('AI config control ownership', () => {
         const css = read('app/styles/workspace-effects.css');
 
         expect(styles).toContain('export const aiConfigControlStyles = stylex.create({');
-        expect(panel).toContain("import { aiConfigControlStyles } from './ai-config-controls.styles'");
+        expect(panel).toContain('import { aiConfigControlStyles } from \'./ai-config-controls.styles\'');
         expect(panel).toContain('aiConfigControlStyles.segmentedControl');
         expect(panel).toContain('aiConfigControlStyles.segmentedOption');
         expect(panel).toContain('aiConfigControlStyles.switchRow');
@@ -68,7 +68,7 @@ describe('AI config control ownership', () => {
         ]) {
             expect(panel).toContain(marker);
         }
-        expect(panel).toContain("const reasoningOptions = ['auto', 'low', 'medium', 'high']");
+        expect(panel).toContain('const reasoningOptions = [\'auto\', \'low\', \'medium\', \'high\']');
         expect(panel).toContain('reasoningOptions.map(option =>');
 
     });
@@ -92,17 +92,17 @@ describe('AI config control ownership', () => {
         ]) {
             expect(styles).toContain(key);
         }
-        expect(styles).toContain("':is(.show)'");
-        expect(styles).toContain("':is(.show)'");
-        expect(styles).toContain("':is(.is-dirty)'");
-        expect(styles).toContain("':is(hr)'");
-        expect(styles).toContain("color-mix(in srgb, var(--warning) 14%, transparent)");
+        expect(styles).toContain('\':is(.show)\'');
+        expect(styles).toContain('\':is(.show)\'');
+        expect(styles).toContain('\':is(.is-dirty)\'');
+        expect(styles).toContain('\':is(hr)\'');
+        expect(styles).toContain('color-mix(in srgb, var(--warning) 14%, transparent)');
 
-        expect(panel).toContain("import { presetActionStyles } from './preset-actions.styles'");
+        expect(panel).toContain('import { presetActionStyles } from \'./preset-actions.styles\'');
         expect(panel).toContain('presetActionStyles.row');
         expect(panel).toContain('presetActionStyles.rowButton');
         expect(panel).toContain('className={`preset-actions-row');
-        expect(menu).toContain("import { presetActionStyles } from './preset-actions.styles'");
+        expect(menu).toContain('import { presetActionStyles } from \'./preset-actions.styles\'');
         for (const marker of [
             'presetActionStyles.saveButton',
             'presetActionStyles.menu',
@@ -113,13 +113,13 @@ describe('AI config control ownership', () => {
             'className={`preset-actions-menu',
             'preset-menu-trigger margin0 menu_button menu_button_icon${',
             'id="update_oai_preset"',
-            "' is-dirty'",
+            '\' is-dirty\'',
             'id="openai_preset_import_file"',
             'aria-haspopup="menu"',
             'aria-expanded={open}',
             '.querySelector<HTMLElement>(\'.preset-menu-trigger\')?.focus()',
-            ".querySelector<HTMLElement>('.preset-popup-menu-item')?.focus()",
-            "event.stopPropagation();",
+            '.querySelector<HTMLElement>(\'.preset-popup-menu-item\')?.focus()',
+            'event.stopPropagation();',
         ]) {
             expect(menu).toContain(marker);
         }

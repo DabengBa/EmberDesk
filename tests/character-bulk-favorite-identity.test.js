@@ -1,3 +1,4 @@
+/* global document */
 import { beforeEach, expect, vi, test } from 'vitest';
 
 vi.doMock('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));

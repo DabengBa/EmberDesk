@@ -33,7 +33,7 @@ describe('M5 chat presentation stylesheet ownership', () => {
         expect(styles).toMatch(/turnCardBlock:\s*\{[\s\S]*backgroundColor: 'transparent'/);
         expect(styles).toMatch(/turnCardUserBlock:\s*\{[\s\S]*backgroundColor: '#22201D'/);
         expect(host).toContain('turnCard && m3ChatStyles.turnCardBlock');
-        expect(host).toContain("turnCard && message.role === 'user' && m3ChatStyles.turnCardUserBlock");
+        expect(host).toContain('turnCard && message.role === \'user\' && m3ChatStyles.turnCardUserBlock');
 
         expect(base).not.toMatch(/\.mes \.mes_video_container \.mes_img_swipes \{/);
         expect(base).not.toMatch(/\.mes_img_swipes \.right_menu_button/);
@@ -89,15 +89,15 @@ describe('M5 chat presentation stylesheet ownership', () => {
         expect(base).not.toMatch(/@keyframes chat-generation-status-spin/);
         expect(base).not.toMatch(/\.generation_(?:auto_recovery|regeneration)_status \.fa-circle-notch/);
 
-        expect(styles).toContain("const MOTION_OK = '@media (prefers-reduced-motion: no-preference)'");
+        expect(styles).toContain('const MOTION_OK = \'@media (prefers-reduced-motion: no-preference)\'');
         expect(styles).toMatch(/const generationStatusEnter = stylex\.keyframes\(\{[\s\S]*transform: 'translateY\(3px\)'/);
         expect(styles).toMatch(/const generationStatusSpin = stylex\.keyframes\(\{[\s\S]*transform: 'rotate\(360deg\)'/);
         expect(styles).toMatch(/generationStatus:\s*\{[\s\S]*animationName: generationStatusEnter/);
         expect(styles).toMatch(/generationStatusSpinner:\s*\{[\s\S]*animationName: generationStatusSpin/);
         expect(styles).not.toMatch(/animationName:\s*'chat-generation-status-/);
 
-        expect(host).toContain("appendSx('generation_regeneration_status', m3ChatStyles.generationStatus)");
-        expect(host).toContain("appendSx('generation_auto_recovery_status', m3ChatStyles.generationStatus)");
+        expect(host).toContain('appendSx(\'generation_regeneration_status\', m3ChatStyles.generationStatus)');
+        expect(host).toContain('appendSx(\'generation_auto_recovery_status\', m3ChatStyles.generationStatus)');
         expect(host.match(/appendSx\('fa-solid fa-circle-notch', m3ChatStyles\.generationStatusSpinner\)/g)).toHaveLength(2);
     });
 });

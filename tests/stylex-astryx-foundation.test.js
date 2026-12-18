@@ -1,21 +1,18 @@
 import { describe, expect, test } from 'vitest';
 import { readRepoFile } from './helpers/frontend-compatibility-contract.js';
-import fs from 'node:fs';
-import path from 'node:path';
 import {
     collectDisallowedCssImports,
     collectTailwindUsage,
-    repoRoot,
 } from './helpers/stylex-guardrails.js';
 
 describe('StyleX/Astryx foundation (Phase 0)', () => {
     test('wires the StyleX unplugin into the React app but not the lib boundary', () => {
         const viteConfig = readRepoFile('vite.config.ts');
 
-        expect(viteConfig).toContain("import stylex from '@stylexjs/unplugin/vite'");
+        expect(viteConfig).toContain('import stylex from \'@stylexjs/unplugin/vite\'');
 
         const appMode = viteConfig.split('// React application mode')[1];
-        const libMode = viteConfig.match(/if \(isLibBuild\)[\s\S]*?\n    \}/)?.[0] ?? '';
+        const libMode = viteConfig.match(/if \(isLibBuild\)[\s\S]*?\n {4}\}/)?.[0] ?? '';
         expect(appMode).toContain('stylex()');
         expect(libMode).not.toContain('stylex()');
     });
@@ -25,7 +22,7 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
         const library = (readRepoFile('app/lib/characters/library-runtime.js') + readRepoFile('app/lib/characters/library-panel-bridge.js'));
         const root = readRepoFile('app/routes/__root.tsx');
 
-        expect(root).toContain("import '@astryxdesign/core/astryx.css'");
+        expect(root).toContain('import \'@astryxdesign/core/astryx.css\'');
         expect(bridge).not.toContain('workspace-panels.css');
         expect(library).not.toContain('character-library-panel.css');
     });
@@ -35,7 +32,7 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
         const workspacePanels = readRepoFile('app/workspace-panels.tsx');
 
         for (const source of [client, workspacePanels]) {
-            expect(source).toContain("import { Theme } from '@astryxdesign/core'");
+            expect(source).toContain('import { Theme } from \'@astryxdesign/core\'');
             expect(source).toContain('emberDeskTheme');
             expect(source).toContain('<Theme theme={emberDeskTheme}');
         }
@@ -44,7 +41,7 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
     test('StyleX conversion keeps diagnostics DOM contract hooks on data attributes', () => {
         const panelShell = readRepoFile('app/components/panels/WorkspacePanelShell.tsx');
 
-        expect(panelShell).toContain("import * as stylex from '@stylexjs/stylex'");
+        expect(panelShell).toContain('import * as stylex from \'@stylexjs/stylex\'');
         expect(panelShell).toContain('stylex.create');
         expect(panelShell).toContain('data-workspace-panel-diagnostics={kind}');
         expect(panelShell).not.toContain('className="workspace-panel-diagnostics"');
@@ -61,12 +58,12 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
         expect(legacyCss).not.toMatch(/\.drawer-content\s*\{/);
         expect(workspaceHost.match(/shellStyles\.drawerContent/g)).toHaveLength(5);
         for (const declaration of [
-            "backgroundColor: '#1A1816'",
-            "color: 'var(--SmartThemeBodyColor)'",
-            "borderRadius: '10px'",
-            "backdropFilter: 'blur(calc(var(--SmartThemeBlurStrength)))'",
-            "WebkitBackdropFilter: 'blur(calc(var(--SmartThemeBlurStrength)))'",
-            "transitionBehavior: 'allow-discrete'",
+            'backgroundColor: \'#1A1816\'',
+            'color: \'var(--SmartThemeBodyColor)\'',
+            'borderRadius: \'10px\'',
+            'backdropFilter: \'blur(calc(var(--SmartThemeBlurStrength)))\'',
+            'WebkitBackdropFilter: \'blur(calc(var(--SmartThemeBlurStrength)))\'',
+            'transitionBehavior: \'allow-discrete\'',
         ]) {
             expect(workspaceStyles).toContain(declaration);
         }

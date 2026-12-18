@@ -170,8 +170,7 @@ test.describe('regex rule list', () => {
         await action(row(page, 'React list alpha'), 'toggle-on').click();
         await expect.poll(() => requests.length).toBeGreaterThan(0);
         await expect(page.locator('.regex-list-status-saved')).toContainText('(global)');
-        const names = await globalRows(page).locator('.regex_script_name').allTextContents();
-        expect(names).toEqual(['React list alpha', 'React list beta']);
+        await expect(globalRows(page).locator('.regex_script_name')).toHaveText(['React list alpha', 'React list beta']);
         await expect(row(page, 'React list alpha')).toHaveClass(/regex-react-disabled/);
         const stored = await page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');

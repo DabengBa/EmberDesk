@@ -1,4 +1,4 @@
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 import { prepareWorkspaceRuntime } from '../app/lib/workspace-startup.ts';
 
 test('preparation waits for panels before bindings and preserves chat observer behavior', async () => {

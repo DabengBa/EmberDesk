@@ -11,7 +11,7 @@ test('message sanitization does not reparse unknown elements', async ({ page }) 
             ...descriptor,
             set(value) {
                 if (this.localName === 'unsafewidget') reparses++;
-                return descriptor.set.call(this, value);
+                descriptor.set.call(this, value);
             },
         });
         try {

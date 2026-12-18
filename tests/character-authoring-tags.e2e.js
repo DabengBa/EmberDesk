@@ -36,7 +36,7 @@ test('character authoring manages many tags in a scoped panel', async ({ page })
     const importAll = page.locator('dialog[open]').getByRole('button', { name: /全部导入|Import all/ });
     await expect(importAll).toBeVisible();
     await importAll.press('Enter');
-    await expect(importAll).not.toBeVisible();
+    await expect(importAll).toBeHidden();
     await page.locator('#emberdesk-react-character-search').fill(name);
     const importedCharacter = page.locator('#rm_print_characters_block .character_select').filter({ hasText: name });
     await expect(importedCharacter).toBeVisible();

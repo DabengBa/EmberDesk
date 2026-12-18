@@ -117,13 +117,13 @@ describe('login React sole owner route', () => {
         const loginFormsSource = fs.readFileSync(path.join(repoRoot, 'app', 'routes', '-login-page-forms.ts'), 'utf8');
         const loginRequestsSource = fs.readFileSync(path.join(repoRoot, 'app', 'routes', '-login-page-requests.ts'), 'utf8');
 
-        expect(clientSource).toContain("import { QueryClient, QueryClientProvider } from '@tanstack/react-query';");
+        expect(clientSource).toContain('import { QueryClient, QueryClientProvider } from \'@tanstack/react-query\';');
         expect(clientSource).toContain('<QueryClientProvider client={queryClient}>');
-        expect(loginRouteSource).toContain("import { useLoginForm, useRecoveryForm } from './-login-page-forms';");
-        expect(loginRouteSource).toContain("import { useCsrfTokenQuery, useLoginMutation, useRecoveryStep1Mutation, useRecoveryStep2Mutation } from './-login-page-requests';");
-        expect(loginFormsSource).toContain("import { useForm } from '@tanstack/react-form';");
-        expect(loginRequestsSource).toContain("import { useMutation, useQuery } from '@tanstack/react-query';");
-        expect(loginFormsSource).toContain("import { z } from 'zod';");
+        expect(loginRouteSource).toContain('import { useLoginForm, useRecoveryForm } from \'./-login-page-forms\';');
+        expect(loginRouteSource).toContain('import { useCsrfTokenQuery, useLoginMutation, useRecoveryStep1Mutation, useRecoveryStep2Mutation } from \'./-login-page-requests\';');
+        expect(loginFormsSource).toContain('import { useForm } from \'@tanstack/react-form\';');
+        expect(loginRequestsSource).toContain('import { useMutation, useQuery } from \'@tanstack/react-query\';');
+        expect(loginFormsSource).toContain('import { z } from \'zod\';');
         expect(loginFormsSource).toContain('export const loginSchema = z.object(');
         expect(loginFormsSource).toContain('const recoveryStep1Schema = z.object(');
         expect(loginFormsSource).toContain('export const recoveryStep2Schema = z.object(');
@@ -144,7 +144,7 @@ describe('login React sole owner route', () => {
         expect(recoveryFormSource).toContain('id="recoveryCodeHint"');
         expect(recoveryFormSource).toContain('aria-describedby="recoveryCodeHint"');
         // The copy lives in the locale files; the component only references the key.
-        expect(recoveryFormSource).toContain("translate('Recovery codes are printed to the server console.");
+        expect(recoveryFormSource).toContain('translate(\'Recovery codes are printed to the server console.');
         expect(zhCn['Recovery codes are printed to the server console. They are not sent by email or SMS; ask your administrator for one.'])
             .toBe('恢复码会输出到服务端控制台，不会通过邮件或短信发送，请联系管理员获取。');
     });
@@ -191,6 +191,6 @@ describe('login React sole owner route', () => {
         expect(featureSource).toContain('REACT_LOGIN_BASE_PATH');
         const usersSource = fs.readFileSync(path.join(repoRoot, 'src', 'user-pages.ts'), 'utf8');
         expect(usersSource).not.toContain('isReactLoginEnabled');
-        expect(usersSource).not.toContain("sendFile('login.html'");
+        expect(usersSource).not.toContain('sendFile(\'login.html\'');
     });
 });

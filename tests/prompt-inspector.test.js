@@ -186,7 +186,6 @@ describe('prompt inspector wiring (structure)', () => {
 
     test('preview prompt writes use the typed request-local map without a global snapshot', () => {
         const service = read('app/lib/generation/service-assemble.ts');
-        const typed = read('app/lib/generation/attempt-executor.ts');
         expect(read('app/lib/generation/service-prepare.ts')).toContain('getGenerationLifecycleService().prepareOwnedGeneration({');
         const owned = read('app/lib/generation/attempt-executor-owned.ts');
         expect(owned).toContain('createPromptContext({ ...ports.promptContext, isolated: entry.isPreview })');
@@ -198,7 +197,7 @@ describe('prompt inspector wiring (structure)', () => {
     test('sendMessageAsUser delegates message construction to buildUserMessage', () => {
         const script = read('app/lib/chat/session-runtime.js');
         const service = read('app/lib/chat/user-message-service.js');
-        expect(script).toContain("import { createChatPublicationAccessors } from '/react/login/workspace/chat.js';");
+        expect(script).toContain('import { createChatPublicationAccessors } from \'/react/login/workspace/chat.js\';');
         expect(script).toContain('const chatPublicationAccessors = createChatPublicationAccessors({');
         expect(script).toContain('export const buildUserMessage = (...args) => chatPublicationAccessors.buildUserMessage(...args);');
         expect(script).toContain('export const sendMessageAsUser = (...args) => chatPublicationAccessors.sendMessageAsUser(...args);');

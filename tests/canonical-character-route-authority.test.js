@@ -158,7 +158,7 @@ function makeDirectories() {
         avatars: path.join(root, 'User Avatars'),
         backups: path.join(root, 'backups'),
         thumbnailsAvatar: path.join(root, 'thumbnails', 'avatar'),
-    }
+    };
     for (const directory of Object.values(directories)) {
         fs.mkdirSync(directory, { recursive: true });
     }
@@ -449,7 +449,7 @@ describe('characters projection off', () => {
         const directories = makeDirectories();
         const db = openDb(directories);
         fs.writeFileSync(path.join(directories.root, 'legacy.json'), JSON.stringify({
-            ...input, talkativeness: 0, creator_notes: "Creator's notes go here.Credit",
+            ...input, talkativeness: 0, creator_notes: 'Creator\'s notes go here.Credit',
         }));
         const response = await callCardImport(directories, 'legacy.json');
         expect(response.statusCode).toBe(200);

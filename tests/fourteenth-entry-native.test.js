@@ -11,8 +11,6 @@ import { createCharacterExportPopupAdapter } from '../app/lib/characters/export-
 import { createHistoryPanelRuntime, createPastChatsPresenter } from '../app/lib/chat/history-ops.js';
 import { createDialogueController, createLegacyDialogueRuntime } from '../app/lib/dialogue-service.ts';
 import { createChatViewCommands } from '../app/lib/chat/view-commands.js';
-import { createGenerationParamsController } from '../app/lib/settings/generation-params.ts';
-import { createBackgroundSettingsController } from '../app/lib/settings/background.ts';
 import { createCharacterImportExportOperations } from '../app/lib/characters/import-export.js';
 import { createCharacterLibrarySearchPerf } from '../app/lib/characters/library-search-perf.js';
 
@@ -31,7 +29,6 @@ const messageUiSource = readFileSync(new URL('../app/components/main-chat/main-c
 const authoringBridgeSource = readFileSync(new URL('../app/lib/characters/authoring-bridge.js', import.meta.url), 'utf8');
 const sessionRuntimeSource = readFileSync(new URL('../app/lib/chat/session-runtime.js', import.meta.url), 'utf8');
 const authoringRuntimeSource = readFileSync(new URL('../app/lib/characters/authoring-runtime.js', import.meta.url), 'utf8');
-const libraryRuntimeSource = readFileSync(new URL('../app/lib/characters/library-runtime.js', import.meta.url), 'utf8');
 const generationRuntimeSource = readFileSync(new URL('../app/lib/generation/runtime.js', import.meta.url), 'utf8');
 
 test('authoring mirror emits a bubbling native input while suppressing edit saves', () => {
@@ -202,7 +199,6 @@ test('generation preset synchronizes both paired controls, leaving absent values
 test('stop button emits generation end once when transitioning from visible', () => {
     const button = { style: { display: 'none', removeProperty(prop) { if (prop === 'display') this.display = ''; } } };
     const emit = vi.fn();
-    const publishChatEvent = (event, value) => emit(event === 'CHAT_CHANGED' ? 'change' : event, value);
     const { showStopButton: show, hideStopButton: hide } = createGenerationControls({
         document: { body: { dataset: {} }, getElementById: id => id === 'mes_stop' ? button : null },
         resetTerminal() {},
@@ -339,7 +335,6 @@ test('performance search uses visible native input and clears busy state', async
     }
     expect(start).toBeGreaterThanOrEqual(0);
     expect(end).toBeGreaterThan(start);
-    const hidden = { getClientRects: () => [] };
     const visible = { getClientRects: vi.fn(() => [1]), setAttribute: vi.fn() };
     const status = { hidden: true };
     const list = { querySelectorAll: () => [1, 2] };

@@ -108,17 +108,17 @@ for (const width of [1280, 320]) {
         }
         // Measure all rows in one browser frame while the drawer layout settles.
         const layouts = await rows.evaluateAll(cards => cards.map(card => {
-                const bounds = card.getBoundingClientRect();
-                const slots = ['.character_name_block', '.ch_description', '.tags_inline'].map(selector => {
-                    const slot = card.querySelector(selector).getBoundingClientRect();
-                    return { top: Math.round(slot.top - bounds.top), height: Math.round(slot.height) };
-                });
-                const ellipsis = ['.ch_name', '.ch_description'].map(selector => {
-                    const line = card.querySelector(selector);
-                    return line.scrollWidth > line.clientWidth && getComputedStyle(line).textOverflow === 'ellipsis';
-                });
-                const tagBox = card.querySelector('.tags_inline');
-                return { height: Math.round(bounds.height), slots, ellipsis, tagOverflow: tagBox.scrollHeight > tagBox.clientHeight + 1 };
+            const bounds = card.getBoundingClientRect();
+            const slots = ['.character_name_block', '.ch_description', '.tags_inline'].map(selector => {
+                const slot = card.querySelector(selector).getBoundingClientRect();
+                return { top: Math.round(slot.top - bounds.top), height: Math.round(slot.height) };
+            });
+            const ellipsis = ['.ch_name', '.ch_description'].map(selector => {
+                const line = card.querySelector(selector);
+                return line.scrollWidth > line.clientWidth && getComputedStyle(line).textOverflow === 'ellipsis';
+            });
+            const tagBox = card.querySelector('.tags_inline');
+            return { height: Math.round(bounds.height), slots, ellipsis, tagOverflow: tagBox.scrollHeight > tagBox.clientHeight + 1 };
         }));
         for (const layout of layouts) {
             expect.soft(layout.height).toBe(layouts[0].height);

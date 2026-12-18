@@ -18,7 +18,7 @@ function fixture() {
     runCanonicalMigrations(db);
     db.prepare(`INSERT INTO characters (id, avatar_filename, internal_name, display_name, card_json, shallow_json, created_at_ms, updated_at_ms)
         VALUES ('character-a', 'alice.png', 'alice', 'Alice', '{}', '{}', 1, 1)`).run();
-    db.exec("INSERT INTO character_chat_stats VALUES ('character-a', 0, 0, 0, 1)");
+    db.exec('INSERT INTO character_chat_stats VALUES (\'character-a\', 0, 0, 0, 1)');
     const reader = new DatabaseSync(path.join(root, 'storage', 'emberdesk.sqlite'), { readOnly: true });
     cleanups.push(() => reader.close());
     return { db, reader };
@@ -42,7 +42,7 @@ test('the first post-commit side effect observes matching sessions and stats thr
 
 test('a real statistics trigger failure rolls back the session and its messages', () => {
     const { db, reader } = fixture();
-    db.exec("CREATE TRIGGER reject_stats BEFORE INSERT ON character_chat_stats BEGIN SELECT RAISE(ABORT, 'stats rejected'); END");
+    db.exec('CREATE TRIGGER reject_stats BEFORE INSERT ON character_chat_stats BEGIN SELECT RAISE(ABORT, \'stats rejected\'); END');
     expect(() => save(db)).toThrow('stats rejected');
     expect(reader.prepare('SELECT COUNT(*) AS n FROM chat_sessions').get().n).toBe(0);
     expect(reader.prepare('SELECT COUNT(*) AS n FROM chat_messages').get().n).toBe(0);
@@ -66,7 +66,7 @@ test('overwrite, identical save, rename and last deletion preserve source timest
 test('each imported item commits independently and a later failure leaves the first stats intact', () => {
     const { db, reader } = fixture();
     save(db, { operation: 'import' });
-    db.exec("CREATE TRIGGER reject_stats BEFORE INSERT ON character_chat_stats BEGIN SELECT RAISE(ABORT, 'stats rejected'); END");
+    db.exec('CREATE TRIGGER reject_stats BEFORE INSERT ON character_chat_stats BEGIN SELECT RAISE(ABORT, \'stats rejected\'); END');
     expect(() => save(db, { operation: 'import', locator: { ...locator, sourcePath: 'chats/alice/two.jsonl' } })).toThrow('stats rejected');
     expect(reader.prepare('SELECT COUNT(*) AS n FROM chat_sessions').get().n).toBe(1);
     expect(stats(reader)).toEqual({ chat_count: 1, chat_size_bytes: bytes(payload), date_last_chat_ms: 100 });
@@ -96,7 +96,7 @@ test.each(['overwrite', 'rename', 'delete'])('%s rolls back to the previous sess
     const { db, reader } = fixture();
     save(db);
     const before = reader.prepare('SELECT * FROM chat_sessions').all();
-    db.exec("CREATE TRIGGER reject_stats BEFORE INSERT ON character_chat_stats BEGIN SELECT RAISE(ABORT, 'stats rejected'); END");
+    db.exec('CREATE TRIGGER reject_stats BEFORE INSERT ON character_chat_stats BEGIN SELECT RAISE(ABORT, \'stats rejected\'); END');
     expect(() => {
         if (operation === 'overwrite') save(db, { payload: [{ chat_metadata: {} }, { mes: 'changed' }] });
         if (operation === 'rename') renameCanonicalChat({ db, locator, nextLocator: { ...locator, sourcePath: 'chats/alice/new.jsonl' }, projection: 'off', projectRename() {} });
@@ -108,12 +108,12 @@ test.each(['overwrite', 'rename', 'delete'])('%s rolls back to the previous sess
 
 test('missing stats are initialized, and moving an owner updates both existing active characters', () => {
     const { db, reader } = fixture();
-    db.exec("DELETE FROM character_chat_stats; INSERT INTO characters SELECT 'character-b', 'bob.png', 'bob', 'Bob', card_json, shallow_json, world_name, created_at_ms, updated_at_ms, NULL FROM characters WHERE id = 'character-a'");
+    db.exec('DELETE FROM character_chat_stats; INSERT INTO characters SELECT \'character-b\', \'bob.png\', \'bob\', \'Bob\', card_json, shallow_json, world_name, created_at_ms, updated_at_ms, NULL FROM characters WHERE id = \'character-a\'');
     save(db);
     expect(stats(reader).chat_count).toBe(1);
     renameCanonicalChat({ db, locator, nextLocator: { ownerType: 'character', ownerId: 'bob', sourcePath: 'chats/bob/one.jsonl' }, projection: 'off', projectRename() {} });
     expect(stats(reader).chat_count).toBe(0);
-    expect(reader.prepare("SELECT chat_count, date_last_chat_ms FROM character_chat_stats WHERE character_id = 'character-b'").get()).toEqual({ chat_count: 1, date_last_chat_ms: 100 });
+    expect(reader.prepare('SELECT chat_count, date_last_chat_ms FROM character_chat_stats WHERE character_id = \'character-b\'').get()).toEqual({ chat_count: 1, date_last_chat_ms: 100 });
 });
 
 test('post-commit backup and stale-file cleanup failures leave committed statistics intact', () => {

@@ -23,7 +23,7 @@ test('offline backup requires consent and restores the complete data root withou
     fs.writeFileSync(path.join(source, '_storage', 'account'), 'account');
     fs.writeFileSync(path.join(source, 'alice', 'media.png'), 'image');
     const db = new DatabaseSync(path.join(storage, 'emberdesk.sqlite'));
-    db.exec("PRAGMA journal_mode=WAL; CREATE TABLE secret_records(value TEXT); INSERT INTO secret_records VALUES ('private-key')");
+    db.exec('PRAGMA journal_mode=WAL; CREATE TABLE secret_records(value TEXT); INSERT INTO secret_records VALUES (\'private-key\')');
     // Save an actual WAL snapshot; then close the writer before running the CLI.
     const wal = fs.readFileSync(path.join(storage, 'emberdesk.sqlite-wal'));
     const database = fs.readFileSync(path.join(storage, 'emberdesk.sqlite'));
