@@ -7,6 +7,7 @@ test.describe('MacroRegistry', () => {
     test.beforeEach(testSetup.awaitST);
 
     test.describe('register valid', () => {
+        test.use(evaluation);
         test('should register a macro with valid options', async ({ page }) => {
             const result = await page.evaluate(async () => {
                 /** @type {import('../../public/scripts/macros/engine/MacroRegistry.js')} */
@@ -296,6 +297,7 @@ test.describe('MacroRegistry', () => {
     });
 
     test.describe('registerMacroAlias', () => {
+        test.use(evaluation);
         test.describe('valid', () => {
             test('should register an alias for an existing macro', async ({ page }) => {
                 const result = await page.evaluate(async () => {

@@ -36,6 +36,8 @@ async function openWorldInfo(page) {
 }
 
 test.describe('world info workbench', () => {
+    test.describe.configure({ mode: 'parallel' });
+
     test('global scan depth wheel updates and commits the current input', async ({ page }) => {
         await testSetup.awaitST({ page });
         await openWorldInfo(page);

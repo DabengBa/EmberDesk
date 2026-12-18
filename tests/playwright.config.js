@@ -23,6 +23,8 @@ const defaultWorkers = Math.max(4, Math.min(8, Math.floor(os.cpus().length / 2))
 const workers = Number.isInteger(configuredWorkers) && configuredWorkers > 0
     ? configuredWorkers
     : defaultWorkers;
+const videoMode = process.env.PLAYWRIGHT_VIDEO ?? (process.env.CI ? 'retain-on-failure' : 'off');
+const fullyParallel = process.env.PLAYWRIGHT_FULLY_PARALLEL === '1';
 const webServerCommand = [
     process.env.PLAYWRIGHT_SKIP_REACT_BUILD === '1' ? null : 'pnpm run build:react',
     `node scripts/seed-dev-environment.mjs --data-root "${dataRoot}" --config "${configPath}" --user-handle "${testUser}" --user-password "${testPassword}"`,
@@ -48,9 +50,9 @@ export default defineConfig({
 
         channel: chromeExecutablePath ? undefined : 'chrome',
         launchOptions: chromeExecutablePath ? { executablePath: chromeExecutablePath } : undefined,
-        video: 'only-on-failure',
+        video: videoMode,
         screenshot: 'only-on-failure',
     },
     workers,
-    fullyParallel: true,
+    fullyParallel,
 });

@@ -468,6 +468,7 @@ test.describe('MacroEngine', () => {
     });
 
     test.describe('Arity errors', () => {
+        test.use(evaluation);
         test('should not resolve macro without arguments when called with arguments', async ({ page }) => {
             /** @type {string[]} */
             const warnings = [];
@@ -572,6 +573,7 @@ test.describe('MacroEngine', () => {
     });
 
     test.describe('Type validation', () => {
+        test.use(evaluation);
         test('should not resolve strict typed macro when argument type is invalid', async ({ page }) => {
             /** @type {string[]} */
             const warnings = [];
@@ -642,6 +644,7 @@ test.describe('MacroEngine', () => {
     });
 
     test.describe('Environment', () => {
+        test.use(evaluation);
         test('should expose original content as env.content to macro handlers', async ({ page }) => {
             const input = '{{env-content}}';
             const originalContent = 'This is the full original input string.';
@@ -674,6 +677,7 @@ test.describe('MacroEngine', () => {
     });
 
     test.describe('Deterministic pick macro', () => {
+        test.use(evaluation);
         /** Fixed chat ID hash used across all pick tests for deterministic behavior */
         const TEST_CHAT_ID_HASH = 123456;
 
@@ -1461,6 +1465,7 @@ test.describe('MacroEngine', () => {
     });
 
     test.describe('Macro flags', () => {
+        test.use(evaluation);
         test('should resolve macro with legacy hash flag (no effect)', async ({ page }) => {
             // Legacy hash flag should be parsed but have no effect
             const input = 'Hello {{#user}}!';
@@ -1606,6 +1611,7 @@ test.describe('MacroEngine', () => {
     });
 
     test.describe('Scoped macros', () => {
+        test.use(evaluation);
         test('should merge scoped content as last unnamed argument', async ({ page }) => {
             const input = '{{setvar::myvar}}Hello World{{/setvar}}{{getvar::myvar}}';
             const output = await evaluateWithEngine(page, input);
@@ -1885,6 +1891,7 @@ test.describe('MacroEngine', () => {
         });
 
         test.describe('scoped macros nested inside arguments', () => {
+            test.use(evaluation);
             test('should resolve scoped macro inside another macro argument', async ({ page }) => {
                 // {{reverse}}hello{{/reverse}} inside setvar's value argument should resolve first
                 const input = '{{setvar::testvar::{{reverse}}hello{{/reverse}}}} {{getvar::testvar}}';

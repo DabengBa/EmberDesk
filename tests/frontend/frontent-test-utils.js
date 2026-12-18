@@ -59,7 +59,31 @@ async function waitForAppReady(page) {
     );
 }
 
+async function tryFastApiLogin(page, origin) {
+    try {
+        const csrfResponse = await page.request.get(`${origin}/csrf-token`);
+        if (!csrfResponse.ok()) {
+            return false;
+        }
+        const csrfPayload = await csrfResponse.json().catch(() => null);
+        const csrfToken = csrfPayload?.token ?? csrfPayload?.data?.token ?? null;
+        const loginResponse = await page.request.post(`${origin}/api/users/login`, {
+            headers: {
+                'Content-Type': 'application/json',
+                ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
+            },
+            data: { handle: FALLBACK_USER, password: FALLBACK_PASSWORD },
+        });
+        return loginResponse.ok();
+    } catch {
+        return false;
+    }
+}
+
 async function ensureSession(page) {
+    if (page.__emberDeskReady && isAppShellPath(new URL(page.url()).pathname)) {
+        return;
+    }
     // Prefer waiting out an in-flight same-origin boot (e.g. after page.reload)
     // instead of issuing another full document load. A second navigation aborts
     // the unbundled module waterfall and can trip Chromium
@@ -76,7 +100,13 @@ async function ensureSession(page) {
         }
     }
 
-    await page.goto(baseUrl());
+    const targetUrl = baseUrl();
+    // Authenticate directly via the BrowserContext's APIRequestContext before
+    // the first navigation so page.goto('/') lands straight on the app shell
+    // instead of bouncing through /login and loading the React login bundle.
+    await tryFastApiLogin(page, new URL(targetUrl).origin);
+
+    await page.goto(targetUrl);
 
     // Single-user mode (enableUserAccounts: false) serves the app shell
     // directly — no login or setup endpoints are active.
