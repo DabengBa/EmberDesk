@@ -13,7 +13,7 @@ const mobileViewports = [
     { name: 'wide mobile', width: 768, height: 1024 },
 ];
 
-const test = createIsolatedServerTest({ scope: 'test' }).extend({
+const test = createIsolatedServerTest({ scope: 'worker' }).extend({
     seedProfile: 'small',
     openAiModel: async ({ page }, use) => {
         const requests = [];

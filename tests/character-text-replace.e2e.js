@@ -1,5 +1,5 @@
 import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
-const test = createIsolatedServerTest({ scope: 'test' });
+const test = createIsolatedServerTest({ scope: 'test', seedProfile: 'small' });
 import { readFile } from 'node:fs/promises';
 
 import { testSetup } from './frontend/frontent-test-utils.js';
@@ -7,7 +7,7 @@ import { testSetup } from './frontend/frontent-test-utils.js';
 const characterName = 'Dev Character 001';
 const avatarUrl = 'dev-character-001.png';
 // The seeded card's `data.chat` points at the last seeded session file.
-const chatFileName = 'Dev Character 001 Session 04';
+const chatFileName = 'Dev Character 001 Session 02';
 const markerBefore = 'AlphaMarker';
 const markerAfter = 'BetaMarker';
 

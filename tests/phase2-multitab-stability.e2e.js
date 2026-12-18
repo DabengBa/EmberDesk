@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
-const base = createIsolatedServerTest({ scope: 'test' });
+const base = createIsolatedServerTest({ scope: 'test', seedProfile: 'small' });
 import { testSetup } from './frontend/frontent-test-utils.js';
 
 const test = base.extend({

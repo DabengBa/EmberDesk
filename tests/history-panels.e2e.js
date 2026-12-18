@@ -1,5 +1,6 @@
-import { createIsolatedServerTest, isolatedWorkerServerTest as test, expect } from './helpers/isolated-e2e-server.js';
-const isolatedTest = createIsolatedServerTest({ scope: 'test' });
+import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
+const test = createIsolatedServerTest({ scope: 'worker', seedProfile: 'small' });
+const isolatedTest = createIsolatedServerTest({ scope: 'test', seedProfile: 'small' });
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { testSetup } from './frontend/frontent-test-utils.js';
@@ -255,7 +256,7 @@ isolatedTest('history renames a chat through the real endpoint and retains the n
 
 isolatedTest('history row delete deletes the selected chat through the real endpoint', async ({ page }) => {
     await testSetup.awaitST({ page });
-    await expect.poll(async () => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatId)).not.toBe('Dev Character 004 Session 04');
+    await expect.poll(async () => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatId)).not.toBe('Dev Character 004 Session 02');
     await openCharacterHistory(page, 'Dev Character 004');
 
     const name = await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatId);

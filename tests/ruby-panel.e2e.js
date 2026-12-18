@@ -1,7 +1,7 @@
 import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
 import { testSetup } from './frontend/frontent-test-utils.js';
 
-const test = createIsolatedServerTest({ scope: 'test' });
+const test = createIsolatedServerTest({ scope: 'test', seedProfile: 'small' });
 
 for (const [label, viewport] of [['desktop', { width: 1280, height: 800 }], ['mobile', { width: 390, height: 844 }]]) {
     test(`Ruby defaults off and uses global and character controls on ${label}`, async ({ page }) => {

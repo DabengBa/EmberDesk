@@ -101,10 +101,13 @@ async function ensureSession(page) {
     }
 
     const targetUrl = baseUrl();
-    // Authenticate directly via the BrowserContext's APIRequestContext before
-    // the first navigation so page.goto('/') lands straight on the app shell
-    // instead of bouncing through /login and loading the React login bundle.
-    await tryFastApiLogin(page, new URL(targetUrl).origin);
+    // Skip API login when the BrowserContext already carries a session cookie
+    // from globalSetup storageState; otherwise authenticate before the first
+    // navigation so page.goto('/') lands straight on the app shell.
+    const existingCookies = await page.context().cookies(targetUrl).catch(() => []);
+    if (!existingCookies.some(cookie => cookie.name.startsWith('session-'))) {
+        await tryFastApiLogin(page, new URL(targetUrl).origin);
+    }
 
     await page.goto(targetUrl);
 

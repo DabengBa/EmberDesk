@@ -1,5 +1,5 @@
 import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
-const test = createIsolatedServerTest();
+const test = createIsolatedServerTest({ seedProfile: 'small' });
 import { createServer } from 'node:http';
 import { isDeepStrictEqual } from 'node:util';
 import { testSetup } from './frontend/frontent-test-utils.js';

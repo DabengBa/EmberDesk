@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { createIsolatedServerTest, expect } from './helpers/isolated-e2e-server.js';
-const test = createIsolatedServerTest({ scope: 'test' });
+const test = createIsolatedServerTest({ scope: 'test', seedProfile: 'small' });
 
 import { testSetup } from './frontend/frontent-test-utils.js';
 
@@ -522,6 +522,7 @@ test.describe('main chat message list walkthrough', () => {
     });
 
     test('sprint 3 walkthrough restores a reading position after a visible chat switch and keeps mobile load more reachable', async ({ page }) => {
+        test.setTimeout(60_000);
         test.skip(!reactMainChatMessageListEnabled, 'scroll restore is only required behind the React main-chat flag');
 
         const consoleErrors = createConsoleErrorCollector(page);

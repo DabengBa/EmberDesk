@@ -133,11 +133,12 @@ const seeded = base.extend({
  * provision a fresh server per test and optionally support opt-in pre-warming
  * via `PLAYWRIGHT_PREWARM_ISOLATED_SERVER=1`.
  *
- * @param {{ scope?: 'worker' | 'test', lazy?: boolean }} [options]
+ * @param {{ scope?: 'worker' | 'test', lazy?: boolean, seedProfile?: 'small' | 'medium' | 'large' }} [options]
  */
-export function createIsolatedServerTest({ scope = 'worker', lazy = false } = {}) {
+export function createIsolatedServerTest({ scope = 'worker', lazy = false, seedProfile = 'medium' } = {}) {
     if (scope === 'test') {
         return seeded.extend({
+            seedProfile: [seedProfile, { scope: 'worker' }],
             _isolatedServerPool: [async ({ isolatedSeed }, use) => {
                 let closed = false;
                 let standbyPromise = null;
@@ -205,6 +206,7 @@ export function createIsolatedServerTest({ scope = 'worker', lazy = false } = {}
     }
 
     return seeded.extend({
+        seedProfile: [seedProfile, { scope: 'worker' }],
         isolatedServer: [async ({ isolatedSeed }, use) => {
             const previousBase = process.env.PLAYWRIGHT_BASE_URL;
             const previousDataRoot = process.env.PLAYWRIGHT_DATA_ROOT;
