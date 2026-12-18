@@ -20,12 +20,125 @@ const cliShardSpec = shardArgIndex >= 0
     : null;
 const shardIndexFromEnv = process.env.PLAYWRIGHT_SHARD_INDEX ?? process.env.CI_NODE_INDEX;
 const shardTotalFromEnv = process.env.PLAYWRIGHT_SHARD_TOTAL ?? process.env.CI_NODE_TOTAL;
-const shard = shardIndexFromEnv
-    ?? (cliShardSpec ? cliShardSpec.split('/')[0] : null)
-    ?? '0';
-const forwardedArgs = shardArgIndex < 0 && shardIndexFromEnv && shardTotalFromEnv
-    ? [`--shard=${shardIndexFromEnv}/${shardTotalFromEnv}`, ...cliArgs]
-    : cliArgs;
+const rawShardSpec = cliShardSpec ?? (shardIndexFromEnv && shardTotalFromEnv ? `${shardIndexFromEnv}/${shardTotalFromEnv}` : null);
+const parsedShard = rawShardSpec ? rawShardSpec.split('/').map(value => Number(value)) : [];
+const hasValidShard = parsedShard.length === 2
+    && Number.isInteger(parsedShard[0])
+    && Number.isInteger(parsedShard[1])
+    && parsedShard[1] >= 2
+    && parsedShard[0] >= 1
+    && parsedShard[0] <= parsedShard[1];
+const shard = hasValidShard ? String(parsedShard[0]) : (shardIndexFromEnv ?? '0');
+
+// Measured test-second weights for greedy LPT shard balancing (unknown files default to 15s).
+const SHARD_FILE_WEIGHTS = {
+    'world-info-workbench.e2e.js': 214,
+    'history-panels.e2e.js': 164,
+    'chat-recovery-drafts.e2e.js': 142,
+    'chat-regenerate.e2e.js': 135,
+    'character-library-realtime.e2e.js': 129,
+    'chat-message-streaming.e2e.js': 120,
+    'auxiliary-surfaces.e2e.js': 117,
+    'character-text-replace.e2e.js': 115,
+    'chat-message-rendering.e2e.js': 106,
+    'character-library-selection-races.e2e.js': 96,
+    'regex-rule-list.e2e.js': 71,
+    'chat-message-list-walkthrough.e2e.js': 70,
+    'phase3-virtualization-and-lazy-panels.e2e.js': 66,
+    'workspace-shell-panel-navigation.e2e.js': 65,
+    'tool-bindings.e2e.js': 59,
+    'message-resource-policy.e2e.js': 55,
+    'local-dialogs.e2e.js': 53,
+    'chat-message-frontend-frames.e2e.js': 48,
+    'phase2-multitab-stability.e2e.js': 48,
+    'greeting-ux-regression.e2e.js': 44,
+    'prompt-inspector.e2e.js': 40,
+    'provider-presets.e2e.js': 36,
+    'character-library-tags.e2e.js': 35,
+    'frontend/MacroEngine.e2e.js': 35,
+};
+const DEFAULT_SHARD_FILE_WEIGHT = 15;
+const FLAGS_WITH_VALUE = new Set([
+    '-c', '--config', '-g', '--grep', '--grep-invert', '-j', '--workers',
+    '--max-failures', '--output', '--project', '--repeat-each', '--reporter',
+    '--retries', '--timeout', '--global-timeout', '--trace', '--tsconfig',
+]);
+
+function stripShardArgs(args) {
+    const out = [];
+    for (let i = 0; i < args.length; i++) {
+        if (args[i] === '--shard') {
+            i += 1;
+            continue;
+        }
+        if (args[i].startsWith('--shard=')) continue;
+        out.push(args[i]);
+    }
+    return out;
+}
+
+function hasPositionalArgs(args) {
+    for (let i = 0; i < args.length; i++) {
+        const arg = args[i];
+        if (FLAGS_WITH_VALUE.has(arg)) {
+            i += 1;
+            continue;
+        }
+        if (!arg.startsWith('-')) return true;
+    }
+    return false;
+}
+
+async function collectE2eFiles(dir, prefix = '') {
+    const entries = await fs.readdir(dir, { withFileTypes: true });
+    const files = [];
+    for (const entry of entries) {
+        if (entry.name.startsWith('.') || entry.name === 'node_modules' || entry.name === 'test-results' || entry.name === 'playwright-report') {
+            continue;
+        }
+        const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+        if (entry.isDirectory()) {
+            files.push(...await collectE2eFiles(path.join(dir, entry.name), rel));
+        } else if (entry.isFile() && entry.name.endsWith('.e2e.js')) {
+            files.push(rel);
+        }
+    }
+    return files;
+}
+
+function selectBalancedShardFiles(allFiles, shardIndex, shardTotal) {
+    const sorted = [...allFiles].sort((a, b) => {
+        const weightDiff = (SHARD_FILE_WEIGHTS[b] ?? DEFAULT_SHARD_FILE_WEIGHT) - (SHARD_FILE_WEIGHTS[a] ?? DEFAULT_SHARD_FILE_WEIGHT);
+        return weightDiff !== 0 ? weightDiff : a.localeCompare(b);
+    });
+    const buckets = Array.from({ length: shardTotal }, () => ({ weight: 0, files: [] }));
+    for (const file of sorted) {
+        let lightest = buckets[0];
+        for (let i = 1; i < buckets.length; i++) {
+            if (buckets[i].weight < lightest.weight) lightest = buckets[i];
+        }
+        lightest.files.push(file);
+        lightest.weight += SHARD_FILE_WEIGHTS[file] ?? DEFAULT_SHARD_FILE_WEIGHT;
+    }
+    return buckets[shardIndex - 1].files.sort((a, b) => a.localeCompare(b));
+}
+
+function escapeRegExp(value) {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+const argsWithoutShard = stripShardArgs(cliArgs);
+let forwardedArgs;
+if (hasValidShard && !hasPositionalArgs(argsWithoutShard)) {
+    const allFiles = await collectE2eFiles(testsRoot);
+    const shardFiles = selectBalancedShardFiles(allFiles, parsedShard[0], parsedShard[1]);
+    const testsRootPosix = testsRoot.split(path.sep).join('/');
+    forwardedArgs = [...argsWithoutShard, ...shardFiles.map(file => `^${escapeRegExp(`${testsRootPosix}/${file}`)}$`)];
+} else if (shardArgIndex < 0 && hasValidShard) {
+    forwardedArgs = [`--shard=${parsedShard[0]}/${parsedShard[1]}`, ...cliArgs];
+} else {
+    forwardedArgs = cliArgs;
+}
 const budgetMs = 300_000;
 
 async function getAvailablePort() {

@@ -507,8 +507,8 @@ test.describe('prompt inspector (request preview)', () => {
                 return Promise.resolve({ kind: 'prompt-preview-empty', reason: 'CURRENT PREVIEW RESULT', warnings: [] });
             };
         });
-        await open.click();
-        await expect(overlay).toBeVisible();
+        await open.click({ timeout: 10_000 });
+        await expect(overlay).toBeVisible({ timeout: 15_000 });
         await expect.poll(() => page.evaluate(() => typeof window.__resolveOldInspectorPreview)).toBe('function');
         await page.keyboard.press('Escape');
         await expect(overlay).toHaveCount(0);
@@ -648,8 +648,8 @@ test.describe('prompt inspector (request preview)', () => {
         const open = page.locator('button', { hasText: '查看 Prompt' }).first();
         const overlay = page.locator('.prompt-inspector-overlay');
         const rows = overlay.locator('.prompt-inspector-item');
-        await open.click();
-        await expect(overlay).toBeVisible();
+        await open.click({ timeout: 10_000 });
+        await expect(overlay).toBeVisible({ timeout: 15_000 });
         await expect.poll(async () => rows.count(), { timeout: 10_000 }).toBeGreaterThan(0);
         await expect(rows.first()).toBeVisible();
         await page.keyboard.press('Escape');

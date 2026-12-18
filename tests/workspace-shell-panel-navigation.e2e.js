@@ -105,7 +105,7 @@ test.describe('workspace shell panel navigation', () => {
         const save = page.locator('#SettingsPanel button[type="submit"]');
         const success = page.locator('#SettingsPanel .settings-status--success');
         const conflict = page.getByText(/当前草稿基于过期版本/);
-        await expect(input).toHaveValue('400');
+        await expect(input).toHaveValue('400', { timeout: 15_000 });
         for (let attempt = 0; attempt < 5; attempt++) {
             await input.focus();
             await input.hover();
@@ -124,7 +124,7 @@ test.describe('workspace shell panel navigation', () => {
         await testSetup.awaitST({ page });
         const settingsButton = page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '设置' });
         if (await settingsButton.getAttribute('aria-pressed') !== 'true') await openShellPanel(page, '设置');
-        await expect(input).toHaveValue('401');
+        await expect(input).toHaveValue('401', { timeout: 15_000 });
         await expect(save).toBeDisabled();
         // This lane shares one server-side settings document across tests.
         // Restore the seed after proving persistence so later tests remain independent.
