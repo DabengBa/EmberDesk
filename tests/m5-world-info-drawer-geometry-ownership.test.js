@@ -30,8 +30,9 @@ test('World Info drawer/holder geometry lives in StyleX and keeps native ownersh
     expect(styles).toContain('\'calc(100vh - var(--topBarBlockSize)) !important\'');
     expect(styles).toContain('width: stylex.firstThatWorks(\'100dvw !important\', \'100vw !important\')');
     expect(styles).toContain('overflowY: \'auto\'');
-    expect(styles).toContain('\':is(.emberdesk-react-world-info-panel-host, .emberdesk-react-workspace-panel)\'');
-    expect(styles).toContain('\':is(.emberdesk-react-workspace-panel > .flex-container)\'');
+    expect(styles).toContain('fillColumn: {');
+    expect(styles).toContain('minHeight: 0,');
+    expect(styles).toContain('height: \'100%\',');
 
     expect(styles).toContain('\':is(#world_popup)\'');
     expect(styles).toContain('\':is(#world_popup_entries_list)\'');

@@ -106,7 +106,8 @@ test('World Info ancillary stylesheet is fully owned by compiled StyleX presente
     expect(styles).toContain('export const worldInfoNativeEditorStyles = { ...worldInfoNativeEditorStylesPart1, ...worldInfoNativeEditorStylesPart2, ...worldInfoNativeEditorStylesPart3 }');
     for (const contract of [
         'content: "\'No entries found.\'"',
-        '\':is(#world_popup_entries_list:empty::before)\'',
+        '\':is(#world_popup_entries_list:empty)\'',
+        '\'::before\': {',
         '\':is(#world_more_menu_dropdown .options-menu[aria-disabled="true"])\'',
         '\':is(.wi-card-active-toggle.wi-status-enabled .wi-card-active-toggle-track)\'',
         '\':is(.wi-content-editor-panel textarea[name="content"])\'',

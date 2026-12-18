@@ -33,6 +33,7 @@ export default {
         tests: {
             entry: [
                 '**/*.{test,e2e,config,probe,runner,case}.{js,cjs,mjs,ts}', 'run-*.mjs',
+        '**/*.component.test.{js,jsx,ts,tsx}',
                 '*-fixture.jsx', 'helpers/chat-memory-panel-fixture.tsx',
                 'helpers/jest-*.cjs', 'helpers/compiled-chat-media-presentation.mjs',
                 'fixtures/server-typescript/*.ts',

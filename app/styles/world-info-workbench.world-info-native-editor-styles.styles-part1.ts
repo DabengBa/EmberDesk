@@ -219,17 +219,17 @@ export const worldInfoNativeEditorStylesPart1 = stylex.create({
             boxShadow: 'inset 0 0 0 1px color-mix(in oklch, var(--SmartThemeBorderColor), transparent 35%)',
             position: 'relative',
             transition: 'background-color 0.18s ease, box-shadow 0.18s ease',
-        },
-        ':is(.wi-card-active-toggle-track::before)': {
-            content: "''",
-            position: 'absolute',
-            inset: '5px auto auto 21px',
-            width: '7px',
-            height: '7px',
-            borderRadius: 'var(--rounded-pill, 50%)',
-            backgroundColor: 'rgba(255, 255, 255, 0.35)',
-            opacity: 0,
-            transition: 'opacity 0.18s ease',
+            '::before': {
+                content: "''",
+                position: 'absolute',
+                inset: '5px auto auto 21px',
+                width: '7px',
+                height: '7px',
+                borderRadius: 'var(--rounded-pill, 50%)',
+                backgroundColor: 'rgba(255, 255, 255, 0.35)',
+                opacity: 0,
+                transition: 'opacity 0.18s ease',
+            },
         },
         ':is(.wi-card-active-toggle-knob)': {
             width: '14px',
@@ -246,13 +246,13 @@ export const worldInfoNativeEditorStylesPart1 = stylex.create({
         },
         ':is(.wi-card-active-toggle.wi-status-enabled .wi-card-active-toggle-track)': {
             backgroundColor: 'color-mix(in oklch, var(--success-green, #58B600), transparent 38%)',
+            '::before': {
+                opacity: 1,
+            },
         },
         ':is(.wi-card-active-toggle.wi-status-enabled .wi-card-active-toggle-knob)': {
             transform: 'translateX(16px)',
             backgroundColor: 'color-mix(in oklch, var(--SmartThemeBodyColor), var(--SmartThemeBlurTintColor) 8%)',
-        },
-        ':is(.wi-card-active-toggle.wi-status-enabled .wi-card-active-toggle-track::before)': {
-            opacity: 1,
         },
         ':is(.wi-card-active-toggle.wi-status-disabled .wi-card-active-toggle-track)': {
             backgroundColor: 'color-mix(in oklch, var(--SmartThemeFadedColor), transparent 65%)',
@@ -287,23 +287,25 @@ export const worldInfoNativeEditorStylesPart1 = stylex.create({
             cursor: 'pointer',
             userSelect: 'none',
             transition: 'background-color 0.15s ease',
+            '::before': {
+                content: "'\\f054'",
+                fontFamily: "'Font Awesome 7 Free'",
+                fontWeight: 900,
+                fontSize: '0.65rem',
+                transition: 'transform 0.2s ease',
+                width: '1.1em',
+                textAlign: 'center',
+                flexShrink: 0,
+                color: 'var(--SmartThemeFadedColor)',
+            },
         },
         ':is(.wi-accordion-header:hover)': {
             backgroundColor: 'rgba(255, 255, 255, 0.04)',
         },
-        ':is(.wi-accordion-header::before)': {
-            content: "'\\f054'",
-            fontFamily: "'Font Awesome 7 Free'",
-            fontWeight: 900,
-            fontSize: '0.65rem',
-            transition: 'transform 0.2s ease',
-            width: '1.1em',
-            textAlign: 'center',
-            flexShrink: 0,
-            color: 'var(--SmartThemeFadedColor)',
-        },
-        ':is(.wi-accordion[data-state="open"] > .wi-accordion-header::before), :is(.wi-accordion[data-default="open"]:not([data-state]) > .wi-accordion-header::before)': {
-            transform: 'rotate(90deg)',
+        ':is(.wi-accordion[data-state="open"] > .wi-accordion-header), :is(.wi-accordion[data-default="open"]:not([data-state]) > .wi-accordion-header)': {
+            '::before': {
+                transform: 'rotate(90deg)',
+            },
         },
         ':is(.wi-accordion-content)': {
             display: 'none',

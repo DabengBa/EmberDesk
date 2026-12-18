@@ -9,7 +9,7 @@ export interface ChatMemorySettings {
 
 export type ChatMemoryOverrides = { [Key in keyof ChatMemorySettings]?: ChatMemorySettings[Key] | null };
 
-export interface ChatMemoryView {
+interface ChatMemoryView {
     settings: ChatMemorySettings;
     globalSettings: ChatMemorySettings;
     overrides: ChatMemoryOverrides;

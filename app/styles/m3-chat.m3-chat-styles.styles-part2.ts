@@ -231,13 +231,11 @@ export const m3ChatStylesPart2 = stylex.create({
         minWidth: 0,
     },
     menuGroupDivider: {
-        ':is(+ .mes_menu_group)': {
-            borderTopWidth: '1px',
-            borderTopStyle: 'solid',
-            borderTopColor: 'var(--chat-message-border-subtle)',
-            marginTop: '4px',
-            paddingTop: '4px',
-        },
+        borderTopWidth: '1px',
+        borderTopStyle: 'solid',
+        borderTopColor: 'var(--chat-message-border-subtle)',
+        marginTop: '4px',
+        paddingTop: '4px',
     },
     menuLabel: {
         fontFamily: 'var(--mainFontFamily)',
