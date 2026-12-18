@@ -113,4 +113,45 @@ test.describe('action loader native filter', () => {
             expect(state.calls).toEqual(['stop']);
         });
     }
+
+    test('regular function onStop and onHide callbacks preserve this as the loader handle', async ({ page }) => {
+        const state = await page.evaluate(async () => {
+            const stopResult = {};
+            const stopHandle = window.actionLoader.showActionLoader({
+                toastMode: 'none',
+                overlayHideMode: 'immediate',
+                onStop() {
+                    stopResult.sameHandle = this === stopHandle;
+                    stopResult.id = this?.id;
+                },
+            });
+            const stopping = stopHandle.stop();
+            await new Promise(resolve => setTimeout(resolve, 0));
+            window.finishPopup();
+            await stopping;
+
+            const hideResult = {};
+            const hideHandle = window.actionLoader.showActionLoader({
+                toastMode: 'none',
+                overlayHideMode: 'immediate',
+                onHide() {
+                    hideResult.sameHandle = this === hideHandle;
+                    hideResult.id = this?.id;
+                },
+            });
+            const hiding = hideHandle.hide();
+            await new Promise(resolve => setTimeout(resolve, 0));
+            window.finishPopup();
+            await hiding;
+
+            return {
+                stop: { ...stopResult, expectedId: stopHandle.id },
+                hide: { ...hideResult, expectedId: hideHandle.id },
+            };
+        });
+        expect(state.stop).toEqual({ sameHandle: true, id: state.stop.expectedId, expectedId: state.stop.expectedId });
+        expect(state.hide).toEqual({ sameHandle: true, id: state.hide.expectedId, expectedId: state.hide.expectedId });
+        expect(state.stop.id).toBeTruthy();
+        expect(state.hide.id).toBeTruthy();
+    });
 });

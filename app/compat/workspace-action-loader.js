@@ -48,14 +48,6 @@ function className(element, value) {
     if (value) element.className = `${element.className} ${value}`.trim();
 }
 
-async function runLifecycleCallback(callback, label) {
-    try {
-        await callback();
-    } catch (error) {
-        console.error(`Error executing ${label} handler`, error);
-    }
-}
-
 export class ActionLoaderHandle {
     static get EMPTY() {
         return new ActionLoaderHandle({ predisposed: true });
@@ -176,10 +168,18 @@ export class ActionLoaderHandle {
     get isActive() { return !this.#disposed; }
     get isBlocking() { return this.#blocking; }
 
+    async #runLifecycleCallback(callback, label) {
+        try {
+            await callback.call(this);
+        } catch (error) {
+            console.error(`Error executing ${label} handler`, error);
+        }
+    }
+
     async stop() {
         if (this.#disposed) return;
         if (this.#onStop) {
-            await runLifecycleCallback(this.#onStop, 'onStop');
+            await this.#runLifecycleCallback(this.#onStop, 'onStop');
         } else {
             stopGeneration();
         }
@@ -189,7 +189,7 @@ export class ActionLoaderHandle {
     async hide() {
         if (this.#disposed) return;
         if (this.#onHide) {
-            await runLifecycleCallback(this.#onHide, 'onHide');
+            await this.#runLifecycleCallback(this.#onHide, 'onHide');
         }
         await this.#dispose();
     }
