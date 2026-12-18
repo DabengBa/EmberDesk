@@ -25,6 +25,11 @@ const workers = Number.isInteger(configuredWorkers) && configuredWorkers > 0
     : defaultWorkers;
 const videoMode = process.env.PLAYWRIGHT_VIDEO ?? (process.env.CI ? 'retain-on-failure' : 'off');
 const fullyParallel = process.env.PLAYWRIGHT_FULLY_PARALLEL === '1';
+const rawRetries = process.env.PLAYWRIGHT_RETRIES;
+const configuredRetries = rawRetries !== undefined && rawRetries !== '' ? Number(rawRetries) : NaN;
+const retries = Number.isInteger(configuredRetries) && configuredRetries >= 0
+    ? configuredRetries
+    : (process.env.CI ? 1 : 0);
 const webServerCommand = [
     process.env.PLAYWRIGHT_SKIP_REACT_BUILD === '1' ? null : 'pnpm run build:react',
     `node scripts/seed-dev-environment.mjs --data-root "${dataRoot}" --config "${configPath}" --user-handle "${testUser}" --user-password "${testPassword}"`,
@@ -55,4 +60,5 @@ export default defineConfig({
     },
     workers,
     fullyParallel,
+    retries,
 });

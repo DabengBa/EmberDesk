@@ -13,9 +13,19 @@ const playwrightEntry = path.join(
     'test',
     'cli.js',
 );
-const shard = process.env.PLAYWRIGHT_SHARD_INDEX
-    ?? process.env.CI_NODE_INDEX
+const cliArgs = process.argv.slice(2).filter(arg => arg !== '--');
+const shardArgIndex = cliArgs.findIndex(arg => arg === '--shard' || arg.startsWith('--shard='));
+const cliShardSpec = shardArgIndex >= 0
+    ? (cliArgs[shardArgIndex].includes('=') ? cliArgs[shardArgIndex].split('=')[1] : cliArgs[shardArgIndex + 1])
+    : null;
+const shardIndexFromEnv = process.env.PLAYWRIGHT_SHARD_INDEX ?? process.env.CI_NODE_INDEX;
+const shardTotalFromEnv = process.env.PLAYWRIGHT_SHARD_TOTAL ?? process.env.CI_NODE_TOTAL;
+const shard = shardIndexFromEnv
+    ?? (cliShardSpec ? cliShardSpec.split('/')[0] : null)
     ?? '0';
+const forwardedArgs = shardArgIndex < 0 && shardIndexFromEnv && shardTotalFromEnv
+    ? [`--shard=${shardIndexFromEnv}/${shardTotalFromEnv}`, ...cliArgs]
+    : cliArgs;
 const budgetMs = 300_000;
 
 async function getAvailablePort() {
@@ -60,7 +70,7 @@ const environment = {
 };
 const result = spawnSync(
     process.execPath,
-    [playwrightEntry, 'test', ...process.argv.slice(2)],
+    [playwrightEntry, 'test', ...forwardedArgs],
     {
         cwd: testsRoot,
         env: environment,

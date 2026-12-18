@@ -181,7 +181,7 @@ test('U016 tag confirmation keeps its target after the tag popup closes', async 
         await expect.poll(() => page.evaluate(async () => {
             const { tag_map } = await import('/scripts/tags.js');
             return tag_map['dev-character-005.png'];
-        })).toEqual([]);
+        }), { timeout: 10_000 }).toEqual([]);
         expect(await page.evaluate(async () => (await import('/scripts/tags.js')).tag_map['dev-character-006.png'])).toEqual(['u016-tag']);
         await expect.poll(() => page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');

@@ -167,12 +167,10 @@ async function openCharacterManagement(page) {
 
 async function closeCharacterAuthoringAfterSelection(page) {
     const authoringPanel = page.locator('[data-react-authoring-owner="characterAuthoring"]');
-    if (await authoringPanel.isVisible()) {
-        await page.evaluate(async () => {
-            const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
-            closeWorkspaceChildSlotHost('right-nav-panel', { force: true });
-        });
-    }
+    await page.evaluate(async () => {
+        const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
+        closeWorkspaceChildSlotHost('right-nav-panel', { force: true });
+    });
     await expect(authoringPanel).toBeHidden();
 }
 

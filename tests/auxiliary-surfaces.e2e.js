@@ -276,12 +276,14 @@ test('real memory and wire overlays restore focus and discard a forced-close dra
     await page.getByRole('button', { name: '关闭对话记忆' }).click();
     await expect(options).toBeFocused();
     await open('#option_wire_log');
-    await expect(page.getByRole('dialog', { name: '链路日志' })).toBeVisible();
+    const wireDialog = page.getByRole('dialog', { name: '链路日志' });
+    await expect(wireDialog).toBeVisible();
+    await expect(wireDialog.getByRole('button').first()).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog', { name: '链路日志' })).toHaveCount(0);
+    await expect(wireDialog).toHaveCount(0);
     await expect(options).toBeFocused();
     await open('#option_wire_log');
-    await expect(page.getByRole('dialog', { name: '链路日志' })).toBeVisible();
+    await expect(wireDialog).toBeVisible();
 });
 
 test('prompt panel fills its container and aligns token columns at different widths', async ({ page }) => {
