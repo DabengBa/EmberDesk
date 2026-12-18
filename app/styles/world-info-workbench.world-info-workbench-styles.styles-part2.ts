@@ -107,6 +107,7 @@ export const worldInfoWorkbenchStylesPart2 = stylex.create({
             default: 'minmax(230px, 0.9fr) minmax(300px, 1.25fr)',
             [narrowScreen]: '1fr',
         },
+        gridTemplateRows: 'minmax(0, 1fr)',
         gap: '10px',
         minHeight: 0,
         flex: '1 1 auto',

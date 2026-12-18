@@ -38,22 +38,6 @@ export const worldInfoDrawerGeometryStyles = stylex.create({
         flex: '1 1 auto',
         minHeight: 0,
         overflow: 'hidden',
-        ':is(.emberdesk-react-world-info-panel-host, .emberdesk-react-workspace-panel)': {
-            display: 'flex',
-            flexDirection: 'column',
-            flex: '1 1 auto',
-            minHeight: 0,
-            height: '100%',
-            overflow: 'hidden',
-        },
-        ':is(.emberdesk-react-workspace-panel > .flex-container)': {
-            display: 'flex',
-            flexDirection: 'column',
-            flex: '1 1 auto',
-            minHeight: 0,
-            height: '100%',
-            overflow: 'hidden',
-        },
         [narrowScreen]: {
             height: 'calc(100dvh - var(--topBarBlockSize) - 54px)',
             maxHeight: 'calc(100dvh - var(--topBarBlockSize) - 54px)',
@@ -63,5 +47,13 @@ export const worldInfoDrawerGeometryStyles = stylex.create({
                 maxHeight: 'calc(100vh - var(--topBarBlockSize) - 54px)',
             },
         },
+    },
+    fillColumn: {
+        display: 'flex',
+        flexDirection: 'column',
+        flex: '1 1 auto',
+        minHeight: 0,
+        height: '100%',
+        overflow: 'hidden',
     },
 });

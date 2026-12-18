@@ -17,6 +17,14 @@ interface WorkspacePanelRecoveryAction {
 }
 
 const panelShellStyles = stylex.create({
+    fillColumn: {
+        display: 'flex',
+        flexDirection: 'column',
+        flex: '1 1 auto',
+        minHeight: 0,
+        height: '100%',
+        overflow: 'hidden',
+    },
     diagnostics: {
         color: 'color-mix(in srgb, var(--SmartThemeBodyColor) 72%, var(--SmartThemeBlurTintColor) 28%)',
         borderWidth: '1px',
@@ -74,6 +82,7 @@ export function WorkspacePanelShell({
     legacyBoundary,
     hideDiagnostics = false,
     hideTitle = false,
+    fillHeight = false,
     slots = [],
     children,
 }: {
@@ -84,6 +93,7 @@ export function WorkspacePanelShell({
     legacyBoundary?: string;
     hideDiagnostics?: boolean;
     hideTitle?: boolean;
+    fillHeight?: boolean;
     slots?: WorkspacePanelLegacySlot[];
     children: ReactNode;
 }) {
@@ -91,16 +101,21 @@ export function WorkspacePanelShell({
         [`data-${kind.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}-legacy-boundary`]: legacyBoundary,
     } : {};
     const showStatusBadge = status === 'loading' || status === 'error';
+    const fillColumnStyle = fillHeight ? stylex.props(panelShellStyles.fillColumn) : null;
 
     return (
         <section
-            className="emberdesk-react-workspace-panel"
+            {...(fillColumnStyle ?? {})}
+            className={`emberdesk-react-workspace-panel${fillColumnStyle?.className ? ` ${fillColumnStyle.className}` : ''}`}
             data-react-workspace-panel={kind}
             data-react-workspace-panel-shell={kind}
             data-workspace-panel-status={status}
             {...boundaryAttributes}
         >
-            <div className="flex-container flexFlowColumn gap8">
+            <div
+                {...(fillColumnStyle ?? {})}
+                className={`flex-container flexFlowColumn gap8${fillColumnStyle?.className ? ` ${fillColumnStyle.className}` : ''}`}
+            >
                 {!hideTitle || showStatusBadge ? (
                     <div className="flex-container justifyspacebetween alignitemscenter gap8">
                         {!hideTitle ? <div className="title_restorable">{title}</div> : <span aria-hidden="true" />}

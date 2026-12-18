@@ -123,4 +123,30 @@ test.describe('world info default entry selection regression', () => {
         await expect(page.locator('[data-world-info-react-editor="active"]')).toBeVisible();
         await expect(page.locator('[data-world-info-react-pane="editor"] [data-world-info-react-action="new-entry-editor"]')).toHaveCount(0);
     });
+
+    test('desktop entry list overflows within the drawer and scrolls via mouse wheel', async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        const entries = Array.from({ length: 30 }, (_, index) => index);
+        const [book] = await importBooks(page, 'list-wheel-scroll', entries);
+
+        await selectImportedWorld(page, book);
+        const list = page.locator('[data-world-info-react-list-scroll]');
+        await expect(list).toBeVisible();
+        await expect(page.locator('[data-world-info-react-entry]')).toHaveCount(30);
+
+        const metricsBefore = await list.evaluate(el => ({
+            clientHeight: el.clientHeight,
+            scrollHeight: el.scrollHeight,
+            scrollTop: el.scrollTop,
+        }));
+        expect(metricsBefore.clientHeight).toBeGreaterThan(0);
+        expect(metricsBefore.scrollHeight).toBeGreaterThan(metricsBefore.clientHeight);
+
+        const box = await list.boundingBox();
+        expect(box).not.toBeNull();
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.mouse.wheel(0, 400);
+
+        await expect.poll(async () => list.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+    });
 });
