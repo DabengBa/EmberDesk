@@ -24,7 +24,7 @@ test('a delayed Settings response cannot restore a revoked external media grant'
         return context.characters[context.characterId].avatar;
     });
     const persistedSettings = () => page.evaluate(async () => {
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
         const response = await fetch('/api/settings/get', { method: 'POST', headers: getRequestHeaders(), body: '{}' });
         if (!response.ok) throw new Error(`settings get failed: ${response.status}`);
         return JSON.parse((await response.json()).settings);

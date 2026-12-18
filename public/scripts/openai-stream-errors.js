@@ -1,5 +1,5 @@
-import toastr from './notifications.js';
-import { renderTemplateAsync } from './templates.js';
+import toastr from '/react/login/workspace/notifications.js';
+import { renderTemplateAsync } from '/react/login/workspace/foundation.js';
 import { Popup } from './popup.js';
 
 /**

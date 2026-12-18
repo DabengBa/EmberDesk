@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { Request } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import mime from 'mime-types';
-import { resolveUiLocale } from '../../public/scripts/ui-locale.js';
+import { resolveUiLocale } from '../../app/lib/i18n/ui-locale.ts';
 import { isPathUnderParent } from '../util.ts';
 import { MEDIA_EXTENSIONS } from '../constants.ts';
 import { DEFAULT_GENERATION_USER_NAME, type ServerPromptRuntime } from '../server-prompt.ts';

@@ -1,4 +1,4 @@
-import { t } from './i18n.js';
+import { t } from '/react/login/workspace/foundation.js';
 import { POPUP_RESULT } from './popup.js';
 import { createCascadeConfirmPopup, findCascadeCustomButton } from './world-cascade-dialog-popup.js';
 

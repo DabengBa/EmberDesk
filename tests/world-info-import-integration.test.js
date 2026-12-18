@@ -5,8 +5,8 @@ const message = { setAttribute: vi.fn() };
 const toastNode = { querySelector: selector => ({ '.toast-message': message, '.toast-title': {}, '.toast-progress': { style: {} }, '.world-info-batch-cancel': button })[selector] };
 const toast = [toastNode];
 const notify = { info: vi.fn(() => toast), clear: vi.fn(), warning: vi.fn(), success: vi.fn(), error: vi.fn() };
-vi.doMock('../public/scripts/notifications.js', () => ({ default: notify, setNotificationHtml: vi.fn() }));
-vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
+vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: notify, setNotificationHtml: vi.fn() }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: text => text }));
 const { createWorldInfoImportUi } = await import('../public/scripts/world-info-import-ui.js');
 
 test('batch import uses native progress cancellation while the in-flight file completes', async () => {

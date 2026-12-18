@@ -1,6 +1,6 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { createSessionScopeController } from '../public/scripts/workspace-session-scope.js';
+import { createSessionScopeController } from '../app/lib/workspace-session-scope.ts';
 
 const historySource = readFileSync(new URL('../app/lib/chat/chat-ops-history.js', import.meta.url), 'utf8');
 const lifecycleSource = readFileSync(new URL('../app/lib/chat/chat-ops-lifecycle.js', import.meta.url), 'utf8');

@@ -31,6 +31,7 @@ export { changeMainApi, publishOnlineStatus } from '../lib/settings/connection';
 export { createGenerationParamsController } from '../lib/settings/generation-params';
 export { createSettingsWriteOwner } from '../lib/settings-write-owner';
 export { installSharedSettingsSave, requestSettingsSave, resetSharedSettingsSave } from '../lib/settings/save-entry';
+export { accountStorage } from '../lib/account-storage';
 export { createRuntimeSettingsPersistence, withStrictSettingsSaveFailureHandler } from '../lib/settings/runtime-settings-persistence';
 
 let lifecycle: ReturnType<typeof createWorkspaceSettingsLifecycle> | undefined;

@@ -5,7 +5,7 @@
 ## Commands
 
 ```bash
-pnpm run <build:lib|build:react|start|start:no-csrf|test:unit|test:component|test:integration|test:compat|test:e2e|test:all|test:inventory|docs:check|docs:build|typecheck|lint>
+pnpm run <build:react|start|start:no-csrf|test:unit|test:component|test:integration|test:compat|test:e2e|test:all|test:inventory|docs:check|docs:build|typecheck|lint>
 (cd tests && pnpm install --frozen-lockfile)
 python3 .agents/skills/l5-doc-governance/scripts/check_doc_budgets.py --repo .
 ```

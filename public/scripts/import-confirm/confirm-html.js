@@ -1,4 +1,4 @@
-import { t } from '/scripts/i18n.js';
+import { t } from '/react/login/workspace/foundation.js';
 import { world_names } from '/scripts/world-info.js';
 
 function escapeHtml(text) {

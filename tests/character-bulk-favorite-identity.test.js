@@ -1,7 +1,7 @@
 /* global document */
 import { beforeEach, expect, vi, test } from 'vitest';
 
-vi.doMock('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
 const characters = [];
 const fetchMock = vi.fn();
@@ -11,21 +11,21 @@ const emit = vi.fn(() => Promise.resolve());
 const acknowledgeLegacyCharacterWrite = vi.fn();
 
 
-vi.doMock('../public/scripts/events.js', () => ({ eventSource: { on: vi.fn(), emit }, event_types: {} }));
-vi.doMock('../public/scripts/character-lifecycle-service.js', () => ({ acknowledgeLegacyCharacterWrite }));
-vi.doMock('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({ 'Content-Type': 'application/json' }) }));
+vi.doMock('../app/lib/events.ts', () => ({ eventSource: { on: vi.fn(), emit }, event_types: {} }));
+vi.doMock('../app/lib/characters/character-lifecycle-service.js', () => ({ acknowledgeLegacyCharacterWrite }));
+vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({ 'Content-Type': 'application/json' }) }));
 vi.doMock('../public/scripts/RossAscends-mods.js', () => ({ favsToHotswap }));
-vi.doMock('../public/scripts/action-loader.js', () => ({ loader: {}, ToastMode: {} }));
+vi.doMock('../app/compat/workspace-action-loader.js', () => ({ loader: {}, ToastMode: {} }));
 vi.doMock('../public/scripts/popup.js', () => ({ POPUP_TYPE: {}, POPUP_RESULT: {}, Popup: class {} }));
 vi.doMock('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: vi.fn(), captureCascadeChoices: vi.fn() }));
 vi.doMock('../public/scripts/utils.js', () => ({ waitUntilCondition: vi.fn() }));
-vi.doMock('../public/scripts/constants.js', () => ({ debounce_timeout: { extended: 1 } }));
+vi.doMock('../app/lib/constants.ts', () => ({ debounce_timeout: { extended: 1 } }));
 vi.doMock('../public/scripts/tags.js', () => ({
     createBulkTagEditorRuntime: vi.fn(), openCharacterTagManager: vi.fn(),
     getTagKeyForEntity: vi.fn(), getTagsList: vi.fn(), printTagList: vi.fn(),
     tag_map: {}, compareTagsForSort: vi.fn(), removeTagFromMap: vi.fn(), importTags: vi.fn(), tag_import_setting: {},
 }));
-vi.doMock('../public/scripts/i18n.js', () => ({ t: parts => parts.join(''), translate: text => text }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: parts => parts.join(''), translate: text => text }));
 
 const { BulkEditOverlay, BulkEditOverlayState, CharacterContextMenu } = await import('../public/scripts/BulkEditOverlay.js');
 const { registerCharacterLifecycleShellContext } = await import('../public/scripts/character-lifecycle-shell-context.js');

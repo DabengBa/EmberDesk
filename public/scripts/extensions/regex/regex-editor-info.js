@@ -1,6 +1,6 @@
 // Pure info-block text for the regex editor's find-regex hint.
 import { regexFromString } from '../../utils.js';
-import { t } from '../../i18n.js';
+import { t } from '/react/login/workspace/foundation.js';
 
 /**
  * @param {object} draft The current editor draft

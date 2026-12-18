@@ -1,14 +1,14 @@
 'use strict';
-import toastr from './notifications.js';
+import toastr from '/react/login/workspace/notifications.js';
 
 import { requireCharacterLifecycleShellContext } from './character-lifecycle-shell-context.js';
 
-import { eventSource, event_types } from './events.js';
+import { eventSource, event_types } from '/react/login/workspace/foundation.js';
 import { favsToHotswap } from './RossAscends-mods.js';
-import { loader } from './action-loader.js';
+import { loader } from '/react/login/workspace/action-loader.js';
 import { POPUP_TYPE, Popup } from './popup.js';
 import { buildCascadeSectionHtml } from './world-cascade-dialog.js';
-import { t } from './i18n.js';
+import { t } from '/react/login/workspace/foundation.js';
 import {
     fetchDeletePreflight,
     buildCharacterNameTags,

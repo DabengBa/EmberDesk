@@ -1,10 +1,10 @@
-import toastr from './notifications.js';
-import { DOMPurify } from '../lib.js';
+import toastr from '/react/login/workspace/notifications.js';
+import { DOMPurify } from '/react/login/workspace/foundation.js';
 import { download, parseJsonFile, getFreeName } from './utils.js';
 import { power_user } from './power-user.js';
 import { POPUP_RESULT, POPUP_TYPE, Popup, callGenericPopup } from './popup.js';
-import { renderTemplateFragment } from './templates.js';
-import { t, translate } from './i18n.js';
+import { renderTemplateFragment } from '/react/login/workspace/foundation.js';
+import { t, translate } from '/react/login/workspace/foundation.js';
 
 import { requireCharacterTagsShellContext } from './character-tags-shell-context.js';
 import {

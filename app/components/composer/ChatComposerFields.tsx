@@ -3,7 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 import { composerStyles } from '../../styles/composer.styles';
 import { fileFormStyles } from '@/styles/character-contract.styles';
 import { ContractIconButton } from '../contract/ContractIconButton';
-import { translate } from '@/compat/i18n.js';
+import { translate } from '../../lib/i18n/index.ts';
 
 export interface ChatComposerFieldsProps {
     textareaRef: RefObject<HTMLTextAreaElement | null>;

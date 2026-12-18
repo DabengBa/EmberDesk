@@ -1,4 +1,4 @@
-import { showdown } from '/lib.js';
+import showdown from 'showdown';
 import { markdownUnderscoreExt } from '../../../public/scripts/showdown-underscore.js';
 import { addShowdownPatch } from '../../../public/scripts/util/showdown-patch.js';
 

@@ -7,10 +7,10 @@ test('notifications use the compiled owner and keep real DOM behavior without th
 
     const result = await page.evaluate(async () => {
         const requestNames = performance.getEntriesByType('resource').map(entry => entry.name);
-        const native = (await import('/scripts/notifications.js')).default;
+        const retiredShimStatus = (await fetch('/scripts/notifications.js')).status;
         const compiled = (await import('/react/login/workspace/notifications.js')).default;
-        native.clear();
-        const toast = native.info('compiled owner', '', {
+        compiled.clear();
+        const toast = compiled.info('compiled owner', '', {
             timeOut: 0,
             closeButton: true,
             rtl: true,
@@ -22,8 +22,8 @@ test('notifications use the compiled owner and keep real DOM behavior without th
         const closeStyle = getComputedStyle(close);
         const containerStyle = getComputedStyle(toast.parentNode);
         const result = {
-            sameModule: native === compiled,
-            sameBridge: native === globalThis.emberDeskNotifications,
+            retiredShimStatus,
+            sameBridge: compiled === globalThis.emberDeskNotifications,
             legacySheet: requestNames.some(name => name.includes('/css/notifications.css')),
             realHandle: toast instanceof HTMLElement,
             linkedDom: toast.parentNode?.id === 'toast-container' && toast.parentNode.contains(toast),
@@ -37,13 +37,13 @@ test('notifications use the compiled owner and keep real DOM behavior without th
             closeColor: closeStyle.color,
             closeCursor: closeStyle.cursor,
         };
-        native.clear(toast, { force: true });
+        compiled.clear(toast, { force: true });
         result.removed = !toast.isConnected;
         return result;
     });
 
     expect(result).toEqual({
-        sameModule: true,
+        retiredShimStatus: 404,
         sameBridge: true,
         legacySheet: false,
         realHandle: true,
@@ -65,7 +65,7 @@ test('compiled notification styles use one stylesheet in narrow and modal viewpo
     await testSetup.awaitST({ page });
     await page.setViewportSize({ width: 400, height: 800 });
     const result = await page.evaluate(async () => {
-        const notifications = (await import('/scripts/notifications.js')).default;
+        const notifications = (await import('/react/login/workspace/notifications.js')).default;
         notifications.clear();
         const dialog = document.createElement('dialog');
         dialog.id = 'notification-modal-probe';

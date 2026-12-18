@@ -1,5 +1,5 @@
 import { name1 } from '/react/login/workspace/prompt-runtime.js';
-import { default_avatar } from '/scripts/constants.js';
+import { default_avatar } from '../constants.ts';
 import { is_send_press, stopGeneration } from '/react/login/workspace/generation-compat.js';
 import {
     getCharactersOwner,
@@ -41,7 +41,7 @@ import {
     setWorldInfoButtonClass,
 } from '/scripts/world-info.js';
 import { power_user } from '/scripts/power-user.js';
-import { delay, timestampToMoment, getCharaFilename, ensureImageFormatSupported, cancelDebounce } from '/scripts/utils.js';
+import { delay, timestampToMoment, getCharaFilename, ensureImageFormatSupported, cancelDebounce } from '../utils/index.ts';
 import { feature_settings } from '/scripts/feature-settings.js';
 import {
     tag_map,
@@ -54,11 +54,11 @@ import {
     renameTagKey,
 } from '/scripts/tags.js';
 import { entitiesFilter } from '/scripts/filters.js';
-import { t } from '/scripts/i18n.js';
+import { t } from '../i18n/runtime.ts';
 import { characterGroupOverlay } from '/scripts/BulkEditOverlay.js';
 import { formatCreatorNotes, renderCreatorNotesFragment } from '/scripts/chats.js';
 import { POPUP_RESULT, POPUP_TYPE, Popup, callGenericPopup } from '/scripts/popup.js';
-import { renderTemplateAsync, renderTemplateFragment } from '/scripts/templates.js';
+import { renderTemplateAsync, renderTemplateFragment } from '../templates.ts';
 import { showWorldInfoCascadeDialog } from '/scripts/world-cascade-dialog.js';
 import {
     chat,
@@ -68,14 +68,14 @@ import {
     editedMessageId as this_edit_mes_id,
     setEditedMessageId,
 } from '/react/login/workspace/chat-state.js';
-import { accountStorage } from '/scripts/util/AccountStorage.js';
+import { accountStorage } from '../account-storage.ts';
 import {
     deleteCharacter,
     getCharacters,
     getOneCharacter,
     unshallowCharacter,
     selectCharacterById,
-} from '/scripts/character-lifecycle-service.js';
+} from './character-lifecycle-service.js';
 import { registerCharacterLifecycleShellContext } from '/scripts/character-lifecycle-shell-context.js';
 import {
     clearChat,
@@ -88,7 +88,7 @@ import {
     renamePastChats,
     saveChatConditional,
     updateRemoteChatName as updateRemoteChatNameService,
-} from '/scripts/chat-ops-service.js';
+} from '../chat/chat-ops-service.js';
 import { persistMainChatMessageListScrollSnapshotBeforeClear, closeWorkspaceChildSlotHost } from '../../components/main-chat/main-chat-runtime.js';
 import {
     applyCharacterLibrarySearch,

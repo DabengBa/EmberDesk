@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { translate } from '../../compat/i18n.js';
+import { translate } from '../../lib/i18n/index.ts';
 import { ContractButton } from '../contract/ContractButton';
 import { externalImportDialogStyles as styles } from './external-import-dialog.styles';
 

@@ -1,15 +1,15 @@
 import { createWorkspaceRealtimeCoordinator } from '/react/login/workspace/realtime.js';
 
-import { t } from '/scripts/i18n.js';
-import { getCurrentUserHandle } from '/scripts/user.js';
+import { t } from './i18n/runtime.ts';
+import { getCurrentUserHandle } from './user.ts';
 import { sharedEventSource } from '/scripts/shared-event-source.js';
 import { isChatSaving } from '/react/login/workspace/chat-state.js';
-import { event_types, eventSource } from '/scripts/events.js';
+import { event_types, eventSource } from './events.ts';
 
-import { getChat, getCurrentChatGenerationTarget, hasUnresolvedChatWrite, retryPendingChatOperations } from '/scripts/chat-ops-service.js';
+import { getChat, getCurrentChatGenerationTarget, hasUnresolvedChatWrite, retryPendingChatOperations } from './chat/chat-ops-service.js';
 import { createWorkspaceConnectivityController } from '/scripts/workspace-connectivity.js';
 import { createWorkspaceRealtimeClient, publishLocalWorkspaceEvent } from '/scripts/workspace-realtime.js';
-import { fetchWithCsrfRecovery, getRequestHeaders, refreshCsrfToken } from '/scripts/request-context.js';
+import { fetchWithCsrfRecovery, getRequestHeaders, refreshCsrfToken } from './request-context.ts';
 import { runtimeSettingsConflict, settingsLifecycle } from './settings/runtime.js';
 
 import { usesWorkspaceGeneration, workspaceGeneration } from './generation/runtime.js';

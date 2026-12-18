@@ -3,7 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 import { SettingField } from '@/components/settings/SettingField';
 import { SettingsSection } from '@/components/settings/SettingsSection';
 import { settingsStyles } from '@/styles/settings-surface.styles';
-import { translate } from '@/compat/i18n.js';
+import { translate } from '../../lib/i18n/index.ts';
 
 type FieldBindings = { form: any; [key: string]: unknown };
 const t = (key: string) => translate(key, null);

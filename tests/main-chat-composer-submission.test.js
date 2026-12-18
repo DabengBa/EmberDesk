@@ -4,17 +4,17 @@ import { loadTsModule } from './helpers/load-ts-module.mjs';
 import { createUserMessageService } from '../app/lib/chat/user-message-service.js';
 
 const events = { emit: vi.fn(async () => {}) };
-vi.doMock('../public/scripts/notifications.js', () => ({ default: { info: vi.fn(), warning: vi.fn(), error: vi.fn(), success: vi.fn() } }));
-vi.doMock('../public/scripts/events.js', () => ({ eventSource: events, event_types: { GENERATION_STARTED: 'started', GENERATION_AFTER_COMMANDS: 'commands' } }));
+vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: { info: vi.fn(), warning: vi.fn(), error: vi.fn(), success: vi.fn() } }));
+vi.doMock('../app/lib/events.ts', () => ({ eventSource: events, event_types: { GENERATION_STARTED: 'started', GENERATION_AFTER_COMMANDS: 'commands' } }));
 vi.doMock('../public/scripts/world-info-service.js', () => ({ getWorldInfoPrompt: vi.fn() }));
 vi.doMock('../public/scripts/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
-vi.doMock('../public/scripts/i18n.js', () => ({ t: strings => strings[0] }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: strings => strings[0] }));
 vi.doMock('../public/scripts/openai.js', () => ({ oai_settings: {} }));
 vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [] } }));
 vi.doMock('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
 const composer = await import('../public/scripts/main-chat-composer-service.js');
 const { registerGenerationShellContext: registerContext, installGenerationLifecycleService } = await import('../public/scripts/generation-shell-context.js');
-const generationEvents = await import('../public/scripts/events.js');
+const generationEvents = await import('../app/lib/events.ts');
 const registerGenerationShellContext = context => registerContext(Object.assign(context, {
     emitGenerationEvent: (type, ...args) => generationEvents.eventSource.emit(generationEvents.event_types[type], ...args),
 }));

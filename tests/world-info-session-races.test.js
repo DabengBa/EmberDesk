@@ -2,7 +2,7 @@ import { describe, expect, vi, test } from 'vitest';
 
 // Isolate the browser-dependent translation module; these tests exercise
 // session identity, not translation or the domain module's import safety.
-vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: text => text }));
 
 function deferred() {
     let resolve;

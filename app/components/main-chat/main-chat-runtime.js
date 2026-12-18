@@ -10,14 +10,14 @@ import {
 import { publishWorkspaceMainChat, scheduleMainChatMessageListPanelRefresh } from '/react/login/workspace/main-chat.js';
 import { characters, this_chid, getCurrentChatId } from '/react/login/workspace/characters.js';
 import { createMainChatScrollWindow } from '/react/login/workspace/chat.js';
-import { trimSpaces, copyText } from '/scripts/utils.js';
-import { CHAT_TRUNCATION } from '/scripts/constants.js';
+import { trimSpaces, copyText } from '../../lib/utils/index.ts';
+import { CHAT_TRUNCATION } from '../../lib/constants.ts';
 import { getRegexedString, regex_placement } from '/scripts/extensions/regex/engine.js';
-import { t, translate } from '/scripts/i18n.js';
-import toastr from '/scripts/notifications.js';
+import { t, translate } from '../../lib/i18n/runtime.ts';
+import toastr from '../../compat/workspace-notifications.js';
 import { getWorkspaceBulkDeleteController } from '/react/login/workspace/dialogue.js';
 import { updateEditArrowClasses } from '/react/login/workspace/generation-service.js';
-import { openWorkspaceShellCharacterLibrary } from '/scripts/character-lifecycle-service.js';
+import { openWorkspaceShellCharacterLibrary } from '../../lib/characters/character-lifecycle-service.js';
 import { chat, chat_metadata, getChatMetadataSession } from '/react/login/workspace/chat-state.js';
 import { getComposerSnapshot } from '/scripts/main-chat-composer-service.js';
 import { createWorkspacePanelCommandPort } from '/scripts/workspace-panel-host-controller.js';
@@ -38,7 +38,7 @@ import {
     deleteLastMessage as deleteLastMessageService,
     deleteMessage as deleteMessageService,
     selectChatGreeting,
-} from '/scripts/chat-ops-service.js';
+} from '../../lib/chat/chat-ops-service.js';
 import { buildMainChatBridgeState, ensureMainChatMessageListReactHost, cleanupMainChatMessageListReactHost } from './main-chat-runtime-bridge-state.js';
 import { buildMainChatBridgeCommands } from './main-chat-runtime-bridge-commands.js';
 import { createMainChatRuntimeViewCommands } from './main-chat-runtime-view-commands.js';

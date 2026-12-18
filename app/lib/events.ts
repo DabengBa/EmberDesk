@@ -1,4 +1,4 @@
-import { EventEmitter } from '../lib/eventemitter.js';
+import { EventEmitter } from './event-emitter';
 
 export const event_types = {
     APP_INITIALIZED: 'app_initialized',
@@ -93,6 +93,6 @@ export const event_types = {
     ITEMIZED_PROMPTS_DELETED: 'itemized_prompts_deleted',
     FRONTEND_FRAME_RENDER_STARTED: 'frontend_frame_render_started',
     FRONTEND_FRAME_RENDER_ENDED: 'frontend_frame_render_ended',
-};
+} as const;
 
 export const eventSource = new EventEmitter([event_types.APP_READY, event_types.APP_INITIALIZED]);

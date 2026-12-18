@@ -1,7 +1,7 @@
 import { useForm } from '@tanstack/react-form';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
-import { translate } from '@/compat/i18n.js';
+import { translate } from '../lib/i18n/index.ts';
 import { buildSetupRequestBody, getSetupErrorMessage, setupMessages } from '@/lib/setup-helpers';
 
 export const freshSchema = z.object({

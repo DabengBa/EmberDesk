@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type R
 import { createPortal } from 'react-dom';
 import * as stylex from '@stylexjs/stylex';
 import { apiFetch } from '../../lib/request';
-import { translate as t } from '../../compat/i18n.js';
+import { translate as t } from '../../lib/i18n/index.ts';
 import { chatBackupsStyles as styles } from '../../styles/chat-backups.styles';
 import { ChatBackupsBrowserList, type ChatBackupInfo } from './ChatBackupsBrowserList';
 

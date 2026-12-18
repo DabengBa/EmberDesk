@@ -1,6 +1,6 @@
 import { beforeEach, expect, vi, test } from 'vitest';
 
-vi.doMock('../public/scripts/notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
+vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
 
 const state = { settingsReady: true, create_save: {}, characters: [{ avatar: 'a', canonical_card_version: 'v1' }], this_chid: 0, favsToHotswap: vi.fn(), chat: [], chat_metadata: {} };
 const shell = {
@@ -17,14 +17,13 @@ const shell = {
     timestampToMoment: () => ({ toISOString: () => '' }), updateFavButtonState: vi.fn(), getThumbnailUrl: () => '',
     setWorldInfoButtonClass: vi.fn(), checkEmbeddedWorld: vi.fn(), getCharacterSource: () => null, saveSettingsDebounced: vi.fn(),
 };
-vi.doMock('../public/scripts/events.js', () => ({ eventSource: { emit: vi.fn() }, event_types: {} }));
+vi.doMock('../app/lib/events.ts', () => ({ eventSource: { emit: vi.fn() }, event_types: {} }));
 vi.doMock('../public/scripts/character-authoring.js', () => ({ buildCharacterAuthoringFormData: () => ({ get: () => 'a' }), getCharacterAuthoringWriteUrl: () => '/edit' }));
 vi.doMock('../public/scripts/character-list-state.js', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: () => true }));
-vi.doMock('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({}) }));
-vi.doMock('../public/scripts/utils.js', () => ({ escapeHtml: value => value, waitUntilCondition: vi.fn() }));
+vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({}) }));
 vi.doMock('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
 vi.doMock('../public/scripts/character-lifecycle-shell-context.js', () => ({ requireCharacterLifecycleShellContext: () => shell }));
-const lifecycle = await import('../public/scripts/character-lifecycle-service.js');
+const lifecycle = await import('../app/lib/characters/character-lifecycle-service.js');
 const { createOrEditCharacter, saveCharacterAuthoringFromPayload, select_selected_character } = lifecycle;
 
 lifecycle.installCharacterReadPorts({

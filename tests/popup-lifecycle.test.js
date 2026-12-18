@@ -1,9 +1,9 @@
 import { afterEach, expect, vi, test } from 'vitest';
 
-vi.doMock('../public/scripts/notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
+vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
 
 vi.doMock('../public/scripts/RossAscends-mods.js', () => ({ shouldSendOnEnter: () => true }));
-vi.doMock('../public/scripts/i18n.js', () => ({ t: strings => strings.join(''), translate: text => text }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: strings => strings.join(''), translate: text => text }));
 vi.doMock('../public/scripts/power-user.js', () => ({ toastPositionClasses: [] }));
 vi.doMock('../public/scripts/utils.js', () => ({
     loadFileToDocument: vi.fn(async () => {}),

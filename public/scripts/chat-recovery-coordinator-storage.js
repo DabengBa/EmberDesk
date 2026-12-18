@@ -1,7 +1,7 @@
-import { localforage } from '../lib.js';
-import toastr from './notifications.js';
-import { getRequestHeaders } from './request-context.js';
-import { getCurrentUserHandle } from './user.js';
+import { localforage } from '/react/login/workspace/foundation.js';
+import toastr from '/react/login/workspace/notifications.js';
+import { getRequestHeaders } from '/react/login/workspace/foundation.js';
+import { getCurrentUserHandle } from '/react/login/workspace/foundation.js';
 import { createChatRecoveryDrafts, createPendingChatRecovery, createConditionalHistoryDelete, createIndexedDbDeleteAtomic } from '/react/login/workspace/chat.js';
 
 export function initializeChatRecoveryStorage({ snapshot, isLiveHistoryTarget }) {

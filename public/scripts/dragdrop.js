@@ -1,4 +1,4 @@
-import { debounce_timeout } from './constants.js';
+import { debounce_timeout } from '/react/login/workspace/foundation.js';
 
 // jQuery's delegated handlers run before body handlers, even when the latter
 // were registered first. Keep that ordering for the nested drop zones.

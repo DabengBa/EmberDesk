@@ -6,18 +6,18 @@ let refreshMemory;
 
 // Keep the command, event bus, memory service and reconciliation real; isolate
 // the shell and generation/network dependencies not involved in this handoff.
-vi.doMock('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({}) }));
+vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({}) }));
 vi.doMock('../public/scripts/generation-shell-context.js', () => ({ requireGenerationShellContext: () => ({ state, saveChatConditional: saveMemory, scheduleMainChatMessageListPanelRefresh: refreshMemory }) }));
 vi.doMock('../public/scripts/openai.js', () => ({ buildChatCompletionRequest: vi.fn(), getChatCompletionModel: () => 'model' }));
 vi.doMock('../public/scripts/chat-generation-auto-recovery.js', () => ({ getFallbackOpenAIModel: () => null }));
 vi.doMock('../public/scripts/utils.js', () => ({ uuidv4: () => 'new-id' }));
-vi.doMock('../public/scripts/constants.js', () => ({ IGNORE_SYMBOL: 'ignore' }));
-vi.doMock('../public/scripts/i18n.js', () => ({ translate: value => value }));
+vi.doMock('../app/lib/constants.ts', () => ({ IGNORE_SYMBOL: 'ignore' }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: value => value }));
 
-const { eventSource, event_types } = await import('../public/scripts/events.js');
+const { eventSource, event_types } = await import('../app/lib/events.ts');
 const { initChatMemory } = await import('../public/scripts/chat-memory-service.js');
 const { partitionChatTurns, computeTurnHash } = await import('../public/scripts/chat-memory-core.js');
-const { createChatMessageCommands } = await import('../public/scripts/chat-message-commands.js');
+const { createChatMessageCommands } = await import('../app/components/main-chat/chat-message-commands.js');
 
 let previousLocalStorage;
 let debug;

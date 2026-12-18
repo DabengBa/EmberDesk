@@ -1,7 +1,7 @@
-import { eventSource, event_types } from './events.js';
+import { eventSource, event_types } from '/react/login/workspace/foundation.js';
 import { PromptManager } from './PromptManager.js';
 import { stringFormat } from './utils.js';
-import { IGNORE_SYMBOL } from './constants.js';
+import { IGNORE_SYMBOL } from '/react/login/workspace/foundation.js';
 import { stripPipelineMarkup } from './reply-pipeline-core.js';
 import { openAIContext, character_names_behavior, oai_settings } from './openai-context.js';
 import { getChatCompletionModel } from './openai-parameters.js';

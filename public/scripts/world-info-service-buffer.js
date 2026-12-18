@@ -11,7 +11,7 @@ import {
     world_info_match_whole_words,
 } from './world-info-state.js';
 import { parseRegexFromString } from './world-info-domain.js';
-import { escapeRegex } from './util/primitives.js';
+import { escapeRegex } from '/react/login/workspace/foundation.js';
 
 /** @typedef {import('./world-info-service.js').WIGlobalScanData} WIGlobalScanData (doc-only) */
 

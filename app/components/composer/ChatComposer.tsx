@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { getWorkspaceSettingsStore } from '../../stores/workspace-settings-store';
 
-import { translate, useTranslated } from '@/compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { ChatComposerFields } from './ChatComposerFields';
 
 const settingsStore = getWorkspaceSettingsStore();

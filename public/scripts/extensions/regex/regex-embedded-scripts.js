@@ -1,7 +1,7 @@
 // Embedded-script consent and preset-change notifications for the regex panel.
 // Helpers live at module level and receive their dependencies explicitly.
-import { accountStorage } from '../../util/AccountStorage.js';
-import { t } from '../../i18n.js';
+import { accountStorage } from '/react/login/workspace/settings.js';
+import { t } from '/react/login/workspace/foundation.js';
 
 const DEPS = [
     'characters', 'this_chid', 'getCurrentChatId', 'renderFeatureTemplateAsync', 'callGenericPopup',

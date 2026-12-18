@@ -1,8 +1,8 @@
 import { afterEach, expect, vi, test } from 'vitest';
 
-vi.doMock('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
-vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: text => text }));
 
 const t = (strings, ...values) => strings.reduce((text, part, index) => text + part + (values[index] ?? ''), '');
 const originalFetch = globalThis.fetch;

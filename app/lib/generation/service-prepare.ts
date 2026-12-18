@@ -1,6 +1,6 @@
 import type { GenerationState } from './service';
-import toastr from '../../../public/scripts/notifications.js';
-import { t } from '../../../public/scripts/i18n.js';
+import toastr from '../../compat/workspace-notifications.js';
+import { t } from '../i18n/runtime.ts';
 import { getComposerSnapshot, clearComposerValue } from '../../../public/scripts/main-chat-composer-service.js';
 import { resolvePipelineModel, resolvePreviewPipelineModel } from '../../../public/scripts/reply-pipeline.js';
 import {

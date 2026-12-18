@@ -17,7 +17,7 @@ const state = page => page.evaluate(async () => {
 const open = (page, file) => page.evaluate(async file => {
     const app1 = await import('/react/login/workspace/character-lifecycle-ports.js');
     const app2 = await import('/react/login/workspace/characters.js');
-    const app3 = await import('/scripts/chat-ops-service.js');
+    const app3 = await import('/react/login/workspace/chat-ops.js');
     await app1.selectCharacterById(app2.characters.findIndex(c => c.avatar === 'dev-character-001.png'));
     await app3.openCharacterChat(file);
 }, file);
@@ -43,27 +43,27 @@ for (const scenario of ['newer chat', 'different character', 'failed read']) {
             await page.route('**/api/chats/get', handler);
             const saves = [];
             page.on('request', r => { if (r.url().endsWith('/api/chats/save')) saves.push(r.postDataJSON()); });
-            await page.evaluate(file => { window.__oldSwitch = import('/scripts/chat-ops-service.js').then(app => app.openCharacterChat(file)); }, session('01'));
+            await page.evaluate(file => { window.__oldSwitch = import('/react/login/workspace/chat-ops.js').then(app => app.openCharacterChat(file)); }, session('01'));
             await Promise.race([held, new Promise((_, reject) => setTimeout(() => reject(new Error('chat read was not held')), 12_000))]);
             if (scenario === 'failed read') {
-                expect(await page.evaluate(async () => (await import('/scripts/chat-ops-service.js')).saveChat())).toBe(false);
+                expect(await page.evaluate(async () => (await import('/react/login/workspace/chat-ops.js')).saveChat())).toBe(false);
                 release();
                 await page.evaluate(() => window.__oldSwitch);
                 expect(saves.filter(save => save.file_name === session('01'))).toEqual([]);
                 await page.evaluate(async () => (await import('/react/login/workspace/character-lifecycle.js')).getCharacters());
                 expect((await state(page)).target).toBe(session('01'));
                 const attemptedSave = page.waitForRequest(r => r.url().endsWith('/api/chats/save'), { timeout: 1000 }).then(() => true, () => false);
-                await page.evaluate(async () => { void (await import('/scripts/chat-ops-service.js')).saveChat(); });
+                await page.evaluate(async () => { void (await import('/react/login/workspace/chat-ops.js')).saveChat(); });
                 expect(await attemptedSave).toBe(false);
                 await page.unroute('**/api/chats/get', handler);
                 handler = undefined;
                 await open(page, session('01'));
                 expect((await state(page)).target).toBe(session('01'));
                 expect((await state(page)).messages.length).toBeGreaterThan(0);
-                expect(await page.evaluate(async () => (await import('/scripts/chat-ops-service.js')).saveChat())).toBe(true);
+                expect(await page.evaluate(async () => (await import('/react/login/workspace/chat-ops.js')).saveChat())).toBe(true);
             } else {
                 if (scenario === 'newer chat') {
-                    await page.evaluate(file => import('/scripts/chat-ops-service.js').then(app => app.openCharacterChat(file)), session('02'));
+                    await page.evaluate(file => import('/react/login/workspace/chat-ops.js').then(app => app.openCharacterChat(file)), session('02'));
                 } else {
                     await page.evaluate(async () => {
                         const app1 = await import('/react/login/workspace/character-lifecycle-ports.js');
@@ -105,12 +105,12 @@ test('refresh during an in-flight chat switch keeps the requested save destinati
         });
         await page.route('**/api/chats/get', handler);
         await page.evaluate(file => {
-            window.__switchResult = import('/scripts/chat-ops-service.js').then(app => app.openCharacterChat(file));
+            window.__switchResult = import('/react/login/workspace/chat-ops.js').then(app => app.openCharacterChat(file));
         }, session('01'));
         await Promise.race([held, new Promise((_, reject) => setTimeout(() => reject(new Error('chat read was not held')), 12_000))]);
         const description = 'chat switch realtime race proof';
         await other.evaluate(async ({ avatar, description }) => {
-            const { getRequestHeaders } = await import('/scripts/request-context.js');
+            const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
             const card = await fetch('/api/characters/get', {
                 method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ avatar_url: avatar }),
             });
@@ -137,7 +137,7 @@ test('refresh during an in-flight chat switch keeps the requested save destinati
         const saved = page.waitForResponse(r => r.url().endsWith('/api/chats/save') && r.request().postData()?.includes(marker));
         await page.evaluate(async marker => {
             const app1 = await import('/react/login/workspace/chat-state.js');
-            const app2 = await import('/scripts/chat-ops-service.js');
+            const app2 = await import('/react/login/workspace/chat-ops.js');
             app1.chat[app1.chat.length - 1].mes += `\n${marker}`;
             void app2.saveChat();
         }, marker);
@@ -195,7 +195,7 @@ for (const mode of ['automatic refresh', 'detail completion']) {
             const saveResponse = page.waitForResponse(r => r.url().endsWith('/api/chats/save') && r.request().postData()?.includes(marker));
             await page.evaluate(async marker => {
                 const app1 = await import('/react/login/workspace/chat-state.js');
-                const app2 = await import('/scripts/chat-ops-service.js');
+                const app2 = await import('/react/login/workspace/chat-ops.js');
                 app1.chat[app1.chat.length - 1].mes += `\n${marker}`;
                 void app2.saveChat();
             }, marker);

@@ -1,5 +1,5 @@
-import { getRequestHeaders } from './request-context.js';
-import { readStoredUiLocale } from './ui-locale.js';
+import { getRequestHeaders } from '/react/login/workspace/foundation.js';
+import { readStoredUiLocale } from '/react/login/workspace/foundation.js';
 import { uuidv4 } from './utils.js';
 import {
     CHAT_MEMORY_MAX_AUTO_ATTEMPTS,

@@ -7,8 +7,8 @@ import { RouterProvider } from '@tanstack/react-router';
 import { Theme } from '@astryxdesign/core';
 import { createRouter } from './router';
 import { emberDeskTheme } from './lib/theme-tokens';
-import { readStoredUiLocale } from '../public/scripts/ui-locale.js';
-import { initializeUiLocale } from './compat/i18n.js';
+import { readStoredUiLocale } from './lib/i18n/ui-locale.ts';
+import { initializeUiLocale } from './lib/i18n/index.ts';
 import { WorkspacePortalOutlet } from './compat/workspace-portals';
 import './styles/workspace-effects.css';
 

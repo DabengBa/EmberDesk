@@ -5,7 +5,7 @@ import { testSetup } from './frontend/frontent-test-utils.js';
 test('editing creator notes replaces formatted contents and clears an empty draft', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { getCharacterAuthoringMirror } = await import('/scripts/character-lifecycle-service.js');
+        const { getCharacterAuthoringMirror } = await import('/react/login/workspace/character-lifecycle.js');
         const shell = (await import('/scripts/character-lifecycle-shell-context.js')).requireCharacterLifecycleShellContext();
         shell.select_rm_create();
         const host = document.getElementById('creator_notes_spoiler');
@@ -23,7 +23,7 @@ test('editing creator notes replaces formatted contents and clears an empty draf
 test('create notes sink removes post-sanitization HTML while preserving isolated styles', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { DOMPurify } = await import('/lib.js');
+        const { DOMPurify } = await import('/react/login/workspace/foundation.js');
         const shell = (await import('/scripts/character-lifecycle-shell-context.js')).requireCharacterLifecycleShellContext();
         const original = DOMPurify.sanitize;
         const sheet = document.createElement('style');
@@ -78,9 +78,9 @@ async function openContaminatedStylesDialog(page, kind) {
         const selected = getContext();
         const character = selected.characters[selected.characterId];
         character.data.creator_notes = '<style>.sink-fixture { color: inherit; }</style>';
-        const { accountStorage } = await import('/scripts/util/AccountStorage.js');
+        const { accountStorage } = await import('/react/login/workspace/settings.js');
         accountStorage.removeItem(`AllowGlobalStyles-${character.avatar}`);
-        const { DOMPurify } = await import('/lib.js');
+        const { DOMPurify } = await import('/react/login/workspace/foundation.js');
         const original = DOMPurify.sanitize;
         let injected = false;
         DOMPurify.sanitize = function (html, config) {
@@ -96,7 +96,7 @@ async function openContaminatedStylesDialog(page, kind) {
         if (kind === 'preference') {
             document.getElementById('creators_note_styles_button').click();
         } else {
-            const { eventSource, event_types } = await import('/scripts/events.js');
+            const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
             setTimeout(() => eventSource.emit(event_types.CHAT_CHANGED), 0);
         }
     }, kind);
@@ -123,7 +123,7 @@ test('initial styles dialog sanitizes its localized template at the sink', async
     expect(await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
         const context = getContext();
-        const { accountStorage } = await import('/scripts/util/AccountStorage.js');
+        const { accountStorage } = await import('/react/login/workspace/settings.js');
         return accountStorage.getItem(`AllowGlobalStyles-${context.characters[context.characterId].avatar}`);
     })).toBe('true');
 });

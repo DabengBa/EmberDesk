@@ -1,24 +1,101 @@
-import { t, translate } from './i18n.js';
-import { delay, escapeHtml, isValidUrl } from './util/utils-legacy-part1.js';
-import toastr from './notifications.js';
-import { Popup } from './popup.js';
-import { equalsIgnoreCaseAndAccents } from './util/utils-legacy-part4.js';
+import {
+    t,
+    translate,
+    delay,
+    escapeHtml,
+    isValidUrl,
+    equalsIgnoreCaseAndAccents,
+    getRequestHeaders,
+    getBase64Async,
+    debounce,
+} from '/react/login/workspace/foundation.js';
+import toastr from '/react/login/workspace/notifications.js';
+import { applyFontIconPickerPresentation } from '/react/login/workspace/font-icon-picker-presentation.js';
+import { this_chid, characters } from '/react/login/workspace/characters.js';
+import { Readability, isProbablyReaderable, DOMPurify } from '/react/login/workspace/foundation.js';
+import { POPUP_RESULT, POPUP_TYPE, Popup } from './popup.js';
+import { collapseNewlines } from './power-user.js';
+import { isMobile } from './RossAscends-mods.js';
+import { getTagsList } from './tags.js';
 import { importWorldInfo } from './world-info.js';
 import { requestExternalCharacterImport } from './external-character-import.js';
-import { getRequestHeaders } from './request-context.js';
-export { getStringHash, setValueByPath, escapeRegex } from './util/primitives.js';
-export { extractDataFromPng } from './util/utils-png.js';
-export * from './util/utils-legacy-part1.js';
-export * from './util/utils-legacy-part2.js';
-export * from './util/utils-legacy-part3.js';
-export * from './util/utils-legacy-part4.js';
-export * from './util/utils-legacy-part5.js';
 
-/**
- * Pagination status string template.
- * @type {string}
- */
-export const PAGINATION_TEMPLATE = '<%= rangeStart %>-<%= rangeEnd %> .. <%= totalNumber %>';
+export { extractDataFromPng } from './util/utils-png.js';
+export {
+    // primitives
+    getStringHash,
+    setValueByPath,
+    deleteValueByPath,
+    getOptionId,
+    escapeRegex,
+    ensurePlainObject,
+    clamp,
+    isOdd,
+    // string
+    canUseNegativeLookbehind,
+    escapeHtml,
+    isValidUrl,
+    stringFormat,
+    trimSpaces,
+    trimToEndSentence,
+    countOccurrences,
+    isTrueBoolean,
+    isFalseBoolean,
+    convertValueType,
+    regexFromString,
+    includesIgnoreCaseAndAccents,
+    equalsIgnoreCaseAndAccents,
+    uuidv4,
+    getUniqueName,
+    getFreeName,
+    humanFileSize,
+    // collections
+    shiftUpByOne,
+    shiftDownByOne,
+    onlyUnique,
+    removeFromArray,
+    normalizeArray,
+    shuffle,
+    // async
+    debounceMap,
+    debounce,
+    cancelDebounce,
+    throttle,
+    delay,
+    createTimeout,
+    waitUntilCondition,
+    Stopwatch,
+    // time
+    formatTime,
+    sortMoments,
+    timestampToMoment,
+    // files
+    getCharaFilename,
+    parseJsonFile,
+    download,
+    isSameFile,
+    getFileText,
+    getFileBuffer,
+    getBase64Async,
+    getFileExtension,
+    convertTextToBase64,
+    isDataURL,
+    getImageSizeFromDataURL,
+    getVideoDurationFromDataURL,
+    getAudioDurationFromDataURL,
+    createThumbnail,
+    ensureImageFormatSupported,
+    saveBase64AsFile,
+    getSanitizedFilename,
+    // dom
+    copyText,
+    isElementInViewport,
+    flashHighlight,
+    shakeElement,
+    runAfterAnimation,
+    addLongPressEvent,
+    loadFileToDocument,
+} from '/react/login/workspace/foundation.js';
 
 export const localizePagination = function (container) {
     for (const [title, translated] of [['Next page', t`Next page`], ['Previous page', t`Previous page`], ['First page', t`First page`], ['Last page', t`Last page`]]) {
@@ -27,33 +104,8 @@ export const localizePagination = function (container) {
 };
 
 /**
- * Renders a dropdown for selecting page size in pagination.
- * @param {number} pageSize Page size
- * @param {number[]} sizeChangerOptions Array of page size options
- * @returns {string} The rendered dropdown element as a string
+ * Updates selected attribute on pagination size dropdown.
  */
-export const renderPaginationDropdown = function (pageSize, sizeChangerOptions) {
-    const sizeSelect = document.createElement('select');
-    sizeSelect.classList.add('J-paginationjs-size-select');
-
-    if (sizeChangerOptions.indexOf(pageSize) === -1) {
-        sizeChangerOptions.unshift(pageSize);
-        sizeChangerOptions.sort((a, b) => a - b);
-    }
-
-    for (let i = 0; i < sizeChangerOptions.length; i++) {
-        const option = document.createElement('option');
-        option.value = `${sizeChangerOptions[i]}`;
-        option.textContent = `${sizeChangerOptions[i]} ${t`/ page`}`;
-        if (sizeChangerOptions[i] === pageSize) {
-            option.setAttribute('selected', 'selected');
-        }
-        sizeSelect.appendChild(option);
-    }
-
-    return sizeSelect.outerHTML;
-};
-
 export const paginationDropdownChangeHandler = function (event, size) {
     const dropdown = event.currentTarget.querySelector('select');
     dropdown?.querySelectorAll('[selected]').forEach(option => option.removeAttribute('selected'));
@@ -61,45 +113,8 @@ export const paginationDropdownChangeHandler = function (event, size) {
 };
 
 /**
- * Parses a file blob as a JSON object.
- * @param {Blob} file The file to read.
- * @returns {Promise<any>} A promise that resolves to the parsed JSON object.
+ * Resets an element's height to its scroll height.
  */
-export async function parseJsonFile(file) {
-    return new Promise((resolve, reject) => {
-        const fileReader = new FileReader();
-        fileReader.readAsText(file);
-        fileReader.onload = event => {
-            try {
-                resolve(JSON.parse(String(event.target.result)));
-            } catch (error) {
-                reject(error);
-            }
-        };
-        fileReader.onerror = error => reject(error);
-    });
-}
-
-/**
- * Copy text to clipboard. Use navigator.clipboard.writeText if available, otherwise use document.execCommand.
- * @param {string} text - The text to copy to the clipboard.
- * @returns {Promise<void>} A promise that resolves when the text has been copied to the clipboard.
- */
-export function copyText(text) {
-    if (navigator.clipboard) {
-        return navigator.clipboard.writeText(text);
-    }
-
-    const parent = document.querySelector('dialog[open]:last-of-type') ?? document.body;
-    const textArea = document.createElement('textarea');
-    textArea.value = text;
-    parent.appendChild(textArea);
-    textArea.focus();
-    textArea.select();
-    document.execCommand('copy');
-    parent.removeChild(textArea);
-}
-
 export async function resetScrollHeight(element) {
     element.style.height = '0px';
     element.style.height = element.scrollHeight + 3 + 'px';
@@ -117,20 +132,18 @@ export async function initScrollHeight(element) {
     const curScrollHeight = Number(element.scrollHeight);
     const diff = curScrollHeight - curHeight;
 
-    if (diff < 3) { return; } //happens when the div isn't loaded yet
+    if (diff < 3) { return; }
 
-    const newHeight = curHeight + diff + 3; //the +3 here is to account for padding/line-height on text inputs
-    //console.log(`init height to ${newHeight}`);
+    const newHeight = curHeight + diff + 3;
     element.style.height = '';
     element.style.height = `${newHeight}px`;
-    //resetScrollHeight(element);
 }
 
 /**
  * Compares elements by their CSS order property. Used for sorting.
  * @param {any} a The first element.
  * @param {any} b The second element.
- * @returns {number} A negative number if a is before b, a positive number if a is after b, or 0 if they are equal.
+ * @returns {number}
  */
 export function sortByCssOrder(a, b) {
     const _a = Number(getComputedStyle(a).order);
@@ -139,62 +152,14 @@ export function sortByCssOrder(a, b) {
 }
 
 /**
- * Deletes a value from a nested object at the given dot-separated path.
- * @param {object} obj Object to delete from
- * @param {string} path Dot-separated key path (e.g. "data.extensions.myKey")
+ * Returns sortable drag delay based on mobile detection.
  */
-export function deleteValueByPath(obj, path) {
-    const keyParts = path.split('.');
-    let current = obj;
-    for (let i = 0; i < keyParts.length - 1; i++) {
-        if (!current || typeof current !== 'object') return;
-        current = current[keyParts[i]];
-    }
-    if (current && typeof current === 'object') {
-        delete current[keyParts[keyParts.length - 1]];
-    }
+export function getSortableDelay() {
+    return isMobile() ? 750 : 50;
 }
 
 /**
- * Flashes the given HTML element via CSS flash animation for a defined period
- * @param {HTMLElement} element - The element to flash
- * @param {number} timespan - A number in milliseconds how the flash should last (default is 2000ms.  Multiples of 1000ms work best, as they end with the flash animation being at 100% opacity)
- */
-export function flashHighlight(element, timespan = 2000) {
-    const flashDuration = 2000; // Duration of a single flash cycle in milliseconds
-
-    element.classList.add('flash', 'animated');
-    element.style.setProperty('--animation-duration', `${flashDuration}ms`);
-
-    // Repeat the flash animation
-    const intervalId = setInterval(() => {
-        element.classList.remove('flash', 'animated');
-        void element.offsetWidth; // Trigger reflow to restart animation
-        element.classList.add('flash', 'animated');
-    }, flashDuration);
-
-    setTimeout(() => {
-        clearInterval(intervalId);
-        element.classList.remove('flash', 'animated');
-        element.style.setProperty('--animation-duration', '');
-    }, timespan);
-}
-
-/**
- * Confirms if the user wants to overwrite an existing data object (like character, world info, etc) if one exists.
- * If no data with the name exists, this simply returns true.
- *
- * @param {string} type - The type of the check ("World Info", "Character", etc)
- * @param {string[]} existingNames - The list of existing names to check against
- * @param {string} name - The new name
- * @param {object} options - Optional parameters
- * @param {boolean} [options.interactive=false] - Whether to show a confirmation dialog when needing to overwrite an existing data object
- * @param {string} [options.actionName='overwrite'] - The action name to display in the confirmation dialog
- * @param {(existingName:string)=>void} [options.deleteAction=null] - Optional action to execute wen deleting an existing data object on overwrite
- * @param {string?} [options.contextHtml=null] - Optional extra HTML to append to the confirmation body
- * @param {object} [options.confirmOptions={}] - Optional Popup.show.confirm options
- * @param {(details: {title: string, typeLabel: string, existing: string}) => Promise<boolean>} [options.confirm] - Optional caller-owned confirmation
- * @returns {Promise<boolean>} True if the user confirmed the overwrite or there is no overwrite needed, false otherwise
+ * Confirms if the user wants to overwrite an existing data object if one exists.
  */
 export async function checkOverwriteExistingData(type, existingNames, name, { interactive = false, actionName = 'Overwrite', deleteAction = null, contextHtml = null, confirmOptions = {}, confirm = null } = {}) {
     const existing = existingNames.find(x => equalsIgnoreCaseAndAccents(x, name));
@@ -216,7 +181,6 @@ export async function checkOverwriteExistingData(type, existingNames, name, { in
 
     toastr.info(`${t`Overwriting Existing ${typeLabel}:`}<br />${escapeHtml(existing)}`, title, { escapeHtml: false });
 
-    // If there is an action to delete the existing data, do it, as the name might be slightly different so file name would not be the same
     if (deleteAction) {
         deleteAction(existing);
     }
@@ -225,67 +189,7 @@ export async function checkOverwriteExistingData(type, existingNames, name, { in
 }
 
 /**
- * Generates a free name by appending a counter to the given name if it already exists in the list
- *
- * @param {string} name - The original name to check for existence in the list
- * @param {string[]} list - The list of names to check for existence
- * @param {(n: number) => string} [numberFormatter=(n) => ` #${n}`] - The function used to format the counter
- * @returns {string} The generated free name
- */
-export function getFreeName(name, list, numberFormatter = (n) => ` #${n}`) {
-    if (!list.includes(name)) {
-        return name;
-    }
-    let counter = 1;
-    while (list.includes(`${name} #${counter}`)) {
-        counter++;
-    }
-    return `${name}${numberFormatter(counter)}`;
-}
-
-/**
- * Toggles the visibility of a drawer by changing the display style of its content.
- * This function skips the usual drawer animation.
- *
- * @param {HTMLElement} drawer - The drawer element to toggle
- * @param {boolean} [expand=true] - Whether to expand or collapse the drawer
- */
-export function toggleDrawer(drawer, expand = true) {
-    /** @type {HTMLElement} */
-    const icon = drawer.querySelector(':scope > .inline-drawer-header .inline-drawer-icon');
-    /** @type {HTMLElement} */
-    const content = drawer.querySelector(':scope > .inline-drawer-content');
-
-    if (!icon || !content) {
-        console.debug('toggleDrawer: No icon or content found in the drawer element.');
-        return;
-    }
-
-    if (expand) {
-        icon.classList.remove('down', 'fa-circle-chevron-down');
-        icon.classList.add('up', 'fa-circle-chevron-up');
-        content.style.display = 'block';
-    } else {
-        icon.classList.remove('up', 'fa-circle-chevron-up');
-        icon.classList.add('down', 'fa-circle-chevron-down');
-        content.style.display = 'none';
-    }
-
-    drawer.dispatchEvent(new CustomEvent('inline-drawer-toggle', { bubbles: true }));
-
-    // Set the height of "autoSetHeight" textareas within the inline-drawer to their scroll height
-    if (!CSS.supports('field-sizing', 'content')) {
-        content.querySelectorAll('textarea.autoSetHeight').forEach(resetScrollHeight);
-    }
-}
-
-/**
  * Imports content from an external URL.
- * @param {string} url URL or UUID of the content to import.
- * @param {Object} [options={}] Options object.
- * @param {string|null} [options.preserveFileName=null] Optional file name to use for the imported content.
- * @param {boolean} [options.showDownloadErrors=true] Show download errors when there is no per-item result UI.
- * @returns {Promise<'character' | 'lorebook' | 'skipped' | 'failed'>} The result of saving the downloaded content.
  */
 export async function importFromExternalUrl(url, { preserveFileName = null, showDownloadErrors = true } = {}) {
     let request;
@@ -338,18 +242,206 @@ export async function importFromExternalUrl(url, { preserveFileName = null, show
     }
 }
 
-/**
- * Shakes the targetElement.
- * @param {HTMLElement} targetElement
- * @param {number} distance Distance in pixels.
- * @param {number} duration Duration in milliseconds.
- * @param {string} easing CSS easing function.
- */
-export function shakeElement(targetElement, distance = 10, duration = 100, easing = 'ease-in-out') {
-    // https://developer.mozilla.org/en-US/docs/Web/API/Element/animate
-    return targetElement.animate([
-        { transform: 'translateX(0)' },
-        { transform: `translateX(${distance}px)` },
-        { transform: 'translateX(0)' },
-    ], { duration, easing });
+function postProcessText(text, collapse = true) {
+    text = text.replace(/\r/g, '');
+    text = text.replace(/\t/g, ' ');
+    text = text.replace(/\u00A0/g, ' ');
+    if (collapse) {
+        text = collapseNewlines(text);
+        text = text.split('\n').map(l => l.trim()).filter(Boolean).join('\n');
+    } else {
+        text = text.replace(/\n{4,}/g, '\n\n\n\n');
+        text = text.split('\n').map(l => /^\s+$/.test(l) ? '' : l).join('\n');
+    }
+    text = text.replace(/ {2,}/g, ' ');
+    text = text.trim();
+    return text;
+}
+
+async function getReadableText(doc, textSelector = 'body') {
+    if (isProbablyReaderable(doc)) {
+        const parser = new Readability(doc);
+        const article = parser.parse();
+        return postProcessText(article.textContent, false);
+    }
+
+    const elements = doc.querySelectorAll(textSelector);
+    const rawText = Array.from(elements).map(e => e.textContent).join('\n');
+    return postProcessText(rawText);
+}
+
+export async function extractTextFromHTML(blob, textSelector = 'body') {
+    const html = await blob.text();
+    const domParser = new DOMParser();
+    const doc = domParser.parseFromString(DOMPurify.sanitize(html), 'text/html');
+    return await getReadableText(doc, textSelector);
+}
+
+export async function extractTextFromMarkdown(blob) {
+    const markdown = await blob.text();
+    return postProcessText(markdown, false);
+}
+
+export async function extractTextFromOffice(blob) {
+    async function checkPluginAvailability() {
+        try {
+            const result = await fetch('/api/plugins/office/probe', {
+                method: 'POST',
+                headers: getRequestHeaders({ omitContentType: true }),
+            });
+            return result.ok;
+        } catch {
+            return false;
+        }
+    }
+
+    const isPluginAvailable = await checkPluginAvailability();
+    if (!isPluginAvailable) {
+        throw new Error('Importing Office documents requires a server plugin. Please refer to the documentation for more information.');
+    }
+
+    const base64 = await getBase64Async(blob);
+    const response = await fetch('/api/plugins/office/parse', {
+        method: 'POST',
+        headers: getRequestHeaders(),
+        body: JSON.stringify({ data: base64 }),
+    });
+
+    if (!response.ok) {
+        throw new Error('Failed to parse the Office document');
+    }
+
+    const data = await response.text();
+    return postProcessText(data, false);
+}
+
+export async function fetchFaFile(name) {
+    const style = document.createElement('style');
+    style.textContent = await (await fetch(`/css/${name}`)).text();
+    document.head.append(style);
+    const sheet = style.sheet;
+    style.remove();
+    const icons = [];
+    const glyphs = new Map();
+    for (const rule of sheet.cssRules) {
+        if (!(rule instanceof CSSStyleRule)) continue;
+        const names = rule.selectorText.split(/,\s*/)
+            .map(selector => /^\.(fa-[\w-]+)(?:::?before)?$/.exec(selector)?.[1])
+            .filter(Boolean);
+        if (!names.length) continue;
+
+        const glyph = rule.style.getPropertyValue('--fa');
+        if (glyph) {
+            const aliases = glyphs.get(glyph);
+            if (aliases) aliases.push(...names);
+            else {
+                glyphs.set(glyph, names);
+                icons.push(names);
+            }
+        } else if (rule.style.content) {
+            icons.push(names);
+        }
+    }
+    return icons;
+}
+
+export async function fetchFa() {
+    return [...new Set(await fetchFaFile('fontawesome.min.css'))];
+}
+
+export async function showFontAwesomePicker(customList = null) {
+    const faList = customList ?? await fetchFa();
+    const fas = {};
+    const dom = document.createElement('div'); {
+        dom.classList.add('faPicker-container');
+        const search = document.createElement('div'); {
+            search.classList.add('faQuery-container');
+            const qry = document.createElement('input'); {
+                qry.classList.add('text_pole');
+                qry.classList.add('faQuery');
+                qry.type = 'search';
+                qry.placeholder = 'Filter icons';
+                qry.autofocus = true;
+                const qryDebounced = debounce(() => {
+                    const result = faList.filter(fa => fa.find(className => className.includes(qry.value.toLowerCase())));
+                    for (const fa of faList) {
+                        if (!result.includes(fa)) {
+                            fas[fa].classList.add('hidden');
+                        } else {
+                            fas[fa].classList.remove('hidden');
+                        }
+                    }
+                });
+                qry.addEventListener('input', () => qryDebounced());
+                search.append(qry);
+            }
+            dom.append(search);
+        }
+        const grid = document.createElement('div'); {
+            grid.classList.add('faPicker');
+            for (const fa of faList) {
+                const opt = document.createElement('div'); {
+                    fas[fa] = opt;
+                    opt.classList.add('menu_button');
+                    opt.classList.add('fa-solid');
+                    opt.classList.add(fa[0]);
+                    opt.title = fa.map(it => it.slice(3)).join(', ');
+                    opt.dataset.result = POPUP_RESULT.AFFIRMATIVE.toString();
+                    opt.addEventListener('click', () => value = fa[0]);
+                    grid.append(opt);
+                }
+            }
+            dom.append(grid);
+        }
+    }
+    let value = '';
+    const picker = new Popup(dom, POPUP_TYPE.TEXT, null, { allowVerticalScrolling: true, okButton: 'No Icon', cancelButton: 'Cancel' });
+    applyFontIconPickerPresentation(dom, picker.dlg, picker.content);
+    await picker.show();
+    if (picker.result == POPUP_RESULT.AFFIRMATIVE) {
+        return value;
+    }
+    return null;
+}
+
+export function findChar({ name = null, allowAvatar = true, insensitive = true, filteredByTags = null, preferCurrentChar = true, quiet = false } = {}) {
+    const matches = (char) => !name || (allowAvatar && char.avatar === name) || (insensitive ? equalsIgnoreCaseAndAccents(char.name, name) : char.name === name);
+
+    const allCharacters = characters;
+    let filteredCharacters = allCharacters;
+    if (filteredByTags) {
+        filteredCharacters = allCharacters.filter(char => {
+            const charTags = getTagsList(char.avatar, false);
+            return filteredByTags.every(tagName => charTags.some(x => x.name == tagName));
+        });
+    }
+
+    const currentChar = allCharacters[this_chid];
+    const currentChars = filteredCharacters.filter(char => currentChar?.avatar === char.avatar);
+
+    if (preferCurrentChar) {
+        const preferredCharSearch = currentChars.filter(matches);
+        if (preferredCharSearch.length > 1) {
+            if (!quiet) toastr.warning(t`Multiple characters found for given conditions.`);
+            else console.warn(t`Multiple characters found for given conditions. Returning the first match.`);
+        }
+        if (preferredCharSearch.length) {
+            return preferredCharSearch[0];
+        }
+    }
+
+    if (allowAvatar && name) {
+        const characterByAvatar = filteredCharacters.find(char => char.avatar === name || (!name.endsWith('.png') && char.avatar === `${name}.png`));
+        if (characterByAvatar) {
+            return characterByAvatar;
+        }
+    }
+
+    const matchingCharacters = name ? filteredCharacters.filter(matches) : filteredCharacters;
+    if (matchingCharacters.length > 1) {
+        if (!quiet) toastr.warning('Multiple characters found for given conditions.');
+        else console.warn('Multiple characters found for given conditions. Returning the first match.');
+    }
+
+    return matchingCharacters[0] || null;
 }

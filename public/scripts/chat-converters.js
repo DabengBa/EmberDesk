@@ -1,7 +1,7 @@
-import toastr from './notifications.js';
-import { t } from './i18n.js';
-import { getRequestHeaders } from './request-context.js';
-import { eventSource, event_types } from './events.js';
+import toastr from '/react/login/workspace/notifications.js';
+import { t } from '/react/login/workspace/foundation.js';
+import { getRequestHeaders } from '/react/login/workspace/foundation.js';
+import { eventSource, event_types } from '/react/login/workspace/foundation.js';
 import {
     extractTextFromHTML,
     extractTextFromMarkdown,

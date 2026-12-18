@@ -1,8 +1,8 @@
 import { expect, vi, test } from 'vitest';
 
-vi.doMock('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
-vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: text => text }));
 
 test('chat lorebook picker updates metadata and every button without jQuery', async () => {
     const { createWorldInfoBookCommands } = await import('../public/scripts/world-info-book-commands.js');

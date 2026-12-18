@@ -1,7 +1,7 @@
 import { chatCompletionDefaultPrompts, promptManagerDefaultPromptOrders } from './PromptManager.js';
 import { showLocalDialog } from './local-dialogs.js';
 import { createPresetDialogs } from './preset-dialogs.js';
-import { t } from './i18n.js';
+import { setTokenizerModelProvider, t } from '/react/login/workspace/foundation.js';
 
 // Installed by the workspace composition root before any domain initialization.
 // State properties must be getters: the shell can replace them after startup.
@@ -190,3 +190,4 @@ export const default_settings = {
 };
 
 export const oai_settings = structuredClone(default_settings);
+setTokenizerModelProvider(() => oai_settings.openai_model);

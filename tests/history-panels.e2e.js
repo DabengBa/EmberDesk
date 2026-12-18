@@ -100,7 +100,7 @@ for (const action of ['search', 'close', 'close and reopen']) {
         try {
             await page.evaluate(async () => {
                 const { getContext } = await import('/scripts/st-context.js');
-                window.__historyCompatTest = import('/scripts/chat-ops-service.js').then(({ displayChats }) => {
+                window.__historyCompatTest = import('/react/login/workspace/chat-ops.js').then(({ displayChats }) => {
                     const context = getContext();
                     return displayChats('delayed compat', context.chatId, '', context.characters[context.characterId].avatar, []);
                 });
@@ -158,7 +158,7 @@ test('public history highlights a requested row after the list has been scrolled
     })) }));
     const display = async (highlightNames) => page.evaluate(async names => {
         const { getContext } = await import('/scripts/st-context.js');
-        const { displayChats } = await import('/scripts/chat-ops-service.js');
+        const { displayChats } = await import('/react/login/workspace/chat-ops.js');
         const context = getContext();
         await displayChats('', context.chatId, '', context.characters[context.characterId].avatar, names);
     }, highlightNames);
@@ -205,7 +205,7 @@ test('public history display renders and highlights a requested row', async ({ p
     const name = await page.locator('#select_chat_div .select_chat_block').first().getAttribute('file_name');
     await page.evaluate(async name => {
         const { getContext } = await import('/scripts/st-context.js');
-        const { displayChats } = await import('/scripts/chat-ops-service.js');
+        const { displayChats } = await import('/react/login/workspace/chat-ops.js');
         const context = getContext();
         await displayChats('', context.chatId, '', context.characters[context.characterId].avatar, [name]);
     }, name);
@@ -336,7 +336,7 @@ isolatedTest('history row deletion waits for the real delete response before res
     await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
         getContext().chat[0].mes = 'history pending delete late edit proof';
-        const { saveChatConditional } = await import('/scripts/chat-ops-service.js');
+        const { saveChatConditional } = await import('/react/login/workspace/chat-ops.js');
         window.__backgroundSave = saveChatConditional();
     });
     await page.waitForTimeout(200);
@@ -346,7 +346,7 @@ isolatedTest('history row deletion waits for the real delete response before res
     await expect(page.locator('#toast-container .toast-error')).toHaveCount(0);
     expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatId)).not.toBe(name);
     await expect.poll(() => page.evaluate(async () => {
-        const storage = (await import('/lib.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
         const keys = (await storage.keys()).filter(key => key.startsWith('recovery-v1:playwright-e2e:'));
         return JSON.stringify(await Promise.all(keys.map(key => storage.getItem(key))));
     })).toContain('history pending delete late edit proof');
@@ -504,7 +504,7 @@ isolatedTest('history import retries a committed upload with the same operation 
 test('partial import failure offers a retry with the same operation id', async ({ page }) => {
     await openCharacterHistory(page);
     // Exercise container recreation while the history dialog is open.
-    await page.evaluate(async () => (await import('/scripts/notifications.js')).default.remove());
+    await page.evaluate(async () => (await import('/react/login/workspace/notifications.js')).default.remove());
     const ids = [];
     await page.route('**/api/chats/import', async route => {
         ids.push(route.request().postDataBuffer().toString('utf8').match(/name="operationId"\r\n\r\n([^\r]+)/)?.[1]);

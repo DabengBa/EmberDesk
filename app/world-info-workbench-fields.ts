@@ -1,4 +1,4 @@
-import { translate } from './compat/i18n.js';
+import { translate } from './lib/i18n/index.ts';
 import * as stylex from '@stylexjs/stylex';
 import type { CompiledStyles } from '@stylexjs/stylex';
 import { z } from 'zod';

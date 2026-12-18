@@ -1,5 +1,5 @@
 import { FILTER_TYPES, FILTER_STATES, DEFAULT_FILTER_STATE, isFilterState } from './filters.js';
-import { accountStorage } from './util/AccountStorage.js';
+import { accountStorage } from '/react/login/workspace/settings.js';
 import { requireCharacterTagsShellContext } from './character-tags-shell-context.js';
 import {
     tags,

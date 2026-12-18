@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import * as stylex from '@stylexjs/stylex';
 
 import type { MainChatCommands } from '../../compat/workspace-commands';
-import { translate, useTranslated } from '../../compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import type { MainChatGreetingsSnapshot } from '../../stores/chat-store';
 import { getAdjacentGreetingIndex } from '../../../public/scripts/main-chat-greetings.js';
 import { mainChatGreetingPickerStyles as styles } from './MainChatGreetingPicker.styles';

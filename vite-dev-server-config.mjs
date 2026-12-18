@@ -7,8 +7,6 @@ const DEFAULT_BACKEND_ORIGIN = 'http://127.0.0.1:8000';
 const DEFAULT_DEV_PORT = 3001;
 const backendPaths = [
     '/api',
-    '/lib.js',
-    '/highlight-chunks/',
     '/csrf-token',
     '/react/login',
     '/style.css',

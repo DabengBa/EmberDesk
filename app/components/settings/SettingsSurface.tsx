@@ -8,8 +8,8 @@ import { SettingsStatusPanels, SettingsSaveStatus } from './SettingsStatusPanels
 import { settingsStyles } from '@/styles/settings-surface.styles';
 import { settingsDrawerStyles } from '@/styles/workspace-panels.styles';
 import { SettingsTabs } from '@/components/settings/SettingsTabs';
-import { translate, useTranslated } from '@/compat/i18n.js';
-import { readStoredUiLocale } from '../../../public/scripts/ui-locale.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
+import { readStoredUiLocale } from '../../lib/i18n/ui-locale.ts';
 import type { RuntimePort } from '@/compat/runtime-port';
 import { parseSettingsPayload, providerSecretKeyBySource, settingsTabDefinitions } from '@/lib/settings-helpers.js';
 import { SAVE_STATUS_TIMEOUT_MS } from './settings-surface-constants';

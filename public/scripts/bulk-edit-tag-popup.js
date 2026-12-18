@@ -1,10 +1,10 @@
 'use strict';
-import toastr from './notifications.js';
+import toastr from '/react/login/workspace/notifications.js';
 
 import { requireCharacterLifecycleShellContext } from './character-lifecycle-shell-context.js';
 import { createBulkTagEditorRuntime, openCharacterTagManager } from './tags.js';
 import { loadWorkspacePanelsModule } from './workspace-panels-react-bridge.js';
-import { t } from './i18n.js';
+import { t } from '/react/login/workspace/foundation.js';
 
 /**
  * Represents a tag control not bound to a single character.

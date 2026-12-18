@@ -1,13 +1,13 @@
-import { lodash } from '../lib.js';
+import { lodash } from '/react/login/workspace/foundation.js';
 import { chat } from '/react/login/workspace/chat-state.js';
-import { system_avatar, systemUserName } from './constants.js';
+import { system_avatar, systemUserName } from '/react/login/workspace/foundation.js';
 import { setSending } from '/react/login/workspace/generation-compat.js';
-import { t } from './i18n.js';
+import { t } from '/react/login/workspace/foundation.js';
 import { addOneMessage } from './message-service.js';
 import { getMessageTimeStamp } from './RossAscends-mods.js';
 
 
-import { renderTemplateAsync } from './templates.js';
+import { renderTemplateAsync } from '/react/login/workspace/foundation.js';
 import { uuidv4 } from './utils.js';
 
 /** @type {Record<string, ChatMessage>} */

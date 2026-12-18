@@ -1,7 +1,7 @@
 import { expect, vi, test } from 'vitest';
 
-vi.doMock('../public/scripts/notifications.js', () => ({ default: {} }));
-vi.doMock('../public/scripts/events.js', () => ({ eventSource: {}, event_types: {} }));
+vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: {} }));
+vi.doMock('../app/lib/events.ts', () => ({ eventSource: {}, event_types: {} }));
 vi.doMock('../public/scripts/frontend-frame.js', () => ({ isFrontendContent: () => false }));
 vi.doMock('../public/scripts/utils.js', () => ({ uuidv4: () => 'id' }));
 const { registerMessageShellContext } = await import('../public/scripts/message-shell-context.js');

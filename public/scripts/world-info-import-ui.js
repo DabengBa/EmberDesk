@@ -1,4 +1,4 @@
-import notificationOwner, { setNotificationHtml } from './notifications.js';
+import notificationOwner, { setNotificationHtml } from '/react/login/workspace/notifications.js';
 import { runWorldInfoFileImport, runWorldInfoBatchImport } from './world-info-import-command.js';
 import { createWorldInfoImportResult, summarizeWorldInfoBatchImport } from './world-info-import-results.js';
 import { createWorldInfoImportRuntime } from './world-info-import-runtime.js';

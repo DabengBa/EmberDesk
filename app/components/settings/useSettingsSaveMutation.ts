@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { translate } from '@/compat/i18n.js';
+import { translate } from '../../lib/i18n/index.ts';
 import {
     buildSettingsFormDefaults,
     buildSettingsSavePayload,

@@ -6,18 +6,24 @@
  */
 export const REACT_OWNED_ATTRIBUTE = 'data-react-i18n-children';
 
-function hasReactOwnedChildren(element) {
+export interface I18nAttributeSpec {
+    raw: string;
+    attributes: string[];
+    key: string;
+}
+
+function hasReactOwnedChildren(element: Element): boolean {
     return typeof element.hasAttribute === 'function'
         && element.hasAttribute(REACT_OWNED_ATTRIBUTE);
 }
 
-export function parseI18nAttributeSpecs(dataI18n) {
+export function parseI18nAttributeSpecs(dataI18n: string | null | undefined): I18nAttributeSpec[] {
     return String(dataI18n ?? '')
         .split(';')
         .map(spec => spec.trim())
         .filter(Boolean)
         .map(spec => {
-            const attributes = [];
+            const attributes: string[] = [];
             let key = spec;
 
             while (key.startsWith('[')) {
@@ -38,7 +44,11 @@ export function parseI18nAttributeSpecs(dataI18n) {
         });
 }
 
-export function applyI18nTranslations(element, dataI18n, localeData) {
+export function applyI18nTranslations(
+    element: Element,
+    dataI18n: string | null | undefined,
+    localeData: Record<string, string> | null | undefined,
+): void {
     for (const entry of parseI18nAttributeSpecs(dataI18n)) {
         if (!entry.key) {
             continue;

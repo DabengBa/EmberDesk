@@ -25,7 +25,7 @@ test('synchronous stop is available while SPA panel preparation is waiting for i
         await expect(page.locator('#workspace-startup').getByRole('status')).toBeVisible();
         const result = await page.evaluate(async urls => {
             // Exercise the native runtime independently, keeping its normal module-graph entry order.
-            await import('/scripts/i18n.js');
+            await import('/react/login/workspace/foundation.js');
             const runtime = await import(urls.generationRuntime);
             const state = await import(urls.generation);
             const characterLifecycle = await import(urls.characterLifecyclePorts);
@@ -80,12 +80,12 @@ test('generation runtime remains usable independently when SPA panel preparation
     await page.reload({ waitUntil: 'commit' });
     await expect(page.locator('#workspace-startup').getByRole('alert')).toBeVisible();
     await page.evaluate(async urls => {
-        await import('/scripts/i18n.js');
+        await import('/react/login/workspace/foundation.js');
         await import(urls.generation);
     }, workspaceModuleUrls);
     expect(attemptRequests).toBe(0);
     const result = await page.evaluate(async urls => {
-        await import('/scripts/i18n.js');
+        await import('/react/login/workspace/foundation.js');
         const runtime = await import(urls.generationRuntime);
         const context = await import('/scripts/generation-shell-context.js');
         const state = await import(urls.generation);
@@ -109,7 +109,7 @@ test('request-scoped prompt injection resolves outlet macros without changing th
     const result = await page.evaluate(async urls => {
         const state = await import(urls.generation);
         const prompt = await import(urls.prompt);
-        const { inject_ids } = await import('/scripts/constants.js');
+        const { inject_ids } = await import('/react/login/workspace/foundation.js');
         const key = inject_ids.CUSTOM_WI_OUTLET('attempt43');
         const previous = state.extension_prompts[key];
         state.extension_prompts[key] = { value: 'global outlet' };

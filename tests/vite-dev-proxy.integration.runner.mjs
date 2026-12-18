@@ -113,7 +113,7 @@ try {
     assert.match(generationSource, /\/app\/lib\/generation\/shared-state\.ts/);
     assert.match(await fetchWorkspaceEntry('generation-attempt', '/app/lib/generation/attempt-executor.ts'), /createGenerationLifecycleService/);
     const actionLoaderSource = await fetchWorkspaceEntry('action-loader', '/app/compat/workspace-action-loader.js');
-    assert.match(actionLoaderSource, /from ["']\/scripts\/notifications\.js["']/);
+    assert.match(actionLoaderSource, /from ["']\/app\/compat\/workspace-notifications\.js["']/);
     assert.match(actionLoaderSource, /export function showActionLoader/);
     assert.match(await fetchWorkspaceEntry('settings-runtime', '/app/lib/settings/runtime.js'), /saveSettingsDebounced/);
     assert.match(await fetchWorkspaceEntry('notifications', '/app/compat/workspace-notifications.js', { hasDefault: true }), /export default notifications/);
@@ -143,8 +143,6 @@ try {
     assert.equal(protectedResponse.status, 204);
 
     for (const requestPath of [
-        '/lib.js',
-        '/highlight-chunks/example-Abc_123.js',
         '/style.css',
         '/css/user.css',
         '/scripts/example.js',
@@ -214,9 +212,9 @@ try {
     const stylex = await fetch(`${origin}/virtual:stylex.css`);
     assert.equal(stylex.status, 200);
     assert.match(stylex.headers.get('content-type'), /^text\/css/);
-    const sourceModule = await fetch(`${origin}/public/scripts/ui-locale.js`);
+    const sourceModule = await fetch(`${origin}/app/lib/i18n/ui-locale.ts`);
     assert.equal(sourceModule.status, 200);
-    assert.notEqual(await sourceModule.text(), 'backend:/public/scripts/ui-locale.js');
+    assert.notEqual(await sourceModule.text(), 'backend:/app/lib/i18n/ui-locale.ts');
     assert.equal((await fetch(`${origin}/not-a-page`, { headers: { accept: 'text/html' } })).status, 404);
     console.log('vite-dev-proxy: ok');
 } finally {

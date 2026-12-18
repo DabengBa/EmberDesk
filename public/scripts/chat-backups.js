@@ -1,8 +1,8 @@
-import toastr from './notifications.js';
-import { t } from './i18n.js';
+import toastr from '/react/login/workspace/notifications.js';
+import { t } from '/react/login/workspace/foundation.js';
 import { getFileExtension } from './utils.js';
 
-import { getRequestHeaders } from './request-context.js';
+import { getRequestHeaders } from '/react/login/workspace/foundation.js';
 import { getContext } from './st-context.js';
 
 export function createChatBackupRestore({ importCharacterChat, displayPastChats }) {

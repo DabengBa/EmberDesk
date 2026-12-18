@@ -1,6 +1,6 @@
-import toastr from '../../../public/scripts/notifications.js';
-import { beginWorkspaceSessionScope, isWorkspaceAbortError } from '../../../public/scripts/workspace-session-scope.js';
-import { getRequestHeaders } from '../../../public/scripts/request-context.js';
+import toastr from '../../compat/workspace-notifications.js';
+import { beginWorkspaceSessionScope, isWorkspaceAbortError } from '../workspace-session-scope.ts';
+import { getRequestHeaders } from '../request-context.ts';
 import {
     POPUP_TYPE,
     animation_duration,

@@ -1,8 +1,8 @@
 import { uuidv4 } from './utils.js';
-import { t, translate } from './i18n.js';
+import { t, translate } from '/react/login/workspace/foundation.js';
 import { INTERACTABLE_CONTROL_CLASS } from './keyboard.js';
 import { FILTER_STATES, isFilterState } from './filters.js';
-import { accountStorage } from './util/AccountStorage.js';
+import { accountStorage } from '/react/login/workspace/settings.js';
 import { requireCharacterTagsShellContext } from './character-tags-shell-context.js';
 import { tags, TAG_FOLDER_TYPES, characterTagsService, compareTagsForSort } from './character-tags-core.js';
 import {

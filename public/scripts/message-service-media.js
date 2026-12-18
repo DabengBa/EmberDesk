@@ -1,4 +1,4 @@
-import { MEDIA_DISPLAY, MEDIA_TYPE, SCROLL_BEHAVIOR } from './constants.js';
+import { MEDIA_DISPLAY, MEDIA_TYPE, SCROLL_BEHAVIOR } from '/react/login/workspace/foundation.js';
 import { requireMessageShellContext } from './message-shell-context.js';
 
 const scheduleMainChatMessageListPanelRefresh = (...args) => requireMessageShellContext().scheduleMainChatMessageListPanelRefresh(...args);

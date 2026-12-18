@@ -7,15 +7,15 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const repoRoot = path.resolve(__dirname, '..');
 
-const i18nSource = fs.readFileSync(path.join(repoRoot, 'public', 'scripts', 'i18n.js'), 'utf8');
-const uiLocaleSource = fs.readFileSync(path.join(repoRoot, 'public', 'scripts', 'ui-locale.js'), 'utf8');
+const i18nSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'i18n', 'runtime.ts'), 'utf8');
+const uiLocaleSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'i18n', 'ui-locale.ts'), 'utf8');
 const zhCn = JSON.parse(fs.readFileSync(path.join(repoRoot, 'public', 'locales', 'zh-cn.json'), 'utf8'));
 // English ships no resource: the translation key is the English source text, so
 // the engine's `localeData?.[key] ?? text` fallback already renders English.
 const shippedLocales = fs.readdirSync(path.join(repoRoot, 'public', 'locales')).sort();
 
-// Mirrors the locale resolution contract implemented by public/scripts/i18n.js
-// (public/scripts/ui-locale.js). One authority, one storage key, and
+// Mirrors the locale resolution contract implemented by app/lib/i18n/runtime.ts
+// (app/lib/i18n/ui-locale.ts). One authority, one storage key, and
 // default to Simplified Chinese for missing, empty, or unknown values.
 const STORAGE_KEY = 'language';
 const DEFAULT_LOCALE = 'zh-cn';
@@ -124,8 +124,8 @@ describe('i18n locale resources', () => {
 
 describe('i18n engine wiring', () => {
     test('locale is resolved from the saved language value, not the browser locale', () => {
-        expect(i18nSource).toContain('} from \'./ui-locale.js\';');
-        expect(i18nSource).toContain('let localeFile = readStoredUiLocale();');
+        expect(i18nSource).toContain('} from \'./ui-locale\';');
+        expect(i18nSource).toContain('let localeFile: string = readStoredUiLocale();');
         expect(i18nSource).not.toContain('navigator.language');
         expect(uiLocaleSource).toContain(`export const UI_LOCALE_STORAGE_KEY = '${STORAGE_KEY}';`);
         expect(uiLocaleSource).toContain('localStorage?.getItem(UI_LOCALE_STORAGE_KEY)');
@@ -137,7 +137,7 @@ describe('i18n engine wiring', () => {
     });
 
     test('selection persists and reloads so one locale context survives', () => {
-        expect(i18nSource).toContain('export function chooseLocale(language)');
+        expect(i18nSource).toContain('export function chooseLocale(language: string): void');
         expect(i18nSource).toContain('localStorage.setItem(storageKey, resolveUiLocale(language));');
         expect(i18nSource).toContain('location.reload();');
     });

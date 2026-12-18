@@ -11,7 +11,7 @@ async function openChat(page, name) {
     await expect.poll(() => page.evaluate(async next => {
         const { getContext } = await import('/scripts/st-context.js');
         const { getComposerSnapshot } = await import('/scripts/main-chat-composer-service.js');
-        const { getCurrentChatGenerationTarget } = await import('/scripts/chat-ops-service.js');
+        const { getCurrentChatGenerationTarget } = await import('/react/login/workspace/chat-ops.js');
         const context = getContext();
         const avatar = context.characters[context.characterId]?.avatar;
         const target = getCurrentChatGenerationTarget();
@@ -34,7 +34,7 @@ async function snapshotFixture(page) {
     await testSetup.awaitST({ page });
     return page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
         const context = getContext();
         const settings = context.chatCompletionSettings;
         const original = {
@@ -54,7 +54,7 @@ async function setup(page, upstream, { stream = false, captureBody = false } = {
     await page.evaluate(async ({ upstream, stream, captureBody }) => {
         const { getContext } = await import('/scripts/st-context.js');
         const { changeMainAPI, saveSettings, setOnlineStatus } = await import('/react/login/workspace/settings-runtime.js');
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
         const context = getContext();
         const id = context.characters.findIndex(character => character?.name === 'Dev Character 001');
         context.chatCompletionSettings.chat_memory_enabled = false;
@@ -82,7 +82,7 @@ async function restoreFixture(page, saved) {
     await page.evaluate(async saved => {
         const { getContext } = await import('/scripts/st-context.js');
         const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
         const settings = getContext().chatCompletionSettings;
         Object.assign(settings, {
             chat_completion_source: saved.original.source, openai_model: saved.original.model,
@@ -101,7 +101,7 @@ async function restoreFixture(page, saved) {
 
 async function api(page, path, body) {
     return page.evaluate(async ({ path, body }) => {
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
         const response = await fetch(`/api/wire-logs${path}`, {
             method: body ? 'POST' : 'GET', headers: getRequestHeaders(),
             ...(body ? { body: JSON.stringify(body) } : {}),

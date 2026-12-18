@@ -1,5 +1,5 @@
-import { eventSource, event_types } from './events.js';
-import { getRequestHeaders } from './request-context.js';
+import { eventSource, event_types } from '/react/login/workspace/foundation.js';
+import { getRequestHeaders } from '/react/login/workspace/foundation.js';
 
 export const SECRET_KEYS = {
     MANCER: 'api_key_mancer',

@@ -1,4 +1,4 @@
-import { Fuse } from '../lib.js';
+import { Fuse } from '/react/login/workspace/foundation.js';
 import { fuzzySearchCategories } from './filters.js';
 
 /**

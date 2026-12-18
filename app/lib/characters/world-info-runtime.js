@@ -1,20 +1,20 @@
 import { substituteParams, name1, extension_prompt_roles, getExtensionPromptByName } from '/react/login/workspace/prompt-runtime.js';
-import toastr from '/scripts/notifications.js';
+import toastr from '../../compat/workspace-notifications.js';
 import { characters, this_chid, menu_type, create_save, getCurrentChatId } from '/react/login/workspace/characters.js';
 import { openWorkspaceShellWorldInfo } from '/scripts/world-info.js';
 import { power_user } from '/scripts/power-user.js';
-import { getCharaFilename } from '/scripts/utils.js';
+import { getCharaFilename } from '../utils/index.ts';
 import { feature_settings } from '/scripts/feature-settings.js';
 import { getTagKeyForEntity } from '/scripts/tags.js';
 import { getRegexedString, regex_placement } from '/scripts/extensions/regex/engine.js';
-import { getTokenCountAsync } from '/scripts/tokenizers.js';
+import { getTokenCountAsync } from '../tokenizers/index.ts';
 import { chat_metadata } from '/react/login/workspace/chat-state.js';
 import { getContext } from '/scripts/st-context.js';
-import { event_types, eventSource } from '/scripts/events.js';
+import { event_types, eventSource } from '../events.ts';
 import { registerWorldInfoShellContext } from '/scripts/world-info-shell-context.js';
-import { createOrEditCharacter, getOneCharacter, select_selected_character } from '/scripts/character-lifecycle-service.js';
-import { saveMetadata } from '/scripts/chat-ops-service.js';
-import { getRequestHeaders } from '/scripts/request-context.js';
+import { createOrEditCharacter, getOneCharacter, select_selected_character } from './character-lifecycle-service.js';
+import { saveMetadata } from '../chat/chat-ops-service.js';
+import { getRequestHeaders } from '../request-context.ts';
 import { getCharacterWorldDraftIdentity, saveCharacterDebounced, authoringCharacterOperations } from './authoring-runtime.js';
 import { saveSettings } from '../settings/runtime.js';
 

@@ -170,7 +170,7 @@ async function startRuntimeSave(page, model, key = '__settingsSave') {
 
 async function readStoredSettings(page) {
     return page.evaluate(async () => {
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
         const response = await fetch('/api/settings/get', { method: 'POST', headers: getRequestHeaders(), body: '{}' });
         return JSON.parse((await response.json()).settings).oai_settings;
     });
@@ -229,7 +229,7 @@ test('a delayed runtime change is not overwritten by an earlier Settings respons
     await expect(panel.locator('.settings-status--success')).toBeVisible();
     await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.openai_model)).toBe(changed);
     await expect.poll(async () => page.evaluate(async () => {
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
         const response = await fetch('/api/settings/get', { method: 'POST', headers: getRequestHeaders(), body: '{}' });
         const data = await response.json();
         return JSON.parse(data.settings).oai_settings.openai_model;

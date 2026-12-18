@@ -10,7 +10,7 @@ import {
 
 describe('React runtime boundary', () => {
     test('keeps native events and context reads in domain owners and out of React surfaces', () => {
-        const splitOwners = new Set(['app/components/main-chat/main-chat-runtime-message-commands.js', 'app/lib/characters/library-search-perf.js', 'app/lib/generation/runtime-workspace-events.js']);
+        const splitOwners = new Set(['app/lib/events.ts', 'app/components/main-chat/main-chat-runtime-message-commands.js', 'app/lib/characters/library-search-perf.js', 'app/lib/generation/runtime-workspace-events.js']);
         expect(collectReactRuntimeBoundaryViolations().filter(({ file, kind }) => !(splitOwners.has(file) && ['legacy-event-source-read', 'legacy-event-types-read'].includes(kind)))).toEqual([]);
     });
 
@@ -319,5 +319,80 @@ describe('React runtime boundary', () => {
         const recoveryOwner = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'generation', 'recovery-actions.js'), 'utf8');
         expect(recoveryOwner).toContain('ports.scheduleRefresh();');
         expect(recoveryBlock).not.toMatch(/chatElement\.find/);
+    });
+});
+
+describe('Phase 0 legacy backflow guard', () => {
+    const baseline = JSON.parse(
+        fs.readFileSync(path.join(repoRoot, 'tests', 'helpers', 'legacy-backflow-baseline.json'), 'utf8'),
+    );
+    const viteConfigSource = fs.readFileSync(path.join(repoRoot, 'vite.config.ts'), 'utf8');
+
+    function walkAppSourceFiles(directory, relativeDirectory = 'app') {
+        return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+            const absolutePath = path.join(directory, entry.name);
+            const relativePath = path.posix.join(relativeDirectory, entry.name);
+            if (entry.isDirectory()) {
+                if (entry.name === 'dist') return [];
+                return walkAppSourceFiles(absolutePath, relativePath);
+            }
+            return entry.isFile() && /\.(?:[cm]?[jt]sx?)$/.test(entry.name) ? [relativePath] : [];
+        });
+    }
+
+    test('keeps retired public/scripts forwarding shells deleted and main_api off /scripts/openai.js in app/', () => {
+        for (const shellPath of baseline.retiredForwardingShells) {
+            expect(fs.existsSync(path.join(repoRoot, shellPath))).toBe(false);
+        }
+
+        const openaiMainApiViolations = [];
+        const openaiImportRe = /import\s*\{([^}]+)\}\s*from\s*['"](?:\/scripts\/|(?:\.\.\/)+public\/scripts\/)openai\.js['"]/g;
+        for (const relativePath of walkAppSourceFiles(path.join(repoRoot, 'app'))) {
+            const source = fs.readFileSync(path.join(repoRoot, relativePath), 'utf8');
+            for (const match of source.matchAll(openaiImportRe)) {
+                if (/\b(?:main_api|setMainApi)\b/.test(match[1])) {
+                    openaiMainApiViolations.push(relativePath);
+                }
+            }
+        }
+        expect(openaiMainApiViolations).toEqual([]);
+    });
+
+    test('forbids adding new app/ -> /scripts/ (or public/scripts/) imports', () => {
+        const legacyImportRe = /(?:from\s*|import\s+(?=['"])|import\s*\(\s*(?:\/\*[\s\S]*?\*\/\s*)?)(['"])((?:\/scripts\/|(?:\.\.\/)+public\/scripts\/|@sillytavern\/)[^'"]+)\1/g;
+        const newEdges = [];
+        for (const relativePath of walkAppSourceFiles(path.join(repoRoot, 'app'))) {
+            const allowed = new Set(baseline.appToLegacyScripts[relativePath] ?? []);
+            const source = fs.readFileSync(path.join(repoRoot, relativePath), 'utf8');
+            for (const match of source.matchAll(legacyImportRe)) {
+                const normalized = match[2]
+                    .replace(/^(?:\.\.\/)+public\/scripts\//, '/scripts/')
+                    .replace(/^@sillytavern\//, '/scripts/');
+                if (!allowed.has(normalized)) {
+                    newEdges.push(`${relativePath} -> ${normalized}`);
+                }
+            }
+        }
+        expect(newEdges).toEqual([]);
+    });
+
+    test('forbids adding new vite.config.ts workspaceEntries entries', () => {
+        const block = viteConfigSource.match(/export const workspaceEntries = \{([\s\S]*?)\n\};/)?.[1] ?? '';
+        const currentKeys = Array.from(block.matchAll(/['"]([^'"]+)['"]\s*:/g), match => match[1]);
+        expect(currentKeys.length).toBeGreaterThan(0);
+        const allowed = new Set(baseline.workspaceEntries);
+        const currentSet = new Set(currentKeys);
+        expect(currentKeys.filter(key => !allowed.has(key))).toEqual([]);
+        expect(baseline.workspaceEntries.filter(key => !currentSet.has(key))).toEqual([]);
+    });
+
+    test('forbids adding new vite.config.ts nativeServicePaths entries', () => {
+        const block = viteConfigSource.match(/function resolveNativeServicePaths\(\) \{[\s\S]*?return new Set\(\[([\s\S]*?)\]\.map/)?.[1] ?? '';
+        const currentPaths = Array.from(block.matchAll(/['"]([^'"]+)['"]/g), match => match[1]);
+        expect(currentPaths.length).toBeGreaterThan(0);
+        const allowed = new Set(baseline.nativeServicePaths);
+        const currentSet = new Set(currentPaths);
+        expect(currentPaths.filter(entry => !allowed.has(entry))).toEqual([]);
+        expect(baseline.nativeServicePaths.filter(entry => !currentSet.has(entry))).toEqual([]);
     });
 });

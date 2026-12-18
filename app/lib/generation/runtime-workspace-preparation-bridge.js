@@ -7,7 +7,7 @@ import { name1, getExtensionPromptByName } from '/react/login/workspace/prompt-r
 import { hasPendingFileAttachment } from '/scripts/chats.js';
 import { chat } from '/react/login/workspace/chat-state.js';
 
-import toastr from '/scripts/notifications.js';
+import toastr from '../../compat/workspace-notifications.js';
 import { createWorkspacePreparation } from './runtime-preparation.js';
 
 export function createWorkspacePreparationBridge(ports) {

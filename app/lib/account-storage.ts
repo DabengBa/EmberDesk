@@ -1,4 +1,4 @@
-import { requestSettingsSave } from '/react/login/workspace/settings.js';
+import { requestSettingsSave } from './settings/save-entry';
 
 const MIGRATED_MARKER = '__migrated';
 const MIGRATABLE_KEYS = [
@@ -35,35 +35,36 @@ const MIGRATABLE_KEYS = [
  * Provides access to account storage of arbitrary key-value pairs.
  */
 class AccountStorage {
-    /**
-     * @type {Record<string, string>} Storage state
-     */
-    #state = {};
-
-    /**
-     * @type {boolean} If the storage was initialized
-     */
+    #state: Record<string, string> = {};
     #ready = false;
 
-    #migrateLocalStorage() {
-        const localStorageKeys = [];
-        for (let i = 0; i < globalThis.localStorage.length; i++) {
-            localStorageKeys.push(globalThis.localStorage.key(i));
+    #migrateLocalStorage(): void {
+        if (typeof globalThis.localStorage === 'undefined') {
+            return;
         }
-        for (const key of localStorageKeys) {
-            if (MIGRATABLE_KEYS.some(k => k.test(key))) {
-                const value = globalThis.localStorage.getItem(key);
-                this.#state[key] = value;
-                globalThis.localStorage.removeItem(key);
+        try {
+            const localStorageKeys: string[] = [];
+            for (let i = 0; i < globalThis.localStorage.length; i++) {
+                const key = globalThis.localStorage.key(i);
+                if (key !== null) {
+                    localStorageKeys.push(key);
+                }
             }
+            for (const key of localStorageKeys) {
+                if (MIGRATABLE_KEYS.some(k => k.test(key))) {
+                    const value = globalThis.localStorage.getItem(key);
+                    if (value !== null) {
+                        this.#state[key] = value;
+                    }
+                    globalThis.localStorage.removeItem(key);
+                }
+            }
+        } catch {
+            // Ignore restricted or unavailable localStorage environments.
         }
     }
 
-    /**
-     * Initialize the account storage.
-     * @param {Object} state Initial state
-     */
-    init(state) {
+    init(state?: Record<string, string> | null): void {
         if (state && typeof state === 'object') {
             this.#state = Object.assign(this.#state, state);
         }
@@ -77,12 +78,7 @@ class AccountStorage {
         this.#ready = true;
     }
 
-    /**
-     * Get the value of a key in account storage.
-     * @param {string} key Key to get
-     * @returns {string|null} Value of the key
-     */
-    getItem(key) {
+    getItem(key: string): string | null {
         if (!this.#ready) {
             console.warn(`AccountStorage not ready (trying to read from ${key})`);
         }
@@ -90,12 +86,7 @@ class AccountStorage {
         return Object.hasOwn(this.#state, key) ? String(this.#state[key]) : null;
     }
 
-    /**
-     * Set a key in account storage.
-     * @param {string} key Key to set
-     * @param {string} value Value to set
-     */
-    setItem(key, value) {
+    setItem(key: string, value: string | number | boolean): void {
         if (!this.#ready) {
             console.warn(`AccountStorage not ready (trying to write to ${key})`);
         }
@@ -110,11 +101,7 @@ class AccountStorage {
         requestSettingsSave();
     }
 
-    /**
-     * Remove a key from account storage.
-     * @param {string} key Key to remove
-     */
-    removeItem(key) {
+    removeItem(key: string): void {
         if (!this.#ready) {
             console.warn(`AccountStorage not ready (trying to remove ${key})`);
         }
@@ -127,21 +114,14 @@ class AccountStorage {
         requestSettingsSave();
     }
 
-    /**
-     * Gets a snapshot of the storage state.
-     * @returns {Record<string, string>} A deep clone of the storage state
-     */
-    getState() {
+    getState(): Record<string, string> {
         return structuredClone(this.#state);
     }
 
     /** Apply account storage from a reconciled settings save without scheduling another save. */
-    replaceState(state) {
-        this.#state = structuredClone(state);
+    replaceState(state: Record<string, string> | null | undefined): void {
+        this.#state = structuredClone(state ?? {});
     }
 }
 
-/**
- * Account storage instance.
- */
 export const accountStorage = new AccountStorage();

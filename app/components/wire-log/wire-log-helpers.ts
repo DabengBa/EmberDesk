@@ -5,7 +5,7 @@
  * i18n bridge, so the module stays loadable as plain ESM by the unit suite.
  */
 
-import { translate } from '../../compat/i18n.js';
+import { translate } from '../../lib/i18n/index.ts';
 
 /** Message previews are capped so one huge turn cannot dominate the list. */
 const PREVIEW_LIMIT = 140;

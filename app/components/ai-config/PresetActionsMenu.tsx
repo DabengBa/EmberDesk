@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { ContractButton } from '../contract/ContractButton';
 import type { PromptPanelBridge } from '../prompt-panel/PromptPanel';
-import { translate, useTranslated } from '@/compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { presetActionStyles } from './preset-actions.styles';
 
 /**

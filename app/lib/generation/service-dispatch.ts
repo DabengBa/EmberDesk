@@ -1,12 +1,12 @@
 import type { assembleOwnedGenerationStep } from './service-assemble';
 import type { PreparedGeneration } from './service-prepare';
 import type { GenerationState } from './service';
-import toastr from '../../../public/scripts/notifications.js';
+import toastr from '../../compat/workspace-notifications.js';
 import { workspaceDiagnostics } from '../workspace-diagnostics';
 import { executeGenerationAttempts, createGenerationCommandPlan } from '../../../public/scripts/chat-generation-command-service.js';
 import { getGenerationFailureDecision, hasFallbackProviderForGeneration } from '../../../public/scripts/chat-generation-lifecycle.js';
 import { getFallbackOpenAIModel } from '../../../public/scripts/chat-generation-auto-recovery.js';
-import { t } from '../../../public/scripts/i18n.js';
+import { t } from '../i18n/runtime.ts';
 import {
     endPipelineRun, getPipelineStepMeta, getCurrentPipelineStep, isPipelineFallbackRound,
     preparePipelineRound, pipelineTextInvocations, resolvePipelineModel,

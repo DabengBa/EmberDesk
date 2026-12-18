@@ -1,4 +1,4 @@
-import notificationOwner from './notifications.js';
+import notificationOwner from '/react/login/workspace/notifications.js';
 import { deleteWorldInfoWithCascade as runDeleteWorldInfoWithCascade } from './world-info-book-ui-operations.js';
 import { promptForWorldInfoName } from './world-info-book-ui-dialogs.js';
 import { duplicateWorldInfoBook } from './world-info-book-ui-commands.js';

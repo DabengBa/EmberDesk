@@ -1,8 +1,8 @@
-import { loader } from './action-loader.js';
-import toastr from './notifications.js';
+import { loader } from '/react/login/workspace/action-loader.js';
+import toastr from '/react/login/workspace/notifications.js';
 import { callGenericPopup, Popup, POPUP_RESULT, POPUP_TYPE } from './popup.js';
-import { t } from './i18n.js';
-import { getRequestHeaders } from './request-context.js';
+import { t } from '/react/login/workspace/foundation.js';
+import { getRequestHeaders } from '/react/login/workspace/foundation.js';
 import { delay, download } from './utils.js';
 import { deleteHistoryChat, createHistoryRenameCommand, exportHistoryChat as exportHistoryFile, runHistoryMenuAction, importHistoryFiles as importHistoryFileList } from '/react/login/workspace/chat.js';
 

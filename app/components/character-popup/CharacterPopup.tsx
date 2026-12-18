@@ -4,7 +4,7 @@ import type { CSSProperties, MouseEvent } from 'react';
 import { ContractButton } from '../contract/ContractButton';
 import { ContractIconButton } from '../contract/ContractIconButton';
 
-import { translate, useTranslated } from '@/compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { useInlineDrawer } from '../../lib/workspace-drawer-service';
 import { characterPopupStyles as styles } from './character-popup.styles';
 import { animation_duration, animation_easing } from '../../lib/workspace-motion';

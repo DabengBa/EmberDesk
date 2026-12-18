@@ -1,4 +1,4 @@
-import { getRequestHeaders } from './request-context.js';
+import { getRequestHeaders } from '/react/login/workspace/foundation.js';
 import { SECRET_KEYS, secret_state, deleteSecret } from './secrets.js';
 import { openAIContext, oai_settings } from './openai-context.js';
 

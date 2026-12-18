@@ -35,7 +35,7 @@ async function createTag(page, name) {
 
 async function persistedTags(page) {
     return page.evaluate(async () => {
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
         const response = await fetch('/api/settings/get', { method: 'POST', headers: getRequestHeaders(), body: '{}' });
         if (!response.ok) throw new Error(`Settings read failed: ${response.status}`);
         return JSON.parse((await response.json()).settings);

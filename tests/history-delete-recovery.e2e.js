@@ -12,7 +12,7 @@ async function prepare(page, message = 'U004 pending deletion recovery proof') {
         await context.selectCharacterById(index);
         const character = context.characters[index];
         context.chat[0].mes = message;
-        const { saveChatDebounced } = await import('/scripts/chat-ops-service.js');
+        const { saveChatDebounced } = await import('/react/login/workspace/chat-ops.js');
         saveChatDebounced();
         return { name: character.chat, avatar: character.avatar, characterName: character.name };
     }, message);
@@ -32,7 +32,7 @@ async function remove(page, name) {
 
 async function containsMessage(page, chat, message) {
     return page.evaluate(async ({ chat, message }) => {
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
         const response = await fetch('/api/chats/get', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ ch_name: chat.characterName, file_name: chat.name, avatar_url: chat.avatar }) });
         if (!response.ok) return false;
         const messages = await response.json();
@@ -42,7 +42,7 @@ async function containsMessage(page, chat, message) {
 
 async function readChat(page, chat) {
     return page.evaluate(async chat => {
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
         const response = await fetch('/api/chats/get', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ ch_name: chat.characterName, file_name: chat.name, avatar_url: chat.avatar }) });
         return { status: response.status, body: await response.json() };
     }, chat);
@@ -83,12 +83,12 @@ test('a background edit during an ambiguous deletion is preserved without resurr
     await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
         getContext().chat[0].mes = 'U004 late edit retained 314159';
-        (await import('/scripts/chat-ops-service.js')).saveChatDebounced();
+        (await import('/react/login/workspace/chat-ops.js')).saveChatDebounced();
     });
     release();
     expect(await deleting).toBe('rejected');
     await expect.poll(() => page.evaluate(async () => {
-        const storage = (await import('/lib.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
         const keys = (await storage.keys()).filter(key => key.startsWith('recovery-v1:playwright-e2e:'));
         return JSON.stringify(await Promise.all(keys.map(key => storage.getItem(key))));
     })).toContain('U004 late edit retained 314159');
@@ -109,7 +109,7 @@ test('an unconfirmed deletion retains the unsaved edit in recovery rather than s
     // The version owner deliberately blocks further saves rather than resurrect it.
     expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat[0].mes)).toBe(message);
     const drafts = await page.evaluate(async () => {
-        const storage = (await import('/lib.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
         const keys = (await storage.keys()).filter(key => key.startsWith('recovery-v1:playwright-e2e:'));
         return Promise.all(keys.map(key => storage.getItem(key)));
     });

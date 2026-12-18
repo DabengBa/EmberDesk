@@ -1,4 +1,4 @@
-import { REASONING_PREFIX, REASONING_SUFFIX } from './constants.js';
+import { REASONING_PREFIX, REASONING_SUFFIX } from '/react/login/workspace/foundation.js';
 import { isCharacterExternalMediaAllowed } from './external-media-policy.js';
 import { filterMessageInlineStyles } from './message-css-policy.js';
 import { requireMessageShellContext } from './message-shell-context.js';

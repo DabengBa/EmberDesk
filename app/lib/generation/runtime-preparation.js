@@ -1,6 +1,6 @@
 import { WorldInfoBuffer } from '/scripts/world-info-service.js';
 import { settingsLifecycle } from '../settings/runtime.js';
-import { readStoredUiLocale } from '/scripts/ui-locale.js';
+import { readStoredUiLocale } from '../i18n/ui-locale.ts';
 import { populateFileAttachment } from '/scripts/chats.js';
 import { createWorkspaceGenerationPreparation } from '/react/login/workspace/generation-compat.js';
 

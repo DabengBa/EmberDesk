@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-vi.doMock('../public/scripts/i18n.js', () => ({
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({
     translate: text => text === 'World book' ? '世界书' : text,
 }));
 

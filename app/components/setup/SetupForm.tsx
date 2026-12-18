@@ -3,7 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 import { setupMessages } from '@/lib/setup-helpers';
 import { loginStyles } from '@/styles/login.styles';
 import { SetupPasswordInput } from './SetupPasswordInput';
-import { translate, useTranslated } from '@/compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 
 type SetupMode = 'fresh' | 'set-password';
 

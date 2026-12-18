@@ -1,5 +1,5 @@
-import toastr from '/scripts/notifications.js';
-import { t } from '/scripts/i18n.js';
+import toastr from '../compat/workspace-notifications.js';
+import { t } from './i18n/runtime.ts';
 import { fixToastrForDialogs } from '/scripts/popup.js';
 
 export function configureWorkspaceToasts() {

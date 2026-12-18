@@ -1,4 +1,4 @@
-import notificationOwner from './notifications.js';
+import notificationOwner from '/react/login/workspace/notifications.js';
 import { world_names } from './world-info-state.js';
 import {
     createWorldInfoEntryFromEditor as createEntryFromEditor,

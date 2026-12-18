@@ -5,7 +5,6 @@ const REPO_ROOT = new URL('../', import.meta.url);
 const CALLERS = [
     'public/scripts/variables.js',
     'public/scripts/power-user.js',
-    'public/scripts/util/AccountStorage.js',
     'public/scripts/RossAscends-mods.js',
     'public/scripts/extensions/regex/regex-settings-migration.js',
     'public/scripts/extensions/regex/engine.js',

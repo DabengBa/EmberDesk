@@ -18,7 +18,7 @@ async function select(page, name) {
 }
 async function saved(page) {
     return await page.evaluate(async () => {
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
         const res = await fetch('/api/settings/get', { method: 'POST', headers: getRequestHeaders(), body: '{}' });
         const json = await res.json();
         return { revision: json.settings_revision, power_user: JSON.parse(json.settings).power_user };
@@ -50,12 +50,12 @@ test('delayed rename snapshot cannot overwrite a newer revoke', async ({ page })
         await route.fulfill({ response });
     });
     await page.evaluate(async name => {
-        const { renameCharacter } = await import('/scripts/character-lifecycle-service.js');
+        const { renameCharacter } = await import('/react/login/workspace/character-lifecycle.js');
         window.pendingRename = renameCharacter(name, { silent: true, renameChats: false });
     }, `${source} renamed`);
     const renamed = await responseReady;
     const revoke = await page.evaluate(async ({ avatar, canonicalId }) => {
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
         const response = await fetch('/api/settings/character-css-authorization', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ characterId: avatar, canonicalId, allowed: false }) });
         const result = await response.json();
         const { requireCharacterLifecycleShellContext } = await import('/scripts/character-lifecycle-shell-context.js');
@@ -96,7 +96,7 @@ test('rename atomically moves the grant even if later settings writes fail', asy
 
     await page.route('**/api/settings/save', route => route.abort());
     const renamed = await page.evaluate(async newName => {
-        const { renameCharacter } = await import('/scripts/character-lifecycle-service.js');
+        const { renameCharacter } = await import('/react/login/workspace/character-lifecycle.js');
         return await renameCharacter(newName, { silent: true, renameChats: false });
     }, `Review Renamed ${source.slice(-3)}`);
     expect(renamed).toBe(true);
@@ -108,7 +108,7 @@ test('rename atomically moves the grant even if later settings writes fail', asy
 
     // Reuse the freed avatar key: the old grant must not resurface at it.
     const changed = await page.evaluate(async reusedName => {
-        const { renameCharacter } = await import('/scripts/character-lifecycle-service.js');
+        const { renameCharacter } = await import('/react/login/workspace/character-lifecycle.js');
         return await renameCharacter(reusedName, { silent: true, renameChats: false });
     }, sourceAvatar.replace(/\.png$/, ''));
 
@@ -123,7 +123,7 @@ test('rename atomically moves the grant even if later settings writes fail', asy
 
     expect(newState.avatar).toBe(old); expect(newState.allowed).toBe(false);
     const delayedStatus = await page.evaluate(async ({ old, canonicalId }) => {
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
         const response = await fetch('/api/settings/character-css-authorization', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ characterId: old, canonicalId, allowed: true }) });
         return response.status;
     }, { old, canonicalId });

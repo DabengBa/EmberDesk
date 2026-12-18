@@ -1,9 +1,9 @@
-import toastr from './notifications.js';
-import { lodash } from '../lib.js';
+import toastr from '/react/login/workspace/notifications.js';
+import { lodash } from '/react/login/workspace/foundation.js';
 
-import { eventSource, event_types } from './events.js';
-import { getRequestHeaders } from './request-context.js';
-import { t } from './i18n.js';
+import { eventSource, event_types } from '/react/login/workspace/foundation.js';
+import { getRequestHeaders } from '/react/login/workspace/foundation.js';
+import { t } from '/react/login/workspace/foundation.js';
 import { getOpenAIPresetService, oai_settings, openai_setting_names, openai_settings } from './openai.js';
 import { Popup } from './popup.js';
 

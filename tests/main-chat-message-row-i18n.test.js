@@ -71,7 +71,7 @@ describe('main chat message row i18n parity', () => {
     });
 
     test('React row uses the shared i18n bridge for programmatic strings', () => {
-        expect(rowSource).toContain('from \'../../compat/i18n.js\'');
+        expect(rowSource).toContain('from \'../../lib/i18n/index.ts\'');
         expect(rowSource).toContain('translate(\'Translate message\')');
         expect(rowSource).not.toContain('翻译消息');
     });

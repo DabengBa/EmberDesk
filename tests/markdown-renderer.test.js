@@ -10,7 +10,7 @@ const showdown = {
     Converter: vi.fn(function () { return converter; }),
 };
 
-vi.doMock('/lib.js', () => ({ showdown }), { virtual: true });
+vi.doMock('showdown', () => ({ default: showdown }));
 vi.doMock('../public/scripts/util/showdown-patch.js', () => ({ addShowdownPatch }));
 
 const markdown = await import('../app/lib/generation/markdown.js');

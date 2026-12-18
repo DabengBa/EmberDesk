@@ -1,14 +1,14 @@
-import toastr from '/scripts/notifications.js';
-import { DOMPurify } from '/lib.js';
+import toastr from '../../compat/workspace-notifications.js';
+import DOMPurify from 'dompurify';
 import { characters, create_save } from '/react/login/workspace/characters.js';
 import { checkEmbeddedWorld, setWorldInfoButtonClass } from '/scripts/world-info.js';
-import { accountStorage } from '/scripts/util/AccountStorage.js';
-import { flashHighlight, waitUntilCondition } from '/scripts/utils.js';
+import { accountStorage } from '../account-storage.ts';
+import { flashHighlight, waitUntilCondition } from '../utils/index.ts';
 import { formatCreatorNotes } from '/scripts/chats.js';
-import { t } from '/scripts/i18n.js';
-import { default_avatar } from '/scripts/constants.js';
+import { t } from '../i18n/runtime.ts';
+import { default_avatar } from '../constants.ts';
 import { createCharacterListEntitySnapshot } from '/scripts/character-list-render-state.js';
-import { selectRightMenuWithAnimation, setCharacterSelectionVisibility } from '/scripts/character-lifecycle-service.js';
+import { selectRightMenuWithAnimation, setCharacterSelectionVisibility } from './character-lifecycle-service.js';
 import {
     getEntitiesList,
     per_page_default,

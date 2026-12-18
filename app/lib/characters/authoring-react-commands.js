@@ -1,4 +1,4 @@
-import toastr from '/scripts/notifications.js';
+import toastr from '../../compat/workspace-notifications.js';
 import { scheduleMainChatMessageListPanelRefresh } from '/react/login/workspace/main-chat.js';
 import { is_send_press } from '/react/login/workspace/generation-compat.js';
 import { characters, this_chid, getCurrentChatId } from '/react/login/workspace/characters.js';
@@ -14,9 +14,9 @@ import {
 } from '/scripts/world-info.js';
 import { openBoundWorldInfoBook } from '/scripts/world-info-bound-book.js';
 import { power_user } from '/scripts/power-user.js';
-import { delay, getCharaFilename } from '/scripts/utils.js';
+import { delay, getCharaFilename } from '../utils/index.ts';
 import { cancelDebouncedMetadataSave } from '/scripts/feature-settings.js';
-import { t } from '/scripts/i18n.js';
+import { t } from '../i18n/runtime.ts';
 import { invalidateMainChatRenderProjection } from '/react/login/workspace/chat-render-model.js';
 import { createCharacterAuthoringDraft } from '/scripts/character-authoring.js';
 import { createWorkspacePanelCommandPort } from '/scripts/workspace-panel-host-controller.js';
@@ -27,10 +27,10 @@ import {
     openCharacterWorldPopup,
     confirmCharacterDeletion,
     select_selected_character,
-} from '/scripts/character-lifecycle-service.js';
+} from './character-lifecycle-service.js';
 import { setCharacterExternalMediaAuthorization } from '/scripts/character-external-media-authorization.js';
-import { saveChatConditional } from '/scripts/chat-ops-service.js';
-import { getRequestHeaders } from '/scripts/request-context.js';
+import { saveChatConditional } from '../chat/chat-ops-service.js';
+import { getRequestHeaders } from '../request-context.ts';
 import { runtimeSettingsConflict } from '../settings/runtime.js';
 import { duplicateCharacter } from './library-runtime.js';
 import { getCharacterSource } from './lifecycle-ports.js';

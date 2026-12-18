@@ -1,4 +1,4 @@
-import { translate } from './i18n.js';
+import { translate } from '/react/login/workspace/foundation.js';
 import { getCharacterLibraryFetchErrorData, hasCharacterLibraryPayloadChanged } from './character-library-query-helpers.js';
 import { createCharacterListPublication, createCharacterListRealtime, createCharacterListReconciliation } from './character-list-state-lifecycle.js';
 

@@ -1,4 +1,4 @@
-import notificationOwner from './notifications.js';
+import notificationOwner from '/react/login/workspace/notifications.js';
 import { setImportedWorldInfoPositions } from './world-info-import-placement.js';
 import { world_names } from './world-info-state.js';
 import { importEmbeddedWorldInfoBook } from './world-info-reference-ui-embedded-import.js';

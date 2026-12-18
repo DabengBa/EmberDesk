@@ -5,7 +5,7 @@
  * can read live bindings without creating an import cycle.
  */
 
-import { WORLD_INFO_POSITION } from './constants.js';
+import { WORLD_INFO_POSITION } from '/react/login/workspace/foundation.js';
 import { StructuredCloneMap } from './util/StructuredCloneMap.js';
 
 export const world_info_insertion_strategy = {

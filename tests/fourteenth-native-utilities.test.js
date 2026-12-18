@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { expect, vi, test } from 'vitest';
-import { parseI18nAttributeSpecs } from '../public/scripts/i18n-data.js';
+import { parseI18nAttributeSpecs } from '../app/lib/i18n/data.ts';
 
 function load(name, context, exports) {
     const path = name === 'action-loader' ? '../app/compat/workspace-action-loader.js' : `../public/scripts/${name}.js`;

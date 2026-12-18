@@ -37,7 +37,7 @@ async function selectCharacter(page, n) {
 
 async function readCard(page, n) {
     return page.evaluate(async avatarUrl => {
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
         const response = await fetch('/api/characters/get', {
             method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ avatar_url: avatarUrl }),
         });
@@ -159,7 +159,7 @@ test('an old create dialog cannot write into a reentered create draft', async ({
     });
     // Use the same public popup command as the authoring action; the create
     // draft has no avatar and must be guarded by its existing session identity.
-    await page.evaluate(() => { window.fe1CreatePopup = import('/scripts/character-lifecycle-service.js').then(module => module.openCharacterWorldPopup()); });
+    await page.evaluate(() => { window.fe1CreatePopup = import('/react/login/workspace/character-lifecycle.js').then(module => module.openCharacterWorldPopup()); });
     const dialog = page.locator('dialog[data-react-popup]');
     await expect(dialog.getByRole('searchbox')).toBeVisible();
     await selectCharacter(page, 5);

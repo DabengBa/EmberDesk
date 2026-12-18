@@ -1,21 +1,20 @@
 /* global toastr */
 import { beforeEach, expect, vi, test } from 'vitest';
 
-vi.doMock('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
 const publish = vi.fn();
 const load = vi.fn(async () => ({ publishCharacterWorldInfoEditorProps: publish }));
 vi.doMock('../public/scripts/workspace-panels-react-bridge.js', () => ({ loadWorkspacePanelsModule: load, getDefaultWorkspaceReactFeatures: () => ({}), isReactWorkspacePanelEnabled: () => true }));
-vi.doMock('../public/scripts/events.js', () => ({ eventSource: { emit: vi.fn() }, event_types: {} }));
+vi.doMock('../app/lib/events.ts', () => ({ eventSource: { emit: vi.fn() }, event_types: {} }));
 vi.doMock('../public/scripts/character-authoring.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
 vi.doMock('../public/scripts/character-list-state.js', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: vi.fn() }));
-vi.doMock('../public/scripts/request-context.js', () => ({ getRequestHeaders: vi.fn() }));
-vi.doMock('../public/scripts/utils.js', () => ({ escapeHtml: value => value, waitUntilCondition: vi.fn() }));
+vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: vi.fn() }));
 vi.doMock('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
 vi.doMock('../public/scripts/world-info-state.js', () => ({ world_info: {}, world_names: [], selected_world_info: [], setWorldNames: vi.fn() }));
 
 const { registerCharacterLifecycleShellContext } = await import('../public/scripts/character-lifecycle-shell-context.js');
-const { installCharacterReadPorts, openCharacterWorldPopup } = await import('../public/scripts/character-lifecycle-service.js');
+const { installCharacterReadPorts, openCharacterWorldPopup } = await import('../app/lib/characters/character-lifecycle-service.js');
 let state, shell, props, finish, cleanup, draftIdentity, worldControl;
 
 beforeEach(() => {

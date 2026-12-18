@@ -129,8 +129,8 @@ test('reasoning reads the current chat and preserves React message identity and 
     await row.evaluate(element => { element.dataset.fe3Identity = 'same-dom-node'; });
     const parsed = await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
-        const { REASONING_PREFIX, REASONING_SUFFIX } = await import('/scripts/constants.js');
-        const { eventSource, event_types } = await import('/scripts/events.js');
+        const { REASONING_PREFIX, REASONING_SUFFIX } = await import('/react/login/workspace/foundation.js');
+        const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
         const context = getContext();
         const message = context.chat[0];
         message.mes = `${REASONING_PREFIX}FE3 thought${REASONING_SUFFIX}\n**After reasoning**`;

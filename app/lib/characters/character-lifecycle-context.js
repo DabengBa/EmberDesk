@@ -1,8 +1,8 @@
 import { requireCharacterLifecycleShellContext } from '../../../public/scripts/character-lifecycle-shell-context.js';
 import { workspaceDiagnostics } from '../workspace-diagnostics.ts';
 import { animation_duration, animation_easing } from '../workspace-motion.ts';
-import { escapeHtml } from '../../../public/scripts/utils.js';
-import { getRequestHeaders } from '../../../public/scripts/request-context.js';
+import { escapeHtml } from '../utils/index.ts';
+import { getRequestHeaders } from '../request-context.ts';
 
 export function noop() {}
 

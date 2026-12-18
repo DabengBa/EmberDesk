@@ -1,4 +1,4 @@
-import toastr from '/scripts/notifications.js';
+import toastr from '../../compat/workspace-notifications.js';
 import { stopGeneration, sendTextareaMessage } from '/react/login/workspace/generation-compat.js';
 import {
     getBackgroundSettings,
@@ -24,31 +24,30 @@ import {
     refreshOpenAIPresetService,
     amount_gen,
     max_context,
-    main_api,
     setAmountGen,
     setMaxContext,
-    setMainApi,
 } from '/scripts/openai.js';
-import { debounce, download, cancelDebounce } from '/scripts/utils.js';
-import { DEFAULT_SAVE_EDIT_TIMEOUT } from '/scripts/constants.js';
+import { main_api, setMainApi } from '../../compat/workspace-settings.ts';
+import { debounce, download, cancelDebounce } from '../utils/index.ts';
+import { DEFAULT_SAVE_EDIT_TIMEOUT } from '../constants.ts';
 import { feature_settings } from '/scripts/feature-settings.js';
 import { tag_map, tags, loadTagsSettings, getTagKeyForEntity } from '/scripts/tags.js';
-import { t } from '/scripts/i18n.js';
+import { t } from '../i18n/runtime.ts';
 import { resolvePersistedCurrentVersion, resolveStartupSettingsPlan } from '/scripts/startup-helpers.js';
 import { setSelectedWorldInfo } from '/scripts/world-info-state.js';
 import { beginSettingsSaveSnapshot, finishSettingsSaveSnapshot } from '/scripts/character-sort-save-guard.js';
 import { initMacros } from '/scripts/macros.js';
-import { setUserControls } from '/scripts/user.js';
+import { setUserControls } from '../user.ts';
 import { validateDisabledSamplers } from '/scripts/samplerSelect.js';
 import { AbortReason } from '/scripts/util/AbortReason.js';
 import { getComposerSnapshot } from '/scripts/main-chat-composer-service.js';
 import { getContext } from '/scripts/st-context.js';
-import { accountStorage } from '/scripts/util/AccountStorage.js';
-import { event_types, eventSource } from '/scripts/events.js';
+import { accountStorage } from '../account-storage.ts';
+import { event_types, eventSource } from '../events.ts';
 import { compressRequest, setRequestCompressionConfig } from '/scripts/request-compression.js';
-import { loadEarlierChatMessages } from '/scripts/chat-ops-service.js';
+import { loadEarlierChatMessages } from '../chat/chat-ops-service.js';
 import { withWorkspaceTabHeader } from '/scripts/workspace-realtime.js';
-import { fetchWithCsrfRecovery, getRequestHeaders } from '/scripts/request-context.js';
+import { fetchWithCsrfRecovery, getRequestHeaders } from '../request-context.ts';
 import { createReactRuntimeProvider } from '/scripts/react-runtime-provider.js';
 import { mountReactMainChatMessageListPanel } from '../../components/main-chat/main-chat-runtime.js';
 import { measureStartupStage } from '../workspace-perf-hooks.js';
@@ -147,7 +146,7 @@ export function installSettingsDrawer() {
     installWorkspaceSettingsDrawerRuntime(reactRuntimePort);
 }
 
-export { DEFAULT_SAVE_EDIT_TIMEOUT } from '/scripts/constants.js';
+export { DEFAULT_SAVE_EDIT_TIMEOUT } from '../constants.ts';
 
 export let saveSettingsDebounced;
 

@@ -30,7 +30,7 @@ async function select(page, name) {
 }
 async function saved(page) {
     return await page.evaluate(async () => {
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
         const res = await fetch('/api/settings/get', { method: 'POST', headers: getRequestHeaders(), body: '{}' });
         const json = await res.json();
         const settings = JSON.parse(json.settings);

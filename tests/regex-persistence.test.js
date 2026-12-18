@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { stripTypeScriptTypes } from 'node:module';
 import { createRegexListBridge } from '../public/scripts/extensions/regex/regex-list-bridge.js';
-import { setValueByPath } from '../public/scripts/util/primitives.js';
+import { setValueByPath } from '../app/lib/utils/primitives.ts';
 import { createRuntimeSettingsConflictGuard } from '../public/scripts/react-runtime-provider.js';
 import { createRuntimeSettingsPersistence, withStrictSettingsSaveFailureHandler } from '../app/lib/settings/runtime-settings-persistence.js';
 import { createBackgroundSettingsController, createWorkspaceSettingsOwner } from '/react/login/workspace/settings.js';

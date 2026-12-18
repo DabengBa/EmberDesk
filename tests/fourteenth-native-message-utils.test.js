@@ -21,11 +21,11 @@ test('native height and CSS order utilities require no jQuery', async () => {
     expect(sort(a, b)).toBe(-3);
 });
 
-test('native shake does not reference a jQuery global', () => {
-    const shake = extract(read('utils'), 'export function shakeElement(', '\n/**');
+test('native shake does not reference a jQuery global', async () => {
+    const { shakeElement } = await import('../app/lib/utils/dom.ts');
     const animation = {};
     const element = { animate: vi.fn(() => animation) };
-    expect(shake(element, 12, 150, 'linear')).toBe(animation);
+    expect(shakeElement(element, 12, 150, 'linear')).toBe(animation);
     expect(element.animate).toHaveBeenCalledWith([{ transform: 'translateX(0)' }, { transform: 'translateX(12px)' }, { transform: 'translateX(0)' }], { duration: 150, easing: 'linear' });
 });
 
@@ -73,8 +73,8 @@ test('message adapters no longer use jQuery or collection-specific shell contrac
 });
 
 // Exercise the actual media module with native DOM-shaped fixtures.
-vi.doMock('../public/scripts/notifications.js', () => ({ default: {} }));
-vi.doMock('../public/scripts/events.js', () => ({ eventSource: {}, event_types: {} }));
+vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: {} }));
+vi.doMock('../app/lib/events.ts', () => ({ eventSource: {}, event_types: {} }));
 vi.doMock('../public/scripts/frontend-frame.js', () => ({ isFrontendContent: () => false }));
 vi.doMock('../public/scripts/utils.js', () => ({ uuidv4: () => 'id', formatTime: value => String(value) }));
 const { registerMessageShellContext } = await import('../public/scripts/message-shell-context.js');

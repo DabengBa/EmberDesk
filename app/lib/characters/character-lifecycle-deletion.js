@@ -1,8 +1,8 @@
-import toastr from '../../../public/scripts/notifications.js';
-import { waitUntilCondition, escapeHtml } from '../../../public/scripts/utils.js';
-import { debounce_timeout } from '../../../public/scripts/constants.js';
+import toastr from '../../compat/workspace-notifications.js';
+import { waitUntilCondition, escapeHtml } from '../utils/index.ts';
+import { debounce_timeout } from '../constants.ts';
 import { buildCascadeSectionHtml, showDeleteConfirmWithCascade } from '../../../public/scripts/world-cascade-dialog.js';
-import { getRequestHeaders } from '../../../public/scripts/request-context.js';
+import { getRequestHeaders } from '../request-context.ts';
 import { getCharacterDeleteCandidates } from '../../../public/scripts/character-list-state.js';
 import { invalidateCharacterExternalMediaAuthorization } from '../../../public/scripts/character-external-media-authorization.js';
 import {

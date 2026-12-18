@@ -432,7 +432,7 @@ test.describe('chat message layout', () => {
         await openSeededChat(page);
         await page.evaluate(async () => {
             const script1 = await import('/react/login/workspace/chat-session-runtime.js');
-            const script2 = await import('/scripts/events.js');
+            const script2 = await import('/react/login/workspace/foundation.js');
             await script1.doNewChat({ deleteCurrentChat: false });
             await script2.eventSource.emit(script2.event_types.CHAT_LOADED, { detail: { source: 'e2e-fresh-chat' } });
         });

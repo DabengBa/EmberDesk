@@ -1,6 +1,6 @@
 import { forwardRef, useImperativeHandle, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
-import { translate, useTranslated } from '@/compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { regexImportTargetStyles } from './regex-import-target.styles';
 
 export type RegexImportTargetValue = 'global' | 'preset' | 'scoped';

@@ -1,11 +1,11 @@
-import toastr from './notifications.js';
-import { eventSource, event_types } from './events.js';
-import { getRequestHeaders } from './request-context.js';
+import toastr from '/react/login/workspace/notifications.js';
+import { eventSource, event_types } from '/react/login/workspace/foundation.js';
+import { getRequestHeaders } from '/react/login/workspace/foundation.js';
 import { removeRetiredExamplePrompts } from './PromptManager.js';
 import { forceCharacterEditorTokenize } from './power-user.js';
 import { SECRET_KEYS } from './secrets.js';
 import { download, getFileText, getSanitizedFilename } from './utils.js';
-import { t } from './i18n.js';
+import { t } from '/react/login/workspace/foundation.js';
 import { isLegacyOpenAICompletionSource } from './openai-provider-capabilities.js';
 import { saveSettingsDebounced, presetDialogs, chat_completion_sources, character_names_behavior, normalizeReasoningEffort, sensitiveFields, settingsToUpdate, default_settings, oai_settings } from './openai-context.js';
 import { reconnectOpenAi } from './openai-connection.js';

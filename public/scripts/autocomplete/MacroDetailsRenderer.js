@@ -1,5 +1,5 @@
 import { CATEGORY_CONFIG, formatMacroSignature } from '../macros/engine/MacroBrowser.js';
-import { t, translate } from '../i18n.js';
+import { t, translate } from '/react/login/workspace/foundation.js';
 import { styleMacroDetails } from './MacroAutoCompleteStyles.js';
 
 /** @typedef {import('../macros/engine/MacroRegistry.js').MacroDefinition} MacroDefinition */

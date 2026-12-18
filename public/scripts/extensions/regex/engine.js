@@ -3,7 +3,7 @@ import { characters, this_chid } from '/react/login/workspace/characters.js';
 import { feature_settings, writeExtensionField } from '../../feature-settings.js';
 import { getPresetManager, saveSettingsStrict } from '../../preset-manager.js';
 
-import { lodash } from '../../../lib.js';
+import { lodash } from '/react/login/workspace/foundation.js';
 import { requestSettingsSave, withStrictSettingsSaveFailureHandler } from '/react/login/workspace/settings.js';
 
 /**

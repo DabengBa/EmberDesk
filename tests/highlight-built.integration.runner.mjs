@@ -1,5 +1,5 @@
 /* global window, document */
-// From the repository root: pnpm run build:lib && node tests/highlight-built.integration.runner.mjs
+// From the repository root: pnpm run build:react && node tests/highlight-built.integration.runner.mjs
 // Requires the Playwright Chromium installation used by the E2E lane.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -10,10 +10,11 @@ import express from 'express';
 import { chromium } from '@playwright/test';
 import full from 'highlight.js';
 import { createServer as createViteServer, parseAst } from 'vite';
-import getViteLibServeMiddleware from '../src/middleware/vite-lib-serve.ts';
+import { getReactLoginServeMiddleware } from '../src/middleware/react-login-serve.ts';
+import { REACT_LOGIN_BASE_PATH } from '../src/react-login-feature.ts';
 
 const app = express();
-app.use(getViteLibServeMiddleware());
+app.use(REACT_LOGIN_BASE_PATH, getReactLoginServeMiddleware());
 app.get('/highlight-helper.js', (req, res) => res.sendFile(path.resolve('public/scripts/highlight-code-block.js')));
 app.get('/fixture.html', (req, res) => res.type('html').send('<!doctype html><title>highlight fixture</title>'));
 app.use((req, res) => res.status(404).send('not found'));
@@ -44,13 +45,12 @@ try {
         }
         return { raw, gzip };
     }
-    const size = await sizeStatic('/lib.js');
+    const size = await sizeStatic('/react/login/workspace/foundation.js');
     assert.ok(seen.size > 1, 'the entry transitive static imports must be counted');
     console.log(`startup: raw=${size.raw} gzip=${size.gzip} files=${[...seen].join(',')}`);
-    for (const url of ['/highlight-chunks/no-such-file.js', '/highlight-chunks/other.txt', '/highlight-chunks/sub/file.js', '/scripts/message-service.js']) {
+    for (const url of ['/lib.js', '/highlight-chunks/no-such-file.js', '/scripts/message-service.js']) {
         assert.equal((await fetch(origin + url)).status, 404, url);
     }
-    assert.equal((await fetch(origin + '/lib.js', { method: 'POST' })).status, 404);
 
     const common = [
         ['js', 'const x = 1;'], ['typescript', 'const x: number = 1;'], ['python', 'def f(x):\n    return x + 1'],
@@ -73,13 +73,15 @@ try {
     const page = await browser.newPage();
     const chunkResponses = [];
     page.on('response', response => {
-        if (new URL(response.url()).pathname.startsWith('/highlight-chunks/')) chunkResponses.push([new URL(response.url()).pathname, response.status()]);
+        if (new URL(response.url()).pathname.startsWith('/react/login/assets/')) chunkResponses.push([new URL(response.url()).pathname, response.status()]);
     });
-    await page.goto(`${proxyOrigin}/fixture.html`);
+    // Load the built production entry from Express so Vite dev middleware does not
+    // intercept /react/login/workspace/foundation.js and bypass /react/login/assets/*.
+    await page.goto(`${origin}/fixture.html`);
     const result = await page.evaluate(async ({ common, rust, auto, expectedCommon, expectedRust, expectedAuto }) => {
-        const lib = await import('/lib.js');
+        const lib = await import('/react/login/workspace/foundation.js');
         const { highlightCodeBlock } = await import('/highlight-helper.js');
-        const identity = lib.hljs === lib.default.hljs && window.hljs === undefined;
+        const identity = Boolean(lib.hljs) && window.hljs === undefined;
         const initialLanguages = lib.hljs.listLanguages();
         const create = (label, text) => {
             const pre = document.createElement('pre'), code = document.createElement('code'), button = document.createElement('i');

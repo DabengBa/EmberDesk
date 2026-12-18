@@ -1,16 +1,16 @@
 /**
  * Compiled owner for the action-loader subsystem.
  *
- * The original browser URL (`/scripts/action-loader.js`) re-exports this entry,
- * so every existing JS caller keeps the same module identity and synchronous
- * named exports. Native services are deliberately imported from `/scripts/...`
+ * Served to native browser callers at `/react/login/workspace/action-loader.js`
+ * so every caller shares the same module identity and synchronous named
+ * exports. Native services are deliberately imported from `/scripts/...`
  * so this entry shares their live state instead of bundling duplicate copies.
  */
 import * as stylex from '@stylexjs/stylex';
 import { actionLoaderStyles } from '@/styles/action-loader.styles';
 
-import toastr from '/scripts/notifications.js';
-import { t } from '/scripts/i18n.js';
+import toastr from './workspace-notifications.js';
+import { t } from '../lib/i18n/runtime.ts';
 import { stopGeneration } from './workspace-generation-compat.js';
 import { Popup, POPUP_RESULT, POPUP_TYPE } from '/scripts/popup.js';
 import { shouldAnimateOverlayHide } from '/scripts/startup-helpers.js';

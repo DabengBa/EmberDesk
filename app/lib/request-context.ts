@@ -1,10 +1,10 @@
-let token;
-let refreshPromise = null;
+let token: string | undefined;
+let refreshPromise: Promise<string | undefined> | null = null;
 
-export function getRequestHeaders({ omitContentType = false } = {}) {
-    const headers = {
+export function getRequestHeaders({ omitContentType = false }: { omitContentType?: boolean } = {}): Record<string, string> {
+    const headers: Record<string, string> = {
         'Content-Type': 'application/json',
-        'X-CSRF-Token': token,
+        'X-CSRF-Token': token as string,
     };
 
     if (omitContentType) {
@@ -14,17 +14,17 @@ export function getRequestHeaders({ omitContentType = false } = {}) {
     return headers;
 }
 
-export async function loadCsrfToken(fetchImpl = fetch) {
+export async function loadCsrfToken(fetchImpl: typeof fetch = fetch): Promise<void> {
     const tokenResponse = await fetchImpl('/csrf-token');
     if (tokenResponse?.ok === false) {
         throw new Error(`Failed to load CSRF token: HTTP ${tokenResponse.status}`);
     }
-    const tokenData = await tokenResponse.json();
+    const tokenData = await tokenResponse.json() as { token?: string };
     token = tokenData.token;
 }
 
 /** Coalesce concurrent CSRF token refreshes so parallel 403 retries share one fetch. */
-export function refreshCsrfToken(fetchImpl = fetch) {
+export function refreshCsrfToken(fetchImpl: typeof fetch = fetch): Promise<string | undefined> {
     if (!refreshPromise) {
         refreshPromise = Promise.resolve()
             .then(async () => {
@@ -38,21 +38,22 @@ export function refreshCsrfToken(fetchImpl = fetch) {
     return refreshPromise;
 }
 
-function withUpdatedCsrfHeader(headers, nextToken) {
+function withUpdatedCsrfHeader(headers: HeadersInit | undefined, nextToken: string | undefined): HeadersInit {
+    const tokenValue = nextToken ?? '';
     if (headers instanceof Headers) {
         const cloned = new Headers(headers);
-        cloned.set('X-CSRF-Token', nextToken);
+        cloned.set('X-CSRF-Token', tokenValue);
         return cloned;
     }
     if (Array.isArray(headers)) {
         const filtered = headers.filter(([key]) => String(key).toLowerCase() !== 'x-csrf-token');
-        return [...filtered, ['X-CSRF-Token', nextToken]];
+        return [...filtered, ['X-CSRF-Token', tokenValue]];
     }
-    const next = { ...headers };
+    const next: Record<string, string> = { ...(headers as Record<string, string> | undefined) };
     for (const key of Object.keys(next)) {
         if (key.toLowerCase() === 'x-csrf-token') delete next[key];
     }
-    next['X-CSRF-Token'] = nextToken;
+    next['X-CSRF-Token'] = tokenValue;
     return next;
 }
 
@@ -60,7 +61,11 @@ function withUpdatedCsrfHeader(headers, nextToken) {
  * Execute `fetch` and transparently refresh the CSRF token once if the server
  * rejects a stale token with HTTP 403 (`Invalid CSRF token`).
  */
-export async function fetchWithCsrfRecovery(input, init = {}, { fetchImpl = fetch } = {}) {
+export async function fetchWithCsrfRecovery(
+    input: RequestInfo | URL,
+    init: RequestInit = {},
+    { fetchImpl = fetch }: { fetchImpl?: typeof fetch } = {},
+): Promise<Response> {
     const response = await fetchImpl(input, init);
     if (response.status !== 403) return response;
 
@@ -68,7 +73,7 @@ export async function fetchWithCsrfRecovery(input, init = {}, { fetchImpl = fetc
     if (!/invalid csrf token/i.test(body)) return response;
 
     const nextToken = await refreshCsrfToken(fetchImpl);
-    const retryInit = {
+    const retryInit: RequestInit = {
         ...init,
         headers: withUpdatedCsrfHeader(init?.headers, nextToken),
     };

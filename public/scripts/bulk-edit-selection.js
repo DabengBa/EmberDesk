@@ -1,5 +1,5 @@
 'use strict';
-import { eventSource, event_types } from './events.js';
+import { eventSource, event_types } from '/react/login/workspace/foundation.js';
 
 /**
  * Owns the bulk-overlay's mutable selection/state bookkeeping. Every field

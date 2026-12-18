@@ -1,5 +1,5 @@
 import { describe, test, expect, vi } from 'vitest';
-import { createChatMessageCommands } from '../public/scripts/chat-message-commands.js';
+import { createChatMessageCommands } from '../app/components/main-chat/chat-message-commands.js';
 import { createChatMessageRowCommands } from '../public/scripts/chat-message-row-commands.js';
 import { getMessageUid } from '../public/scripts/message-uid.js';
 

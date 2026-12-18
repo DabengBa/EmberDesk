@@ -7,7 +7,7 @@ function isReactCharacterLibraryOwner() {
     return document.getElementById('rm_print_characters_block')?.dataset.reactCharacterLibraryOwner === 'react';
 }
 import { BulkEditOverlayState, CharacterContextMenu } from './BulkEditOverlay.js';
-import { event_types, eventSource } from './events.js';
+import { event_types, eventSource } from '/react/login/workspace/foundation.js';
 
 let is_bulk_edit = false;
 

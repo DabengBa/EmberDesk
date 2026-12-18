@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { translate } from '@/compat/i18n.js';
+import { translate } from '../../lib/i18n/index.ts';
 import { MessageError, readJsonObject } from './SettingsSurfaceHelpers';
 
 /** Translates a UI string; the key doubles as the English source text. */

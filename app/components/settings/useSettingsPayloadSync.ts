@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { translate } from '@/compat/i18n.js';
+import { translate } from '../../lib/i18n/index.ts';
 import { buildSettingsFormDefaults, parseSettingsPayload } from '@/lib/settings-helpers.js';
 import type { DisplayedSettingsPayload } from './useSettingsSaveMutation';
 

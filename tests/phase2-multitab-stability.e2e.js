@@ -176,7 +176,7 @@ test.describe('phase 2 multi-tab and session stability', () => {
                 await testSetup.awaitST({ page: tab });
                 await expect(tab.locator('#chat')).toContainText('history-' + key);
                 const saved = await tab.evaluate(async body => {
-                    const { getRequestHeaders } = await import('/scripts/request-context.js');
+                    const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
                     const res = await fetch('/api/chats/get', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify(body) });
                     return (await res.json()).slice(1).map(message => message.mes);
                 }, { avatar_url: avatarUrl, file_name: fileName });
@@ -223,7 +223,7 @@ test.describe('phase 2 multi-tab and session stability', () => {
 
             // Domain-scoped endpoint also commits disjoint domains concurrently without conflict.
             const domainResult = await secondTab.evaluate(async () => {
-                const { getRequestHeaders } = await import('/scripts/request-context.js');
+                const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
                 const getRes = await fetch('/api/settings/get', { method: 'POST', headers: getRequestHeaders(), body: '{}' });
                 const getData = await getRes.json();
                 const rev = getData.settings_domain_revisions?.tags ?? 0;
@@ -247,7 +247,7 @@ test.describe('phase 2 multi-tab and session stability', () => {
             expect(await secondTab.evaluate(() => sessionStorage.getItem('emberdesk:tab-active-character'))).toBe(tab2Active);
 
             const stored = await page.evaluate(async () => {
-                const { getRequestHeaders } = await import('/scripts/request-context.js');
+                const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
                 const res = await fetch('/api/settings/get', { method: 'POST', headers: getRequestHeaders(), body: '{}' });
                 return JSON.parse((await res.json()).settings);
             });
@@ -274,7 +274,7 @@ test.describe('phase 2 multi-tab and session stability', () => {
         try {
             await selectCharacterByName(page, 'Dev Character 001');
             const sharedChatId = await page.evaluate(async () => {
-                const { doNewChat } = await import('/scripts/chat-ops-service.js');
+                const { doNewChat } = await import('/react/login/workspace/chat-ops.js');
                 const { getContext } = await import('/scripts/st-context.js');
                 const context = getContext();
 
@@ -286,11 +286,11 @@ test.describe('phase 2 multi-tab and session stability', () => {
             expect(sharedChatId).toBeTruthy();
 
             await expect.poll(async () => page.evaluate(async () => {
-                const { getCurrentChatGenerationTarget } = await import('/scripts/chat-ops-service.js');
+                const { getCurrentChatGenerationTarget } = await import('/react/login/workspace/chat-ops.js');
                 return getCurrentChatGenerationTarget()?.version ?? null;
             })).not.toBeNull();
             const tabAVersion = await page.evaluate(async () => {
-                const { getCurrentChatGenerationTarget } = await import('/scripts/chat-ops-service.js');
+                const { getCurrentChatGenerationTarget } = await import('/react/login/workspace/chat-ops.js');
                 return getCurrentChatGenerationTarget()?.version ?? null;
             });
 
@@ -309,7 +309,7 @@ test.describe('phase 2 multi-tab and session stability', () => {
                 await closeGreetingB.click();
             }
             await expect.poll(async () => secondTab.evaluate(async () => {
-                const { getCurrentChatGenerationTarget } = await import('/scripts/chat-ops-service.js');
+                const { getCurrentChatGenerationTarget } = await import('/react/login/workspace/chat-ops.js');
                 return getCurrentChatGenerationTarget()?.version ?? null;
             })).toBe(tabAVersion);
 
@@ -340,7 +340,7 @@ test.describe('phase 2 multi-tab and session stability', () => {
             try {
                 await page.evaluate(async () => {
                     const { getContext } = await import('/scripts/st-context.js');
-                    const { saveChatConditional } = await import('/scripts/chat-ops-service.js');
+                    const { saveChatConditional } = await import('/react/login/workspace/chat-ops.js');
                     getContext().chat.at(-1).mes = 'EDIT_WHILE_FROZEN';
                     await saveChatConditional();
                 });

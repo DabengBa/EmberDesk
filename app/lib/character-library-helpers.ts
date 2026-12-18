@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { translate } from '../compat/i18n.js';
+import { translate } from './i18n/index.ts';
 
 interface CharacterLibraryToolbarSortOption {
     value: string;

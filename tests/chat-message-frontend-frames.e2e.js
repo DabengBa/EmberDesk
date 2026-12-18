@@ -510,7 +510,7 @@ async function startFreshGeneratingChat(page) {
     await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
         const context = getContext();
-        const { doNewChat } = await import('/scripts/chat-ops-service.js');
+        const { doNewChat } = await import('/react/login/workspace/chat-ops.js');
         await doNewChat({ deleteCurrentChat: false });
         await context.eventSource.emit(context.eventTypes.CHAT_LOADED, { detail: { source: 'e2e-fresh-chat' } });
     });

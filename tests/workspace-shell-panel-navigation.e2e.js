@@ -380,7 +380,7 @@ test.describe('workspace shell panel navigation', () => {
         await page.mouse.click(10, 600);
         await expect(page.locator('#RegexPanel')).toHaveClass(/closedDrawer/, { timeout: 15_000 });
         await expect.poll(async () => page.evaluate(async () => {
-            const { accountStorage } = await import('/scripts/util/AccountStorage.js');
+            const { accountStorage } = await import('/react/login/workspace/settings.js');
             return accountStorage.getItem('RegexNavOpened');
         })).toBe('false');
 

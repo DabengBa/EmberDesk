@@ -1,4 +1,4 @@
-import toastr from './notifications.js';
+import toastr from '/react/login/workspace/notifications.js';
 import { findChar, escapeHtml } from './utils.js';
 import { FILTER_TYPES } from './filters.js';
 import { requireCharacterTagsShellContext } from './character-tags-shell-context.js';

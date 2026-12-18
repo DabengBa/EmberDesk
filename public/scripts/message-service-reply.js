@@ -1,4 +1,4 @@
-import { eventSource, event_types } from './events.js';
+import { eventSource, event_types } from '/react/login/workspace/foundation.js';
 import { requireMessageShellContext } from './message-shell-context.js';
 
 import { uuidv4 } from './utils.js';

@@ -1,8 +1,8 @@
-import { DOMPurify } from '../lib.js';
-import { t } from './i18n.js';
-import { renderTemplateAsync } from './templates.js';
+import { DOMPurify } from '/react/login/workspace/foundation.js';
+import { t } from '/react/login/workspace/foundation.js';
+import { renderTemplateAsync } from '/react/login/workspace/foundation.js';
 import { callGenericPopup, POPUP_RESULT, POPUP_TYPE } from './popup.js';
-import { runCharacterNavigation } from './character-lifecycle-service.js';
+import { runCharacterNavigation } from '/react/login/workspace/character-lifecycle.js';
 import { characters, this_chid } from '/react/login/workspace/characters.js';
 import { getCurrentEntityId, getStyleContentsFromMarkdown, StylesPreference } from './chat-style-tags.js';
 

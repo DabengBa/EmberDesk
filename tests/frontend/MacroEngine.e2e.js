@@ -5,25 +5,23 @@ import { test, evaluation } from './macro-test.js';
 test.describe('MacroEngine', () => {
     test.beforeEach(testSetup.awaitST);
 
-    test('extensions can replace and restore macro singletons and public libraries', async ({ page }) => {
+    test('macro singletons can be replaced and restored', async ({ page }) => {
         const replaced = await page.evaluate(async () => {
             const { macros } = await import('/scripts/macros/macro-system.js');
-            const { default: libraries } = await import('/lib.js');
             const result = [];
-            for (const key of ['engine', 'registry', 'envBuilder', 'lexer', 'parser', 'cstWalker', 'lodash']) {
-                const owner = key === 'lodash' ? libraries : macros;
-                const original = owner[key];
+            for (const key of ['engine', 'registry', 'envBuilder', 'lexer', 'parser', 'cstWalker']) {
+                const original = macros[key];
                 const replacement = {};
                 try {
-                    owner[key] = replacement;
-                    if (original && owner[key] === replacement) result.push(key);
+                    macros[key] = replacement;
+                    if (original && macros[key] === replacement) result.push(key);
                 } finally {
-                    owner[key] = original;
+                    macros[key] = original;
                 }
             }
             return result;
         });
-        expect(replaced).toEqual(['engine', 'registry', 'envBuilder', 'lexer', 'parser', 'cstWalker', 'lodash']);
+        expect(replaced).toEqual(['engine', 'registry', 'envBuilder', 'lexer', 'parser', 'cstWalker']);
     });
 
     test.describe('Basic evaluation', () => {
@@ -704,8 +702,7 @@ test.describe('MacroEngine', () => {
                 const { getStringHash } = await import('/scripts/utils.js');
                 /** @type {import('../../app/stores/chat-store.ts')} */
                 const { chat_metadata } = await import('/react/login/workspace/chat-state.js');
-                /** @type {import('../../public/lib.js')} */
-                const { seedrandom } = await import('/lib.js');
+                const { seedrandom } = await import('/react/login/workspace/foundation.js');
 
                 // Only register once
                 if (MacroRegistry.getMacro('testablePick')) return;

@@ -18,7 +18,7 @@ import {
     buildRawGenerationPrompt,
     installGenerationCompatFacade,
 } from '/react/login/workspace/generation-compat.js';
-import toastr from '/scripts/notifications.js';
+import toastr from '../../compat/workspace-notifications.js';
 import { updateOptionsMenuState } from '/react/login/workspace/options-menu-state.js';
 import { scheduleMainChatMessageListPanelRefresh } from '/react/login/workspace/main-chat.js';
 import { this_chid, name2, getCurrentChatId } from '/react/login/workspace/characters.js';
@@ -32,10 +32,10 @@ import {
     chat_completion_sources,
     getChatCompletionModel,
     amount_gen,
-    main_api,
     setAmountGen,
 } from '/scripts/openai.js';
-import { trimToEndSentence } from '/scripts/utils.js';
+import { main_api } from '../../compat/workspace-settings.ts';
+import { trimToEndSentence } from '../utils/index.ts';
 
 
 import { createQuietGenerationLifecycleContract } from '/scripts/chat-generation-lifecycle.js';
@@ -43,7 +43,7 @@ import { createGenerationCommand, createGenerationRequestEnvelope, installGenera
 import { endPipelineRun } from '/scripts/reply-pipeline.js';
 
 
-import { t } from '/scripts/i18n.js';
+import { t } from '../i18n/runtime.ts';
 
 import { hasPendingFileAttachment } from '/scripts/chats.js';
 import {
@@ -57,12 +57,12 @@ import { setComposerValue, getComposerSnapshot } from '/scripts/main-chat-compos
 
 import { removeReasoningFromString } from '/scripts/reasoning.js';
 import { system_message_types } from '/scripts/system-messages.js';
-import { event_types, eventSource } from '/scripts/events.js';
+import { event_types, eventSource } from '../events.ts';
 
 import { executeGenerationRequestInShell, getCurrentGenerationContextIdentity, isUserStoppedGeneration } from '/react/login/workspace/generation-service.js';
 import { cleanUpMessage, scrollChatToBottom } from '/scripts/message-service.js';
 import { createGenerationRuntimeControls, getGenerationLifecycleService, registerGenerationShellContext } from '/scripts/generation-shell-context.js';
-import { saveChatConditional, saveChatDebounced } from '/scripts/chat-ops-service.js';
+import { saveChatConditional, saveChatDebounced } from '../chat/chat-ops-service.js';
 
 
 import {

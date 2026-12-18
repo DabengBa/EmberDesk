@@ -1,4 +1,4 @@
-import { translate } from './i18n.js';
+import { translate } from '/react/login/workspace/foundation.js';
 
 /**
  * User-facing copy for the first-run setup screen.

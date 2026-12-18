@@ -13,7 +13,7 @@ import {
     world_info,
     selected_world_info,
 } from './world-info-state.js';
-import { getStringHash } from './util/primitives.js';
+import { getStringHash } from '/react/login/workspace/foundation.js';
 import { WorldInfoBuffer } from './world-info-service-buffer.js';
 import { getCharacterLore as loadCharacterLore, getGlobalLore as loadGlobalLore, getChatLore as loadChatLore, parseDecorators as parseWorldInfoDecorators } from './world-info-service-lore.js';
 export { WorldInfoBuffer } from './world-info-service-buffer.js';

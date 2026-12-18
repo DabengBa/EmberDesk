@@ -1,5 +1,5 @@
 // Shell context bridge split from runtime.js.
-import { event_types, eventSource } from '/scripts/events.js';
+import { event_types, eventSource } from '../events.ts';
 import { createGenerationShellAccessors } from './runtime-shell-accessors.js';
 
 function createGenerationShellState() {

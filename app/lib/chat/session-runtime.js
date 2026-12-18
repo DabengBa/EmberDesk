@@ -1,5 +1,5 @@
 import { substituteParams, name1 } from '/react/login/workspace/prompt-runtime.js';
-import toastr from '/scripts/notifications.js';
+import toastr from '../../compat/workspace-notifications.js';
 import { characters, this_chid, name2, getCurrentChatId } from '/react/login/workspace/characters.js';
 import { cancelDebouncedMetadataSave } from '/scripts/feature-settings.js';
 import * as chatDomain from '/scripts/chat-domain.js';
@@ -9,12 +9,12 @@ import { charactersOwner, setCharacterId, setCharacterName } from '../characters
 import { humanizedDateTime, getMessageTimeStamp } from '/scripts/RossAscends-mods.js';
 import { applyResetChatState } from '/scripts/chat-state-reset.js';
 import { createChatImportOperation } from '/scripts/chat-import-protocol.js';
-import { sortMoments, timestampToMoment, uuidv4 } from '/scripts/utils.js';
-import { systemUserName } from '/scripts/constants.js';
+import { sortMoments, timestampToMoment, uuidv4 } from '../utils/index.ts';
+import { systemUserName } from '../constants.ts';
 import { getRegexedString, regex_placement } from '/scripts/extensions/regex/engine.js';
-import { t } from '/scripts/i18n.js';
+import { t } from '../i18n/runtime.ts';
 import { populateFileAttachment, preserveNeutralChat, restoreNeutralChat } from '/scripts/chats.js';
-import { getCurrentUserHandle } from '/scripts/user.js';
+import { getCurrentUserHandle } from '../user.ts';
 import {
     chat,
     chat_metadata,
@@ -23,9 +23,9 @@ import {
 import { getComposerSnapshot } from '/scripts/main-chat-composer-service.js';
 import { buildGreetingOptions } from '/scripts/main-chat-greetings.js';
 import { SAFETY_CHAT, sendSystemMessage, system_message_types } from '/scripts/system-messages.js';
-import { event_types, eventSource } from '/scripts/events.js';
+import { event_types, eventSource } from '../events.ts';
 import { configureWorkspaceChatRecovery } from '/scripts/chat-recovery-coordinator.js';
-import { getCharacters, select_selected_character } from '/scripts/character-lifecycle-service.js';
+import { getCharacters, select_selected_character } from '../characters/character-lifecycle-service.js';
 import { addOneMessage } from '/scripts/message-service.js';
 import {
     clearChat,
@@ -39,10 +39,10 @@ import {
     printMessages,
     renameChat as renameChatService,
     saveChatConditional,
-} from '/scripts/chat-ops-service.js';
+} from './chat-ops-service.js';
 import { registerChatOpsShellContext } from '/scripts/chat-ops-shell-context.js';
 import { createChatOpsShellStatePorts } from './session-runtime-shell-state.js';
-import { getRequestHeaders } from '/scripts/request-context.js';
+import { getRequestHeaders } from '../request-context.ts';
 import {
     mainChatMessageUiState,
 } from '../../components/main-chat/main-chat-runtime.js';

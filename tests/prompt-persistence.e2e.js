@@ -74,7 +74,7 @@ test('prompt edited in the drawer is saved to the preset and survives reload', a
     }
     async function readStored() {
         return page.evaluate(async () => {
-            const { getRequestHeaders } = await import('/scripts/request-context.js');
+            const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
             const response = await fetch('/api/settings/get', { method: 'POST', headers: getRequestHeaders(), body: '{}' });
             if (!response.ok) throw new Error(`settings read failed: ${response.status}`);
             const data = await response.json();

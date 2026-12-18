@@ -1,4 +1,4 @@
-import toastr from '/scripts/notifications.js';
+import toastr from '../../compat/workspace-notifications.js';
 import { publishCharacterAuthoringPanelProps } from '/react/login/workspace/character-authoring-panel.js';
 import {
     getAuthoringOwner,
@@ -17,14 +17,14 @@ import {
     publishReactWorldInfoPanelSnapshot,
 } from '/scripts/world-info.js';
 import { createWorldInfoMountScheduler } from '/scripts/world-info-workbench-service.js';
-import { debounce, getBase64Async } from '/scripts/utils.js';
-import { t } from '/scripts/i18n.js';
+import { debounce, getBase64Async } from '../utils/index.ts';
+import { t } from '../i18n/runtime.ts';
 import { POPUP_RESULT, POPUP_TYPE, Popup, callGenericPopup } from '/scripts/popup.js';
-import { renderTemplateAsync } from '/scripts/templates.js';
+import { renderTemplateAsync } from '../templates.ts';
 import { INTERACTABLE_CONTROL_CLASS } from '/scripts/keyboard.js';
 import { invalidateMainChatRenderProjection } from '/react/login/workspace/chat-render-model.js';
 import { chat_metadata } from '/react/login/workspace/chat-state.js';
-import { event_types, eventSource } from '/scripts/events.js';
+import { event_types, eventSource } from '../events.ts';
 import {
     acknowledgeLegacyCharacterWrite,
     createOrEditCharacter,
@@ -33,12 +33,12 @@ import {
     getCharacterFileOperations,
     saveCharacterAuthoringFromPayload,
     setLegacyCharacterShellVisibility,
-} from '/scripts/character-lifecycle-service.js';
-import { saveMetadata } from '/scripts/chat-ops-service.js';
-import { getRequestHeaders } from '/scripts/request-context.js';
+} from './character-lifecycle-service.js';
+import { saveMetadata } from '../chat/chat-ops-service.js';
+import { getRequestHeaders } from '../request-context.ts';
 import { getCharacterPatchVersion } from '/scripts/character-version.js';
 import { reactRuntimePort } from '../settings/runtime.js';
-import { DEFAULT_SAVE_EDIT_TIMEOUT, default_avatar } from '/scripts/constants.js';
+import { DEFAULT_SAVE_EDIT_TIMEOUT, default_avatar } from '../constants.ts';
 import { getWorkspaceReactFeatures } from '../../components/main-chat/main-chat-runtime.js';
 import {
     getCurrentCharacterAuthoringMode,

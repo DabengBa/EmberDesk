@@ -1,10 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getRequestHeaders } from '../../lib/request-context';
 
 type Preference = { count?: number; global: boolean; enabled: boolean };
 
 async function preferences(avatar_url?: string, enabled?: boolean): Promise<Preference> {
-    const url = '/scripts/request-context.js';
-    const { getRequestHeaders } = await import(/* @vite-ignore */ url);
     const response = await fetch('/api/chats/ruby/preferences', {
         method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ avatar_url, enabled }),
     });

@@ -1,6 +1,6 @@
-import toastr from './notifications.js';
+import toastr from '/react/login/workspace/notifications.js';
 import { loadFileToDocument } from './utils.js';
-import { eventSource, event_types } from './events.js';
+import { eventSource, event_types } from '/react/login/workspace/foundation.js';
 import { POPUP_TYPE, Popup } from './popup.js';
 import { loadWorkspacePanelsModule } from './workspace-panels-react-bridge.js';
 import { getDeclarativePopupPanelsActivation, isDeclarativePopupPanelsActivationCurrent } from '/react/login/workspace/popup-panels.js';

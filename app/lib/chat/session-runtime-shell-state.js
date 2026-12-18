@@ -13,12 +13,12 @@ import {
     uuidv4,
     equalsIgnoreCaseAndAccents,
     clamp,
-} from '/scripts/utils.js';
-import { DEFAULT_SAVE_EDIT_TIMEOUT } from '/scripts/constants.js';
+} from '../utils/index.ts';
+import { DEFAULT_SAVE_EDIT_TIMEOUT } from '../constants.ts';
 import { cancelDebouncedMetadataSave } from '/scripts/feature-settings.js';
-import { t } from '/scripts/i18n.js';
-import { saveTokenCache } from '/scripts/tokenizers.js';
-import { loader } from '/scripts/action-loader.js';
+import { t } from '../i18n/runtime.ts';
+import { saveTokenCache } from '../tokenizers/index.ts';
+import { loader } from '../../compat/workspace-action-loader.js';
 import {
     chat,
     chat_metadata,
@@ -29,10 +29,10 @@ import {
     setEditedMessageId,
 } from '/react/login/workspace/chat-state.js';
 import { POPUP_TYPE, Popup, callGenericPopup } from '/scripts/popup.js';
-import { event_types, eventSource } from '/scripts/events.js';
+import { event_types, eventSource } from '../events.ts';
 import { compressRequest } from '/scripts/request-compression.js';
-import { unshallowCharacter } from '/scripts/character-lifecycle-service.js';
-import { openCharacterChatLegacy } from '/scripts/chat-ops-service.js';
+import { unshallowCharacter } from '../characters/character-lifecycle-service.js';
+import { openCharacterChatLegacy } from './chat-ops-service.js';
 import {
     mainChatVisibleStartIndices,
     deleteMainChatMessageListScrollSnapshot,

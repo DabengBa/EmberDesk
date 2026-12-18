@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 
-import { translate, useTranslated } from '../../compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { wireLogStyles as styles } from './wire-log.styles';
 import { serializeForClipboard } from './wire-log-helpers';
 

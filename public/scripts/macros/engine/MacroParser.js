@@ -1,4 +1,4 @@
-import { chevrotain } from '../../../lib.js';
+import { chevrotain } from '/react/login/workspace/foundation.js';
 import { MacroLexer } from './MacroLexer.js';
 
 const { CstParser } = chevrotain;

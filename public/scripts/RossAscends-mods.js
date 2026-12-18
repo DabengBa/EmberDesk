@@ -1,5 +1,5 @@
-import toastr from './notifications.js';
-import { DOMPurify, Bowser } from '../lib.js';
+import toastr from '/react/login/workspace/notifications.js';
+import { DOMPurify, Bowser } from '/react/login/workspace/foundation.js';
 import { getWorkspaceBulkDeleteController, runDialoguePopupCommand } from '/react/login/workspace/dialogue.js';
 import { runHistoryRowCommand } from './workspace-interaction-commands.js';
 
@@ -9,7 +9,7 @@ import { is_send_press } from '/react/login/workspace/generation-compat.js';
 import { substituteParams as substituteWorkspaceParams } from '/react/login/workspace/prompt-runtime.js';
 import { main_api as mainApiBinding, max_context as maxContextBinding, chat_completion_sources, connectProviderConnection, oai_settings } from './openai.js';
 
-import { eventSource, event_types } from './events.js';
+import { eventSource, event_types } from '/react/login/workspace/foundation.js';
 import {
     power_user,
 } from './power-user.js';
@@ -19,15 +19,15 @@ import {
     secret_state,
 } from './secrets.js';
 import { debounce, getStringHash, isValidUrl } from './utils.js';
-import { getTokenCountAsync } from './tokenizers.js';
-import { debounce_timeout } from './constants.js';
+import { getTokenCountAsync } from '/react/login/workspace/foundation.js';
+import { debounce_timeout } from '/react/login/workspace/foundation.js';
 
 import { Popup } from './popup.js';
 
-import { getCurrentUserHandle } from './user.js';
+import { getCurrentUserHandle } from '/react/login/workspace/foundation.js';
 import { getComposerValue, setComposerValue, subscribeComposerValue } from './main-chat-composer-service.js';
 import { scrollChatTo } from './chat-ui-motion.js';
-import { selectCharacterById } from './character-lifecycle-service.js';
+import { selectCharacterById } from '/react/login/workspace/character-lifecycle.js';
 import { createDragController, dragElementWithController, getContentSize, setContentSize } from './util/RossAscends-drag.js';
 import { processWorkspaceHotkeys } from './util/RossAscends-hotkeys.js';
 

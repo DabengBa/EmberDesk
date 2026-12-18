@@ -66,7 +66,7 @@ async function settled(page, n) {
 
 async function api(page, url, body) {
     return page.evaluate(async ({ url, body }) => {
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
         const response = await fetch(url, { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify(body) });
         if (!response.ok) throw new Error(`${url}: ${response.status}`);
         return response.text();

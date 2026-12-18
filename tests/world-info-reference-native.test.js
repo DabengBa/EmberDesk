@@ -1,6 +1,6 @@
 import { expect, vi, test } from 'vitest';
 
-vi.doMock('../public/scripts/notifications.js', () => ({ default: {} }));
+vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: {} }));
 vi.doMock('../public/scripts/world-info-state.js', () => ({ world_names: ['Book'] }));
 const { createWorldInfoReferenceUi } = await import('../public/scripts/world-info-reference-ui.js');
 

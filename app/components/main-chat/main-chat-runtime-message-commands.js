@@ -1,12 +1,12 @@
-import { createChatMessageCommands } from '/scripts/chat-message-commands.js';
-import { uuidv4 } from '/scripts/utils.js';
+import { createChatMessageCommands } from './chat-message-commands.js';
+import { uuidv4 } from '../../lib/utils/index.ts';
 import { POPUP_TYPE, Popup, callGenericPopup } from '/scripts/popup.js';
-import { t } from '/scripts/i18n.js';
+import { t } from '../../lib/i18n/runtime.ts';
 import { chat, chat_metadata, getChatMetadataSession, editedMessageId as this_edit_mes_id, setEditedMessageId } from '/react/login/workspace/chat-state.js';
 import { characters, this_chid, getCurrentChatId } from '/react/login/workspace/characters.js';
-import { saveChatConditional, saveChatDebounced } from '/scripts/chat-ops-service.js';
-import { event_types, eventSource } from '/scripts/events.js';
-import { CHAT_TRUNCATION } from '/scripts/constants.js';
+import { saveChatConditional, saveChatDebounced } from '../../lib/chat/chat-ops-service.js';
+import { event_types, eventSource } from '../../lib/events.ts';
+import { CHAT_TRUNCATION } from '../../lib/constants.ts';
 
 function createMainChatRuntimeMessageCommandCache(deps) {
     const {

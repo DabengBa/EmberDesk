@@ -4,14 +4,17 @@ import { testSetup } from './frontend/frontent-test-utils.js';
 
 test('the workspace loads the compiled action loader and styles its real toast', async ({ page }) => {
     await testSetup.awaitST({ page });
-    const sharesOwner = await page.evaluate(async () => {
-        const native = await import('/scripts/action-loader.js');
+    const probe = await page.evaluate(async () => {
+        const retiredShimStatus = (await fetch('/scripts/action-loader.js')).status;
         const compiled = await import('/react/login/workspace/action-loader.js');
-        window.loaderUnderTest = native.showActionLoader({ message: 'Checking loader', overlayHideMode: 'immediate' });
-        return native.ActionLoaderHandle === compiled.ActionLoaderHandle
-            && compiled.getLoaderHandleById(window.loaderUnderTest.id) === window.loaderUnderTest;
+        window.loaderUnderTest = compiled.showActionLoader({ message: 'Checking loader', overlayHideMode: 'immediate' });
+        return {
+            retiredShimStatus,
+            tracksHandle: window.loaderUnderTest instanceof compiled.ActionLoaderHandle
+                && compiled.getLoaderHandleById(window.loaderUnderTest.id) === window.loaderUnderTest,
+        };
     });
-    expect(sharesOwner).toBe(true);
+    expect(probe).toEqual({ retiredShimStatus: 404, tracksHandle: true });
     await expect(page.locator('#load-spinner')).toHaveCSS('position', 'absolute');
     await expect(page.locator('.action-loader-toast')).toHaveCSS('display', 'flex');
     await expect(page.locator('.toast').filter({ hasText: 'Checking loader' })).toHaveCSS('background-image', 'none');

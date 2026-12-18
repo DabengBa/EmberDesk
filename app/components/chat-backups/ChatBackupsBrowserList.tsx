@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { translate as t } from '../../compat/i18n.js';
+import { translate as t } from '../../lib/i18n/index.ts';
 import { chatBackupsStyles as styles } from '../../styles/chat-backups.styles';
 
 export interface ChatBackupInfo {

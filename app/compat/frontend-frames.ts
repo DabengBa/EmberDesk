@@ -32,7 +32,8 @@ import {
     normalizeFrontendFramesSettings,
     unmountFrontendFrames,
 } from '../../public/scripts/frontend-frame.js';
-import { translate } from './i18n.js';
+import { eventSource } from '../lib/events';
+import { translate } from '../lib/i18n/index.ts';
 import { m3FrameStyles } from '@/styles/m3-chat.styles';
 import { getMainChatSnapshot } from '../stores/chat-store';
 import type { MainChatMessageRecord } from '../stores/chat-store';
@@ -51,13 +52,9 @@ interface FrontendFrameRuntime {
 let runtime: FrontendFrameRuntime | undefined;
 
 export async function installFrontendFrameRuntime(): Promise<void> {
-    // Reuse the native state and event bus initialized by workspace startup.
+    // Reuse the native state initialized by workspace startup.
     const powerUserPath = new URL('/scripts/power-user.js', location.href).href;
-    const eventsPath = new URL('/scripts/events.js', location.href).href;
-    const [{ power_user }, { eventSource }] = await Promise.all([
-        import(/* @vite-ignore */ powerUserPath),
-        import(/* @vite-ignore */ eventsPath),
-    ]);
+    const { power_user } = await import(/* @vite-ignore */ powerUserPath);
     runtime = {
         getSettings: () => power_user.frontend_frames,
         emit: (eventName, frameId) => eventSource.emit(eventName, frameId),

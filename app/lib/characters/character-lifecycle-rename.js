@@ -1,4 +1,4 @@
-import toastr from '../../../public/scripts/notifications.js';
+import toastr from '../../compat/workspace-notifications.js';
 import { workspaceDiagnostics } from '../workspace-diagnostics.ts';
 import { captureCharacterAuthorizationClock, characterAuthorizationChangedSince, hasPendingCharacterAuthorizationRevoke, invalidateCharacterExternalMediaAuthorization, isCharacterAuthorizationRetired, reconcileCharacterAuthorizationBaseline } from '../../../public/scripts/character-external-media-authorization.js';
 import {

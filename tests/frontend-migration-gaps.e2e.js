@@ -20,7 +20,7 @@ async function renameCurrentChat(page, name) {
     expect(await page.evaluate(async newFileName => {
         const { getContext } = await import('/scripts/st-context.js');
         const context = getContext();
-        const { renameCharacterChat } = await import('/scripts/chat-ops-service.js');
+        const { renameCharacterChat } = await import('/react/login/workspace/chat-ops.js');
         return renameCharacterChat({ characterId: String(context.characterId), oldFileName: context.characters[context.characterId].chat, newFileName, loader: false });
     }, name)).toBe(true);
 }
@@ -45,7 +45,7 @@ test('same-name drafts stay scoped to avatar through rename', async ({ page }) =
     await expect(page.locator('#send_textarea')).toHaveValue('Alice draft');
     await selectCharacter(page, 'Dev Character 042');
     await expect(page.locator('#send_textarea')).toHaveValue('Bob draft');
-    await page.evaluate(async () => (await import('/scripts/chat-ops-service.js')).closeCurrentChatForDelete());
+    await page.evaluate(async () => (await import('/react/login/workspace/chat-ops.js')).closeCurrentChatForDelete());
     await expect(page.locator('#send_textarea')).toHaveValue('');
     await selectCharacter(page, 'Dev Character 041');
     await expect(page.locator('#send_textarea')).toHaveValue('Alice draft');
@@ -64,7 +64,7 @@ test('chat shortcuts use message commands and preserve input priority', async ({
         context.chat.splice(0, context.chat.length,
             { name: 'You', is_user: true, is_system: false, mes: 'Earlier user message', send_date: Date.now() },
             ...Array.from({ length: 80 }, (_, index) => ({ name: 'Assistant', is_user: false, is_system: false, mes: `Assistant message ${index}`, send_date: Date.now() })));
-        await (await import('/scripts/chat-ops-service.js')).printMessages();
+        await (await import('/react/login/workspace/chat-ops.js')).printMessages();
     });
     const composer = page.locator('#send_textarea');
     const editor = page.locator('#curEditTextarea');
@@ -213,7 +213,7 @@ test('Popup crop keeps image selection and confirmed result', async ({ page }) =
         const { getContext } = await import('/scripts/st-context.js');
         const context = getContext();
         document.getElementById('set_character_world').dataset.chid = String(context.characterId);
-        window.lorebookPopup = (await import('/scripts/character-lifecycle-service.js')).openCharacterWorldPopup();
+        window.lorebookPopup = (await import('/react/login/workspace/character-lifecycle.js')).openCharacterWorldPopup();
     });
     const worldBindingPopup = page.locator('dialog[data-react-popup]');
     await expect(worldBindingPopup.getByRole('searchbox')).toBeVisible();

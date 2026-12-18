@@ -1,14 +1,14 @@
-import toastr from './notifications.js';
+import toastr from '/react/login/workspace/notifications.js';
 import { validateStoryString } from './power-user-story-validation.js';
 import { stripRetiredPowerUserKeys } from './power-user-retired-settings.js';
 import { performFuzzySearch, fuzzySearchWorldInfo } from './power-user-fuzzy.js';
 export { performFuzzySearch, fuzzySearchWorldInfo };
-import { DOMPurify, Handlebars, lodash } from '../lib.js';
+import { DOMPurify, Handlebars, lodash } from '/react/login/workspace/foundation.js';
 import { markCharacterSortChanged } from './character-sort-save-guard.js';
 
 
 import { chat } from '/react/login/workspace/chat-state.js';
-import { getFirstDisplayedMessageId } from './chat-ops-service.js';
+import { getFirstDisplayedMessageId } from '/react/login/workspace/chat-ops.js';
 import { ANIMATION_DURATION_DEFAULT, setAnimationDuration } from '/react/login/workspace/motion.js';
 import { requestSettingsSave } from '/react/login/workspace/settings.js';
 import { extension_prompt_types, reloadMarkdownProcessor, substituteParams as substituteWorkspaceParams } from '/react/login/workspace/prompt-runtime.js';

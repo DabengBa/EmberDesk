@@ -1,9 +1,9 @@
-import { REASONING_PREFIX, REASONING_SUFFIX, REASONING_SEPARATOR } from './constants.js';
+import { REASONING_PREFIX, REASONING_SUFFIX, REASONING_SEPARATOR } from '/react/login/workspace/foundation.js';
 import { updateMessageBlock } from './message-service.js';
 import { requireMessageShellContext } from './message-shell-context.js';
-import { eventSource, event_types } from './events.js';
+import { eventSource, event_types } from '/react/login/workspace/foundation.js';
 import { getRegexedString, regex_placement } from './extensions/regex/engine.js';
-import { t } from './i18n.js';
+import { t } from '/react/login/workspace/foundation.js';
 import { macros, MacroCategory } from './macros/macro-system.js';
 import { escapeRegex, trimSpaces } from './utils.js';
 import { FIXED_REASONING_TEMPLATE, ReasoningType } from './reasoning-base.js';

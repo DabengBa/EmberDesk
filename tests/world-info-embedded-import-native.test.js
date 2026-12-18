@@ -9,15 +9,15 @@ const characters = [
 ];
 let reference;
 const storage = { getItem: vi.fn(() => 'true'), setItem: vi.fn() };
-vi.doMock('../public/scripts/util/AccountStorage.js', () => ({ accountStorage: storage }));
+vi.doMock('../app/lib/account-storage.ts', () => ({ accountStorage: storage }));
 vi.doMock('../public/scripts/popup.js', () => ({ callGenericPopup: vi.fn(), POPUP_RESULT: {}, POPUP_TYPE: {} }));
 vi.doMock('../public/scripts/tags.js', () => ({ tag_import_setting: {} }));
 vi.doMock('../public/scripts/extensions/regex/engine.js', () => ({ isScopedScriptsAllowed: vi.fn(), allowScopedScripts: vi.fn() }));
 vi.doMock('../public/scripts/world-info.js', () => ({ importEmbeddedWorldInfo: (...args) => reference.importEmbeddedWorldInfo(...args), world_names: [] }));
 vi.doMock('../public/scripts/world-info-state.js', () => ({ world_names: [] }));
 const notifications = { info: vi.fn(), success: vi.fn(), error: vi.fn(), warning: vi.fn() };
-vi.doMock('../public/scripts/notifications.js', () => ({ default: notifications }));
-vi.doMock('../public/scripts/i18n.js', () => ({ translate: x => x, t: (s, ...v) => s.reduce((a, x, i) => a + x + (v[i] ?? ''), '') }));
+vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: notifications }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: x => x, t: (s, ...v) => s.reduce((a, x, i) => a + x + (v[i] ?? ''), '') }));
 vi.doMock('/react/login/workspace/prompt-runtime.js', () => ({
     substituteParams: text => text,
     renderWorkspaceMarkdown: text => text,

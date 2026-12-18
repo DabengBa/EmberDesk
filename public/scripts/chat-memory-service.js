@@ -1,4 +1,4 @@
-import { eventSource, event_types } from './events.js';
+import { eventSource, event_types } from '/react/login/workspace/foundation.js';
 import { uuidv4 } from './utils.js';
 import {
     CHAT_MEMORY_METADATA_KEY,

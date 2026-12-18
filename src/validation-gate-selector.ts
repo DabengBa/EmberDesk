@@ -147,12 +147,14 @@ const RULES: Array<Omit<GateSelection, 'matchedInputs'> & { matches(input: strin
         id: 'shared-lib',
         required: true,
         command: 'pnpm --dir tests run test:unit -- frontend-shared-library-boundary.test.js --runInBand',
-        reason: 'Shared /lib.js source or browser compatibility boundary changed.',
+        reason: 'Shared browser library or workspace foundation boundary changed.',
         sources: [
             '.docs/tech/frontend-shared-library-boundary.md',
             '.docs/tech/pnpm-workflow.md',
         ],
         matches: matchPatterns(() => [
+                /^app\/lib\/(?:shared-libs|hljs)\.ts$/,
+                /^app\/compat\/workspace-foundation\.ts$/,
                 /^public\/lib\.js$/,
                 /^\/?lib\.js$/i,
                 /^(shared library|shared browser library)$/i,

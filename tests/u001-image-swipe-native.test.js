@@ -1,6 +1,6 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { EventEmitter } from '../public/lib/eventemitter.js';
+import { EventEmitter } from '../app/lib/event-emitter.ts';
 
 const source = readFileSync(new URL('../public/scripts/chat-interactions.js', import.meta.url), 'utf8');
 const functionSource = source.slice(source.indexOf('async function onImageSwiped('), source.indexOf('\nlet openAttachmentPicker'));

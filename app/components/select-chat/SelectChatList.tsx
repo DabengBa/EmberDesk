@@ -1,4 +1,4 @@
-import { t, translate, useTranslated } from '../../compat/i18n.js';
+import { t, translate, useTranslated } from '../../lib/i18n/index.ts';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import * as stylex from '@stylexjs/stylex';

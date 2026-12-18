@@ -1151,7 +1151,7 @@ test.describe('reply pipeline step editor', () => {
             const { getContext } = await import('/scripts/st-context.js');
             const context = getContext();
             context.featureSettings.tool_bindings = [];
-            const { eventSource, event_types } = await import('/scripts/events.js');
+            const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
             await eventSource.emit(event_types.OAI_PRESET_CHANGED_AFTER);
             const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
             await saveSettings();

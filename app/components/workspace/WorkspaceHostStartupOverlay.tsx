@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import type { CSSProperties } from 'react';
 import type { CompiledStyles, StyleXStyles } from '@stylexjs/stylex';
-import { translate } from '../../compat/i18n';
+import { translate } from '../../lib/i18n/index.ts';
 import { workspaceStartupStyles as startupStyles } from './workspace-startup.styles';
 
 type MergeStyleArg = StyleXStyles | CompiledStyles | string | false | null | undefined;

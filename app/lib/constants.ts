@@ -1,7 +1,5 @@
 /**
  * Common debounce timeout values to use with `debounce` calls.
- * @readonly
- * @enum {number}
  */
 export const debounce_timeout = {
     /** [100 ms] For ultra-fast responses, typically for keypresses or executions that might happen multiple times in a loop or recursion. */
@@ -14,7 +12,7 @@ export const debounce_timeout = {
     relaxed: 1000,
     /** [5 sec] For delayed tasks, like auto-saving or completing batch operations that need a significant pause. */
     extended: 5000,
-};
+} as const;
 
 /**
  * Used as an ephemeral key in message extra metadata.
@@ -37,7 +35,7 @@ export const WORLD_INFO_POSITION = {
     EMTop: 5,
     EMBottom: 6,
     outlet: 7,
-};
+} as const;
 
 /**
  * Generation triggers that can be selected in prompt and World Info injection filters.
@@ -46,7 +44,7 @@ export const WORLD_INFO_POSITION = {
 export const GENERATION_TYPE_TRIGGERS = [
     'all',
     'normal',
-];
+] as const;
 
 /**
  * Known injection IDs and helper functions for system extensions handling.
@@ -55,41 +53,26 @@ export const inject_ids = {
     STORY_STRING: '__STORY_STRING__',
     QUIET_PROMPT: 'QUIET_PROMPT',
     DEPTH_PROMPT: 'DEPTH_PROMPT',
-    DEPTH_PROMPT_INDEX: (index) => `DEPTH_PROMPT_${index}`,
+    DEPTH_PROMPT_INDEX: (index: number | string) => `DEPTH_PROMPT_${index}`,
     CUSTOM_WI_DEPTH: 'customDepthWI',
-    CUSTOM_WI_DEPTH_ROLE: (depth, role) => `customDepthWI_${depth}_${role}`,
-    CUSTOM_WI_OUTLET: (key) => `customWIOutlet_${key}`,
-};
+    CUSTOM_WI_DEPTH_ROLE: (depth: number | string, role: number | string) => `customDepthWI_${depth}_${role}`,
+    CUSTOM_WI_OUTLET: (key: string) => `customWIOutlet_${key}`,
+} as const;
 
-/**
- * @readonly
- * @enum {string}
- */
 export const MEDIA_SOURCE = {
     API: 'api',
     UPLOAD: 'upload',
     GENERATED: 'generated',
     CAPTIONED: 'captioned',
-};
+} as const;
 
-/**
- * @readonly
- * @enum {string}
- */
 export const MEDIA_DISPLAY = {
     LIST: 'list',
     GALLERY: 'gallery',
-};
+} as const;
 
-/**
- * @readonly
- * @enum {string}
- */
-/**
- * @readonly
- */
 export const MEDIA_TYPE = {
-    getFromMime: (/** @type {string} */ mimeType) => {
+    getFromMime: (mimeType: string) => {
         if (mimeType.startsWith('image/')) {
             return MEDIA_TYPE.IMAGE;
         }
@@ -104,27 +87,21 @@ export const MEDIA_TYPE = {
     IMAGE: 'image',
     VIDEO: 'video',
     AUDIO: 'audio',
-};
+} as const;
 
 /**
  * Scroll behavior options when appending media to messages.
- * @readonly
- * @enum {string}
  */
 export const SCROLL_BEHAVIOR = {
     NONE: 'none',
     KEEP: 'keep',
     ADJUST: 'adjust',
-};
+} as const;
 
-/**
- * @readonly
- * @enum {string}
- */
 export const SWIPE_DIRECTION = {
     LEFT: 'left',
     RIGHT: 'right',
-};
+} as const;
 
 // Reasoning blocks are always parsed with these fixed markers; the
 // configurable template surface was retired.

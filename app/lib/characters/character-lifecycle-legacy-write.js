@@ -1,6 +1,6 @@
 import { assignTagIdsToAvatar, clearChat, emitCharacterEvent, getCharaFilename, getCharacters, getFirstMessage, getOneCharacter, noop, pendingCharacterSaves, deletingCharacters, printMessages, saveChatConditional, saveSettingsDebounced, select_rm_info, state, t, updateFavButtonState, workspaceDiagnostics } from './character-lifecycle-context.js';
 import { shouldRefreshCharacterAfterEdit } from '../../../public/scripts/character-list-state.js';
-import toastr from '../../../public/scripts/notifications.js';
+import toastr from '../../compat/workspace-notifications.js';
 
 function parseCanonicalCardVersion(version) {
     try {

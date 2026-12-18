@@ -1,6 +1,6 @@
 import type { PreparedGeneration } from './service-prepare';
 import type { GenerationState } from './service';
-import { TOKEN_PADDING, inject_ids } from '../../../public/scripts/constants.js';
+import { TOKEN_PADDING, inject_ids } from '../constants.ts';
 import { getWorldInfoPrompt } from '../../../public/scripts/world-info-service.js';
 import { applyChatMemoryToCoreChat } from '../../../public/scripts/chat-memory-service.js';
 import {

@@ -1,10 +1,10 @@
 import { chat } from '/react/login/workspace/chat-state.js';
-import { saveChatConditional } from './chat-ops-service.js';
+import { saveChatConditional } from '/react/login/workspace/chat-ops.js';
 import { addCopyToCodeBlocks, appendMediaToMessage } from './message-service.js';
 import { Popup, POPUP_RESULT, POPUP_TYPE } from './popup.js';
-import { t } from './i18n.js';
+import { t } from '/react/login/workspace/foundation.js';
 import { clamp } from './utils.js';
-import { MEDIA_TYPE, SCROLL_BEHAVIOR } from './constants.js';
+import { MEDIA_TYPE, SCROLL_BEHAVIOR } from '/react/login/workspace/foundation.js';
 import { deleteMediaFromServer } from './chat-converters.js';
 
 function createMediaElement(mediaAttachment, title) {

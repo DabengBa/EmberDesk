@@ -1,5 +1,5 @@
 /** Shared keyword parsing for the scanner and React editor; no shell or UI dependencies. */
-import { getOptionId } from './util/primitives.js';
+import { getOptionId } from '/react/login/workspace/foundation.js';
 
 /**
  * Gets a real regex object from a slash-delimited regex string.

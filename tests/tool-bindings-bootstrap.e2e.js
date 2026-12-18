@@ -19,7 +19,7 @@ test('bootstrap installs the synchronous domain before settings and preset pipel
     const result = await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
         const context = getContext();
-        const { eventSource, event_types } = await import('/scripts/events.js');
+        const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
         const { getToolBindings, syncPipelineToolBindings } = await import('/scripts/tool-bindings.js');
         context.chatCompletionSettings.reply_pipeline = { enabled: true, steps: [{ tool: 'boot_order_probe' }], final: 'boot_order_probe' };
         context.featureSettings.tool_bindings = [];

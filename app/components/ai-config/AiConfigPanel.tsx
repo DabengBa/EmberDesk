@@ -3,7 +3,7 @@ import type { ChangeEvent, ComponentProps, ReactNode } from 'react';
 import type { PresetService } from '../../lib/preset-service';
 import { SlidingHighlight } from '../controls/SlidingHighlight';
 import { PresetActionsMenu } from './PresetActionsMenu';
-import { translate, useTranslated } from '@/compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { disposeLocalDialogScope } from '../local-dialogs/LocalDialog';
 import { numericWheelValue } from '../../lib/workspace-drawer-service';
 import * as stylex from '@stylexjs/stylex';

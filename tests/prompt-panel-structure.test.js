@@ -48,7 +48,7 @@ describe('prompt panel + side-nav defaults', () => {
     test('drawer persistence uses the LNav accountStorage keys', async () => {
         const entry = read('app/components/workspace/workspace-entry.ts');
         const drawerDomain = read('app/lib/workspace-drawer-domain.ts');
-        const storage = read('public/scripts/util/AccountStorage.js');
+        const storage = read('app/lib/account-storage.ts');
         expect(entry).toContain('installWorkspaceDrawerPorts({ storage: accountStorage, factory: createWorkspaceDrawerService })');
         expect(drawerDomain).toContain('read: key => options.storage.getItem(key)');
         expect(drawerDomain).toContain('write: (key, value) => options.storage.setItem(key, value)');
@@ -282,8 +282,8 @@ describe('prompt panel + side-nav defaults', () => {
 
 describe('ui locale contract', () => {
     test('the saved language selection drives the shell locale engine', () => {
-        const i18n = read('public/scripts/i18n.js');
-        expect(i18n).toContain('let localeFile = readStoredUiLocale();');
+        const i18n = read('app/lib/i18n/runtime.ts');
+        expect(i18n).toContain('let localeFile: string = readStoredUiLocale();');
         expect(i18n).toContain('resolveUiLocale(language)');
         expect(i18n).not.toContain('navigator.language');
         expect(i18n).not.toContain('ui_language_select');
@@ -298,7 +298,7 @@ describe('ui locale contract', () => {
     });
 
     test('app i18n bridge fallback matches the pinned locale', () => {
-        const bridge = read('app/compat/i18n.js');
+        const bridge = read('app/lib/i18n/index.ts');
         expect(bridge).toContain('standaloneLocale = DEFAULT_UI_LOCALE;');
         expect(bridge).toContain('standaloneLocale = readStoredUiLocale();');
     });

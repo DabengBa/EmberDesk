@@ -1,4 +1,4 @@
-import { REASONING_PREFIX, REASONING_SUFFIX, REASONING_SEPARATOR } from './constants.js';
+import { REASONING_PREFIX, REASONING_SUFFIX, REASONING_SEPARATOR } from '/react/login/workspace/foundation.js';
 
 /**
  * Helper class for adding reasoning to messages.

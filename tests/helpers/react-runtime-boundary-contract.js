@@ -87,7 +87,7 @@ export function collectReactRuntimeBoundaryViolations(root = repoRoot) {
         );
         if (NATIVE_DOMAIN_OWNERS.has(relativePath)) continue;
         violations.push(
-            ...collectPatternViolations(relativePath, source, /\bgetContext\s*\(/g, 'legacy-context-read'),
+            ...collectPatternViolations(relativePath, source, /\bgetContext\s*\((?!\s*['"](?:2d|webgl2?|bitmaprenderer)['"])/g, 'legacy-context-read'),
             ...collectPatternViolations(relativePath, source, /\beventSource\b/g, 'legacy-event-source-read'),
             ...collectPatternViolations(relativePath, source, /\bevent_types\b/g, 'legacy-event-types-read'),
         );

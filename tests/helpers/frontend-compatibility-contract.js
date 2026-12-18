@@ -103,7 +103,7 @@ const compatibilityContractEntries = Object.freeze([
         id: 'event-source-and-types',
         family: 'events',
         behavior: 'eventSource emitter methods and event_types values remain stable for internal event consumers',
-        currentProvider: 'public/scripts/events.js',
+        currentProvider: 'app/lib/events.ts',
         replacementProvider: 'compatible emitter and event-name table owned by the React-era workspace shell',
         proofCommand: 'pnpm run test:compat',
         deletionReadiness: 'not-ready',
@@ -111,9 +111,9 @@ const compatibilityContractEntries = Object.freeze([
     {
         id: 'shared-browser-library',
         family: 'aliases',
-        behavior: '/lib.js remains the shared browser library compatibility boundary',
-        currentProvider: 'public/lib.js build/serve boundary',
-        replacementProvider: 'same public import boundary after Vite-owned builds',
+        behavior: 'shared third-party browser libraries are bundled by the main SPA via app/lib/shared-libs.ts and /react/login/workspace/foundation.js',
+        currentProvider: 'app/lib/shared-libs.ts',
+        replacementProvider: 'direct npm imports in app/ modules',
         proofCommand: 'pnpm run test:compat',
         deletionReadiness: 'ready-when-replacement-proven',
     },
@@ -171,11 +171,11 @@ export const frontendCompatibilityContract = Object.freeze({
         publicRoot,
         indexHtmlPath: path.join(publicRoot, 'index.html'),
 
-        eventsPath: path.join(publicRoot, 'scripts', 'events.js'),
+        eventsPath: path.join(repoRoot, 'app', 'lib', 'events.ts'),
         extensionsPath: path.join(publicRoot, 'scripts', 'feature-settings.js'),
 
         regexEnginePath: path.join(publicRoot, 'scripts', 'extensions', 'regex', 'engine.js'),
-        libJsPath: path.join(publicRoot, 'lib.js'),
+        libJsPath: path.join(repoRoot, 'app', 'lib', 'shared-libs.ts'),
         bridgePath: path.join(repoRoot, 'app', 'compat', 'global-compatibility-bridge.js'),
     }),
 });

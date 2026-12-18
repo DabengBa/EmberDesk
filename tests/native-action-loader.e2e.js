@@ -10,9 +10,7 @@ test.beforeEach(async ({ page }) => {
         const path = new URL(route.request().url()).pathname;
         const mocks = {
             '/': '<!doctype html><div id="preloader"></div>',
-
-            '/lib.js': 'export const DOMPurify = { sanitize() { throw new Error("Unexpected toast sanitization"); } };',
-            '/scripts/i18n.js': 'export const t = parts => parts[0];',
+            '/react/login/workspace/foundation.js': 'export const t = parts => parts[0];',
             '/scripts/popup.js': `
                 export const POPUP_RESULT = { AFFIRMATIVE: 1, CANCELLED: 0 };
                 export const POPUP_TYPE = { DISPLAY: 1 };
@@ -38,7 +36,7 @@ test.beforeEach(async ({ page }) => {
     await page.goto('http://loader.test/');
     await page.evaluate(async () => {
         for (const name of ['$', 'jQuery']) Object.defineProperty(window, name, { configurable: true, get() { throw new Error(`Unexpected ${name} access`); } });
-        window.actionLoader = await import('/scripts/action-loader.js');
+        window.actionLoader = await import('/react/login/workspace/action-loader.js');
     });
 });
 

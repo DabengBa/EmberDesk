@@ -16,7 +16,7 @@ import { getCurrentChatId as selectChatId } from '../lib/chat/chat-operations.js
 import { createCharacterExportPopupAdapter } from '../lib/characters/export-popup-adapter.js';
 import { createExportPopupController } from '../lib/history-panel-service';
 import { getWorkspaceShellChromeState } from '../lib/workspace-shell-chrome';
-import { Popper } from '/lib.js';
+import * as Popper from '@popperjs/core';
 
 export { exportCharacter } from '../lib/history-panel-service';
 export { updateCharacterSearchSort } from '../lib/workspace-drawer-service';

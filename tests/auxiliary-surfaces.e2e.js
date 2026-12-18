@@ -35,7 +35,7 @@ function createWireLogServer({ requests, reply = 'wire proof reply', streamedRep
 
 async function wireApi(page, path, body) {
     return page.evaluate(async ({ path, body }) => {
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
         const response = await fetch(`/api/wire-logs${path}`, {
             method: body ? 'POST' : 'GET', headers: getRequestHeaders(),
             ...(body ? { body: JSON.stringify(body) } : {}),
@@ -54,7 +54,7 @@ async function loadWireFixture(page, upstream, { memory = false, stream = false,
     return page.evaluate(async ({ upstream, chat, memory, stream, captureBody }) => {
         const { getContext } = await import('/scripts/st-context.js');
         const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
         const context = getContext();
         const settings = context.chatCompletionSettings;
         const original = {
@@ -91,7 +91,7 @@ async function restoreWireFixture(page, saved) {
     await page.evaluate(async saved => {
         const { getContext } = await import('/scripts/st-context.js');
         const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
         const context = getContext();
         Object.assign(context.chatCompletionSettings, {
             chat_completion_source: saved.original.source, openai_model: saved.original.model,
@@ -263,7 +263,7 @@ test('real memory and wire overlays restore focus and discard a forced-close dra
     await page.getByRole('button', { name: '关闭对话记忆' }).click();
     await expect(page.getByLabel('最近保留完整轮数')).toHaveValue('8');
     await page.evaluate(async () => {
-        const { eventSource, event_types } = await import('/scripts/events.js');
+        const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
         await eventSource.emit(event_types.CHAT_CHANGED, 'forced-test-change');
     });
     await expect(page.getByRole('dialog', { name: '对话记忆' })).toHaveCount(0);
@@ -820,7 +820,7 @@ test.describe('auxiliary workspace surfaces', () => {
             const message = ctx.chat.findLast(message => !message.is_system);
             message.extra ||= {};
             message.extra.media = [{ type: 'image', url: '/img/ai4.png', title: 'Avatar preview fixture' }];
-            const { printMessages } = await import('/scripts/chat-ops-service.js');
+            const { printMessages } = await import('/react/login/workspace/chat-ops.js');
             await printMessages();
         });
         await page.locator('#chat .mes_img').first().click();
@@ -846,9 +846,9 @@ test.describe('auxiliary workspace surfaces', () => {
             const context = getContext();
             const character = context.characters[context.characterId];
             character.data.creator_notes = '<style>.auxiliary-style-fixture { color: inherit; }</style>';
-            const { accountStorage } = await import('/scripts/util/AccountStorage.js');
+            const { accountStorage } = await import('/react/login/workspace/settings.js');
             accountStorage.removeItem(`AllowGlobalStyles-${character.avatar}`);
-            const { eventSource, event_types } = await import('/scripts/events.js');
+            const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
             setTimeout(() => { window.auxiliaryStyleCheck = eventSource.emit(event_types.CHAT_CHANGED); }, 0);
             return true;
         });
@@ -861,14 +861,14 @@ test.describe('auxiliary workspace surfaces', () => {
         expect(await page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
             const context = getContext();
-            const { accountStorage } = await import('/scripts/util/AccountStorage.js');
+            const { accountStorage } = await import('/react/login/workspace/settings.js');
             return accountStorage.getItem(`AllowGlobalStyles-${context.characters[context.characterId].avatar}`);
         })).toBe('true');
     });
 
     test('loading overlays announce the task and expose a native cancel control', async ({ page }) => {
         await page.evaluate(async () => {
-            const { showActionLoader } = await import('/scripts/action-loader.js');
+            const { showActionLoader } = await import('/react/login/workspace/action-loader.js');
             window.auxiliaryLoader = showActionLoader({ message: 'Loading auxiliary fixture', onStop: () => {} });
         });
         const dialog = page.getByRole('dialog', { name: 'Loading auxiliary fixture', exact: true });

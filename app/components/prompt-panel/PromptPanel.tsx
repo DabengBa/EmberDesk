@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import * as stylex from '@stylexjs/stylex';
 import { listStyles } from './prompt-list.styles';
 import { ContractIconButton } from '../contract/ContractIconButton';
-import { translate, useTranslated } from '@/compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { PipelineStepRows, PromptOrderRows, type RowReorder } from './PromptPanelRows';
 // Row geometry contract: listStyles.row + pipelineRow and the model input binding are owned by this panel.
 

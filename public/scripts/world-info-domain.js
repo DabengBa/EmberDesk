@@ -4,9 +4,9 @@
  * Includes localized position labels for the workbench presentation.
  */
 
-import { setValueByPath } from './util/primitives.js';
+import { setValueByPath } from '/react/login/workspace/foundation.js';
 export { parseRegexFromString, splitKeywordsAndRegexes } from './world-info-keywords.js';
-export { WORLD_INFO_POSITION } from './constants.js';
+export { WORLD_INFO_POSITION } from '/react/login/workspace/foundation.js';
 export {
     normalizeWorldInfoEntryPosition,
 

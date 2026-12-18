@@ -1,4 +1,4 @@
-import { DOMPurify } from '../lib.js';
+import { DOMPurify } from '/react/login/workspace/foundation.js';
 
 function trimSerializedWhitespace(value, start) {
     let index = start ? 0 : value.length - 1;

@@ -5,7 +5,7 @@ import { createWorkspacePortalMount, type WorkspacePortalMount } from './compat/
 import {
     attachGlobalCompatibilityBridge,
 } from './compat/global-compatibility-bridge.js';
-import { translate, useTranslated } from './compat/i18n.js';
+import { translate, useTranslated } from './lib/i18n/index.ts';
 
 import type {
     WorkspaceDockPanelKind,

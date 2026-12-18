@@ -57,11 +57,11 @@ import {
     renameChat,
     saveChatConditional,
     saveMetadata,
-} from './chat-ops-service.js';
-import { selectCharacterById } from './character-lifecycle-service.js';
+} from '/react/login/workspace/chat-ops.js';
+import { selectCharacterById } from '/react/login/workspace/character-lifecycle.js';
 import { max_context, getChatCompletionModel, oai_settings } from './openai.js';
-import { eventSource, event_types } from './events.js';
-import { getRequestHeaders } from './request-context.js';
+import { eventSource, event_types } from '/react/login/workspace/foundation.js';
+import { getRequestHeaders } from '/react/login/workspace/foundation.js';
 import {
     feature_settings,
     renderFeatureTemplate,
@@ -83,9 +83,9 @@ import {
     sendGenerationRequest,
     sendStreamingRequest,
 } from '/react/login/workspace/generation-compat.js';
-import { addLocaleData, getCurrentLocale, t, translate } from './i18n.js';
+import { addLocaleData, getCurrentLocale, t, translate } from '/react/login/workspace/foundation.js';
 import { hideLoader, showLoader } from './loader.js';
-import { loader } from './action-loader.js';
+import { loader } from '/react/login/workspace/action-loader.js';
 import { MacrosParser } from './macros.js';
 import { callGenericPopup, Popup, POPUP_RESULT, POPUP_TYPE } from './popup.js';
 import { power_user, registerDebugFunction } from './power-user.js';
@@ -93,16 +93,16 @@ import { getPresetManager } from './preset-manager.js';
 import { humanizedDateTime, isMobile, shouldSendOnEnter } from './RossAscends-mods.js';
 
 import { tag_map, tags, importTags } from './tags.js';
-import { tokenizers, getTextTokens, getTokenCount, getTokenCountAsync, getTokenizerModel } from './tokenizers.js';
+import { tokenizers, getTextTokens, getTokenCount, getTokenCountAsync, getTokenizerModel } from '/react/login/workspace/foundation.js';
 import { ToolManager } from './tool-calling.js';
-import { accountStorage } from './util/AccountStorage.js';
+import { accountStorage } from '/react/login/workspace/settings.js';
 import { timestampToMoment, uuidv4, importFromExternalUrl } from './utils.js';
 import { addGlobalVariable, addLocalVariable, decrementGlobalVariable, decrementLocalVariable, deleteGlobalVariable, deleteLocalVariable, existsGlobalVariable, existsLocalVariable, getGlobalVariable, getLocalVariable, incrementGlobalVariable, incrementLocalVariable, setGlobalVariable, setLocalVariable } from './variables.js';
 import { convertCharacterBook, getWorldInfoPrompt, loadWorldInfo, reloadEditor, saveWorldInfo, updateWorldInfoList, world_names } from './world-info.js';
 import { ChatCompletionService } from './custom-request.js';
 import { updateReasoningUI, parseReasoningFromString } from './reasoning.js';
 import { getChatMemoryView, runImmediateMemoryConsolidation, subscribeChatMemory, updateChatMemorySettings, regenerateChatMemoryTurn, retryChatMemoryTurn, setChatMemoryPinned } from './chat-memory-service.js';
-import { IGNORE_SYMBOL } from './constants.js';
+import { IGNORE_SYMBOL } from '/react/login/workspace/foundation.js';
 import { macros } from './macros/macro-system.js';
 
 // Builders keep the extension surface intact while staying within the

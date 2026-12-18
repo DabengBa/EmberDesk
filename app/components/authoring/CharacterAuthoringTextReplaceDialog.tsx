@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import * as stylex from '@stylexjs/stylex';
-import { translate, useTranslated } from '../../compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { getCurrentChatId } from '../../compat/workspace-characters.js';
 import type { AuthoringCommands } from '../../compat/workspace-commands';
 import { authoringStyles } from '../../styles/workspace-panels.styles.js';

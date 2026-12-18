@@ -4,7 +4,7 @@ import { testSetup } from './frontend/frontent-test-utils.js';
 test('message sanitization does not reparse unknown elements', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { DOMPurify } = await import('/lib.js');
+        const { DOMPurify } = await import('/react/login/workspace/foundation.js');
         const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
         let reparses = 0;
         Object.defineProperty(Element.prototype, 'innerHTML', {

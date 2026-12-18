@@ -13,7 +13,7 @@ test('real workspace loader closes without UI and transit scripts', async ({ pag
         await new Promise(resolve => requestAnimationFrame(resolve));
         const trigger = document.querySelector('#send_textarea');
         trigger.focus();
-        const { showActionLoader } = await import('/scripts/action-loader.js');
+        const { showActionLoader } = await import('/react/login/workspace/action-loader.js');
         const first = showActionLoader({ toastMode: 'none', message: 'First' });
         const last = showActionLoader({ toastMode: 'none', message: 'Second' });
         const element = document.querySelector('#loader');

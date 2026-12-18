@@ -1,4 +1,4 @@
-import { eventSource, event_types } from './events.js';
+import { eventSource, event_types } from '/react/login/workspace/foundation.js';
 import { getCustomStoppingStrings } from './power-user.js';
 import { ToolManager } from './tool-calling.js';
 import { getChatCompletionModelFromSettings, isChatCompletionStreaming, isAudioInliningSupportedForSettings, isImageInliningSupportedForSettings, isVideoInliningSupportedForSettings, resolveReasoningEffort, resolveVerbosity } from './openai-provider-capabilities.js';

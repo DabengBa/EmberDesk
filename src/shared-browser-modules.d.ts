@@ -1,46 +1,6 @@
 // Declarations inferred from the existing shared browser JavaScript modules.
 // Runtime imports continue to use the original JavaScript files.
 
-declare module '*/public/scripts/ui-locale.js' {
-    /**
-     * UI locale authority.
-     *
-     * One storage key, one supported-locale list, one fallback rule. Lives under
-     * `public/scripts/` because that is the only directory the browser shell serves
-     * as static assets; both the legacy shell (`public/scripts/i18n.js`) and the
-     * React surfaces import this single module, so neither side keeps its own copy
-     * of the list or the default.
-     */
-    export const UI_LOCALE_STORAGE_KEY = "language";
-    export const DEFAULT_UI_LOCALE = "zh-cn";
-    /** @type {{ id: string, label: string }[]} */
-    export const uiLocaleOptions: {
-        id: string;
-        label: string;
-    }[];
-    /**
-     * Resolves a saved language value to a supported locale id. Missing, empty, and
-     * unknown values (including languages retired before this contract) fall back
-     * to Simplified Chinese.
-     * @param {string|null|undefined} language Saved language value
-     * @returns {string} Supported locale id
-     */
-    export function resolveUiLocale(language: string | null | undefined): string;
-    /**
-     * Reads the saved UI locale.
-     * @returns {string} Supported locale id
-     */
-    export function readStoredUiLocale(): string;
-    /**
-     * Persists the UI language and reloads so every surface re-initializes against
-     * the new locale data.
-     * @param {string} language Locale id
-     * @returns {void}
-     */
-    export function setUiLocale(language: string): void;
-
-}
-
 declare module '*/public/scripts/world-info-import-placement.js' {
     /** Route imported entries through the preset's World Info marker by default. */
     export function setImportedWorldInfoPositions(entries: any): void;
@@ -500,45 +460,6 @@ declare module '*/public/scripts/tool-bindings-core.js' {
      * @returns {((parameters: object) => Promise<string|null>)|null}
      */
     export function createToolFormatMessage(formatMessageBody: string): ((parameters: object) => Promise<string | null>) | null;
-
-}
-
-declare module '*/public/scripts/util/primitives.js' {
-    /**
-     * Leaf-level pure utilities with zero module dependencies.
-     * Safe to import from domain modules without pulling the utils.js graph.
-     */
-    /**
-     * cyrb53 (c) 2018 bryc ({@link https://github.com/bryc/code/blob/master/jshash/experimental/cyrb53.js|github.com/bryc})
-     * License: Public domain (or MIT if needed). Attribution appreciated.
-     * A fast and simple 53-bit string hash function with decent collision resistance.
-     * Largely inspired by MurmurHash2/3, but with a focus on speed/simplicity.
-     * @param {string} str The string to hash.
-     * @param {number} [seed=0] The seed to use for the hash.
-     * @returns {number} The hash code.
-     */
-    export function getStringHash(str: string, seed?: number): number;
-    /**
-     * Sets a value in a nested object at the given dot-separated path.
-     * @param {object} obj Object to set the value on
-     * @param {string} path Dot-separated key path (e.g. "data.extensions.myKey")
-     * @param {any} value The value to set
-     */
-    export function setValueByPath(obj: object, path: string, value: any): void;
-    /**
-     * Generates a stable id for an option from its text/value.
-     * @param {string|object} option Option or option text
-     * @returns {string} Option id
-     */
-    export function getOptionId(option: string | object): string;
-    /**
-     * Escapes a string for use in a regular expression.
-     * @param {string} string The string to escape.
-     * @returns {string} The escaped string.
-     * @example
-     * escapeRegex('^Hello$'); // '\\^Hello\\$'
-     */
-    export function escapeRegex(string: string): string;
 
 }
 

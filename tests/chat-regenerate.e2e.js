@@ -140,7 +140,7 @@ async function selectCharacterInFreshChat(page, name) {
     }, seededChatName);
     await page.evaluate(async () => {
         const script1 = await import('/react/login/workspace/chat-session-runtime.js');
-        const script2 = await import('/scripts/events.js');
+        const script2 = await import('/react/login/workspace/foundation.js');
         await script1.doNewChat({ deleteCurrentChat: false });
         await script2.eventSource.emit(script2.event_types.CHAT_LOADED, { detail: { source: 'e2e-fresh-chat' } });
     });
@@ -473,7 +473,7 @@ test('reply viewport preserves history while pending and jumps explicitly to the
         await expect(chat.getByText('The new reply is ready.', { exact: true })).toBeAttached();
         await waitForRegenerateSettled(page);
         await expect.poll(() => page.evaluate(async () => {
-            const { getCurrentChatGenerationTarget } = await import('/scripts/chat-ops-service.js');
+            const { getCurrentChatGenerationTarget } = await import('/react/login/workspace/chat-ops.js');
             return getCurrentChatGenerationTarget()?.version;
         })).toBeTruthy();
         expect(Math.abs(await chat.evaluate(el => el.scrollTop) - historyPosition)).toBeLessThanOrEqual(5);
@@ -1193,10 +1193,10 @@ test.describe('chat regenerate', () => {
                 const { getContext } = await import('/scripts/st-context.js');
                 const context = getContext();
                 Object.assign(context.chatCompletionSettings, { custom_url: endpoint, reply_pipeline: { enabled: false } });
-                const script1 = await import('/scripts/request-context.js');
+                const script1 = await import('/react/login/workspace/foundation.js');
                 const script2 = await import('/react/login/workspace/settings-runtime.js');
                 const script3 = await import('/react/login/workspace/prompt-runtime.js');
-                const script4 = await import('/scripts/events.js');
+                const script4 = await import('/react/login/workspace/foundation.js');
                 const book = await fetch('/api/worldinfo/edit', {
                     method: 'POST', headers: script1.getRequestHeaders(), body: JSON.stringify({ name: 'Runtime handoff', data: { entries: {
                         1: { uid: 1, key: ['no match'], content: 'Original world marker', order: 100, position: 0 },
@@ -1707,7 +1707,7 @@ test.describe('phase 1 recovery and stability', () => {
         }, [['EARLIER_CARD', earlierCard], ['NEW_CARD', newCard]]);
 
         const readVersion = () => page.evaluate(async () => {
-            const { getCurrentChatGenerationTarget } = await import('/scripts/chat-ops-service.js');
+            const { getCurrentChatGenerationTarget } = await import('/react/login/workspace/chat-ops.js');
             return getCurrentChatGenerationTarget()?.version ?? null;
         });
         const initialVersion = await readVersion();

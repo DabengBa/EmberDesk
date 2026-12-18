@@ -27,7 +27,7 @@ describe('retired Advanced Formatting drawer', () => {
     });
 
     test('tokenizer options are data-driven, not DOM-discovered', () => {
-        const tokenizers = readRepoFile('public/scripts/tokenizers.js');
+        const tokenizers = readRepoFile('app/lib/tokenizers/index.ts');
         expect(tokenizers).toContain('TOKENIZER_OPTIONS');
         expect(tokenizers).not.toContain('$(\'#tokenizer\')');
         expect(tokenizers).not.toContain('$(\'#tokenizer\').find(\'option\')');

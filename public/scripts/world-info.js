@@ -1,11 +1,11 @@
 import { download, debounce, parseJsonFile, extractDataFromPng, getFileBuffer, getCharaFilename, getSanitizedFilename, checkOverwriteExistingData, equalsIgnoreCaseAndAccents, normalizeArray, addLongPressEvent, escapeHtml } from './utils.js';
 import { FILTER_TYPES, FilterHelper } from './filters.js';
-import { debounce_timeout } from './constants.js';
+import { debounce_timeout } from '/react/login/workspace/foundation.js';
 import { callGenericPopup, Popup, POPUP_TYPE } from './popup.js';
 
-import { renderTemplateFragment } from './templates.js';
-import { t, translate } from './i18n.js';
-import { accountStorage } from './util/AccountStorage.js';
+import { renderTemplateFragment } from '/react/login/workspace/foundation.js';
+import { t, translate } from '/react/login/workspace/foundation.js';
+import { accountStorage } from '/react/login/workspace/settings.js';
 import { showLocalDialog, beginLocalDialogOperation } from './local-dialogs.js';
 import { convertCharacterBook } from './world-info-converters.js';
 import { DragAndDropHandler } from './dragdrop.js';

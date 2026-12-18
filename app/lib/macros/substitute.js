@@ -1,6 +1,6 @@
 import { MacroEnvBuilder } from '../../../public/scripts/macros/engine/MacroEnvBuilder.js';
 import { MacroEngine } from '../../../public/scripts/macros/engine/MacroEngine.js';
-import { Handlebars } from '/lib.js';
+import Handlebars from 'handlebars';
 
 /**
  * @deprecated Function is not needed anymore, as the new signature of substituteParams is more flexible.

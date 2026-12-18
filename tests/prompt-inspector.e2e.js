@@ -96,7 +96,7 @@ test.describe('prompt inspector (request preview)', () => {
         await page.evaluate(async () => {
             const script = await import('/react/login/workspace/prompt-runtime.js');
             const state = await import('/scripts/world-info-state.js');
-            const { eventSource, event_types } = await import('/scripts/events.js');
+            const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
             const book = 'attempt44-isolation';
             state.setSelectedWorldInfo([book]);
             state.worldInfoCache.set(book, { entries: { 1: { uid: 1, order: 1, content: 'PREVIEW_WORLD_ACTIVATED', key: ['preview_unique_trigger'], position: 0 } } });
@@ -155,7 +155,7 @@ test.describe('prompt inspector (request preview)', () => {
         await page.evaluate(async () => {
             const script = await import('/react/login/workspace/generation-compat.js');
             const state = await import('/scripts/world-info-state.js');
-            const { eventSource, event_types } = await import('/scripts/events.js');
+            const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
             eventSource.removeListener(event_types.GENERATION_STARTED, window.__attempt44Start);
             eventSource.removeListener(event_types.WORLDINFO_SCAN_DONE, window.__attempt44Scan);
             delete script.extension_prompts.attempt44_legacy;

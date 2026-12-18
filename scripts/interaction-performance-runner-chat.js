@@ -6,13 +6,13 @@ globalThis.measureChat = async function measureChat({ targetScenario, targetAvat
     }
 
     const { getGenerationShellContext } = await import('/scripts/generation-shell-context.js');
-    const { loadEarlierChatMessages } = await import('/scripts/chat-ops-service.js');
+    const { loadEarlierChatMessages } = await import('/react/login/workspace/chat-ops.js');
     const { changeMainApi, getWorkspaceSettingsOwner } = await import('/react/login/workspace/settings.js');
     const { syncWorkspaceSessionOnlineStatus } = await import('/react/login/workspace/route-bridge.js');
     const { validateDisabledSamplers } = await import('/scripts/samplerSelect.js');
     const { setupChatCompletionPromptManager } = await import('/scripts/openai.js');
     const { forceCharacterEditorTokenize } = await import('/scripts/power-user.js');
-    const { eventSource, event_types } = await import('/scripts/events.js');
+    const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
     const applyOnlineStatus = (value) => {
         const nextStatus = String(value ?? 'no_connection');
         const previousStatus = settingsOwnerRef.getOnlineStatus();

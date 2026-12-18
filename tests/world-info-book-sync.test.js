@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, vi, test } from 'vitest';
-vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: text => text }));
 const state = await import('../public/scripts/world-info-state.js');
 const { createWorldInfoWorkbenchSession } = await import('../public/scripts/world-info-workbench-service.js');
 const { createWorldInfoBookSync } = await import('../public/scripts/world-info-book-sync.js');

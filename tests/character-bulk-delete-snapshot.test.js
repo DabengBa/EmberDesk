@@ -1,6 +1,6 @@
 import { beforeEach, expect, vi, test } from 'vitest';
 
-vi.doMock('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
 const characters = [];
 const deleteCharacter = vi.fn();
@@ -12,12 +12,12 @@ const waitUntilCondition = vi.fn();
 let popupResult = true;
 
 
-vi.doMock('../public/scripts/events.js', () => ({
+vi.doMock('../app/lib/events.ts', () => ({
     eventSource: { on: vi.fn(), emit: vi.fn(() => Promise.resolve()) }, event_types: {},
 }));
-vi.doMock('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({}) }));
+vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({}) }));
 vi.doMock('../public/scripts/RossAscends-mods.js', () => ({ favsToHotswap: vi.fn() }));
-vi.doMock('../public/scripts/action-loader.js', () => ({
+vi.doMock('../app/compat/workspace-action-loader.js', () => ({
     loader: { show: vi.fn(() => ({ hide: hideLoader })), ToastMode: { STATIC: 'static' } },
 }));
 vi.doMock('../public/scripts/popup.js', () => ({
@@ -35,13 +35,13 @@ vi.doMock('../public/scripts/utils.js', () => ({
     waitUntilCondition,
     escapeHtml: value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' })[char]),
 }));
-vi.doMock('../public/scripts/constants.js', () => ({ debounce_timeout: { extended: 1 } }));
+vi.doMock('../app/lib/constants.ts', () => ({ debounce_timeout: { extended: 1 } }));
 vi.doMock('../public/scripts/tags.js', () => ({
     createBulkTagEditorRuntime: vi.fn(), openCharacterTagManager: vi.fn(),
     getTagKeyForEntity: vi.fn(), getTagsList: vi.fn(), printTagList: vi.fn(),
     tag_map: {}, compareTagsForSort: vi.fn(), removeTagFromMap: vi.fn(), importTags: vi.fn(), tag_import_setting: {},
 }));
-vi.doMock('../public/scripts/i18n.js', () => ({
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({
     t: (parts, ...values) => parts.reduce((result, part, i) => result + part + (values[i] ?? ''), ''),
     translate: text => text,
 }));

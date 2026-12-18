@@ -1,39 +1,32 @@
-import { getRequestHeaders } from './request-context.js';
+import { getRequestHeaders } from './request-context';
+import type { UserViewModel } from '../../src/user-types';
 
-/**
- * @type {import('../../src/user-types.ts').UserViewModel} Logged in user
- */
-let currentUser = null;
+let currentUser: UserViewModel | null = null;
+let sessionTimerId: ReturnType<typeof setInterval> | null = null;
 
 // Extend the session every 10 minutes
 const SESSION_EXTEND_INTERVAL = 10 * 60 * 1000;
 
 /**
  * Enable or disable user account handling.
- * @param {boolean} isEnabled User accounts enabled
- * @returns {Promise<void>}
  */
-export async function setUserControls(isEnabled) {
+export async function setUserControls(isEnabled: boolean): Promise<void> {
     if (!isEnabled) {
         return;
     }
 
+    startSessionTimer();
     await getCurrentUser();
 }
 
 /**
  * Gets the handle string of the current user.
- * @returns {string} User handle
  */
-export function getCurrentUserHandle() {
+export function getCurrentUserHandle(): string {
     return currentUser?.handle || 'default-user';
 }
 
-/**
- * Get the current user.
- * @returns {Promise<void>}
- */
-async function getCurrentUser() {
+async function getCurrentUser(): Promise<void> {
     try {
         const response = await fetch('/api/users/me', {
             headers: getRequestHeaders(),
@@ -49,10 +42,7 @@ async function getCurrentUser() {
     }
 }
 
-/**
- * Pings the server to extend the user session.
- */
-async function extendUserSession() {
+async function extendUserSession(): Promise<void> {
     try {
         const response = await fetch('/api/ping?extend=1', {
             method: 'POST',
@@ -67,16 +57,21 @@ async function extendUserSession() {
     }
 }
 
-function startSessionTimer() {
-    setInterval(async () => {
+function startSessionTimer(): void {
+    if (sessionTimerId !== null) {
+        return;
+    }
+    sessionTimerId = setInterval(async () => {
         if (currentUser) {
             await extendUserSession();
         }
     }, SESSION_EXTEND_INTERVAL);
 }
 
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => setTimeout(startSessionTimer), { once: true });
-} else {
-    setTimeout(startSessionTimer);
+/** Test hook: clear the background session-extension interval. */
+export function stopSessionTimerForTests(): void {
+    if (sessionTimerId !== null) {
+        clearInterval(sessionTimerId);
+        sessionTimerId = null;
+    }
 }

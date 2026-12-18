@@ -21,7 +21,7 @@ import {
 import type { CharacterLibraryPaginationState } from '@/lib/character-library-helpers';
 import { characterLibraryStyles } from '@/styles/workspace-panels.styles';
 import { characterListStyles } from '@/styles/character-contract.styles';
-import { translate, useTranslated } from '../../compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 
 interface CharacterLibraryPanelEntity {
     type: string;

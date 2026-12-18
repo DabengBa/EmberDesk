@@ -1,8 +1,8 @@
-import { CHAT_TRUNCATION, debounce_timeout } from '../../../public/scripts/constants.js';
+import { CHAT_TRUNCATION, debounce_timeout } from '../constants.ts';
 import { getRequestHeaders, shell, state, publishChatEvent, cancelDebouncedChatSave, getChatMessageCommands, deleteMainChatMessageListScrollSnapshot, getCurrentChatId, getMainChatReactVisibleWindow, hasMainChatMessageListScrollRestore, humanizedDateTime, mountReactMainChatMessageListPanel, saveTokenCache, sortMoments, timestampToMoment, unshallowCharacter, waitUntilCondition } from './chat-ops-shell.js';
-import { createOrEditCharacter } from '../../../public/scripts/character-lifecycle-service.js';
+import { createOrEditCharacter } from '../characters/character-lifecycle-service.js';
 import { scrollChatToBottom } from '../../../public/scripts/message-service.js';
-import { beginWorkspaceSessionScope } from '../../../public/scripts/workspace-session-scope.js';
+import { beginWorkspaceSessionScope } from '../workspace-session-scope.ts';
 import { renameChat as renameChatOperation } from './chat-operations.js';
 import { chatVersions, pendingDeleteSaves, clearChat, currentChatSaveKey, getChat } from './chat-ops-session.js';
 import { saveChat } from './chat-ops-writes.js';

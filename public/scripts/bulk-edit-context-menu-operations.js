@@ -1,11 +1,11 @@
 'use strict';
-import toastr from './notifications.js';
+import toastr from '/react/login/workspace/notifications.js';
 
 import { requireCharacterLifecycleShellContext } from './character-lifecycle-shell-context.js';
-import { eventSource, event_types } from './events.js';
-import { getRequestHeaders } from './request-context.js';
+import { eventSource, event_types } from '/react/login/workspace/foundation.js';
+import { getRequestHeaders } from '/react/login/workspace/foundation.js';
 import { getCharacterPatchVersion } from './character-version.js';
-import { acknowledgeLegacyCharacterWrite } from './character-lifecycle-service.js';
+import { acknowledgeLegacyCharacterWrite } from '/react/login/workspace/character-lifecycle.js';
 
 export function duplicateCharacter(characterId) {
     const character = requireCharacterLifecycleShellContext().state.characters[characterId] ?? null;

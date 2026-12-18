@@ -41,7 +41,7 @@ function withScriptContractFixture(files, callback) {
 
 async function importRequestContextModule() {
     vi.resetModules();
-    return import('../public/scripts/request-context.js');
+    return import('../app/lib/request-context.ts');
 }
 
 const originalGlobals = {

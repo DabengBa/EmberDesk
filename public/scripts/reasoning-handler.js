@@ -1,7 +1,7 @@
-import { REASONING_PREFIX, REASONING_SUFFIX } from './constants.js';
+import { REASONING_PREFIX, REASONING_SUFFIX } from '/react/login/workspace/foundation.js';
 
 import { requireMessageShellContext } from './message-shell-context.js';
-import { eventSource, event_types } from './events.js';
+import { eventSource, event_types } from '/react/login/workspace/foundation.js';
 import { getRegexedString, regex_placement } from './extensions/regex/engine.js';
 import { trimSpaces } from './utils.js';
 import { ReasoningState, ReasoningType, isHiddenReasoningModel } from './reasoning-base.js';

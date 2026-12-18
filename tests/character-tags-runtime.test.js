@@ -6,10 +6,9 @@ import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-se
 import { createSettingsWriteOwner } from '../app/lib/settings-write-owner.ts';
 
 globalThis.$ = vi.fn(() => ({ children: () => ({ each: vi.fn() }) }));
-vi.doMock('../public/scripts/notifications.js', () => ({ default: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
-vi.doMock('../public/lib.js', () => ({ DOMPurify: {} }));
+vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
 
-vi.doMock('../public/scripts/events.js', () => ({ eventSource: { on: vi.fn(), makeFirst: vi.fn() }, event_types: { CHARACTER_DUPLICATED: 'duplicated', CHAT_CHANGED: 'chat' } }));
+vi.doMock('../app/lib/events.ts', () => ({ eventSource: { on: vi.fn(), makeFirst: vi.fn() }, event_types: { CHARACTER_DUPLICATED: 'duplicated', CHAT_CHANGED: 'chat' } }));
 vi.doMock('../public/scripts/filters.js', () => {
     const FILTER_STATES = Object.fromEntries(['SELECTED', 'EXCLUDED', 'UNDEFINED'].map(key => [key, { key, class: key.toLowerCase() }]));
     const stateKey = state => typeof state === 'string' ? state : Object.keys(FILTER_STATES).find(key => FILTER_STATES[key] === state);
@@ -20,9 +19,9 @@ vi.doMock('../public/scripts/power-user.js', () => ({ power_user: { tag_sort_mod
 vi.doMock('/react/login/workspace/popup-panels.js', () => ({ getDeclarativePopupPanelsActivation: () => 1, isDeclarativePopupPanelsActivationCurrent: () => true }));
 vi.doMock('../public/scripts/popup.js', () => ({ POPUP_RESULT: { AFFIRMATIVE: 1, CANCELLED: null }, POPUP_TYPE: { CONFIRM: 1, TEXT: 1 }, Popup: vi.fn(), callGenericPopup: vi.fn() }));
 vi.doMock('../public/scripts/keyboard.js', () => ({ INTERACTABLE_CONTROL_CLASS: 'interactable' }));
-vi.doMock('../public/scripts/templates.js', () => ({ renderTemplateFragment: vi.fn() }));
-vi.doMock('../public/scripts/i18n.js', () => ({ t: parts => parts.join(''), translate: x => x }));
-vi.doMock('../public/scripts/util/AccountStorage.js', () => ({ accountStorage: { getItem: vi.fn(() => null), setItem: vi.fn() } }));
+vi.doMock('../app/lib/templates.ts', () => ({ renderTemplateFragment: vi.fn() }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: parts => parts.join(''), translate: x => x }));
+vi.doMock('../app/lib/account-storage.ts', () => ({ accountStorage: { getItem: vi.fn(() => null), setItem: vi.fn() } }));
 vi.doMock('../public/scripts/workspace-panels-react-bridge.js', () => ({ loadWorkspacePanelsModule: vi.fn() }));
 
 const { registerCharacterTagsShellContext } = await import('../public/scripts/character-tags-shell-context.js');
@@ -47,7 +46,7 @@ test('React message rows own live character tag attributes while legacy projecti
     const module = { exports: {} };
     const bulk = { subscribe: () => () => {}, getSnapshot: () => ({ active: false, selected: null }) };
     const imports = {
-        '../../compat/i18n.js': { translate: x => x, useTranslated: () => {} },
+        '../../lib/i18n/index.ts': { translate: x => x, useTranslated: () => {} },
         '../../compat/frontend-frames': { useFrontendFrames: () => {} },
         '../../lib/dialogue-service': { getWorkspaceBulkDeleteController: () => bulk },
     };
@@ -55,7 +54,7 @@ test('React message rows own live character tag attributes while legacy projecti
     const { jsx: _jsx, jsxs: _jsxs } = req('react/jsx-runtime');
     const { Suspense, lazy, memo, useEffect, useLayoutEffect, useRef, useState } = React;
     const useSyncExternalStore = (subscribe, getSnapshot, getServerSnapshot = getSnapshot) => React.useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-    const { translate, useTranslated } = imports['../../compat/i18n.js'];
+    const { translate, useTranslated } = imports['../../lib/i18n/index.ts'];
     const { useFrontendFrames } = imports['../../compat/frontend-frames'];
     const { getWorkspaceBulkDeleteController } = imports['../../lib/dialogue-service'];
     const DOMPurify = req('dompurify');
@@ -178,7 +177,7 @@ test('the actual React folder row renders and opens through its bridge without a
 });
 
 test('React filter commands cycle tags and favorites, update the view and persist without jQuery', async () => {
-    const { accountStorage } = await import('../public/scripts/util/AccountStorage.js');
+    const { accountStorage } = await import('../app/lib/account-storage.ts');
     const original = { document: globalThis.document, $: globalThis.$ };
     globalThis.document = { querySelector: () => null, getElementById: () => null };
     globalThis.$ = () => { throw new Error('React tag filters must not use jQuery'); };
@@ -438,7 +437,7 @@ test('clearing character filters invokes the search owner without a DOM input', 
 
 test('tag deletion dialog creates its preview and merges associations without jQuery', async () => {
     const { callGenericPopup } = await import('../public/scripts/popup.js');
-    const { renderTemplateFragment } = await import('../public/scripts/templates.js');
+    const { renderTemplateFragment } = await import('../app/lib/templates.ts');
     const original = { document: globalThis.document, HTMLElement: globalThis.HTMLElement, $: globalThis.$ };
     class Element { constructor() { this.style = {}; } }
     const name = { textContent: '' }, remove = new Element();
@@ -466,7 +465,7 @@ test('tag deletion dialog creates its preview and merges associations without jQ
 test('tag initialization handles delegated manager click and registers events without jQuery', async () => {
     const freshTags = await import('../public/scripts/tags.js');
     const freshShell = await import('../public/scripts/character-tags-shell-context.js');
-    const { eventSource } = await import('../public/scripts/events.js');
+    const { eventSource } = await import('../app/lib/events.ts');
     const { Popup } = await import('../public/scripts/popup.js');
     const { loadWorkspacePanelsModule } = await import('../public/scripts/workspace-panels-react-bridge.js');
     const original = { document: globalThis.document, Element: globalThis.Element, $: globalThis.$ };
@@ -507,7 +506,7 @@ test('message tag projection notifies React without mutating rows', () => {
 
 test('ASK import displays existing, new and folder tags and removal affects the final assignment without jQuery', async () => {
     const { callGenericPopup } = await import('../public/scripts/popup.js');
-    const { renderTemplateFragment } = await import('../public/scripts/templates.js');
+    const { renderTemplateFragment } = await import('../app/lib/templates.ts');
     const original = { document: globalThis.document, $: globalThis.$ };
     class Node extends EventTarget {
         constructor() { super(); this.style = {}; this.children = []; this.attrs = {}; this.classList = { add: vi.fn(), contains: () => false }; }
@@ -560,7 +559,7 @@ test('ASK import displays existing, new and folder tags and removal affects the 
 
 test('ASK import limits card tags to 50 and retains removals without jQuery', async () => {
     const { callGenericPopup } = await import('../public/scripts/popup.js');
-    const { renderTemplateFragment } = await import('../public/scripts/templates.js');
+    const { renderTemplateFragment } = await import('../app/lib/templates.ts');
     const original = { document: globalThis.document, $: globalThis.$ };
     class Node extends EventTarget {
         constructor() {

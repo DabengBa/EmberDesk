@@ -1,5 +1,5 @@
 import { Component, useEffect, useSyncExternalStore, type ReactNode } from 'react';
-import { translate } from '../../compat/i18n';
+import { translate } from '../../lib/i18n/index.ts';
 import { getWorkspaceMainChat, getWorkspaceMainChatServerSnapshot, subscribeWorkspaceMainChat } from '../../compat/workspace-main-chat';
 import { MainChatMessageListWorkspacePanel } from '../main-chat/MainChatMessageListWorkspacePanel';
 import { clearMainChatFailure, showMainChatFailure } from '../../../public/scripts/main-chat-failure.js';

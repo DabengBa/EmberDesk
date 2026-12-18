@@ -1,6 +1,6 @@
 import { ContractButton } from '../contract/ContractButton';
 import { ContractIconButton } from '../contract/ContractIconButton';
-import { translate, useTranslated } from '../../compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { createHistoryPanelController } from '../../lib/history-panel-service';
 import { getRecoveryUnsentText, type RecoveryDraft } from '../../lib/chat-recovery-drafts';

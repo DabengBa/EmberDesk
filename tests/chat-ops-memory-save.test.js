@@ -1,14 +1,14 @@
 import { expect, vi, test } from 'vitest';
 
-vi.doMock('../public/scripts/notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
+vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
 
 let release;
 const state = { isChatSaving: true, DEFAULT_SAVE_EDIT_TIMEOUT: 1000, chat: [], chat_metadata: {}, characters: [{ chat: 'chat', name: 'character', avatar: 'a' }], this_chid: 0 };
 const shell = { state, waitUntilCondition: () => new Promise(resolve => { release = resolve; }), cancelDebouncedChatSave: vi.fn(), saveTokenCache: vi.fn(), compressRequest: async request => request, unshallowCharacter: async () => {}, uuidv4: () => 'integrity', queueMainChatMessageListScrollRestore: () => {}, getChatResult: async () => {}, delay: () => new Promise(() => {}) };
-vi.doMock('../public/scripts/events.js', () => ({ eventSource: { emit: vi.fn() }, event_types: {} }));
-vi.doMock('../public/scripts/constants.js', () => ({ CHAT_TRUNCATION: {}, debounce_timeout: {} }));
-vi.doMock('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({}), fetchWithCsrfRecovery: undefined }));
-vi.doMock('../public/scripts/character-lifecycle-service.js', () => ({ createOrEditCharacter: vi.fn(), acknowledgeLegacyCharacterWrite: vi.fn() }));
+vi.doMock('../app/lib/events.ts', () => ({ eventSource: { emit: vi.fn() }, event_types: {} }));
+vi.doMock('../app/lib/constants.ts', () => ({ CHAT_TRUNCATION: {}, debounce_timeout: {} }));
+vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({}), fetchWithCsrfRecovery: undefined }));
+vi.doMock('../app/lib/characters/character-lifecycle-service.js', () => ({ createOrEditCharacter: vi.fn(), acknowledgeLegacyCharacterWrite: vi.fn() }));
 vi.doMock('../public/scripts/message-service.js', () => ({ ensureMessageMediaIsArray: vi.fn(), scrollChatToBottom: vi.fn(), updateMessageElement: vi.fn() }));
 vi.doMock('../public/scripts/delete-character-preflight.js', () => ({ runDeleteCharacterClosePreflight: vi.fn() }));
 vi.doMock('../public/scripts/chat-ops-shell-context.js', () => ({ getChatOpsShellContext: () => shell, requireChatOpsShellContext: () => shell }));

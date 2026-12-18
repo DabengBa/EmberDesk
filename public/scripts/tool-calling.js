@@ -1,12 +1,12 @@
-import toastr from './notifications.js';
-import { DOMPurify } from '../lib.js';
+import toastr from '/react/login/workspace/notifications.js';
+import { DOMPurify } from '/react/login/workspace/foundation.js';
 
 import { chat } from '/react/login/workspace/chat-state.js';
 import { main_api } from '/react/login/workspace/settings.js';
 import { getGeneratingApi, getGeneratingModel } from '/react/login/workspace/generation-compat.js';
-import { system_avatar, systemUserName } from './constants.js';
+import { system_avatar, systemUserName } from '/react/login/workspace/foundation.js';
 import { saveChatConditional } from '/react/login/workspace/chat-ops.js';
-import { eventSource, event_types } from './events.js';
+import { eventSource, event_types } from '/react/login/workspace/foundation.js';
 import { feature_settings } from './feature-settings.js';
 import { getRegexedString, regex_placement } from './extensions/regex/engine.js';
 import { addOneMessage, updateMessageBlock } from './message-service.js';

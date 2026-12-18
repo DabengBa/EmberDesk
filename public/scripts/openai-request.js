@@ -1,9 +1,9 @@
-import toastr from './notifications.js';
-import { eventSource, event_types } from './events.js';
-import { getRequestHeaders } from './request-context.js';
+import toastr from '/react/login/workspace/notifications.js';
+import { eventSource, event_types } from '/react/login/workspace/foundation.js';
+import { getRequestHeaders } from '/react/login/workspace/foundation.js';
 import { getEventSourceStream } from './sse-stream.js';
-import { countTokensOpenAIAsync } from './tokenizers.js';
-import { t } from './i18n.js';
+import { countTokensOpenAIAsync } from '/react/login/workspace/foundation.js';
+import { t } from '/react/login/workspace/foundation.js';
 import { ToolManager } from './tool-calling.js';
 import { getFallbackOpenAIModel } from './chat-generation-auto-recovery.js';
 import { createPipelineToolCompatibilityError, getPipelineRunState, pipelineModelRemovesTools } from './reply-pipeline-core.js';

@@ -8,13 +8,13 @@
  * metadata (spec-v2 card field, unrelated to the retired extension system).
  */
 
-import { getRequestHeaders } from './request-context.js';
-import { renderTemplate, renderTemplateAsync } from './templates.js';
+import { getRequestHeaders } from '/react/login/workspace/foundation.js';
+import { renderTemplate, renderTemplateAsync } from '/react/login/workspace/foundation.js';
 import { deleteValueByPath, setValueByPath } from './utils.js';
 import { getContext } from './st-context.js';
-import { debounce_timeout } from './constants.js';
+import { debounce_timeout } from '/react/login/workspace/foundation.js';
 import { getCharacterPatchVersion } from './character-version.js';
-import { acknowledgeLegacyCharacterWrite } from './character-lifecycle-service.js';
+import { acknowledgeLegacyCharacterWrite } from '/react/login/workspace/character-lifecycle.js';
 
 export { getContext };
 

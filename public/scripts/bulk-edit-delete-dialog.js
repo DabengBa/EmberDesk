@@ -1,11 +1,11 @@
 'use strict';
 
-import { getRequestHeaders } from './request-context.js';
+import { getRequestHeaders } from '/react/login/workspace/foundation.js';
 import { POPUP_RESULT } from './popup.js';
 import { captureCascadeChoices } from './world-cascade-dialog.js';
 import { waitUntilCondition } from './utils.js';
-import { debounce_timeout } from './constants.js';
-import { t } from './i18n.js';
+import { debounce_timeout } from '/react/login/workspace/foundation.js';
+import { t } from '/react/login/workspace/foundation.js';
 import { requireCharacterLifecycleShellContext } from './character-lifecycle-shell-context.js';
 
 /** Escape a character name for use in the delete confirmation name tags. */

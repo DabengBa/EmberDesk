@@ -21,7 +21,7 @@ test('popup markup keeps form focus and heading without executable markup', asyn
 test('localized template fragments retain dynamic labels and selectable options', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { renderTemplateFragment } = await import('/scripts/templates.js');
+        const { renderTemplateFragment } = await import('/react/login/workspace/foundation.js');
         const book = await renderTemplateFragment('chatLorebook');
         book.querySelector('.chat_name').textContent = 'Alice';
         const tags = await renderTemplateFragment('deleteTag', { otherTags: [{ id: 'tag1', name: 'A & B' }] });

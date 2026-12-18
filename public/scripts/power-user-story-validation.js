@@ -1,5 +1,5 @@
-import toastr from './notifications.js';
-import { accountStorage } from './util/AccountStorage.js';
+import toastr from '/react/login/workspace/notifications.js';
+import { accountStorage } from '/react/login/workspace/settings.js';
 import { getStringHash } from './utils.js';
 
 const storage_keys = { storyStringValidationCache: 'StoryStringValidationCache' };

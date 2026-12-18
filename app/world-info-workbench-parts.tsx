@@ -5,7 +5,7 @@ import { TagChipInput } from '@/components/fields/TagChipInput';
 import { FieldSwitch } from '@/components/fields/FieldSwitch';
 
 import type { WorldInfoCommands } from './compat/workspace-commands';
-import { translate, useTranslated } from './compat/i18n.js';
+import { translate, useTranslated } from './lib/i18n/index.ts';
 
 import type { WorldInfoReactEntrySummary } from './world-info-workbench-types';
 import { buttonClass, iconClass, splitKeywordInput, keywordChips, MAX_KEYWORD_CHIPS } from './world-info-workbench-fields';

@@ -1,7 +1,7 @@
 import { expect, vi, test } from 'vitest';
 
 const callbacks = new Map();
-vi.doMock('../public/scripts/events.js', () => ({
+vi.doMock('../app/lib/events.ts', () => ({
     event_types: { CHARACTER_PAGE_LOADED: 'page' },
     eventSource: { on: (name, callback) => callbacks.set(name, callback) },
 }));

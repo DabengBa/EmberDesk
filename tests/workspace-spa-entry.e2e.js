@@ -140,7 +140,7 @@ test('shows the workspace frame without admitting composer input while settings 
         await expect(page.locator('#preloader, #loader')).toHaveCount(0);
         await expect(page.locator('#form_sheld')).toHaveAttribute('inert', '');
         const pending = await page.evaluate(async () => {
-            const { eventSource, event_types } = await import('/scripts/events.js');
+            const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
             window.__readyEvents = 0;
             eventSource.on(event_types.APP_READY, () => {
                 window.__readyEvents++;

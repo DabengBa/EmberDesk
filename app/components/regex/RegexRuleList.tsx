@@ -1,7 +1,7 @@
 import { useCollapsible } from '@astryxdesign/core';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import * as stylex from '@stylexjs/stylex';
-import { translate } from '@/compat/i18n.js';
+import { translate } from '../../lib/i18n/index.ts';
 import { ContractButton } from '../contract/ContractButton';
 import { ContractIconButton } from '../contract/ContractIconButton';
 import type { RegexListAction, RegexListBridge, RegexListGroup, RegexRuleRef, RegexScriptType } from './regex-list-types';

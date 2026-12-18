@@ -3,14 +3,12 @@ import { afterAll, beforeEach, expect, vi, test } from 'vitest';
 // Exercise the real tokenizer and request context; isolate browser and storage boundaries.
 const characters = [{ chat: '' }];
 const settings = { openai_model: 'gpt-test' };
-vi.doMock('../public/lib.js', () => ({ localforage: { createInstance: () => ({}) }, Popper: {} }));
-vi.doMock('../public/scripts/power-user.js', () => ({ registerDebugFunction: vi.fn() }));
-vi.doMock('../public/scripts/openai.js', () => ({ oai_settings: settings, main_api: 'openai' }));
-vi.doMock('../public/scripts/utils.js', () => ({ getStringHash: value => value }));
+vi.doMock('localforage', () => ({ default: { createInstance: () => ({}) } }));
 
 const { getCharactersOwner } = await import('/react/login/workspace/characters.js');
-const { loadCsrfToken } = await import('../public/scripts/request-context.js');
-const { countTokensOpenAIAsync, getTokenCountAsync } = await import('../public/scripts/tokenizers.js');
+const { getWorkspaceSettingsOwner } = await import('/react/login/workspace/settings.js');
+const { loadCsrfToken } = await import('../app/lib/request-context.ts');
+const { countTokensOpenAIAsync, getTokenCountAsync, setTokenizerModelProvider } = await import('../app/lib/tokenizers/index.ts');
 const fetchMock = vi.fn();
 globalThis.fetch = fetchMock;
 globalThis.jQuery = { ajax: vi.fn(() => { throw new Error('unexpected jQuery.ajax instead of fetch'); }) };
@@ -21,6 +19,8 @@ beforeEach(async () => {
     const owner = getCharactersOwner();
     owner.replaceCharacters(characters);
     owner.setCharacterId('0');
+    getWorkspaceSettingsOwner().setMainApi('openai');
+    setTokenizerModelProvider(() => settings.openai_model);
     characters[0].chat = `isolated-chat-${++chatNumber}`;
     settings.openai_model = 'gpt-test';
     fetchMock.mockReset().mockResolvedValueOnce({ json: async () => ({ token: 'csrf-test' }) });
@@ -32,6 +32,8 @@ afterAll(() => {
     const owner = getCharactersOwner();
     owner.clearCharacters();
     owner.setCharacterId(undefined);
+    getWorkspaceSettingsOwner().setMainApi(undefined);
+    setTokenizerModelProvider(null);
 });
 
 test('posts one object as a JSON array with model and CSRF headers', async () => {

@@ -6,6 +6,7 @@ import path from 'node:path';
 import { getDevServerConfig } from './vite-dev-server-config.mjs';
 
 export const workspaceEntries = {
+    'workspace/foundation': '/app/compat/workspace-foundation.ts',
     'workspace/action-loader': '/app/compat/workspace-action-loader.js',
     'workspace/notifications': '/app/compat/workspace-notifications.js',
     'workspace/macro-autocomplete-styles': '/app/compat/workspace-macro-autocomplete.js',
@@ -35,24 +36,16 @@ export const workspaceEntries = {
     'workspace/chat-render-model': '/app/lib/chat/chat-render-model.js',
     'workspace/chat-state': '/app/stores/chat-store.ts',
     'workspace/options-menu-state': '/app/components/options-menu/options-menu-state.ts',
-    'workspace/main-chat/chat-message-commands': '/app/components/main-chat/chat-message-commands.js',
-    'workspace/main-chat/chat-message-reasoning-commands': '/app/components/main-chat/chat-message-reasoning-commands.js',
     'workspace/generation-service': '/app/lib/generation/service.ts',
     'workspace/generation-attempt': '/app/lib/generation/attempt-executor.ts',
     'workspace/prompt-runtime': '/app/compat/workspace-prompt-runtime.ts',
     'workspace/settings-runtime': '/app/lib/settings/runtime.js',
-    'workspace/world-info-owner': '/app/lib/characters/world-info-runtime.js',
     'workspace/character-library-runtime': '/app/lib/characters/library-runtime.js',
-    'workspace/character-authoring-runtime': '/app/lib/characters/authoring-runtime.js',
     'workspace/character-lifecycle-ports': '/app/lib/characters/lifecycle-ports.js',
     'workspace/chat-session-runtime': '/app/lib/chat/session-runtime.js',
     'workspace/chat-history-runtime': '/app/lib/chat/history-runtime.js',
     'workspace/main-chat-runtime': '/app/components/main-chat/main-chat-runtime.js',
     'workspace/generation-runtime': '/app/lib/generation/runtime.js',
-    'workspace/connectivity-runtime': '/app/lib/workspace-connectivity-runtime.js',
-    'workspace/perf-hooks': '/app/lib/workspace-perf-hooks.js',
-    'workspace/route-owners': '/app/lib/workspace-route-owners.js',
-    'workspace/toast-lifecycle': '/app/lib/workspace-toast-lifecycle.js',
 };
 
 function resolveNativeServicePaths() {
@@ -156,12 +149,11 @@ function nativeWorkspaceEntries(): Plugin {
         resolveId(source, importer) {
             const entry = devEntries.get(source);
             if (entry) return path.resolve(process.cwd(), `.${entry}`);
-            if (source === '/lib.js') return { id: source, external: 'absolute' };
-            const prefix = '../../../public/scripts/';
+            const legacyPublicScriptsMatch = source.match(/^(?:\.\.\/)+public\/scripts\/(.+)$/);
             // The service must use the original browser modules, not bundled copies of their state.
             if (importer && nativeServicePaths.has(normalizePath(importer))) {
                 if (source.startsWith('/scripts/')) return { id: source, external: 'absolute' };
-                if (source.startsWith(prefix)) return { id: `/scripts/${source.slice(prefix.length)}`, external: 'absolute' };
+                if (legacyPublicScriptsMatch) return { id: `/scripts/${legacyPublicScriptsMatch[1]}`, external: 'absolute' };
             }
         },
     };
@@ -169,35 +161,7 @@ function nativeWorkspaceEntries(): Plugin {
 
 export default defineConfig(({ mode, command }) => {
     let devServer: import('vite').ViteDevServer | undefined;
-    const isLibBuild = mode === 'lib';
     const isLoginBuild = mode === 'login';
-
-
-    if (isLibBuild) {
-        // Library mode for /lib.js
-        return {
-            build: {
-                lib: {
-                    entry: path.resolve(process.cwd(), 'public/lib.js'),
-                    formats: ['es'] as const,
-                    fileName: () => 'lib.js',
-                },
-                outDir: 'dist/lib',
-                emptyOutDir: true,
-                rollupOptions: {
-                    // Showdown only needs this Node fallback when no browser DOM exists.
-                    external: ['happy-dom'],
-                    output: { chunkFileNames: 'highlight-chunks/[name]-[hash].js' },
-                },
-            },
-            resolve: {
-                alias: {
-                    '@sillytavern': path.resolve(process.cwd(), 'public/scripts'),
-                },
-            },
-        };
-    }
-
 
     // React application mode
     return {
@@ -233,6 +197,11 @@ export default defineConfig(({ mode, command }) => {
             },
         },
 
+        optimizeDeps: {
+            // Showdown only needs this Node fallback when no browser DOM exists.
+            exclude: ['happy-dom'],
+        },
+
         server: {
             // Native service imports are fetched through the backend proxy, not transformed by Vite.
             preTransformRequests: false,
@@ -243,6 +212,8 @@ export default defineConfig(({ mode, command }) => {
             outDir: 'app/dist',
             emptyOutDir: true,
             rolldownOptions: command === 'build' ? {
+                // Showdown only needs this Node fallback when no browser DOM exists.
+                external: ['happy-dom'],
                 input: {
                     index: path.resolve(process.cwd(), 'index.html'),
                     ...Object.fromEntries(Object.entries(workspaceEntries).map(([name, source]) => [name, path.resolve(process.cwd(), `.${source}`)])),

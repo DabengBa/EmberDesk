@@ -1,6 +1,6 @@
 import { Prompt } from './PromptManager.js';
 import { ToolManager } from './tool-calling.js';
-import { MEDIA_DISPLAY, MEDIA_TYPE } from './constants.js';
+import { MEDIA_DISPLAY, MEDIA_TYPE } from '/react/login/workspace/foundation.js';
 import { isAudioInliningSupportedForSettings, isImageInliningSupportedForSettings, isVideoInliningSupportedForSettings } from './openai-provider-capabilities.js';
 import { getActivePipelineRunId, pipelineModelRemovesTools } from './reply-pipeline-core.js';
 import { openAIContext, character_names_behavior, tool_reasoning_modes, interleaved_reasoning_providers, oai_settings } from './openai-context.js';

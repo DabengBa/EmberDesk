@@ -1,4 +1,4 @@
-import toastr from './notifications.js';
+import toastr from '/react/login/workspace/notifications.js';
 import { buildChatMessageRichBodyRender } from './chat-message-render-service.js';
 import { isFrontendContent } from './frontend-frame.js';
 import { highlightCodeBlock } from './highlight-code-block.js';

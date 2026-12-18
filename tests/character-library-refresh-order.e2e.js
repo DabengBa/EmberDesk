@@ -111,7 +111,7 @@ test('publication waits for the real page-loaded event before the next read', as
     const result = await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
         const app = await import('/react/login/workspace/character-lifecycle.js');
-        const { eventSource, event_types } = await import('/scripts/events.js');
+        const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
         const characters = getContext().characters;
         const originalFetch = window.fetch;
         const original = structuredClone(characters);

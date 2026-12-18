@@ -1,14 +1,13 @@
 import { expect, vi, test } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
-vi.doMock('../public/scripts/notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
+vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
 
 // The production card writer uses DOM construction; the isolated shell only
 // needs its string result, not browser layout.
 globalThis.document = { createElement: () => ({ classList: { add() {} }, setAttribute() {}, append() {}, outerHTML: '<card></card>' }) };
 globalThis.localStorage = { getItem: () => null };
 globalThis.toastr = { info: vi.fn(), clear: vi.fn() };
-vi.doMock('../public/lib.js', () => ({ DOMPurify: {} }));
 vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [{ name: 'analyze', enabled: true }, { name: 'respond', enabled: true }] } }));
 vi.doMock('../public/scripts/extensions/regex/engine.js', () => ({ getRegexedString: value => value, regex_placement: {} }));
 vi.doMock('../public/scripts/message-service.js', () => ({ updateMessageBlock: vi.fn(), addOneMessage: vi.fn() }));

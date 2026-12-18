@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { translate } from '../../compat/i18n.js';
+import { translate } from '../../lib/i18n/index.ts';
 import { authoringStyles } from '../../styles/workspace-panels.styles.js';
 import type { AuthoringCommands } from '../../compat/workspace-commands';
 import { AuthoringFieldLabel, AuthoringTextarea } from './AuthoringWorkspacePanelParts';

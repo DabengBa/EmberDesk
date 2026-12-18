@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
-import { translate } from '@/compat/i18n.js';
+import { translate } from '../../lib/i18n/index.ts';
 import { SettingField } from '@/components/settings/SettingField';
 import { SettingsSection } from '@/components/settings/SettingsSection';
 import { settingsStyles } from '@/styles/settings-surface.styles';
-import { setUiLocale, uiLocaleOptions } from '../../../public/scripts/ui-locale.js';
+import { setUiLocale, uiLocaleOptions } from '../../lib/i18n/ui-locale.ts';
 import { settingsSections } from './SettingsSurfaceHelpers';
 import type { RefObject } from 'react';
 

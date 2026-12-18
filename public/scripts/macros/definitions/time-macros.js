@@ -1,4 +1,4 @@
-import { moment } from '../../../lib.js';
+import { moment } from '/react/login/workspace/foundation.js';
 import { chat } from '/react/login/workspace/chat-state.js';
 import { timestampToMoment } from '../../utils.js';
 import { MacroRegistry, MacroCategory, MacroValueType } from '../engine/MacroRegistry.js';

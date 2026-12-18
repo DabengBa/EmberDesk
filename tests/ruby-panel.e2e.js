@@ -9,7 +9,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 800 }], ['mo
         await page.setViewportSize(viewport);
         await testSetup.awaitST({ page });
         const avatar = await page.evaluate(async () => {
-            const { getRequestHeaders } = await import('/scripts/request-context.js');
+            const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
             const card = { spec: 'chara_card_v2', spec_version: '2.0', data: {
                 name: 'Ruby UI proof', description: '', personality: '', scenario: '', first_mes: 'Hello', mes_example: '',
                 creator_notes: '', system_prompt: '', post_history_instructions: '', alternate_greetings: [], tags: [], creator: '', character_version: '',

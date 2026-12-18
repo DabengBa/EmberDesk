@@ -1,9 +1,9 @@
 import { expect, vi, test } from 'vitest';
 
-vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: text => text }));
 // These command tests do not render notifications; keep their DOM-only
 // dependencies out of the Node test environment.
-vi.doMock('../public/scripts/notifications.js', () => ({ default: { info: vi.fn(), warning: vi.fn(), error: vi.fn() } }));
+vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: { info: vi.fn(), warning: vi.fn(), error: vi.fn() } }));
 
 test('bulk confirmation cannot delete entries after the editor selection changes', async () => {
     const { createWorldInfoEditorUi } = await import('../public/scripts/world-info-editor-ui.js');

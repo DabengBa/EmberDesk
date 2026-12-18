@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import * as stylex from '@stylexjs/stylex';
 import { isValidToolName, sanitizeToolParameters } from '../../../public/scripts/tool-bindings-core.js';
 import type { ToolBinding } from '@/lib/tool-bindings-service';
-import { translate, useTranslated } from '@/compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { toolBindingEditorStyles as styles } from './tool-bindings.styles';
 
 type ToolBindingEditorController = import('../../compat/workspace-popup-panels').WorkspacePopupPanelProps['toolBindingEditor']['controller'];

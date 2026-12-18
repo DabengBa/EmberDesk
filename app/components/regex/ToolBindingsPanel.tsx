@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import * as stylex from '@stylexjs/stylex';
-import { translate } from '@/compat/i18n.js';
+import { translate } from '../../lib/i18n/index.ts';
 import type { ToolBindingsService } from '@/lib/tool-bindings-service';
 import { FieldSwitch } from '../fields/FieldSwitch';
 import { regexSettingsStyles } from './regex-settings.styles';

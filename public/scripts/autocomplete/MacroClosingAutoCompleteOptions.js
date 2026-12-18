@@ -3,7 +3,7 @@
  */
 
 import { AutoCompleteOption } from './AutoCompleteOption.js';
-import { DOMPurify } from '../../lib.js';
+import { DOMPurify } from '/react/login/workspace/foundation.js';
 import { styleMacroAutocompleteDetails, styleMacroAutocompleteItem } from './MacroAutoCompleteStyles.js';
 /** @param {string} tag @param {string} text */
 function textElement(tag, text) {

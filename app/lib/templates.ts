@@ -1,29 +1,29 @@
-import toastr from './notifications.js';
-import { DOMPurify, Handlebars } from '../lib.js';
-import { applyLocale } from './i18n.js';
+import DOMPurify from 'dompurify';
+import Handlebars from 'handlebars';
+import { applyLocale } from './i18n/runtime';
 
-/**
- * @type {Map<string, function>}
- * @description Cache for Handlebars templates.
- */
-const TEMPLATE_CACHE = new Map();
+function notifyTemplateError(): void {
+    void import('../compat/workspace-notifications.js').then(({ default: toastr }) => {
+        toastr.error('Check the DevTools console for more information.', 'Error rendering template');
+    }).catch(() => {});
+}
 
-export async function renderTemplateFragment(templateId, templateData = {}) {
+const TEMPLATE_CACHE = new Map<string, Handlebars.TemplateDelegate>();
+
+export async function renderTemplateFragment(
+    templateId: string,
+    templateData: Record<string, any> = {},
+): Promise<DocumentFragment> {
     const markup = await renderTemplateAsync(templateId, templateData, false, false);
     const fragment = DOMPurify.sanitize(markup ?? '', { RETURN_DOM_FRAGMENT: true }) ?? document.createDocumentFragment();
     applyLocale(fragment);
     return fragment;
 }
 
-/**
- * Loads a URL content using XMLHttpRequest synchronously.
- * @param {string} url URL to load synchronously
- * @returns {string} Response text
- */
-function getUrlSync(url) {
+function getUrlSync(url: string): string {
     console.debug('Loading URL synchronously', url);
     const request = new XMLHttpRequest();
-    request.open('GET', url, false); // `false` makes the request synchronous
+    request.open('GET', url, false);
     request.send();
 
     if (request.status >= 200 && request.status < 300) {
@@ -33,12 +33,7 @@ function getUrlSync(url) {
     throw new Error(`Error loading ${url}: ${request.status} ${request.statusText}`);
 }
 
-/**
- * Loads a URL content using XMLHttpRequest asynchronously.
- * @param {string} url URL to load asynchronously
- * @returns {Promise<string>} Response text
- */
-function getUrlAsync(url) {
+function getUrlAsync(url: string): Promise<string> {
     return new Promise((resolve, reject) => {
         const request = new XMLHttpRequest();
         request.open('GET', url, true);
@@ -58,15 +53,15 @@ function getUrlAsync(url) {
 
 /**
  * Renders a Handlebars template asynchronously.
- * @param {string} templateId ID of the template to render
- * @param {Record<string, any>} templateData The data to pass to the template
- * @param {boolean} sanitize Should the template be sanitized with DOMPurify
- * @param {boolean} localize Should the template be localized
- * @param {boolean} fullPath Should the template ID be treated as a full path or a relative path
- * @returns {Promise<string>} Rendered template
  */
-export async function renderTemplateAsync(templateId, templateData = {}, sanitize = true, localize = true, fullPath = false) {
-    async function fetchTemplateAsync(pathToTemplate) {
+export async function renderTemplateAsync(
+    templateId: string,
+    templateData: Record<string, any> = {},
+    sanitize = true,
+    localize = true,
+    fullPath = false,
+): Promise<string | undefined> {
+    async function fetchTemplateAsync(pathToTemplate: string): Promise<Handlebars.TemplateDelegate> {
         let template = TEMPLATE_CACHE.get(pathToTemplate);
         if (!template) {
             const templateContent = await getUrlAsync(pathToTemplate);
@@ -92,23 +87,23 @@ export async function renderTemplateAsync(templateId, templateData = {}, sanitiz
         return result;
     } catch (err) {
         console.error('Error rendering template', templateId, templateData, err);
-        toastr.error('Check the DevTools console for more information.', 'Error rendering template');
+        notifyTemplateError();
+        return undefined;
     }
 }
 
 /**
  * Renders a Handlebars template synchronously.
- * @param {string} templateId ID of the template to render
- * @param {Record<string, any>} templateData The data to pass to the template
- * @param {boolean} sanitize Should the template be sanitized with DOMPurify
- * @param {boolean} localize Should the template be localized
- * @param {boolean} fullPath Should the template ID be treated as a full path or a relative path
- * @returns {string} Rendered template
- *
  * @deprecated Use renderTemplateAsync instead.
  */
-export function renderTemplate(templateId, templateData = {}, sanitize = true, localize = true, fullPath = false) {
-    function fetchTemplateSync(pathToTemplate) {
+export function renderTemplate(
+    templateId: string,
+    templateData: Record<string, any> = {},
+    sanitize = true,
+    localize = true,
+    fullPath = false,
+): string | undefined {
+    function fetchTemplateSync(pathToTemplate: string): Handlebars.TemplateDelegate {
         let template = TEMPLATE_CACHE.get(pathToTemplate);
         if (!template) {
             const templateContent = getUrlSync(pathToTemplate);
@@ -134,6 +129,7 @@ export function renderTemplate(templateId, templateData = {}, sanitize = true, l
         return result;
     } catch (err) {
         console.error('Error rendering template', templateId, templateData, err);
-        toastr.error('Check the DevTools console for more information.', 'Error rendering template');
+        notifyTemplateError();
+        return undefined;
     }
 }

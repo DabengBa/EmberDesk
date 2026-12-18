@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, useEffect, useCallback, useId } from 'react'
 import * as stylex from '@stylexjs/stylex';
 import type { CompiledStyles } from '@stylexjs/stylex';
 import Fuse from 'fuse.js';
-import { t, translate, useTranslated } from '../../compat/i18n.js';
+import { t, translate, useTranslated } from '../../lib/i18n/index.ts';
 import { macroBrowserStyles as styles } from './macro-browser.styles.js';
 
 export type MacroBrowserMacro = import('../../../public/scripts/macros/engine/MacroRegistry.js').MacroDefinition;

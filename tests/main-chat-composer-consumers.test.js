@@ -3,7 +3,6 @@ import { describe, expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 vi.doMock('../public/scripts/utils.js', () => ({ debounce: fn => fn, escapeRegex: value => value }));
-vi.doMock('../public/lib.js', () => ({ DOMPurify: { sanitize: vi.fn() } }));
 
 const { AutoComplete } = await import('../public/scripts/autocomplete/AutoComplete.js');
 

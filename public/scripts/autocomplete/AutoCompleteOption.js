@@ -1,5 +1,5 @@
 /** @import { AutoCompleteFuzzyScore } from './AutoCompleteFuzzyScore.js' */
-import { DOMPurify } from '../../lib.js';
+import { DOMPurify } from '/react/login/workspace/foundation.js';
 
 function appendArgumentChoices(argItem, arg) {
     const hasEnums = arg.enumList.length > 0;

@@ -1,13 +1,13 @@
-import toastr from './notifications.js';
+import toastr from '/react/login/workspace/notifications.js';
 import {
     setOptionsMenuBranchVisibility as setOptionsMenuBranchVisibilityOwner,
 } from '/react/login/workspace/options-menu-state.js';
 import { chat, chat_metadata } from '/react/login/workspace/chat-state.js';
 import { characters, this_chid, getCurrentChatId } from '/react/login/workspace/characters.js';
-import { getRequestHeaders } from './request-context.js';
+import { getRequestHeaders } from '/react/login/workspace/foundation.js';
 import { getUniqueName } from './utils.js';
 import { CHAT_MEMORY_METADATA_KEY, filterMemoryForBranch, getChatMemoryMetadata } from './chat-memory-core.js';
-import { getChatSessionVersion, saveChat, openCharacterChatLegacy as openCharacterChat } from './chat-ops-service.js';
+import { getChatSessionVersion, saveChat, openCharacterChatLegacy as openCharacterChat } from '/react/login/workspace/chat-ops.js';
 
 const branchNameToken = 'Checkpoint #';
 

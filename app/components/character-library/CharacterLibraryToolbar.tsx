@@ -12,7 +12,7 @@ import {
 } from '@/lib/character-library-helpers';
 import { characterLibraryStyles } from '@/styles/workspace-panels.styles';
 import { characterShellStyles } from '@/styles/character-contract.styles';
-import { translate, useTranslated } from '../../compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { HostedDomSlot } from './HostedDomSlot';
 import { libraryRefinementStyles } from './character-library.styles';
 

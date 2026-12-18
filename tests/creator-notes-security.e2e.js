@@ -107,7 +107,7 @@ test('malformed encoded styles and closing tags cannot inject HTML after sanitiz
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
         const { formatCreatorNotes } = await import('/scripts/chats.js');
-        const { accountStorage } = await import('/scripts/util/AccountStorage.js');
+        const { accountStorage } = await import('/react/login/workspace/settings.js');
         const key = 'AllowGlobalStyles-creator-security-malformed';
         const payloads = [
             '<style>.note{content:"</style><img src=x onerror=window.__creatorXss=1>"}</style>',
@@ -134,7 +134,7 @@ test('explicit global style permission remains effective for creator notes', asy
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
         const { formatCreatorNotes } = await import('/scripts/chats.js');
-        const { accountStorage } = await import('/scripts/util/AccountStorage.js');
+        const { accountStorage } = await import('/react/login/workspace/settings.js');
         const key = 'AllowGlobalStyles-creator-security-test';
         const outer = document.createElement('div'); outer.className = 'custom-global-probe';
         const host = document.createElement('div');

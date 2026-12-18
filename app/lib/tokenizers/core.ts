@@ -1,17 +1,23 @@
-import { characters, this_chid } from '/react/login/workspace/characters.js';
-import { main_api, oai_settings } from './openai.js';
-import { TOKEN_PADDING } from './constants.js';
-import { getRequestHeaders } from './request-context.js';
-import { getStringHash } from './utils.js';
-import { tokenizers, TOKENIZER_URLS, guesstimate, loadTokenCache, tokenCache } from './tokenizers.js';
+import { getCharactersOwner } from '../../stores/characters-store';
+import { getWorkspaceSettingsOwner } from '../../stores/workspace-settings-store';
+import { TOKEN_PADDING } from '../constants';
+import { getRequestHeaders } from '../request-context';
+import { getStringHash } from '../utils/primitives';
+import { tokenizers, TOKENIZER_URLS, guesstimate, loadTokenCache, tokenCache } from './constants';
 
-/**
- * Calls the underlying tokenizer model to the token count for a string.
- * @param {number} type Tokenizer type.
- * @param {string} str String to tokenize.
- * @returns {Promise<number>} Token count.
- */
-async function callTokenizerAsync(type, str) {
+type TokenizerModelProvider = () => string | undefined;
+
+let tokenizerModelProvider: TokenizerModelProvider | null = null;
+let warnedMissingProvider = false;
+
+export function setTokenizerModelProvider(provider: TokenizerModelProvider | null): void {
+    tokenizerModelProvider = provider;
+    if (provider) {
+        warnedMissingProvider = false;
+    }
+}
+
+async function callTokenizerAsync(type: number, str: string): Promise<number> {
     if (type === tokenizers.NONE) return guesstimate(str);
     const endpointUrl = TOKENIZER_URLS[type]?.count;
     if (!endpointUrl) {
@@ -23,18 +29,15 @@ async function callTokenizerAsync(type, str) {
 
 /**
  * Gets the token count for a string using the current model tokenizer.
- * @param {string} str String to tokenize
- * @param {number | undefined} padding Optional padding tokens. Defaults to 0.
- * @returns {Promise<number>} Token count.
  */
-export async function getTokenCountAsync(str, padding = undefined) {
+export async function getTokenCountAsync(str: string, padding: number | undefined = undefined): Promise<number> {
     if (typeof str !== 'string' || !str?.length) {
         return 0;
     }
 
-    let tokenizerType = tokenizers.BEST_MATCH;
+    let tokenizerType: number = tokenizers.BEST_MATCH;
 
-    if (main_api === 'openai') {
+    if (getWorkspaceSettingsOwner().getMainApi() === 'openai') {
         if (padding === TOKEN_PADDING) {
             // For main "shadow" prompt building
             tokenizerType = tokenizers.NONE;
@@ -48,19 +51,17 @@ export async function getTokenCountAsync(str, padding = undefined) {
         tokenizerType = tokenizers.NONE;
     }
 
-    if (padding === undefined) {
-        padding = 0;
-    }
+    const resolvedPadding = padding === undefined ? 0 : padding;
 
     const cacheObject = getTokenCacheObject();
     const hash = getStringHash(str);
-    const cacheKey = `${tokenizerType}-${hash}+${padding}`;
+    const cacheKey = `${tokenizerType}-${hash}+${resolvedPadding}`;
 
     if (typeof cacheObject[cacheKey] === 'number') {
         return cacheObject[cacheKey];
     }
 
-    const result = (await callTokenizerAsync(tokenizerType, str)) + padding;
+    const result = (await callTokenizerAsync(tokenizerType, str)) + resolvedPadding;
 
     if (isNaN(result)) {
         console.warn('Token count calculation returned NaN');
@@ -73,19 +74,16 @@ export async function getTokenCountAsync(str, padding = undefined) {
 
 /**
  * Gets the token count for a string using the current model tokenizer.
- * @param {string} str String to tokenize
- * @param {number | undefined} padding Optional padding tokens. Defaults to 0.
- * @returns {Promise<number>} Token count.
  * @deprecated Use getTokenCountAsync instead.
  */
-export async function getTokenCount(str, padding = undefined) {
+export async function getTokenCount(str: string, padding: number | undefined = undefined): Promise<number> {
     if (typeof str !== 'string' || !str?.length) {
         return 0;
     }
 
-    let tokenizerType = tokenizers.BEST_MATCH;
+    let tokenizerType: number = tokenizers.BEST_MATCH;
 
-    if (main_api === 'openai') {
+    if (getWorkspaceSettingsOwner().getMainApi() === 'openai') {
         if (padding === TOKEN_PADDING) {
             // For main "shadow" prompt building
             tokenizerType = tokenizers.NONE;
@@ -99,19 +97,17 @@ export async function getTokenCount(str, padding = undefined) {
         tokenizerType = tokenizers.NONE;
     }
 
-    if (padding === undefined) {
-        padding = 0;
-    }
+    const resolvedPadding = padding === undefined ? 0 : padding;
 
     const cacheObject = getTokenCacheObject();
     const hash = getStringHash(str);
-    const cacheKey = `${tokenizerType}-${hash}+${padding}`;
+    const cacheKey = `${tokenizerType}-${hash}+${resolvedPadding}`;
 
     if (typeof cacheObject[cacheKey] === 'number') {
         return cacheObject[cacheKey];
     }
 
-    const result = (await callTokenizerAsync(tokenizerType, str)) + padding;
+    const result = (await callTokenizerAsync(tokenizerType, str)) + resolvedPadding;
 
     if (isNaN(result)) {
         console.warn('Token count calculation returned NaN');
@@ -122,47 +118,39 @@ export async function getTokenCount(str, padding = undefined) {
     return result;
 }
 
-/**
- * Gets the token count for a string using the OpenAI tokenizer.
- * @param {string} text Text to tokenize.
- * @returns {Promise<number>} Token count.
- * @deprecated Use counterWrapperOpenAIAsync instead.
- */
-function counterWrapperOpenAI(text) {
+function counterWrapperOpenAI(text: string): Promise<number> {
     const message = { role: 'system', content: text };
     return countTokensOpenAI(message, true);
 }
 
-/**
- * Gets the token count for a string using the OpenAI tokenizer.
- * @param {string} text Text to tokenize.
- * @returns {Promise<number>} Token count.
- */
-function counterWrapperOpenAIAsync(text) {
+function counterWrapperOpenAIAsync(text: string): Promise<number> {
     const message = { role: 'system', content: text };
     return countTokensOpenAIAsync(message, true);
 }
 
-export function getTokenizerModel() {
-    return oai_settings.openai_model || 'gpt-3.5-turbo';
+export function getTokenizerModel(): string {
+    if (!tokenizerModelProvider) {
+        if (!warnedMissingProvider) {
+            warnedMissingProvider = true;
+            console.warn('Tokenizer model provider is not registered yet; falling back to gpt-3.5-turbo.');
+        }
+        return 'gpt-3.5-turbo';
+    }
+    return tokenizerModelProvider() || 'gpt-3.5-turbo';
 }
 
 /**
- * @param {any[] | Object} messages
  * @deprecated Use countTokensOpenAIAsync instead.
  */
-export async function countTokensOpenAI(messages, full = false) {
+export async function countTokensOpenAI(messages: any[] | Record<string, any>, full = false): Promise<number> {
     const model = getTokenizerModel();
     const tokenizerEndpoint = `/api/tokenizers/openai/count?model=${model}`;
     const cacheObject = getTokenCacheObject();
 
-    if (!Array.isArray(messages)) {
-        messages = [messages];
-    }
-
+    const list = Array.isArray(messages) ? messages : [messages];
     let token_count = -1;
 
-    for (const message of messages) {
+    for (const message of list) {
         if (model === 'claude') {
             full = true;
         }
@@ -195,22 +183,16 @@ export async function countTokensOpenAI(messages, full = false) {
 
 /**
  * Returns the token count for a message using the OpenAI tokenizer.
- * @param {object[]|object} messages
- * @param {boolean} full
- * @returns {Promise<number>} Token count.
  */
-export async function countTokensOpenAIAsync(messages, full = false) {
+export async function countTokensOpenAIAsync(messages: any[] | Record<string, any>, full = false): Promise<number> {
     const model = getTokenizerModel();
     const tokenizerEndpoint = `/api/tokenizers/openai/count?model=${model}`;
     const cacheObject = getTokenCacheObject();
 
-    if (!Array.isArray(messages)) {
-        messages = [messages];
-    }
-
+    const list = Array.isArray(messages) ? messages : [messages];
     let token_count = -1;
 
-    for (const message of messages) {
+    for (const message of list) {
         if (model === 'claude') {
             full = true;
         }
@@ -240,16 +222,16 @@ export async function countTokensOpenAIAsync(messages, full = false) {
     return token_count;
 }
 
-/**
- * Gets the token cache object for the current chat.
- * @returns {Object} Token cache object for the current chat.
- */
-function getTokenCacheObject() {
+function getTokenCacheObject(): Record<string, number> {
     let chatId = 'undefined';
 
     try {
-        if (this_chid !== undefined) {
-            chatId = characters[this_chid].chat;
+        const charactersOwner = getCharactersOwner();
+        const thisChid = charactersOwner.getCharacterId();
+        const characters = charactersOwner.getCharacters();
+        const numericChid = (thisChid !== undefined && thisChid !== null && thisChid !== '') ? Number(thisChid) : Number.NaN;
+        if (Number.isInteger(numericChid)) {
+            chatId = (characters[numericChid] as { chat?: string } | undefined)?.chat ?? 'undefined';
         }
     } catch {
         console.log('No character selected. Using default cache item');
@@ -262,13 +244,7 @@ function getTokenCacheObject() {
     return tokenCache[String(chatId)];
 }
 
-/**
- * Count tokens using the server API.
- * @param {string} endpoint API endpoint.
- * @param {string} str String to tokenize.
- * @returns {Promise<number>} Token count.
- */
-async function countTokensFromServer(endpoint, str) {
+async function countTokensFromServer(endpoint: string, str: string): Promise<number> {
     try {
         const response = await fetch(endpoint, {
             method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ text: str }),
@@ -281,20 +257,14 @@ async function countTokensFromServer(endpoint, str) {
     }
 }
 
-/**
- * Calls the underlying tokenizer model to encode a string to tokens.
- * @param {string} endpoint API endpoint.
- * @param {string} str String to tokenize.
- * @returns {Promise<number[]>} Array of token ids.
- */
-async function getTextTokensFromServer(endpoint, str) {
+async function getTextTokensFromServer(endpoint: string, str: string): Promise<number[] & { chunks?: string[] }> {
     try {
         const response = await fetch(endpoint, {
             method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ text: str }),
         });
         if (!response.ok) return [];
         const data = await response.json();
-        const ids = data.ids;
+        const ids = data.ids as number[] & { chunks?: string[] };
         if (Array.isArray(data.chunks)) {
             Object.defineProperty(ids, 'chunks', { value: data.chunks });
         }
@@ -306,40 +276,33 @@ async function getTextTokensFromServer(endpoint, str) {
 
 /**
  * Encodes a string to tokens using the server API.
- * @param {number} tokenizerType Tokenizer type.
- * @param {string} str String to tokenize.
- * @returns {Promise<number[]>} Array of token ids.
  */
-export async function getTextTokens(tokenizerType, str) {
-    switch (tokenizerType) {
-        default: {
-            const tokenizerEndpoints = TOKENIZER_URLS[tokenizerType];
-            if (!tokenizerEndpoints) {
-                apiFailureTokenCount(str);
-                console.warn('Unknown tokenizer type', tokenizerType);
-                return [];
-            }
-            let endpointUrl = tokenizerEndpoints.encode;
-            if (!endpointUrl) {
-                apiFailureTokenCount(str);
-                console.warn('This tokenizer type does not support encoding', tokenizerType);
-                return [];
-            }
-            if (tokenizerType === tokenizers.OPENAI) {
-                endpointUrl += `?model=${getTokenizerModel()}`;
-            }
-            return getTextTokensFromServer(endpointUrl, str);
-        }
+export async function getTextTokens(tokenizerType: number, str: string): Promise<number[] & { chunks?: string[] }> {
+    const tokenizerEndpoints = TOKENIZER_URLS[tokenizerType];
+    if (!tokenizerEndpoints) {
+        apiFailureTokenCount(str);
+        console.warn('Unknown tokenizer type', tokenizerType);
+        return [];
     }
+    let endpointUrl = tokenizerEndpoints.encode;
+    if (!endpointUrl) {
+        apiFailureTokenCount(str);
+        console.warn('This tokenizer type does not support encoding', tokenizerType);
+        return [];
+    }
+    if (tokenizerType === tokenizers.OPENAI) {
+        endpointUrl += `?model=${getTokenizerModel()}`;
+    }
+    return getTextTokensFromServer(endpointUrl, str);
 }
 
 /**
  * Decodes token ids to text using the server API.
- * @param {number} tokenizerType Tokenizer type.
- * @param {number[]} ids Array of token ids
- * @returns {Promise<{ text: string, chunks?: string[] }>} Decoded token text as a single string and individual chunks (if available).
  */
-export async function decodeTextTokens(tokenizerType, ids) {
+export async function decodeTextTokens(
+    tokenizerType: number,
+    ids: number[],
+): Promise<{ text: string; chunks?: string[] }> {
     const tokenizerEndpoints = TOKENIZER_URLS[tokenizerType];
     if (!tokenizerEndpoints) {
         console.warn('Unknown tokenizer type', tokenizerType);
@@ -356,18 +319,15 @@ export async function decodeTextTokens(tokenizerType, ids) {
     return decodeTextTokensFromServer(endpointUrl, ids);
 }
 
-function apiFailureTokenCount(str) {
+function apiFailureTokenCount(str: string): number {
     console.error('Error counting tokens');
     return guesstimate(str);
 }
 
-/**
- * Calls the server API to decode token ids to text.
- * @param {string} endpoint API endpoint.
- * @param {number[]} ids Array of token ids.
- * @returns {Promise<{ text: string, chunks?: string[] }>} Decoded token text.
- */
-async function decodeTextTokensFromServer(endpoint, ids) {
+async function decodeTextTokensFromServer(
+    endpoint: string,
+    ids: number[],
+): Promise<{ text: string; chunks?: string[] }> {
     try {
         const response = await fetch(endpoint, {
             method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ ids }),
@@ -380,6 +340,6 @@ async function decodeTextTokensFromServer(endpoint, ids) {
     }
 }
 
-export async function initTokenizers() {
+export async function initTokenizers(): Promise<void> {
     await loadTokenCache();
 }

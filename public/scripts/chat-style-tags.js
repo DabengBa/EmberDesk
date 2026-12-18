@@ -1,9 +1,9 @@
-import { css, DOMPurify } from '../lib.js';
+import { css, DOMPurify } from '/react/login/workspace/foundation.js';
 import { isMessageCssDeclarationAllowed, isolateMessageAnimation } from './message-css-policy.js';
 import { requireMessageShellContext } from './message-shell-context.js';
 import { substituteParams as substituteWorkspaceParams } from '/react/login/workspace/prompt-runtime.js';
 import { characters, this_chid } from '/react/login/workspace/characters.js';
-import { accountStorage } from './util/AccountStorage.js';
+import { accountStorage } from '/react/login/workspace/settings.js';
 
 const substituteParams = (...args) => substituteWorkspaceParams(...args);
 const converter = { makeHtml: (...args) => requireMessageShellContext().state.converter.makeHtml(...args) };

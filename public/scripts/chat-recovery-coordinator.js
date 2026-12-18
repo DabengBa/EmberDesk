@@ -1,5 +1,5 @@
-import toastr from './notifications.js';
-import { getCurrentUserHandle } from './user.js';
+import toastr from '/react/login/workspace/notifications.js';
+import { getCurrentUserHandle } from '/react/login/workspace/foundation.js';
 import { deleteRecoveryChat } from './chat-recovery-coordinator-delete.js';
 import { initializeChatRecoveryStorage } from './chat-recovery-coordinator-storage.js';
 

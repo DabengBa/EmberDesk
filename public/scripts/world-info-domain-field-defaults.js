@@ -4,7 +4,7 @@
  * introducing a DOM dependency into the domain module.
  */
 
-import { GENERATION_TYPE_TRIGGERS, WORLD_INFO_POSITION } from './constants.js';
+import { GENERATION_TYPE_TRIGGERS, WORLD_INFO_POSITION } from '/react/login/workspace/foundation.js';
 
 const WORLD_INFO_LOGIC = {
     AND_ANY: 0,

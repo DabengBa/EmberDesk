@@ -7,7 +7,7 @@ import { worldInfoWorkbenchStyles as s } from '@/styles/world-info-workbench.sty
 import { FieldCheck } from '@/components/fields/FieldCheck';
 import { FieldSelect, FieldTextInput } from '@/components/fields/FieldInputs';
 import type { WorldInfoCommands } from './compat/workspace-commands';
-import { translate, useTranslated } from './compat/i18n.js';
+import { translate, useTranslated } from './lib/i18n/index.ts';
 import { disposeLocalDialogScope } from './components/local-dialogs/LocalDialog';
 import { WorldInfoGlobalSelector } from './components/panels/WorldInfoGlobalSelector';
 

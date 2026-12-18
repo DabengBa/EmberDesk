@@ -7,14 +7,14 @@ import {
 } from '/react/login/workspace/characters.js';
 import { world_info, world_names } from '/scripts/world-info.js';
 import { power_user } from '/scripts/power-user.js';
-import { getCharaFilename } from '/scripts/utils.js';
+import { getCharaFilename } from '../utils/index.ts';
 import {
     createCharacterAuthoringDraft,
     createCharacterAuthoringDraftFromCreateState,
     getCharacterAuthoringDirtyFields,
 } from '/scripts/character-authoring.js';
 import { isCharacterExternalMediaAllowed } from '/scripts/external-media-policy.js';
-import { getCharacterFileOperations } from '/scripts/character-lifecycle-service.js';
+import { getCharacterFileOperations } from './character-lifecycle-service.js';
 import { chat_metadata, getChatMetadataSession } from '/react/login/workspace/chat-state.js';
 
 export function getCurrentCharacterAuthoringMode() {

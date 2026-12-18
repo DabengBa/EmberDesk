@@ -7,7 +7,7 @@
  * function so the existing formatting contract is not forked.
  */
 
-import { MEDIA_DISPLAY, MEDIA_TYPE } from './constants.js';
+import { MEDIA_DISPLAY, MEDIA_TYPE } from '/react/login/workspace/foundation.js';
 import {
     buildChatMessageRenderDescriptor,
 } from './chat-message-render-descriptor.js';

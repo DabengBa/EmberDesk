@@ -1,4 +1,4 @@
-import { Handlebars } from '../lib.js';
+import { Handlebars } from '/react/login/workspace/foundation.js';
 import { chat } from '/react/login/workspace/chat-state.js';
 import { substituteParams as substituteWorkspaceParams } from '/react/login/workspace/prompt-runtime.js';
 import { uuidv4 } from './utils.js';

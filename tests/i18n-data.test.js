@@ -4,7 +4,7 @@ import {
     REACT_OWNED_ATTRIBUTE,
     applyI18nTranslations,
     parseI18nAttributeSpecs,
-} from '../public/scripts/i18n-data.js';
+} from '../app/lib/i18n/data.ts';
 
 function createFakeElement(dataI18n) {
     const attributes = new Map([['data-i18n', dataI18n]]);

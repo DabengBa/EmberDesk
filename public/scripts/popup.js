@@ -1,6 +1,6 @@
-import toastr from './notifications.js';
+import toastr from '/react/login/workspace/notifications.js';
 import { shouldSendOnEnter } from './RossAscends-mods.js';
-import { translate } from './i18n.js';
+import { translate } from '/react/login/workspace/foundation.js';
 import { toastPositionClasses } from './power-user.js';
 import { loadFileToDocument, removeFromArray, runAfterAnimation, uuidv4 } from './utils.js';
 

@@ -2,33 +2,23 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
-
-vi.setConfig({ testTimeout: 120000 });
 
 const expectedExportNames = [
-    'lodash',
-    'Fuse',
-    'DOMPurify',
-    'hljs',
-    'localforage',
-    'Handlebars',
-    'css',
     'Bowser',
-    'DiffMatchPatch',
-    'Readability',
-    'isProbablyReaderable',
-    'SVGInject',
-    'showdown',
-    'moment',
-    'seedrandom',
-    'Popper',
-    'droll',
-    'chalk',
-    'yaml',
     'chevrotain',
-    'gzipSync',
+    'css',
+    'DOMPurify',
+    'droll',
+    'Fuse',
     'gzip',
+    'Handlebars',
+    'hljs',
+    'isProbablyReaderable',
+    'localforage',
+    'lodash',
+    'moment',
+    'Readability',
+    'seedrandom',
 ];
 
 const legacyGlobalNames = [
@@ -46,9 +36,9 @@ const legacyGlobalNames = [
     'droll',
 ];
 
-async function importFreshLib() {
+async function importFreshSharedLibs() {
     vi.resetModules();
-    return import('../public/lib.js');
+    return import('../app/lib/shared-libs.ts');
 }
 
 describe('frontend shared library boundary', () => {
@@ -98,35 +88,45 @@ describe('frontend shared library boundary', () => {
         }
     });
 
-    test('exports the documented default keys and named module values', async () => {
-        const lib = await importFreshLib();
+    test('retires standalone public/lib.js build and exports shared libraries from app/lib/shared-libs.ts', async () => {
+        const repoRoot = path.resolve(process.cwd(), '..');
+        expect(fs.existsSync(path.join(repoRoot, 'public', 'lib.js'))).toBe(false);
+        expect(fs.existsSync(path.join(repoRoot, 'src', 'middleware', 'vite-lib-serve.ts'))).toBe(false);
 
+        const lib = await importFreshSharedLibs();
         expect(lib).not.toHaveProperty('sha256');
-        expect(Object.keys(lib.default).sort()).toEqual(expectedExportNames.toSorted());
-        expect(Object.keys(lib).sort()).toEqual([...expectedExportNames, 'default'].sort());
+        expect(Object.keys(lib).sort()).toEqual(expectedExportNames.toSorted());
         for (const exportName of expectedExportNames) {
             expect(lib).toHaveProperty(exportName);
-            expect(lib.default[exportName]).toBe(lib[exportName]);
+            expect(lib[exportName]).toBeDefined();
         }
     });
 
     test('does not install legacy library globals on import', async () => {
-        await importFreshLib();
+        await importFreshSharedLibs();
         for (const globalName of legacyGlobalNames) {
             expect(window).not.toHaveProperty(globalName);
         }
     });
 
-    test('vite output remains importable as a module', async () => {
-        const viteOutputFile = path.resolve(process.cwd(), '..', 'dist/lib/lib.js');
-
-        // Vite 构建应该已经完成（由 CI 或手动运行 pnpm run build:lib）
-        expect(fs.existsSync(viteOutputFile)).toBe(true);
-
-        const builtLib = await import(/* @vite-ignore */ pathToFileURL(viteOutputFile).href);
-        expect(builtLib).not.toHaveProperty('sha256');
-        expect(Object.keys(builtLib.default).sort()).toEqual(expectedExportNames.toSorted());
-        expect(Object.keys(builtLib).sort()).toEqual([...expectedExportNames, 'default'].sort());
+    test('main SPA foundation build emits /react/login/workspace/foundation.js with expected exports', () => {
+        const foundationOutputFile = path.resolve(process.cwd(), '..', 'app/dist/workspace/foundation.js');
+        expect(fs.existsSync(foundationOutputFile)).toBe(true);
+        const builtSource = fs.readFileSync(foundationOutputFile, 'utf8');
+        const exportedNames = new Set();
+        for (const match of builtSource.matchAll(/export\s*\{([^}]+)\}/g)) {
+            for (const part of match[1].split(',')) {
+                const trimmed = part.trim();
+                if (!trimmed) continue;
+                const aliasMatch = trimmed.match(/\bas\s+([A-Za-z_$][\w$]*)$/);
+                exportedNames.add(aliasMatch ? aliasMatch[1] : trimmed);
+            }
+        }
+        expect(exportedNames.has('sha256')).toBe(false);
+        expect(exportedNames.has('Popper')).toBe(false);
+        expect(exportedNames.has('showdown')).toBe(false);
+        for (const exportName of expectedExportNames) {
+            expect(exportedNames.has(exportName)).toBe(true);
+        }
     });
-
 });

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
-import { translate, useTranslated } from '@/compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { aiConfigControlStyles } from '../ai-config/ai-config-controls.styles';
 import { FieldSwitch } from '../fields/FieldSwitch';
 import { SlidingHighlight } from '../controls/SlidingHighlight';

@@ -1,9 +1,9 @@
-import notificationOwner from '../../notifications.js';
+import notificationOwner from '/react/login/workspace/notifications.js';
 
-import { reloadCurrentChat } from '../../chat-ops-service.js';
+import { reloadCurrentChat } from '/react/login/workspace/chat-ops.js';
 import { openWorkspacePopupPanel } from '/react/login/workspace/popup-panels.js';
 import { characters, this_chid, getCurrentChatId } from '/react/login/workspace/characters.js';
-import { eventSource, event_types } from '../../events.js';
+import { eventSource, event_types } from '/react/login/workspace/foundation.js';
 import { feature_settings, renderFeatureTemplateAsync } from '../../feature-settings.js';
 
 import { getToolBindingsBridge } from '../../tool-bindings.js';
@@ -18,7 +18,7 @@ function runForDebug(groups, input, options) { return runDebugGroups(groups, inp
 import { migrateRegexSettings as migrateSettings } from './regex-settings-migration.js';
 import { createRegexImportController } from './regex-import-controller.js';
 import { createRegexPresetController } from './regex-preset-controller.js';
-import { t, translate } from '../../i18n.js';
+import { t, translate } from '/react/login/workspace/foundation.js';
 
 import { getPresetManager, saveSettingsStrict } from '../../preset-manager.js';
 

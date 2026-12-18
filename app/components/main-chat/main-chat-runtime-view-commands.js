@@ -6,7 +6,7 @@ import { extractMessageBias } from '/react/login/workspace/prompt-runtime.js';
 import { getRegexedString, regex_placement } from '/scripts/extensions/regex/engine.js';
 import { removeMacros } from '../../lib/generation/runtime.js';
 import { chat, chat_metadata, editedMessageId as this_edit_mes_id } from '/react/login/workspace/chat-state.js';
-import { saveChatConditional } from '/scripts/chat-ops-service.js';
+import { saveChatConditional } from '../../lib/chat/chat-ops-service.js';
 
 export function createMainChatRuntimeViewCommands(deps) {
     const {

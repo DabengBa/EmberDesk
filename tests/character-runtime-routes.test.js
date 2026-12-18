@@ -31,7 +31,7 @@ import { getCanonicalSettingsDocument, upsertCanonicalSettingsDocument } from '.
 import { buildCharacterFileSnapshotRow } from '../src/endpoints/character-file-snapshot.ts';
 // These state helpers are exercised in Node; loading the browser i18n shell
 // would initialize window-dependent UI dependencies before the tests run.
-vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: text => text }));
 const {
     getCharacterDeleteCandidates,
     shouldRefreshCharacterAfterEdit,

@@ -159,7 +159,7 @@ test.describe('UI locale switching', () => {
             await route.fulfill({ json: data });
         });
         await page.evaluate(async () => {
-            const { initLocales } = await import('/scripts/i18n.js');
+            const { initLocales } = await import('/react/login/workspace/foundation.js');
             await initLocales();
         });
 
@@ -241,7 +241,7 @@ test.describe('UI locale switching', () => {
 
         // 4. A delayed string resolves under the active locale, not the boot locale.
         const delayed = await page.evaluate(async () => {
-            const { translate } = await import('/scripts/i18n.js');
+            const { translate } = await import('/react/login/workspace/foundation.js');
             await new Promise(resolve => setTimeout(resolve, 50));
             return translate('Save');
         });

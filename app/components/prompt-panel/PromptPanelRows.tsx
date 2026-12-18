@@ -2,7 +2,7 @@ import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerE
 import * as stylex from '@stylexjs/stylex';
 import { listStyles } from './prompt-list.styles';
 import { ContractIconButton } from '../contract/ContractIconButton';
-import { translate } from '@/compat/i18n.js';
+import { translate } from '../../lib/i18n/index.ts';
 import type { PromptPanelBridge, PromptPanelPipelineStep, PromptPanelPrompt, PromptPanelState } from './PromptPanel';
 
 const INJECTION_POSITION_RELATIVE = 0;

@@ -5,25 +5,26 @@ import {
     subscribeWorkspaceGenerationEvents,
     findRegenerateTurnStart,
 } from '/react/login/workspace/generation-compat.js';
-import toastr from '/scripts/notifications.js';
+import toastr from '../../compat/workspace-notifications.js';
 import { this_chid, name2 } from '/react/login/workspace/characters.js';
 import { neutralCharacterName } from '../chat/session-runtime.js';
 
 
 import { MAIN_CHAT_SCROLL_RESTORE_THRESHOLD_PX } from '/react/login/workspace/chat.js';
 
-import { main_api, oai_settings, chat_completion_sources } from '/scripts/openai.js';
+import { main_api } from '../../compat/workspace-settings.ts';
+import { oai_settings, chat_completion_sources } from '/scripts/openai.js';
 import { createToolAction } from '/scripts/tool-bindings-core.js';
 import { hasPendingFileAttachment } from '/scripts/chats.js';
 
 
-import { t } from '/scripts/i18n.js';
+import { t } from '../i18n/runtime.ts';
 
 import { getComposerValue, getComposerSnapshot } from '/scripts/main-chat-composer-service.js';
 import { chat } from '/react/login/workspace/chat-state.js';
-import { getChat, getCurrentChatGenerationTarget } from '/scripts/chat-ops-service.js';
+import { getChat, getCurrentChatGenerationTarget } from '../chat/chat-ops-service.js';
 import { withWorkspaceTabHeader } from '/scripts/workspace-realtime.js';
-import { fetchWithCsrfRecovery, getRequestHeaders } from '/scripts/request-context.js';
+import { fetchWithCsrfRecovery, getRequestHeaders } from '../request-context.ts';
 import { getMainChatDistanceFromEnd, reactMainChatProjectionCleared } from '../../components/main-chat/main-chat-runtime.js';
 import { syncWorkspaceConnectivityBanner, workspaceConnectivity } from '../workspace-connectivity-runtime.js';
 

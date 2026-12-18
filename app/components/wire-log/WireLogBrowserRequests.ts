@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { apiFetch } from '../../lib/request';
-import { translate } from '../../compat/i18n.js';
+import { translate } from '../../lib/i18n/index.ts';
 import type { WireLogConfig, WireLogListEntry, WireLogRecord, WireLogStatus } from './types';
 
 async function readJson(response: Response): Promise<unknown> {

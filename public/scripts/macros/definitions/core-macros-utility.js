@@ -1,6 +1,6 @@
 import { MacroRegistry, MacroCategory, MacroValueType } from '../engine/MacroRegistry.js';
 import { extension_prompts } from '/react/login/workspace/generation-compat.js';
-import { inject_ids } from '../../constants.js';
+import { inject_ids } from '/react/login/workspace/foundation.js';
 
 /**
  * Registers the whitespace macros that repeat a character a given number of times.

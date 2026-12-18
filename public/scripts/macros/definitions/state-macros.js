@@ -1,5 +1,5 @@
 import { MacroRegistry, MacroCategory } from '../engine/MacroRegistry.js';
-import { eventSource, event_types } from '../../events.js';
+import { eventSource, event_types } from '/react/login/workspace/foundation.js';
 
 let lastGenerationTypeValue = '';
 let lastGenerationTypeTrackingInitialized = false;

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { translate } from '@/compat/i18n.js';
+import { translate } from '../../lib/i18n/index.ts';
 import { connectProvider, ProviderConnectionError, testProviderConnection } from '@/lib/provider-connection-service';
 import type { RuntimePort } from '@/compat/runtime-port';
 

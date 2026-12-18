@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { createPortal } from 'react-dom';
-import { translate, useTranslated } from '@/compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { authoringStyles } from '@/styles/workspace-panels.styles.js';
 
 export function CharacterTagManagerDialog({

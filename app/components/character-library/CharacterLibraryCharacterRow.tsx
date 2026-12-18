@@ -7,7 +7,7 @@ import {
 
 import * as stylex from '@stylexjs/stylex';
 import { characterListStyles, tagStyles } from '@/styles/character-contract.styles';
-import { translate, useTranslated } from '@/compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { libraryRefinementStyles } from './character-library.styles';
 interface CharacterLibraryCharacterRowProps {
     model: CharacterLibraryCharacterRowModel;

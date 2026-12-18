@@ -1,5 +1,5 @@
-import { lodash } from '../lib.js';
-import { REASONING_PREFIX, REASONING_SUFFIX, REASONING_SEPARATOR } from './constants.js';
+import { lodash } from '/react/login/workspace/foundation.js';
+import { REASONING_PREFIX, REASONING_SUFFIX, REASONING_SEPARATOR } from '/react/login/workspace/foundation.js';
 import { requireMessageShellContext } from './message-shell-context.js';
 import { chat_completion_sources, getChatCompletionModel, oai_settings } from './openai.js';
 /**

@@ -1,7 +1,5 @@
 import { describe, expect, vi, test } from 'vitest';
-import * as chevrotain from 'chevrotain';
 
-vi.doMock('../public/lib.js', () => ({ DOMPurify: {}, chevrotain }));
 vi.doMock('../public/scripts/utils.js', () => ({ debounce: fn => fn, escapeRegex: value => value }));
 vi.doMock('../public/scripts/autocomplete/MacroAutoCompleteStyles.js', () => ({
     styleMacroAutocompleteDetails: element => element,

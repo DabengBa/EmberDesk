@@ -5,7 +5,7 @@ import { worldInfoWorkbenchStyles as s } from '@/styles/world-info-workbench.sty
 import { FieldTextArea, FieldTextInput } from '@/components/fields/FieldInputs';
 import { SegmentedControl } from '@/components/fields/SegmentedControl';
 import type { WorldInfoCommands } from './compat/workspace-commands';
-import { translate, useTranslated } from './compat/i18n.js';
+import { translate, useTranslated } from './lib/i18n/index.ts';
 
 import { KeywordField, SectionHeader } from './world-info-workbench-parts';
 import { buttonClass, iconClass, POSITION_OPTIONS, parseFiniteNumber } from './world-info-workbench-fields';

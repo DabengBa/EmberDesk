@@ -4,7 +4,7 @@ import * as stylex from '@stylexjs/stylex';
 import { WireLogBrowser } from './WireLogBrowser';
 import { panelStyles as styles } from './wire-log-panel.styles';
 import type { WireLogConfig } from './types';
-import { translate, useTranslated } from '@/compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 
 /**
  * Wire Log overlay.

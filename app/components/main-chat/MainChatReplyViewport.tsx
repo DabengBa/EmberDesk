@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useTranslated } from '../../compat/i18n.js';
+import { useTranslated } from '../../lib/i18n/index.ts';
 import * as stylex from '@stylexjs/stylex';
 import { m3ChatStyles } from '../../styles/m3-chat.styles';
 

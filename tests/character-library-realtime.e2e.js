@@ -6,7 +6,7 @@ const test = isolatedCharacterLibraryTest({ lazy: false });
 async function edit(page, number, field, value) {
     const padded = String(number).padStart(3, '0');
     await page.evaluate(async ({ padded, field, value }) => {
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
         const avatar_url = `dev-character-${padded}.png`;
         const card = await fetch('/api/characters/get', {
             method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ avatar_url }),
@@ -73,7 +73,7 @@ test('U016 remote deletion cannot change a bulk target or reset folder filtering
         const readsBeforeRemoteChanges = characterReads;
         const before = await page.evaluate(() => window.u016Invalidations);
         await other.evaluate(async () => {
-            const { getRequestHeaders } = await import('/scripts/request-context.js');
+            const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
             const response = await fetch('/api/characters/delete', {
                 method: 'POST', headers: getRequestHeaders(),
                 body: JSON.stringify({ avatar_url: 'dev-character-046.png', delete_chats: false }),
@@ -161,7 +161,7 @@ test('U016 tag confirmation keeps its target after the tag popup closes', async 
         await expect(confirm).toBeVisible();
         const before = await page.evaluate(() => window.u016TagInvalidations);
         await other.evaluate(async () => {
-            const { getRequestHeaders } = await import('/scripts/request-context.js');
+            const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
             const response = await fetch('/api/characters/delete', {
                 method: 'POST', headers: getRequestHeaders(),
                 body: JSON.stringify({ avatar_url: 'dev-character-044.png', delete_chats: false }),

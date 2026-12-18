@@ -1,6 +1,6 @@
-import toastr from '../../../public/scripts/notifications.js';
+import toastr from '../../compat/workspace-notifications.js';
 import { workspaceDiagnostics } from '../workspace-diagnostics.ts';
-import * as requestContext from '../../../public/scripts/request-context.js';
+import * as requestContext from '../request-context.ts';
 import { getRequestHeaders, shell, state, compressRequest, cancelDebouncedChatSave, t, waitUntilCondition, Popup } from './chat-ops-shell.js';
 import { publishLocalWorkspaceEvent, withWorkspaceTabHeader } from '../../../public/scripts/workspace-realtime.js';
 import { activeCharacterChatLoad, failedCharacterChatLoad, chatSessionVersion, chatVersions, chatWriteQueues, pendingDeleteSaves, chatClearInProgress, chatSaveKey, currentChatSaveKey } from './chat-ops-session.js';

@@ -48,8 +48,8 @@ import {
     buildChatCompletionRequest,
     oai_settings,
     openai_messages_count,
-    main_api,
 } from '/scripts/openai.js';
+import { main_api } from '../../compat/workspace-settings.ts';
 import {
     delay,
     countOccurrences,
@@ -60,12 +60,12 @@ import {
     clamp,
     shakeElement,
     createTimeout,
-} from '/scripts/utils.js';
+} from '../utils/index.ts';
 import { feature_settings } from '/scripts/feature-settings.js';
 import { secret_state, SECRET_KEYS } from '/scripts/secrets.js';
 import { getRegexedString, regex_placement } from '/scripts/extensions/regex/engine.js';
-import { t } from '/scripts/i18n.js';
-import { getFriendlyTokenizerName, getTokenCountAsync } from '/scripts/tokenizers.js';
+import { t } from '../i18n/runtime.ts';
+import { getFriendlyTokenizerName, getTokenCountAsync } from '../tokenizers/index.ts';
 import { appendFileContent, hasPendingFileAttachment } from '/scripts/chats.js';
 import { getPresetManager } from '/scripts/preset-manager.js';
 import { Popup } from '/scripts/popup.js';
@@ -92,7 +92,7 @@ import {
     saveReply,
     scrollChatToBottom,
 } from '/scripts/message-service.js';
-import { saveChatConditional, saveChatDebounced } from '/scripts/chat-ops-service.js';
+import { saveChatConditional, saveChatDebounced } from '../chat/chat-ops-service.js';
 import {
     redisplayChat,
     deleteLastMessage,
@@ -112,7 +112,7 @@ import {
     setMainChatMessageUiFlag,
 } from '../../components/main-chat/main-chat-runtime.js';
 import { scheduleMainChatMessageListPanelRefresh } from '/react/login/workspace/main-chat.js';
-import { unshallowCharacter } from '/scripts/character-lifecycle-service.js';
+import { unshallowCharacter } from '../characters/character-lifecycle-service.js';
 import { depth_prompt_depth_default, depth_prompt_role_default } from '../characters/lifecycle-ports.js';
 
 function createLiveState(chatRoot) {

@@ -1,4 +1,4 @@
-import { getRequestHeaders } from './request-context.js';
+import { getRequestHeaders } from '/react/login/workspace/foundation.js';
 
 // Targeted patches can load a version when the roster only contains a shallow row.
 // Full-form edits must instead retain the version captured when the form was filled.

@@ -1,4 +1,4 @@
-import { seedrandom, droll } from '../../../lib.js';
+import { seedrandom, droll } from '/react/login/workspace/foundation.js';
 import { chat_metadata } from '/react/login/workspace/chat-state.js';
 import { getCurrentChatId } from '/react/login/workspace/characters.js';
 import { getStringHash } from '../../utils.js';

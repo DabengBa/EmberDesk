@@ -1,7 +1,7 @@
 import { expect, vi, test } from 'vitest';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { EventEmitter } from '../public/lib/eventemitter.js';
+import { EventEmitter } from '../app/lib/event-emitter.ts';
 import { createWorkspaceDiagnostics } from '../app/lib/workspace-diagnostics.ts';
 
 test('workspace diagnostics identify the operation without flattening the original error', () => {

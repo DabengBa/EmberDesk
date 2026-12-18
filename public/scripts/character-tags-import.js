@@ -1,9 +1,9 @@
-import toastr from './notifications.js';
+import toastr from '/react/login/workspace/notifications.js';
 import { escapeHtml, removeFromArray, uuidv4 } from './utils.js';
 import { POPUP_RESULT, POPUP_TYPE, callGenericPopup } from './popup.js';
-import { renderTemplateFragment } from './templates.js';
+import { renderTemplateFragment } from '/react/login/workspace/foundation.js';
 import { INTERACTABLE_CONTROL_CLASS } from './keyboard.js';
-import { t, translate } from './i18n.js';
+import { t, translate } from '/react/login/workspace/foundation.js';
 import { FILTER_STATES, isFilterState } from './filters.js';
 import { requireCharacterTagsShellContext } from './character-tags-shell-context.js';
 import {

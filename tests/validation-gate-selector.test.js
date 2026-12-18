@@ -98,7 +98,7 @@ describe('validation gate selector', () => {
             'src/canonical-sqlite-operator.ts',
             'src/command-line.ts',
             'src/user-auth.ts',
-            'public/lib.js',
+            'app/lib/shared-libs.ts',
             '.docs/db/pages/chat-workspace.md',
             'public/scripts/workspace-panel-host-controller.js',
             'app/workspace-panels.tsx',

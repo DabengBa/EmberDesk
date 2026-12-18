@@ -1,13 +1,13 @@
-import toastr from './notifications.js';
+import toastr from '/react/login/workspace/notifications.js';
 /** User tool bindings: shell ports and popup/chip compatibility adapters. */
 import { openWorkspacePopupPanel } from '/react/login/workspace/popup-panels.js';
 import { requestSettingsSave } from '/react/login/workspace/settings.js';
-import { eventSource, event_types } from './events.js';
+import { eventSource, event_types } from '/react/login/workspace/foundation.js';
 import { feature_settings } from './feature-settings.js';
 
 import { setComposerValue } from './main-chat-composer-service.js';
 import { callGenericPopup, Popup, POPUP_RESULT, POPUP_TYPE } from './popup.js';
-import { t } from './i18n.js';
+import { t } from '/react/login/workspace/foundation.js';
 import { ToolManager } from './tool-calling.js';
 
 

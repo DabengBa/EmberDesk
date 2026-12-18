@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 
-vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: text => text }));
 
 const {
     convertAgnaiMemoryBook,

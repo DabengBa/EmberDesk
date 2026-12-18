@@ -1,6 +1,6 @@
 import { beforeEach, expect, vi, test } from 'vitest';
 
-vi.doMock('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
 const state = { chat: [], chat_metadata: {}, characters: [{ chat: 'first', name: 'Alice', avatar: 'a.png' }], this_chid: 0, system_message_types: { NARRATOR: 'narrator' } };
 const shell = {
@@ -9,10 +9,10 @@ const shell = {
     delay: () => new Promise(() => {}), t: strings => strings.join(''),
     compressRequest: async request => request,
 };
-vi.doMock('../public/scripts/events.js', () => ({ eventSource: { emit: vi.fn() }, event_types: {} }));
-vi.doMock('../public/scripts/constants.js', () => ({ CHAT_TRUNCATION: {}, debounce_timeout: {} }));
-vi.doMock('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({}), fetchWithCsrfRecovery: undefined }));
-vi.doMock('../public/scripts/character-lifecycle-service.js', () => ({ createOrEditCharacter: vi.fn(), acknowledgeLegacyCharacterWrite: vi.fn() }));
+vi.doMock('../app/lib/events.ts', () => ({ eventSource: { emit: vi.fn() }, event_types: {} }));
+vi.doMock('../app/lib/constants.ts', () => ({ CHAT_TRUNCATION: {}, debounce_timeout: {} }));
+vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({}), fetchWithCsrfRecovery: undefined }));
+vi.doMock('../app/lib/characters/character-lifecycle-service.js', () => ({ createOrEditCharacter: vi.fn(), acknowledgeLegacyCharacterWrite: vi.fn() }));
 vi.doMock('../public/scripts/message-service.js', () => ({ ensureMessageMediaIsArray: vi.fn(), scrollChatToBottom: vi.fn(), updateMessageElement: vi.fn() }));
 vi.doMock('../public/scripts/delete-character-preflight.js', () => ({ runDeleteCharacterClosePreflight: vi.fn() }));
 vi.doMock('../public/scripts/chat-ops-shell-context.js', () => ({ getChatOpsShellContext: () => shell, requireChatOpsShellContext: () => shell }));

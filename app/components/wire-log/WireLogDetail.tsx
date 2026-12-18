@@ -3,7 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 import { JsonViewer } from './JsonViewer';
 import { WireLogDetailToolbar } from './WireLogDetailToolbar';
 import { wireLogStyles as styles } from './wire-log.styles';
-import { translate, useTranslated } from '@/compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import {
     formatBytes,
     formatTimestamp,

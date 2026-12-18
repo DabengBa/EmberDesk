@@ -155,7 +155,7 @@ async function selectCharacterInFreshChat(page, name) {
     await selectCharacterByName(page, name, null);
     await page.evaluate(async () => {
         const script1 = await import('/react/login/workspace/chat-session-runtime.js');
-        const script2 = await import('/scripts/events.js');
+        const script2 = await import('/react/login/workspace/foundation.js');
         await script1.doNewChat({ deleteCurrentChat: false });
         await script2.eventSource.emit(script2.event_types.CHAT_LOADED, { detail: { source: 'e2e-fresh-chat' } });
     });
@@ -464,7 +464,7 @@ function userRowForGeneration(page, lastVisibleMessageIdBeforeGeneration) {
 async function installMessageEventCounters(page) {
     await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
-        const script = await import('/scripts/events.js');
+        const script = await import('/react/login/workspace/foundation.js');
         const context = getContext();
         window.__emberdeskStreamingMessageEvents = [];
         window.__emberdeskStreamingRenderedEvents = [];
@@ -705,7 +705,7 @@ test.describe('chat message streaming', () => {
         await enableOpenAiStreaming(page);
         await installStreamingFetchStub(page, { chunks: ['must not send'] });
         await page.evaluate(async () => {
-            const { eventSource, event_types } = await import('/scripts/events.js');
+            const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
             window.__earlyStopEntered = false;
             window.__earlyStopListener = async () => {
                 window.__earlyStopEntered = true;
@@ -719,7 +719,7 @@ test.describe('chat message streaming', () => {
         await expect(page.locator('#mes_stop')).toBeVisible();
         await triggerStopGeneration(page, { throughDom: true });
         await page.evaluate(async () => {
-            const { eventSource, event_types } = await import('/scripts/events.js');
+            const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
             eventSource.removeListener(event_types.GENERATE_AFTER_DATA, window.__earlyStopListener);
             window.__earlyStopRelease();
         });
@@ -739,7 +739,7 @@ test.describe('chat message streaming', () => {
         await page.evaluate(async () => {
             const state = await import('/scripts/world-info-state.js');
             const scanner = await import('/scripts/world-info-service.js');
-            const { eventSource, event_types } = await import('/scripts/events.js');
+            const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
             const book = 'attempt28-world-scan';
             state.setSelectedWorldInfo([book]);
             state.worldInfoCache.set(book, { entries: { 1: { uid: 1, order: 1, content: 'matched', key: ['race'], position: 0 } } });
@@ -765,7 +765,7 @@ test.describe('chat message streaming', () => {
         });
         await waitForGeneration(page, { allowAbort: true });
         const outcome = await page.evaluate(async () => {
-            const { eventSource, event_types } = await import('/scripts/events.js');
+            const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
             const state = await import('/scripts/world-info-state.js');
             eventSource.removeListener(event_types.WORLDINFO_SCAN_DONE, window.__worldScanListener);
             eventSource.removeListener(event_types.WORLD_INFO_ACTIVATED, window.__worldActivationListener);
@@ -1010,7 +1010,7 @@ test.describe('chat message streaming', () => {
         const composer = page.locator('#send_textarea');
         await composer.fill('An old submission.');
         await expect.poll(() => page.evaluate(async () => {
-            const { getCurrentChatGenerationTarget } = await import('/scripts/chat-ops-service.js');
+            const { getCurrentChatGenerationTarget } = await import('/react/login/workspace/chat-ops.js');
             return getCurrentChatGenerationTarget()?.version;
         })).toBeTruthy();
         await page.evaluate(async () => {
@@ -1450,7 +1450,7 @@ test.describe('chat message streaming', () => {
             order.order.push({ identifier: 'attempt4_model', enabled: true });
             const { syncPipelineToolBindings } = await import('/scripts/tool-bindings.js');
             syncPipelineToolBindings(['analyze'], { activate: true });
-            const { eventSource, event_types } = await import('/scripts/events.js');
+            const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
             window.__attempt3Received = [];
             eventSource.on(event_types.MESSAGE_RECEIVED, id => {
                 const message = context.chat[id];

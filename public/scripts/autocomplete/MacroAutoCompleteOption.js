@@ -1,5 +1,5 @@
 import { AutoCompleteOption } from './AutoCompleteOption.js';
-import { DOMPurify } from '../../lib.js';
+import { DOMPurify } from '/react/login/workspace/foundation.js';
 
 export class MacroAutoCompleteOption extends AutoCompleteOption {
     /**@type {string}*/ fullName;

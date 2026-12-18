@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 
 const emit = vi.fn(async () => {});
 const notificationInfo = vi.fn();
-vi.doMock('../public/scripts/notifications.js', () => ({ default: { info: notificationInfo } }));
-vi.doMock('../public/scripts/events.js', () => ({ eventSource: { emit }, event_types: { MESSAGE_RECEIVED: 'received', CHARACTER_MESSAGE_RENDERED: 'rendered' } }));
+vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: { info: notificationInfo } }));
+vi.doMock('../app/lib/events.ts', () => ({ eventSource: { emit }, event_types: { MESSAGE_RECEIVED: 'received', CHARACTER_MESSAGE_RENDERED: 'rendered' } }));
 vi.doMock('../public/scripts/chat-message-render-descriptor.js', () => ({ buildChatMessageRenderDescriptor: vi.fn(), buildChatMessageRowPopulation: vi.fn() }));
 vi.doMock('../public/scripts/chat-message-render-service.js', () => ({ buildChatMessageRichBodyRender: vi.fn() }));
 vi.doMock('../public/scripts/frontend-frame.js', () => ({ isFrontendContent: vi.fn() }));
@@ -14,7 +14,7 @@ vi.doMock('../public/scripts/message-css-policy.js', () => ({ filterMessageInlin
 vi.doMock('../public/scripts/utils.js', () => ({ uuidv4: () => 'id' }));
 vi.doMock('../public/scripts/world-info-service.js', () => ({ getWorldInfoPrompt: vi.fn() }));
 vi.doMock('../public/scripts/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
-vi.doMock('../public/scripts/i18n.js', () => ({ t: strings => strings[0] }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: strings => strings[0] }));
 vi.doMock('../public/scripts/openai.js', () => ({ oai_settings: {} }));
 vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [] } }));
 vi.doMock('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));

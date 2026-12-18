@@ -1,16 +1,16 @@
-import toastr from './notifications.js';
-import { t } from './i18n.js';
+import toastr from '/react/login/workspace/notifications.js';
+import { t } from '/react/login/workspace/foundation.js';
 import { chat } from '/react/login/workspace/chat-state.js';
 import { getCurrentChatId, name2 } from '/react/login/workspace/characters.js';
 import { addCopyToCodeBlocks, appendMediaToMessage } from './message-service.js';
-import { saveChatConditional } from './chat-ops-service.js';
-import { eventSource, event_types } from './events.js';
+import { saveChatConditional } from '/react/login/workspace/chat-ops.js';
+import { eventSource, event_types } from '/react/login/workspace/foundation.js';
 import {
     getBase64Async, getStringHash, getFileExtension, convertTextToBase64, humanFileSize, saveBase64AsFile,
 } from './utils.js';
 import { callGenericPopup, POPUP_RESULT, POPUP_TYPE } from './popup.js';
-import { MEDIA_SOURCE, MEDIA_TYPE, SCROLL_BEHAVIOR } from './constants.js';
-import { getRequestHeaders } from './request-context.js';
+import { MEDIA_SOURCE, MEDIA_TYPE, SCROLL_BEHAVIOR } from '/react/login/workspace/foundation.js';
+import { getRequestHeaders } from '/react/login/workspace/foundation.js';
 import {
     deleteFileFromServer, getConverter, getFileAttachment, isConvertible, validateFile,
 } from './chat-converters.js';

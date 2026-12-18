@@ -3,7 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 import { FieldCheckbox } from '../fields/FieldCheckbox';
 import { FieldSelect, FieldTextInput } from '../fields/FieldInputs';
 import { characterWorldInfoStyles as styles } from './character-world-info.styles';
-import { translate } from '../../compat/i18n';
+import { translate } from '../../lib/i18n/index.ts';
 
 export type CharacterWorldInfoEditorProps = {
     characterName: string;

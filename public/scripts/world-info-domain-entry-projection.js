@@ -1,5 +1,5 @@
-import { translate } from './i18n.js';
-import { WORLD_INFO_POSITION } from './constants.js';
+import { translate } from '/react/login/workspace/foundation.js';
+import { WORLD_INFO_POSITION } from '/react/login/workspace/foundation.js';
 
 const DEFAULT_DEPTH = 4;
 const DEFAULT_WEIGHT = 100;

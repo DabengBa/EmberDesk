@@ -1,10 +1,10 @@
 import { renderWorkspaceMarkdown, substituteParams as substituteWorkspaceParams } from '/react/login/workspace/prompt-runtime.js';
-import { accountStorage } from './util/AccountStorage.js';
+import { accountStorage } from '/react/login/workspace/settings.js';
 import { callGenericPopup, POPUP_RESULT, POPUP_TYPE } from './popup.js';
 import { tag_import_setting } from './tags.js';
 import { isScopedScriptsAllowed, allowScopedScripts } from './extensions/regex/engine.js';
 import { importEmbeddedWorldInfo } from './world-info.js';
-import { t } from './i18n.js';
+import { t } from '/react/login/workspace/foundation.js';
 import { buildImportConfirmHtml } from './import-confirm/confirm-html.js';
 
 const EXCLUDED_TAGS = ['ROOT', 'TAVERN'];

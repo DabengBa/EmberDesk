@@ -1,4 +1,4 @@
-import toastr from '/scripts/notifications.js';
+import toastr from '../../compat/workspace-notifications.js';
 import { publishCharacterLibraryPanelProps, clearCharacterLibraryPanelProps } from '/react/login/workspace/character-library-panel.js';
 import {
     characters,
@@ -15,11 +15,12 @@ import {
     createCharacterDeleteReconciliation,
 } from '/react/login/workspace/characters.js';
 import { charactersOwner, selectCharacterById, setMenuType, setCharacterId } from './lifecycle-ports.js';
-import { DOMPurify } from '/lib.js';
+import DOMPurify from 'dompurify';
 import { humanizedDateTime, favsToHotswap } from '/scripts/RossAscends-mods.js';
 import { power_user, sortEntitiesList, applyCharacterSortSelection } from '/scripts/power-user.js';
-import { debounce, delay, flashHighlight, importFromExternalUrl, cancelDebounce } from '/scripts/utils.js';
-import { debounce_timeout, default_avatar } from '/scripts/constants.js';
+import { debounce, delay, flashHighlight, cancelDebounce } from '../utils/index.ts';
+import { importFromExternalUrl } from '/scripts/utils.js';
+import { debounce_timeout, default_avatar } from '../constants.ts';
 import {
     tag_map,
     tags,
@@ -40,22 +41,22 @@ import {
     applyTagsOnCharacterSelect,
 } from '/scripts/tags.js';
 import { FILTER_STATES, FILTER_TYPES, entitiesFilter, initializeEntitiesFilter, isFilterState } from '/scripts/filters.js';
-import { t, translate } from '/scripts/i18n.js';
+import { t, translate } from '../i18n/runtime.ts';
 import { getCharacterCardTagId } from '/scripts/deferred-panel-replays.js';
 import { characterGroupOverlay, initializeCharacterGroupOverlay } from '/scripts/BulkEditOverlay.js';
 import { preserveNeutralChat, restoreNeutralChat } from '/scripts/chats.js';
 import { Popup } from '/scripts/popup.js';
 import { chat_metadata } from '/react/login/workspace/chat-state.js';
-import { accountStorage } from '/scripts/util/AccountStorage.js';
-import { event_types, eventSource } from '/scripts/events.js';
+import { accountStorage } from '../account-storage.ts';
+import { event_types, eventSource } from '../events.ts';
 import {
     duplicateCharacter as duplicateCharacterInLifecycle,
     installCharacterReadPorts,
     runCharacterNavigation,
     selectRightMenuWithAnimation,
-} from '/scripts/character-lifecycle-service.js';
+} from './character-lifecycle-service.js';
 import { registerCharacterTagsShellContext } from '/scripts/character-tags-shell-context.js';
-import { clearChat, shouldPreserveCharacterChatTarget, prepareChatTransition, printMessages } from '/scripts/chat-ops-service.js';
+import { clearChat, shouldPreserveCharacterChatTarget, prepareChatTransition, printMessages } from '../chat/chat-ops-service.js';
 import { createCharacterListLifecycle } from '/scripts/character-list-state.js';
 import {
     CHARACTER_LIST_PAGE_SIZE_OPTIONS,
@@ -68,7 +69,7 @@ import {
     shouldSuppressCharacterDeleteListReprintState,
 } from '/scripts/character-list-render-state.js';
 import { parseCharacterLibraryFetchResponse } from '/scripts/character-library-query-helpers.js';
-import { getRequestHeaders } from '/scripts/request-context.js';
+import { getRequestHeaders } from '../request-context.ts';
 import { markPerfInteractionMetric } from '../workspace-perf-hooks.js';
 import { saveSettingsDebounced } from '../settings/runtime.js';
 import { resetChatStateWithOptions } from '../chat/session-runtime.js';
@@ -78,7 +79,7 @@ import { createCharacterLibraryRuntimeDom } from './library-runtime-dom.js';
 import { createCharacterLibraryToolbarState } from './library-toolbar-state.js';
 import { createCharacterLibraryPublicationState } from './library-publication-state.js';
 import { createCharacterListShell } from './library-list-shell.js';
-import { getCurrentUserHandle } from '/scripts/user.js';
+import { getCurrentUserHandle } from '../user.ts';
 import { createCharacterLibrarySearchPerf } from './library-search-perf.js';
 
 export function installCharacterTags() {
