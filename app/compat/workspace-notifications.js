@@ -62,13 +62,10 @@ const defaults = {
     containerId: 'toast-container',
     closeButton: false,
     closeOnHover: true,
-    showMethod: 'fadeIn',
     showDuration: 300,
     showEasing: 'swing',
-    hideMethod: 'fadeOut',
     hideDuration: 1000,
     hideEasing: 'swing',
-    closeMethod: false,
     closeDuration: false,
     closeEasing: false,
     extendedTimeOut: 1000,
@@ -194,8 +191,12 @@ function removeToast(element, force = false, notify = false, close = false) {
     return true;
 }
 
+function unwrapToast(toast) {
+    return toast?.nodeType ? toast : toast?.[0];
+}
+
 function clear(toast, options) {
-    const element = toast?.nodeType ? toast : toast?.[0];
+    const element = unwrapToast(toast);
     if (toast != null) {
         if (element) removeToast(element, !!options?.force);
         return;
@@ -291,34 +292,37 @@ function show(type, message, title, override) {
     return element;
 }
 
-const notifications = {
-    options: {},
-    clear,
-    remove(toast) {
-        const element = toast?.nodeType ? toast : toast?.[0];
-        if (element) {
-            if (document.activeElement === element || !element.contains(document.activeElement)) finishRemoval(element, false);
-        } else {
-            for (const item of active.keys()) finishRemoval(item, false);
-        }
-    },
-    getContainer: getNativeContainer,
-    subscribe(callback) { subscriber = callback; },
+const levelMethods = {
     error(message, title, options) { return show('error', message, title, options); },
     info(message, title, options) { return show('info', message, title, options); },
     success(message, title, options) { return show('success', message, title, options); },
     warning(message, title, options) { return show('warning', message, title, options); },
 };
 
+function remove(toast) {
+    const element = unwrapToast(toast);
+    if (element) {
+        if (document.activeElement === element || !element.contains(document.activeElement)) finishRemoval(element, false);
+    } else {
+        for (const item of active.keys()) finishRemoval(item, false);
+    }
+}
+
+const notifications = {
+    options: {},
+    clear,
+    remove,
+    getContainer: getNativeContainer,
+    subscribe(callback) { subscriber = callback; },
+    ...levelMethods,
+};
+
 // The native facade shares all state with the legacy public singleton.
 notifications.native = {
     getContainer: getNativeContainer,
     clear,
-    remove: notifications.remove,
-    error(message, title, options) { return show('error', message, title, options); },
-    info(message, title, options) { return show('info', message, title, options); },
-    success(message, title, options) { return show('success', message, title, options); },
-    warning(message, title, options) { return show('warning', message, title, options); },
+    remove,
+    ...levelMethods,
 };
 
 // React panels use the named bridge to avoid bundling a second singleton.

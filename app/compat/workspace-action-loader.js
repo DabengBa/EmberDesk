@@ -48,6 +48,14 @@ function className(element, value) {
     if (value) element.className = `${element.className} ${value}`.trim();
 }
 
+async function runLifecycleCallback(callback, label) {
+    try {
+        await callback();
+    } catch (error) {
+        console.error(`Error executing ${label} handler`, error);
+    }
+}
+
 export class ActionLoaderHandle {
     static get EMPTY() {
         return new ActionLoaderHandle({ predisposed: true });
@@ -171,11 +179,7 @@ export class ActionLoaderHandle {
     async stop() {
         if (this.#disposed) return;
         if (this.#onStop) {
-            try {
-                await this.#onStop();
-            } catch (error) {
-                console.error('Error executing onStop handler', error);
-            }
+            await runLifecycleCallback(this.#onStop, 'onStop');
         } else {
             stopGeneration();
         }
@@ -185,11 +189,7 @@ export class ActionLoaderHandle {
     async hide() {
         if (this.#disposed) return;
         if (this.#onHide) {
-            try {
-                await this.#onHide();
-            } catch (error) {
-                console.error('Error executing onHide handler', error);
-            }
+            await runLifecycleCallback(this.#onHide, 'onHide');
         }
         await this.#dispose();
     }

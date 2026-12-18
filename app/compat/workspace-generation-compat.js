@@ -120,6 +120,11 @@ export function resetGenerationCompatFacadeForTests() {
     installed = null;
 }
 
+function requireInstalled() {
+    if (!installed) throw new Error('Generation compatibility facade is not installed');
+    return installed;
+}
+
 export function installGenerationCompatFacade(caller, dispatch, transport = {}) {
     if (installed) return installed;
     const composerMutex = new SimpleMutex(submission => dispatch.submitComposerMessage(submission));
@@ -160,23 +165,19 @@ export function getGeneratingModel(mes) {
 }
 
 export function Generate(...args) {
-    if (!installed) throw new Error('Generation compatibility facade is not installed');
-    return installed.Generate(...args);
+    return requireInstalled().Generate(...args);
 }
 
 export async function generateQuietPrompt(...args) {
-    if (!installed) throw new Error('Generation compatibility facade is not installed');
-    return installed.generateQuietPrompt(...args);
+    return requireInstalled().generateQuietPrompt(...args);
 }
 
 export async function generateRawData(...args) {
-    if (!installed) throw new Error('Generation compatibility facade is not installed');
-    return installed.generateRawData(...args);
+    return requireInstalled().generateRawData(...args);
 }
 
 export async function generateRaw(...args) {
-    if (!installed) throw new Error('Generation compatibility facade is not installed');
-    return installed.generateRaw(...args);
+    return requireInstalled().generateRaw(...args);
 }
 
 export function stopGeneration() {
@@ -209,16 +210,13 @@ export function previewWorkspaceGeneration(round, action) {
 }
 
 export async function sendTextareaMessage(submission) {
-    if (!installed) throw new Error('Generation compatibility facade is not installed');
-    return installed.sendTextareaMessage(submission);
+    return requireInstalled().sendTextareaMessage(submission);
 }
 
 export function sendGenerationRequest(...args) {
-    if (!installed) throw new Error('Generation compatibility facade is not installed');
-    return installed.sendGenerationRequest(...args);
+    return requireInstalled().sendGenerationRequest(...args);
 }
 
 export function sendStreamingRequest(...args) {
-    if (!installed) throw new Error('Generation compatibility facade is not installed');
-    return installed.sendStreamingRequest(...args);
+    return requireInstalled().sendStreamingRequest(...args);
 }

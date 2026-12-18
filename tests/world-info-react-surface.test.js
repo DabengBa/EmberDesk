@@ -71,8 +71,8 @@ describe('World Info drawer React surface', () => {
         expect(panel).not.toContain('WorldInfoEditorMirror');
         const entry = readRepoFile('app/components/workspace/workspace-entry.ts');
         const native = readRepoFile('app/compat/workspace-startup-native.ts');
-        expect(entry).toMatch(/\bcommitPanels\(\{[\s\S]*?\bworldInfoSelector,/);
-        expect(native).toContain('worldInfoSelector: worldInfoSelectorRuntime');
+        expect(entry).not.toContain('worldInfoSelector');
+        expect(native).not.toContain('worldInfoSelectorRuntime');
         expect(worldInfoJs).not.toContain('loadWorkspacePanelsModule');
         expect(workspace).not.toContain('mountWorldInfoEditorMirror');
     });

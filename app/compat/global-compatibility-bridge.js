@@ -14,6 +14,24 @@ const DEFAULT_BRIDGE_KEY = '__emberDeskReactCompatibilityBridge';
 const OMIT_SERIALIZED_VALUE = Symbol('omitSerializedValue');
 const activeBridges = new WeakMap();
 
+const WORLD_INFO_KEYS = [
+    'globalSelectorPresent', 'editorSelectorPresent', 'selectorsSeparated',
+    'importMenuPresent', 'importBusy', 'dropTargetPresent',
+    'worldNames', 'selectedWorldName', 'selectedWorldIndex',
+    'entryCount', 'entrySummaries', 'searchQuery', 'sortValue', 'sortOptions',
+    'canCreateEntry', 'exportMenuPresent', 'createWorldMenuPresent', 'refreshMenuPresent',
+];
+const GENERATION_CONTROL_KEYS = ['phase', 'activeMessageId', 'failureNoticeVisible'];
+const STREAMING_TRANSPORT_KEYS = ['phase', 'activeMessageId', 'observedTokenCount', 'observedChunkCount', 'fromFallbackAttempt'];
+const COMPOSER_KEYS = ['valueLength', 'canSubmit', 'isDisabled', 'isGenerating', 'activeContext'];
+
+function pickKeys(source, keys) {
+    if (!source) return undefined;
+    const picked = {};
+    for (const key of keys) picked[key] = source[key];
+    return picked;
+}
+
 function hasEventSourceContract(value) {
     return Boolean(
         value
@@ -27,6 +45,13 @@ function hasEventSourceContract(value) {
     );
 }
 
+function readLegacyContract(legacyScope) {
+    return {
+        hasEventSource: hasEventSourceContract(legacyScope?.eventSource),
+        hasEventTypes: Boolean(legacyScope?.event_types && typeof legacyScope.event_types === 'object'),
+    };
+}
+
 function isDomLike(value) {
     return Boolean(
         value
@@ -37,25 +62,11 @@ function isDomLike(value) {
 }
 
 function cloneJsonSafe(value, seen = new WeakSet()) {
-    if (value === null || value === undefined) {
-        return value;
-    }
-
-    if (typeof value === 'function' || typeof value === 'symbol') {
-        return OMIT_SERIALIZED_VALUE;
-    }
-
-    if (typeof value !== 'object') {
-        return value;
-    }
-
-    if (isDomLike(value)) {
-        return '[non-serializable]';
-    }
-
-    if (seen.has(value)) {
-        return '[circular]';
-    }
+    if (value === null || value === undefined) return value;
+    if (typeof value === 'function' || typeof value === 'symbol') return OMIT_SERIALIZED_VALUE;
+    if (typeof value !== 'object') return value;
+    if (isDomLike(value)) return '[non-serializable]';
+    if (seen.has(value)) return '[circular]';
     seen.add(value);
 
     if (Array.isArray(value)) {
@@ -97,84 +108,25 @@ function freezeSnapshot(snapshot) {
 }
 
 function sanitizeWorkspacePanelState(kind, state) {
-    if (!state || typeof state !== 'object') {
-        return cloneJsonSafe(state);
-    }
-
-    if (kind === 'worldInfo') {
-        return cloneJsonSafe({
-            globalSelectorPresent: state.globalSelectorPresent,
-            editorSelectorPresent: state.editorSelectorPresent,
-            selectorsSeparated: state.selectorsSeparated,
-            importMenuPresent: state.importMenuPresent,
-            importBusy: state.importBusy,
-            dropTargetPresent: state.dropTargetPresent,
-            worldNames: state.worldNames,
-            selectedWorldName: state.selectedWorldName,
-            selectedWorldIndex: state.selectedWorldIndex,
-            entryCount: state.entryCount,
-            entrySummaries: state.entrySummaries,
-            searchQuery: state.searchQuery,
-            sortValue: state.sortValue,
-            sortOptions: state.sortOptions,
-            canCreateEntry: state.canCreateEntry,
-            exportMenuPresent: state.exportMenuPresent,
-            createWorldMenuPresent: state.createWorldMenuPresent,
-            refreshMenuPresent: state.refreshMenuPresent,
-        });
-    }
-
+    if (!state || typeof state !== 'object') return cloneJsonSafe(state);
+    if (kind === 'worldInfo') return cloneJsonSafe(pickKeys(state, WORLD_INFO_KEYS));
     if (kind === 'mainChatMessageList') {
         return cloneJsonSafe({
             chatId: state.chatId,
             messageCount: state.messageCount,
             visibleMessageIds: state.visibleMessageIds,
-            generationControl: state.generationControl
-                ? {
-                    phase: state.generationControl.phase,
-                    activeMessageId: state.generationControl.activeMessageId,
-                    failureNoticeVisible: state.generationControl.failureNoticeVisible,
-                }
-                : undefined,            streamingTransport: state.streamingTransport
-                ? {
-                    phase: state.streamingTransport.phase,
-                    activeMessageId: state.streamingTransport.activeMessageId,
-                    observedTokenCount: state.streamingTransport.observedTokenCount,
-                    observedChunkCount: state.streamingTransport.observedChunkCount,
-                    fromFallbackAttempt: state.streamingTransport.fromFallbackAttempt,
-                }
-                : undefined,
-            composer: state.composer
-                ? {
-                    valueLength: state.composer.valueLength,
-                    canSubmit: state.composer.canSubmit,
-                    isDisabled: state.composer.isDisabled,
-                    isGenerating: state.composer.isGenerating,
-                    activeContext: state.composer.activeContext,
-                }
-                : undefined,
-
+            generationControl: pickKeys(state.generationControl, GENERATION_CONTROL_KEYS),
+            streamingTransport: pickKeys(state.streamingTransport, STREAMING_TRANSPORT_KEYS),
+            composer: pickKeys(state.composer, COMPOSER_KEYS),
         });
     }
-
     return {};
-}
-
-function cloneWorkspacePanelSnapshot(kind, panelSnapshot) {
-    return {
-        ...panelSnapshot,
-        state: sanitizeWorkspacePanelState(kind, panelSnapshot.state),
-    };
 }
 
 function createDetachedSnapshot(legacyScope) {
     return freezeSnapshot({
         attached: false,
-        legacy: {
-
-            hasEventSource: hasEventSourceContract(legacyScope?.eventSource),
-            hasEventTypes: Boolean(legacyScope?.event_types && typeof legacyScope.event_types === 'object'),
-        },
+        legacy: readLegacyContract(legacyScope),
         mainChatObservation: null,
         workspacePanelDock: null,
         workspacePanels: {},
@@ -184,15 +136,14 @@ function createDetachedSnapshot(legacyScope) {
 function createAttachedSnapshot(legacyScope) {
     return freezeSnapshot({
         attached: true,
-        legacy: {
-
-            hasEventSource: hasEventSourceContract(legacyScope?.eventSource),
-            hasEventTypes: Boolean(legacyScope?.event_types && typeof legacyScope.event_types === 'object'),
-        },
+        legacy: readLegacyContract(legacyScope),
         mainChatObservation: cloneJsonSafe(getMainChatObservationSnapshot()),
         workspacePanelDock: cloneJsonSafe(getWorkspacePanelDockSnapshot()),
         workspacePanels: Object.fromEntries(
-            WORKSPACE_PANEL_KINDS.map(kind => [kind, cloneWorkspacePanelSnapshot(kind, getWorkspacePanelSnapshot(kind))]),
+            WORKSPACE_PANEL_KINDS.map(kind => {
+                const panelSnapshot = getWorkspacePanelSnapshot(kind);
+                return [kind, { ...panelSnapshot, state: sanitizeWorkspacePanelState(kind, panelSnapshot.state) }];
+            }),
         ),
     });
 }
@@ -222,12 +173,8 @@ function createBridgeController({ legacyScope, bridgeKey }) {
     const controller = {
         bridge,
         detach() {
-            for (const unsubscribe of unsubscribers.splice(0)) {
-                unsubscribe();
-            }
-            if (legacyScope?.[bridgeKey] === bridge) {
-                delete legacyScope[bridgeKey];
-            }
+            for (const unsubscribe of unsubscribers.splice(0)) unsubscribe();
+            if (legacyScope?.[bridgeKey] === bridge) delete legacyScope[bridgeKey];
             activeBridges.delete(legacyScope);
         },
     };
@@ -253,24 +200,18 @@ export function attachGlobalCompatibilityBridge({
     }
 
     const existing = activeBridges.get(legacyScope);
-    if (existing) {
-        return existing;
-    }
+    if (existing) return existing;
 
     const controller = createBridgeController({ legacyScope, bridgeKey });
     activeBridges.set(legacyScope, controller);
     return controller;
 }
 
-export function detachGlobalCompatibilityBridge({
-    legacyScope = globalThis,
-} = {}) {
+export function detachGlobalCompatibilityBridge({ legacyScope = globalThis } = {}) {
     activeBridges.get(legacyScope)?.detach();
 }
 
-export function getGlobalCompatibilityBridgeSnapshot({
-    legacyScope = globalThis,
-} = {}) {
+export function getGlobalCompatibilityBridgeSnapshot({ legacyScope = globalThis } = {}) {
     return activeBridges.get(legacyScope)?.bridge.getSnapshot() ?? createDetachedSnapshot(legacyScope);
 }
 

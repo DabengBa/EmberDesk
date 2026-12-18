@@ -6,7 +6,6 @@ import type { CharacterPopup } from '../character-popup/CharacterPopup';
 import type { RightNavPanel } from '../right-nav/RightNavPanel';
 import type { WorkspacePromptPanel } from './WorkspacePromptPanel';
 import type { SelectChatPopup } from '../select-chat/SelectChatPopup';
-import type { WorldInfoSelectorRuntime } from '../panels/world-info-selector-types';
 import type { ReactWorkspaceShellChromeProps, WorkspaceOptionsMenu } from '../../workspace-panels';
 import type { DialogueDelMesRuntime, DialoguePopupContent, DialoguePopupControls, DialoguePopupInput } from '../dialogue-popups/DialoguePopups';
 import { installWorkspaceI18n } from '../../compat/i18n.js';
@@ -110,7 +109,6 @@ export type WorkspacePanelProps = {
     library: ComponentProps<typeof RightNavPanel>;
     prompt: ComponentProps<typeof WorkspacePromptPanel>;
     history: ComponentProps<typeof SelectChatPopup>;
-    worldInfoSelector: WorldInfoSelectorRuntime;
     options: ComponentProps<typeof WorkspaceOptionsMenu>;
     bulkDelete: DialogueDelMesRuntime;
     dialogue: {
@@ -201,8 +199,8 @@ const { getRequestHeaders, loadCsrfToken } = await import(/* @vite-ignore */ req
 const { cancelWorkspaceSpeech, deferredStartup, loadWorkspaceNativeStartupTasks } = await import('../../compat/workspace-startup-native');
 const { stopStreamingOnWorkspaceUnload } = await import('../../lib/generation/shared-state');
 const { canContinueLastReply, canRegenerateLastReply, sendTextareaMessage, stopGeneration } = await import('../../compat/workspace-generation-compat.js');
-const { composer, characterFiles, createCharacterExport, worldInfoSelector, openWorldInfo, showBranchChatButtons, emitAppReady, initLateNativeFeatures, initMessageActions, getChatPreparationTasks, getCharacterPreparationTasks, preparationTasks, uiTasks, installUiContexts, installOpenAIServices, installAuxiliaryPanels, hydrateFeatures, requestComposerFocus, createPromptPanelProps, runOptionsMenuCommand, ...nativeInitializationTasks } = await loadWorkspaceNativeStartupTasks();
-    return { deleteMessagesFrom, createOrEditCharacter, getCharacters, startCharacterRealtime, openWorkspaceShellCharacterLibrary, openWorkspaceShellCharacterAuthoring, getCharacterAuthoringMirror, runCharacterNavigation, toggleCharacterFormFavorite, getRequestHeaders, loadCsrfToken, cancelWorkspaceSpeech, deferredStartup, stopStreamingOnWorkspaceUnload, canContinueLastReply, canRegenerateLastReply, sendTextareaMessage, stopGeneration, composer, characterFiles, createCharacterExport, worldInfoSelector, openWorldInfo, showBranchChatButtons, emitAppReady, initLateNativeFeatures, initMessageActions, getChatPreparationTasks, getCharacterPreparationTasks, preparationTasks, uiTasks, installUiContexts, installOpenAIServices, installAuxiliaryPanels, hydrateFeatures, requestComposerFocus, createPromptPanelProps, runOptionsMenuCommand, ...nativeInitializationTasks };
+const { composer, characterFiles, createCharacterExport, openWorldInfo, showBranchChatButtons, emitAppReady, initLateNativeFeatures, initMessageActions, getChatPreparationTasks, getCharacterPreparationTasks, preparationTasks, uiTasks, installUiContexts, installOpenAIServices, installAuxiliaryPanels, hydrateFeatures, requestComposerFocus, createPromptPanelProps, runOptionsMenuCommand, ...nativeInitializationTasks } = await loadWorkspaceNativeStartupTasks();
+    return { deleteMessagesFrom, createOrEditCharacter, getCharacters, startCharacterRealtime, openWorkspaceShellCharacterLibrary, openWorkspaceShellCharacterAuthoring, getCharacterAuthoringMirror, runCharacterNavigation, toggleCharacterFormFavorite, getRequestHeaders, loadCsrfToken, cancelWorkspaceSpeech, deferredStartup, stopStreamingOnWorkspaceUnload, canContinueLastReply, canRegenerateLastReply, sendTextareaMessage, stopGeneration, composer, characterFiles, createCharacterExport, openWorldInfo, showBranchChatButtons, emitAppReady, initLateNativeFeatures, initMessageActions, getChatPreparationTasks, getCharacterPreparationTasks, preparationTasks, uiTasks, installUiContexts, installOpenAIServices, installAuxiliaryPanels, hydrateFeatures, requestComposerFocus, createPromptPanelProps, runOptionsMenuCommand, ...nativeInitializationTasks };
 }
 function createWorkspaceChromeCommands(openBySlot: Record<WorkspaceShellSlotKey, () => unknown>): WorkspaceShellCommands {
     return {
@@ -279,7 +277,7 @@ export function startWorkspace(commitPanels: (panels: WorkspacePanelProps) => vo
     // StrictMode can run mount effects twice. The native workspace has one runtime per document.
     return startup ??= (async () => {
         const i18n = await prepareWorkspaceBootstrap();
-    const { deleteMessagesFrom, createOrEditCharacter, getCharacters, startCharacterRealtime, openWorkspaceShellCharacterLibrary, openWorkspaceShellCharacterAuthoring, getCharacterAuthoringMirror, runCharacterNavigation, toggleCharacterFormFavorite, getRequestHeaders, loadCsrfToken, cancelWorkspaceSpeech, deferredStartup, stopStreamingOnWorkspaceUnload, canContinueLastReply, canRegenerateLastReply, sendTextareaMessage, stopGeneration, composer, characterFiles, createCharacterExport, worldInfoSelector, openWorldInfo, showBranchChatButtons, emitAppReady, initLateNativeFeatures, initMessageActions, getChatPreparationTasks, getCharacterPreparationTasks, preparationTasks, uiTasks, installUiContexts, installOpenAIServices, installAuxiliaryPanels, hydrateFeatures, requestComposerFocus, createPromptPanelProps, runOptionsMenuCommand, ...nativeInitializationTasks } = await loadWorkspaceRuntimeModules();
+    const { deleteMessagesFrom, createOrEditCharacter, getCharacters, startCharacterRealtime, openWorkspaceShellCharacterLibrary, openWorkspaceShellCharacterAuthoring, getCharacterAuthoringMirror, runCharacterNavigation, toggleCharacterFormFavorite, getRequestHeaders, loadCsrfToken, cancelWorkspaceSpeech, deferredStartup, stopStreamingOnWorkspaceUnload, canContinueLastReply, canRegenerateLastReply, sendTextareaMessage, stopGeneration, composer, characterFiles, createCharacterExport, openWorldInfo, showBranchChatButtons, emitAppReady, initLateNativeFeatures, initMessageActions, getChatPreparationTasks, getCharacterPreparationTasks, preparationTasks, uiTasks, installUiContexts, installOpenAIServices, installAuxiliaryPanels, hydrateFeatures, requestComposerFocus, createPromptPanelProps, runOptionsMenuCommand, ...nativeInitializationTasks } = await loadWorkspaceRuntimeModules();
 
         const characterExport = createCharacterExport({ createOrEditCharacter, getRequestHeaders });
         const profile = getWorkspaceStartupProfile();
@@ -310,7 +308,6 @@ export function startWorkspace(commitPanels: (panels: WorkspacePanelProps) => vo
                         chrome: { state: getWorkspaceShellChromeStateSnapshot(), commands: chromeCommands },
                         composer: { composer, submit: sendTextareaMessage, stop: stopGeneration, attachFile: () => { void runOptionsMenuCommand('attachFile'); } },
                         prompt: createPromptPanelProps(),
-                        worldInfoSelector,
                         options: { onCommand: runOptionsMenuCommand, ...createWorkspaceMenuRuntime(showBranchChatButtons, canRegenerateLastReply, canContinueLastReply) },
                         dialogue: createWorkspaceDialogueProps(),
                         bulkDelete: createWorkspaceBulkDeleteProps(deleteMessagesFrom, requestComposerFocus),
