@@ -8,7 +8,7 @@ test('World Info workbench is a declarative WorkspaceHost descendant', () => {
     const bridge = readRepoFile('app/compat/world-info-panel-props.ts');
 
 
-    expect(host).toContain('<WorldInfoPanel selectorRuntime=');
+    expect(host).toContain('<WorldInfoPanel />');
     expect(panel).toContain('<WorkspaceWorldInfoPanel />');
     expect(owner).toContain('useSyncExternalStore(subscribeWorldInfoPanelProps, getWorldInfoPanelProps, getWorldInfoServerProps)');
     expect(bridge).toContain('\'emberdesk:world-info-panel-props\'');

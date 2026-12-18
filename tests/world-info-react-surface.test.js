@@ -66,9 +66,9 @@ describe('World Info drawer React surface', () => {
         expect(panel).not.toContain('data-i18n="Activation Rules"');
     });
 
-    test('workspace owns the editor mirror after settings startup', () => {
-        expect(indexHtml).toContain('<WorldInfoPanel selectorRuntime={ready ? panels?.worldInfoSelector : undefined} />');
-        expect(panel).toContain('<WorldInfoEditorMirror runtime={selectorRuntime} />');
+    test('workspace retires the hidden editor mirror after settings startup', () => {
+        expect(indexHtml).toContain('<WorldInfoPanel />');
+        expect(panel).not.toContain('WorldInfoEditorMirror');
         const entry = readRepoFile('app/components/workspace/workspace-entry.ts');
         const native = readRepoFile('app/compat/workspace-startup-native.ts');
         expect(entry).toMatch(/\bcommitPanels\(\{[\s\S]*?\bworldInfoSelector,/);
@@ -78,7 +78,7 @@ describe('World Info drawer React surface', () => {
     });
 
     test('world info is committed with the shell before workspace startup', () => {
-        expect(indexHtml).toContain('<WorldInfoPanel selectorRuntime=');
+        expect(indexHtml).toContain('<WorldInfoPanel />');
         expect(indexHtml).toContain('void startWorkspace(value => flushSync(() => setPanels(value))');
         expect(indexHtml).toContain('if (!draggableTemplate) return;');
         expect(worldInfoJs).toContain('export const initWorldInfo = createWorldInfoPanelUi(');

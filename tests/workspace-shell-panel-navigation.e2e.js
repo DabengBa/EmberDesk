@@ -483,7 +483,7 @@ test.describe('workspace shell panel navigation', () => {
         await expect.poll(async () => page.locator('#rm_print_characters_block .character_select, #rm_print_characters_block [role="listitem"]').count(), { timeout: 10_000 }).toBeGreaterThan(0);
 
         await openShellPanel(page, '世界书');
-        await expect.poll(async () => page.locator('#world_editor_select option').count(), { timeout: 10_000 }).toBeGreaterThan(1);
+        await expect.poll(async () => page.locator('[data-world-info-react-control="world-select"] option').count(), { timeout: 10_000 }).toBeGreaterThan(1);
 
         await openShellPanel(page, '角色库');
         await expect.poll(async () => page.evaluate(() => ({

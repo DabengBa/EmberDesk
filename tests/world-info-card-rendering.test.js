@@ -50,8 +50,8 @@ describe('world info card rendering', () => {
 
     test('React owns global activation separately from editor selection', () => {
         const selector = read('app/components/panels/WorldInfoGlobalSelector.tsx');
-        const mirror = read('app/components/panels/WorldInfoEditorMirror.tsx');
         const workbench = read('app/world-info-workbench-panel.tsx');
+        const panel = read('app/components/panels/WorldInfoPanel.tsx');
         expect(selector).toContain('id="world_info"');
         expect(selector).toContain('id="wiGlobalCount"');
         expect(selector).toContain('useSyncExternalStore(runtime.subscribe, runtime.getSnapshot, runtime.getSnapshot)');
@@ -59,7 +59,7 @@ describe('world info card rendering', () => {
         expect(selector).toContain('runtime.setGlobalActiveNames(');
         expect(selector).toContain('runtime.selectEditorName(name)');
         expect(workbench).toContain('<WorldInfoGlobalSelector runtime={bridgeState.selectorRuntime} />');
-        expect(mirror).toContain('id="world_editor_select" hidden');
+        expect(panel).not.toContain('WorldInfoEditorMirror');
     });
 
     test('global selector replay has no Select2 or DOM-authority path', () => {

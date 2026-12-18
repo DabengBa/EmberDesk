@@ -269,6 +269,7 @@ export { updateWorldInfoList, flushDeletedWorldsFromUI };
 
 async function hideWorldEditor() {
     await getWorldInfoWorkbenchSession().selectWorldName('');
+    await publishReactWorldInfoPanelSnapshot();
 }
 
 export function sortWorldInfoEntries(data, { customSort = null } = {}) {

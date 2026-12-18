@@ -8,6 +8,6 @@ test('World Info retires its legacy editor shell and routes imports directly thr
     expect(panel).not.toContain('id="wiEditorPanel"');
     expect(panel).not.toContain('data-deferred-panel="world-info-body"');
     expect(panel).toContain('id="world_import_file"');
-    expect(panel).toContain('<WorldInfoEditorMirror runtime={selectorRuntime} />');
+    expect(panel).not.toContain('WorldInfoEditorMirror');
     expect(ui).toContain('new DragAndDropHandler(\'#wi-holder\'');
 });

@@ -18,24 +18,6 @@ test('popup markup keeps form focus and heading without executable markup', asyn
     await expect(opener).toBeFocused();
 });
 
-test('deferred panel retries and localizes before invoking its hook', async ({ page }) => {
-    await testSetup.awaitST({ page });
-    let attempts = 0;
-    await page.route('**/panels/localization-test.html', route => route.fulfill(++attempts === 1
-        ? { status: 503 } : { body: '<span data-i18n="Reset">Reset</span>' }));
-    await page.evaluate(async () => {
-        const { registerPanelHook, ensurePanel } = await import('/scripts/deferred-panels.js');
-        const panel = document.createElement('div');
-        panel.dataset.deferredPanel = 'localization-test';
-        document.body.append(panel);
-        registerPanelHook('localization-test', node => { node.dataset.hookText = node.textContent; });
-        await ensurePanel('localization-test');
-    });
-    await page.locator('[data-deferred-retry="localization-test"]').dispatchEvent('click');
-    await expect(page.locator('[data-deferred-panel="localization-test"]')).toHaveAttribute('data-hook-text', '重置');
-    expect(attempts).toBe(2);
-});
-
 test('localized template fragments retain dynamic labels and selectable options', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {

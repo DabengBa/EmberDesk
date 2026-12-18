@@ -10,6 +10,7 @@ import type { WorldInfoSelectorRuntime } from '../panels/world-info-selector-typ
 import type { ReactWorkspaceShellChromeProps, WorkspaceOptionsMenu } from '../../workspace-panels';
 import type { DialogueDelMesRuntime, DialoguePopupContent, DialoguePopupControls, DialoguePopupInput } from '../dialogue-popups/DialoguePopups';
 import { installWorkspaceI18n } from '../../compat/i18n.js';
+import { installFrontendFrameRuntime } from '../../compat/frontend-frames';
 import { getInstalledWorkspaceSettingsLifecycle, openWorkspaceSettingsDrawer } from '../../compat/workspace-settings';
 
 
@@ -194,7 +195,6 @@ const chatOpsPath = new URL('/react/login/workspace/chat-ops.js', location.href)
 const { deleteMessagesFrom } = await import(/* @vite-ignore */ chatOpsPath);
 const characterLifecyclePath = new URL('/react/login/workspace/character-lifecycle.js', location.href).href;
 const { createOrEditCharacter, getCharacters, startCharacterRealtime, openWorkspaceShellCharacterLibrary, openWorkspaceShellCharacterAuthoring, getCharacterAuthoringMirror, runCharacterNavigation, toggleCharacterFormFavorite } = await import(/* @vite-ignore */ characterLifecyclePath);
-const { installFrontendFrameRuntime } = await import('../../compat/frontend-frames');
 await installFrontendFrameRuntime();
 const requestContextPath = new URL('/scripts/request-context.js', location.href).href;
 const { getRequestHeaders, loadCsrfToken } = await import(/* @vite-ignore */ requestContextPath);

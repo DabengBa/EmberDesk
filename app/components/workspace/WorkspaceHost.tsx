@@ -160,7 +160,7 @@ export function WorkspaceHost() {
             <div id="top-settings-holder" inert={!ready} {...stylex.props(shellStyles.topSettingsHolder, !ready && shellStyles.topSettingsHolderInert)}>
                 <div id="WI-SP-button" {...mergeSx('drawer', shellStyles.drawer)}>
                     <div id="WorldInfo" {...withLegacyClass(drawerLegacyClass('WorldInfo', 'drawer-content', drawerState), stylex.props(shellStyles.drawerContent, drawerAnimationStyles.open, worldInfoDrawerGeometryStyles.drawer))}>
-                        <WorldInfoPanel selectorRuntime={ready ? panels?.worldInfoSelector : undefined} />
+                        <WorldInfoPanel />
                     </div>
                 </div>
                 <div id="settings-panel-button" className={`drawer ${stylex.props(shellStyles.drawer).className ?? ''}`}>
