@@ -1,4 +1,5 @@
 import { createAuxiliaryPanelController } from '../lib/auxiliary-panel-service';
+import { dispatchDocumentEvent, subscribeDocumentEvent } from './panel-props-store';
 import type { ChatMemoryPanelBridge } from '../components/chat-memory/types';
 import type { PromptInspectorBridge } from '../components/prompt-panel/PromptInspector';
 import type { WireLogPanelBridge } from '../components/wire-log/WireLogPanel';
@@ -56,13 +57,11 @@ function commit<K extends AuxiliaryPanelKind>(kind: K, snapshot: AuxiliaryPanelS
 }
 
 function notify(): void {
-    if (typeof document !== 'undefined') document.dispatchEvent(new Event(AUXILIARY_PANELS_EVENT));
+    dispatchDocumentEvent(AUXILIARY_PANELS_EVENT);
 }
 
 export function subscribeAuxiliaryPanels(listener: () => void): () => void {
-    if (typeof document === 'undefined') return () => undefined;
-    document.addEventListener(AUXILIARY_PANELS_EVENT, listener);
-    return () => document.removeEventListener(AUXILIARY_PANELS_EVENT, listener);
+    return subscribeDocumentEvent(AUXILIARY_PANELS_EVENT, listener);
 }
 
 export function getAuxiliaryPanels(): AuxiliaryPanelSnapshots {

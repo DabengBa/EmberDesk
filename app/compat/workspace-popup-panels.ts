@@ -1,6 +1,7 @@
 import type { RegexEditorHandle, RegexDebugGroup, RegexDebugResult, RegexDebuggerHandle, RegexScript } from '../components/regex/regex-types';
 import type { RegexImportTargetHandle } from '../components/regex/RegexImportTargetControl';
 import type { ToolBinding } from '../lib/tool-bindings-service';
+import { dispatchDocumentEvent, runTeardownCallbacks, subscribeDocumentEvent } from './panel-props-store';
 
 export { getDeclarativePopupPanelsActivation, isDeclarativePopupPanelsActivationCurrent } from './declarative-popup-panels';
 
@@ -87,13 +88,8 @@ function emptySnapshots(): WorkspacePopupPanelSnapshots {
     };
 }
 
-function dispatchEvent(type: string): void {
-    if (typeof document === 'undefined' || typeof document.dispatchEvent !== 'function') return;
-    document.dispatchEvent(new Event(type));
-}
-
 function notify(): void {
-    dispatchEvent(WORKSPACE_POPUP_PANELS_EVENT);
+    dispatchDocumentEvent(WORKSPACE_POPUP_PANELS_EVENT);
 }
 
 function commit<K extends WorkspacePopupPanelKind>(kind: K, panels: WorkspacePopupPanelSnapshot<K>[]): void {
@@ -103,9 +99,7 @@ function commit<K extends WorkspacePopupPanelKind>(kind: K, panels: WorkspacePop
 }
 
 export function subscribeWorkspacePopupPanels(listener: () => void): () => void {
-    if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return () => undefined;
-    document.addEventListener(WORKSPACE_POPUP_PANELS_EVENT, listener);
-    return () => document.removeEventListener(WORKSPACE_POPUP_PANELS_EVENT, listener);
+    return subscribeDocumentEvent(WORKSPACE_POPUP_PANELS_EVENT, listener);
 }
 
 // WorkspaceHost setup calls this on every mount, including the second Strict
@@ -165,22 +159,14 @@ export function teardownWorkspacePopupPanels(): void {
     for (const kind of Object.keys(current) as WorkspacePopupPanelKind[]) {
         for (const panel of current[kind]) if (panel.close) ownedClose.push(panel.close);
     }
-    for (const close of ownedClose) {
-        try {
-            close();
-        } catch (error) {
-            console.error('Workspace popup panel teardown failed', error);
-        }
-    }
+    runTeardownCallbacks(ownedClose, 'Workspace popup panel teardown failed');
     scope().__emberDeskWorkspacePopupPanelProps = next;
     notify();
-    dispatchEvent(WORKSPACE_POPUP_PANELS_TEARDOWN_EVENT);
+    dispatchDocumentEvent(WORKSPACE_POPUP_PANELS_TEARDOWN_EVENT);
 }
 
 export function subscribeWorkspacePopupPanelTeardown(listener: () => void): () => void {
-    if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return () => undefined;
-    document.addEventListener(WORKSPACE_POPUP_PANELS_TEARDOWN_EVENT, listener);
-    return () => document.removeEventListener(WORKSPACE_POPUP_PANELS_TEARDOWN_EVENT, listener);
+    return subscribeDocumentEvent(WORKSPACE_POPUP_PANELS_TEARDOWN_EVENT, listener);
 }
 
 export function reportWorkspacePopupPanelError(kind: WorkspacePopupPanelKind, error: unknown): void {

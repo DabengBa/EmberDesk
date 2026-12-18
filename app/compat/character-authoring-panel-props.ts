@@ -1,5 +1,6 @@
 import type { AuthoringCommands } from './workspace-commands';
 import type { RuntimePort } from './runtime-port';
+import { createPanelPropsBridge } from './panel-props-store';
 
 export const CHARACTER_AUTHORING_PANEL_PROPS_EVENT = 'emberdesk:character-authoring-panel-props';
 
@@ -9,38 +10,24 @@ export interface CharacterAuthoringPanelProps {
     runtime: RuntimePort;
 }
 
-type CharacterAuthoringPanelScope = typeof globalThis & {
-    __emberDeskCharacterAuthoringPanelProps?: CharacterAuthoringPanelProps | null;
-};
-
-function panelScope(): CharacterAuthoringPanelScope {
-    return globalThis as CharacterAuthoringPanelScope;
-}
+const bridge = createPanelPropsBridge<CharacterAuthoringPanelProps>(CHARACTER_AUTHORING_PANEL_PROPS_EVENT, '__emberDeskCharacterAuthoringPanelProps');
 
 export function publishCharacterAuthoringPanelProps(props: CharacterAuthoringPanelProps): void {
-    panelScope().__emberDeskCharacterAuthoringPanelProps = props;
-    if (typeof document !== 'undefined') {
-        document.dispatchEvent(new Event(CHARACTER_AUTHORING_PANEL_PROPS_EVENT));
-    }
+    bridge.publish(props);
 }
 
 export function getCharacterAuthoringPanelProps(): CharacterAuthoringPanelProps | null {
-    return panelScope().__emberDeskCharacterAuthoringPanelProps ?? null;
+    return bridge.get();
 }
 
 export function getCharacterAuthoringPanelServerProps(): CharacterAuthoringPanelProps | null {
-    return null;
+    return bridge.getServer();
 }
 
 export function subscribeCharacterAuthoringPanelProps(listener: () => void): () => void {
-    if (typeof document === 'undefined') return () => undefined;
-    document.addEventListener(CHARACTER_AUTHORING_PANEL_PROPS_EVENT, listener);
-    return () => document.removeEventListener(CHARACTER_AUTHORING_PANEL_PROPS_EVENT, listener);
+    return bridge.subscribe(listener);
 }
 
 export function clearCharacterAuthoringPanelProps(): void {
-    panelScope().__emberDeskCharacterAuthoringPanelProps = null;
-    if (typeof document !== 'undefined') {
-        document.dispatchEvent(new Event(CHARACTER_AUTHORING_PANEL_PROPS_EVENT));
-    }
+    bridge.clear();
 }

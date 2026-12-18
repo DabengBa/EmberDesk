@@ -1,5 +1,6 @@
 import type { WorldInfoCommands } from './workspace-commands';
 import type { WorldInfoWorkspacePanelState } from '../world-info-workbench';
+import { createPanelPropsBridge } from './panel-props-store';
 
 export const WORLD_INFO_PANEL_PROPS_EVENT = 'emberdesk:world-info-panel-props';
 
@@ -8,38 +9,24 @@ export interface WorldInfoPanelProps {
     commands: WorldInfoCommands;
 }
 
-type WorldInfoPanelScope = typeof globalThis & {
-    __emberDeskWorldInfoPanelProps?: WorldInfoPanelProps | null;
-};
-
-function panelScope(): WorldInfoPanelScope {
-    return globalThis as WorldInfoPanelScope;
-}
+const bridge = createPanelPropsBridge<WorldInfoPanelProps>(WORLD_INFO_PANEL_PROPS_EVENT, '__emberDeskWorldInfoPanelProps');
 
 export function publishWorldInfoPanelProps(props: WorldInfoPanelProps): void {
-    panelScope().__emberDeskWorldInfoPanelProps = props;
-    if (typeof document !== 'undefined') {
-        document.dispatchEvent(new Event(WORLD_INFO_PANEL_PROPS_EVENT));
-    }
+    bridge.publish(props);
 }
 
 export function getWorldInfoPanelProps(): WorldInfoPanelProps | null {
-    return panelScope().__emberDeskWorldInfoPanelProps ?? null;
+    return bridge.get();
 }
 
 export function getWorldInfoServerProps(): WorldInfoPanelProps | null {
-    return null;
+    return bridge.getServer();
 }
 
 export function subscribeWorldInfoPanelProps(listener: () => void): () => void {
-    if (typeof document === 'undefined') return () => undefined;
-    document.addEventListener(WORLD_INFO_PANEL_PROPS_EVENT, listener);
-    return () => document.removeEventListener(WORLD_INFO_PANEL_PROPS_EVENT, listener);
+    return bridge.subscribe(listener);
 }
 
 export function clearWorldInfoPanelProps(): void {
-    panelScope().__emberDeskWorldInfoPanelProps = null;
-    if (typeof document !== 'undefined') {
-        document.dispatchEvent(new Event(WORLD_INFO_PANEL_PROPS_EVENT));
-    }
+    bridge.clear();
 }

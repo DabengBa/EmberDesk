@@ -1,6 +1,7 @@
 import type { CharacterWorldInfoEditorProps } from '../components/character-world-info/CharacterWorldInfoEditor';
 import type { BulkTagEditorProps } from '../components/tags/BulkTagEditor';
 import type { TagManagementProps } from '../components/tags/TagManagement';
+import { dispatchDocumentEvent, runTeardownCallbacks, subscribeDocumentEvent } from './panel-props-store';
 
 export const TAG_MANAGEMENT_PROPS_EVENT = 'emberdesk:tag-management-popup-props';
 const BULK_TAG_EDITOR_PROPS_EVENT = 'emberdesk:bulk-tag-editor-popup-props';
@@ -52,23 +53,16 @@ function root(): SnapshotMap {
     return scope().__emberDeskDeclarativePopupPanels ??= emptyRoot();
 }
 
-function dispatchEvent(type: string): void {
-    if (typeof document === 'undefined' || typeof document.dispatchEvent !== 'function') return;
-    document.dispatchEvent(new Event(type));
-}
-
 function notify(key: PanelKey): void {
-    dispatchEvent(EVENTS[key]);
+    dispatchDocumentEvent(EVENTS[key]);
 }
 
 function notifyAll(): void {
-    dispatchEvent(WORKSPACE_POPUP_PANELS_TEARDOWN_EVENT);
+    dispatchDocumentEvent(WORKSPACE_POPUP_PANELS_TEARDOWN_EVENT);
 }
 
 function subscribe<K extends PanelKey>(key: K, listener: () => void): () => void {
-    if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return () => undefined;
-    document.addEventListener(EVENTS[key], listener);
-    return () => document.removeEventListener(EVENTS[key], listener);
+    return subscribeDocumentEvent(EVENTS[key], listener);
 }
 
 export function activateDeclarativePopupPanels(): void {
@@ -137,13 +131,7 @@ export function teardownWorkspacePopupPanels(): void {
         for (const panel of current[key]) if (panel.close) ownedClose.push(panel.close);
         next[key] = [];
     }
-    for (const close of ownedClose) {
-        try {
-            close();
-        } catch (error) {
-            console.error('Declarative popup panel teardown failed', error);
-        }
-    }
+    runTeardownCallbacks(ownedClose, 'Declarative popup panel teardown failed');
     if (!next) return;
     scope().__emberDeskDeclarativePopupPanels = next;
     for (const key of Object.keys(next) as PanelKey[]) notify(key);
@@ -151,9 +139,7 @@ export function teardownWorkspacePopupPanels(): void {
 }
 
 export function subscribeWorkspacePopupPanelTeardown(listener: () => void): () => void {
-    if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return () => undefined;
-    document.addEventListener(WORKSPACE_POPUP_PANELS_TEARDOWN_EVENT, listener);
-    return () => document.removeEventListener(WORKSPACE_POPUP_PANELS_TEARDOWN_EVENT, listener);
+    return subscribeDocumentEvent(WORKSPACE_POPUP_PANELS_TEARDOWN_EVENT, listener);
 }
 
 export function subscribeTagManagementProps(listener: () => void): () => void {
