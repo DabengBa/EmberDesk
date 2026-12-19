@@ -110,6 +110,7 @@ describe('React runtime boundary', () => {
         const recoveryBlock = scriptSource.match(
             /function clearGenerationAutoRecoveryStatus[\s\S]*?export async function redisplayChat/,
         )?.[0] ?? '';
+        expect(recoveryBlock.length).toBeGreaterThan(0);
         const recoveryOwner = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'generation', 'recovery-actions.js'), 'utf8');
         expect(recoveryOwner).toContain('ports.setMessageUiState');
         expect(recoveryBlock).not.toMatch(/querySelector|innerHTML|text\.after/);
@@ -274,8 +275,9 @@ describe('React runtime boundary', () => {
         const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime.js'), 'utf8');
         const bridgeCommandsSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime-message-commands.js'), 'utf8');
         const actionBlock = scriptSource.match(
-            /function runMainChatVisibleMessageActionsShellAction\([\s\S]*?\n\}\n\nfunction getMainChatReactVisibleWindow/,
+            /function runMainChatVisibleMessageActionsShellAction\([\s\S]*?\n\}/,
         )?.[0] ?? '';
+        expect(actionBlock.length).toBeGreaterThan(0);
 
         expect(rowSource).toContain('message.actionsExpanded');
         expect(rowSource).toContain('message.actionsExpanded ? \'extraMesButtons visible\' : \'extraMesButtons\'');
@@ -312,8 +314,9 @@ describe('React runtime boundary', () => {
     test('refreshes React-owned recovery replacements after updating the stored message', () => {
         const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime.js'), 'utf8');
         const recoveryBlock = scriptSource.match(
-            /async function replaceAssistantRecoveryMessage\([\s\S]*?\n\}\n\nfunction getGenerationLifecycleStatusLabels/,
+            /async function replaceAssistantRecoveryMessage\([\s\S]*?\n\}/,
         )?.[0] ?? '';
+        expect(recoveryBlock.length).toBeGreaterThan(0);
 
         const recoveryOwner = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'generation', 'recovery-actions.js'), 'utf8');
         expect(recoveryOwner).toContain('ports.scheduleRefresh();');

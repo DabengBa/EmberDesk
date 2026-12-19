@@ -9,7 +9,6 @@ export default {
         ],
         files: [
             'public/lib/**',
-            'public/scripts/extensions/**',
             'artifacts/**',
             'data/**',
         ],
@@ -29,7 +28,6 @@ export default {
                 // protected rich-message and slash-command compatibility DOM.
                 files: [
                     'app/workspace-panels.tsx',
-                    'public/script.js',
                 ],
                 rules: [
                     'react-doctor/dangerous-html-sink',

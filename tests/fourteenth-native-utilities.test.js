@@ -11,7 +11,8 @@ function load(name, context, exports) {
         user: '../app/lib/user.ts',
         i18n: '../app/lib/i18n/runtime.ts',
     };
-    const path = pathMap[name] ?? `../public/scripts/${name}.js`;
+    const path = pathMap[name];
+    if (!path) throw new Error(`Unmapped native module key: ${name}`);
     if (name === 'action-loader') {
         context.stylex = { props: () => ({ className: '' }) };
         context.actionLoaderStyles = {};

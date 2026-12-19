@@ -264,7 +264,8 @@ function createWorkspaceCompletionPorts(deps: any) {
 }
 export function startWorkspace(commitPanels: (panels: WorkspacePanelProps) => void, revealWorkspace: () => void): Promise<void> {
     // StrictMode can run mount effects twice. The native workspace has one runtime per document.
-    return startup ??= (async () => {
+    if (startup) return startup;
+    const run = (async () => {
         await prepareWorkspaceBootstrap();
     const { deleteMessagesFrom, createOrEditCharacter, getCharacters, startCharacterRealtime, openWorkspaceShellCharacterLibrary, openWorkspaceShellCharacterAuthoring, getCharacterAuthoringMirror, runCharacterNavigation, toggleCharacterFormFavorite, getRequestHeaders, loadCsrfToken, cancelWorkspaceSpeech, deferredStartup, stopStreamingOnWorkspaceUnload, canContinueLastReply, canRegenerateLastReply, sendTextareaMessage, stopGeneration, composer, characterFiles, createCharacterExport, openWorldInfo, showBranchChatButtons, emitAppReady, initLateNativeFeatures, initMessageActions, getChatPreparationTasks, getCharacterPreparationTasks, preparationTasks, uiTasks, installUiContexts, installOpenAIServices, installAuxiliaryPanels, hydrateFeatures, requestComposerFocus, createPromptPanelProps, runOptionsMenuCommand, ...nativeInitializationTasks } = await loadWorkspaceRuntimeModules();
 
@@ -331,4 +332,11 @@ export function startWorkspace(commitPanels: (panels: WorkspacePanelProps) => vo
             }),
         });
     })();
+    startup = run;
+    return run.catch((error) => {
+        if (startup === run) {
+            startup = undefined;
+        }
+        throw error;
+    });
 }

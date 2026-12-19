@@ -34,8 +34,7 @@ RUN \
 RUN \
   echo "*** Build React application ***" && \
   pnpm run build:react && \
-  test -f app/dist/index.html && \
-  test -f app/dist/workspace/foundation.js
+  test -f app/dist/index.html
 
 # Drop build-time tooling from the runtime image.
 RUN \

@@ -108,7 +108,7 @@ import {
     syncTemporaryChatStatus,
     getFirstMessage,
 } from '../chat/session-runtime.js';
-import { cancelWorkspaceSpeech } from '../workspace-startup-orchestrator.ts';
+import { cancelWorkspaceSpeech } from '../workspace-startup-state.ts';
 
 const charactersOwner = getCharactersOwner();
 

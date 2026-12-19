@@ -9,7 +9,6 @@
  */
 
 import { getRequestHeaders } from '../request-context.ts';
-import { renderTemplate, renderTemplateAsync } from '../templates.ts';
 import { deleteValueByPath, setValueByPath } from '../utils/index.ts';
 import { debounce_timeout } from '../constants.ts';
 import { getCharacterPatchVersion } from '../characters/version.ts';
@@ -53,32 +52,6 @@ export function saveMetadataDebounced() {
         await newContext.saveMetadata();
         console.debug('Saved metadata...');
     }, debounce_timeout.relaxed);
-}
-
-/**
- * Provides an ability for built-in features to render HTML templates synchronously.
- * Templates sanitation and localization is forced.
- * @param {string} featureName Built-in feature directory name
- * @param {string} templateId Template ID
- * @param {object} templateData Additional data to pass to the template
- * @returns {string} Rendered HTML
- *
- * @deprecated Use renderFeatureTemplateAsync instead.
- */
-export function renderFeatureTemplate(featureName, templateId, templateData = {}, sanitize = true, localize = true) {
-    return renderTemplate(`scripts/extensions/${featureName}/${templateId}.html`, templateData, sanitize, localize, true);
-}
-
-/**
- * Provides an ability for built-in features to render HTML templates asynchronously.
- * Templates sanitation and localization is forced.
- * @param {string} featureName Built-in feature directory name
- * @param {string} templateId Template ID
- * @param {object} templateData Additional data to pass to the template
- * @returns {Promise<string>} Rendered HTML
- */
-export async function renderFeatureTemplateAsync(featureName, templateId, templateData = {}, sanitize = true, localize = true) {
-    return renderTemplateAsync(`scripts/extensions/${featureName}/${templateId}.html`, templateData, sanitize, localize, true);
 }
 
 /**

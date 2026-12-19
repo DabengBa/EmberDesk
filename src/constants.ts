@@ -4,7 +4,6 @@ export const PUBLIC_DIRECTORIES = {
     images: 'public/img/',
     backups: 'backups/',
     sounds: 'public/sounds',
-    extensions: 'public/scripts/extensions',
 };
 
 /**
@@ -90,7 +89,6 @@ export const UNSAFE_EXTENSIONS = [
     '.scf',
     '.lnk',
     '.inf',
-    '.reg',
     '.doc',
     '.docm',
     '.docx',
@@ -114,7 +112,6 @@ export const UNSAFE_EXTENSIONS = [
     '.ppsx',
     '.ppsm',
     '.pps',
-    '.ppam',
     '.sldx',
     '.sldm',
     '.ws',

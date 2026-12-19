@@ -31,7 +31,7 @@ describe('reasoning message owner', () => {
         mock('../app/lib/macros/macro-system.js', () => ({ macros: { register: vi.fn() }, MacroCategory: {} }));
         mock('../app/lib/generation/runtime.js', () => ({ macros: { register: vi.fn() }, MacroCategory: {} }));
         mock('../app/lib/generation/openai/openai.js', () => ({ chat_completion_sources: { OPENAI: 'openai' }, getChatCompletionModel: () => 'o1', oai_settings: { show_thoughts: true, chat_completion_source: 'openai' } }));
-        mock('../public/scripts/utils.js', () => ({ escapeRegex: x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), setDatasetProperty: vi.fn(), trimSpaces: x => x.trim() }));
+        mock('../app/lib/utils/utils.js', () => ({ escapeRegex: x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), setDatasetProperty: vi.fn(), trimSpaces: x => x.trim() }));
         const previousDocument = globalThis.document;
         const previousDollar = globalThis.$;
         const display = {

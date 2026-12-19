@@ -60,6 +60,7 @@ afterEach(() => {
 describe('script.js composition-root reverse-import contract', () => {
     test('retired singleton and runtime entry are absent', () => {
         expect(fs.existsSync(path.join(repoRoot, 'public/script.js'))).toBe(false);
+        expect(fs.existsSync(path.join(repoRoot, 'public/scripts'))).toBe(false);
         expect(fs.existsSync(path.join(repoRoot, 'app/compat/workspace-runtime.ts'))).toBe(false);
         expect(read('app/components/workspace/workspace-entry.ts')).not.toMatch(/(?:from\s*|import\s*\()['"](?:[^'"]*\/)?script\.js(?:[?#][^'"]*)?['"]/);
     });

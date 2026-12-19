@@ -19,7 +19,8 @@ export default defineConfig(({ mode, command }) => {
             { name: 'dev-page-proxy', configResolved(config) {
                 if (config.command !== 'serve') return;
                 const host = config.server.host;
-                if (host !== undefined && host !== false && !['localhost', '127.0.0.1', '::1'].includes(String(host))) {
+                const normalizedHost = String(host).replace(/^\[|\]$/g, '');
+                if (host !== undefined && host !== false && !['localhost', '127.0.0.1', '::1'].includes(normalizedHost)) {
                     throw new Error('The Vite development proxy must listen on a loopback address.');
                 }
             }, configureServer(server) {

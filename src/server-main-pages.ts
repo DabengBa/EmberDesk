@@ -25,7 +25,7 @@ export function registerPageMiddleware(app: Express, cli: CommandLineArguments, 
         try {
             pathname = decodeURIComponent(request.path);
         } catch {
-            return next();
+            return response.sendStatus(400);
         }
         const normalized = path.posix.normalize(pathname.replaceAll('\\', '/')).toLowerCase();
         if (/^\/(?:index|login|setup)\.html\/?$/.test(normalized)

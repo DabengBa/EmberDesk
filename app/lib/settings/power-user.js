@@ -118,7 +118,7 @@ function applyFontScale() {
 }
 
 // The Debug Menu surface is retired; keep the registration hook as a no-op
-// so call sites and the st-context compat bridge keep resolving.
+// so remaining call sites keep resolving without runtime errors.
 export const registerDebugFunction = lodash.noop;
 
 export function applyPowerUserSettings() {

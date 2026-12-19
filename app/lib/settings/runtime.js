@@ -59,7 +59,7 @@ import { fetchWithCsrfRecovery, getRequestHeaders } from '../request-context.ts'
 import { createReactRuntimeProvider } from './react-runtime-provider.js';
 import { mountReactMainChatMessageListPanel } from '../../components/main-chat/main-chat-runtime.js';
 import { measureStartupStage } from '../workspace-perf-hooks.js';
-import { deferredStartup } from '../workspace-startup-orchestrator.ts';
+import { deferredStartup } from '../workspace-startup-state.ts';
 import { writeSelectedButton, active_character, writeActiveCharacter } from '../characters/lifecycle-ports.js';
 import { generationCaller } from '../generation/runtime.js';
 
@@ -397,11 +397,9 @@ export {
     settingsLifecycle,
 };
 
-// Re-exports for remaining Phase 4B st-context.js bridge
+// Shared runtime re-exports consumed by workspace bootstrap.
 export {
     feature_settings,
-    renderFeatureTemplate,
-    renderFeatureTemplateAsync,
     saveMetadataDebounced,
     UNSET_VALUE,
     writeExtensionField,

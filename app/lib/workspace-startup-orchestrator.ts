@@ -1,5 +1,5 @@
-import { createDeferredWorkspaceStartup, fixViewport } from './workspace-startup';
-import { createWorkspaceStartupProfile, getWorkspaceStartupProfile } from './workspace-startup-profile.js';
+import { fixViewport } from './workspace-startup';
+import { CLIENT_VERSION, cancelWorkspaceSpeech, deferredStartup } from './workspace-startup-state';
 import { exportCharacter, mergeAttachmentFiles } from './history-panel-service';
 import { getInstalledWorkspaceDrawerService, openWorkspaceShellPromptManager } from './workspace-drawer-domain';
 import { animation_duration, animation_easing } from './workspace-motion';
@@ -26,29 +26,7 @@ import { getInstalledWorkspaceSettingsLifecycle, refreshWorkspaceBackground } fr
 import { withGeneratingModel } from './generation/shared-state';
 import { closePromptInspector, installAuxiliaryPanelPorts, openPromptInspector } from './workspace/auxiliary-panels';
 
-export let CLIENT_VERSION = 'EmberDesk:UNKNOWN:dev';
-
-export function cancelWorkspaceSpeech(): void {
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-}
-
-export const deferredStartup = createDeferredWorkspaceStartup({
-    fetchVersion: async () => (await fetch('/version')).json(),
-    setClientVersion: version => { CLIENT_VERSION = version; },
-    measure: (stage, task) => createWorkspaceStartupProfile(getWorkspaceStartupProfile()).measureStartupStage(stage, task),
-    initCoreFeatures: async () => {
-        const { initCoreFeatures } = await import('./settings/feature-settings.js');
-        await initCoreFeatures();
-    },
-    notifyCoreFailure: async () => {
-        const [{ t }, { default: toastr }] = await Promise.all([
-            import('./i18n/runtime.ts'), import('./notifications.js'),
-        ]);
-        toastr.error(t`Built-in features could not be loaded right now.`, t`Startup failed`);
-    },
-    logError: (message, error) => console.error(message, error),
-    requestIdle: callback => requestIdleCallback(callback),
-});
+export { CLIENT_VERSION, cancelWorkspaceSpeech, deferredStartup };
 
 async function importNativeStartupModules() {
     const [

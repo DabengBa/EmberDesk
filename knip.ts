@@ -3,16 +3,11 @@ const root = {
         'recover.js', 'doctor.config.js', 'src/healthcheck.ts',
         'app/client.tsx', 'app/lib/emberdesk.theme.ts',
         'public/lib/{cropper.min,polyfill}.js',
-        'public/scripts/{a11y,browser-fixes,dynamic-styles,frontend-frame-controller,tag-color-picker}.js',
-        'public/scripts/{chat-regenerate,setup-shared}.js',
 
         'scripts/{canonical-chat-node26-benchmark,canonical-sqlite-audit,canonical-sqlite-repair,character-replace-recovery,offline-backup,seed-dev-environment,validation-gate-selector}.mjs',
         'scripts/interaction-performance-runner-{chat,library}.js',
         'scripts/run-test-inventory.mjs',
     ],
-    paths: {
-        '/scripts/*': ['./public/scripts/*'],
-    },
 };
 
 export default {
@@ -36,8 +31,6 @@ export default {
             },
             paths: {
                 '@/*': ['../app/*'],
-                './scripts/*': ['../public/scripts/*'],
-                '/highlight-helper.js': ['../public/scripts/highlight-code-block.js'],
             },
         },
     },

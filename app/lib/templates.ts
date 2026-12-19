@@ -8,7 +8,6 @@ import chatRenameTemplate from './templates/chatRename.html?raw';
 import deleteConfirmTemplate from './templates/deleteConfirm.html?raw';
 import deleteTagTemplate from './templates/deleteTag.html?raw';
 import duplicateConfirmTemplate from './templates/duplicateConfirm.html?raw';
-import exportPresetTemplate from './templates/exportPreset.html?raw';
 import formattingTemplate from './templates/formatting.html?raw';
 import globalStylesPopupTemplate from './templates/globalStylesPopup.html?raw';
 import globalStylesPreferenceTemplate from './templates/globalStylesPreference.html?raw';
@@ -27,7 +26,6 @@ const BUILTIN_TEMPLATES: Record<string, string> = {
     deleteConfirm: deleteConfirmTemplate,
     deleteTag: deleteTagTemplate,
     duplicateConfirm: duplicateConfirmTemplate,
-    exportPreset: exportPresetTemplate,
     formatting: formattingTemplate,
     globalStylesPopup: globalStylesPopupTemplate,
     globalStylesPreference: globalStylesPreferenceTemplate,

@@ -6,7 +6,9 @@ const read = name => {
         utils: '../app/lib/utils/utils.js',
         'chat-interactions': '../app/lib/chat/runtime/chat-interactions.js',
     };
-    return readFileSync(new URL(map[name] ?? `../public/scripts/${name}.js`, import.meta.url), 'utf8');
+    const target = map[name];
+    if (!target) throw new Error(`Unmapped native module key: ${name}`);
+    return readFileSync(new URL(target, import.meta.url), 'utf8');
 };
 const extract = (source, start, end, env = {}) => new Function(...Object.keys(env), `${source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start))).replace('export ', '')}; return ${start.match(/function\s+(\w+)/)[1]};`)(...Object.values(env));
 

@@ -114,7 +114,7 @@ function getNativeContainer(options, create = false) {
         }
         target.append(container);
     }
-    styleContainer(container, settings.positionClass);
+    if (container) styleContainer(container, settings.positionClass);
     return container;
 }
 

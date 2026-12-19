@@ -11,7 +11,6 @@ const backendPaths = [
     '/react/login',
     '/style.css',
     '/css',
-    '/scripts',
     '/img',
     '/favicon.ico',
     '/manifest.json',

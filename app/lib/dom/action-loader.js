@@ -309,12 +309,19 @@ async function hideOverlay({ immediate = false } = {}) {
         loaderElement.style.opacity = '0';
 
         function cleanup() {
-            loaderElement.remove();
+            loaderElement?.remove();
             yoinkPreloader();
-            loaderPopup.complete(POPUP_RESULT.AFFIRMATIVE)
+            const activePopup = loaderPopup;
+            if (!activePopup) {
+                resolve();
+                return;
+            }
+            activePopup.complete(POPUP_RESULT.AFFIRMATIVE)
                 .catch(error => console.error('Error completing loaderPopup:', error))
                 .finally(() => {
-                    loaderPopup = null;
+                    if (loaderPopup === activePopup) {
+                        loaderPopup = null;
+                    }
                     resolve();
                 });
         }

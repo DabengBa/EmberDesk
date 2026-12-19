@@ -16,9 +16,6 @@ const ignoredPaths = [
     '**/*.d.ts',
     'app/routeTree.gen.ts',
     '**/*.min.js',
-    'public/scripts/extensions/third-party/**',
-    'public/scripts/extensions/quick-reply/lib/**',
-    'public/scripts/extensions/tts/lib/**',
 ];
 
 const baseRules = {
