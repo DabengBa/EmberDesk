@@ -69,7 +69,7 @@ test('late tag-manager open after leaving and re-entering the workspace does not
     let requestStarted;
     const started = new Promise(resolve => { requestStarted = resolve; });
     const gate = new Promise(resolve => { releaseRequest = resolve; });
-    await page.route('**/scripts/tag-color-picker.js', async route => {
+    await page.route('**/*tag-color-picker*.js', async route => {
         requestStarted();
         await gate;
         await route.continue();
@@ -81,7 +81,7 @@ test('late tag-manager open after leaving and re-entering the workspace does not
         return runtime.isDeclarativePopupPanelsActivationCurrent(runtime.getDeclarativePopupPanelsActivation());
     })).toBe(true);
     await page.evaluate(async () => {
-        const { openCharacterTagManager } = await import('/scripts/tags.js');
+        const { openCharacterTagManager } = await import('/react/login/workspace/characters.js');
         window.__lateTagOpen = openCharacterTagManager();
     });
     await started;
@@ -102,7 +102,7 @@ test('late tag-manager open after leaving and re-entering the workspace does not
     await page.evaluate(() => window.__lateTagOpen);
     await expect(page.locator('#tag_view_list')).toHaveCount(0);
     await page.evaluate(async () => {
-        const { openCharacterTagManager } = await import('/scripts/tags.js');
+        const { openCharacterTagManager } = await import('/react/login/workspace/characters.js');
         window.__freshTagOpen = openCharacterTagManager();
     });
     await expect(page.locator('#tag_view_list')).toBeVisible();

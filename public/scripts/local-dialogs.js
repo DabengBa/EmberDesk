@@ -1,4 +1,5 @@
 import { loadWorkspacePanelsModule } from './workspace-panels-react-bridge.js';
+import { registerWorldInfoUiPorts } from '/react/login/workspace/foundation.js';
 
 /** @type {Set<{ scope: string | undefined, ticket: number, cancel: () => void }>} */
 const pending = new Set();
@@ -62,3 +63,5 @@ export function showLocalDialog(request) {
         }, error => finish(null, error, true));
     });
 }
+
+registerWorldInfoUiPorts({ showLocalDialog, beginLocalDialogOperation });

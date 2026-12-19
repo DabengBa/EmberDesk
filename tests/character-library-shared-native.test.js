@@ -4,7 +4,7 @@ import { runInNewContext } from 'node:vm';
 import { createAlternateGreetingsEditor } from '../app/lib/characters/authoring-ops.js';
 import { createCharacterListPublication } from '../app/lib/characters/character-list-publication.js';
 import { installCharacterLibrarySearch } from '../app/lib/characters/character-library-owner.js';
-import { createCharacterLibraryPanelBridge } from '../app/lib/characters/library-panel-bridge.js';
+import { createCharacterLibraryPanelBridge } from '../app/lib/characters/library-toolbar-state.js';
 import { createCharacterLibraryRuntimeDom } from '../app/lib/characters/library-runtime-dom.js';
 
 const authoringSource = readFileSync(new URL('../app/lib/characters/authoring-runtime.js', import.meta.url), 'utf8');

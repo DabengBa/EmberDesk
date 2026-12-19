@@ -12,31 +12,31 @@ const waitUntilCondition = vi.fn();
 let popupResult = true;
 
 
+const POPUP_TYPE = { CONFIRM: 1 };
+const POPUP_RESULT = { NEGATIVE: 0, CUSTOM1: 2, AFFIRMATIVE: 1 };
+class MockPopup {
+    constructor(html, type, value, options) { this.options = options; popupCalls.push({ html, type, value, options }); }
+    async show() { if (popupResult) this.options.onClosing(); return popupResult; }
+}
+const buildCascadeSectionHtml = vi.fn(worldInfos => worldInfos.length ? '<div>worlds</div>' : null);
+const favsToHotswap = vi.fn();
+
 vi.doMock('../app/lib/events.ts', () => ({
     eventSource: { on: vi.fn(), emit: vi.fn(() => Promise.resolve()) }, event_types: {},
 }));
+vi.doMock('../app/lib/characters/character-lifecycle-service.js', () => ({ acknowledgeLegacyCharacterWrite: vi.fn() }));
 vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({}) }));
-vi.doMock('../public/scripts/RossAscends-mods.js', () => ({ favsToHotswap: vi.fn() }));
 vi.doMock('../app/compat/workspace-action-loader.js', () => ({
     loader: { show: vi.fn(() => ({ hide: hideLoader })), ToastMode: { STATIC: 'static' } },
 }));
-vi.doMock('../public/scripts/popup.js', () => ({
-    POPUP_TYPE: { CONFIRM: 1 }, POPUP_RESULT: { NEGATIVE: 0, CUSTOM1: 2, AFFIRMATIVE: 1 },
-    Popup: class {
-        constructor(html, type, value, options) { this.options = options; popupCalls.push({ html, type, value, options }); }
-        async show() { if (popupResult) this.options.onClosing(); return popupResult; }
-    },
-}));
-vi.doMock('../public/scripts/world-cascade-dialog.js', () => ({
-    buildCascadeSectionHtml: vi.fn(worldInfos => worldInfos.length ? '<div>worlds</div>' : null), captureCascadeChoices,
-    showDeleteConfirmWithCascade: vi.fn(),
-}));
-vi.doMock('../public/scripts/utils.js', () => ({
+vi.doMock('../app/lib/utils/index.ts', () => ({
     waitUntilCondition,
+    uuidv4: () => 'uuid',
+    equalsIgnoreCaseAndAccents: (a, b) => String(a).toLowerCase() === String(b).toLowerCase(),
     escapeHtml: value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' })[char]),
 }));
 vi.doMock('../app/lib/constants.ts', () => ({ debounce_timeout: { extended: 1 } }));
-vi.doMock('../public/scripts/tags.js', () => ({
+vi.doMock('../app/lib/tags/index.js', () => ({
     createBulkTagEditorRuntime: vi.fn(), openCharacterTagManager: vi.fn(),
     getTagKeyForEntity: vi.fn(), getTagsList: vi.fn(), printTagList: vi.fn(),
     tag_map: {}, compareTagsForSort: vi.fn(), removeTagFromMap: vi.fn(), importTags: vi.fn(), tag_import_setting: {},
@@ -46,8 +46,8 @@ vi.doMock('../app/lib/i18n/runtime.ts', () => ({
     translate: text => text,
 }));
 
-const { BulkEditOverlay } = await import('../public/scripts/BulkEditOverlay.js');
-const { registerCharacterLifecycleShellContext } = await import('../public/scripts/character-lifecycle-shell-context.js');
+const { BulkEditOverlay } = await import('../app/lib/characters/bulk-edit/BulkEditOverlay.js');
+const { registerCharacterLifecycleShellContext } = await import('../app/lib/characters/lifecycle-shell-context.ts');
 const { resolveCharacterAvatarsByIds } = await import('../app/lib/characters/list-state.ts');
 const overlay = new BulkEditOverlay();
 
@@ -55,6 +55,7 @@ beforeEach(() => {
     registerCharacterLifecycleShellContext({
         state: { get characters() { return characters; }, is_send_press: false, this_chid: undefined, name2: 'neutral', neutralCharacterName: 'neutral' },
         deleteCharacter, stopGeneration: vi.fn(), syncReactCharacterLibraryToolbarState: vi.fn(),
+        favsToHotswap, Popup: MockPopup, POPUP_TYPE, POPUP_RESULT, buildCascadeSectionHtml, captureCascadeChoices,
     });
     characters.splice(0, characters.length);
     overlay.selectedCharacters.length = 0;
@@ -138,6 +139,7 @@ test('wait condition observes the live send state before deleting', async () => 
     registerCharacterLifecycleShellContext({
         state: { get characters() { return characters; }, get is_send_press() { return sending; }, this_chid: undefined, name2: 'neutral', neutralCharacterName: 'neutral' },
         deleteCharacter, stopGeneration, syncReactCharacterLibraryToolbarState: vi.fn(),
+        favsToHotswap, Popup: MockPopup, POPUP_TYPE, POPUP_RESULT, buildCascadeSectionHtml, captureCascadeChoices,
     });
     waitUntilCondition.mockImplementation(async check => {
         observed.push(check());

@@ -39,7 +39,7 @@ import {
     world_info,
     world_names,
     setWorldInfoButtonClass,
-} from '/scripts/world-info.js';
+} from '../world-info/world-info.js';
 import { power_user } from '/scripts/power-user.js';
 import { delay, timestampToMoment, getCharaFilename, ensureImageFormatSupported, cancelDebounce } from '../utils/index.ts';
 import { feature_settings } from '/scripts/feature-settings.js';
@@ -52,14 +52,15 @@ import {
     assignTagIdsToAvatar,
     deleteTagKey,
     renameTagKey,
-} from '/scripts/tags.js';
-import { entitiesFilter } from '/scripts/filters.js';
+} from '../tags/index.js';
+import { entitiesFilter } from './filters.js';
 import { t } from '../i18n/runtime.ts';
-import { characterGroupOverlay } from '/scripts/BulkEditOverlay.js';
+import { characterGroupOverlay } from './bulk-edit/BulkEditOverlay.js';
+import { registerImportConfirmPorts } from './import-confirm/shell-context.js';
 import { formatCreatorNotes, renderCreatorNotesFragment } from '../chat/style-tags.ts';
 import { POPUP_RESULT, POPUP_TYPE, Popup, callGenericPopup } from '/scripts/popup.js';
 import { renderTemplateAsync, renderTemplateFragment } from '../templates.ts';
-import { showWorldInfoCascadeDialog } from '/scripts/world-cascade-dialog.js';
+import { showWorldInfoCascadeDialog, buildCascadeSectionHtml, captureCascadeChoices } from '/scripts/world-cascade-dialog.js';
 import {
     chat,
     chat_metadata,
@@ -76,7 +77,7 @@ import {
     unshallowCharacter,
     selectCharacterById,
 } from './character-lifecycle-service.js';
-import { registerCharacterLifecycleShellContext } from '/scripts/character-lifecycle-shell-context.js';
+import { registerCharacterLifecycleShellContext } from './lifecycle-shell-context.ts';
 import {
     clearChat,
     closeCurrentChatForDelete,
@@ -178,8 +179,19 @@ function createCharacterLifecycleCommands() {
 }
 
 export function installCharacterLifecycle() {
+    registerImportConfirmPorts({
+        callGenericPopup: (...args) => callGenericPopup(...args),
+        POPUP_RESULT,
+        POPUP_TYPE,
+    });
     registerCharacterLifecycleShellContext({
         observeSettingsRevision: runtimeSettingsConflict.observeRevision,
+        favsToHotswap: (...args) => favsToHotswap(...args),
+        Popup,
+        POPUP_TYPE,
+        POPUP_RESULT,
+        buildCascadeSectionHtml: (...args) => buildCascadeSectionHtml(...args),
+        captureCascadeChoices: (...args) => captureCascadeChoices(...args),
         state: createCharacterLifecycleState(),
         ...createCharacterLifecycleCommands(),
         saveCharacterDebounced: () => saveCharacterDebounced(),

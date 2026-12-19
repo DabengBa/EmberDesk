@@ -33,7 +33,7 @@ describe('app-owned chat compatibility bindings', () => {
     let createChatCompatibilityBindings;
 
     beforeEach(async () => {
-        ({ createChatCompatibilityBindings } = await import('../app/lib/chat/compatibility-bindings.js'));
+        ({ createChatCompatibilityBindings } = await import('../app/lib/chat/runtime-lifecycle.js'));
     });
 
     test('delegates compatibility clicks with the original button, disabled and popup rules', async () => {
@@ -139,6 +139,6 @@ describe('app-owned chat compatibility bindings', () => {
         expect(native).toContain('HTMLInputElement, loadEarlierChatMessages, runHistoryRowCommand,');
         expect(native).toContain('openAlternateGreetings, openCharacterLibrary,');
         expect(entry).toContain('...getChatPreparationTasks(openWorkspaceShellCharacterLibrary),');
-        expect(read('app/lib/chat/index.js')).toContain('export * from \'./compatibility-bindings.js\';');
+        expect(read('app/lib/chat/index.js')).toContain('export * from \'./runtime-lifecycle.js\';');
     });
 });

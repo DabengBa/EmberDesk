@@ -6,7 +6,7 @@ vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: text => text }));
 vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: { info: vi.fn(), warning: vi.fn(), error: vi.fn() } }));
 
 test('bulk confirmation cannot delete entries after the editor selection changes', async () => {
-    const { createWorldInfoEditorUi } = await import('../public/scripts/world-info-editor-ui.js');
+    const { createWorldInfoEditorUi } = await import('../app/lib/world-info/world-info-editor-ui.js');
     let resolveConfirmation;
     let current = true;
     const session = {
@@ -26,8 +26,8 @@ test('bulk confirmation cannot delete entries after the editor selection changes
 });
 
 test('move and copy require a destination and retain action semantics', async () => {
-    const { createWorldInfoEditorUi } = await import('../public/scripts/world-info-editor-ui.js');
-    const { setWorldNames } = await import('../public/scripts/world-info-state.js');
+    const { createWorldInfoEditorUi } = await import('../app/lib/world-info/world-info-editor-ui.js');
+    const { setWorldNames } = await import('../app/lib/world-info/world-info-state.js');
     setWorldNames(['A', 'B']);
     const move = vi.fn().mockResolvedValue(true);
     const showLocalDialog = vi.fn();

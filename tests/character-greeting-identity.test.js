@@ -18,11 +18,11 @@ const shell = {
     setWorldInfoButtonClass: vi.fn(), checkEmbeddedWorld: vi.fn(), getCharacterSource: () => null, saveSettingsDebounced: vi.fn(),
 };
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: { emit: vi.fn() }, event_types: {} }));
-vi.doMock('../public/scripts/character-authoring.js', () => ({ buildCharacterAuthoringFormData: () => ({ get: () => 'a' }), getCharacterAuthoringWriteUrl: () => '/edit' }));
+vi.doMock('../app/lib/characters/authoring-model.js', () => ({ buildCharacterAuthoringFormData: () => ({ get: () => 'a' }), getCharacterAuthoringWriteUrl: () => '/edit' }));
 vi.doMock('../app/lib/characters/list-state.ts', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: () => true }));
 vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({}) }));
 vi.doMock('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
-vi.doMock('../public/scripts/character-lifecycle-shell-context.js', () => ({ requireCharacterLifecycleShellContext: () => shell }));
+vi.doMock('../app/lib/characters/lifecycle-shell-context.ts', () => ({ requireCharacterLifecycleShellContext: () => shell }));
 const lifecycle = await import('../app/lib/characters/character-lifecycle-service.js');
 const { createOrEditCharacter, saveCharacterAuthoringFromPayload, select_selected_character } = lifecycle;
 

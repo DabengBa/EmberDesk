@@ -15,7 +15,7 @@ import { REACT_LOGIN_BASE_PATH } from '../src/react-login-feature.ts';
 
 const app = express();
 app.use(REACT_LOGIN_BASE_PATH, getReactLoginServeMiddleware());
-app.get('/highlight-helper.js', (req, res) => res.sendFile(path.resolve('public/scripts/highlight-code-block.js')));
+app.get('/highlight-helper.js', (req, res) => res.sendFile(path.resolve('app/lib/chat/messages/highlight-code-block.js')));
 app.get('/fixture.html', (req, res) => res.type('html').send('<!doctype html><title>highlight fixture</title>'));
 app.use((req, res) => res.status(404).send('not found'));
 const server = app.listen(0, '127.0.0.1');

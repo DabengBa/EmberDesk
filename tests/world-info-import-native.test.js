@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 test('import busy state updates native controls and clears its toast', () => {
-    const source = readFileSync(new URL('../public/scripts/world-info-import-runtime-state.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/world-info/world-info-import-runtime-state.js', import.meta.url), 'utf8');
     const from = source.indexOf('    let worldInfoImportBusy');
     const to = source.indexOf('    return {', from);
     const icon = { classList: { remove: vi.fn(), add: vi.fn() } };
@@ -25,7 +25,7 @@ test('import busy state updates native controls and clears its toast', () => {
 });
 
 test('batch progress updates the notification node and cancellation without jQuery methods', async () => {
-    const source = readFileSync(new URL('../public/scripts/world-info-import-runtime-progress.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/world-info/world-info-import-runtime-progress.js', import.meta.url), 'utf8');
     const from = source.indexOf('    function updateWorldInfoBatchProgress');
     const to = source.indexOf('    return {', from);
     const button = { addEventListener: vi.fn((_event, handler) => { button.handler = handler; }) };
@@ -50,7 +50,7 @@ test('batch progress updates the notification node and cancellation without jQue
 });
 
 test('batch progress also accepts a native notification handle', async () => {
-    const source = readFileSync(new URL('../public/scripts/world-info-import-runtime-progress.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/world-info/world-info-import-runtime-progress.js', import.meta.url), 'utf8');
     const from = source.indexOf('    function updateWorldInfoBatchProgress');
     const to = source.indexOf('    return {', from);
     const button = { addEventListener: vi.fn((_event, handler) => { button.handler = handler; }) };

@@ -22,7 +22,7 @@ vi.doMock('@stylexjs/stylex', () => ({
     }),
 }));
 
-const presentation = await import('../../app/compat/workspace-chat-media-presentation.ts');
+const presentation = await import('../../app/lib/chat/media-presentation.ts');
 
 export const chatMediaPresentationClasses = presentation.chatMediaPresentationClasses;
 export const applyChatMediaPresentation = presentation.applyChatMediaPresentation;

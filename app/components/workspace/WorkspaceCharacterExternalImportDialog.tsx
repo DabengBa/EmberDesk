@@ -3,7 +3,7 @@ import {
     getCharacterLibraryPanelProps,
     getCharacterLibraryPanelServerProps,
     subscribeCharacterLibraryPanelProps,
-} from '../../compat/character-library-panel-props';
+} from '../../lib/characters/library-panel-store';
 import { ExternalImportDialog } from '../character-library/ExternalImportDialog';
 
 export function WorkspaceCharacterExternalImportDialog() {

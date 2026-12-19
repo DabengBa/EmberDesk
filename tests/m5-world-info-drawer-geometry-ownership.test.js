@@ -5,8 +5,8 @@ test('World Info drawer/holder geometry lives in StyleX and keeps native ownersh
     const styles = readRepoFile('app/styles/world-info-workbench.world-info-drawer-geometry-styles.styles.ts');
     const host = (readRepoFile('app/components/workspace/WorkspaceHost.tsx') + readRepoFile('app/components/workspace/WorkspaceHostTemplates.tsx') + readRepoFile('app/components/workspace/WorkspaceHostSelectChatPopup.tsx'));
     const panel = readRepoFile('app/components/panels/WorldInfoPanel.tsx');
-    const worldInfo = readRepoFile('public/scripts/world-info.js');
-    const menuUi = readRepoFile('public/scripts/world-info-panel-ui.js');
+    const worldInfo = readRepoFile('app/lib/world-info/world-info.js');
+    const menuUi = readRepoFile('app/lib/world-info/world-info-panel-ui.js');
 
     expect(styles).toContain('export const worldInfoDrawerGeometryStyles = stylex.create({');
     expect(host).toMatch(/<div id="WorldInfo" \{\.\.\.withLegacyClass\(drawerLegacyClass\('WorldInfo', 'drawer-content', drawerState\), stylex\.props\([^)]*worldInfoDrawerGeometryStyles\.drawer[^)]*\)\)\}>/);

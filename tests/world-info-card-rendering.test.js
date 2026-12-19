@@ -15,33 +15,33 @@ function read(relativePath) {
 
 describe('world info card rendering', () => {
     test('switching books clears search through the command that restores the saved sort', () => {
-        const source = read('public/scripts/world-info.js');
+        const source = read('app/lib/world-info/world-info.js');
         const selection = source.slice(source.indexOf('export async function selectWorldInfoEditorName('), source.indexOf('export async function selectWorldInfoEditorIndex('));
         expect(selection).toContain('applyWorldInfoSearchQuery(\'\')');
     });
     test('selection-dependent confirmation commands check their original selection after awaiting', () => {
-        const source = read('public/scripts/world-info-editor-ui.js');
+        const source = read('app/lib/world-info/world-info-editor-ui.js');
         const sorting = source.slice(source.indexOf('async function promptApplyWorldInfoCurrentSorting()'), source.indexOf('async function bulkDeleteWorldInfoEntries('));
         const deletion = source.slice(source.indexOf('async function bulkDeleteWorldInfoEntries('), source.indexOf('async function bulkSetWorldInfoEntriesEnabled('));
         expect(sorting).toMatch(/captureSelectionGuard\(\)[\s\S]*await showLocalDialog[\s\S]*!isCurrent\(\)[\s\S]*session\.applySortingAsOrder/);
         expect(deletion).toMatch(/captureSelectionGuard\(\)[\s\S]*await showLocalDialog[\s\S]*!isCurrent\(\)[\s\S]*session\.deleteEntries/);
     });
     test('React owns entry list rather than the retired DOM renderer', () => {
-        const source = read('public/scripts/world-info.js');
+        const source = read('app/lib/world-info/world-info.js');
         const workbench = read('app/world-info-workbench-panel.tsx');
         expect(source).not.toContain('displayWorldEntries');
         expect(workbench).toContain('data-world-info-react-entry={entry.uid}');
     });
 
     test('retired card renderer and form bindings are absent', () => {
-        const source = read('public/scripts/world-info.js');
+        const source = read('app/lib/world-info/world-info.js');
         expect(source).not.toContain('createWorldEntryCard');
         expect(source).not.toContain('setupEditFormBindings');
         expect(source).not.toContain('renderCollapsedCard');
     });
 
     test('React renders the editable entry instead of a legacy form', () => {
-        const source = read('public/scripts/world-info.js');
+        const source = read('app/lib/world-info/world-info.js');
         const workbench = read('app/world-info-workbench-entry-editor.tsx');
         expect(source).not.toContain('export async function getWorldEntry');
         expect(workbench).toContain('data-world-info-react-editor="active"');
@@ -63,7 +63,7 @@ describe('world info card rendering', () => {
     });
 
     test('global selector replay has no Select2 or DOM-authority path', () => {
-        for (const file of ['public/scripts/world-info.js', 'public/scripts/world-info-panel-ui.js', 'public/scripts/world-info-book-sync.js']) {
+        for (const file of ['app/lib/world-info/world-info.js', 'app/lib/world-info/world-info-panel-ui.js', 'app/lib/world-info/world-info-book-sync.js']) {
             const source = read(file);
             expect(source).not.toContain('.select2(');
             expect(source).not.toContain('change.select2');
@@ -82,11 +82,11 @@ describe('world info card rendering', () => {
         expect(source).toContain('translate(\'Select global World Info\')');
         expect(source).toContain('translate(\'Clear all\')');
         expect(source).toContain('translate(\'No matching World Info.\')');
-        expect(read('public/scripts/world-info-panel-ui.js')).not.toContain('getWorldInfoSelect2Language');
+        expect(read('app/lib/world-info/world-info-panel-ui.js')).not.toContain('getWorldInfoSelect2Language');
     });
 
     test('world info panel rehydrates selected editor after drawer remount', () => {
-        const source = read('public/scripts/world-info.js');
+        const source = read('app/lib/world-info/world-info.js');
         const rehydrateStart = source.indexOf('export function rehydrateWorldInfoPanel');
         const rehydrateEnd = source.indexOf('export async function reloadEditor', rehydrateStart);
         const rehydrateSource = source.slice(rehydrateStart, rehydrateEnd);
@@ -120,7 +120,7 @@ describe('world info card rendering', () => {
     });
 
     test('world book deletion confirmations default to cancel and mark destructive actions', () => {
-        const source = read('public/scripts/world-info-book-ui.js');
+        const source = read('app/lib/world-info/world-info-book-ui.js');
         const deleteSource = source.slice(
             source.indexOf('async function deleteWorldInfoWithCascade'),
             source.indexOf('async function deleteCurrentWorldInfo'),
@@ -178,7 +178,7 @@ describe('world info card rendering', () => {
     });
 
     test('entry active toggle color is independent from entry state', () => {
-        const source = read('public/scripts/world-info.js');
+        const source = read('app/lib/world-info/world-info.js');
 
         expect(read('app/world-info-workbench-parts.tsx')).toContain('const enabled = enabledOverride ?? !entry.disabled;');
         expect(source).not.toContain('light.addClass(\'wi-status-enabled-constant\');');
@@ -203,7 +203,7 @@ describe('world info card rendering', () => {
 
     test('react world info host becomes sole visible owner and hides legacy workbench children', () => {
         const script = read('app/lib/characters/world-info-runtime.js');
-        const presenter = read('public/scripts/world-info.js');
+        const presenter = read('app/lib/world-info/world-info.js');
         const owner = read('app/lib/characters/world-info-owner.js');
         const bridge = read('public/scripts/workspace-panels-react-bridge.js');
 

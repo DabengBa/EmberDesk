@@ -16,7 +16,7 @@ export default defineConfig({
     resolve: {
         alias: [
             {
-                find: '/react/login/workspace/chat-media-presentation.js',
+                find: '../media-presentation.ts',
                 replacement: path.resolve(testsRoot, 'helpers/compiled-chat-media-presentation.mjs'),
             },
             ...workspaceAliases,

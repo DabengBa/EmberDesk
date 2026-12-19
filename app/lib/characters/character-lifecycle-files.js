@@ -1,7 +1,7 @@
 import { createCharacterImportExportOperations } from './import-export.js';
 import { createCharacterCardOperations } from './card-operations.js';
-import { replaceCharacterCard } from '../../../public/scripts/character-card-replacement.js';
-import { installExternalCharacterImportProcessor } from '../../../public/scripts/external-character-import.js';
+import { replaceCharacterCard } from './card-replacement.ts';
+import { installExternalCharacterImportProcessor } from './external-import.ts';
 import toastr from '../../compat/workspace-notifications.js';
 import {
     getCharacters,

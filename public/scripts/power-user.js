@@ -4,7 +4,7 @@ import { stripRetiredPowerUserKeys } from './power-user-retired-settings.js';
 import { performFuzzySearch, fuzzySearchWorldInfo } from './power-user-fuzzy.js';
 export { performFuzzySearch, fuzzySearchWorldInfo };
 import { DOMPurify, Handlebars, lodash } from '/react/login/workspace/foundation.js';
-import { markCharacterSortChanged } from './character-sort-save-guard.js';
+import { markCharacterSortChanged } from '/react/login/workspace/foundation.js';
 
 
 import { chat } from '/react/login/workspace/chat-state.js';
@@ -12,12 +12,12 @@ import { getFirstDisplayedMessageId } from '/react/login/workspace/chat-ops.js';
 import { ANIMATION_DURATION_DEFAULT, setAnimationDuration } from '/react/login/workspace/motion.js';
 import { requestSettingsSave } from '/react/login/workspace/settings.js';
 import { extension_prompt_types, reloadMarkdownProcessor, substituteParams as substituteWorkspaceParams } from '/react/login/workspace/prompt-runtime.js';
-import { scrollChatToBottom, messageFormatting } from './message-service.js';
-import { entitiesFilter, FILTER_TYPES } from './filters.js';
-import { requireCharacterTagsShellContext } from './character-tags-shell-context.js';
+import { scrollChatToBottom, messageFormatting } from '/react/login/workspace/prompt-runtime.js';
+import { entitiesFilter, FILTER_TYPES } from '/react/login/workspace/characters.js';
+import { requireCharacterTagsShellContext } from '/react/login/workspace/characters.js';
 import { favsToHotswap } from './RossAscends-mods.js';
 
-import { tag_sort_mode } from './tags.js';
+import { tag_sort_mode } from '/react/login/workspace/characters.js';
 
 import { debounce, shuffle, sortMoments, timestampToMoment } from './utils.js';
 import { fixToastrForDialogs } from './popup.js';
@@ -289,7 +289,7 @@ const compareFunc = (first, second) => {
  * Sorts an array of entities based on the current sort settings
  * @param {any[]} entities An array of objects with an `item` property
  * @param {boolean} forceSearch Whether to force search sorting
- * @param {import('./filters.js').FilterHelper} [filterHelper=null] Filter helper to use
+ * @param {import('../../app/lib/characters/filters.js').FilterHelper} [filterHelper=null] Filter helper to use
  */
 export function applyCharacterSortSelection({ field, order, rule }) {
     if (field !== 'search') {

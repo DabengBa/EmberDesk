@@ -1,5 +1,5 @@
 import toastr from '../../compat/workspace-notifications.js';
-import { publishCharacterAuthoringPanelProps } from '/react/login/workspace/character-authoring-panel.js';
+import { publishCharacterAuthoringPanelProps } from './authoring-panel-store.ts';
 import {
     getAuthoringOwner,
     characters,
@@ -15,15 +15,17 @@ import {
 import {
     setWorldInfoButtonClass,
     publishReactWorldInfoPanelSnapshot,
-} from '/scripts/world-info.js';
-import { createWorldInfoMountScheduler } from '/scripts/world-info-workbench-service.js';
-import { debounce, getBase64Async } from '../utils/index.ts';
+    world_info,
+    world_names,
+} from '../world-info/world-info.js';
+import { createWorldInfoMountScheduler } from '../world-info/world-info-workbench-service.js';
+import { debounce, getBase64Async, getCharaFilename } from '../utils/index.ts';
 import { t } from '../i18n/runtime.ts';
 import { POPUP_RESULT, POPUP_TYPE, Popup, callGenericPopup } from '/scripts/popup.js';
 import { renderTemplateAsync } from '../templates.ts';
 import { INTERACTABLE_CONTROL_CLASS } from '../keyboard.ts';
 import { invalidateMainChatRenderProjection } from '/react/login/workspace/chat-render-model.js';
-import { chat_metadata } from '/react/login/workspace/chat-state.js';
+import { chat_metadata, getChatMetadataSession } from '/react/login/workspace/chat-state.js';
 import { event_types, eventSource } from '../events.ts';
 import {
     acknowledgeLegacyCharacterWrite,
@@ -36,24 +38,111 @@ import {
 } from './character-lifecycle-service.js';
 import { saveMetadata } from '../chat/chat-ops-service.js';
 import { getRequestHeaders } from '../request-context.ts';
-import { getCharacterPatchVersion } from '/scripts/character-version.js';
+import { getCharacterPatchVersion } from './version.ts';
 import { reactRuntimePort } from '../settings/runtime.js';
 import { DEFAULT_SAVE_EDIT_TIMEOUT, default_avatar } from '../constants.ts';
 import { getWorkspaceReactFeatures } from '../../components/main-chat/main-chat-runtime.js';
 import {
-    getCurrentCharacterAuthoringMode,
-    getCurrentCharacterAuthoringSource,
-    getCharacterAuthoringReactBridgeState,
-    hideLegacyCharacterAuthoringEditor,
-    getCharacterCardTarget,
-    openCharacterFilePicker,
-} from './authoring-bridge.js';
+    createCharacterAuthoringDraft,
+    createCharacterAuthoringDraftFromCreateState,
+    getCharacterAuthoringDirtyFields,
+} from './authoring-model.js';
+import { isCharacterExternalMediaAllowed } from '../chat/external-media-policy.ts';
+import { requireCharacterLifecycleShellContext } from './lifecycle-shell-context.ts';
 import {
     select_rm_info,
     select_rm_create,
     updateFavButtonState,
 } from './authoring-selection.js';
 import { createCharacterAuthoringReactCommands } from './authoring-react-commands.js';
+
+function getCurrentCharacterAuthoringMode() {
+    return document.getElementById('form_create')?.getAttribute('actiontype') === 'editcharacter' ? 'edit' : 'create';
+}
+
+function getCurrentCharacterAuthoringSource() {
+    return getCurrentCharacterAuthoringMode() === 'edit' && this_chid !== undefined && characters[this_chid]
+        ? characters[this_chid]
+        : null;
+}
+
+export function hideLegacyCharacterAuthoringEditor(hidden) {
+    const form = document.getElementById('form_create');
+    if (!(form instanceof HTMLElement)) {
+        return;
+    }
+
+    form.hidden = hidden;
+    form.setAttribute('aria-hidden', hidden ? 'true' : 'false');
+    form.dataset.legacyCharacterAuthoringHiddenByReact = hidden ? 'true' : 'false';
+}
+
+function getAuthoringAuxWorldNames(mode) {
+    if (mode === 'edit') {
+        const fileName = this_chid !== undefined ? getCharaFilename(this_chid) : '';
+        const entry = world_info?.charLore?.find(e => e.name === fileName);
+        return Array.isArray(entry?.extraBooks) ? [...entry.extraBooks] : [];
+    }
+    return Array.isArray(create_save?.extra_books) ? [...create_save.extra_books] : [];
+}
+
+function getCharacterManagementDropdownActions() {
+    const dropdown = document.getElementById('char-management-dropdown');
+    if (!(dropdown instanceof HTMLSelectElement)) {
+        return [];
+    }
+    return Array.from(dropdown.options)
+        .filter(option => option instanceof HTMLOptionElement && option.id)
+        .map(option => ({
+            id: option.id,
+            label: option.textContent?.trim() || option.id,
+            danger: option.classList.contains('red_button'),
+            editAction: option.classList.contains('character-detail-edit-action'),
+        }));
+}
+
+export function getCharacterAuthoringReactBridgeState(stateOverrides = {}) {
+    const mode = getCurrentCharacterAuthoringMode();
+    const sourceCharacter = getCurrentCharacterAuthoringSource();
+    const sourceDraft = mode === 'edit'
+        ? createCharacterAuthoringDraft(sourceCharacter ?? {}, { mode })
+        : createCharacterAuthoringDraftFromCreateState(create_save, { mode });
+    const draft = stateOverrides?.draft && typeof stateOverrides.draft === 'object'
+        ? createCharacterAuthoringDraft(stateOverrides.draft, { mode })
+        : sourceDraft;
+    const title = draft.name.trim() || String(document.getElementById('character_popup-button-h3')?.textContent || '').trim();
+    const powerUser = requireCharacterLifecycleShellContext().state.power_user;
+
+    return {
+        mode,
+        title: title || (mode === 'edit' ? 'Character Authoring' : 'New Character'),
+        subtitle: 'Character draft',
+        dirty: getCharacterAuthoringDirtyFields(sourceDraft, draft).length > 0,
+        draft,
+        externalMediaAllowed: mode === 'edit' && isCharacterExternalMediaAllowed(powerUser, sourceCharacter?.avatar, sourceCharacter?.canonical_id),
+        avatarUrl: mode === 'create' ? create_save.avatar?.preview ?? '' : draft.avatar ? getThumbnailUrl('avatar', draft.avatar) : '',
+        tokenSummary: {
+            total: String(document.getElementById('result_info_total_tokens')?.textContent || '').trim(),
+            permanent: String(document.getElementById('result_info_permanent_tokens')?.textContent || '').trim(),
+        },
+        unsupportedFields: Array.isArray(draft.unsupportedFields) ? [...draft.unsupportedFields] : [],
+        managementActions: getCharacterManagementDropdownActions(),
+        worldNames: Array.isArray(world_names) ? [...world_names] : [],
+        auxWorldNames: getAuthoringAuxWorldNames(mode),
+    };
+}
+
+function openCharacterFilePicker() {
+    getCharacterFileOperations().openCharacterFilePicker();
+}
+
+function getCharacterCardTarget() {
+    return { avatar: characters[this_chid]?.avatar, chat: getCurrentChatId(), session: getChatMetadataSession(chat_metadata) };
+}
+
+export async function chooseCharacterReplacement(target, source) {
+    return await getCharacterFileOperations().chooseCharacterReplacement(target, source);
+}
 
 const authoringOwner = getAuthoringOwner();
 

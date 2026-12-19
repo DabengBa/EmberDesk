@@ -4,12 +4,12 @@ import { useMutation } from '@tanstack/react-query';
 import * as stylex from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import type { AuthoringCommands } from '../../compat/workspace-commands';
-import { createCharacterAuthoringSession, shouldApplyCharacterAuthoringSaveResult } from '../../../public/scripts/character-authoring.js';
+import { createCharacterAuthoringSession, shouldApplyCharacterAuthoringSaveResult } from '../../lib/characters/authoring-model.js';
 import { CharacterTagManagerDialog } from '../fields/CharacterTagManagerDialog';
 import { authoringStyles } from '../../styles/workspace-panels.styles.js';
 import { WorkspacePanelShell } from '../panels/WorkspacePanelShell';
 import { CharacterAuthoringTextReplaceDialog } from './CharacterAuthoringTextReplaceDialog';
-import { resolveBoundWorldInfoBookName } from '../../../public/scripts/world-info-bound-book.js';
+import { resolveBoundWorldInfoBookName } from '../../lib/world-info/world-info-bound-book.js';
 import { type AuthoringManagementAction, type AuthoringWorkspacePanelState, AuthoringActionsMenu, AuthoringFieldLabel, AuthoringTextarea } from './AuthoringWorkspacePanelParts';
 
 const EMPTY_AUTHORING_STATE: AuthoringWorkspacePanelState = {};

@@ -6,19 +6,16 @@ import {
     isValidUrl,
     equalsIgnoreCaseAndAccents,
     getRequestHeaders,
-    getBase64Async,
     debounce,
 } from '/react/login/workspace/foundation.js';
 import toastr from '/react/login/workspace/notifications.js';
 import { applyFontIconPickerPresentation } from '/react/login/workspace/font-icon-picker-presentation.js';
 import { this_chid, characters } from '/react/login/workspace/characters.js';
-import { Readability, isProbablyReaderable, DOMPurify } from '/react/login/workspace/foundation.js';
 import { POPUP_RESULT, POPUP_TYPE, Popup } from './popup.js';
-import { collapseNewlines } from './power-user.js';
 import { isMobile } from './RossAscends-mods.js';
-import { getTagsList } from './tags.js';
-import { importWorldInfo } from './world-info.js';
-import { requestExternalCharacterImport } from './external-character-import.js';
+import { getTagsList } from '/react/login/workspace/characters.js';
+import { importWorldInfo } from '/react/login/workspace/characters.js';
+import { requestExternalCharacterImport } from '/react/login/workspace/foundation.js';
 
 export { extractDataFromPng } from './util/utils-png.js';
 export {
@@ -240,79 +237,6 @@ export async function importFromExternalUrl(url, { preserveFileName = null, show
             console.error('Unknown content type', customContentType);
             return 'failed';
     }
-}
-
-function postProcessText(text, collapse = true) {
-    text = text.replace(/\r/g, '');
-    text = text.replace(/\t/g, ' ');
-    text = text.replace(/\u00A0/g, ' ');
-    if (collapse) {
-        text = collapseNewlines(text);
-        text = text.split('\n').map(l => l.trim()).filter(Boolean).join('\n');
-    } else {
-        text = text.replace(/\n{4,}/g, '\n\n\n\n');
-        text = text.split('\n').map(l => /^\s+$/.test(l) ? '' : l).join('\n');
-    }
-    text = text.replace(/ {2,}/g, ' ');
-    text = text.trim();
-    return text;
-}
-
-async function getReadableText(doc, textSelector = 'body') {
-    if (isProbablyReaderable(doc)) {
-        const parser = new Readability(doc);
-        const article = parser.parse();
-        return postProcessText(article.textContent, false);
-    }
-
-    const elements = doc.querySelectorAll(textSelector);
-    const rawText = Array.from(elements).map(e => e.textContent).join('\n');
-    return postProcessText(rawText);
-}
-
-export async function extractTextFromHTML(blob, textSelector = 'body') {
-    const html = await blob.text();
-    const domParser = new DOMParser();
-    const doc = domParser.parseFromString(DOMPurify.sanitize(html), 'text/html');
-    return await getReadableText(doc, textSelector);
-}
-
-export async function extractTextFromMarkdown(blob) {
-    const markdown = await blob.text();
-    return postProcessText(markdown, false);
-}
-
-export async function extractTextFromOffice(blob) {
-    async function checkPluginAvailability() {
-        try {
-            const result = await fetch('/api/plugins/office/probe', {
-                method: 'POST',
-                headers: getRequestHeaders({ omitContentType: true }),
-            });
-            return result.ok;
-        } catch {
-            return false;
-        }
-    }
-
-    const isPluginAvailable = await checkPluginAvailability();
-    if (!isPluginAvailable) {
-        throw new Error('Importing Office documents requires a server plugin. Please refer to the documentation for more information.');
-    }
-
-    const base64 = await getBase64Async(blob);
-    const response = await fetch('/api/plugins/office/parse', {
-        method: 'POST',
-        headers: getRequestHeaders(),
-        body: JSON.stringify({ data: base64 }),
-    });
-
-    if (!response.ok) {
-        throw new Error('Failed to parse the Office document');
-    }
-
-    const data = await response.text();
-    return postProcessText(data, false);
 }
 
 export async function fetchFaFile(name) {

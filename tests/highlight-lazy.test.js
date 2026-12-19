@@ -1,5 +1,5 @@
 import { expect, vi, test } from 'vitest';
-import { highlightCodeBlock } from '../public/scripts/highlight-code-block.js';
+import { highlightCodeBlock } from '../app/lib/chat/messages/highlight-code-block.js';
 
 function fixture(className = '') {
     const button = { parentNode: null };

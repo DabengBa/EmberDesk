@@ -3,7 +3,7 @@ import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 test('branch menu fallback restores visibility without jQuery, including a failed React projection', () => {
-    const source = readFileSync(new URL('../public/scripts/chat-branch.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/chat/runtime/chat-branch.js', import.meta.url), 'utf8');
     const code = source.slice(source.indexOf('const branchButtonDisplays ='), source.indexOf('// Export is used by Timelines')).replace('export ', '');
     const element = { style: { display: 'inline-flex' }, tagName: 'BUTTON' };
     const document = { getElementById: () => element };
@@ -21,7 +21,7 @@ test('branch menu fallback restores visibility without jQuery, including a faile
 });
 
 test('React projection owns branch visibility when mounted', async () => {
-    const source = readFileSync(new URL('../public/scripts/chat-branch.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/chat/runtime/chat-branch.js', import.meta.url), 'utf8');
     const code = source.slice(source.indexOf('const branchButtonDisplays ='), source.indexOf('// Export is used by Timelines')).replace('export ', '');
     const owner = await loadTsModule('app/components/options-menu/options-menu-state.ts');
     const project = vi.fn(show => owner.setOptionsMenuBranchVisibility(show));
@@ -37,7 +37,7 @@ test('React projection owns branch visibility when mounted', async () => {
 });
 
 test('branch fallback overrides stylesheet display none with the default element display', () => {
-    const source = readFileSync(new URL('../public/scripts/chat-branch.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/chat/runtime/chat-branch.js', import.meta.url), 'utf8');
     const code = source.slice(source.indexOf('const branchButtonDisplays ='), source.indexOf('// Export is used by Timelines')).replace('export ', '');
     const button = { style: { display: 'none' }, tagName: 'BUTTON' };
     const probe = { remove: vi.fn() };
@@ -49,7 +49,7 @@ test('branch fallback overrides stylesheet display none with the default element
 });
 
 test('branch button descendants start a branch for their message, ignoring missing IDs', async () => {
-    const source = readFileSync(new URL('../public/scripts/chat-branch.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/chat/runtime/chat-branch.js', import.meta.url), 'utf8');
     const initSource = source.slice(source.indexOf('export function initBranchUI()')).replace('export ', '');
     const listeners = [];
     const branch = vi.fn(async () => {});

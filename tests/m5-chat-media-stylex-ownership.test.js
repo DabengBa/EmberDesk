@@ -12,8 +12,8 @@ describe('M5 chat message media StyleX ownership', () => {
             read('app/styles/m3-chat.m3-chat-styles.styles-part2.ts'),
             read('app/styles/m3-chat.m3-chat-styles.styles-part3.ts'),
         ].join('\n');
-        const bridge = read('app/compat/workspace-chat-media-presentation.ts');
-        const service = read('public/scripts/chat-message-render-service.js');
+        const bridge = read('app/lib/chat/media-presentation.ts');
+        const service = read('app/lib/chat/messages/chat-message-render-service.js');
         const row = read('app/components/main-chat/MainChatMessageRow.tsx');
         const config = read('vite.config.ts');
         const host = [
@@ -81,9 +81,9 @@ describe('M5 chat message media StyleX ownership', () => {
         expect(bridge).toContain('m3ChatStyles.mediaPreviewToolbar');
         expect(bridge).toContain('m3ChatStyles.mediaPreviewToolbarButton');
         expect(bridge).toContain('export function applyChatMediaPresentation');
-        expect(config).toContain('\'workspace/chat-media-presentation\': \'/app/compat/workspace-chat-media-presentation.ts\'');
+        expect(config).not.toContain('workspace/chat-media-presentation');
 
-        expect(service).toContain('import { chatMediaPresentationClasses } from \'/react/login/workspace/chat-media-presentation.js\'');
+        expect(service).toContain('import { chatMediaPresentationClasses } from \'../media-presentation.ts\'');
         expect(service).toMatch(/\$\{p\.imgContainer\}/);
         expect(service).toMatch(/\$\{p\.videoContainer\}/);
         expect(service).toMatch(/\$\{p\.fileWrapper\}/);

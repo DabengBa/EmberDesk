@@ -13,7 +13,7 @@ import { renderTemplate, renderTemplateAsync } from '/react/login/workspace/foun
 import { deleteValueByPath, setValueByPath } from './utils.js';
 import { getContext } from './st-context.js';
 import { debounce_timeout } from '/react/login/workspace/foundation.js';
-import { getCharacterPatchVersion } from './character-version.js';
+import { getCharacterPatchVersion } from '/react/login/workspace/foundation.js';
 import { acknowledgeLegacyCharacterWrite } from '/react/login/workspace/character-lifecycle.js';
 
 export { getContext };
@@ -78,9 +78,9 @@ export async function renderFeatureTemplateAsync(featureName, templateId, templa
  * Only keys owned by surviving first-party features are kept here.
  */
 export const feature_settings = {
-    /** @type {import('./char-data.js').RegexScriptData[]} */
+    /** @type {import('../../app/lib/characters/char-data.ts').RegexScriptData[]} */
     regex: [],
-    /** @type {import('./extensions/regex/index.js').RegexPreset[]} */
+    /** @type {import('../../app/lib/regex/index.js').RegexPreset[]} */
     regex_presets: [],
     /** @type {string[]} */
     character_allowed_regex: [],
@@ -332,8 +332,34 @@ function initCoreFeatureOnce(key, loader) {
  */
 export async function initCoreFeatures() {
     await initCoreFeatureOnce('regex', async () => {
-        const { init } = await import('./extensions/regex/index.js');
-        await init();
+        const [
+            { initRegexFeature, registerRegexShellContext },
+            { getPresetManager, saveSettingsStrict },
+            { getToolBindingsBridge },
+            { callGenericPopup, Popup, POPUP_TYPE, POPUP_RESULT },
+            { messageFormatting, substituteParams, substituteParamsExtended },
+        ] = await Promise.all([
+            import('/react/login/workspace/auxiliary-panels.js'),
+            import('./preset-manager.js'),
+            import('./tool-bindings.js'),
+            import('./popup.js'),
+            import('/react/login/workspace/prompt-runtime.js'),
+        ]);
+        registerRegexShellContext({
+            feature_settings,
+            writeExtensionField,
+            getPresetManager,
+            saveSettingsStrict,
+            getToolBindingsBridge,
+            callGenericPopup,
+            Popup,
+            POPUP_TYPE,
+            POPUP_RESULT,
+            messageFormatting,
+            substituteParams,
+            substituteParamsExtended,
+        });
+        await initRegexFeature();
     });
     // Tool bindings init mounts its behavior inside the regex drawer markup,
     // so it must run after the regex feature init has rendered the panel.

@@ -1,8 +1,8 @@
 import { expect, vi, test } from 'vitest';
 
 vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: {} }));
-vi.doMock('../public/scripts/world-info-state.js', () => ({ world_names: ['Book'] }));
-const { createWorldInfoReferenceUi } = await import('../public/scripts/world-info-reference-ui.js');
+vi.doMock('../app/lib/world-info/world-info-state.js', () => ({ world_names: ['Book'] }));
+const { createWorldInfoReferenceUi } = await import('../app/lib/world-info/world-info-reference-ui.js');
 
 test('character world button classes use the live world and explicit override', () => {
     const previousDocument = globalThis.document;

@@ -1,7 +1,7 @@
 import { describe, test, expect, vi } from 'vitest';
 import { createChatMessageCommands } from '../app/components/main-chat/chat-message-commands.js';
-import { createChatMessageRowCommands } from '../public/scripts/chat-message-row-commands.js';
-import { getMessageUid } from '../public/scripts/message-uid.js';
+import { createChatMessageRowCommands } from '../app/lib/chat/messages/chat-message-row-commands.js';
+import { getMessageUid } from '../app/lib/chat/messages/message-uid.js';
 
 function fixture() {
     const chat = [0, 1, 2].map(id => ({ mes: `message ${id}`, name: 'A', extra: { id: String(id) } }));

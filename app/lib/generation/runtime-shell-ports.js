@@ -63,10 +63,10 @@ import {
 } from '../utils/index.ts';
 import { feature_settings } from '/scripts/feature-settings.js';
 import { secret_state, SECRET_KEYS } from '/scripts/secrets.js';
-import { getRegexedString, regex_placement } from '/scripts/extensions/regex/engine.js';
+import { getRegexedString, regex_placement } from '../regex/engine.js';
 import { t } from '../i18n/runtime.ts';
 import { getFriendlyTokenizerName, getTokenCountAsync } from '../tokenizers/index.ts';
-import { appendFileContent } from '/scripts/chats.js';
+import { appendFileContent } from '../chat/runtime/chats.js';
 import { hasPendingFileAttachment } from '../chat/pending-attachment.ts';
 import { getPresetManager } from '/scripts/preset-manager.js';
 import { Popup } from '/scripts/popup.js';
@@ -79,8 +79,8 @@ import {
     PromptReasoning,
     ReasoningHandler,
     updateReasoningUI,
-} from '/scripts/reasoning.js';
-import { sendSystemMessage, system_message_types } from '/scripts/system-messages.js';
+} from '../chat/reasoning/reasoning.js';
+import { sendSystemMessage, system_message_types } from '../chat/messages/system-messages.js';
 import { animation_duration } from '/react/login/workspace/motion.js';
 import {
     addCopyToCodeBlocks,
@@ -92,7 +92,7 @@ import {
     processImageAttachment,
     saveReply,
     scrollChatToBottom,
-} from '/scripts/message-service.js';
+} from '../chat/messages/message-service.js';
 import { saveChatConditional, saveChatDebounced } from '../chat/chat-ops-service.js';
 import {
     redisplayChat,
@@ -112,7 +112,7 @@ import {
     mountReactMainChatMessageListPanel,
     setMainChatMessageUiFlag,
 } from '../../components/main-chat/main-chat-runtime.js';
-import { scheduleMainChatMessageListPanelRefresh } from '/react/login/workspace/main-chat.js';
+import { scheduleMainChatMessageListPanelRefresh } from '../chat/main-chat-store.ts';
 import { unshallowCharacter } from '../characters/character-lifecycle-service.js';
 import { depth_prompt_depth_default, depth_prompt_role_default } from '../characters/lifecycle-ports.js';
 

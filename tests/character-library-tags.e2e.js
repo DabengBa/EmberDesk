@@ -45,7 +45,7 @@ async function persistedTags(page) {
 test('manages global tags, assigns them to characters, filters and persists a merge', async ({ page }, testInfo) => {
     const pickerAssets = [];
     page.on('request', request => {
-        if (new URL(request.url()).pathname === '/scripts/tag-color-picker.js') pickerAssets.push(request);
+        if (/tag-color-picker/.test(new URL(request.url()).pathname)) pickerAssets.push(request);
     });
     const suffix = crypto.randomUUID().slice(0, 8);
     const sourceName = `Source ${suffix}`;

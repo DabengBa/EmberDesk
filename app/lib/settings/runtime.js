@@ -13,8 +13,8 @@ import {
     settings,
     settingsReady,
 } from '/react/login/workspace/settings.js';
-import { getWorldInfoSettings, setWorldInfoSettings, world_names } from '/scripts/world-info.js';
-import { loadPowerUserSettings, power_user, forceCharacterEditorTokenize, applyPowerUserSettings } from '/scripts/power-user.js';
+import { getWorldInfoSettings, setWorldInfoSettings, world_names } from '../world-info/world-info.js';
+import { loadPowerUserSettings, power_user, forceCharacterEditorTokenize, applyPowerUserSettings, DEFAULT_CONTEXT, INERT_INSTRUCT } from '/scripts/power-user.js';
 import {
     setupChatCompletionPromptManager,
     loadOpenAISettings,
@@ -31,12 +31,13 @@ import { main_api, setMainApi } from '../../compat/workspace-settings.ts';
 import { debounce, download, cancelDebounce } from '../utils/index.ts';
 import { DEFAULT_SAVE_EDIT_TIMEOUT } from '../constants.ts';
 import { feature_settings } from '/scripts/feature-settings.js';
-import { tag_map, tags, loadTagsSettings, getTagKeyForEntity } from '/scripts/tags.js';
+import { tag_map, tags, loadTagsSettings, getTagKeyForEntity } from '../tags/index.js';
 import { t } from '../i18n/runtime.ts';
 import { resolvePersistedCurrentVersion, resolveStartupSettingsPlan } from '../startup-helpers.ts';
-import { setSelectedWorldInfo } from '/scripts/world-info-state.js';
-import { beginSettingsSaveSnapshot, finishSettingsSaveSnapshot } from '/scripts/character-sort-save-guard.js';
-import { initMacros } from '/scripts/macros.js';
+import { setSelectedWorldInfo } from '../world-info/world-info-state.js';
+import { beginSettingsSaveSnapshot, finishSettingsSaveSnapshot } from '../characters/sort-save-guard.ts';
+import { initMacros } from '../macros/legacy-macros.js';
+import { registerMacrosShellContext } from '../macros/shell-context.js';
 import { setUserControls } from '../user.ts';
 import { validateDisabledSamplers } from '/scripts/samplerSelect.js';
 import { AbortReason } from '/scripts/util/AbortReason.js';
@@ -54,6 +55,8 @@ import { measureStartupStage } from '../workspace-perf-hooks.js';
 import { deferredStartup } from '/react/login/workspace/startup-native.js';
 import { writeSelectedButton, active_character, writeActiveCharacter } from '../characters/lifecycle-ports.js';
 import { generationCaller } from '../generation/runtime.js';
+
+registerMacrosShellContext({ DEFAULT_CONTEXT, INERT_INSTRUCT, getContext, feature_settings });
 
 const settingsOwner = getWorkspaceSettingsOwner();
 

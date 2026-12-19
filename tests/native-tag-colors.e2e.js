@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 
-const source = fs.readFileSync(new URL('../public/scripts/character-tags-render.js', import.meta.url), 'utf8');
+const source = fs.readFileSync(new URL('../app/lib/tags/render.js', import.meta.url), 'utf8');
 
 
 function productionFunction(start, end) {

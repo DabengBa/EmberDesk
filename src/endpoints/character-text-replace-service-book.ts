@@ -1,4 +1,4 @@
-import { getCharacterBookEntryIds } from '../../public/scripts/character-book-entry-ids.js';
+import { getCharacterBookEntryIds } from '../../app/lib/characters/book-entry-ids.ts';
 import { replaceInString } from './character-text-replace-service-matcher.ts';
 import { EMBEDDED_BOOK_FIELD_MAP, WORLD_BOOK_FIELD_MAP } from './character-text-replace-service-fields.ts';
 import type { convertWorldInfoToCharacterBook } from './character-card-v2.ts';

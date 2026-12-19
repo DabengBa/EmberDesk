@@ -6,8 +6,8 @@ const CALLERS = [
     'public/scripts/variables.js',
     'public/scripts/power-user.js',
     'public/scripts/RossAscends-mods.js',
-    'public/scripts/extensions/regex/regex-settings-migration.js',
-    'public/scripts/extensions/regex/engine.js',
+    'app/lib/regex/regex-settings-migration.js',
+    'app/lib/regex/engine.js',
     'public/scripts/tool-bindings.js',
     'public/scripts/samplerSelect.js',
 ];
@@ -15,7 +15,8 @@ const CALLERS = [
 test('native settings-save callers import only the lifecycle-owned settings entry', () => {
     for (const path of CALLERS) {
         const source = readFileSync(new URL(path, REPO_ROOT), 'utf8');
-        expect(source).toContain('from \'/react/login/workspace/settings.js\'');
+        const expected = path.startsWith('app/') ? 'from \'../settings/save-entry.ts\'' : 'from \'/react/login/workspace/settings.js\'';
+        expect(source).toContain(expected);
         expect(source).not.toMatch(/requestWorkspaceSettingsSave/);
         expect(source).toMatch(/requestSettingsSave(\(|\s*,)/);
     }

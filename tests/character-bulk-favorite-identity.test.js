@@ -14,21 +14,18 @@ const acknowledgeLegacyCharacterWrite = vi.fn();
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: { on: vi.fn(), emit }, event_types: {} }));
 vi.doMock('../app/lib/characters/character-lifecycle-service.js', () => ({ acknowledgeLegacyCharacterWrite }));
 vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({ 'Content-Type': 'application/json' }) }));
-vi.doMock('../public/scripts/RossAscends-mods.js', () => ({ favsToHotswap }));
 vi.doMock('../app/compat/workspace-action-loader.js', () => ({ loader: {}, ToastMode: {} }));
-vi.doMock('../public/scripts/popup.js', () => ({ POPUP_TYPE: {}, POPUP_RESULT: {}, Popup: class {} }));
-vi.doMock('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: vi.fn(), captureCascadeChoices: vi.fn() }));
-vi.doMock('../public/scripts/utils.js', () => ({ waitUntilCondition: vi.fn() }));
+vi.doMock('../app/lib/utils/index.ts', () => ({ waitUntilCondition: vi.fn() }));
 vi.doMock('../app/lib/constants.ts', () => ({ debounce_timeout: { extended: 1 } }));
-vi.doMock('../public/scripts/tags.js', () => ({
+vi.doMock('../app/lib/tags/index.js', () => ({
     createBulkTagEditorRuntime: vi.fn(), openCharacterTagManager: vi.fn(),
     getTagKeyForEntity: vi.fn(), getTagsList: vi.fn(), printTagList: vi.fn(),
     tag_map: {}, compareTagsForSort: vi.fn(), removeTagFromMap: vi.fn(), importTags: vi.fn(), tag_import_setting: {},
 }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: parts => parts.join(''), translate: text => text }));
 
-const { BulkEditOverlay, BulkEditOverlayState, CharacterContextMenu } = await import('../public/scripts/BulkEditOverlay.js');
-const { registerCharacterLifecycleShellContext } = await import('../public/scripts/character-lifecycle-shell-context.js');
+const { BulkEditOverlay, BulkEditOverlayState, CharacterContextMenu } = await import('../app/lib/characters/bulk-edit/BulkEditOverlay.js');
+const { registerCharacterLifecycleShellContext } = await import('../app/lib/characters/lifecycle-shell-context.ts');
 const overlay = new BulkEditOverlay();
 const character = (name, avatar, fav = false) => ({ name, avatar, fav, canonical_card_version: `${avatar}-version`, data: { extensions: { fav } } });
 const deferred = () => {
@@ -40,7 +37,9 @@ const deferred = () => {
 beforeEach(async () => {
     registerCharacterLifecycleShellContext({
         state: { get characters() { return characters; } },
-        getCharacters, syncReactCharacterLibraryToolbarState: vi.fn(),
+        getCharacters, favsToHotswap, syncReactCharacterLibraryToolbarState: vi.fn(),
+        Popup: class {}, POPUP_TYPE: {}, POPUP_RESULT: {},
+        buildCascadeSectionHtml: vi.fn(), captureCascadeChoices: vi.fn(),
     });
     characters.splice(0);
     overlay.selectedCharacters.splice(0);

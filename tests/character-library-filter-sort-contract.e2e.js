@@ -51,7 +51,7 @@ test('real browser character filters and sorting preserve current observable exa
     await testSetup.awaitST({ page });
 
     const observed = await page.evaluate(async () => {
-        const { FilterHelper, FILTER_TYPES, FILTER_STATES } = await import('/scripts/filters.js');
+        const { FilterHelper, FILTER_TYPES, FILTER_STATES } = await import('/react/login/workspace/characters.js');
         const { power_user, sortEntitiesList } = await import('/scripts/power-user.js');
         const { tag_map } = await import('/scripts/tags.js');
         const keys = ['u005-a.png', 'u005-b.png', 'u005-c.png'];

@@ -1,7 +1,7 @@
 import { getPresetManager } from './preset-manager.js';
 import { extractJsonFromData, extractMessageFromData } from '/react/login/workspace/prompt-runtime.js';
 import { getRequestHeaders } from '/react/login/workspace/foundation.js';
-import { extractReasoningFromData, removeReasoningFromString } from './reasoning.js';
+import { extractReasoningFromData, removeReasoningFromString } from '/react/login/workspace/prompt-runtime.js';
 import { getStreamingReply, tryParseStreamingError, createGenerationParameters, settingsToUpdate, oai_settings } from './openai.js';
 import EventSourceStream from './sse-stream.js';
 import { getContext } from './st-context.js';

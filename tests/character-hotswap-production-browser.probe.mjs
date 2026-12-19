@@ -20,7 +20,7 @@ function functionSource(source, marker) {
 const ross = read('public/scripts/RossAscends-mods.js');
 const authoringOps = read('app/lib/characters/authoring-ops.js');
 
-const bulk = read('public/scripts/bulk-edit.js');
+const bulk = read('app/lib/characters/bulk-edit/bulk-edit.js');
 const utils = read('public/scripts/utils.js');
 const workspaceHost = read('app/components/workspace/WorkspaceHost.tsx');
 const avatarTemplate = workspaceHost.match(/<div id="inline_avatar_template"[\s\S]*?<\/div>\s*<\/div>/)?.[0]

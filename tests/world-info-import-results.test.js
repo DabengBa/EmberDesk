@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { createWorldInfoImportResult, summarizeWorldInfoBatchImport } from '../public/scripts/world-info-import-results.js';
+import { createWorldInfoImportResult, summarizeWorldInfoBatchImport } from '../app/lib/world-info/world-info-import-results.js';
 
 describe('world info import results', () => {
     test('creates stable result objects with optional unprocessed reason', () => {

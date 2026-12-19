@@ -16,7 +16,7 @@ describe('select chat popup React surface', () => {
         const component = readRepoFile('app/components/select-chat/SelectChatPopup.tsx');
         expect(component).toContain('onImportFile');
         expect(component).toContain('onClick={() => importInput.current?.click()}');
-        expect(readRepoFile('public/scripts/chat-history-commands.js')).toContain('importFiles: importHistoryFiles');
+        expect(readRepoFile('app/lib/chat/runtime/chat-history-commands.js')).toContain('importFiles: importHistoryFiles');
     });
     test('React history close invokes the explicit close command', () => {
         const component = readRepoFile('app/components/select-chat/SelectChatPopup.tsx');
@@ -63,7 +63,7 @@ describe('select chat popup React surface', () => {
     });
 
     test('the mounted history bridge invokes explicit row commands', () => {
-        const commands = readRepoFile('public/scripts/chat-history-commands.js');
+        const commands = readRepoFile('app/lib/chat/runtime/chat-history-commands.js');
         expect(commands).toContain('export function createChatHistoryCommands');
         for (const action of ['openChat', 'renameChat', 'exportChat', 'deleteChat']) {
             expect(runtime).toContain(`command('${action}'`);
@@ -149,7 +149,7 @@ describe('select chat popup React surface', () => {
         const handlers = script;
         expect(indexHtml).not.toContain('id="past_chat_template"');
         expect(popup).toContain('createSelectChatPresentation(');
-        expect(readRepoFile('public/scripts/chat-history-commands.js')).toMatch(/await displayPastChats\(\);[\s\S]*?openHistory\(\)/);
+        expect(readRepoFile('app/lib/chat/runtime/chat-history-commands.js')).toMatch(/await displayPastChats\(\);[\s\S]*?openHistory\(\)/);
 
 
         expect(script).toContain('openHistory: () => getHistoryPanelRuntime().presentation()?.open()');

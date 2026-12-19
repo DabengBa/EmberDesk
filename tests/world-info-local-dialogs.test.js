@@ -16,8 +16,8 @@ afterEach(() => {
 });
 
 async function setup({ bound, deleteResult = true, responseOk = true, runDestructiveOperation }) {
-    const { createWorldInfoBookUi } = await import('../public/scripts/world-info-book-ui.js');
-    const { setWorldInfo } = await import('../public/scripts/world-info-state.js');
+    const { createWorldInfoBookUi } = await import('../app/lib/world-info/world-info-book-ui.js');
+    const { setWorldInfo } = await import('../app/lib/world-info/world-info-state.js');
     const world_info = { charLore: [{ name: 'character', extraBooks: ['A'] }] };
     setWorldInfo(world_info);
     globalThis.toastr = { error: vi.fn() };
@@ -53,7 +53,7 @@ test('cascade checks the shared owner for every selected book before the destruc
 });
 
 test('duplicate cannot overwrite a book while the shared owner rejects the operation', async () => {
-    const { createWorldInfoBookUi } = await import('../public/scripts/world-info-book-ui.js');
+    const { createWorldInfoBookUi } = await import('../app/lib/world-info/world-info-book-ui.js');
     const run = vi.fn(async () => false);
     const save = vi.fn();
     const ui = createWorldInfoBookUi({

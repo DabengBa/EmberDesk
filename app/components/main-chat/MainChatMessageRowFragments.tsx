@@ -89,11 +89,9 @@ export function MacroHelp() {
     const [props, setProps] = useState<MacroBrowserProps | null>(null);
     useEffect(() => {
         let active = true;
-        const registryPath = '/scripts/macros/engine/MacroRegistry.js';
-        const browserPath = '/scripts/macros/engine/MacroBrowser.js';
         void Promise.all([
-            import(/* @vite-ignore */ registryPath) as Promise<typeof import('../../../public/scripts/macros/engine/MacroRegistry.js')>,
-            import(/* @vite-ignore */ browserPath) as Promise<typeof import('../../../public/scripts/macros/engine/MacroBrowser.js')>,
+            import('../../lib/macros/engine/MacroRegistry.js'),
+            import('../../lib/macros/engine/MacroBrowser.js'),
         ]).then(([{ MacroRegistry }, { CATEGORY_CONFIG, formatMacroSignature }]) => {
             if (active) setProps({
                 macros: MacroRegistry.getAllMacros({ excludeHiddenAliases: true }),

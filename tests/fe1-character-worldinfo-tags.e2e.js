@@ -154,7 +154,7 @@ test('a primary save completed after selecting B cannot mutate B or reopen A', a
 test('an old create dialog cannot write into a reentered create draft', async ({ page }) => {
     await selectCharacter(page, 4);
     await page.evaluate(async () => {
-        const shell = (await import('/scripts/character-lifecycle-shell-context.js')).requireCharacterLifecycleShellContext();
+        const shell = (await import('/react/login/workspace/foundation.js')).requireCharacterLifecycleShellContext();
         shell.select_rm_create();
     });
     // Use the same public popup command as the authoring action; the create
@@ -164,18 +164,18 @@ test('an old create dialog cannot write into a reentered create draft', async ({
     await expect(dialog.getByRole('searchbox')).toBeVisible();
     await selectCharacter(page, 5);
     await page.evaluate(async () => {
-        const shell = (await import('/scripts/character-lifecycle-shell-context.js')).requireCharacterLifecycleShellContext();
+        const shell = (await import('/react/login/workspace/foundation.js')).requireCharacterLifecycleShellContext();
         shell.select_rm_create();
     });
     const before = await page.evaluate(async () => {
-        const { state } = (await import('/scripts/character-lifecycle-shell-context.js')).requireCharacterLifecycleShellContext();
+        const { state } = (await import('/react/login/workspace/foundation.js')).requireCharacterLifecycleShellContext();
         return { world: state.create_save.world, books: state.create_save.extra_books ?? [] };
     });
     await dialog.getByRole('checkbox', { name: 'FE1 Archive', exact: true }).click();
     await expect(dialog.getByRole('alert')).toContainText('Character changed');
     await expect(dialog.getByRole('checkbox', { name: 'FE1 Archive', exact: true })).not.toBeChecked();
     expect(await page.evaluate(async () => {
-        const { state } = (await import('/scripts/character-lifecycle-shell-context.js')).requireCharacterLifecycleShellContext();
+        const { state } = (await import('/react/login/workspace/foundation.js')).requireCharacterLifecycleShellContext();
         return { world: state.create_save.world, books: state.create_save.extra_books ?? [] };
     })).toEqual(before);
     await page.keyboard.press('Escape');

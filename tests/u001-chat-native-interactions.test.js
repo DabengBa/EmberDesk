@@ -1,7 +1,7 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
-const source = readFileSync(new URL('../public/scripts/chat-interactions.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../app/lib/chat/runtime/chat-interactions.js', import.meta.url), 'utf8');
 const initSource = source.slice(source.indexOf('function delegateClick('), source.indexOf('export async function onImageSwiped('));
 const NODE_TYPE_ELEMENT = 1;
 
@@ -95,7 +95,7 @@ test('retired prompt toggles do not dispatch; file-open keeps row indices', asyn
     expect(h.openFile).toHaveBeenCalledWith(8, 3);
 });
 test('embedding twice replaces the prior picker handler and updates the latest message', async () => {
-    const source = readFileSync(new URL('../public/scripts/chat-attachments.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/chat/runtime/chat-attachments.js', import.meta.url), 'utf8');
     const embedSource = source.slice(source.indexOf('function embedMessageFile('), source.indexOf('\n/**\n * Appends file content'));
     class Input {
         files = [{ name: 'note.txt' }];
@@ -240,7 +240,7 @@ test('creator styles button registers natively and preserves its state classes',
     expect(event.stopPropagation).toHaveBeenCalled();
     expect(dialog).toHaveBeenCalled();
 
-    const styles = readFileSync(new URL('../public/scripts/chat-creator-styles.js', import.meta.url), 'utf8');
+    const styles = readFileSync(new URL('../app/lib/chat/messages/chat-creator-styles.js', import.meta.url), 'utf8');
     const fn = styles.slice(styles.indexOf('function setGlobalStylesButtonClass('));
     const setClass = new Function('document', '$', `${fn}; return setGlobalStylesButtonClass;`)(document, env.$);
     setClass(null);

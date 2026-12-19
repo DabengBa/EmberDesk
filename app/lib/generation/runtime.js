@@ -20,7 +20,7 @@ import {
 } from '/react/login/workspace/generation-compat.js';
 import toastr from '../../compat/workspace-notifications.js';
 import { updateOptionsMenuState } from '/react/login/workspace/options-menu-state.js';
-import { scheduleMainChatMessageListPanelRefresh } from '/react/login/workspace/main-chat.js';
+import { scheduleMainChatMessageListPanelRefresh } from '../chat/main-chat-store.ts';
 import { this_chid, name2, getCurrentChatId } from '/react/login/workspace/characters.js';
 
 import { neutralCharacterName, newAssistantChat } from '../chat/session-runtime.js';
@@ -55,12 +55,12 @@ import {
 } from '/react/login/workspace/chat-state.js';
 import { setComposerValue, getComposerSnapshot } from '../../stores/composer-store.ts';
 
-import { removeReasoningFromString } from '/scripts/reasoning.js';
-import { system_message_types } from '/scripts/system-messages.js';
+import { removeReasoningFromString } from '../chat/reasoning/reasoning.js';
+import { system_message_types } from '../chat/messages/system-messages.js';
 import { event_types, eventSource } from '../events.ts';
 
 import { executeGenerationRequestInShell, getCurrentGenerationContextIdentity, isUserStoppedGeneration } from '/react/login/workspace/generation-service.js';
-import { cleanUpMessage, scrollChatToBottom } from '/scripts/message-service.js';
+import { cleanUpMessage, scrollChatToBottom } from '../chat/messages/message-service.js';
 import { createGenerationRuntimeControls, getGenerationLifecycleService, registerGenerationShellContext } from '/scripts/generation-shell-context.js';
 import { saveChatConditional, saveChatDebounced } from '../chat/chat-ops-service.js';
 

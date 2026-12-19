@@ -1,4 +1,4 @@
-import { system_message_types } from '../../../public/scripts/system-messages.js';
+import { system_message_types } from '../chat/messages/system-messages.js';
 import { inject_ids } from '../constants.ts';
 import { extension_prompts } from './shared-state';
 import { substituteParams } from '../macros/substitute.js';

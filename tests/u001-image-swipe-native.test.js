@@ -2,7 +2,7 @@ import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { EventEmitter } from '../app/lib/event-emitter.ts';
 
-const source = readFileSync(new URL('../public/scripts/chat-interactions.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../app/lib/chat/runtime/chat-interactions.js', import.meta.url), 'utf8');
 const functionSource = source.slice(source.indexOf('async function onImageSwiped('), source.indexOf('\nlet openAttachmentPicker'));
 const initSource = source.slice(source.indexOf('function delegateClick('), source.indexOf('export async function onImageSwiped('));
 

@@ -36,7 +36,7 @@ test('React chat scroll lock keeps the strict five pixel boundary and cleans up 
 test('React row selects via the shared controller and ignores inactive or busy selection', async () => {
     const { createBulkDeleteController } = await loadTsModule('app/lib/dialogue-service.ts');
     const controller = createBulkDeleteController();
-    const script = read('app/components/main-chat/main-chat-runtime-bridge-commands.js');
+    const script = read('app/components/main-chat/main-chat-runtime-message-commands.js');
     const start = script.indexOf('selectBulkMessage: index => {');
     const end = script.indexOf('\n            },', start);
     expect(start).toBeGreaterThan(-1);

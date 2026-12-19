@@ -22,12 +22,12 @@ import {
     canUseNegativeLookbehind,
 } from '../../lib/utils/index.ts';
 import { default_avatar, systemUserName, system_avatar } from '../../lib/constants.ts';
-import { applyCharacterTagsToMessageDivs } from '/scripts/tags.js';
-import { getRegexedString, regex_placement } from '/scripts/extensions/regex/engine.js';
+import { applyCharacterTagsToMessageDivs } from '../../lib/tags/index.js';
+import { getRegexedString, regex_placement } from '../../lib/regex/engine.js';
 import { t } from '../../lib/i18n/runtime.ts';
 import { getTokenCountAsync } from '../../lib/tokenizers/index.ts';
 import { decodeStyleTags, encodeStyleTags, normalizeStyleTagsForMarkdown } from '../../lib/chat/style-tags.ts';
-import { PromptReasoning, updateReasoningUI } from '/scripts/reasoning.js';
+import { PromptReasoning, updateReasoningUI } from '../../lib/chat/reasoning/reasoning.js';
 import { AudioPlayer } from '/scripts/audio-player.js';
 import {
     itemizedPrompts,
@@ -46,6 +46,7 @@ export function installMainChatRuntimeMessageShellContext(deps) {
         getChatMessageCommands,
         addOneMessage,
         getChatElement,
+        getGenerationStarted,
         getMesForShowdownParse,
         setMesForShowdownParse,
         mountMessageList,
@@ -64,7 +65,7 @@ export function installMainChatRuntimeMessageShellContext(deps) {
             get converter() { return converter; },
             get default_avatar() { return default_avatar; },
             get default_user_avatar() { return default_user_avatar; },
-            get generation_started() { return deps.getGenerationStarted(); },
+            get generation_started() { return getGenerationStarted(); },
             get main_api() { return main_api; },
             get mesForShowdownParse() { return getMesForShowdownParse(); },
             set mesForShowdownParse(value) { setMesForShowdownParse(value); },

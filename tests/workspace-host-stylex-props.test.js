@@ -6,7 +6,7 @@ const read = relativePath => fs.readFileSync(`../${relativePath}`, 'utf8');
 describe('workspace host StyleX prop safety', () => {
     test('mergeSx never forwards compiled class-name strings into stylex.props', () => {
         const host = read('app/components/workspace/WorkspaceHost.tsx');
-        const bridge = read('app/compat/workspace-chat-media-presentation.ts');
+        const bridge = read('app/lib/chat/media-presentation.ts');
 
         expect(host).toMatch(/type MergeStyleArg = StyleXStyles \| CompiledStyles \| string \| false \| null \| undefined;/);
         expect(host).toMatch(/if \(typeof item === 'string'\) classes\.push\(item\);\n\s*else styles\.push\(item\);/);

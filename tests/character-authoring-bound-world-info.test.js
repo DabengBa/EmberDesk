@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import {
     openBoundWorldInfoBook,
     resolveBoundWorldInfoBookName,
-} from '../public/scripts/world-info-bound-book.js';
+} from '../app/lib/world-info/world-info-bound-book.js';
 import { readRepoFile } from './helpers/frontend-structure-contract.js';
 
 function sliceCommand(source, commandName, length = 1200) {
@@ -94,7 +94,7 @@ describe('character authoring opens the currently bound World Info book', () => 
     });
 
     test('the opened book is selected, not just revealed', () => {
-        const worldInfoSource = readRepoFile('public/scripts/world-info.js');
+        const worldInfoSource = readRepoFile('app/lib/world-info/world-info.js');
         const opener = worldInfoSource.match(/export async function openWorldInfoEditor\(worldName\)[\s\S]*?\n\}/)?.[0] ?? '';
 
         expect(opener).toContain('await getWorldInfoShell().openWorldInfoPanel();');

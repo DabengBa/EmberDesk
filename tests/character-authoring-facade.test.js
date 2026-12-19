@@ -9,7 +9,7 @@ import {
     getCharacterAuthoringWriteUrl,
     shouldApplyCharacterAuthoringSaveResult,
     validateCharacterAuthoringDraft,
-} from '../public/scripts/character-authoring.js';
+} from '../app/lib/characters/authoring-model.js';
 
 describe('character authoring facade', () => {
     test('keeps the read version with the draft and advances it only on successful rebase', () => {

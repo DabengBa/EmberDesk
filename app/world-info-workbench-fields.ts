@@ -2,7 +2,7 @@ import { translate } from './lib/i18n/index.ts';
 import * as stylex from '@stylexjs/stylex';
 import type { CompiledStyles } from '@stylexjs/stylex';
 import { z } from 'zod';
-import { customTokenizer } from '../public/scripts/world-info-keywords.js';
+import { customTokenizer } from './lib/world-info/world-info-keywords.js';
 
 import type { WorldInfoReactEntrySummary } from './world-info-workbench-types';
 

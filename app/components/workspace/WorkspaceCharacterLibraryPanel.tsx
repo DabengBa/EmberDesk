@@ -5,7 +5,7 @@ import {
     getCharacterLibraryPanelProps,
     getCharacterLibraryPanelServerProps,
     subscribeCharacterLibraryPanelProps,
-} from '../../compat/character-library-panel-props';
+} from '../../lib/characters/library-panel-store';
 
 export function WorkspaceCharacterLibraryPanel({ part }: { part: 'toolbar' | 'list' }) {
     const props = useSyncExternalStore(

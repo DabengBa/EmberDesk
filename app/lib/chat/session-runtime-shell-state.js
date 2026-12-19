@@ -1,4 +1,4 @@
-import { getWorkspaceBulkDeleteController } from '/react/login/workspace/dialogue.js';
+import { getWorkspaceBulkDeleteController } from './dialogue-store.ts';
 import { is_send_press, extension_prompts, setExtensionPrompts } from '/react/login/workspace/generation-compat.js';
 import { characters, this_chid, name2, menu_type, getCurrentChatId } from '/react/login/workspace/characters.js';
 import { selected_button, writeSelectedButton, setCharacterId, setCharacterName } from '../characters/lifecycle-ports.js';
@@ -53,9 +53,9 @@ import { itemizedPrompts, generationCaller } from '../generation/runtime.js';
 import { setActiveCharacter } from '../settings/runtime.js';
 import { select_rm_characters } from '../characters/library-runtime.js';
 import { syncWorkspaceSessionFromRuntime } from '/react/login/workspace/route-bridge.js';
-import { getLastMessageId } from '/scripts/macros.js';
+import { getLastMessageId } from '../macros/legacy-macros.js';
 import { humanizedDateTime } from '/scripts/RossAscends-mods.js';
-import { system_message_types } from '/scripts/system-messages.js';
+import { system_message_types } from './messages/system-messages.js';
 
 function createShellState(ports) {
     const { neutralCharacterName, getChatSaveTimeout, setChatSaveTimeout } = ports;

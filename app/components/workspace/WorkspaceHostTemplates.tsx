@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import type { CompiledStyles, StyleXStyles } from '@stylexjs/stylex';
 import { characterListStyles, fileFormStyles } from '@/styles/character-contract.styles';
 import { m3ChatStyles } from '../../styles/m3-chat.styles';
-import { chatMediaPresentationClasses } from '../../compat/workspace-chat-media-presentation';
+import { chatMediaPresentationClasses } from '../../lib/chat/media-presentation';
 
 type MergeStyleArg = StyleXStyles | CompiledStyles | string | false | null | undefined;
 type MergeSx = (legacyClass: string, ...styleList: MergeStyleArg[]) => { className: string; style?: CSSProperties };

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 async function importFreshDescriptorModule() {
-    return import('../public/scripts/chat-message-render-descriptor.js');
+    return import('../app/lib/chat/messages/chat-message-render-descriptor.js');
 }
 
 function createMessage(overrides = {}) {

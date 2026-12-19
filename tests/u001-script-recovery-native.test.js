@@ -6,7 +6,7 @@ const mainChatRuntimeSource = readFileSync(new URL('../app/components/main-chat/
 const messageShellSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-message-shell-context.js', import.meta.url), 'utf8');
 const sessionShellStateSource = readFileSync(new URL('../app/lib/chat/session-runtime-shell-state.js', import.meta.url), 'utf8');
 const generationShellContextSource = readFileSync(new URL('../app/lib/generation/runtime-shell-context.js', import.meta.url), 'utf8');
-const messageScrollSource = readFileSync(new URL('../public/scripts/message-service-scroll.js', import.meta.url), 'utf8');
+const messageScrollSource = readFileSync(new URL('../app/lib/chat/messages/message-service-scroll.js', import.meta.url), 'utf8');
 
 function harness(react = false) {
     const events = [];

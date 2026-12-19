@@ -6,7 +6,7 @@ test('editing creator notes replaces formatted contents and clears an empty draf
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
         const { getCharacterAuthoringMirror } = await import('/react/login/workspace/character-lifecycle.js');
-        const shell = (await import('/scripts/character-lifecycle-shell-context.js')).requireCharacterLifecycleShellContext();
+        const shell = (await import('/react/login/workspace/foundation.js')).requireCharacterLifecycleShellContext();
         shell.select_rm_create();
         const host = document.getElementById('creator_notes_spoiler');
         const mirror = getCharacterAuthoringMirror();
@@ -24,7 +24,7 @@ test('create notes sink removes post-sanitization HTML while preserving isolated
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
         const { DOMPurify } = await import('/react/login/workspace/foundation.js');
-        const shell = (await import('/scripts/character-lifecycle-shell-context.js')).requireCharacterLifecycleShellContext();
+        const shell = (await import('/react/login/workspace/foundation.js')).requireCharacterLifecycleShellContext();
         const original = DOMPurify.sanitize;
         const sheet = document.createElement('style');
         sheet.textContent = '@keyframes sinkProbe { from { opacity: .2 } to { opacity: .2 } }';

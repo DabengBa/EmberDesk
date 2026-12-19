@@ -30,7 +30,7 @@ import {
     t,
     unshallowCharacter,
 } from './character-lifecycle-context.js';
-import { setLegacyFormVersion } from './character-lifecycle-legacy-write.js';
+import { setLegacyFormVersion } from './character-lifecycle-form.js';
 import { setCharacterSelectionVisibility, syncCharacterForm } from './character-lifecycle-shell-state.js';
 
 export function setLegacyCharacterShellVisibility(selector, visible) {

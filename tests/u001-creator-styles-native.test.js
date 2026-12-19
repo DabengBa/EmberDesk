@@ -1,7 +1,7 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
-const source = readFileSync(new URL('../public/scripts/chat-creator-styles.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../app/lib/chat/messages/chat-creator-styles.js', import.meta.url), 'utf8');
 const stylesSource = source.slice(source.indexOf('async function openGlobalStylesPreferenceDialog()')).replaceAll('export ', '');
 
 function setup({ stored = 'false', result = 1001 } = {}) {

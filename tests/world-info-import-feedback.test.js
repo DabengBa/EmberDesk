@@ -24,13 +24,13 @@ function extractBlock(source, startNeedle, endNeedle) {
 
 describe('world info import feedback', () => {
     test('save delegates to the confirmed persistence owner', () => {
-        const source = read('public/scripts/world-info.js');
+        const source = read('app/lib/world-info/world-info.js');
         const body = extractBlock(source, 'export async function saveWorldInfo', 'const { renameWorldInfo');
         expect(body).toContain('return worldInfoRepository.save(name, data);');
     });
 
     test('batch conflicts expose the full list and an explicit cancellation result', async () => {
-        const source = read('public/scripts/world-info-import-runtime-conflicts.js');
+        const source = read('app/lib/world-info/world-info-import-runtime-conflicts.js');
         const body = extractBlock(source, 'async function showWorldInfoBatchConflictPopup', 'async function prepareWorldInfoImportOverwrite');
         const choice = { CONFIRM: 'confirm', OVERWRITE: 'overwrite', SKIP: 'skip', CANCEL: 'cancel' };
         const conflicts = Array.from({ length: 15 }, (_, index) => ({ file: { name: `file-${index}.json` }, existingName: `Book-${index}` }));
@@ -49,7 +49,7 @@ describe('world info import feedback', () => {
     });
 
     test.each([10, 11])('batch conflict list keeps every mapping and cancellation focus at %i items', async count => {
-        const source = read('public/scripts/world-info-import-runtime-conflicts.js');
+        const source = read('app/lib/world-info/world-info-import-runtime-conflicts.js');
         const body = extractBlock(source, 'async function showWorldInfoBatchConflictPopup', 'async function prepareWorldInfoImportOverwrite');
         const choice = { CONFIRM: 'confirm', OVERWRITE: 'overwrite', SKIP: 'skip', CANCEL: 'cancel' };
         const conflicts = Array.from({ length: count }, (_, index) => ({
@@ -81,10 +81,10 @@ describe('world info import feedback', () => {
     });
 
     test('file import change flow batches selected files and restores input state', () => {
-        const source = read('public/scripts/world-info.js');
-        const panel = read('public/scripts/world-info-panel-ui.js');
-        const ui = read('public/scripts/world-info-import-runtime.js');
-        const state = read('public/scripts/world-info-import-runtime-state.js');
+        const source = read('app/lib/world-info/world-info.js');
+        const panel = read('app/lib/world-info/world-info-panel-ui.js');
+        const ui = read('app/lib/world-info/world-info-import-runtime.js');
+        const state = read('app/lib/world-info/world-info-import-runtime-state.js');
         const changeHandler = extractBlock(
             panel,
             'document.querySelector(\'#world_import_file\').addEventListener(\'change\'',
@@ -116,7 +116,7 @@ describe('world info import feedback', () => {
     });
 
     test('import menu blocks duplicate file picker opens while import is busy', () => {
-        const source = read('public/scripts/world-info-panel-ui.js');
+        const source = read('app/lib/world-info/world-info-panel-ui.js');
         const clickHandler = extractBlock(
             source,
             'document.querySelector(\'#world_import_menu_item\')?.addEventListener(\'click\'',
@@ -129,7 +129,7 @@ describe('world info import feedback', () => {
     });
 
     test('embedded world import reports a selected character without embedded data', () => {
-        const source = read('public/scripts/world-info-reference-ui.js');
+        const source = read('app/lib/world-info/world-info-reference-ui.js');
         const importEmbeddedSource = extractBlock(
             source,
             'async function importEmbeddedWorldInfo(skipPopup = false,',
@@ -151,17 +151,17 @@ describe('world info import feedback', () => {
     });
 
     test('world import queue runs sequentially and summarizes partial outcomes', () => {
-        const source = read('public/scripts/world-info-import-runtime.js');
-        const queueSource = read('public/scripts/world-info-import-runtime-queue.js');
-        const summarySource = read('public/scripts/world-info-import-runtime-summary.js');
-        const command = read('public/scripts/world-info-import-command.js');
+        const source = read('app/lib/world-info/world-info-import-runtime.js');
+        const queueSource = read('app/lib/world-info/world-info-import-runtime-queue.js');
+        const summarySource = read('app/lib/world-info/world-info-import-runtime-summary.js');
+        const command = read('app/lib/world-info/world-info-import-command.js');
         const batchSource = extractBlock(
             source,
             'async function importWorldInfoFiles(files)',
             'async function importWorldInfo(file',
         );
 
-        expect(read('public/scripts/world-info-import-ui.js')).toContain('import { createWorldInfoImportResult, summarizeWorldInfoBatchImport } from \'./world-info-import-results.js\';');
+        expect(read('app/lib/world-info/world-info-import-ui.js')).toContain('import { createWorldInfoImportResult, summarizeWorldInfoBatchImport } from \'./world-info-import-results.js\';');
         expect(summarySource).toContain('function showWorldInfoBatchImportSummary(summary)');
         expect(summarySource).toContain('summary.unprocessedCount === 0');
         expect(queueSource).toContain('const WORLD_INFO_IMPORT_BATCH_FILE_LIMIT = 50;');
@@ -185,7 +185,7 @@ describe('world info import feedback', () => {
     });
 
     test('batch imports report a final batch summary after per-file results', () => {
-        const source = read('public/scripts/world-info-import-runtime.js');
+        const source = read('app/lib/world-info/world-info-import-runtime.js');
         const importSource = extractBlock(
             source,
             'async function importWorldInfo(file',
@@ -199,16 +199,16 @@ describe('world info import feedback', () => {
 
         expect(importSource).toContain('toastr.success(formatting.buildWorldInfoImportSuccessMessage(name, metadata));');
         expect(batchSource).toContain('showSummary: summary.showWorldInfoBatchImportSummary');
-        expect(read('public/scripts/world-info-import-command.js')).toContain('deps.showSummary(summary);');
+        expect(read('app/lib/world-info/world-info-import-command.js')).toContain('deps.showSummary(summary);');
     });
 
     test('world import batch supports drag-drop, conflict choices, and cancel remaining', () => {
-        const source = read('public/scripts/world-info.js');
-        const panel = read('public/scripts/world-info-panel-ui.js');
-        const ui = read('public/scripts/world-info-import-runtime.js');
-        const conflicts = read('public/scripts/world-info-import-runtime-conflicts.js');
-        const progress = read('public/scripts/world-info-import-runtime-progress.js');
-        const command = read('public/scripts/world-info-import-command.js');
+        const source = read('app/lib/world-info/world-info.js');
+        const panel = read('app/lib/world-info/world-info-panel-ui.js');
+        const ui = read('app/lib/world-info/world-info-import-runtime.js');
+        const conflicts = read('app/lib/world-info/world-info-import-runtime-conflicts.js');
+        const progress = read('app/lib/world-info/world-info-import-runtime-progress.js');
+        const command = read('app/lib/world-info/world-info-import-command.js');
         const panelInit = extractBlock(
             panel,
             'if (!worldInfoPanelInitialized && document.querySelector(\'#world_import_file\')) {',
@@ -243,7 +243,7 @@ describe('world info import feedback', () => {
     });
 
     test('world import more menu exposes keyboard-operable menu items', () => {
-        const source = read('public/scripts/world-info-panel-ui.js');
+        const source = read('app/lib/world-info/world-info-panel-ui.js');
         const menuSource = extractBlock(
             source,
             '// More menu toggle',
@@ -291,9 +291,9 @@ describe('world info import feedback', () => {
     });
 
     test('world import derives reusable format and entry-count metadata', () => {
-        const source = read('public/scripts/world-info-import-runtime-formatting.js');
-        const command = read('public/scripts/world-info-import-command.js');
-        const importSource = read('public/scripts/world-info-import-command.js');
+        const source = read('app/lib/world-info/world-info-import-runtime-formatting.js');
+        const command = read('app/lib/world-info/world-info-import-command.js');
+        const importSource = read('app/lib/world-info/world-info-import-command.js');
 
         expect(command).toContain('const WORLD_INFO_IMPORT_LARGE_FILE_THRESHOLD_BYTES = 10 * 1024 * 1024;');
         expect(command).toContain('function detectWorldInfoImportMetadata(jsonData, { sourceFormatLabel = \'World Info JSON\' } = {})');
@@ -313,7 +313,7 @@ describe('world info import feedback', () => {
     });
 
     test('world import returns structured results for batch summaries', () => {
-        const importSource = read('public/scripts/world-info-import-command.js');
+        const importSource = read('app/lib/world-info/world-info-import-command.js');
 
         expect(importSource).toContain('return createWorldInfoImportResult(\'skipped\', file);');
         expect(importSource).toContain('return createWorldInfoImportResult(\'failed\', file);');
@@ -324,10 +324,10 @@ describe('world info import feedback', () => {
     });
 
     test('world import overwrite confirmation includes context and safe action labels', () => {
-        const worldInfoSource = read('public/scripts/world-info-import-runtime-conflicts.js');
-        const formattingSource = read('public/scripts/world-info-import-runtime-formatting.js');
+        const worldInfoSource = read('app/lib/world-info/world-info-import-runtime-conflicts.js');
+        const formattingSource = read('app/lib/world-info/world-info-import-runtime-formatting.js');
         const utilsSource = read('public/scripts/utils.js');
-        const importSource = read('public/scripts/world-info-import-command.js');
+        const importSource = read('app/lib/world-info/world-info-import-command.js');
         const prepareOverwriteSource = extractBlock(
             worldInfoSource,
             'async function prepareWorldInfoImportOverwrite',
@@ -358,7 +358,7 @@ describe('world info import feedback', () => {
 
     test('world import classifies parsing, PNG, large-file, and network outcomes', () => {
         const utilsSource = read('public/scripts/utils.js');
-        const importSource = read('public/scripts/world-info-import-command.js');
+        const importSource = read('app/lib/world-info/world-info-import-command.js');
         const parseJsonSource = extractBlock(
             utilsSource,
             'export async function parseJsonFile(file)',
@@ -384,8 +384,8 @@ describe('world info import feedback', () => {
     });
 
     test('world import success toast reports imported context and automatic editor switch', () => {
-        const source = read('public/scripts/world-info-import-runtime.js');
-        const formattingSource = read('public/scripts/world-info-import-runtime-formatting.js');
+        const source = read('app/lib/world-info/world-info-import-runtime.js');
+        const formattingSource = read('app/lib/world-info/world-info-import-runtime-formatting.js');
         const importSource = extractBlock(
             source,
             'async function importWorldInfo(file',

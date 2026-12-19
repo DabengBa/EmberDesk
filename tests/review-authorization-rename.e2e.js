@@ -58,7 +58,7 @@ test('delayed rename snapshot cannot overwrite a newer revoke', async ({ page })
         const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
         const response = await fetch('/api/settings/character-css-authorization', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ characterId: avatar, canonicalId, allowed: false }) });
         const result = await response.json();
-        const { requireCharacterLifecycleShellContext } = await import('/scripts/character-lifecycle-shell-context.js');
+        const { requireCharacterLifecycleShellContext } = await import('/react/login/workspace/foundation.js');
         const state = requireCharacterLifecycleShellContext().state;
         requireCharacterLifecycleShellContext().observeSettingsRevision(result.settings_revision);
         for (const key of ['external_media_allowed_overrides', 'external_media_forbidden_overrides']) {
@@ -71,7 +71,7 @@ test('delayed rename snapshot cannot overwrite a newer revoke', async ({ page })
     release();
     expect(await page.evaluate(() => window.pendingRename)).toBe(true);
     const local = await page.evaluate(async () => {
-        const { requireCharacterLifecycleShellContext } = await import('/scripts/character-lifecycle-shell-context.js');
+        const { requireCharacterLifecycleShellContext } = await import('/react/login/workspace/foundation.js');
         const state = requireCharacterLifecycleShellContext().state;
         const { runtimeSettingsConflict } = await import('/react/login/workspace/settings-runtime.js');
         return { revision: runtimeSettingsConflict.getRevision(), grants: state.power_user.external_media_allowed_overrides ?? [] };

@@ -1,7 +1,7 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
-const systemSource = readFileSync(new URL('../public/scripts/system-messages.js', import.meta.url), 'utf8');
+const systemSource = readFileSync(new URL('../app/lib/chat/messages/system-messages.js', import.meta.url), 'utf8');
 const toolSource = readFileSync(new URL('../public/scripts/tool-calling.js', import.meta.url), 'utf8');
 
 test('native modules import message, generation and chat-ops owners without the runtime command bridge', () => {

@@ -8,7 +8,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 
 describe('chat backups React surface (Wave A)', () => {
     test('workspace-owned history presentation receives backup restore commands directly', () => {
-        const adapter = readRepoFile('public/scripts/chat-backups.js');
+        const adapter = readRepoFile('app/lib/chat/runtime/chat-backups.js');
         const history = readRepoFile('app/components/select-chat/SelectChatPopup.tsx');
         const host = (readRepoFile('app/components/workspace/WorkspaceHost.tsx') + readRepoFile('app/components/workspace/WorkspaceHostTemplates.tsx') + readRepoFile('app/components/workspace/WorkspaceHostSelectChatPopup.tsx'));
 
@@ -27,14 +27,14 @@ describe('chat backups React surface (Wave A)', () => {
     });
 
     test('the restore adapter receives the same import and refresh commands as history', () => {
-        const adapter = readRepoFile('public/scripts/chat-backups.js');
+        const adapter = readRepoFile('app/lib/chat/runtime/chat-backups.js');
         const historySource = readRepoFile('app/lib/chat/history-runtime.js');
 
         expect(adapter).toContain('importCharacterChat');
         expect(adapter).toContain('displayPastChats');
         expect(adapter).toContain('\'/api/backups/chat/download\'');
         expect(adapter).toContain('formData.set(\'file_type\', extension)');
-        expect(adapter).toContain('import { getContext } from \'./st-context.js\';');
+        expect(adapter).toContain('import { getRequestHeaders } from \'../../request-context.ts\';');
         expect(adapter).not.toContain('/react/login/workspace/runtime.js');
         expect(historySource).toContain('restoreChatBackup: createChatBackupRestore({ importCharacterChat, displayPastChats })');
     });

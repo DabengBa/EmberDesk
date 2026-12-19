@@ -71,11 +71,7 @@ test('import-export operations import files, unify follow-up, and select the las
 
 test('external character import dispatches through the installed character owner', async () => {
     const utilsSource = read('../public/scripts/utils.js');
-    const install = loadNamedFunctions('../public/scripts/external-character-import.js', [
-        'installExternalCharacterImportProcessor',
-
-        'requestExternalCharacterImport',
-    ]);
+    const install = await import('../app/lib/characters/external-import.ts');
     const ops = loadModule('../app/lib/characters/import-export.js', 'createCharacterImportExportOperations', makeImportExportPorts({
         fetch: vi.fn(async () => ({ ok: true, json: async () => ({ file_name: 'Seraphina' }) })),
     }));
@@ -164,7 +160,7 @@ test('React and native character controls share the character file owner', () =>
     expect(startup).toContain('...getCharacterPreparationCommands()');
     expect(entry).toContain('const { importSelectedCharacterFiles, replaceCharacterFromFile } = characterFiles;');
     const authoringSource = read('../app/lib/characters/authoring-runtime.js');
-    const authoringBridge = read('../app/lib/characters/authoring-bridge.js');
+    const authoringBridge = read('../app/lib/characters/authoring-runtime.js');
     const fileSource = read('../app/lib/characters/card-operations.js');
     const librarySource = read('../app/lib/characters/library-runtime.js');
     const lifecyclePorts = read('../app/lib/characters/lifecycle-ports.js');

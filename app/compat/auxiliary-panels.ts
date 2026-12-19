@@ -1,4 +1,9 @@
 import { createAuxiliaryPanelController } from '../lib/auxiliary-panel-service';
+export { registerRegexShellContext } from '../lib/regex/shell-context.js';
+export async function initRegexFeature(): Promise<void> {
+    const { init } = await import('../lib/regex/index.js');
+    await init();
+}
 import { dispatchDocumentEvent, subscribeDocumentEvent } from './panel-props-store';
 import type { ChatMemoryPanelBridge } from '../components/chat-memory/types';
 import type { PromptInspectorBridge } from '../components/prompt-panel/PromptInspector';

@@ -1,7 +1,7 @@
 import { test, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { createSortSaveGuard } from '../public/scripts/character-sort-save-guard.js';
+import { createSortSaveGuard } from '../app/lib/characters/sort-save-guard.ts';
 import { createRuntimeSettingsConflictGuard } from '../public/scripts/react-runtime-provider.js';
 import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-settings-persistence.js';
 import { createBackgroundSettingsController, createWorkspaceSettingsOwner } from '/react/login/workspace/settings.js';

@@ -1,5 +1,5 @@
 import { expect, vi, test } from 'vitest';
-import { replaceCharacterCard } from '../public/scripts/character-card-replacement.js';
+import { replaceCharacterCard } from '../app/lib/characters/card-replacement.ts';
 
 test.each(['file', 'url'])('replacement via %s keeps the captured target and does not reopen a different chat', async method => {
     const target = { avatar: 'original.png', chat: 'original chat', session: 1 };

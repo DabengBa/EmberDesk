@@ -5,7 +5,7 @@ const notifications = { info: vi.fn(), warning: vi.fn(), error: vi.fn(), success
 vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: notifications, setNotificationHtml: vi.fn() }));
 
 test('batch cancellation leaves the remaining files unprocessed in selection order', async () => {
-    const { runWorldInfoImportQueue } = await import('../public/scripts/world-info-import-command.js');
+    const { runWorldInfoImportQueue } = await import('../app/lib/world-info/world-info-import-command.js');
     const files = [{ name: 'one.json' }, { name: 'two.json' }, { name: 'three.json' }];
     const state = { cancelRequested: false };
     const imported = [];
@@ -26,7 +26,7 @@ test('batch cancellation leaves the remaining files unprocessed in selection ord
 });
 
 test('batch orchestration recovers from conflict prescan failure and releases busy state', async () => {
-    const { runWorldInfoBatchImport } = await import('../public/scripts/world-info-import-command.js');
+    const { runWorldInfoBatchImport } = await import('../app/lib/world-info/world-info-import-command.js');
     const file = { name: 'one.json' };
     const busy = [];
     const warn = vi.fn();
@@ -44,13 +44,13 @@ test('batch orchestration recovers from conflict prescan failure and releases bu
 });
 
 test('format detection and conversion are owned by the import command', async () => {
-    const { detectWorldInfoImportMetadata } = await import('../public/scripts/world-info-import-command.js');
+    const { detectWorldInfoImportMetadata } = await import('../app/lib/world-info/world-info-import-command.js');
     expect(detectWorldInfoImportMetadata({ entries: { 1: {} } })).toMatchObject({ formatLabel: 'World Info JSON', entryCount: 1, unsupported: false });
     expect(detectWorldInfoImportMetadata({ unrelated: true }).unsupported).toBe(true);
 });
 
 test('import acquires the shared owner before overwrite preparation or posting', async () => {
-    const { runWorldInfoFileImport } = await import('../public/scripts/world-info-import-command.js');
+    const { runWorldInfoFileImport } = await import('../app/lib/world-info/world-info-import-command.js');
     const run = vi.fn(async (_names, _operation, blocked) => blocked);
     const prepare = vi.fn();
     const post = vi.fn();
@@ -68,8 +68,8 @@ test('import acquires the shared owner before overwrite preparation or posting',
 
 
 test('overwrite keeps the session locked from deletion through failed import and releases it', async () => {
-    const { runWorldInfoFileImport } = await import('../public/scripts/world-info-import-command.js');
-    const { createWorldInfoWorkbenchSession } = await import('../public/scripts/world-info-workbench-service.js');
+    const { runWorldInfoFileImport } = await import('../app/lib/world-info/world-info-import-command.js');
+    const { createWorldInfoWorkbenchSession } = await import('../app/lib/world-info/world-info-workbench-service.js');
     const session = createWorldInfoWorkbenchSession({ worldNames: ['book'], loadWorldInfo: async () => ({ entries: {} }) });
     await session.selectWorldName('book');
     const states = [];
@@ -95,7 +95,7 @@ test('overwrite keeps the session locked from deletion through failed import and
 });
 
 test('single import cancellation never posts and 413 reports a failed result', async () => {
-    const { runWorldInfoFileImport } = await import('../public/scripts/world-info-import-command.js');
+    const { runWorldInfoFileImport } = await import('../app/lib/world-info/world-info-import-command.js');
     const file = { name: 'book.json', size: 1 };
     const post = vi.fn(async () => ({ ok: false, status: 413, statusText: 'too large' }));
     const error = vi.fn();
@@ -114,7 +114,7 @@ test('single import cancellation never posts and 413 reports a failed result', a
 });
 
 test('owner cancellation stops a batch after the current file without opening the next', async () => {
-    const { runWorldInfoImportQueue } = await import('../public/scripts/world-info-import-command.js');
+    const { runWorldInfoImportQueue } = await import('../app/lib/world-info/world-info-import-command.js');
     const owner = new AbortController();
     const files = [{ name: 'one.json' }, { name: 'two.json' }];
     const imported = [];
@@ -128,7 +128,7 @@ test('owner cancellation stops a batch after the current file without opening th
 });
 
 test.each(['confirm', 'overwrite'])('World Info %s waits for deletion and stops on deletion failure', async mode => {
-    const { createWorldInfoImportUi } = await import('../public/scripts/world-info-import-ui.js');
+    const { createWorldInfoImportUi } = await import('../app/lib/world-info/world-info-import-ui.js');
     const previous = { fetch: globalThis.fetch, FormData: globalThis.FormData };
     const post = vi.fn();
     let resolveDelete;

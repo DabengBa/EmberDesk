@@ -211,7 +211,7 @@ describe('native-ready entry DOM contracts', () => {
     });
 
     test.each(['confirm', 'cancel'])('dialogue hide %s retains its class and display contract', kind => {
-        const source = read('app/compat/workspace-dialogue.ts');
+        const source = read('app/lib/chat/dialogue-store.ts');
         const start = source.indexOf('hide: kind => {');
         const end = source.indexOf('schedule: callback =>', start);
         expect(start).toBeGreaterThanOrEqual(0);
@@ -257,7 +257,7 @@ test('React initialization installs native UI contexts through the app startup o
     expect(entry).toContain('installContexts: () => deps.installUiContexts(refreshMainChatPresentation)');
     expect(entry).toContain('mountChat: refreshMainChatPresentation');
     expect(entry).toContain('scheduleChatPresentation: scheduleMainChatMessageListPanelRefresh');
-    expect(entry).toMatch(/import \{[^}]*scheduleMainChatMessageListPanelRefresh[^}]*\} from '\.\.\/\.\.\/compat\/workspace-main-chat';/);
+    expect(entry).toMatch(/import \{[^}]*scheduleMainChatMessageListPanelRefresh[^}]*\} from '\.\.\/\.\.\/lib\/chat\/main-chat-store';/);
     expect(entry).not.toContain('createWorkspaceInitializationBindings');
     expect(nativeStartup).toContain('saveSettings: (loopCounter?: number, options?: unknown) => getInstalledWorkspaceSettingsLifecycle().saveSettings(loopCounter, options)');
     expect(nativeStartup).toContain('installWorkspaceUiContexts({');

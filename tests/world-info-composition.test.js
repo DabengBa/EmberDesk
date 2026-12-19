@@ -3,7 +3,7 @@ vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: { info: 
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: text => text }));
 
 test('editor composition owns one session and synchronizes live world lists', async () => {
-    const { createWorldInfoEditorComposition } = await import('../public/scripts/world-info-editor-composition.js');
+    const { createWorldInfoEditorComposition } = await import('../app/lib/world-info/world-info-editor-composition.js');
     let worldNames = ['one'];
     let active = ['one'];
     const observed = [];
@@ -27,7 +27,7 @@ test('editor composition owns one session and synchronizes live world lists', as
 });
 
 test('runtime composition registers events once without a command subsystem', async () => {
-    const { createWorldInfoRuntimeInitializer } = await import('../public/scripts/world-info-runtime.js');
+    const { createWorldInfoRuntimeInitializer } = await import('../app/lib/world-info/world-info-runtime.js');
     const handlers = new Map();
     let activations = new Map();
     const active = [];
@@ -48,7 +48,7 @@ test('runtime composition registers events once without a command subsystem', as
 });
 
 test('reference UI forwards explicit names to the existing global command without reading DOM', async () => {
-    const { createWorldInfoReferenceUi } = await import('../public/scripts/world-info-reference-ui.js');
+    const { createWorldInfoReferenceUi } = await import('../app/lib/world-info/world-info-reference-ui.js');
     const setGlobal = vi.fn(names => names);
     const ui = createWorldInfoReferenceUi({ setWorldInfoGlobalActiveNames: setGlobal });
     expect(ui.onWorldInfoChange(['book', 'missing'])).toEqual(['book', 'missing']);

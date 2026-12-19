@@ -123,8 +123,8 @@ describe('native notifications compatibility', () => {
         expect(start).toBeGreaterThanOrEqual(0);
         runInNewContext(source.slice(start, end), { toastr: notifications, t });
         const world = { charLore: [{ name: 'character', extraBooks: ['A'] }] };
-        vi.doMock('../public/scripts/world-info-state.js', () => ({ world_info: world, world_names: ['A'] }));
-        const { createWorldInfoBookUi } = await import('../public/scripts/world-info-book-ui.js');
+        vi.doMock('../app/lib/world-info/world-info-state.js', () => ({ world_info: world, world_names: ['A'] }));
+        const { createWorldInfoBookUi } = await import('../app/lib/world-info/world-info-book-ui.js');
         const oldFetch = globalThis.fetch;
         globalThis.fetch = vi.fn()
             .mockResolvedValueOnce({ ok: true, json: async () => ({ worldInfos: [{ name: 'A', entryCount: 1, boundCharacters: ['character'], deleteCandidateAvatars: [] }] }) })
@@ -156,7 +156,7 @@ describe('native notifications compatibility', () => {
         const end = source.indexOf('\n    });', start) + '\n    });'.length;
         expect(start).toBeGreaterThanOrEqual(0);
         runInNewContext(source.slice(start, end), { toastr: notifications, t });
-        const { createWorldInfoImportUi } = await import('../public/scripts/world-info-import-ui.js');
+        const { createWorldInfoImportUi } = await import('../app/lib/world-info/world-info-import-ui.js');
         const input = {}, menu = new Element('div');
         document.querySelector = selector => selector === '#world_import_file' ? input : selector === '#world_import_menu_item' ? menu : document.body;
         const oldFetch = globalThis.fetch, OldFormData = globalThis.FormData;
@@ -243,10 +243,10 @@ describe('native notifications compatibility', () => {
         const t = (parts, ...values) => parts.reduce((value, part, i) => value + part + (values[i] ?? ''), '');
         runInNewContext(source.slice(start, end), { toastr: notifications, t });
 
-        vi.doMock('../public/scripts/world-info-state.js', () => ({ world_names: [] }));
+        vi.doMock('../app/lib/world-info/world-info-state.js', () => ({ world_names: [] }));
         vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t, translate: value => value }));
-        const { createWorldInfoReferenceUi } = await import('../public/scripts/world-info-reference-ui.js');
-        const { createRegexPresetController } = await import('../public/scripts/extensions/regex/regex-preset-controller.js');
+        const { createWorldInfoReferenceUi } = await import('../app/lib/world-info/world-info-reference-ui.js');
+        const { createRegexPresetController } = await import('../app/lib/regex/regex-preset-controller.js');
         const control = { worldInfoChid: 0, style: {} };
         globalThis.document.querySelector = selector => selector === '#import_character_info' ? control : globalThis.document.body;
         delete globalThis.jQuery;
@@ -257,7 +257,7 @@ describe('native notifications compatibility', () => {
         expect(first.classList.contains('interactable')).toBe(true);
         expect(first.attributes.title).toBe('Tap to close');
 
-        const regexSource = readFileSync(new URL('../public/scripts/extensions/regex/index.js', import.meta.url), 'utf8');
+        const regexSource = readFileSync(new URL('../app/lib/regex/index.js', import.meta.url), 'utf8');
         const initStart = regexSource.indexOf('export async function init()');
         const binding = regexSource.match(/^const toastr = .*;$/m)?.[0];
         expect(binding).toBeDefined();
@@ -307,7 +307,7 @@ describe('native notifications compatibility', () => {
     test('real World Info batch progress and cleanup work without jQuery through the startup subscriber', async () => {
         const t = (parts, ...values) => parts.reduce((value, part, i) => value + part + (values[i] ?? ''), '');
         vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t, translate: value => value }));
-        const { createWorldInfoImportUi } = await import('../public/scripts/world-info-import-ui.js');
+        const { createWorldInfoImportUi } = await import('../app/lib/world-info/world-info-import-ui.js');
         const source = readFileSync(new URL('../app/lib/workspace-toast-lifecycle.js', import.meta.url), 'utf8');
         const start = source.indexOf('toastr.subscribe(function (args) {');
         const end = source.indexOf('\n    });', start) + '\n    });'.length;

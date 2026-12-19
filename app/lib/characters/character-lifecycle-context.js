@@ -1,4 +1,4 @@
-import { requireCharacterLifecycleShellContext } from '../../../public/scripts/character-lifecycle-shell-context.js';
+import { requireCharacterLifecycleShellContext } from './lifecycle-shell-context.ts';
 import { workspaceDiagnostics } from '../workspace-diagnostics.ts';
 import { animation_duration, animation_easing } from '../workspace-motion.ts';
 import { escapeHtml } from '../utils/index.ts';

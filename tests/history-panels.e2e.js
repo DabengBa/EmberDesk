@@ -675,7 +675,7 @@ uiTest('history backdrop interaction preserves current close behavior', async ({
 uiTest('the compatibility confirmation presents content and Escape cancels', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { callPopup } = await import('/react/login/workspace/dialogue.js');
+        const { callPopup } = await import('/react/login/workspace/chat.js');
 
         window.__fallbackResult = 'pending';
         callPopup('<b id="fallback-proof">Fallback</b>', 'confirm').then(value => { window.__fallbackResult = value; });
@@ -711,7 +711,7 @@ uiTest('the exported context dialogue adapter resolves confirmation and input th
 uiTest('dialogue input receives focus and Escape cancels', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { callPopup } = await import('/react/login/workspace/dialogue.js');
+        const { callPopup } = await import('/react/login/workspace/chat.js');
         window.__escapeResult = 'pending';
         callPopup('Type a value', 'input', 'initial').then(value => { window.__escapeResult = value; });
     });
@@ -852,13 +852,13 @@ isolatedTest('history delete confirms and reopens after a delete request', async
 uiTest('dialogue content preserves HTML and DOM inputs across a close and reopen', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { callPopup } = await import('/react/login/workspace/dialogue.js');
+        const { callPopup } = await import('/react/login/workspace/chat.js');
         window.__dialogueResults = [];
         callPopup('<strong id="dialogue-html-proof">HTML</strong>', 'confirm').then(value => window.__dialogueResults.push(value));
     });
     await expect(page.locator('#dialogue-html-proof')).toHaveText('HTML');
     await page.evaluate(async () => {
-        const { callPopup } = await import('/react/login/workspace/dialogue.js');
+        const { callPopup } = await import('/react/login/workspace/chat.js');
         document.querySelector('#dialogue_popup_cancel').click();
         const node = document.createElement('button');
         node.id = 'dialogue-node-proof';
@@ -874,7 +874,7 @@ uiTest('dialogue content preserves HTML and DOM inputs across a close and reopen
     await page.waitForTimeout(700);
     await expect(page.locator('#shadow_popup')).toBeVisible();
     await page.evaluate(async () => {
-        const { callPopup } = await import('/react/login/workspace/dialogue.js');
+        const { callPopup } = await import('/react/login/workspace/chat.js');
         document.querySelector('#dialogue_popup_ok').click();
         const node = document.createElement('span');
         node.id = 'dialogue-reopen-proof';
@@ -892,7 +892,7 @@ uiTest('dialogue content preserves HTML and DOM inputs across a close and reopen
 uiTest('programmatic native dialogue buttons resolve the mounted controller', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { callPopup } = await import('/react/login/workspace/dialogue.js');
+        const { callPopup } = await import('/react/login/workspace/chat.js');
         window.__syntheticDialogueResult = 'pending';
         callPopup('Confirm', 'confirm').then(value => { window.__syntheticDialogueResult = value; });
     });
@@ -901,7 +901,7 @@ uiTest('programmatic native dialogue buttons resolve the mounted controller', as
     await expect.poll(() => page.evaluate(() => window.__syntheticDialogueResult)).toBe(true);
 
     await page.evaluate(async () => {
-        const { callPopup } = await import('/react/login/workspace/dialogue.js');
+        const { callPopup } = await import('/react/login/workspace/chat.js');
         window.__syntheticDialogueResult = 'pending';
         callPopup('Confirm', 'confirm').then(value => { window.__syntheticDialogueResult = value; });
     });
@@ -914,7 +914,7 @@ uiTest('legacy popup commands resolve typed input and cancel results', async ({ 
     await testSetup.awaitST({ page });
 
     await page.evaluate(async () => {
-        const { callPopup } = await import('/react/login/workspace/dialogue.js');
+        const { callPopup } = await import('/react/login/workspace/chat.js');
         window.__dialogueTestResult = 'pending';
         callPopup('Type a value', 'input', 'initial').then(value => { window.__dialogueTestResult = value; });
     });
@@ -923,7 +923,7 @@ uiTest('legacy popup commands resolve typed input and cancel results', async ({ 
     await page.locator('#dialogue_popup_ok').click();
     await expect.poll(() => page.evaluate(() => window.__dialogueTestResult)).toBe('edited');
     await page.evaluate(async () => {
-        const { callPopup } = await import('/react/login/workspace/dialogue.js');
+        const { callPopup } = await import('/react/login/workspace/chat.js');
         window.__dialogueTestResult = 'pending';
         callPopup('Confirm', 'confirm').then(value => { window.__dialogueTestResult = value; });
     });

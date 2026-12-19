@@ -1,7 +1,7 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
-const source = readFileSync(new URL('../public/scripts/message-service-scroll.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../app/lib/chat/messages/message-service-scroll.js', import.meta.url), 'utf8');
 const start = source.indexOf('export function scrollChatToBottom(');
 const end = source.indexOf('let requestId = null;', start);
 const code = source.slice(start, end).replace('export ', '');

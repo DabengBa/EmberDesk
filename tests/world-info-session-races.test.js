@@ -11,7 +11,7 @@ function deferred() {
 }
 
 async function fixture() {
-    const { createWorldInfoWorkbenchSession } = await import('../public/scripts/world-info-workbench-service.js');
+    const { createWorldInfoWorkbenchSession } = await import('../app/lib/world-info/world-info-workbench-service.js');
     const books = {
         Alpha: { entries: { 1: { uid: 1, comment: 'Alpha', key: [], content: '' } } },
         Beta: { entries: { 1: { uid: 1, comment: 'Beta', key: [], content: '' } } },
@@ -57,7 +57,7 @@ describe('workbench async identity', () => {
     });
 
     test('a later selection cancels a slow switch, and a failed load leaves the current book intact', async () => {
-        const { createWorldInfoWorkbenchSession } = await import('../public/scripts/world-info-workbench-service.js');
+        const { createWorldInfoWorkbenchSession } = await import('../app/lib/world-info/world-info-workbench-service.js');
         const gate = deferred();
         const session = createWorldInfoWorkbenchSession({
             worldNames: ['Alpha', 'Beta', 'Missing'],
@@ -76,7 +76,7 @@ describe('workbench async identity', () => {
     });
 
     test('snapshot retains a filtered selection but clears an entry removed from the underlying book', async () => {
-        const { createWorldInfoWorkbenchSession } = await import('../public/scripts/world-info-workbench-service.js');
+        const { createWorldInfoWorkbenchSession } = await import('../app/lib/world-info/world-info-workbench-service.js');
         const data = { entries: { 1: { uid: 1, comment: 'Alpha', key: [], content: '' } } };
         const session = createWorldInfoWorkbenchSession({ worldNames: ['Alpha'], loadWorldInfo: async () => structuredClone(data) });
         await session.selectWorldName('Alpha');
@@ -94,7 +94,7 @@ describe('workbench async identity', () => {
     });
 
     test('a failed book read is not evidence that the selected entry was deleted', async () => {
-        const { createWorldInfoWorkbenchSession } = await import('../public/scripts/world-info-workbench-service.js');
+        const { createWorldInfoWorkbenchSession } = await import('../app/lib/world-info/world-info-workbench-service.js');
         let failed = false;
         const session = createWorldInfoWorkbenchSession({ worldNames: ['Alpha'], loadWorldInfo: async () => failed ? null : { entries: { 1: { uid: 1, key: [] } } } });
         await session.selectWorldName('Alpha');
@@ -105,7 +105,7 @@ describe('workbench async identity', () => {
     });
 
     test('an entry missing from a successful read remains selected while its draft is dirty', async () => {
-        const { createWorldInfoWorkbenchSession } = await import('../public/scripts/world-info-workbench-service.js');
+        const { createWorldInfoWorkbenchSession } = await import('../app/lib/world-info/world-info-workbench-service.js');
         const data = { entries: { 1: { uid: 1, key: [] } } };
         const session = createWorldInfoWorkbenchSession({ worldNames: ['Alpha'], loadWorldInfo: async () => structuredClone(data) });
         await session.selectWorldName('Alpha');
@@ -172,7 +172,7 @@ describe('workbench async identity', () => {
         expect(session.getSelectedEntryUid()).toBe('1');
     });
     test('mounts complete in request order even when a snapshot is delayed', async () => {
-        const { createWorldInfoMountScheduler } = await import('../public/scripts/world-info-workbench-service.js');
+        const { createWorldInfoMountScheduler } = await import('../app/lib/world-info/world-info-workbench-service.js');
         const gate = deferred();
         const mounted = [];
         const schedule = createWorldInfoMountScheduler(async value => {
@@ -257,7 +257,7 @@ describe('workbench async identity', () => {
     test('late save completion does not change selection in another book', async () => {
         const gate = deferred();
         const started = deferred();
-        const { createWorldInfoWorkbenchSession } = await import('../public/scripts/world-info-workbench-service.js');
+        const { createWorldInfoWorkbenchSession } = await import('../app/lib/world-info/world-info-workbench-service.js');
         const session = createWorldInfoWorkbenchSession({
             worldNames: ['Alpha', 'Beta'],
             loadWorldInfo: async () => ({ entries: { 1: { uid: 1, comment: 'entry' } } }),

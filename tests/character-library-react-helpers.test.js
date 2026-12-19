@@ -81,7 +81,7 @@ describe('character library React panel scaffold', () => {
 
     test('bridges the legacy workspace shell into the SPA character-library panel', () => {
         const librarySource = read('app/lib/characters/library-runtime.js');
-        const bridgeSource = read('app/lib/characters/library-panel-bridge.js');
+        const bridgeSource = read('app/lib/characters/library-toolbar-state.js');
         const domSource = read('app/lib/characters/library-runtime-dom.js');
         const toolbarStateSource = read('app/lib/characters/library-toolbar-state.js');
         const listStateSource = read('app/lib/characters/list-state.ts');

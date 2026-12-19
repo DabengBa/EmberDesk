@@ -1,6 +1,6 @@
 import toastr from '/react/login/workspace/notifications.js';
 import { DOMPurify, Bowser } from '/react/login/workspace/foundation.js';
-import { getWorkspaceBulkDeleteController, runDialoguePopupCommand } from '/react/login/workspace/dialogue.js';
+import { getWorkspaceBulkDeleteController, runDialoguePopupCommand } from '/react/login/workspace/chat.js';
 import { runHistoryRowCommand } from './workspace-interaction-commands.js';
 
 import { online_status, requestSettingsSave } from '/react/login/workspace/settings.js';

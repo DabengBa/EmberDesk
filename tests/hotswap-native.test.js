@@ -85,7 +85,7 @@ test('actual tag folder consumer passes native targets to the shared avatar rend
     }
     const tagContext = { $: () => { throw Error('folder must not use jQuery'); }, FOLDER_TEMPLATE: template, TAG_FOLDER_TYPES: { open: { class: 'open', fa_icon: 'icon' } },
         requireCharacterTagsShellContext: () => ({ buildAvatarList: s.context.buildAvatarList }), applyTagColors: () => {}, t: parts => parts.join('') };
-    const getTagBlock = extract('public/scripts/character-tags-render.js', 'function getTagBlock(', '\n/**', tagContext);
+    const getTagBlock = extract('app/lib/tags/render.js', 'function getTagBlock(', '\n/**', tagContext);
     const result = getTagBlock({ folder_type: 'open', name: 'Folder', id: 'f' }, [{ id: 2, type: 'character', item: { name: 'Two', fav: true } }]);
     const folder = result.querySelector('.bogus_folder_avatars_block');
     expect(result).not.toBe(template);

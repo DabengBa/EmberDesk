@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { readRepoFile } from './helpers/frontend-compatibility-contract.js';
 
 const host = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
-const regexInit = readRepoFile('public/scripts/extensions/regex/index.js');
+const regexInit = readRepoFile('app/lib/regex/index.js');
 const script = readRepoFile('app/lib/settings/runtime.js');
 const startup = readRepoFile('app/lib/workspace-startup.ts');
 
@@ -16,9 +16,9 @@ test('WorkspaceHost delegates only the Regex drawer to the declarative owner', (
 test('the regex owner stays lazy and listens for feature publication', () => {
     const owner = readRepoFile('app/components/workspace/WorkspaceRegexPanel.tsx');
     expect(owner).toContain('const RegexSettingsPanel = lazy(() => import(\'../regex/RegexSettingsPanel\')');
-    expect(owner).toContain('\'emberdesk:regex-panel-props\'');
+    expect(owner).toContain('subscribeRegexPanelProps');
     expect(owner).not.toContain('from \'../regex/RegexSettingsPanel\'');
-    expect(regexInit).toContain('\'emberdesk:regex-panel-props\'');
+    expect(regexInit).toContain('publishRegexPanelProps(');
     expect(regexInit).not.toContain('mountRegexSettings(');
 });
 

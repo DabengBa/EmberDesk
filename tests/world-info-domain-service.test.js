@@ -17,7 +17,7 @@ function read(relativePath) {
 
 describe('world info domain and workbench services', () => {
     test('workbench commands preserve search, sort, global selection and depth effects', async () => {
-        const { createWorldInfoWorkbenchCommands } = await import('../public/scripts/world-info-workbench-service.js');
+        const { createWorldInfoWorkbenchCommands } = await import('../app/lib/world-info/world-info-workbench-service.js');
         const calls = [];
         let selected = [];
         let depth = 3;
@@ -54,7 +54,7 @@ describe('world info domain and workbench services', () => {
         ['alpha,/beta,gamma/gi,delta', ['alpha', '/beta,gamma/gi'], 'delta'],
         ['/alpha/gi,/beta/gi,', ['/alpha/gi', '/beta/gi'], ''],
     ])('keyword tokenizer rescans the first character after a separator: %s', async (input, expected, pending) => {
-        const { customTokenizer, splitKeywordsAndRegexes } = await import('../public/scripts/world-info-keywords.js');
+        const { customTokenizer, splitKeywordsAndRegexes } = await import('../app/lib/world-info/world-info-keywords.js');
         const tokens = [];
         const result = customTokenizer({ _type: 'custom_call', term: input }, undefined, item => tokens.push(item.text));
         expect(tokens).toEqual(expected);
@@ -63,7 +63,7 @@ describe('world info domain and workbench services', () => {
     });
 
     test('domain module owns pure entry projection helpers without DOM access', async () => {
-        const domain = await import('../public/scripts/world-info-domain.js');
+        const domain = await import('../app/lib/world-info/world-info-domain.js');
 
         const entry = {
             uid: 3,
@@ -83,7 +83,7 @@ describe('world info domain and workbench services', () => {
             vectorized: true,
         };
 
-        const { getWorldInfoWorkbenchPositionLabel } = await import('../public/scripts/world-info-domain-entry-projection.js');
+        const { getWorldInfoWorkbenchPositionLabel } = await import('../app/lib/world-info/world-info-domain-entry-projection.js');
         expect(getWorldInfoWorkbenchPositionLabel(entry)).toBe('世界书');
         expect(domain.buildWorldInfoWorkbenchEntrySummary(entry)).toMatchObject({
             uid: '3',
@@ -101,12 +101,12 @@ describe('world info domain and workbench services', () => {
         });
         expect(detail.key).toEqual(['sword', 'blade']);
 
-        const source = read('public/scripts/world-info-domain.js');
+        const source = read('app/lib/world-info/world-info-domain.js');
         expect(source).not.toMatch(/\$\(|document\.|jQuery|select2/i);
     });
 
     test('domain sort and filter pipeline does not read workbench DOM', async () => {
-        const domain = await import('../public/scripts/world-info-domain.js');
+        const domain = await import('../app/lib/world-info/world-info-domain.js');
 
         const entries = [
             { uid: 1, order: 10, comment: 'B', key: [], keysecondary: [], displayIndex: 1 },
@@ -128,13 +128,13 @@ describe('world info domain and workbench services', () => {
         expect(Array.isArray(filled[0].key)).toBe(true);
         expect(filled[0].characterFilter).toEqual({ isExclude: false, names: [], tags: [] });
 
-        const source = read('public/scripts/world-info-domain.js');
+        const source = read('app/lib/world-info/world-info-domain.js');
         expect(source).not.toContain('$(\'#world_info_sort_order\')');
         expect(source).not.toContain('worldInfoFilter');
     });
 
     test('workbench service owns selection state and entry list without workbench DOM', async () => {
-        const service = (vi.resetModules(), await import('../public/scripts/world-info-workbench-service.js'));
+        const service = (vi.resetModules(), await import('../app/lib/world-info/world-info-workbench-service.js'));
 
         const books = {
             Alpha: {
@@ -227,13 +227,13 @@ describe('world info domain and workbench services', () => {
         });
         expect(snapshot.selectedEntry.comment).toBe('One Renamed');
 
-        const source = read('public/scripts/world-info-workbench-service.js');
+        const source = read('app/lib/world-info/world-info-workbench-service.js');
         expect(source).not.toMatch(/\$\(|document\.|select2/i);
         expect(source).not.toContain('world-info-body');
     });
 
     test('world-info facade reuses domain and workbench service modules', () => {
-        const source = read('public/scripts/world-info.js');
+        const source = read('app/lib/world-info/world-info.js');
         expect(source).toContain('from \'./world-info-domain.js\'');
         expect(source).toContain('from \'./world-info-workbench-service.js\'');
         expect(source).toContain('createWorldInfoWorkbenchSession');
@@ -242,7 +242,7 @@ describe('world info domain and workbench services', () => {
     });
 
     test('workbench service builds React panel state without workbench DOM', async () => {
-        const service = (vi.resetModules(), await import('../public/scripts/world-info-workbench-service.js'));
+        const service = (vi.resetModules(), await import('../app/lib/world-info/world-info-workbench-service.js'));
         const books = {
             Alpha: {
                 entries: {
@@ -294,7 +294,7 @@ describe('world info domain and workbench services', () => {
     });
 
     test('workbench service preserves injected fuzzy filters and relevance scores', async () => {
-        const service = (vi.resetModules(), await import('../public/scripts/world-info-workbench-service.js'));
+        const service = (vi.resetModules(), await import('../app/lib/world-info/world-info-workbench-service.js'));
         const entries = {
             1: { uid: 1, comment: 'First', group: 'target', key: [], keysecondary: [], order: 100, position: 0, content: '', constant: false, disable: false },
             2: { uid: 2, comment: 'Second', group: 'target', key: [], keysecondary: [], order: 1, position: 0, content: '', constant: false, disable: false },
@@ -321,7 +321,7 @@ describe('world info domain and workbench services', () => {
 
 
     test('public world-info barrel re-exports domain and workbench service without re-owning pure projection logic', () => {
-        const source = read('public/scripts/world-info.js');
+        const source = read('app/lib/world-info/world-info.js');
         // Pure projection helpers are thin wrappers over domain module.
         expect(source).toContain('export { domainGetWorldInfoWorkbenchPositionLabel as getWorldInfoWorkbenchPositionLabel };');
         expect(source).toContain('export { domainBuildWorldInfoWorkbenchEntrySummary as buildWorldInfoWorkbenchEntrySummary };');
@@ -335,7 +335,7 @@ describe('world info domain and workbench services', () => {
         expect(source).toContain('applyFilters: entries => getWorldInfoFilter().applyFilters(entries)');
         expect(source).toContain('getSearchScore: uid => getWorldInfoFilter().getScore(FILTER_TYPES.WORLD_INFO_SEARCH, uid)');
         expect(source).toContain('export function setWorldInfoGlobalActiveNames(names)');
-        const editorUi = read('public/scripts/world-info-editor-ui.js');
+        const editorUi = read('app/lib/world-info/world-info-editor-ui.js');
         expect(editorUi).toContain('worldInfoRepository.mutate(worldName, async save =>');
         expect(editorUi).toContain('await save(data);');
         expect(editorUi).toContain('await session.selectEntry(entry.uid);');

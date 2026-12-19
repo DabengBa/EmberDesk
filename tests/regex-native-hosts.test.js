@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 // Exercise the production popup consumers with no jQuery global.
-const source = readFileSync(new URL('../public/scripts/extensions/regex/index.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../app/lib/regex/index.js', import.meta.url), 'utf8');
 function extract(start, end, context) {
     const from = source.indexOf(start);
     return runInNewContext(`(${source.slice(from, source.indexOf(end, from)).replace('export ', '')})`, context);
@@ -72,6 +72,7 @@ test('regex init publishes drawer props for the declarative React owner', async 
         saveScriptsByType: () => {}, saveSettingsStrict: () => {}, refreshRegexEffects: () => {},
         toastr: {}, uuidv4: () => {}, SCRIPT_TYPES: {}, regexToolbar: { id: 'toolbar' },
         getToolBindingsBridge: () => ({ id: 'bindings' }),
+        publishRegexPanelProps: vi.fn(),
         loadRegexScripts: async () => {}, eventSource: { on: vi.fn() },
         event_types: {}, onMainApiChanged: () => {}, checkCharEmbeddedRegexScripts: () => {},
         purgeEmbeddedRegexScripts: () => {}, onPresetRenamed: () => {},
@@ -83,13 +84,12 @@ test('regex init publishes drawer props for the declarative React owner', async 
     await init();
     expect(panel.children).toEqual([]);
     expect(mount).not.toHaveBeenCalled();
-    expect(context.__emberDeskRegexPanelProps).toMatchObject({
+    expect(context.publishRegexPanelProps).toHaveBeenCalledTimes(1);
+    expect(context.publishRegexPanelProps).toHaveBeenCalledWith(expect.objectContaining({
         list: context.regexListBridge,
         toolbar: context.regexToolbar,
         presets: { id: 'presets' },
         toolBindings: { id: 'bindings' },
-    });
-    expect(events).toHaveLength(1);
-    expect(events[0].type).toBe('emberdesk:regex-panel-props');
-    expect(events[0].detail).toBe(context.__emberDeskRegexPanelProps);
+    }));
+    expect(events).toHaveLength(0);
 });

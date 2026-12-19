@@ -9,8 +9,8 @@ vi.doMock('../app/lib/events.ts', () => ({ eventSource: { emit: vi.fn() }, event
 vi.doMock('../app/lib/constants.ts', () => ({ CHAT_TRUNCATION: {}, debounce_timeout: {} }));
 vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({}), fetchWithCsrfRecovery: undefined }));
 vi.doMock('../app/lib/characters/character-lifecycle-service.js', () => ({ createOrEditCharacter: vi.fn(), acknowledgeLegacyCharacterWrite: vi.fn() }));
-vi.doMock('../public/scripts/message-service.js', () => ({ ensureMessageMediaIsArray: vi.fn(), scrollChatToBottom: vi.fn(), updateMessageElement: vi.fn() }));
-vi.doMock('../public/scripts/delete-character-preflight.js', () => ({ runDeleteCharacterClosePreflight: vi.fn() }));
+vi.doMock('../app/lib/chat/messages/message-service.js', () => ({ ensureMessageMediaIsArray: vi.fn(), scrollChatToBottom: vi.fn(), updateMessageElement: vi.fn() }));
+vi.doMock('../app/lib/characters/delete-preflight.ts', () => ({ runDeleteCharacterClosePreflight: vi.fn() }));
 vi.doMock('../app/lib/chat/ops-shell-context.ts', () => ({ getChatOpsShellContext: () => shell, requireChatOpsShellContext: () => shell }));
 vi.doMock('../app/lib/chat/greetings.ts', () => ({ buildGreetingOptions: vi.fn(), canSwitchGreeting: vi.fn(), replaceGreeting: vi.fn() }));
 vi.doMock('../app/stores/composer-store.ts', () => ({ getComposerSnapshot: () => ({}), renameComposerDraftContext: vi.fn(), requestComposerFocus: vi.fn(), subscribeComposerState: () => () => {} }));

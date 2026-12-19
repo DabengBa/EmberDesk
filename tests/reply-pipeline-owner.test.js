@@ -5,9 +5,9 @@ vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: new Prox
 
 const worldInfo = vi.fn(() => { throw new Error('WI must not be re-evaluated'); });
 const attempts = vi.fn(async () => undefined);
-vi.doMock('../public/scripts/world-info-service.js', () => ({ getWorldInfoPrompt: worldInfo }));
+vi.doMock('../app/lib/world-info/world-info-service.js', () => ({ getWorldInfoPrompt: worldInfo }));
 vi.doMock('../app/stores/composer-store.ts', () => ({ getComposerValue: vi.fn(), getComposerSnapshot: vi.fn(() => ({ value: '', contextKey: null, revision: 0 })), clearComposerValue: vi.fn() }));
-vi.doMock('../public/scripts/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
+vi.doMock('../app/lib/chat/memory/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
 vi.doMock('../app/lib/generation/shared-state.ts', () => ({
     executeGenerationAttempts: attempts, createGenerationCommandPlan: () => ({ attempts: [] }), createGenerationRequestEnvelope: vi.fn(), isForegroundGenerationEntry: undefined,
 }));

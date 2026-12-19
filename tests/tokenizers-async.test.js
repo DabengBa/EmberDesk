@@ -4,7 +4,7 @@ const characters = [{ chat: '' }];
 const settings = { openai_model: 'gpt-test' };
 vi.doMock('localforage', () => ({ default: { createInstance: () => ({}) } }));
 
-const { getCharactersOwner } = await import('/react/login/workspace/characters.js');
+const { getCharactersOwner } = await import('../app/stores/characters-store.ts');
 const { getWorkspaceSettingsOwner } = await import('/react/login/workspace/settings.js');
 const { loadCsrfToken } = await import('../app/lib/request-context.ts');
 const { TOKEN_PADDING } = await import('../app/lib/constants.ts');

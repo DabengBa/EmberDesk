@@ -1,12 +1,12 @@
 import { describe, expect, vi, test } from 'vitest';
-import { getMessageUid, preserveMessageUid } from '../public/scripts/message-uid.js';
+import { getMessageUid, preserveMessageUid } from '../app/lib/chat/messages/message-uid.js';
 import { fetchWithCsrfRecovery, loadCsrfToken } from '../app/lib/request-context.ts';
 import { createWorkspaceConnectivityController } from '../public/scripts/workspace-connectivity.js';
 
 vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: { error() {}, warning() {}, info() {}, clear() {} } }));
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: { on() {}, emit: async () => {} }, event_types: {} }));
 vi.doMock('../app/lib/characters/character-lifecycle-service.js', () => ({ createOrEditCharacter: async () => {}, acknowledgeLegacyCharacterWrite: vi.fn() }));
-vi.doMock('../public/scripts/message-service.js', () => ({
+vi.doMock('../app/lib/chat/messages/message-service.js', () => ({
     ensureMessageMediaIsArray(message) {
         if (message && typeof message === 'object') {
             message.extra ??= {};
@@ -15,7 +15,7 @@ vi.doMock('../public/scripts/message-service.js', () => ({
     },
     scrollChatToBottom() {},
 }));
-vi.doMock('../public/scripts/delete-character-preflight.js', () => ({ runDeleteCharacterClosePreflight: async () => {} }));
+vi.doMock('../app/lib/characters/delete-preflight.ts', () => ({ runDeleteCharacterClosePreflight: async () => {} }));
 vi.doMock('../app/lib/chat/ops-shell-context.ts', () => ({ getChatOpsShellContext: () => null, requireChatOpsShellContext: () => ({ state: {} }) }));
 vi.doMock('../app/lib/chat/greetings.ts', () => ({ buildGreetingOptions: () => [], canSwitchGreeting: () => false, replaceGreeting: x => x }));
 vi.doMock('../app/stores/composer-store.ts', () => ({

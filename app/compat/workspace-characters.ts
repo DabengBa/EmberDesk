@@ -22,7 +22,7 @@ export { exportCharacter } from '../lib/history-panel-service';
 export { updateCharacterSearchSort } from '../lib/workspace-drawer-service';
 export { createCharacterImportExportOperations } from '../lib/characters/import-export.js';
 export { createCharacterCardOperations } from '../lib/characters/card-operations.js';
-export { createCharacterCompatibilityBindings } from '../lib/characters/compatibility-bindings.js';
+export { createCharacterCompatibilityBindings } from '../lib/characters/authoring-ops.js';
 export { createCharacterExportPopupAdapter } from '../lib/characters/export-popup-adapter.js';
 export { createAuthoringCharacterOperations, createCharacterSaveScheduler, createCharacterDeleteReconciliation } from '../lib/characters/authoring-ops.js';
 export { createCharacterQueries } from '../lib/characters/character-queries.js';
@@ -96,3 +96,33 @@ authoringOwner.subscribe(state => {
     menu_type = state.menuType;
     create_save = state.createSave;
 });
+export {
+    tag_map,
+    tags,
+    importTags,
+    tag_sort_mode,
+    getTagsList,
+    tag_import_setting,
+    createBulkTagEditorRuntime,
+    openCharacterTagManager,
+} from '../lib/tags/index.js';
+export {
+    entitiesFilter,
+    FILTER_TYPES,
+    FILTER_STATES,
+    FilterHelper,
+    fuzzySearchCategories,
+} from '../lib/characters/filters.js';
+export { requireCharacterTagsShellContext } from '../lib/tags/shell-context.js';
+export { characterGroupOverlay } from '../lib/characters/bulk-edit/BulkEditOverlay.js';
+export { showUnifiedImportConfirm } from '../lib/characters/import-confirm/dialog.js';
+export {
+    convertCharacterBook,
+    getWorldInfoPrompt,
+    loadWorldInfo,
+    reloadEditor,
+    saveWorldInfo,
+    updateWorldInfoList,
+    world_names,
+    importWorldInfo,
+} from '../lib/world-info/world-info.js';

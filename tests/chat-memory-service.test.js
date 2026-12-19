@@ -10,8 +10,8 @@ vi.doMock('../public/scripts/generation-shell-context.js', () => ({ requireGener
 vi.doMock('../public/scripts/utils.js', () => ({ uuidv4: () => 'new-id' }));
 vi.doMock('../app/lib/constants.ts', () => ({ IGNORE_SYMBOL: 'ignore' }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: value => value }));
-const service = await import('../public/scripts/chat-memory-service.js');
-const core = await import('../public/scripts/chat-memory-core.js');
+const service = await import('../app/lib/chat/memory/chat-memory-service.js');
+const core = await import('../app/lib/chat/memory/chat-memory-core.js');
 
 beforeEach(() => {
     handlers = {};

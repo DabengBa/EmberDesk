@@ -5,7 +5,7 @@ import Fuse from 'fuse.js';
 import { t, translate, useTranslated } from '../../lib/i18n/index.ts';
 import { macroBrowserStyles as styles } from './macro-browser.styles.js';
 
-export type MacroBrowserMacro = import('../../../public/scripts/macros/engine/MacroRegistry.js').MacroDefinition;
+export type MacroBrowserMacro = import('../../lib/macros/engine/MacroRegistry.js').MacroDefinition;
 
 type MacroBrowserHelpers = {
     formatMacroSignature: (macro: MacroBrowserMacro) => string;

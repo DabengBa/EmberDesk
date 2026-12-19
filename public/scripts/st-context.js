@@ -1,6 +1,6 @@
 import { getGenerationShellContext } from './generation-shell-context.js';
-import { getCharacterLifecycleShellContext } from './character-lifecycle-shell-context.js';
-import { callPopup } from '/react/login/workspace/dialogue.js';
+import { getCharacterLifecycleShellContext } from '/react/login/workspace/foundation.js';
+import { callPopup } from '/react/login/workspace/chat.js';
 import {
     getCharacters,
     getOneCharacter,
@@ -45,8 +45,8 @@ import {
     scrollOnMediaLoad,
     scrollChatToBottom,
     updateMessageBlock,
-} from './message-service.js';
-import { sendSystemMessage } from './system-messages.js';
+} from '/react/login/workspace/prompt-runtime.js';
+import { sendSystemMessage } from '/react/login/workspace/prompt-runtime.js';
 import {
     clearChat,
     deleteLastMessage,
@@ -86,24 +86,22 @@ import {
 import { addLocaleData, getCurrentLocale, t, translate } from '/react/login/workspace/foundation.js';
 import { hideLoader, showLoader } from './loader.js';
 import { loader } from '/react/login/workspace/action-loader.js';
-import { MacrosParser } from './macros.js';
+import { MacrosParser, macros } from '/react/login/workspace/prompt-runtime.js';
 import { callGenericPopup, Popup, POPUP_RESULT, POPUP_TYPE } from './popup.js';
 import { power_user, registerDebugFunction } from './power-user.js';
 import { getPresetManager } from './preset-manager.js';
 import { humanizedDateTime, isMobile, shouldSendOnEnter } from './RossAscends-mods.js';
 
-import { tag_map, tags, importTags } from './tags.js';
+import { tag_map, tags, importTags } from '/react/login/workspace/characters.js';
 import { tokenizers, getTextTokens, getTokenCount, getTokenCountAsync, getTokenizerModel } from '/react/login/workspace/foundation.js';
 import { ToolManager } from './tool-calling.js';
 import { accountStorage } from '/react/login/workspace/settings.js';
 import { timestampToMoment, uuidv4, importFromExternalUrl } from './utils.js';
 import { addGlobalVariable, addLocalVariable, decrementGlobalVariable, decrementLocalVariable, deleteGlobalVariable, deleteLocalVariable, existsGlobalVariable, existsLocalVariable, getGlobalVariable, getLocalVariable, incrementGlobalVariable, incrementLocalVariable, setGlobalVariable, setLocalVariable } from './variables.js';
-import { convertCharacterBook, getWorldInfoPrompt, loadWorldInfo, reloadEditor, saveWorldInfo, updateWorldInfoList, world_names } from './world-info.js';
+import { convertCharacterBook, getWorldInfoPrompt, loadWorldInfo, reloadEditor, saveWorldInfo, updateWorldInfoList, world_names } from '/react/login/workspace/characters.js';
 import { ChatCompletionService } from './custom-request.js';
-import { updateReasoningUI, parseReasoningFromString } from './reasoning.js';
-import { getChatMemoryView, runImmediateMemoryConsolidation, subscribeChatMemory, updateChatMemorySettings, regenerateChatMemoryTurn, retryChatMemoryTurn, setChatMemoryPinned } from './chat-memory-service.js';
+import { updateReasoningUI, parseReasoningFromString, getChatMemoryView, runImmediateMemoryConsolidation, subscribeChatMemory, updateChatMemorySettings, regenerateChatMemoryTurn, retryChatMemoryTurn, setChatMemoryPinned } from '/react/login/workspace/prompt-runtime.js';
 import { IGNORE_SYMBOL } from '/react/login/workspace/foundation.js';
-import { macros } from './macros/macro-system.js';
 
 // Builders keep the extension surface intact while staying within the
 // complexity budget. Both read the module imports directly; no state is owned.

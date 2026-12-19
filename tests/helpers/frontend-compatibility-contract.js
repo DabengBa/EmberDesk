@@ -122,7 +122,7 @@ const compatibilityContractEntries = Object.freeze([
         id: 'regex-exports-and-placements',
         family: 'regex',
         behavior: 'regex exports and regex_placement numeric values remain stable',
-        currentProvider: 'public/scripts/extensions/regex/engine.js',
+        currentProvider: 'app/lib/regex/engine.js',
         replacementProvider: 'compatible regex provider with identical placement values',
         proofCommand: 'pnpm run test:compat',
         deletionReadiness: 'not-ready',

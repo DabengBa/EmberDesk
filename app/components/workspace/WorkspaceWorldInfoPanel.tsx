@@ -7,7 +7,7 @@ import {
     getWorldInfoPanelProps,
     getWorldInfoServerProps,
     subscribeWorldInfoPanelProps,
-} from '../../compat/world-info-panel-props';
+} from '../../lib/world-info/panel-store';
 
 const WorldInfoWorkbenchPanel = lazy(() => import('../../world-info-workbench').then(m => ({ default: m.WorldInfoWorkbenchPanel })));
 

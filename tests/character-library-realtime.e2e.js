@@ -45,8 +45,8 @@ test('U016 remote deletion cannot change a bulk target or reset folder filtering
         await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' }).first().click();
         await page.evaluate(async () => {
             const { tags, tag_map } = await import('/scripts/tags.js');
-            const { FILTER_TYPES } = await import('/scripts/filters.js');
-            const { entitiesFilter } = await import('/scripts/filters.js');
+            const { FILTER_TYPES } = await import('/react/login/workspace/characters.js');
+            const { entitiesFilter } = await import('/react/login/workspace/characters.js');
             const { power_user } = await import('/scripts/power-user.js');
             const { printCharacters } = await import('/react/login/workspace/character-library-runtime.js');
             tags.push({ id: 'u016-folder', name: 'U016 Folder', folder_type: 'CLOSED' });
@@ -65,7 +65,7 @@ test('U016 remote deletion cannot change a bulk target or reset folder filtering
         await row.click();
         await expect(row.locator('.bulk_select_checkbox')).toBeChecked();
         const selected = () => page.evaluate(async () => {
-            const { characterGroupOverlay } = await import('/scripts/BulkEditOverlay.js');
+            const { characterGroupOverlay } = await import('/react/login/workspace/characters.js');
             const { characters } = await import('/react/login/workspace/characters.js');
             return characterGroupOverlay.selectedCharacters.map(id => characters[id]?.avatar);
         });
@@ -114,8 +114,8 @@ test('U016 remote deletion cannot change a bulk target or reset folder filtering
         await expect(names.last()).toHaveText('ZZZ U016');
         await expect(list.locator('.character-library-react-panel__row').last()).toHaveAttribute('data-index', '45');
         const selectedFolders = await page.evaluate(async () => {
-            const { entitiesFilter } = await import('/scripts/filters.js');
-            const { FILTER_TYPES } = await import('/scripts/filters.js');
+            const { entitiesFilter } = await import('/react/login/workspace/characters.js');
+            const { FILTER_TYPES } = await import('/react/login/workspace/characters.js');
             return entitiesFilter.getFilterData(FILTER_TYPES.TAG).selected;
         });
         expect(selectedFolders).toEqual(['u016-folder']);
@@ -170,7 +170,7 @@ test('U016 tag confirmation keeps its target after the tag popup closes', async 
         });
         await expect.poll(() => page.evaluate(() => window.u016TagInvalidations), { timeout: 12_000 }).toBeGreaterThan(before);
         // Exercise the real close handler even while the native confirmation is open.
-        await page.evaluate(async () => (await import('/scripts/BulkEditOverlay.js')).characterGroupOverlay.bulkTagPopupHandler.hide());
+        await page.evaluate(async () => (await import('/react/login/workspace/characters.js')).characterGroupOverlay.bulkTagPopupHandler.hide());
         await expect(page.locator('#bulk_tag_shadow_popup')).toHaveCount(0);
         await page.waitForTimeout(2500);
         expect(await page.evaluate(async () => {
@@ -287,10 +287,10 @@ test('automatic updates preserve tag and folder selection and re-sort matching r
         await testSetup.awaitST({ page: other });
         await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' }).first().click();
         await page.evaluate(async () => {
-            const app1 = await import('/scripts/filters.js');
+            const app1 = await import('/react/login/workspace/characters.js');
             const app2 = await import('/react/login/workspace/character-library-runtime.js');
             const { tags, tag_map } = await import('/scripts/tags.js');
-            const { FILTER_TYPES } = await import('/scripts/filters.js');
+            const { FILTER_TYPES } = await import('/react/login/workspace/characters.js');
             const { power_user } = await import('/scripts/power-user.js');
             tags.push({ id: 'u015-folder', name: 'U015 Folder', folder_type: 'CLOSED' });
             tag_map['dev-character-005.png'] = ['u015-folder'];
@@ -308,8 +308,8 @@ test('automatic updates preserve tag and folder selection and re-sort matching r
         await expect(rows.nth(1)).toContainText('Dev Character 005');
         await expect(rows).toHaveCount(2);
         const selected = await page.evaluate(async () => {
-            const { entitiesFilter } = await import('/scripts/filters.js');
-            const { FILTER_TYPES } = await import('/scripts/filters.js');
+            const { entitiesFilter } = await import('/react/login/workspace/characters.js');
+            const { FILTER_TYPES } = await import('/react/login/workspace/characters.js');
             return entitiesFilter.getFilterData(FILTER_TYPES.TAG).selected;
         });
         expect(selected).toEqual(['u015-folder']);

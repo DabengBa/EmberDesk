@@ -1,5 +1,5 @@
 import toastr from '../../compat/workspace-notifications.js';
-import { scheduleMainChatMessageListPanelRefresh } from '/react/login/workspace/main-chat.js';
+import { scheduleMainChatMessageListPanelRefresh } from '../chat/main-chat-store.ts';
 import { is_send_press } from '/react/login/workspace/generation-compat.js';
 import { characters, this_chid, getCurrentChatId } from '/react/login/workspace/characters.js';
 import { chatPublicationAccessors, cancelDebouncedChatSave } from '../chat/session-runtime.js';
@@ -11,15 +11,17 @@ import {
     publishReactWorldInfoPanelSnapshot,
     loadWorldInfo,
     worldInfoCache,
-} from '/scripts/world-info.js';
-import { openBoundWorldInfoBook } from '/scripts/world-info-bound-book.js';
+} from '../world-info/world-info.js';
+import { openBoundWorldInfoBook } from '../world-info/world-info-bound-book.js';
+import { registerWorldInfoUiPorts } from '../world-info/ui-ports.js';
 import { power_user } from '/scripts/power-user.js';
 import { delay, getCharaFilename } from '../utils/index.ts';
 import { cancelDebouncedMetadataSave } from '/scripts/feature-settings.js';
 import { t } from '../i18n/runtime.ts';
 import { invalidateMainChatRenderProjection } from '/react/login/workspace/chat-render-model.js';
-import { createCharacterAuthoringDraft } from '/scripts/character-authoring.js';
+import { createCharacterAuthoringDraft } from './authoring-model.js';
 import { createWorkspacePanelCommandPort } from '/scripts/workspace-panel-host-controller.js';
+registerWorldInfoUiPorts({ createWorkspacePanelCommandPort });
 import {
     saveCharacterAuthoringFromPayload,
     getOneCharacter,
@@ -38,7 +40,7 @@ import {
     getCurrentCharacterAuthoringMode,
     getCharacterCardTarget,
     chooseCharacterReplacement,
-} from './authoring-bridge.js';
+} from './authoring-runtime.js';
 import { select_rm_create } from './authoring-selection.js';
 
 function createExternalMediaCommand() {

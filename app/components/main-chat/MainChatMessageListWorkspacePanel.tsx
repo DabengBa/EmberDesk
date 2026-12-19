@@ -6,7 +6,7 @@ import { MainChatReplyViewport } from './MainChatReplyViewport';
 import { MainChatGreetingPicker } from './MainChatGreetingPicker';
 import { useMainChatHotkeys } from './useMainChatHotkeys';
 import { TurnSummaryCard } from './TurnSummaryCard';
-import { projectChatTurnCards } from '../../../public/scripts/chat-turn-card-projection.js';
+import { projectChatTurnCards } from '../../lib/chat/messages/chat-turn-card-projection.js';
 import * as stylex from '@stylexjs/stylex';
 import { m3ChatStyles } from '../../styles/m3-chat.styles';
 

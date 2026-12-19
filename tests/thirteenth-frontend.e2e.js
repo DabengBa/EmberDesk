@@ -17,7 +17,7 @@ test('startup background fitting and dialogue close preserve the entry DOM contr
     const popup = page.locator('#dialogue_popup');
     for (const kind of ['cancel', 'confirm']) {
         await page.evaluate(async () => {
-            const { callPopup } = await import('/react/login/workspace/dialogue.js');
+            const { callPopup } = await import('/react/login/workspace/chat.js');
             window.thirteenthDialogue = callPopup('Entry dialogue fixture', 'confirm', '', { large: true, wide: true });
         });
         await expect(shadow).toBeVisible();

@@ -228,9 +228,9 @@ describe('React workspace panels bridge helpers', () => {
         expect(entry).toContain('const chromeCommands = createWorkspaceChromeCommands(openBySlot);');
         expect(entry).toContain('openCharacterLibrary: openBySlot.characterLibrary,');
         expect(workspacePanelSource).toContain('panelKind: \'characterLibrary\'');
-        expect(read('public/scripts/world-info.js')).toContain('export async function openWorkspaceShellWorldInfo({ preserveOpenDrawers = false } = {})');
+        expect(read('app/lib/world-info/world-info.js')).toContain('export async function openWorkspaceShellWorldInfo({ preserveOpenDrawers = false } = {})');
 
-        expect(read('public/scripts/world-info.js')).toMatch(/const worldInfoMount = await publishReactWorldInfoPanelSnapshot\(\);[\s\S]*?return createWorkspaceShellPanelResult\('worldInfo', worldInfoMount\);/);
+        expect(read('app/lib/world-info/world-info.js')).toMatch(/const worldInfoMount = await publishReactWorldInfoPanelSnapshot\(\);[\s\S]*?return createWorkspaceShellPanelResult\('worldInfo', worldInfoMount\);/);
         expect(scriptSource).not.toContain('function openWorkspaceChildSlotHostImmediate(');
         const drawerDomainSource = read('app/lib/workspace-drawer-domain.ts');
         const drawerStyles = [
@@ -255,7 +255,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(openLibrary).not.toContain('openWorkspaceChildSlotHostImmediate(\'right-nav-panel\')');
         expect(openLibrary).not.toContain('printCharacters(');
         expect(entry).toContain('...getChatPreparationTasks(openWorkspaceShellCharacterLibrary),');
-        expect(read('app/components/main-chat/main-chat-runtime-bridge-commands.js')).toContain('openCharacterLibrary: async () => {');
+        expect(read('app/components/main-chat/main-chat-runtime-message-commands.js')).toContain('openCharacterLibrary: async () => {');
         expect(workspacePanelSource).toContain('panelKind: \'worldInfo\'');
         // The AI Response Configuration drawer is retired with its slot.
         expect(scriptSource).not.toContain('openWorkspaceShellAiConfigDrawer');
@@ -267,7 +267,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).not.toContain('locked: dockState.locked,');
         expect(scriptSource).not.toContain('pinned: dockState.pinned,');
         expect(navigationOwner).toContain('return createWorkspaceShellPanelResult(\'characterLibrary\', true);');
-        expect(read('public/scripts/world-info.js')).toContain('return createWorkspaceShellPanelResult(\'worldInfo\', worldInfoMount);');
+        expect(read('app/lib/world-info/world-info.js')).toContain('return createWorkspaceShellPanelResult(\'worldInfo\', worldInfoMount);');
         expect(entry).toContain('settings: openWorkspaceSettingsDrawer');
         expect(entry).toContain('openSettings: openBySlot.settings');
         expect(scriptSource).not.toContain('window.location.assign(\'/settings\');');
@@ -343,8 +343,8 @@ describe('React workspace panels bridge helpers', () => {
     test('retires the legacy group drawer, shell entry, bookmark conversion, and group-only settings fields', () => {
         const indexHtmlSource = read('app/components/workspace/WorkspaceHost.tsx');
         const scriptSource = read('app/components/workspace/workspace-entry.ts');
-        const tagsSource = read('public/scripts/tags.js');
-        const bookmarksSource = read('public/scripts/chat-branch.js');
+        const tagsSource = read('app/lib/tags/index.js');
+        const bookmarksSource = read('app/lib/chat/runtime/chat-branch.js');
         const settingsSurfaceSource = read('app/components/settings/SettingsSurface.tsx');
 
         expect(indexHtmlSource).not.toContain('id="rm_group_chats_block"');
@@ -383,7 +383,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(fs.existsSync(path.join(repoRoot, 'public/scripts/group-authoring.js'))).toBe(false);
 
         expect(workspacePanelSource).toContain('createCharacterAuthoringSession');
-        expect(workspacePanelSource).toContain('../../../public/scripts/character-authoring.js');
+        expect(workspacePanelSource).toContain('../../lib/characters/authoring-model.js');
         expect(workspacePanelSource).not.toContain('group_chat_feature_removed');
         expect(workspacePanelSource).not.toContain('../public/scripts/group-authoring.js');
         expect(workspacePanelSource).toContain('react-authoring-field');
@@ -540,7 +540,7 @@ describe('React workspace panels bridge helpers', () => {
     test('routes quiet/background requests through the generation service without owner markers', () => {
         const scriptSource = [read('app/components/main-chat/main-chat-runtime.js'), read('app/lib/generation/runtime.js')].join('\n');
         const transportSource = read('app/lib/generation/transport-projection.js');
-        const bridgeStateSource = read('app/components/main-chat/main-chat-runtime-bridge-state.js');
+        const bridgeStateSource = read('app/components/main-chat/main-chat-runtime-projection.js');
         const callerSource = read('app/lib/generation/caller.ts');
         const generationOwner = read('app/lib/generation/shared-state.ts');
         const workspacePanelSource = read('app/workspace-panels.tsx');
@@ -557,7 +557,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(generationOwner).toContain('phase: \'running\'');
         expect(generationOwner).toContain('phase: \'completed\'');
         expect(generationOwner).toContain('phase: ports.isStopped(error) ? \'stopped\' : \'error\'');
-        expect(read('app/components/main-chat/main-chat-runtime-bridge-state.js')).toContain('quietTransport: deps.getQuietTransportBridgeState(),');
+        expect(read('app/components/main-chat/main-chat-runtime-projection.js')).toContain('quietTransport: deps.getQuietTransportBridgeState(),');
 
         expect(workspacePanelSource).not.toContain('data-main-chat-quiet-transport-');
         expect(workspacePanelSource).not.toContain('MainChatQuietTransportState');
@@ -648,7 +648,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).not.toContain('mountWorkspacePanelHost({');
         expect(scriptSource).toContain('publishWorkspaceMainChat(');
         expect(read('app/lib/characters/authoring-react-commands.js')).toContain('createWorkspacePanelCommandPort({');
-        expect(read('public/scripts/world-info.js')).toContain('kind: \'worldInfo\'');
+        expect(read('app/lib/world-info/world-info.js')).toContain('kind: \'worldInfo\'');
         expect(scriptSource).not.toContain('kind: \'extensionsHost\'');
         expect(scriptSource).toContain('const kind = \'mainChatMessageList\'');
         expect(scriptSource).toContain('kind: \'characterAuthoring\'');
@@ -695,7 +695,7 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('wires World Info deferred replay to an independent React host with legacy editor/import state', () => {
-        const scriptSource = read('public/scripts/world-info.js');
+        const scriptSource = read('app/lib/world-info/world-info.js');
 
         expect(scriptSource).not.toContain('mountWorkspacePanelHost');
         expect(scriptSource).not.toContain('function ensureWorldInfoReactHost()');
@@ -724,9 +724,9 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('renders a World Info editor/import/export workflow through React-owned controls and explicit world-info helpers', () => {
-        const scriptSource = read('public/scripts/world-info.js');
+        const scriptSource = read('app/lib/world-info/world-info.js');
         const bridgeSource = read('public/scripts/workspace-panels-react-bridge.js');
-        const worldInfoSource = read('public/scripts/world-info.js');
+        const worldInfoSource = read('app/lib/world-info/world-info.js');
 
         expect(scriptSource).toContain('function getWorldInfoReactCommands()');
         expect(scriptSource).toContain('getWorldInfoReactPanelState');
@@ -745,7 +745,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).toContain('exportWorld: () => exportCurrentWorldInfo()');
         expect(scriptSource).toContain('void publishReactWorldInfoPanelSnapshot();');
         expect(scriptSource).toContain('commands: getWorldInfoReactCommands()');
-        expect([read('public/scripts/world-info.js'), read('app/lib/characters/authoring-runtime.js')].join('\n')).toContain('eventSource.on(event_types.WORLDINFO_SETTINGS_UPDATED');
+        expect([read('app/lib/world-info/world-info.js'), read('app/lib/characters/authoring-runtime.js')].join('\n')).toContain('eventSource.on(event_types.WORLDINFO_SETTINGS_UPDATED');
         expect(scriptSource).not.toContain('$(\'#world_info_search\').val(String(payload?.searchQuery ?? \'\')).trigger(\'input\');');
         expect(scriptSource).not.toContain('$(\'#world_info_sort_order\').val(String(payload?.sortValue ?? \'\')).trigger(\'change\');');
         expect(scriptSource).not.toContain('$(\'#world_editor_select\').val(String(payload?.worldIndex ?? \'\')).trigger(\'change\');');
@@ -762,10 +762,10 @@ describe('React workspace panels bridge helpers', () => {
         expect(worldInfoSource).toContain('export async function selectWorldInfoEditorIndex(worldIndex)');
         expect(worldInfoSource).toContain('export function applyWorldInfoSearchQuery(searchQuery)');
         expect(worldInfoSource).toContain('export function applyWorldInfoSortOption(sortValue)');
-        expect(read('public/scripts/world-info-editor-ui.js')).toContain('async function createWorldInfoEntryFromEditor()');
+        expect(read('app/lib/world-info/world-info-editor-ui.js')).toContain('async function createWorldInfoEntryFromEditor()');
         expect(worldInfoSource).toContain('export { createWorldInfoEntryFromEditor,');
         expect(worldInfoSource).toContain('export { promptToCreateWorldInfo, exportCurrentWorldInfo, renameCurrentWorldInfo, duplicateCurrentWorldInfo, deleteCurrentWorldInfo };');
-        const bookUiSource = read('public/scripts/world-info-book-ui.js');
+        const bookUiSource = read('app/lib/world-info/world-info-book-ui.js');
         expect(bookUiSource).toContain('async function promptToCreateWorldInfo()');
         expect(worldInfoSource).toContain('export function requestWorldInfoImportSelection()');
         expect(bookUiSource).toContain('async function exportCurrentWorldInfo()');
@@ -800,10 +800,10 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('exposes World Info workbench gap-fill commands through the session, facades, and React surface', () => {
-        const worldInfoSource = read('public/scripts/world-info.js');
+        const worldInfoSource = read('app/lib/world-info/world-info.js');
         const serviceSource = [
-            read('public/scripts/world-info-workbench-service.js'),
-            read('public/scripts/world-info-workbench-session-mutations.js'),
+            read('app/lib/world-info/world-info-workbench-service.js'),
+            read('app/lib/world-info/world-info-workbench-session-mutations.js'),
         ].join('\n');
         const commandsSource = read('app/compat/workspace-commands.ts');
         const workbenchSource = [
@@ -820,7 +820,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(worldInfoSource).toContain('bulkSetEntriesEnabled: (uids, enabled) => bulkSetWorldInfoEntriesEnabled(uids, enabled)');
         expect(worldInfoSource).toContain('moveOrCopyEntry: uid => promptMoveOrCopyWorldInfoEntry(uid)');
 
-        const editorUiSource = read('public/scripts/world-info-editor-ui.js');
+        const editorUiSource = read('app/lib/world-info/world-info-editor-ui.js');
         expect(editorUiSource).toContain('async function backfillWorldInfoMemosFromWorkbench()');
         expect(editorUiSource).toContain('async function promptApplyWorldInfoCurrentSorting()');
         expect(editorUiSource).toContain('async function bulkDeleteWorldInfoEntries(uids)');
@@ -895,7 +895,7 @@ describe('React workspace panels bridge helpers', () => {
     test('mounts the React main-chat owner directly into #chat', () => {
         const scriptSource = [
             read('app/components/main-chat/main-chat-runtime.js'),
-            read('app/components/main-chat/main-chat-runtime-bridge-state.js'),
+            read('app/components/main-chat/main-chat-runtime-projection.js'),
         ].join('\n');
         const workspacePanelSource = read('app/workspace-panels.tsx');
         const mainChatSource = read('app/components/main-chat/MainChatMessageListWorkspacePanel.tsx');
@@ -925,8 +925,8 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('passes only a typed main-chat snapshot into the React store', () => {
-        const workspacePanelSource = read('app/compat/workspace-main-chat.ts');
-        const bridgeStateBlock = read('app/components/main-chat/main-chat-runtime-bridge-state.js');
+        const workspacePanelSource = read('app/lib/chat/main-chat-store.ts');
+        const bridgeStateBlock = read('app/components/main-chat/main-chat-runtime-projection.js');
 
         expect(workspacePanelSource).toContain('state: { mainChatSnapshot: MainChatSnapshot }');
         expect(workspacePanelSource).toContain('replaceSnapshot(state.mainChatSnapshot)');
@@ -1023,14 +1023,14 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('world info workbench facade owns snapshot and entry field updates without DOM action bypass', () => {
-        const scriptSource = read('public/scripts/world-info.js');
-        const worldInfoSource = read('public/scripts/world-info.js');
+        const scriptSource = read('app/lib/world-info/world-info.js');
+        const worldInfoSource = read('app/lib/world-info/world-info.js');
         const worldInfoWorkbenchTypesSource = read('app/world-info-workbench-types.ts');
         const worldInfoServiceSource = [
-            read('public/scripts/world-info-workbench-service.js'),
-            read('public/scripts/world-info-workbench-session-mutations.js'),
-            read('public/scripts/world-info-converters.js'),
-            read('public/scripts/world-info-domain.js'),
+            read('app/lib/world-info/world-info-workbench-service.js'),
+            read('app/lib/world-info/world-info-workbench-session-mutations.js'),
+            read('app/lib/world-info/world-info-converters.js'),
+            read('app/lib/world-info/world-info-domain.js'),
         ].join('\n');
         const workbenchSource = [
             read('app/world-info-workbench.tsx'),
@@ -1044,8 +1044,8 @@ describe('React workspace panels bridge helpers', () => {
         expect(worldInfoServiceSource).toContain('sortWorldInfoEntries(');
         // The entry-row switch remounts on disable-only payloads; other field
         // edits keep draft focus, and the scan depth input commits on blur.
-        expect(read('public/scripts/world-info-react-commands.js')).toContain('keys.every(key => key === \'disable\')');
-        expect(read('public/scripts/world-info-react-commands.js')).toContain('return commandName !== \'setScanDepth\';');
+        expect(read('app/lib/world-info/world-info-react-commands.js')).toContain('keys.every(key => key === \'disable\')');
+        expect(read('app/lib/world-info/world-info-react-commands.js')).toContain('return commandName !== \'setScanDepth\';');
 
         expect(worldInfoSource).toContain('export async function updateWorldInfoWorkbenchEntryFields');
         expect(worldInfoSource).toContain('export async function selectWorldInfoWorkbenchEntry');

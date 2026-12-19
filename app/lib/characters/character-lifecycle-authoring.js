@@ -1,4 +1,4 @@
-import { buildCharacterAuthoringFormData, getCharacterAuthoringWriteUrl } from '../../../public/scripts/character-authoring.js';
+import { buildCharacterAuthoringFormData, getCharacterAuthoringWriteUrl } from './authoring-model.js';
 import { shouldRefreshCharacterAfterEdit } from './list-state.ts';
 import { getRequestHeaders } from '../request-context.ts';
 import toastr from '../../compat/workspace-notifications.js';
@@ -29,7 +29,7 @@ import {
     timestampToMoment,
     unshallowCharacter,
 } from './character-lifecycle-context.js';
-import { acknowledgeLegacyCharacterWrite, beginCharacterSave, hasKnownGreetingIdentity } from './character-lifecycle-legacy-write.js';
+import { acknowledgeLegacyCharacterWrite, beginCharacterSave, hasKnownGreetingIdentity } from './character-lifecycle-form.js';
 import { select_selected_character } from './character-lifecycle-navigation.js';
 
 function attachDraftWorldBooks(avatarId) {

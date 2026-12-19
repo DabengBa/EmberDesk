@@ -76,8 +76,7 @@ function RubyPanel({ session, close }: { session: Session; close: () => void }) 
     async function openBook() {
         if (!view.book) return;
         try {
-            const url = '/scripts/world-info.js';
-            const world = await import(/* @vite-ignore */ url);
+            const world = await import('../../lib/world-info/world-info.js');
             await world.updateWorldInfoList();
             if (!await world.openWorldInfoEditor(view.book)) throw new Error('无法打开聊天世界书');
             close();

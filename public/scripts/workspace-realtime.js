@@ -23,7 +23,7 @@ export function withWorkspaceTabHeader(headers = {}) {
     };
 }
 
-let activeLocalBroadcaster = null;
+const ACTIVE_LOCAL_BROADCASTER_KEY = Symbol.for('emberdesk:active-local-broadcaster');
 
 /**
  * Publishes an event on the currently active local BroadcastChannel bridge if started.
@@ -32,10 +32,11 @@ let activeLocalBroadcaster = null;
  * @returns {boolean}
  */
 export function publishLocalWorkspaceEvent(event) {
-    if (!activeLocalBroadcaster || !event || typeof event !== 'object') {
+    const broadcaster = globalThis[ACTIVE_LOCAL_BROADCASTER_KEY];
+    if (!broadcaster || !event || typeof event !== 'object') {
         return false;
     }
-    return activeLocalBroadcaster(event);
+    return broadcaster(event);
 }
 
 /**
@@ -253,7 +254,7 @@ export function createWorkspaceRealtimeClient({
         } catch {
             channel = null;
         }
-        activeLocalBroadcaster = broadcastLocal;
+        globalThis[ACTIVE_LOCAL_BROADCASTER_KEY] = broadcastLocal;
         connectSse();
     }
 
@@ -271,8 +272,8 @@ export function createWorkspaceRealtimeClient({
             }
             channel = null;
         }
-        if (activeLocalBroadcaster === broadcastLocal) {
-            activeLocalBroadcaster = null;
+        if (globalThis[ACTIVE_LOCAL_BROADCASTER_KEY] === broadcastLocal) {
+            globalThis[ACTIVE_LOCAL_BROADCASTER_KEY] = null;
         }
     }
 

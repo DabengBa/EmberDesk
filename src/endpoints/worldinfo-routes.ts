@@ -8,7 +8,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { UserDirectoryList } from '../user-types.ts';
 import sanitize from 'sanitize-filename';
 import { sync as writeFileAtomicSync } from 'write-file-atomic';
-import { setImportedWorldInfoPositions } from '../../public/scripts/world-info-import-placement.js';
+import { setImportedWorldInfoPositions } from '../../app/lib/world-info/world-info-import-placement.js';
 import { invalidateDirectory } from './settings-cache.ts';
 import { canonicalSqliteManager, withCanonicalTransaction } from '../canonical-sqlite.ts';
 import { runCanonicalMigrations } from '../canonical-sqlite-migrations.ts';

@@ -7,15 +7,15 @@ import {
     stopGeneration,
     sendTextareaMessage,
 } from '/react/login/workspace/generation-compat.js';
-import { publishWorkspaceMainChat, scheduleMainChatMessageListPanelRefresh } from '/react/login/workspace/main-chat.js';
+import { publishWorkspaceMainChat, scheduleMainChatMessageListPanelRefresh } from '../../lib/chat/main-chat-store.ts';
 import { characters, this_chid, getCurrentChatId } from '/react/login/workspace/characters.js';
 import { createMainChatScrollWindow } from '/react/login/workspace/chat.js';
 import { trimSpaces, copyText } from '../../lib/utils/index.ts';
 import { CHAT_TRUNCATION } from '../../lib/constants.ts';
-import { getRegexedString, regex_placement } from '/scripts/extensions/regex/engine.js';
+import { getRegexedString, regex_placement } from '../../lib/regex/engine.js';
 import { t, translate } from '../../lib/i18n/runtime.ts';
 import toastr from '../../compat/workspace-notifications.js';
-import { getWorkspaceBulkDeleteController } from '/react/login/workspace/dialogue.js';
+import { getWorkspaceBulkDeleteController } from '../../lib/chat/dialogue-store.ts';
 import { updateEditArrowClasses } from '/react/login/workspace/generation-service.js';
 import { openWorkspaceShellCharacterLibrary } from '../../lib/characters/character-lifecycle-service.js';
 import { chat, chat_metadata, getChatMetadataSession } from '/react/login/workspace/chat-state.js';
@@ -26,12 +26,12 @@ import {
     createWorkspacePanelFallbackResult,
     createWorkspacePanelMountedResult,
 } from '/scripts/workspace-panel-mount-contract.js';
-import { getMainChatFailure, showMainChatFailure } from '/scripts/main-chat-failure.js';
+import { getMainChatFailure, showMainChatFailure } from '../../lib/chat/runtime/main-chat-failure.js';
 
 import {
     replaceGenerationRecoveryMessage,
     scrollChatToBottom,
-} from '/scripts/message-service.js';
+} from '../../lib/chat/messages/message-service.js';
 
 import {
     loadEarlierChatMessages,
@@ -39,12 +39,10 @@ import {
     deleteMessage as deleteMessageService,
     selectChatGreeting,
 } from '../../lib/chat/chat-ops-service.js';
-import { buildMainChatBridgeState, ensureMainChatMessageListReactHost, cleanupMainChatMessageListReactHost } from './main-chat-runtime-bridge-state.js';
-import { buildMainChatBridgeCommands } from './main-chat-runtime-bridge-commands.js';
 import { createMainChatRuntimeViewCommands } from './main-chat-runtime-view-commands.js';
-import { createMainChatRuntimeProjection } from './main-chat-runtime-projection.js';
+import { createMainChatRuntimeProjection, buildMainChatBridgeState, ensureMainChatMessageListReactHost, cleanupMainChatMessageListReactHost } from './main-chat-runtime-projection.js';
 import { installMainChatRuntimeMessageShellContext } from './main-chat-runtime-message-shell-context.js';
-import { createMainChatRuntimeMessageCommands } from './main-chat-runtime-message-commands.js';
+import { createMainChatRuntimeMessageCommands, buildMainChatBridgeCommands } from './main-chat-runtime-message-commands.js';
 import { createMainChatRuntimeMessageUi } from './main-chat-runtime-message-ui.js';
 
 import {

@@ -1,7 +1,7 @@
 import { expect, vi, test } from 'vitest';
-import { createCharacterCompatibilityBindings } from '../app/lib/characters/compatibility-bindings.js';
-vi.doMock('../public/scripts/world-info-state.js', () => ({ world_names: [] }));
-const { createWorldInfoPanelUi } = await import('../public/scripts/world-info-panel-ui.js');
+import { createCharacterCompatibilityBindings } from '../app/lib/characters/authoring-ops.js';
+vi.doMock('../app/lib/world-info/world-info-state.js', () => ({ world_names: [] }));
+const { createWorldInfoPanelUi } = await import('../app/lib/world-info/world-info-panel-ui.js');
 
 test('panel menu and file picker retain keyboard, busy, reset and outside-click behavior without panel jQuery', async () => {
     class Element {
@@ -98,7 +98,7 @@ test('world button reads current character identity and routes numeric draft sen
         throw new Error(`unexpected jQuery: ${selector}`);
     };
     const edit = vi.fn(), embedded = vi.fn(() => false);
-    const { world_names } = await import('../public/scripts/world-info-state.js');
+    const { world_names } = await import('../app/lib/world-info/world-info-state.js');
     try {
         world_names.push('Alice lore');
         createWorldInfoPanelUi({ characters: [{ data: { extensions: { world: 'Alice lore' } } }, { data: { extensions: {} } }],

@@ -5,8 +5,8 @@ vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: new Prox
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: text => text }));
 
 test('chat lorebook picker updates metadata and every button without jQuery', async () => {
-    const { createWorldInfoBookCommands } = await import('../public/scripts/world-info-book-commands.js');
-    const state = await import('../public/scripts/world-info-state.js');
+    const { createWorldInfoBookCommands } = await import('../app/lib/world-info/world-info-book-commands.js');
+    const state = await import('../app/lib/world-info/world-info-state.js');
     const previousDocument = globalThis.document;
     const select = { value: '', options: [], append(option) { this.options.push(option); }, addEventListener(_type, handler) { this.change = handler; } };
     const name = {};
@@ -41,8 +41,8 @@ test('chat lorebook picker updates metadata and every button without jQuery', as
 });
 
 test.each(['delete', 'rename', 'move', 'create overwrite'])('%s enters the shared operation owner before writes', async kind => {
-    const { createWorldInfoBookCommands } = await import('../public/scripts/world-info-book-commands.js');
-    const state = await import('../public/scripts/world-info-state.js');
+    const { createWorldInfoBookCommands } = await import('../app/lib/world-info/world-info-book-commands.js');
+    const state = await import('../app/lib/world-info/world-info-state.js');
     const previousFetch = globalThis.fetch;
     state.setWorldNames(['A', 'B']);
     globalThis.fetch = vi.fn();
@@ -68,8 +68,8 @@ test.each(['delete', 'rename', 'move', 'create overwrite'])('%s enters the share
 });
 
 test('rename reads the latest book after its dialog, inside the operation owner', async () => {
-    const { createWorldInfoBookCommands } = await import('../public/scripts/world-info-book-commands.js');
-    const state = await import('../public/scripts/world-info-state.js');
+    const { createWorldInfoBookCommands } = await import('../app/lib/world-info/world-info-book-commands.js');
+    const state = await import('../app/lib/world-info/world-info-state.js');
     const previousFetch = globalThis.fetch;
     state.setWorldInfo({}); state.setWorldNames(['A']); state.setSelectedWorldInfo([]);
     let owned = false;
@@ -90,8 +90,8 @@ test('rename reads the latest book after its dialog, inside the operation owner'
 });
 
 test('deleting a book with a guarded editor does not send a destructive request', async () => {
-    const { createWorldInfoBookCommands } = await import('../public/scripts/world-info-book-commands.js');
-    const state = await import('../public/scripts/world-info-state.js');
+    const { createWorldInfoBookCommands } = await import('../app/lib/world-info/world-info-book-commands.js');
+    const state = await import('../app/lib/world-info/world-info-state.js');
     const previousFetch = globalThis.fetch;
     state.setWorldNames(['A']);
     globalThis.fetch = vi.fn(async () => ({ ok: false }));
@@ -106,8 +106,8 @@ test('deleting a book with a guarded editor does not send a destructive request'
 });
 
 test('rename restores the active slot through the state command, retaining other edits while awaiting deletion', async () => {
-    const { createWorldInfoBookCommands } = await import('../public/scripts/world-info-book-commands.js');
-    const state = await import('../public/scripts/world-info-state.js');
+    const { createWorldInfoBookCommands } = await import('../app/lib/world-info/world-info-book-commands.js');
+    const state = await import('../app/lib/world-info/world-info-state.js');
     const previousFetch = globalThis.fetch;
     const setGlobal = vi.fn(state.setSelectedWorldInfo);
     const selectEditor = vi.fn();
@@ -138,11 +138,11 @@ test('rename restores the active slot through the state command, retaining other
 });
 
 test.each(['http', 'network'])('confirmed rename preserves activation and editor when the optional list refresh fails: %s', async failure => {
-    const { createWorldInfoBookCommands } = await import('../public/scripts/world-info-book-commands.js');
-    const { createWorldInfoBookSync } = await import('../public/scripts/world-info-book-sync.js');
-    const { createWorldInfoWorkbenchSession, createWorldInfoWorkbenchCommands } = await import('../public/scripts/world-info-workbench-service.js');
-    const { createWorldInfoEditorComposition } = await import('../public/scripts/world-info-editor-composition.js');
-    const state = await import('../public/scripts/world-info-state.js');
+    const { createWorldInfoBookCommands } = await import('../app/lib/world-info/world-info-book-commands.js');
+    const { createWorldInfoBookSync } = await import('../app/lib/world-info/world-info-book-sync.js');
+    const { createWorldInfoWorkbenchSession, createWorldInfoWorkbenchCommands } = await import('../app/lib/world-info/world-info-workbench-service.js');
+    const { createWorldInfoEditorComposition } = await import('../app/lib/world-info/world-info-editor-composition.js');
+    const state = await import('../app/lib/world-info/world-info-state.js');
     const previousFetch = globalThis.fetch, previousDollar = globalThis.$, previousToastr = globalThis.toastr;
     const serverNames = new Set(['Before', 'A', 'After', 'Concurrent']);
     let recovered = false;
@@ -214,8 +214,8 @@ test.each(['http', 'network'])('confirmed rename preserves activation and editor
 });
 
 test('moving an entry keeps target-first save order and uses live book names', async () => {
-    const { createWorldInfoBookCommands } = await import('../public/scripts/world-info-book-commands.js');
-    const { setWorldNames } = await import('../public/scripts/world-info-state.js');
+    const { createWorldInfoBookCommands } = await import('../app/lib/world-info/world-info-book-commands.js');
+    const { setWorldNames } = await import('../app/lib/world-info/world-info-state.js');
     const previousToastr = globalThis.toastr;
     globalThis.toastr = { success: vi.fn(), error: vi.fn() };
     const saves = [];
@@ -243,8 +243,8 @@ test('moving an entry keeps target-first save order and uses live book names', a
 });
 
 test('moving or copying refuses to overwrite a book that became dirty while loading', async () => {
-    const { createWorldInfoBookCommands } = await import('../public/scripts/world-info-book-commands.js');
-    const { setWorldNames } = await import('../public/scripts/world-info-state.js');
+    const { createWorldInfoBookCommands } = await import('../app/lib/world-info/world-info-book-commands.js');
+    const { setWorldNames } = await import('../app/lib/world-info/world-info-state.js');
     const previousToastr = globalThis.toastr;
     globalThis.toastr = { success: vi.fn(), error: vi.fn() };
     const save = vi.fn();
@@ -269,8 +269,8 @@ test('moving or copying refuses to overwrite a book that became dirty while load
 });
 
 test.each([true, false])('creating an existing book waits for deletion and handles deletion success=%s', async success => {
-    const { createWorldInfoBookCommands } = await import('../public/scripts/world-info-book-commands.js');
-    const { setWorldNames } = await import('../public/scripts/world-info-state.js');
+    const { createWorldInfoBookCommands } = await import('../app/lib/world-info/world-info-book-commands.js');
+    const { setWorldNames } = await import('../app/lib/world-info/world-info-state.js');
     const originalFetch = globalThis.fetch;
     const originalToastr = globalThis.toastr;
     let finishDelete;
@@ -307,8 +307,8 @@ test.each([true, false])('creating an existing book waits for deletion and handl
 });
 
 test.each(['http', 'network'])('rename reports the saved copy and keeps references when the original delete fails: %s', async failure => {
-    const { createWorldInfoBookCommands } = await import('../public/scripts/world-info-book-commands.js');
-    const { setWorldInfo, setWorldNames } = await import('../public/scripts/world-info-state.js');
+    const { createWorldInfoBookCommands } = await import('../app/lib/world-info/world-info-book-commands.js');
+    const { setWorldInfo, setWorldNames } = await import('../app/lib/world-info/world-info-state.js');
     const originalFetch = globalThis.fetch;
     const originalToastr = globalThis.toastr;
     const settings = { charLore: [{ name: 'character', extraBooks: ['A'] }] };
@@ -340,8 +340,8 @@ test.each(['http', 'network'])('rename reports the saved copy and keeps referenc
 });
 
 test('renaming a named book saves the new identity without mutating the original data', async () => {
-    const { createWorldInfoBookCommands } = await import('../public/scripts/world-info-book-commands.js');
-    const { setWorldNames } = await import('../public/scripts/world-info-state.js');
+    const { createWorldInfoBookCommands } = await import('../app/lib/world-info/world-info-book-commands.js');
+    const { setWorldNames } = await import('../app/lib/world-info/world-info-state.js');
     const previousFetch = globalThis.fetch;
     const previousToastr = globalThis.toastr;
     const saveWorldInfo = vi.fn();
