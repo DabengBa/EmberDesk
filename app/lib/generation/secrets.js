@@ -51,7 +51,7 @@ export const SECRET_KEYS = {
 };
 
 /**
- * @type {import('../../src/endpoints/secrets.ts').SecretStateMap}
+ * @type {import('../../../src/endpoints/secrets.ts').SecretStateMap}
  */
 export let secret_state = {};
 

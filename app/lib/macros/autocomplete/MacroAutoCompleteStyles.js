@@ -147,5 +147,3 @@ export function styleMacroAutocompleteDetails(details) {
     if (details.classList?.contains('macro-closing-tag-details')) addClasses(details, classes.closingTagDetails);
     return details;
 }
-
-export const macroAutocompleteClassMap = classes;

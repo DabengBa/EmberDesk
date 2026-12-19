@@ -68,7 +68,7 @@ function finishWorkspaceRun(ports, state, getFailedWorkspaceReply, run, { discov
     }
 }
 
-export function createRuntimeWorkspaceGeneration(ports) {
+function createRuntimeWorkspaceGeneration(ports) {
     const { MAIN_CHAT_SCROLL_RESTORE_THRESHOLD_PX, canRegenerateLastReply, createToolAction, createWorkspaceGeneration, getComposerSnapshot, getCurrentChatGenerationTarget, getMainChatDistanceFromEnd, getWorkspaceGenerationTarget, hasContinuableReply, isProjectionCleared, scheduleMainChatMessageListPanelRefresh, setOptionsMenuRegenerateAvailability, subscribeWorkspaceGenerationEvents, syncOptionsMenuContinueAvailability, syncWorkspaceConnectivityBanner, toastr, updateScrollableState, updateSendViewport, usesWorkspaceGeneration, workspaceConnectivity, workspaceGenerationRequest } = ports;
     const getChatLive = () => updateScrollableState({}).chat;
     const state = { sendViewport: null, scroll: null, failureToast: null };

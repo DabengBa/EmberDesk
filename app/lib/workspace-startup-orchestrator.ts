@@ -31,7 +31,7 @@ export { CLIENT_VERSION, cancelWorkspaceSpeech, deferredStartup };
 async function importNativeStartupModules() {
     const [
         { eventSource, event_types }, { initSecrets, readSecretState }, { initSystemMessages, system_message_types }, { initTokenizers, countTokensOpenAIAsync },
-        { initKeyboard }, { initDynamicStyles }, { initTags, importTags, tag_import_setting }, { initBranchUI, showBranchChatButtons }, { delay, debounce, uuidv4 }, { importFromExternalUrl, extractDataFromPng, checkOverwriteExistingData, getSortableDelay },
+        { initKeyboard }, { initDynamicStyles }, { initTags, importTags, tag_import_setting }, { initBranchUI, showBranchChatButtons }, { delay, debounce, uuidv4 }, { importFromExternalUrl, extractDataFromPng, checkOverwriteExistingData },
         { initChatUtilities, addDOMPurifyHooks }, openAI, { initPresetManager, installPresetManagerContext },
         { initCustomSelectedSamplers }, { initAccessibility }, { initFrontendFrameController, isFrontendContent },
         composer, { bindMessageEditAutofit, bindMessageAvatarPreview },
@@ -94,7 +94,7 @@ async function importNativeStartupModules() {
     registerWorldInfoUiPorts({ extractDataFromPng, checkOverwriteExistingData, DragAndDropHandler, callGenericPopup, Popup, POPUP_TYPE });
     registerReasoningShellContext({ chat_completion_sources: openAI.chat_completion_sources, getChatCompletionModel: openAI.getChatCompletionModel, oai_settings: openAI.oai_settings });
     registerChatMessageUiPorts({ callGenericPopup, Popup, POPUP_RESULT, POPUP_TYPE, isFrontendContent, getMessageTimeStamp, humanizedDateTime, DragAndDropHandler });
-    registerGenerationUiPorts({ feature_settings, saveMetadataDebounced, showLocalDialog, callGenericPopup, Popup, POPUP_TYPE, POPUP_RESULT, getCustomStoppingStrings, forceCharacterEditorTokenize, getContext: () => { const id = this_chid; return { chatId: id !== undefined ? characters[Number(id)]?.chat : undefined, name2 }; }, getSortableDelay });
+    registerGenerationUiPorts({ feature_settings, saveMetadataDebounced, showLocalDialog, callGenericPopup, Popup, POPUP_TYPE, POPUP_RESULT, getCustomStoppingStrings, forceCharacterEditorTokenize, getContext: () => { const id = this_chid; return { chatId: id !== undefined ? characters[Number(id)]?.chat : undefined, name2 }; } });
     eventSource.on(event_types.CHAT_CHANGED, refreshWorkspaceBackground);
     installCharacterLifecycleEvents((event: keyof typeof event_types, ...args: unknown[]) => eventSource.emit(event_types[event], ...args));
     const characterFiles = installCharacterFileOperations({ importFromExternalUrl, importTags, tag_import_setting, scanImportedCharacter, showUnifiedImportConfirm, applyImportChoices, buildSkipAllChoices });

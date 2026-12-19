@@ -6,7 +6,7 @@ import type { CharacterLibraryToolbarBridge } from '../../components/character-l
 import type { CharacterLibraryToolbarState } from '../character-library-helpers';
 import { createPanelPropsBridge } from '../workspace/panel-props-store';
 
-export const CHARACTER_LIBRARY_PANEL_PROPS_EVENT = 'emberdesk:character-library-panel-props';
+const CHARACTER_LIBRARY_PANEL_PROPS_EVENT = 'emberdesk:character-library-panel-props';
 
 export interface CharacterLibraryPanelProps {
     panel: CharacterLibraryPanelState | null;

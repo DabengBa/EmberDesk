@@ -1,4 +1,4 @@
-export interface v2DataWorldInfoEntryExtensionInfos {
+interface v2DataWorldInfoEntryExtensionInfos {
     position: number;
     exclude_recursion: boolean;
     probability: number;
@@ -24,7 +24,7 @@ export interface v2DataWorldInfoEntryExtensionInfos {
     match_creator_notes: boolean;
 }
 
-export interface v2DataWorldInfoEntry {
+interface v2DataWorldInfoEntry {
     keys: string[];
     secondary_keys?: string[];
     comment: string;
@@ -38,7 +38,7 @@ export interface v2DataWorldInfoEntry {
     id: number;
 }
 
-export interface v2WorldInfoBook {
+interface v2WorldInfoBook {
     name: string;
     entries: v2DataWorldInfoEntry[];
 }
@@ -59,7 +59,7 @@ export interface RegexScriptData {
     maxDepth: number;
 }
 
-export interface v2CharDataExtensionInfos {
+interface v2CharDataExtensionInfos {
     talkativeness: number;
     fav: boolean;
     world: string;
@@ -77,7 +77,7 @@ export interface v2CharDataExtensionInfos {
     sd_character_prompt?: { positive: string; negative: string };
 }
 
-export interface v2CharData {
+interface v2CharData {
     name: string;
     description: string;
     character_version: string;

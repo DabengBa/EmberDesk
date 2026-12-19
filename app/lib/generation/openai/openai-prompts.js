@@ -15,7 +15,7 @@ import { MessageCollection } from './openai-message-collection.js';
  * @param {Object[]} messages - Array containing all messages.
  * @returns {Promise<Object[]>} - Array containing all messages with injections.
  */
-export async function populationInjectionPrompts(prompts, messages, extensionPrompts) {
+async function populationInjectionPrompts(prompts, messages, extensionPrompts) {
     let totalInsertedMessages = 0;
 
     const roleTypes = {

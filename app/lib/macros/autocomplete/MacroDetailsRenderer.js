@@ -2,8 +2,8 @@ import { CATEGORY_CONFIG, formatMacroSignature } from '../engine/MacroBrowser.js
 import { t, translate } from '../../i18n/index.ts';
 import { styleMacroDetails } from './MacroAutoCompleteStyles.js';
 
-/** @typedef {import('../macros/engine/MacroRegistry.js').MacroDefinition} MacroDefinition */
-/** @typedef {import('../macros/engine/MacroRegistry.js').MacroValueType} MacroValueType */
+/** @typedef {import('../engine/MacroRegistry.js').MacroDefinition} MacroDefinition */
+/** @typedef {import('../engine/MacroRegistry.js').MacroValueType} MacroValueType */
 
 function getCategoryConfig(category) {
     return CATEGORY_CONFIG[category] ?? { label: category, order: 100 };

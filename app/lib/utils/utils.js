@@ -140,13 +140,6 @@ export function sortByCssOrder(a, b) {
 }
 
 /**
- * Returns sortable drag delay based on mobile detection.
- */
-export function getSortableDelay() {
-    return isMobile() ? 750 : 50;
-}
-
-/**
  * Confirms if the user wants to overwrite an existing data object if one exists.
  */
 export async function checkOverwriteExistingData(type, existingNames, name, { interactive = false, actionName = 'Overwrite', deleteAction = null, contextHtml = null, confirmOptions = {}, confirm = null } = {}) {

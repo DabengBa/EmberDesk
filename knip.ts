@@ -14,6 +14,8 @@ export default {
     ignoreIssues: {
         // TanStack Router regenerates the route tree and its exported type map.
         'app/routeTree.gen.ts': ['types'],
+        // `animation_duration` is a mutable runtime value initialized from `ANIMATION_DURATION_DEFAULT`.
+        'app/lib/workspace-motion.ts': ['duplicates'],
     },
     workspaces: {
         '.': root,
@@ -28,6 +30,8 @@ export default {
             ignoreIssues: {
                 // Node and Jest must reject the deliberately invalid extension.
                 'fixtures/server-typescript/invalid-extension.ts': ['unresolved'],
+                // Browser-served Express fixture route inside the integration runner.
+                'highlight-built.integration.runner.mjs': ['unresolved'],
             },
             paths: {
                 '@/*': ['../app/*'],

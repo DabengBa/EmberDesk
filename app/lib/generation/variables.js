@@ -195,7 +195,7 @@ export function decrementGlobalVariable(name) {
 
 /**
  * Returns built-in variable macros.
- * @returns {import('../../app/lib/macros/legacy-macros.js').Macro[]}
+ * @returns {import('../macros/legacy-macros.js').Macro[]}
  */
 export function getVariableMacros() {
     return [

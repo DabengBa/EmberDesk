@@ -13,7 +13,7 @@ import { hasPendingFileAttachment } from '../chat/pending-attachment.ts';
 import { chat } from '../../stores/chat-store.ts';
 import toastr from '../notifications.js';
 
-export function createWorkspacePreparation(ports) {
+function createWorkspacePreparation(ports) {
     const {
         generation, target, snapshot, ownsComposer, text, requestId,
         captureWorld, hasAttachments, preview, userName,

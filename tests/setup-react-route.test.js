@@ -114,7 +114,6 @@ describe('setup React sole owner route', () => {
         const routeSource = fs.readFileSync(path.join(repoRoot, 'app', 'routes', 'setup.tsx'), 'utf8');
         const partsSource = fs.readFileSync(path.join(repoRoot, 'app', 'routes', '-setup-page-parts.ts'), 'utf8');
         const helperSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'setup-helpers.ts'), 'utf8');
-        const sharedSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'setup', 'setup-shared.js'), 'utf8');
 
         expect(partsSource).toContain('import { useForm } from \'@tanstack/react-form\';');
         expect(partsSource).toContain('import { useMutation, useQuery } from \'@tanstack/react-query\';');
@@ -128,13 +127,7 @@ describe('setup React sole owner route', () => {
         expect(routeSource).toContain('const setupMutation = useSetupMutation(');
         expect(routeSource).toContain('const setupForm = useSetupForm(');
         expect(partsSource).toContain('return useForm({');
-        // React reads lazily-resolved messages from auth-messages.ts, which the
-        // shared legacy module owns the copy for.
         expect(helperSource).toContain('from \'./auth-messages.js\';');
-        expect(sharedSource).toContain('export function getSetupMessages()');
-        expect(sharedSource).toContain('export function getSetupErrorMessage');
-        expect(sharedSource).toContain('export function getSetupPasswordVisibilityState');
-        expect(sharedSource).toContain('export function buildSetupRequestBody');
     });
 
     test('serves React from /setup with supported query context', async () => {

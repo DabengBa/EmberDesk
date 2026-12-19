@@ -21,7 +21,6 @@ export let POPUP_RESULT = { AFFIRMATIVE: 1, NEGATIVE: 0, CANCELLED: null };
 export let getCustomStoppingStrings = () => [];
 export let forceCharacterEditorTokenize = () => {};
 export let getContext = () => ({});
-export let getSortableDelay = () => 50;
 
 export function registerGenerationUiPorts(ports) {
     if (!ports || typeof ports !== 'object') return;
@@ -35,5 +34,4 @@ export function registerGenerationUiPorts(ports) {
     if ('getCustomStoppingStrings' in ports && typeof ports.getCustomStoppingStrings === 'function') getCustomStoppingStrings = ports.getCustomStoppingStrings;
     if ('forceCharacterEditorTokenize' in ports && typeof ports.forceCharacterEditorTokenize === 'function') forceCharacterEditorTokenize = ports.forceCharacterEditorTokenize;
     if ('getContext' in ports && typeof ports.getContext === 'function') getContext = ports.getContext;
-    if ('getSortableDelay' in ports && typeof ports.getSortableDelay === 'function') getSortableDelay = ports.getSortableDelay;
 }

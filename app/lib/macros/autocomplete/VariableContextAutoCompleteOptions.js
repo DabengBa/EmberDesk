@@ -27,7 +27,7 @@ function textElement(tag, text) {
     return element;
 }
 
-/** @typedef {import('../macros/engine/MacroRegistry.js').MacroDefinition} MacroDefinition */
+/** @typedef {import('../engine/MacroRegistry.js').MacroDefinition} MacroDefinition */
 
 /**
  * Macro context passed from the parser to provide cursor position info.
@@ -77,11 +77,11 @@ function textElement(tag, text) {
  */
 
 export class MacroFlagAutoCompleteOption extends AutoCompleteOption {
-    /** @type {import('../macros/engine/MacroFlags.js').MacroFlagDefinition} */
+    /** @type {import('../engine/MacroFlags.js').MacroFlagDefinition} */
     #flagDef;
 
     /**
-     * @param {import('../macros/engine/MacroFlags.js').MacroFlagDefinition} flagDef - The flag definition.
+     * @param {import('../engine/MacroFlags.js').MacroFlagDefinition} flagDef - The flag definition.
      */
     constructor(flagDef) {
         // Use the flag symbol as the name, with a flag icon
@@ -90,7 +90,7 @@ export class MacroFlagAutoCompleteOption extends AutoCompleteOption {
         this.#flagDef = flagDef;
     }
 
-    /** @returns {import('../macros/engine/MacroFlags.js').MacroFlagDefinition} */
+    /** @returns {import('../engine/MacroFlags.js').MacroFlagDefinition} */
     get flagDefinition() {
         return this.#flagDef;
     }

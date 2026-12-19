@@ -1,4 +1,3 @@
-import { TokenHandler } from './openai-token-handler.js';
 import { openai_messages_count } from './openai-assembly.js';
 import { oai_settings } from './openai-context.js';
 import { setOpenAIMessages, setupChatCompletionPromptManager } from './openai-prompt-manager.js';
@@ -9,7 +8,7 @@ export { max_context } from './openai-context.js';
 export { setAmountGen } from './openai-context.js';
 export { setMaxContext } from './openai-context.js';
 
-export { main_api, setMainApi } from '../../settings/workspace-settings.ts';
+export { main_api } from '../../settings/workspace-settings.ts';
 export { installOpenAIContext } from './openai-context.js';
 
 export {
@@ -19,9 +18,7 @@ export {
     setOpenAIMessages,
     setupChatCompletionPromptManager,
     sendOpenAIRequest,
-    TokenHandler,
 };
-export { model_list } from './openai-connection.js';
 export { chat_completion_sources } from './openai-context.js';
 export { settingsToUpdate } from './openai-context.js';
 export { openai_setting_names } from './openai-presets.js';

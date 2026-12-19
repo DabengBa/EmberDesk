@@ -6,7 +6,7 @@ export { isFrontendContent } from './frontend-frame.js';
 let started = false;
 
 /** Asks mounted rows to re-run their frame scan (mount newly eligible blocks). */
-export function notifyFrontendFramesChanged() {
+function notifyFrontendFramesChanged() {
     document.dispatchEvent(new CustomEvent(FRONTEND_FRAMES_CHANGED_EVENT));
 }
 

@@ -34,19 +34,19 @@ async function getReadableText(doc, textSelector = 'body') {
     return postProcessText(rawText);
 }
 
-export async function extractTextFromHTML(blob, textSelector = 'body') {
+async function extractTextFromHTML(blob, textSelector = 'body') {
     const html = await blob.text();
     const domParser = new DOMParser();
     const doc = domParser.parseFromString(DOMPurify.sanitize(html), 'text/html');
     return await getReadableText(doc, textSelector);
 }
 
-export async function extractTextFromMarkdown(blob) {
+async function extractTextFromMarkdown(blob) {
     const markdown = await blob.text();
     return postProcessText(markdown, false);
 }
 
-export async function extractTextFromOffice(blob) {
+async function extractTextFromOffice(blob) {
     async function checkPluginAvailability() {
         try {
             const result = await fetch('/api/plugins/office/probe', {
@@ -141,7 +141,6 @@ export async function validateFile(file) {
     return true;
 }
 
-export { hasPendingFileAttachment } from '../pending-attachment.ts';
 
 async function deleteServerFile(endpoint, url, silent, eventType, label) {
     try {

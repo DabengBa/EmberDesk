@@ -15,7 +15,7 @@ import { EnhancedMacroAutoCompleteOption, parseMacroContext } from './EnhancedMa
 /** @typedef {import('./EnhancedMacroAutoCompleteOption.js').MacroAutoCompleteContext} MacroAutoCompleteContext */
 /** @typedef {import('./EnhancedMacroAutoCompleteOption.js').EnhancedMacroAutoCompleteOptions} EnhancedMacroAutoCompleteOptions */
 /** @typedef {import('./AutoCompleteOption.js').AutoCompleteOption} AutoCompleteOption */
-/*** @typedef {import('../macros/macro-system.js').MacroDefinition} MacroDefinition */
+/*** @typedef {import('../macro-system.js').MacroDefinition} MacroDefinition */
 
 /**
  * @typedef {Object} MacroInfo

@@ -171,6 +171,16 @@ describe('validation gate selector', () => {
         expect(commandsFor(['public/scripts/slash-commands.js', 'third-party extension', 'public/index.html'])).toEqual([]);
     });
 
+    test.each([
+        ['app/lib/world-info/world-info-scan-service.js', ['frontend-compatibility']],
+        ['app/lib/characters/character-card-helpers.js', ['frontend-compatibility']],
+        ['app/lib/chat/messages/message-render-service.js', ['frontend-compatibility']],
+        ['src/config-init.ts', ['frontend-compatibility']],
+        ['app/lib/workspace-route-sync.ts', ['react-workspace-panels']],
+    ])('maps migrated app/lib and compatibility surfaces for %s', (input, expected) => {
+        expect(selectValidationGates([input]).commands.map(command => command.id)).toEqual(expected);
+    });
+
     test('keeps broad surface-name matching from turning unrelated config paths into startup gates', () => {
         expect(selectValidationGates(['vite.config.js']).commands.map(command => command.id)).toEqual([
             'react-workspace-panel-bundle',

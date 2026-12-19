@@ -26,7 +26,7 @@ export {
     SimpleAutoCompleteOption,
 };
 
-/** @typedef {import('../macros/engine/MacroRegistry.js').MacroDefinition} MacroDefinition */
+/** @typedef {import('../engine/MacroRegistry.js').MacroDefinition} MacroDefinition */
 
 /**
  * Macro context passed from the parser to provide cursor position info.

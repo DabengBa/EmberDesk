@@ -10,7 +10,7 @@ const RULES: Array<Omit<GateSelection, 'matchedInputs'> & { matches(input: strin
         id: 'frontend-compatibility',
         required: true,
         command: 'pnpm run test:compat',
-        reason: 'First-party Regex, shared templates, or protected DOM surface changed.',
+        reason: 'Compatibility-critical config, character card, Regex, World Info, message rendering, or composer surface changed.',
         sources: [
             'AGENTS.md',
             '.docs/tech/third-party-extension-compatibility.md',
@@ -18,6 +18,11 @@ const RULES: Array<Omit<GateSelection, 'matchedInputs'> & { matches(input: strin
         ],
         matches: matchPatterns(() => [
                 /^app\/lib\/regex\//,
+                /^app\/lib\/world-info\//,
+                /^app\/lib\/characters\/character-card-/,
+                /^app\/lib\/chat\/messages\//,
+                /^src\/character-card-parser\.[jt]s$/,
+                /^src\/config-(?:init|schema)\.[jt]s$/,
                 /^(frontend compatibility|regex|regex extension|protected dom)$/i,
         ]),
     },
@@ -35,6 +40,7 @@ const RULES: Array<Omit<GateSelection, 'matchedInputs'> & { matches(input: strin
                 /^app\/workspace-panels\.tsx$/,
                 /^app\/lib\/workspace\/panel-host\.[jt]s$/,
                 /^app\/lib\/workspace\/panels-bridge\.[jt]s$/,
+                /^app\/lib\/workspace-route-sync\.[jt]s$/,
                 /^default\/config\.jsonc$/,
                 /^tests\/react-workspace-panels-helpers\.test\.js$/,
                 /^tests\/workspace-react-panel-flags\.test\.js$/,
@@ -154,7 +160,6 @@ const RULES: Array<Omit<GateSelection, 'matchedInputs'> & { matches(input: strin
         ],
         matches: matchPatterns(() => [
                 /^app\/lib\/(?:shared-libs|hljs)\.ts$/,
-                /^\/?lib\.js$/i,
                 /^(shared library|shared browser library)$/i,
         ]),
     },

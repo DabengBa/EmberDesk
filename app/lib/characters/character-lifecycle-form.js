@@ -39,7 +39,7 @@ export function setLegacyFormVersion(next) {
     legacyFormVersion = next;
 }
 
-export function getLegacyFormVersion() {
+function getLegacyFormVersion() {
     return legacyFormVersion;
 }
 

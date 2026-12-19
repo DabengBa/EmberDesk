@@ -10,7 +10,7 @@ import python from 'highlight.js/lib/languages/python';
 import typescript from 'highlight.js/lib/languages/typescript';
 import xml from 'highlight.js/lib/languages/xml';
 
-export type EmberHighlightApi = HLJSApi & {
+type EmberHighlightApi = HLJSApi & {
     loadAllLanguages: () => Promise<void>;
 };
 
@@ -57,4 +57,3 @@ hljs.loadAllLanguages = () => (fullLanguages ??= import('highlight.js').then(({ 
 }));
 
 export { hljs };
-export default hljs;
