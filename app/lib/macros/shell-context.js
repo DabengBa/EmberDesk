@@ -1,5 +1,5 @@
-// Shell context for legacy-owned dependencies (RossAscends-mods, power-user,
-// st-context, feature-settings, and prompt-budget) until Phases 3D/4 migrate them.
+// Runtime context bindings registered by workspace startup for macro evaluation
+// (viewport state, settings, prompt budget, and live workspace context).
 export let isMobile = () => false;
 export let DEFAULT_CONTEXT = {};
 export let INERT_INSTRUCT = {};

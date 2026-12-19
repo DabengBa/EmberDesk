@@ -1,3 +1,5 @@
+// Runtime seam installed by workspace-entry.ts so plain-JS domain modules and
+// Node unit tests stay decoupled from the TSX React panels bundle.
 let preparedPanels;
 
 export function installWorkspacePanelsModule(panels) {
@@ -9,21 +11,4 @@ export async function loadWorkspacePanelsModule() {
         throw new Error('Workspace panels have not been prepared');
     }
     return preparedPanels;
-}
-
-export function getDefaultWorkspaceReactFeatures() {
-    return {
-        reactPages: {
-            settings: true,
-        },
-        reactPanels: {
-            mainChatMessageList: true,
-            worldInfo: true,
-            characterAuthoring: true,
-        },
-    };
-}
-
-export function isReactWorkspacePanelEnabled(kind, features = getDefaultWorkspaceReactFeatures()) {
-    return Boolean(features?.reactPanels?.[kind]);
 }

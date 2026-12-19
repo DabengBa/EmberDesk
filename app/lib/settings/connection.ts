@@ -1,5 +1,5 @@
 import { getWorkspaceSettingsOwner } from '../../stores/workspace-settings-store';
-import { syncWorkspaceSessionOnlineStatus } from '../workspace-route-bridge';
+import { syncWorkspaceSessionOnlineStatus } from '../workspace-route-sync';
 
 export function publishOnlineStatus(value: unknown, refreshChat: () => void, notify: (status: string) => void): void {
     const owner = getWorkspaceSettingsOwner();

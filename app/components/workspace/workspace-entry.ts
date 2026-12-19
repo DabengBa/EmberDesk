@@ -21,7 +21,7 @@ import {
     captureWorkspaceInitialRouteTarget,
     completeWorkspaceRouteHydration,
     syncWorkspaceSessionFromRuntime,
-} from '../../lib/workspace-route-bridge';
+} from '../../lib/workspace-route-sync';
 import { installWorkspaceRouteTargetHandler } from '../../stores/workspace-session-store';
 import { completeWorkspaceStartup, initializeWorkspace, initializeWorkspaceUi, initStandaloneMode, prepareWorkspaceRuntime, startWorkspaceRuntime } from '../../lib/workspace-startup';
 import { patchMarkdownProcessor, reloadMarkdownProcessor } from '../../lib/generation/markdown.js';

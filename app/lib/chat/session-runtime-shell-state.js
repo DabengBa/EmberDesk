@@ -52,7 +52,7 @@ import {
 import { itemizedPrompts, generationCaller } from '../generation/runtime.js';
 import { setActiveCharacter } from '../settings/runtime.js';
 import { select_rm_characters } from '../characters/library-runtime.js';
-import { syncWorkspaceSessionFromRuntime } from '../workspace-route-bridge.ts';
+import { syncWorkspaceSessionFromRuntime } from '../workspace-route-sync.ts';
 import { getLastMessageId } from '../macros/legacy-macros.js';
 import { humanizedDateTime } from '../dom/RossAscends-mods.js';
 import { system_message_types } from './messages/system-messages.js';

@@ -7,6 +7,8 @@ import { loadFileToDocument, removeFromArray, runAfterAnimation, uuidv4 } from '
 let cropScript;
 
 function loadCropAssets() {
+    // Intentionally kept as an on-demand static asset in public/lib/ to avoid
+    // bundling the 51 KB Cropper library into the main SPA entry.
     cropScript ??= loadFileToDocument('/lib/cropper.min.js', 'js').catch(error => { cropScript = undefined; throw error; });
     return cropScript;
 }

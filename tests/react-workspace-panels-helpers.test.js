@@ -3,11 +3,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import {
-
-    getDefaultWorkspaceReactFeatures,
-    isReactWorkspacePanelEnabled,
-} from '../app/lib/workspace/panels-bridge.js';
 import * as workspacePanelsBridge from '../app/lib/workspace/panels-bridge.js';
 import * as workspacePanelHostController from '../app/lib/workspace/panel-host.js';
 import {
@@ -30,46 +25,16 @@ function read(relativePath) {
 }
 
 describe('React workspace panels bridge helpers', () => {
-    test('uses a default sole-owner feature payload for retired workspace panel islands', () => {
-        expect(getDefaultWorkspaceReactFeatures()).toEqual({
-            reactPanels: {
-                mainChatMessageList: true,
-                worldInfo: true,
-                characterAuthoring: true,
-            },
-            reactPages: {
-                settings: true,
-            },
-        });
-
-        expect(isReactWorkspacePanelEnabled('worldInfo')).toBe(true);
-        expect(isReactWorkspacePanelEnabled('mainChatMessageList')).toBe(true);
-    });
-
     test('does not advertise the retired Background Library in React contracts', () => {
         const workspacePanelSource = read('app/workspace-panels.tsx');
         const workspacePanelStoreSource = read('app/stores/workspace-panel-store.js');
         const workspaceCommandsSource = read('app/lib/workspace/commands.ts');
         const bridgeSource = read('app/lib/workspace/panels-bridge.js');
 
-        expect(getDefaultWorkspaceReactFeatures().reactPanels).not.toHaveProperty('backgroundLibrary');
         expect(workspacePanelSource).not.toContain('backgroundLibrary');
         expect(workspacePanelStoreSource).not.toContain('backgroundLibrary');
         expect(workspaceCommandsSource).not.toContain('backgroundLibrary');
         expect(bridgeSource).not.toContain('backgroundLibrary');
-    });
-
-    test('reads individual panel enablement without enabling unrelated panels', () => {
-        const features = {
-            reactPanels: {
-                mainChatMessageList: true,
-                worldInfo: true,
-            },
-        };
-
-        expect(isReactWorkspacePanelEnabled('worldInfo', features)).toBe(true);
-        expect(isReactWorkspacePanelEnabled('mainChatMessageList', features)).toBe(true);
-        expect(isReactWorkspacePanelEnabled('extensionsHost', features)).toBe(false);
     });
 
     test('keeps internal workspace panel mount result constants and helpers aligned', () => {
@@ -329,8 +294,6 @@ describe('React workspace panels bridge helpers', () => {
         expect(entrySource).toContain('import(\'../../workspace-panels\')');
         expect(seedScriptSource).not.toContain('EMBERDESK_FEATURES_REACT_PANELS_MAINCHATMESSAGELIST');
         expect(seedScriptSource).not.toContain('features:');
-        expect(bridgeSource).toContain('mainChatMessageList: true');
-        expect(bridgeSource).toContain('characterAuthoring: true');
         expect(bridgeSource).not.toContain('groupAuthoring');
         expect(workspacePanelSource).not.toContain('export type WorkspacePanelKind');
         expect(read('app/components/main-chat/main-chat-runtime-view-commands.js')).toContain('mainChatMessageList: true');
@@ -571,8 +534,8 @@ describe('React workspace panels bridge helpers', () => {
     test('exposes only the productive workspace panel bridge helpers', () => {
         expect(workspacePanelsBridge.installWorkspacePanelsModule).toEqual(expect.any(Function));
         expect(workspacePanelsBridge.loadWorkspacePanelsModule).toEqual(expect.any(Function));
-        expect(workspacePanelsBridge.getDefaultWorkspaceReactFeatures).toEqual(expect.any(Function));
-        expect(workspacePanelsBridge.isReactWorkspacePanelEnabled).toEqual(expect.any(Function));
+        expect(workspacePanelsBridge).not.toHaveProperty('getDefaultWorkspaceReactFeatures');
+        expect(workspacePanelsBridge).not.toHaveProperty('isReactWorkspacePanelEnabled');
         expect(workspacePanelsBridge).not.toHaveProperty('mountReactWorkspacePanel');
         expect(workspacePanelsBridge).not.toHaveProperty('unmountReactWorkspacePanel');
         expect(workspacePanelsBridge).not.toHaveProperty('mountWorkspacePanel');

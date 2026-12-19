@@ -1,4 +1,6 @@
-// Polyfills for old Safari versions
+// Intentionally kept as a static classic script in public/lib/ so older Safari
+// engines receive Object.hasOwn / Array.prototype.{findLastIndex,toSorted}
+// before workspace modules execute (verified by express5-route-compatibility.test.js).
 if (!Object.hasOwn) {
     Object.hasOwn = function (obj, prop) { return obj.hasOwnProperty(prop); }
 }
