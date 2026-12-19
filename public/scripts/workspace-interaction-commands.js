@@ -5,6 +5,6 @@ export function installWorkspaceInteractionCommands(value) {
     commands = value;
 }
 
-export function runHistoryRowCommand(...args) { return commands.runHistoryRowCommand(...args); }
+export function runHistoryRowCommand(...args) { return commands?.runHistoryRowCommand?.(...args) ?? false; }
 
-export function runOptionsMenuCommand(id) { return commands.runOptionsMenuCommand(id); }
+export function runOptionsMenuCommand(id) { return commands?.runOptionsMenuCommand?.(id); }

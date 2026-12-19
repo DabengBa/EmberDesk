@@ -14,7 +14,7 @@ describe('right navigation panel React surface', () => {
     const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
     const panel = readRepoFile('app/components/right-nav/RightNavPanel.tsx');
     const script = readRepoFile('app/lib/characters/library-runtime.js');
-    const rossMods = readRepoFile('public/scripts/RossAscends-mods.js');
+    const rossMods = readRepoFile('app/lib/dom/RossAscends-mods.js');
     const bulkOverlay = readRepoFile('app/lib/characters/bulk-edit/BulkEditOverlay.js');
 
     test('nav shell stays in WorkspaceHost while inner markup is React-owned', () => {

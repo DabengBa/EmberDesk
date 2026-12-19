@@ -7,8 +7,8 @@ import { isChatSaving } from '/react/login/workspace/chat-state.js';
 import { event_types, eventSource } from './events.ts';
 
 import { getChat, getCurrentChatGenerationTarget, hasUnresolvedChatWrite, retryPendingChatOperations } from './chat/chat-ops-service.js';
-import { createWorkspaceConnectivityController } from '/scripts/workspace-connectivity.js';
-import { createWorkspaceRealtimeClient, publishLocalWorkspaceEvent } from '/scripts/workspace-realtime.js';
+import { createWorkspaceConnectivityController } from './realtime/workspace-connectivity.js';
+import { createWorkspaceRealtimeClient, publishLocalWorkspaceEvent } from './realtime/workspace-realtime.js';
 import { fetchWithCsrfRecovery, getRequestHeaders, refreshCsrfToken } from './request-context.ts';
 import { runtimeSettingsConflict, settingsLifecycle } from './settings/runtime.js';
 

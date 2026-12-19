@@ -7,17 +7,15 @@ import {
     equalsIgnoreCaseAndAccents,
     getRequestHeaders,
     debounce,
-} from '/react/login/workspace/foundation.js';
-import toastr from '/react/login/workspace/notifications.js';
-import { applyFontIconPickerPresentation } from '/react/login/workspace/font-icon-picker-presentation.js';
-import { this_chid, characters } from '/react/login/workspace/characters.js';
-import { POPUP_RESULT, POPUP_TYPE, Popup } from './popup.js';
-import { isMobile } from './RossAscends-mods.js';
-import { getTagsList } from '/react/login/workspace/characters.js';
-import { importWorldInfo } from '/react/login/workspace/characters.js';
-import { requestExternalCharacterImport } from '/react/login/workspace/foundation.js';
+} from '../../compat/workspace-foundation.ts';
+import toastr from '../../compat/workspace-notifications.js';
+import { applyFontIconPickerPresentation } from '../../compat/font-icon-picker-presentation.ts';
+import { this_chid, characters, getTagsList, importWorldInfo } from '../../compat/workspace-characters.ts';
+import { POPUP_RESULT, POPUP_TYPE, Popup } from '../dialogs/popup.js';
+import { isMobile } from '../dom/RossAscends-mods.js';
+import { requestExternalCharacterImport } from '../../compat/workspace-foundation.ts';
 
-export { extractDataFromPng } from './util/utils-png.js';
+export { extractDataFromPng } from './utils-png.js';
 export {
     // primitives
     getStringHash,
@@ -92,7 +90,7 @@ export {
     runAfterAnimation,
     addLongPressEvent,
     loadFileToDocument,
-} from '/react/login/workspace/foundation.js';
+} from '../../compat/workspace-foundation.ts';
 
 export const localizePagination = function (container) {
     for (const [title, translated] of [['Next page', t`Next page`], ['Previous page', t`Previous page`], ['First page', t`First page`], ['Last page', t`Last page`]]) {

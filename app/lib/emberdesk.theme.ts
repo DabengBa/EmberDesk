@@ -5,7 +5,7 @@ import { neutralTheme } from '@astryxdesign/theme-neutral';
  * EmberDesk → Astryx theme bridge.
  *
  * The legacy SmartTheme runtime remains the single source of truth for user
- * themes: `public/scripts/power-user.js` writes `--SmartTheme*` custom
+ * themes: `app/lib/settings/power-user.js` writes `--SmartTheme*` custom
  * properties on `document.documentElement` from theme JSON and user settings,
  * and user custom CSS may override any of them at runtime.
  *

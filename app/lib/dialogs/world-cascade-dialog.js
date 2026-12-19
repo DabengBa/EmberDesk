@@ -1,4 +1,5 @@
-import { t } from '/react/login/workspace/foundation.js';
+import { t } from '../i18n/runtime.ts';
+import { escapeHtml } from '../utils/index.ts';
 import { POPUP_RESULT } from './popup.js';
 import { createCascadeConfirmPopup, findCascadeCustomButton } from './world-cascade-dialog-popup.js';
 
@@ -167,13 +168,6 @@ export function captureCascadeChoices() {
         }
     }
     return { deleteWorlds, clearWorldReferences: false };
-}
-
-/** @param {string} str */
-function escapeHtml(str) {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
 }
 
 /** @param {string} str */

@@ -2,9 +2,9 @@ import { substituteParams, name1, extension_prompt_roles, getExtensionPromptByNa
 import toastr from '../../compat/workspace-notifications.js';
 import { characters, this_chid, menu_type, create_save, getCurrentChatId } from '/react/login/workspace/characters.js';
 import { openWorkspaceShellWorldInfo, world_names, importEmbeddedWorldInfo } from '../world-info/world-info.js';
-import { power_user } from '/scripts/power-user.js';
+import { power_user } from '../settings/power-user.js';
 import { getCharaFilename } from '../utils/index.ts';
-import { feature_settings } from '/scripts/feature-settings.js';
+import { feature_settings } from '../settings/feature-settings.js';
 import { getTagKeyForEntity } from '../tags/index.js';
 import { getRegexedString, regex_placement, isScopedScriptsAllowed, allowScopedScripts } from '../regex/engine.js';
 import { registerImportConfirmPorts } from './import-confirm/shell-context.js';

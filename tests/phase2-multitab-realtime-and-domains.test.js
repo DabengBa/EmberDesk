@@ -23,7 +23,7 @@ import {
 import { settingsChanges } from '../app/lib/settings/document-changes.ts';
 import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-settings-persistence.js';
 import { createSettingsWriteOwner } from '../app/lib/settings-write-owner.ts';
-import { createWorkspaceRealtimeClient } from '../public/scripts/workspace-realtime.js';
+import { createWorkspaceRealtimeClient } from '../app/lib/realtime/workspace-realtime.js';
 import { createSessionScopeController, isWorkspaceAbortError } from '../app/lib/workspace-session-scope.ts';
 
 const tempRoots = [];

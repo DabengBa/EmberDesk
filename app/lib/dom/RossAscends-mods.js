@@ -1,35 +1,50 @@
-import toastr from '/react/login/workspace/notifications.js';
-import { DOMPurify, Bowser } from '/react/login/workspace/foundation.js';
-import { getWorkspaceBulkDeleteController, runDialoguePopupCommand } from '/react/login/workspace/chat.js';
-import { runHistoryRowCommand } from './workspace-interaction-commands.js';
-
-import { online_status, requestSettingsSave } from '/react/login/workspace/settings.js';
-import { menu_type, getHotswapEntitiesList, buildHotswapAvatarList, setHotswapActiveCharacter } from '/react/login/workspace/characters.js';
-import { is_send_press } from '/react/login/workspace/generation-runtime.js';
-import { substituteParams as substituteWorkspaceParams } from '/react/login/workspace/generation-runtime.js';
-import { main_api as mainApiBinding, max_context as maxContextBinding, chat_completion_sources, connectProviderConnection, oai_settings } from '/react/login/workspace/generation-runtime.js';
-
-import { eventSource, event_types } from '/react/login/workspace/foundation.js';
+import toastr from '../../compat/workspace-notifications.js';
 import {
-    power_user,
-} from './power-user.js';
+    DOMPurify,
+    Bowser,
+    eventSource,
+    event_types,
+    getTokenCountAsync,
+    debounce_timeout,
+    getCurrentUserHandle,
+    getComposerValue,
+    setComposerValue,
+    subscribeComposerValue,
+    scrollChatTo,
+} from '../../compat/workspace-foundation.ts';
+import { getWorkspaceBulkDeleteController, runDialoguePopupCommand } from '../chat/index.js';
 
+import { online_status, requestSettingsSave } from '../../compat/workspace-settings.ts';
+import { menu_type, getHotswapEntitiesList, buildHotswapAvatarList, setHotswapActiveCharacter } from '../../compat/workspace-characters.ts';
 import {
+    is_send_press,
+    substituteParams as substituteWorkspaceParams,
+    main_api as mainApiBinding,
+    max_context as maxContextBinding,
+    chat_completion_sources,
+    connectProviderConnection,
+    oai_settings,
     SECRET_KEYS,
     secret_state,
-} from '/react/login/workspace/generation-runtime.js';
-import { debounce, getStringHash, isValidUrl } from './utils.js';
-import { getTokenCountAsync } from '/react/login/workspace/foundation.js';
-import { debounce_timeout } from '/react/login/workspace/foundation.js';
+} from '../generation/runtime.js';
+import { power_user } from '../settings/power-user.js';
+import { debounce, getStringHash, isValidUrl } from '../utils/utils.js';
+import { Popup } from '../dialogs/popup.js';
+import { selectCharacterById } from '../characters/character-lifecycle-service.js';
+import { createDragController, dragElementWithController, getContentSize, setContentSize } from './RossAscends-drag.js';
+import { processWorkspaceHotkeys } from './RossAscends-hotkeys.js';
 
-import { Popup } from './popup.js';
+let historyRowCommandHandler = () => false;
 
-import { getCurrentUserHandle } from '/react/login/workspace/foundation.js';
-import { getComposerValue, setComposerValue, subscribeComposerValue } from '/react/login/workspace/foundation.js';
-import { scrollChatTo } from '/react/login/workspace/foundation.js';
-import { selectCharacterById } from '/react/login/workspace/character-lifecycle.js';
-import { createDragController, dragElementWithController, getContentSize, setContentSize } from './util/RossAscends-drag.js';
-import { processWorkspaceHotkeys } from './util/RossAscends-hotkeys.js';
+/**
+ * Registers the host handler for keyboard-triggered history row commands.
+ * @param {(command: string) => any} handler
+ */
+export function registerHistoryRowCommand(handler) {
+    historyRowCommandHandler = typeof handler === 'function' ? handler : () => false;
+}
+
+const runHistoryRowCommand = (...args) => historyRowCommandHandler(...args);
 
 
 const setActiveCharacter = (...args) => setHotswapActiveCharacter(...args);
@@ -40,8 +55,6 @@ const substituteParams = (...args) => substituteWorkspaceParams(...args);
 
 var SelectedCharacterTab = null;
 
-var connection_made = false;
-var retry_delay = 500;
 let counterNonce = Date.now();
 
 const observerConfig = { childList: true, subtree: true };
@@ -238,14 +251,11 @@ function RA_checkOnlineStatus() {
         if (send_textarea?.hasAttribute('no_connection_text')) send_textarea.setAttribute('placeholder', send_textarea.getAttribute('no_connection_text'));
         document.getElementById('send_form')?.classList.add('no-connection');
         legacySendButton?.classList.add('displayNone');
-        connection_made = false;
     } else {
         if (online_status !== undefined && online_status !== 'no_connection') {
             const send_textarea = document.getElementById('send_textarea');
             if (send_textarea?.hasAttribute('connected_text')) send_textarea.setAttribute('placeholder', send_textarea.getAttribute('connected_text'));
             document.getElementById('send_form')?.classList.remove('no-connection');
-            connection_made = true;
-            retry_delay = 100;
 
             if (!is_send_press) {
                 legacySendButton?.classList.remove('displayNone');
@@ -270,12 +280,6 @@ function RA_autoconnect(_PrevApi) {
                     void connectProviderConnection();
                 }
                 break;
-        }
-
-        if (!connection_made) {
-            retry_delay = Math.min(retry_delay * 2, 30000); // double retry delay up to to 30 secs
-            // console.log('connection attempts: ' + RA_AC_retries + ' delay: ' + (retry_delay / 1000) + 's');
-            // setTimeout(RA_autoconnect, retry_delay);
         }
     }
 }
@@ -350,7 +354,7 @@ export function dragElement(element) {
         header: document.getElementById(`${element.id}header`),
         size: getContentSize,
         setSize: setContentSize,
-        eventSource,
+        events: eventSource,
         window,
         isVisible,
         isMobile,
@@ -396,14 +400,6 @@ export function initRossMods({ drawerService, ...drawerCommands } = {}) {
 
     restoreUserInput();
 
-    document.addEventListener('keydown', async function (event) {
-        if (event.key !== 'Escape') await processHotkeys(event);
-    });
-    // Let the React chat owner consume edit/stop Escape before legacy panels.
-    window.addEventListener('keydown', async function (event) {
-        if (event.key === 'Escape' && !event.defaultPrevented) await processHotkeys(event);
-    });
-
     const hotkeyTargets = {
         'dialogue_popup_input': document.querySelector('#dialogue_popup_input'),
     };
@@ -413,4 +409,12 @@ export function initRossMods({ drawerService, ...drawerCommands } = {}) {
         hotkeyTargets, console,
     };
     const processHotkeys = event => processWorkspaceHotkeys(event, hotkeyDeps);
+
+    document.addEventListener('keydown', async function (event) {
+        if (event.key !== 'Escape') await processHotkeys(event);
+    });
+    // Let the React chat owner consume edit/stop Escape before legacy panels.
+    window.addEventListener('keydown', async function (event) {
+        if (event.key === 'Escape' && !event.defaultPrevented) await processHotkeys(event);
+    });
 }

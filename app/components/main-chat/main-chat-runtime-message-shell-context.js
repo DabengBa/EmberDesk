@@ -5,8 +5,8 @@ import moment from 'moment';
 import DOMPurify from 'dompurify';
 import SVGInject from '@iconfu/svg-inject';
 import { hljs } from '../../lib/hljs.ts';
-import { getMessageTimeStamp } from '/scripts/RossAscends-mods.js';
-import { collapseNewlines, power_user } from '/scripts/power-user.js';
+import { getMessageTimeStamp } from '../../lib/dom/RossAscends-mods.js';
+import { collapseNewlines, power_user } from '../../lib/settings/power-user.js';
 import { main_api } from '../../compat/workspace-settings.ts';
 import {
     delay,
@@ -28,7 +28,7 @@ import { t } from '../../lib/i18n/runtime.ts';
 import { getTokenCountAsync } from '../../lib/tokenizers/index.ts';
 import { decodeStyleTags, encodeStyleTags, normalizeStyleTagsForMarkdown } from '../../lib/chat/style-tags.ts';
 import { PromptReasoning, updateReasoningUI } from '../../lib/chat/reasoning/reasoning.js';
-import { AudioPlayer } from '/scripts/audio-player.js';
+import { AudioPlayer } from '../../lib/audio/audio-player.js';
 import {
     itemizedPrompts,
     getGeneratingApi,

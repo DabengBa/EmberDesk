@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
-const read = name => readFileSync(new URL(`../public/scripts/${name}.js`, import.meta.url), 'utf8');
+const read = name => {
+    const map = {
+        utils: '../app/lib/utils/utils.js',
+        'chat-interactions': '../app/lib/chat/runtime/chat-interactions.js',
+    };
+    return readFileSync(new URL(map[name] ?? `../public/scripts/${name}.js`, import.meta.url), 'utf8');
+};
 const extract = (source, start, end, env = {}) => new Function(...Object.keys(env), `${source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start))).replace('export ', '')}; return ${start.match(/function\s+(\w+)/)[1]};`)(...Object.values(env));
 
 test('native height and CSS order utilities require no jQuery', async () => {
@@ -75,8 +81,8 @@ test('message adapters no longer use jQuery or collection-specific shell contrac
 // Exercise the actual media module with native DOM-shaped fixtures.
 vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: {} }));
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: {}, event_types: {} }));
-vi.doMock('../public/scripts/frontend-frame.js', () => ({ isFrontendContent: () => false }));
-vi.doMock('../public/scripts/utils.js', () => ({ uuidv4: () => 'id', formatTime: value => String(value) }));
+vi.doMock('../app/lib/frontend-frames/frontend-frame.js', () => ({ isFrontendContent: () => false }));
+vi.doMock('../app/lib/utils/utils.js', () => ({ uuidv4: () => 'id', formatTime: value => String(value) }));
 const { registerMessageShellContext } = await import('../app/lib/chat/message-shell-context.ts');
 const { appendMediaToMessage, updateMessageBlock } = await import('../app/lib/chat/messages/message-service.js');
 

@@ -1,27 +1,32 @@
-import toastr from '/react/login/workspace/notifications.js';
+import toastr from '../../compat/workspace-notifications.js';
 import { validateStoryString } from './power-user-story-validation.js';
 import { stripRetiredPowerUserKeys } from './power-user-retired-settings.js';
 import { performFuzzySearch, fuzzySearchWorldInfo } from './power-user-fuzzy.js';
 export { performFuzzySearch, fuzzySearchWorldInfo };
-import { DOMPurify, Handlebars, lodash } from '/react/login/workspace/foundation.js';
-import { markCharacterSortChanged } from '/react/login/workspace/foundation.js';
+import { DOMPurify, Handlebars, lodash, markCharacterSortChanged } from '../../compat/workspace-foundation.ts';
 
+import { chat } from '../../stores/chat-store.ts';
+import { getFirstDisplayedMessageId } from '../chat/chat-ops-service.js';
+import { ANIMATION_DURATION_DEFAULT, setAnimationDuration } from '../workspace-motion.ts';
+import { requestSettingsSave } from '../../compat/workspace-settings.ts';
+import {
+    extension_prompt_types,
+    reloadMarkdownProcessor,
+    substituteParams as substituteWorkspaceParams,
+    scrollChatToBottom,
+    messageFormatting,
+} from '../generation/runtime.js';
+import {
+    entitiesFilter,
+    FILTER_TYPES,
+    requireCharacterTagsShellContext,
+    tag_sort_mode,
+} from '../../compat/workspace-characters.ts';
+import { favsToHotswap } from '../dom/RossAscends-mods.js';
 
-import { chat } from '/react/login/workspace/chat-state.js';
-import { getFirstDisplayedMessageId } from '/react/login/workspace/chat-ops.js';
-import { ANIMATION_DURATION_DEFAULT, setAnimationDuration } from '/react/login/workspace/motion.js';
-import { requestSettingsSave } from '/react/login/workspace/settings.js';
-import { extension_prompt_types, reloadMarkdownProcessor, substituteParams as substituteWorkspaceParams } from '/react/login/workspace/generation-runtime.js';
-import { scrollChatToBottom, messageFormatting } from '/react/login/workspace/generation-runtime.js';
-import { entitiesFilter, FILTER_TYPES } from '/react/login/workspace/characters.js';
-import { requireCharacterTagsShellContext } from '/react/login/workspace/characters.js';
-import { favsToHotswap } from './RossAscends-mods.js';
-
-import { tag_sort_mode } from '/react/login/workspace/characters.js';
-
-import { debounce, shuffle, sortMoments, timestampToMoment } from './utils.js';
-import { fixToastrForDialogs } from './popup.js';
-import { DEFAULT_FRONTEND_FRAME_SETTINGS, normalizeFrontendFramesSettings } from './frontend-frame.js';
+import { debounce, shuffle, sortMoments, timestampToMoment } from '../utils/utils.js';
+import { fixToastrForDialogs } from '../dialogs/popup.js';
+import { DEFAULT_FRONTEND_FRAME_SETTINGS, normalizeFrontendFramesSettings } from '../frontend-frames/frontend-frame.js';
 
 const substituteParams = (...args) => substituteWorkspaceParams(...args);
 
@@ -213,11 +218,6 @@ export async function loadPowerUserSettings(settings) {
     applyToastrPosition();
 }
 
-export function loadMovingUIState() {
-    // movingUI is retired; kept as a no-op for extensions importing it.
-}
-
-
 /**
  * Renders a story string template with the given parameters.
  * @param {object} params Template parameters.
@@ -289,7 +289,7 @@ const compareFunc = (first, second) => {
  * Sorts an array of entities based on the current sort settings
  * @param {any[]} entities An array of objects with an `item` property
  * @param {boolean} forceSearch Whether to force search sorting
- * @param {import('../../app/lib/characters/filters.js').FilterHelper} [filterHelper=null] Filter helper to use
+ * @param {import('../characters/filters.js').FilterHelper} [filterHelper=null] Filter helper to use
  */
 export function applyCharacterSortSelection({ field, order, rule }) {
     if (field !== 'search') {
@@ -333,23 +333,6 @@ export function sortEntitiesList(entities, forceSearch, filterHelper = null) {
         return sortFunc(a.item, b.item);
     });
 }
-
-/**
- * Resets the movable styles of the given element to their unset values.
- * @param {string} id Element ID
- */
-export function resetMovableStyles(id) {
-    const panelStyles = ['top', 'left', 'right', 'bottom', 'height', 'width', 'margin'];
-
-    const panel = document.getElementById(id);
-
-    if (panel) {
-        panelStyles.forEach((style) => {
-            panel.style[style] = '';
-        });
-    }
-}
-
 
 const EPHEMERAL_STOPPING_STRINGS = [];
 

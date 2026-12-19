@@ -1,5 +1,5 @@
-import { Fuse } from '/react/login/workspace/foundation.js';
-import { fuzzySearchCategories } from '/react/login/workspace/characters.js';
+import { Fuse } from '../../compat/workspace-foundation.ts';
+import { fuzzySearchCategories } from '../../compat/workspace-characters.ts';
 
 /**
  * Common function to perform fuzzy search with optional caching

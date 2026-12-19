@@ -14,7 +14,7 @@ const libraryDom = read('app/lib/characters/library-runtime-dom.js');
 const bulkOverlay = read('app/lib/characters/bulk-edit/BulkEditOverlay.js');
 const bulkMenu = read('app/lib/characters/bulk-edit/menu.js');
 const bulkEdit = read('app/lib/characters/bulk-edit/bulk-edit.js');
-const powerUser = read('public/scripts/power-user.js');
+const powerUser = read('app/lib/settings/power-user.js');
 const tags = read('app/lib/tags/index.js');
 const lifecycle = read('app/lib/characters/character-lifecycle-service.js');
 const importExport = read('app/lib/characters/import-export.js');
@@ -99,7 +99,7 @@ test('sort helpers read sort metadata from the React owner select', () => {
     };
     const helpers = runInNewContext(`(() => {
 ${libraryToolbar.slice(from, to)}
-${libraryToolbar.slice(to).replace('export function', 'function')}
+${libraryToolbar.slice(to).replaceAll('export function', 'function')}
 const owner = createCharacterLibraryToolbarState({ documentObject: document });
 return { getCharacterLibrarySortOptions: owner.getSortOptions, getSelectedCharacterLibrarySortValue: owner.getSelectedSortValue };
 })()`, context);

@@ -157,12 +157,12 @@ function isResizeCorner(element, e) {
 }
 
 function createDragHandlers(element, state, deps) {
-    const { eventSource, elmntName, header, document } = deps;
+    const { events, elmntName, header, document } = deps;
     const observer = createStyleObserver(element, state, deps);
 
     function notifyResize() {
         if (state.actionType === 'resize') {
-            eventSource.emit('resizeUI', elmntName);
+            events.emit('resizeUI', elmntName);
         }
     }
 

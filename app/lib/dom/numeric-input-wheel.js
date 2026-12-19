@@ -1,4 +1,4 @@
-import { throttle } from './utils.js';
+import { throttle } from '../utils/utils.js';
 
 /**
  * Trap mouse wheel inside of focused number inputs to prevent scrolling their containers.

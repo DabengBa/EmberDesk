@@ -9,10 +9,10 @@ import { projectHistoryChats, restoreChatRecoveryDraft } from '/react/login/work
 import { backToMainChat } from './runtime/chat-branch.js';
 import { debounce, sortMoments, timestampToMoment, download, flashHighlight } from '../utils/index.ts';
 import { debounce_timeout } from '../constants.ts';
-import { feature_settings } from '/scripts/feature-settings.js';
+import { feature_settings } from '../settings/feature-settings.js';
 import { openFileAttachmentPicker } from './runtime/chats.js';
 import { getCurrentUserHandle } from '../user.ts';
-import { fixToastrForDialogs } from '/scripts/popup.js';
+import { fixToastrForDialogs } from '../dialogs/popup.js';
 import { renderTemplateAsync, renderTemplateFragment } from '../templates.ts';
 import { getContext } from '/scripts/st-context.js';
 import { event_types, eventSource } from '../events.ts';

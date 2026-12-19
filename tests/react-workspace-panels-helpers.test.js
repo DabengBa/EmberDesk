@@ -857,7 +857,7 @@ describe('React workspace panels bridge helpers', () => {
     test('retires the Extensions Host panel, drawer, and third-party extension surface', () => {
         const indexHtmlSource = read('app/components/workspace/WorkspaceHost.tsx');
         const scriptSource = read('app/components/workspace/workspace-entry.ts');
-        const extensionsSource = read('public/scripts/feature-settings.js');
+        const extensionsSource = read('app/lib/settings/feature-settings.js');
         const workspacePanelSource = read('app/workspace-panels.tsx');
         const workspacePanelStoreSource = read('app/stores/workspace-panel-store.js');
         const workspaceCommandsSource = read('app/compat/workspace-commands.ts');
@@ -967,10 +967,10 @@ describe('React workspace panels bridge helpers', () => {
 
     test('mounts frontend frames only for finalized rows via the compat bridge', () => {
         const rowSource = read('app/components/main-chat/MainChatMessageRow.tsx');
-        const compatSource = read('app/compat/frontend-frames.ts');
+        const compatSource = read('app/lib/frontend-frames/index.ts');
         const frameModuleSource = [
-            read('public/scripts/frontend-frame.js'),
-            read('public/scripts/frontend-frame-mount.js'),
+            read('app/lib/frontend-frames/frontend-frame.js'),
+            read('app/lib/frontend-frames/frontend-frame-mount.js'),
         ].join('\n');
 
         expect(rowSource).toContain('useFrontendFrames(rowRef, message)');

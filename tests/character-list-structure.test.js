@@ -228,7 +228,7 @@ describe('character list structure', () => {
     });
 
     test('removes retired autocomplete resize handling while retaining hotswap resizing', () => {
-        const powerUserSource = read('public/scripts/power-user.js');
+        const powerUserSource = read('app/lib/settings/power-user.js');
 
         expect(powerUserSource).not.toContain('.autocomplete(');
         expect(powerUserSource).not.toContain('.ui-autocomplete-input');
@@ -405,7 +405,7 @@ describe('character list structure', () => {
         const authoringSource = read('app/lib/characters/authoring-react-commands.js');
         const styleSource = read('app/styles/character-contract.character-shell-styles.styles.ts');
         const overlaySource = read('app/lib/characters/bulk-edit/BulkEditOverlay.js');
-        const cascadeDialogSource = read('public/scripts/world-cascade-dialog.js');
+        const cascadeDialogSource = read('app/lib/dialogs/world-cascade-dialog.js');
         const zhCnLocale = read('public/locales/zh-cn.json');
         const lifecycleSource = read('app/lib/characters/character-lifecycle-deletion.js');
         const rightNavSource = read('app/components/right-nav/RightNavPanel.tsx');
@@ -487,7 +487,7 @@ describe('character list structure', () => {
         ].map(stylePath => read(stylePath)).join('\n');
         const stateSource = read('app/lib/characters/list-state.ts');
         const zhCnLocale = read('public/locales/zh-cn.json');
-        const powerUserSource = read('public/scripts/power-user.js');
+        const powerUserSource = read('app/lib/settings/power-user.js');
         const rowSource = read('app/components/character-library/CharacterLibraryCharacterRow.tsx');
 
         const toolbarSource = read('app/components/character-library/CharacterLibraryToolbar.tsx');

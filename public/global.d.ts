@@ -1,20 +1,20 @@
 
 
 
-import { getThemeObject } from './scripts/power-user';
+import { getThemeObject } from '../app/lib/settings/power-user';
 import { oai_settings } from '../app/lib/generation/openai/openai';
-import { FileAttachment } from './scripts/chats';
-import { ReasoningMessageExtra } from './scripts/reasoning';
-import { IGNORE_SYMBOL } from './scripts/constants';
+import { FileAttachment } from '../app/lib/chat/runtime/chats';
+import { ReasoningMessageExtra } from '../app/lib/chat/reasoning/reasoning';
+import { IGNORE_SYMBOL } from '../app/lib/constants';
 import { ToolInvocation } from '../app/lib/generation/tools/tool-calling';
-import { getWorldInfoSettings } from './scripts/world-info';
+import { getWorldInfoSettings } from '../app/lib/world-info/world-info';
 
 declare global {
     // Custom types
     type ChatCompletionSettings = typeof oai_settings;
     type WorldInfoSettings = ReturnType<typeof getWorldInfoSettings>;
     type MessageTimestamp = string | number | Date;
-    type Character = import('./scripts/char-data').v1CharData;
+    type Character = import('../app/lib/characters/char-data').v1CharData;
     type ChatMessageExtra = BaseMessageExtra & Partial<ReasoningMessageExtra> & Record<string, any>;
     type Theme = ReturnType<typeof getThemeObject>;
 
@@ -191,7 +191,7 @@ declare global {
 
 }
 
-//Overrides for public/scripts/chats.js
+//Overrides for app/lib/chat/runtime/chats.js
 declare module 'dompurify' {
     interface Config {
         MESSAGE_SANITIZE?: boolean;

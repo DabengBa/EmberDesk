@@ -14,7 +14,7 @@ import { getCurrentChatGenerationTarget } from '../../lib/chat/chat-ops-service.
 import { ToolManager } from '../../lib/generation/tools/tool-calling.js';
 import { t } from '../../lib/i18n/runtime.ts';
 import { isCharacterExternalMediaAllowed } from '../../lib/chat/external-media-policy.ts';
-import { power_user } from '/scripts/power-user.js';
+import { power_user } from '../../lib/settings/power-user.js';
 import { formatGenerationTimer, getMediaDisplay, messageFormatting } from '../../lib/chat/messages/message-service.js';
 import { timestampToMoment } from '../../lib/utils/index.ts';
 import { buildGreetingOptions, canSwitchGreeting } from '../../lib/chat/greetings.ts';

@@ -42,30 +42,13 @@ export const workspaceEntries = {
 function resolveNativeServicePaths() {
     return new Set([
         'app/compat/workspace-startup-native.ts',
-        'app/compat/workspace-action-loader.js',
-        'app/components/main-chat/main-chat-runtime-message-commands.js',
-        'app/components/main-chat/main-chat-runtime-message-shell-context.js',
-        'app/components/main-chat/main-chat-runtime-projection.js',
         'app/lib/characters/authoring-react-commands.js',
-        'app/lib/characters/character-lifecycle-deletion.js',
         'app/lib/characters/character-lifecycle-world-popup.js',
-        'app/lib/generation/runtime-shell-ports.js',
-        'app/lib/generation/runtime-workspace.js',
-        'app/lib/chat/chat-ops-writes.js',
-        'app/lib/chat/session-runtime-shell-state.js',
-        'app/lib/generation/markdown.js',
-        'app/lib/generation/response-data.js',
         'app/lib/settings/runtime.js',
         'app/lib/characters/world-info-runtime.js',
         'app/lib/characters/library-runtime.js',
-        'app/lib/characters/authoring-runtime.js',
-        'app/lib/characters/lifecycle-ports.js',
-        'app/lib/chat/session-runtime.js',
         'app/lib/chat/history-runtime.js',
         'app/components/main-chat/main-chat-runtime.js',
-        'app/lib/generation/runtime.js',
-        'app/lib/workspace-connectivity-runtime.js',
-        'app/lib/workspace-toast-lifecycle.js',
     ].map(file => normalizePath(path.resolve(process.cwd(), file))));
 }
 

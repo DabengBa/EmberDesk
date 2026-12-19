@@ -1,4 +1,4 @@
-import { formatTime } from './utils.js';
+import { formatTime } from '../utils/index.ts';
 
 // Audio and control event handlers plus progress/volume rendering
 // Responsibility-focused method bundle for AudioPlayer; methods are assigned to the prototype.

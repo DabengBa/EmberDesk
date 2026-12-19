@@ -372,14 +372,14 @@ test('character strict non-OK rejects without reverting a later edit', async () 
     let finish;
     const character = { avatar: 'a', data: { extensions: {} } };
     const context = {
-        getContext: () => ({ characters: [character], characterId: 0 }), UNSET_VALUE: '__unset',
+        readFeatureSettingsContext: () => ({ characters: [character], characterId: 0 }), UNSET_VALUE: '__unset',
         extensionFieldWrites: new WeakMap(),
         getCharacterPatchVersion: async () => 'card-version',
         setValueByPath: (object, path, value) => { object.data.extensions.regex_scripts = value; },
         deleteValueByPath: vi.fn(), getRequestHeaders: () => ({}), console,
         fetch: () => new Promise(resolve => { finish = resolve; }),
     };
-    const write = extract('public/scripts/feature-settings.js', 'export async function writeExtensionField(', '\n/**', context);
+    const write = extract('app/lib/settings/feature-settings.js', 'export async function writeExtensionField(', '\n/**', context);
     const first = write(0, 'regex_scripts', [{ id: 'first' }], { strict: true });
     character.data.extensions.regex_scripts = [{ id: 'later' }];
     await tick();
@@ -394,12 +394,12 @@ test('bulk extension write sends roster snapshots and applies only successful ve
     const response = { updated: ['alice.png'], skipped: [], failed: ['bob.png'], conflicts: ['bob.png'], canonical_card_versions: { 'alice.png': 'alice-new' } };
     const fetch = vi.fn(async () => ({ ok: true, json: async () => response }));
     const context = {
-        getContext: () => ({ characters: [alice, bob] }), UNSET_VALUE: '__@@UNSET@@__',
+        readFeatureSettingsContext: () => ({ characters: [alice, bob] }), UNSET_VALUE: '__@@UNSET@@__',
         getCharacterPatchVersion: async character => character.canonical_card_version,
         acknowledgeLegacyCharacterWrite: vi.fn(),
         getRequestHeaders: () => ({}), setValueByPath, deleteValueByPath: vi.fn(), fetch, console,
     };
-    const write = extract('public/scripts/feature-settings.js', 'export async function writeExtensionFieldBulk(', '\nconst coreFeatureInitPromises', context);
+    const write = extract('app/lib/settings/feature-settings.js', 'export async function writeExtensionFieldBulk(', '\nconst coreFeatureInitPromises', context);
     const result = await write([], 'example', 'value', { filterPath: 'data.extensions.example' });
     expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ avatars: [], expected_card_json_by_avatar: { 'alice.png': 'alice-old', 'bob.png': 'bob-old' }, data: { data: { extensions: { example: 'value' } } }, filter: { path: 'data.extensions.example' } });
     expect(result).toBe(response);
@@ -760,7 +760,7 @@ function integratedMoveSetup(sourceType, { noJQuery = false, missingField = fals
     });
     settings.context.fetchWithCsrfRecovery = fetch;
     const characterContext = {
-        getContext: () => ({ characters: [character], characterId: 0 }), UNSET_VALUE: '__@@UNSET@@__',
+        readFeatureSettingsContext: () => ({ characters: [character], characterId: 0 }), UNSET_VALUE: '__@@UNSET@@__',
         extensionFieldWrites: new WeakMap(),
         getCharacterPatchVersion: async () => 'card-version',
         acknowledgeLegacyCharacterWrite: vi.fn(),
@@ -772,7 +772,7 @@ function integratedMoveSetup(sourceType, { noJQuery = false, missingField = fals
         } : null },
     };
     if (noJQuery) delete characterContext.$;
-    const writeExtensionField = extract('public/scripts/feature-settings.js', 'export async function writeExtensionField(', '\n/**', characterContext);
+    const writeExtensionField = extract('app/lib/settings/feature-settings.js', 'export async function writeExtensionField(', '\n/**', characterContext);
     const engineContext = { SCRIPT_TYPES: { GLOBAL: 0, SCOPED: 1, PRESET: 2 }, SCRIPT_TYPE_UNKNOWN: -1,
         DEFAULT_GET_REGEX_SCRIPTS_OPTIONS: { allowedOnly: false }, characters: [character], this_chid: 0,
         requestSettingsSave: vi.fn(),

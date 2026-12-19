@@ -1,7 +1,7 @@
 import { afterEach, expect, vi, test } from 'vitest';
 import showdownReal from 'showdown';
-import { addShowdownPatch as patchReal } from '../public/scripts/util/showdown-patch.js';
-import { markdownUnderscoreExt } from '../public/scripts/showdown-underscore.js';
+import { addShowdownPatch as patchReal } from '../app/lib/generation/showdown-patch.js';
+import { markdownUnderscoreExt } from '../app/lib/generation/showdown-underscore.js';
 
 const makeHtml = vi.fn(text => `<p>${text}</p>`);
 const addShowdownPatch = vi.fn();
@@ -11,7 +11,7 @@ const showdown = {
 };
 
 vi.doMock('showdown', () => ({ default: showdown }));
-vi.doMock('../public/scripts/util/showdown-patch.js', () => ({ addShowdownPatch }));
+vi.doMock('../app/lib/generation/showdown-patch.js', () => ({ addShowdownPatch }));
 
 const markdown = await import('../app/lib/generation/markdown.js');
 

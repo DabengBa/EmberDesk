@@ -14,7 +14,7 @@ import {
     settingsReady,
 } from '/react/login/workspace/settings.js';
 import { getWorldInfoSettings, setWorldInfoSettings, world_names } from '../world-info/world-info.js';
-import { loadPowerUserSettings, power_user, forceCharacterEditorTokenize, applyPowerUserSettings, DEFAULT_CONTEXT, INERT_INSTRUCT } from '/scripts/power-user.js';
+import { loadPowerUserSettings, power_user, forceCharacterEditorTokenize, applyPowerUserSettings, DEFAULT_CONTEXT, INERT_INSTRUCT } from './power-user.js';
 import {
     setupChatCompletionPromptManager,
     loadOpenAISettings,
@@ -30,7 +30,7 @@ import {
 import { main_api, setMainApi } from '../../compat/workspace-settings.ts';
 import { debounce, download, cancelDebounce } from '../utils/index.ts';
 import { DEFAULT_SAVE_EDIT_TIMEOUT } from '../constants.ts';
-import { feature_settings } from '/scripts/feature-settings.js';
+import { feature_settings } from './feature-settings.js';
 import { tag_map, tags, loadTagsSettings, getTagKeyForEntity } from '../tags/index.js';
 import { t } from '../i18n/runtime.ts';
 import { resolvePersistedCurrentVersion, resolveStartupSettingsPlan } from '../startup-helpers.ts';
@@ -40,14 +40,14 @@ import { initMacros } from '../macros/legacy-macros.js';
 import { registerMacrosShellContext } from '../macros/shell-context.js';
 import { setUserControls } from '../user.ts';
 import { validateDisabledSamplers } from '../generation/presets/samplerSelect.js';
-import { AbortReason } from '/scripts/util/AbortReason.js';
+import { AbortReason } from '../utils/AbortReason.js';
 import { getComposerSnapshot } from '../../stores/composer-store.ts';
 import { getContext } from '/scripts/st-context.js';
 import { accountStorage } from '../account-storage.ts';
 import { event_types, eventSource } from '../events.ts';
 import { compressRequest, setRequestCompressionConfig } from '../generation/request-compression.js';
 import { loadEarlierChatMessages } from '../chat/chat-ops-service.js';
-import { withWorkspaceTabHeader } from '/scripts/workspace-realtime.js';
+import { withWorkspaceTabHeader } from '../realtime/workspace-realtime.js';
 import { fetchWithCsrfRecovery, getRequestHeaders } from '../request-context.ts';
 import { createReactRuntimeProvider } from '/scripts/react-runtime-provider.js';
 import { mountReactMainChatMessageListPanel } from '../../components/main-chat/main-chat-runtime.js';
@@ -355,3 +355,19 @@ export {
     reactRuntimePort,
     settingsLifecycle,
 };
+
+// Re-exports for remaining Phase 4B st-context.js bridge
+export {
+    feature_settings,
+    renderFeatureTemplate,
+    renderFeatureTemplateAsync,
+    saveMetadataDebounced,
+    UNSET_VALUE,
+    writeExtensionField,
+    writeExtensionFieldBulk,
+} from './feature-settings.js';
+export { power_user, registerDebugFunction, forceCharacterEditorTokenize } from './power-user.js';
+export { hideLoader, showLoader } from '../dom/loader.js';
+export { callGenericPopup, Popup, POPUP_RESULT, POPUP_TYPE } from '../dialogs/popup.js';
+export { humanizedDateTime, isMobile, shouldSendOnEnter } from '../dom/RossAscends-mods.js';
+export { importFromExternalUrl } from '../utils/utils.js';

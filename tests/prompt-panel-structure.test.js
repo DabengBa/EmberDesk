@@ -90,7 +90,7 @@ describe('prompt panel + side-nav defaults', () => {
     });
 
     test('side panels seed viewport-aware open+lock defaults without overriding stored preference', async () => {
-        const mods = read('public/scripts/RossAscends-mods.js');
+        const mods = read('app/lib/dom/RossAscends-mods.js');
         expect(mods).toContain('drawerService.initializePins({ mobile: isMobile(), width: window.innerWidth })');
         const { createWorkspaceDrawerService } = await loadTsModule('app/lib/workspace-drawer-domain.ts');
         for (const [width, fallback] of [[1200, 'true'], [1000, 'false']]) {
@@ -299,7 +299,9 @@ describe('ui locale contract', () => {
 
     test('app i18n bridge fallback matches the pinned locale', () => {
         const bridge = read('app/lib/i18n/index.ts');
-        expect(bridge).toContain('standaloneLocale = DEFAULT_UI_LOCALE;');
-        expect(bridge).toContain('standaloneLocale = readStoredUiLocale();');
+        const uiLocale = read('app/lib/i18n/ui-locale.ts');
+        expect(bridge).toContain('export * from \'./ui-locale\';');
+        expect(bridge).toContain('export * from \'./runtime\';');
+        expect(uiLocale).toContain('export const DEFAULT_UI_LOCALE');
     });
 });

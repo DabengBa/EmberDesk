@@ -1,44 +1,53 @@
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { runInNewContext } from 'node:vm';
 import { expect, vi, test } from 'vitest';
 import { parseI18nAttributeSpecs } from '../app/lib/i18n/data.ts';
 
 function load(name, context, exports) {
-    const path = name === 'action-loader' ? '../app/compat/workspace-action-loader.js' : `../public/scripts/${name}.js`;
+    const pathMap = {
+        'action-loader': '../app/compat/workspace-action-loader.js',
+        user: '../app/lib/user.ts',
+        i18n: '../app/lib/i18n/runtime.ts',
+    };
+    const path = pathMap[name] ?? `../public/scripts/${name}.js`;
     if (name === 'action-loader') {
         context.stylex = { props: () => ({ className: '' }) };
         context.actionLoaderStyles = {};
     }
-    const source = readFileSync(new URL(path, import.meta.url), 'utf8')
+    const raw = readFileSync(new URL(path, import.meta.url), 'utf8');
+    const source = (path.endsWith('.ts') ? stripTypeScriptTypes(raw) : raw)
         .replace(/^import[\s\S]*?;\s*$/gm, '')
+        .replace(/await\s+import\([^)]*\)/g, '({ default: globalThis.toastr })')
         .replace(/\bexport\s+/g, '');
     return runInNewContext(`${source}\n;({ ${exports} })`, context);
 }
 
-test('session timer starts once at DOM ready and pings only a loaded user', async () => {
-    const listeners = {}, timers = [], deferred = [], fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ handle: 'alice' }) });
-    const context = { document: { readyState: 'loading', addEventListener: (name, fn) => { listeners[name] = fn; } },
-        setInterval: (fn, ms) => timers.push([fn, ms]), setTimeout: fn => deferred.push(fn), fetch, getRequestHeaders: () => ({}), console };
+test('session timer starts once when user controls enable and pings a loaded user', async () => {
+    const timers = [], fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ handle: 'alice' }) });
+    const context = { setInterval: (fn, ms) => timers.push([fn, ms]), fetch, getRequestHeaders: () => ({}), console };
     const user = load('user', context, 'setUserControls');
+    await user.setUserControls(false);
     expect(timers).toHaveLength(0);
-    listeners.DOMContentLoaded();
-    expect(timers).toHaveLength(0);
-    deferred[0]();
-    expect(timers).toHaveLength(1);
-    expect(timers[0][1]).toBe(600000);
-    await timers[0][0]();
     expect(fetch).not.toHaveBeenCalled();
     await user.setUserControls(true);
+    expect(timers).toHaveLength(1);
+    expect(timers[0][1]).toBe(600000);
+    await user.setUserControls(true);
+    expect(timers).toHaveLength(1);
     await timers[0][0]();
     expect(fetch).toHaveBeenLastCalledWith('/api/ping?extend=1', expect.objectContaining({ method: 'POST' }));
 });
 
-test('session timer starts when module loads after DOM ready', () => {
-    const setInterval = vi.fn(), deferred = [];
-    load('user', { document: { readyState: 'complete' }, setInterval, setTimeout: fn => deferred.push(fn), console }, 'setUserControls');
-    expect(setInterval).not.toHaveBeenCalled();
-    deferred[0]();
-    expect(setInterval).toHaveBeenCalledTimes(1);
+test('session timer skips ping when current user is not loaded', async () => {
+    const timers = [], fetch = vi.fn().mockResolvedValue({ ok: false });
+    const context = { setInterval: (fn, ms) => timers.push([fn, ms]), fetch, getRequestHeaders: () => ({}), console: { error() {} } };
+    const user = load('user', context, 'setUserControls');
+    await user.setUserControls(true);
+    expect(timers).toHaveLength(1);
+    fetch.mockClear();
+    await timers[0][0]();
+    expect(fetch).not.toHaveBeenCalled();
 });
 
 test('drawer binding replaces same namespace per element without affecting other namespaces', () => {
@@ -138,7 +147,7 @@ test('missing translation debug report reads native text and attribute fallbacks
         console: { log() {}, warn() {}, table }, applyI18nTranslations() {}, parseI18nAttributeSpecs,
         registerDebugFunction: (name, _label, _description, fn) => { functions[name] = fn; }, toastr: { success() {} } };
     const { initLocales } = load('i18n', context, 'initLocales');
-    await initLocales();
+    await initLocales({ registerDebugFunction: context.registerDebugFunction });
     await functions.getMissingTranslations();
     const rows = table.mock.calls[0][0];
     expect(rows.map(({ key, value }) => [key, value])).toEqual([

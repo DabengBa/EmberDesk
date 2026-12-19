@@ -1,3 +1,5 @@
+import { canUseNegativeLookbehind } from '../utils/index.ts';
+
 // Showdown extension that replaces words surrounded by singular underscores with <em> tags
 export const markdownUnderscoreExt = () => {
     try {
@@ -19,12 +21,3 @@ export const markdownUnderscoreExt = () => {
         return [];
     }
 };
-
-function canUseNegativeLookbehind() {
-    try {
-        new RegExp('(?<!_)');
-        return true;
-    } catch {
-        return false;
-    }
-}

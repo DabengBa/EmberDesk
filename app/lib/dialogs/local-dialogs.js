@@ -1,5 +1,8 @@
-import { loadWorkspacePanelsModule } from './workspace-panels-react-bridge.js';
-import { registerWorldInfoUiPorts } from '/react/login/workspace/foundation.js';
+import { registerWorldInfoUiPorts } from '../../compat/workspace-foundation.ts';
+
+function loadWorkspacePanelsModule() {
+    return import('../../components/local-dialogs/LocalDialog.tsx');
+}
 
 /** @type {Set<{ scope: string | undefined, ticket: number, cancel: () => void }>} */
 const pending = new Set();
@@ -28,8 +31,8 @@ export function beginLocalDialogOperation(scope) {
 
 window.addEventListener('pagehide', () => disposeLocalDialogs());
 
-/** @param {import('../../app/components/local-dialogs/LocalDialog').LocalDialogRequest} request
- * @returns {Promise<import('../../app/components/local-dialogs/LocalDialog').LocalDialogResult>} */
+/** @param {import('../../components/local-dialogs/LocalDialog').LocalDialogRequest} request
+ * @returns {Promise<import('../../components/local-dialogs/LocalDialog').LocalDialogResult>} */
 export function showLocalDialog(request) {
     return new Promise((resolve, reject) => {
         let settled = false;

@@ -12,6 +12,7 @@ import {
     buildChatMessageRenderDescriptor,
 } from './chat-message-render-descriptor.js';
 import { chatMediaPresentationClasses } from '../media-presentation.ts';
+import { humanFileSize } from '../../utils/index.ts';
 
 export const RENDER_SERVICE_OWNER = 'render-service';
 
@@ -316,35 +317,6 @@ function buildFileHtml(files) {
             '</div>',
         ].join('');
     }).join('');
-}
-
-/**
- * Lightweight human-readable file size (parity with utils.humanFileSize defaults).
- * @param {number} bytes
- * @param {boolean} [si=false]
- * @param {number} [dp=1]
- * @returns {string}
- */
-function humanFileSize(bytes, si = false, dp = 1) {
-    let value = Number(bytes) || 0;
-    const thresh = si ? 1000 : 1024;
-
-    if (Math.abs(value) < thresh) {
-        return `${value} B`;
-    }
-
-    const units = si
-        ? ['kB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB']
-        : ['KiB', 'MiB', 'GiB', 'TiB', 'PiB', 'EiB', 'ZiB', 'YiB'];
-    let u = -1;
-    const r = 10 ** dp;
-
-    do {
-        value /= thresh;
-        ++u;
-    } while (Math.round(Math.abs(value) * r) / r >= thresh && u < units.length - 1);
-
-    return `${value.toFixed(dp)} ${units[u]}`;
 }
 
 /**

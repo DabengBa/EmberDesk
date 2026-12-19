@@ -1,8 +1,8 @@
-import toastr from '/react/login/workspace/notifications.js';
-import { shouldSendOnEnter } from './RossAscends-mods.js';
-import { translate } from '/react/login/workspace/foundation.js';
-import { toastPositionClasses } from './power-user.js';
-import { loadFileToDocument, removeFromArray, runAfterAnimation, uuidv4 } from './utils.js';
+import toastr from '../../compat/workspace-notifications.js';
+import { shouldSendOnEnter } from '../dom/RossAscends-mods.js';
+import { translate } from '../i18n/runtime.ts';
+import { toastPositionClasses } from '../settings/power-user.js';
+import { loadFileToDocument, removeFromArray, runAfterAnimation, uuidv4 } from '../utils/index.ts';
 
 let cropScript;
 
@@ -153,10 +153,10 @@ const showPopupHelper = {
     },
 };
 
-/** @type {import('../../app/components/local-dialogs/PopupRuntime').PopupRuntimeFactory | undefined} */
+/** @type {import('../../components/local-dialogs/PopupRuntime').PopupRuntimeFactory | undefined} */
 let popupRuntimeFactory;
 
-/** @param {import('../../app/components/local-dialogs/PopupRuntime').PopupRuntimeFactory} factory */
+/** @param {import('../../components/local-dialogs/PopupRuntime').PopupRuntimeFactory} factory */
 export function installPopupRuntime(factory) {
     if (typeof factory !== 'function') throw new TypeError('Invalid Popup React runtime factory');
     popupRuntimeFactory = factory;
@@ -188,7 +188,7 @@ export class Popup {
     /** @type {Map<string,string|boolean>|undefined} */ inputResults;
     /** @type {object|undefined} */ cropData;
     /** @type {HTMLElement|undefined} */ lastFocus;
-    /** @type {import('../../app/components/local-dialogs/PopupRuntime').PopupRuntime} */ #runtime;
+    /** @type {import('../../components/local-dialogs/PopupRuntime').PopupRuntime} */ #runtime;
 
     /** @param {JQuery<HTMLElement>|string|Element} content @param {number} type @param {string} [inputValue] @param {PopupOptions} [options] */
     constructor(content, type, inputValue = '', options = {}) {

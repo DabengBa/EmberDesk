@@ -2,10 +2,10 @@ import { afterEach, expect, vi, test } from 'vitest';
 
 vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
 
-vi.doMock('../public/scripts/RossAscends-mods.js', () => ({ shouldSendOnEnter: () => true }));
+vi.doMock('../app/lib/dom/RossAscends-mods.js', () => ({ shouldSendOnEnter: () => true }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: strings => strings.join(''), translate: text => text }));
-vi.doMock('../public/scripts/power-user.js', () => ({ toastPositionClasses: [] }));
-vi.doMock('../public/scripts/utils.js', () => ({
+vi.doMock('../app/lib/settings/power-user.js', () => ({ toastPositionClasses: [] }));
+vi.doMock('../app/lib/utils/index.ts', () => ({
     loadFileToDocument: vi.fn(async () => {}),
     removeFromArray: (array, item) => { const index = array.indexOf(item); if (index >= 0) array.splice(index, 1); },
     runAfterAnimation: (_element, callback) => { void callback(); },
@@ -13,19 +13,19 @@ vi.doMock('../public/scripts/utils.js', () => ({
 }));
 
 afterEach(async () => {
-    const { Popup } = await import('../public/scripts/popup.js');
+    const { Popup } = await import('../app/lib/dialogs/popup.js');
     Popup.util.popups.length = 0;
     Popup.util.lastResult = null;
 });
 
 test('constructing a popup requires the React runtime', async () => {
-    const { Popup, POPUP_TYPE, installPopupRuntime } = await import('../public/scripts/popup.js');
+    const { Popup, POPUP_TYPE, installPopupRuntime } = await import('../app/lib/dialogs/popup.js');
     expect(() => new Popup('content', POPUP_TYPE.CONFIRM)).toThrow(/popup.*runtime/i);
     expect(() => installPopupRuntime(null)).toThrow(TypeError);
 });
 
 test('consumers receive synchronous references and keep the runtime result and callbacks', async () => {
-    const { Popup, POPUP_TYPE, POPUP_RESULT, installPopupRuntime } = await import('../public/scripts/popup.js');
+    const { Popup, POPUP_TYPE, POPUP_RESULT, installPopupRuntime } = await import('../app/lib/dialogs/popup.js');
     const result = Promise.resolve('saved input');
     const refs = { dlg: { open: true }, content: {}, okButton: {}, closeButton: {} };
     const runtime = { refs, show: vi.fn(() => result), complete: vi.fn(() => result), setAutoFocus: vi.fn() };
@@ -63,7 +63,7 @@ test('consumers receive synchronous references and keep the runtime result and c
 });
 
 test('callGenericPopup forwards input cancellation without converting its value', async () => {
-    const { callGenericPopup, installPopupRuntime, POPUP_TYPE } = await import('../public/scripts/popup.js');
+    const { callGenericPopup, installPopupRuntime, POPUP_TYPE } = await import('../app/lib/dialogs/popup.js');
     const show = vi.fn(async () => false);
     installPopupRuntime(() => ({ refs: { dlg: { open: false } }, show, complete: vi.fn(), setAutoFocus: vi.fn() }));
     expect(await callGenericPopup('Input', POPUP_TYPE.INPUT, 'draft', { rows: 2 })).toBe(false);

@@ -1,5 +1,5 @@
 /** Ask the React row owner to re-evaluate frames from the chat snapshot. */
-import { eventSource, event_types } from '/react/login/workspace/foundation.js';
+import { eventSource, event_types } from '../events.ts';
 import { FRONTEND_FRAMES_CHANGED_EVENT } from './frontend-frame.js';
 export { isFrontendContent } from './frontend-frame.js';
 

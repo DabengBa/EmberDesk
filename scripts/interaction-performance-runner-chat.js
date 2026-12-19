@@ -9,7 +9,7 @@ globalThis.measureChat = async function measureChat({ targetScenario, targetAvat
     const { loadEarlierChatMessages } = await import('/react/login/workspace/chat-ops.js');
     const { changeMainApi, getWorkspaceSettingsOwner } = await import('/react/login/workspace/settings.js');
     const { syncWorkspaceSessionOnlineStatus } = await import('/react/login/workspace/route-bridge.js');
-    const { forceCharacterEditorTokenize } = await import('/scripts/power-user.js');
+    const { forceCharacterEditorTokenize } = await import('/react/login/workspace/settings-runtime.js');
     const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
     const applyOnlineStatus = (value) => {
         const nextStatus = String(value ?? 'no_connection');

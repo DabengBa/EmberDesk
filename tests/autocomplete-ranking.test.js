@@ -1,6 +1,5 @@
 import { describe, expect, vi, test } from 'vitest';
 
-vi.doMock('../public/scripts/utils.js', () => ({ debounce: fn => fn, escapeRegex: value => value }));
 vi.doMock('../app/lib/macros/autocomplete/MacroAutoCompleteStyles.js', () => ({
     styleMacroAutocompleteDetails: element => element,
     styleMacroAutocompleteItem: element => element,

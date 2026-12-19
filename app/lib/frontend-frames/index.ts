@@ -1,7 +1,7 @@
 /**
  * Frontend-frame lifecycle adapter for React main-chat rows.
  *
- * The DOM algorithm lives in public/scripts/frontend-frame.js (framework-free,
+ * The DOM algorithm lives in ./frontend-frame.js (framework-free,
  * DOM-marker state). The workspace entry supplies live settings and event
  * emission; this adapter owns the row-level lifecycle effect:
  *
@@ -31,12 +31,12 @@ import {
     mountFrontendFrames,
     normalizeFrontendFramesSettings,
     unmountFrontendFrames,
-} from '../../public/scripts/frontend-frame.js';
-import { eventSource } from '../lib/events';
-import { translate } from '../lib/i18n/index.ts';
+} from './frontend-frame.js';
+import { eventSource } from '../events';
+import { translate } from '../i18n/index.ts';
 import { m3FrameStyles } from '@/styles/m3-chat.styles';
-import { getMainChatSnapshot } from '../stores/chat-store';
-import type { MainChatMessageRecord } from '../stores/chat-store';
+import { getMainChatSnapshot } from '../../stores/chat-store';
+import type { MainChatMessageRecord } from '../../stores/chat-store';
 
 const framePresentationClasses = {
     slot: stylex.props(m3FrameStyles.frameSlot).className,
@@ -52,9 +52,7 @@ interface FrontendFrameRuntime {
 let runtime: FrontendFrameRuntime | undefined;
 
 export async function installFrontendFrameRuntime(): Promise<void> {
-    // Reuse the native state initialized by workspace startup.
-    const powerUserPath = new URL('/scripts/power-user.js', location.href).href;
-    const { power_user } = await import(/* @vite-ignore */ powerUserPath);
+    const { power_user } = await import('../settings/power-user.js');
     runtime = {
         getSettings: () => power_user.frontend_frames,
         emit: (eventName, frameId) => eventSource.emit(eventName, frameId),

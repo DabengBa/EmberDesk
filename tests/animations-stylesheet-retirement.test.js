@@ -23,7 +23,7 @@ test('flash keeps the native class contract and matching local keyframes', () =>
     expect(css).toMatch(/\.animated\s*\{[^}]*animation-duration:\s*var\(--animation-duration, 3s\)/);
     expect(css).toMatch(/\.flash\s*\{\s*animation-name:\s*emberdesk-flash/);
     expect(css).toMatch(/@keyframes emberdesk-flash\s*\{[\s\S]*?25%,\s*75%\s*\{\s*opacity:\s*0\.2/);
-    expect(read('public/scripts/utils.js')).toContain('element.classList.add(\'flash\', \'animated\')');
+    expect(read('app/lib/utils/dom.ts')).toContain('element.classList.add(\'flash\', \'animated\')');
 
 });
 

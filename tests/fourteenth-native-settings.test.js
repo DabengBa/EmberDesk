@@ -3,10 +3,14 @@ import { stripTypeScriptTypes } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { test } from 'vitest';
-import { createDragController, dragElementWithController, getContentSize, setContentSize } from '../public/scripts/util/RossAscends-drag.js';
-import { processWorkspaceHotkeys } from '../public/scripts/util/RossAscends-hotkeys.js';
+import { createDragController, dragElementWithController, getContentSize, setContentSize } from '../app/lib/dom/RossAscends-drag.js';
+import { processWorkspaceHotkeys } from '../app/lib/dom/RossAscends-hotkeys.js';
 
-const source = name => readFileSync(new URL(`../public/scripts/${name}`, import.meta.url), 'utf8');
+const source = name => {
+    const clean = name.replace(/^util\//, '');
+    const subdir = (clean === 'power-user.js' || clean === 'feature-settings.js') ? 'settings' : 'dom';
+    return readFileSync(new URL(`../app/lib/${subdir}/${clean}`, import.meta.url), 'utf8');
+};
 const dragSource = stripTypeScriptTypes(source('util/RossAscends-drag.js'));
 function extractDragHelper(signature) {
     const start = dragSource.indexOf(signature);
@@ -23,7 +27,7 @@ function extract(text, signature) {
 
 test('connection status uses the live settings projection', () => {
     const ross = source('RossAscends-mods.js');
-    assert.match(ross, /import\s*\{[^}]*\bonline_status\b[^}]*\}\s*from '\/react\/login\/workspace\/settings\.js'/s);
+    assert.match(ross, /import\s*\{[^}]*\bonline_status\b[^}]*\}\s*from '\.\.\/\.\.\/compat\/workspace-settings\.ts'/s);
     assert.doesNotMatch(ross, /getWorkspaceOnlineStatus|getWorkspaceMainApi/);
     let status = 'no_connection';
     const classes = new Set();
@@ -100,7 +104,7 @@ test('native drag moves from the header, clamps on style mutation and unbinds on
         isMobile: () => false, eventSource: { emit(...args) { emitted.push(args); } },
         getContentSize,
         setContentSize,
-        createDragController: () => createDragController({ element, elmntName: element.id, header, size: getContentSize, setSize: setContentSize, eventSource: { emit(...args) { emitted.push(args); } }, window: { innerWidth: 200, innerHeight: 200, scrollX: 0, scrollY: 0 }, isVisible: () => true, isMobile: () => false, getComputedStyle: target => target.style, document: doc, dragCleanups: new WeakMap(), MutationObserver }),
+        createDragController: () => createDragController({ element, elmntName: element.id, header, size: getContentSize, setSize: setContentSize, events: { emit(...args) { emitted.push(args); } }, window: { innerWidth: 200, innerHeight: 200, scrollX: 0, scrollY: 0 }, isVisible: () => true, isMobile: () => false, getComputedStyle: target => target.style, document: doc, dragCleanups: new WeakMap(), MutationObserver }),
         dragElementWithController,
     });
     drag(element); drag(element);

@@ -70,7 +70,19 @@ import {
     UNSET_VALUE,
     writeExtensionField,
     writeExtensionFieldBulk,
-} from './feature-settings.js';
+    hideLoader,
+    showLoader,
+    callGenericPopup,
+    Popup,
+    POPUP_RESULT,
+    POPUP_TYPE,
+    power_user,
+    registerDebugFunction,
+    humanizedDateTime,
+    isMobile,
+    shouldSendOnEnter,
+    importFromExternalUrl,
+} from '/react/login/workspace/settings-runtime.js';
 
 import {
     extension_prompts,
@@ -83,20 +95,15 @@ import {
     sendGenerationRequest,
     sendStreamingRequest,
 } from '/react/login/workspace/generation-runtime.js';
-import { addLocaleData, getCurrentLocale, t, translate } from '/react/login/workspace/foundation.js';
-import { hideLoader, showLoader } from './loader.js';
+import { addLocaleData, getCurrentLocale, t, translate, timestampToMoment, uuidv4 } from '/react/login/workspace/foundation.js';
 import { loader } from '/react/login/workspace/action-loader.js';
 import { MacrosParser, macros } from '/react/login/workspace/generation-runtime.js';
-import { callGenericPopup, Popup, POPUP_RESULT, POPUP_TYPE } from './popup.js';
-import { power_user, registerDebugFunction } from './power-user.js';
 import { getPresetManager } from '/react/login/workspace/generation-runtime.js';
-import { humanizedDateTime, isMobile, shouldSendOnEnter } from './RossAscends-mods.js';
 
 import { tag_map, tags, importTags } from '/react/login/workspace/characters.js';
 import { tokenizers, getTextTokens, getTokenCount, getTokenCountAsync, getTokenizerModel } from '/react/login/workspace/foundation.js';
 import { ToolManager } from '/react/login/workspace/generation-runtime.js';
 import { accountStorage } from '/react/login/workspace/settings.js';
-import { timestampToMoment, uuidv4, importFromExternalUrl } from './utils.js';
 import { addGlobalVariable, addLocalVariable, decrementGlobalVariable, decrementLocalVariable, deleteGlobalVariable, deleteLocalVariable, existsGlobalVariable, existsLocalVariable, getGlobalVariable, getLocalVariable, incrementGlobalVariable, incrementLocalVariable, setGlobalVariable, setLocalVariable } from '/react/login/workspace/generation-runtime.js';
 import { convertCharacterBook, getWorldInfoPrompt, loadWorldInfo, reloadEditor, saveWorldInfo, updateWorldInfoList, world_names } from '/react/login/workspace/characters.js';
 import { ChatCompletionService } from '/react/login/workspace/generation-runtime.js';

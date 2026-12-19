@@ -83,8 +83,4 @@ export async function processWorkspaceHotkeys(event, deps) {
             return;
         }
     }
-
-    if (event.ctrlKey && /^[1-9]$/.test(event.key)) {
-        logger.log('Ctrl +' + event.key + ' pressed!');
-    }
 }

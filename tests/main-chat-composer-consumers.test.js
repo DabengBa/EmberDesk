@@ -2,9 +2,9 @@
 import { describe, expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
-vi.doMock('../public/scripts/utils.js', () => ({ debounce: fn => fn, escapeRegex: value => value }));
+vi.doMock('../app/lib/utils/index.ts', () => ({ debounce: fn => fn, escapeRegex: value => value }));
 
-const { AutoComplete } = await import('../public/scripts/autocomplete/AutoComplete.js');
+const { AutoComplete } = await import('../app/lib/macros/autocomplete/AutoComplete.js');
 
 function element() {
     const listeners = {};
@@ -95,7 +95,7 @@ describe('main chat composer composition and macro', () => {
     });
 
     test('input macro reads composer state without accessing document', () => {
-        const source = readFileSync(new URL('../public/scripts/macros/definitions/core-macros.js', import.meta.url), 'utf8');
+        const source = readFileSync(new URL('../app/lib/macros/definitions/core-macros.js', import.meta.url), 'utf8');
         const definition = source.match(/MacroRegistry\.registerMacro\('input', \{([\s\S]*?)\n {4}\}\);/)[1];
         let macro;
         const register = new Function('MacroRegistry', 'MacroCategory', 'getComposerValue', 'document', `MacroRegistry.registerMacro('input', {${definition}\n});`);

@@ -17,11 +17,11 @@ function functionSource(source, marker) {
     return source.slice(start, end).replace(/^export /, '');
 }
 
-const ross = read('public/scripts/RossAscends-mods.js');
+const ross = read('app/lib/dom/RossAscends-mods.js');
 const authoringOps = read('app/lib/characters/authoring-ops.js');
 
 const bulk = read('app/lib/characters/bulk-edit/bulk-edit.js');
-const utils = read('public/scripts/utils.js');
+const utils = read('app/lib/utils/utils.js');
 const workspaceHost = read('app/components/workspace/WorkspaceHost.tsx');
 const avatarTemplate = workspaceHost.match(/<div id="inline_avatar_template"[\s\S]*?<\/div>\s*<\/div>/)?.[0]
     .replaceAll('className=', 'class=')

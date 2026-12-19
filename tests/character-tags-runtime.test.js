@@ -14,12 +14,12 @@ vi.doMock('../app/lib/characters/filters.js', () => {
     const stateKey = state => typeof state === 'string' ? state : Object.keys(FILTER_STATES).find(key => FILTER_STATES[key] === state);
     return { FILTER_TYPES: { TAG: 'tag', FAV: 'fav' }, FILTER_STATES, DEFAULT_FILTER_STATE: 'UNDEFINED', isFilterState: (a, b) => stateKey(a) === stateKey(b), FilterHelper: class {} };
 });
-vi.doMock('../public/scripts/utils.js', () => ({ download: vi.fn(), parseJsonFile: vi.fn(), loadFileToDocument: vi.fn().mockResolvedValue(undefined), uuidv4: () => 'id', equalsIgnoreCaseAndAccents: (a, b) => a.toLowerCase() === b.toLowerCase(), includesIgnoreCaseAndAccents: vi.fn(), removeFromArray: (items, item) => { const index = items.indexOf(item); if (index === -1) return false; items.splice(index, 1); return true; }, getFreeName: vi.fn(), findChar: vi.fn(), escapeHtml: x => x }));
-vi.doMock('../public/scripts/power-user.js', () => ({ power_user: { tag_sort_mode: 'manual' } }));
+vi.doMock('../app/lib/utils/utils.js', () => ({ download: vi.fn(), parseJsonFile: vi.fn(), loadFileToDocument: vi.fn().mockResolvedValue(undefined), uuidv4: () => 'id', equalsIgnoreCaseAndAccents: (a, b) => a.toLowerCase() === b.toLowerCase(), includesIgnoreCaseAndAccents: vi.fn(), removeFromArray: (items, item) => { const index = items.indexOf(item); if (index === -1) return false; items.splice(index, 1); return true; }, getFreeName: vi.fn(), findChar: vi.fn(), escapeHtml: x => x }));
+vi.doMock('../app/lib/settings/power-user.js', () => ({ power_user: { tag_sort_mode: 'manual' } }));
 vi.doMock('../app/compat/workspace-popup-panels.ts', () => ({ getDeclarativePopupPanelsActivation: () => 1, isDeclarativePopupPanelsActivationCurrent: () => true }));
 const popupMock = { POPUP_RESULT: { AFFIRMATIVE: 1, NEGATIVE: 0, CANCELLED: null }, POPUP_TYPE: { CONFIRM: 1, TEXT: 1 }, Popup: vi.fn(), callGenericPopup: vi.fn() };
 const workspacePanelsMock = { publishTagManagementProps: vi.fn() };
-vi.doMock('../public/scripts/popup.js', () => popupMock);
+vi.doMock('../app/lib/dialogs/popup.js', () => popupMock);
 vi.doMock('../app/lib/tags/tag-color-picker.js', () => ({}));
 vi.doMock('../app/workspace-panels.tsx', () => workspacePanelsMock);
 vi.doMock('../app/lib/keyboard.ts', () => ({ INTERACTABLE_CONTROL_CLASS: 'interactable' }));
@@ -58,7 +58,7 @@ test('React message rows own live character tag attributes while legacy projecti
     const bulk = { subscribe: () => () => {}, getSnapshot: () => ({ active: false, selected: null }) };
     const imports = {
         '../../lib/i18n/index.ts': { translate: x => x, useTranslated: () => {} },
-        '../../compat/frontend-frames': { useFrontendFrames: () => {} },
+        '../../lib/frontend-frames': { useFrontendFrames: () => {} },
         '../../lib/dialogue-service': { getWorkspaceBulkDeleteController: () => bulk },
     };
     const React = req('react');
@@ -66,7 +66,7 @@ test('React message rows own live character tag attributes while legacy projecti
     const { Suspense, lazy, memo, useEffect, useLayoutEffect, useRef, useState } = React;
     const useSyncExternalStore = (subscribe, getSnapshot, getServerSnapshot = getSnapshot) => React.useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
     const { translate, useTranslated } = imports['../../lib/i18n/index.ts'];
-    const { useFrontendFrames } = imports['../../compat/frontend-frames'];
+    const { useFrontendFrames } = imports['../../lib/frontend-frames'];
     const { getWorkspaceBulkDeleteController } = imports['../../lib/dialogue-service'];
     const DOMPurify = req('dompurify');
     const stylex = { props: () => ({ className: '' }) };
@@ -386,7 +386,7 @@ test('bulk editor uses live character owner and persists only valid captured ava
 });
 
 test('character library manager publishes React owner props and cleans up on close', async () => {
-    const { Popup } = await import('../public/scripts/popup.js');
+    const { Popup } = await import('../app/lib/dialogs/popup.js');
     const { loadWorkspacePanelsModule } = await import('../public/scripts/workspace-panels-react-bridge.js');
     const originalDocument = globalThis.document;
     const originalDollar = globalThis.$;
@@ -446,7 +446,7 @@ test('clearing character filters invokes the search owner without a DOM input', 
 });
 
 test('tag deletion dialog creates its preview and merges associations without jQuery', async () => {
-    const { callGenericPopup } = await import('../public/scripts/popup.js');
+    const { callGenericPopup } = await import('../app/lib/dialogs/popup.js');
     const { renderTemplateFragment } = await import('../app/lib/templates.ts');
     const original = { document: globalThis.document, HTMLElement: globalThis.HTMLElement, $: globalThis.$ };
     class Element { constructor() { this.style = {}; } }
@@ -476,7 +476,7 @@ test('tag initialization handles delegated manager click and registers events wi
     const freshTags = await import('../app/lib/tags/index.js');
     const freshShell = await import('../app/lib/tags/shell-context.js');
     const { eventSource } = await import('../app/lib/events.ts');
-    const { Popup } = await import('../public/scripts/popup.js');
+    const { Popup } = await import('../app/lib/dialogs/popup.js');
     const { loadWorkspacePanelsModule } = await import('../public/scripts/workspace-panels-react-bridge.js');
     const original = { document: globalThis.document, Element: globalThis.Element, $: globalThis.$ };
     class Element extends EventTarget {
@@ -519,7 +519,7 @@ test('message tag projection notifies React without mutating rows', () => {
 });
 
 test('ASK import displays existing, new and folder tags and removal affects the final assignment without jQuery', async () => {
-    const { callGenericPopup } = await import('../public/scripts/popup.js');
+    const { callGenericPopup } = await import('../app/lib/dialogs/popup.js');
     const { renderTemplateFragment } = await import('../app/lib/templates.ts');
     const original = { document: globalThis.document, $: globalThis.$ };
     class Node extends EventTarget {
@@ -572,7 +572,7 @@ test('ASK import displays existing, new and folder tags and removal affects the 
 
 
 test('ASK import limits card tags to 50 and retains removals without jQuery', async () => {
-    const { callGenericPopup } = await import('../public/scripts/popup.js');
+    const { callGenericPopup } = await import('../app/lib/dialogs/popup.js');
     const { renderTemplateFragment } = await import('../app/lib/templates.ts');
     const original = { document: globalThis.document, $: globalThis.$ };
     class Node extends EventTarget {

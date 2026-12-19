@@ -1,12 +1,12 @@
 import { substituteParams, name1 } from '../generation/prompt-runtime.js';
 import toastr from '../../compat/workspace-notifications.js';
 import { characters, this_chid, name2, getCurrentChatId } from '/react/login/workspace/characters.js';
-import { cancelDebouncedMetadataSave } from '/scripts/feature-settings.js';
+import { cancelDebouncedMetadataSave } from '../settings/feature-settings.js';
 import * as chatDomain from './index.js';
 import { createChatPublicationAccessors } from '/react/login/workspace/chat.js';
 import { chatHistoryOperations, pastChatsPresenter, displayPastChats } from './history-runtime.js';
 import { charactersOwner, setCharacterId, setCharacterName } from '../characters/lifecycle-ports.js';
-import { humanizedDateTime, getMessageTimeStamp } from '/scripts/RossAscends-mods.js';
+import { humanizedDateTime, getMessageTimeStamp } from '../dom/RossAscends-mods.js';
 import { applyResetChatState } from './runtime/chat-state-reset.js';
 import { createChatImportOperation } from './runtime/chat-import-protocol.js';
 import { sortMoments, timestampToMoment, uuidv4 } from '../utils/index.ts';

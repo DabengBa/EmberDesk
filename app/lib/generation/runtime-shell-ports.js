@@ -41,7 +41,7 @@ import {
 import { characters, this_chid, name2 } from '/react/login/workspace/characters.js';
 import { chatPublicationAccessors, cancelDebouncedChatSave, reloadCurrentChat, sendMessageAsUser, addChatsSeparator } from '../chat/session-runtime.js';
 import { settingsOwner, pingServer } from '../settings/runtime.js';
-import { collapseNewlines, power_user, renderStoryString } from '/scripts/power-user.js';
+import { collapseNewlines, power_user, renderStoryString } from '../settings/power-user.js';
 import {
     setOpenAIMessages,
     prepareOpenAIMessages,
@@ -61,7 +61,7 @@ import {
     shakeElement,
     createTimeout,
 } from '../utils/index.ts';
-import { feature_settings } from '/scripts/feature-settings.js';
+import { feature_settings } from '../settings/feature-settings.js';
 import { secret_state, SECRET_KEYS } from './secrets.js';
 import { getRegexedString, regex_placement } from '../regex/engine.js';
 import { t } from '../i18n/runtime.ts';
@@ -69,7 +69,7 @@ import { getFriendlyTokenizerName, getTokenCountAsync } from '../tokenizers/inde
 import { appendFileContent } from '../chat/runtime/chats.js';
 import { hasPendingFileAttachment } from '../chat/pending-attachment.ts';
 import { getPresetManager } from './presets/preset-manager.js';
-import { Popup } from '/scripts/popup.js';
+import { Popup } from '../dialogs/popup.js';
 import { INTERACTABLE_CONTROL_CLASS } from '../keyboard.ts';
 import { chat, chat_metadata, editedMessageId as this_edit_mes_id } from '/react/login/workspace/chat-state.js';
 import { ToolManager } from './tools/tool-calling.js';

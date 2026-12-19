@@ -1,4 +1,4 @@
-import { translate } from '/react/login/workspace/foundation.js';
+import { translate } from '../../compat/workspace-foundation.ts';
 
 /**
  * User-facing copy for the first-run setup screen.

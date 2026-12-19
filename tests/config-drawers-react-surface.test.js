@@ -4,7 +4,7 @@ import { readRepoFile } from './helpers/frontend-compatibility-contract.js';
 describe('retired Advanced Formatting drawer', () => {
     test('drawer host, mount adapter, and panel component are gone', () => {
         const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
-        const adapter = readRepoFile('public/scripts/power-user.js');
+        const adapter = readRepoFile('app/lib/settings/power-user.js');
         const workspacePanels = readRepoFile('app/workspace-panels.tsx');
 
         expect(indexHtml).not.toContain('id="AdvancedFormatting"');
@@ -14,7 +14,7 @@ describe('retired Advanced Formatting drawer', () => {
     });
 
     test('retired drawer element ids are not rebound by legacy modules', () => {
-        const powerUser = readRepoFile('public/scripts/power-user.js');
+        const powerUser = readRepoFile('app/lib/settings/power-user.js');
         const reasoning = readRepoFile('app/lib/chat/reasoning/reasoning.js');
 
         for (const source of [powerUser, reasoning]) {

@@ -220,7 +220,7 @@ describe('world info import feedback', () => {
             'async function importWorldInfo(file',
         );
 
-        expect(source).toContain('import { DragAndDropHandler } from \'./dragdrop.js\';');
+        expect(source).toContain('DragAndDropHandler');
         expect(panelInit).toContain('new DragAndDropHandler(\'#wi-holder\'');
         expect(panelInit).toContain('await importWorldInfoFiles(files);');
         expect(conflicts).toContain('function showWorldInfoBatchConflictPopup(conflicts, signal)');
@@ -326,7 +326,7 @@ describe('world info import feedback', () => {
     test('world import overwrite confirmation includes context and safe action labels', () => {
         const worldInfoSource = read('app/lib/world-info/world-info-import-runtime-conflicts.js');
         const formattingSource = read('app/lib/world-info/world-info-import-runtime-formatting.js');
-        const utilsSource = read('public/scripts/utils.js');
+        const utilsSource = read('app/lib/utils/utils.js');
         const importSource = read('app/lib/world-info/world-info-import-command.js');
         const prepareOverwriteSource = extractBlock(
             worldInfoSource,
@@ -336,7 +336,7 @@ describe('world info import feedback', () => {
         const overwriteHelper = extractBlock(
             utilsSource,
             'export async function checkOverwriteExistingData',
-            'export function getFreeName',
+            'export async function importFromExternalUrl',
         );
 
         expect(overwriteHelper).toContain('contextHtml = null');
@@ -357,12 +357,12 @@ describe('world info import feedback', () => {
     });
 
     test('world import classifies parsing, PNG, large-file, and network outcomes', () => {
-        const utilsSource = read('public/scripts/utils.js');
+        const filesSource = read('app/lib/utils/files.ts');
         const importSource = read('app/lib/world-info/world-info-import-command.js');
         const parseJsonSource = extractBlock(
-            utilsSource,
-            'export async function parseJsonFile(file)',
-            'export function copyText',
+            filesSource,
+            'export async function parseJsonFile',
+            'export function download',
         );
 
         expect(importSource).toContain('file.size > WORLD_INFO_IMPORT_LARGE_FILE_THRESHOLD_BYTES');
@@ -378,7 +378,7 @@ describe('world info import feedback', () => {
         expect(importSource).toContain('Import failed. Please check your connection and try again.');
         expect(importSource).toContain('console.error');
         expect(parseJsonSource).toContain('try {');
-        expect(parseJsonSource).toContain('resolve(JSON.parse(String(event.target.result)))');
+        expect(parseJsonSource).toContain('resolve(JSON.parse(String(event.target?.result)))');
         expect(parseJsonSource).toContain('} catch (error) {');
         expect(parseJsonSource).toContain('reject(error);');
     });

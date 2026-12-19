@@ -1,7 +1,7 @@
 import { createChatMessageCommands } from './chat-message-commands.js';
 import { createChatMessageRowCommands } from '../../lib/chat/messages/chat-message-row-commands.js';
 import { uuidv4 } from '../../lib/utils/index.ts';
-import { POPUP_TYPE, Popup, callGenericPopup } from '/scripts/popup.js';
+import { POPUP_TYPE, Popup, callGenericPopup } from '../../lib/dialogs/popup.js';
 import { t } from '../../lib/i18n/runtime.ts';
 import { chat, chat_metadata, getChatMetadataSession, editedMessageId as this_edit_mes_id, setEditedMessageId } from '/react/login/workspace/chat-state.js';
 import { characters, this_chid, getCurrentChatId } from '/react/login/workspace/characters.js';

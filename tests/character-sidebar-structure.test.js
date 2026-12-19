@@ -48,7 +48,7 @@ describe('character detail sidebar structure', () => {
 
     test('export format options are real buttons for keyboard and assistive tech', () => {
         const exportFormatPopup = read('app/components/export-format/ExportFormatPopup.tsx');
-        const accessibilitySource = read('public/scripts/a11y.js');
+        const accessibilitySource = read('app/lib/dom/a11y.js');
 
         expect(exportFormatPopup).toMatch(/const itemClassName = `export_format list-group-item /);
         expect(exportFormatPopup).toMatch(/<ContractButton[^>]*className=\{itemClassName\}[^>]*data-format="png"[^>]*label="PNG"[^>]*onClick=/);

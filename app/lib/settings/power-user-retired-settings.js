@@ -1,7 +1,5 @@
 // Retired power-user settings are dropped on load so legacy saves do not
 // round-trip dead configuration back into the stored document.
-// Retired power-user settings are dropped on load so legacy saves do not
-// round-trip dead configuration back into the stored document.
 export function stripRetiredPowerUserKeys(settings) {
     for (const key of [
 

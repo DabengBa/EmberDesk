@@ -11,7 +11,7 @@ import type { DialogueDelMesRuntime, DialoguePopupContent, DialoguePopupControls
 import { getRequestHeaders, loadCsrfToken } from '../../lib/request-context';
 import { accountStorage } from '../../lib/account-storage';
 import { initLocales } from '../../lib/i18n/index';
-import { installFrontendFrameRuntime } from '../../compat/frontend-frames';
+import { installFrontendFrameRuntime } from '../../lib/frontend-frames/index';
 import { getInstalledWorkspaceSettingsLifecycle, openWorkspaceSettingsDrawer } from '../../compat/workspace-settings';
 
 

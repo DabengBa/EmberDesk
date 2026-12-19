@@ -46,166 +46,45 @@
   ],
   "nativeServicePaths": [
     "app/compat/workspace-startup-native.ts",
-    "app/compat/workspace-action-loader.js",
-    "app/components/main-chat/main-chat-runtime-message-commands.js",
-    "app/components/main-chat/main-chat-runtime-message-shell-context.js",
-    "app/components/main-chat/main-chat-runtime-projection.js",
     "app/lib/characters/authoring-react-commands.js",
-    "app/lib/characters/character-lifecycle-deletion.js",
     "app/lib/characters/character-lifecycle-world-popup.js",
-    "app/lib/generation/runtime-shell-ports.js",
-    "app/lib/generation/runtime-workspace.js",
-    "app/lib/chat/chat-ops-writes.js",
-    "app/lib/chat/session-runtime-shell-state.js",
-    "app/lib/generation/markdown.js",
-    "app/lib/generation/response-data.js",
     "app/lib/settings/runtime.js",
     "app/lib/characters/world-info-runtime.js",
     "app/lib/characters/library-runtime.js",
-    "app/lib/characters/authoring-runtime.js",
-    "app/lib/characters/lifecycle-ports.js",
-    "app/lib/chat/session-runtime.js",
     "app/lib/chat/history-runtime.js",
-    "app/components/main-chat/main-chat-runtime.js",
-    "app/lib/generation/runtime.js",
-    "app/lib/workspace-connectivity-runtime.js",
-    "app/lib/workspace-toast-lifecycle.js"
+    "app/components/main-chat/main-chat-runtime.js"
   ],
   "appToLegacyScripts": {
-    "app/compat/frontend-frames.ts": [
-      "/scripts/frontend-frame.js",
-      "/scripts/power-user.js"
-    ],
-    "app/compat/workspace-action-loader.js": [
-      "/scripts/popup.js"
-    ],
     "app/compat/workspace-panels-entry.ts": [
       "/scripts/workspace-panels-react-bridge.js"
     ],
     "app/compat/workspace-startup-native.ts": [
-      "/scripts/RossAscends-mods.js",
-      "/scripts/a11y.js",
-      "/scripts/browser-fixes.js",
-      "/scripts/dragdrop.js",
-      "/scripts/dynamic-styles.js",
-      "/scripts/feature-settings.js",
-      "/scripts/frontend-frame-controller.js",
-      "/scripts/local-dialogs.js",
-      "/scripts/numeric-input-wheel.js",
-      "/scripts/popup.js",
-      "/scripts/power-user.js",
       "/scripts/st-context.js",
-      "/scripts/utils.js",
       "/scripts/workspace-interaction-commands.js"
-    ],
-    "app/components/local-dialogs/LocalDialog.tsx": [
-      "/scripts/local-dialogs.js"
-    ],
-    "app/components/local-dialogs/PopupRuntime.tsx": [
-      "/scripts/popup.js"
-    ],
-    "app/components/main-chat/main-chat-runtime-message-commands.js": [
-      "/scripts/popup.js"
-    ],
-    "app/components/main-chat/main-chat-runtime-message-shell-context.js": [
-      "/scripts/RossAscends-mods.js",
-      "/scripts/audio-player.js",
-      "/scripts/power-user.js"
-    ],
-    "app/components/main-chat/main-chat-runtime-projection.js": [
-      "/scripts/power-user.js"
     ],
     "app/components/main-chat/main-chat-runtime.js": [
       "/scripts/workspace-panel-host-controller.js",
       "/scripts/workspace-panel-mount-contract.js"
     ],
-    "app/components/settings/useSettingsSaveMutation.ts": [
-      "/scripts/workspace-realtime.js"
-    ],
     "app/lib/characters/authoring-react-commands.js": [
-      "/scripts/feature-settings.js",
-      "/scripts/power-user.js",
       "/scripts/workspace-panel-host-controller.js"
-    ],
-    "app/lib/characters/authoring-runtime.js": [
-      "/scripts/popup.js"
-    ],
-    "app/lib/characters/character-lifecycle-deletion.js": [
-      "/scripts/world-cascade-dialog.js"
     ],
     "app/lib/characters/character-lifecycle-world-popup.js": [
       "/scripts/workspace-panels-react-bridge.js"
     ],
     "app/lib/characters/library-runtime.js": [
-      "/scripts/RossAscends-mods.js",
-      "/scripts/deferred-panel-replays.js",
-      "/scripts/popup.js",
-      "/scripts/power-user.js",
-      "/scripts/utils.js"
-    ],
-    "app/lib/characters/lifecycle-ports.js": [
-      "/scripts/RossAscends-mods.js",
-      "/scripts/feature-settings.js",
-      "/scripts/popup.js",
-      "/scripts/power-user.js",
-      "/scripts/world-cascade-dialog.js"
+      "/scripts/deferred-panel-replays.js"
     ],
     "app/lib/characters/world-info-runtime.js": [
-      "/scripts/feature-settings.js",
-      "/scripts/power-user.js",
       "/scripts/st-context.js"
     ],
-    "app/lib/chat/chat-ops-writes.js": [
-      "/scripts/workspace-realtime.js"
-    ],
     "app/lib/chat/history-runtime.js": [
-      "/scripts/feature-settings.js",
-      "/scripts/popup.js",
       "/scripts/st-context.js",
       "/scripts/workspace-interaction-commands.js"
     ],
-    "app/lib/chat/session-runtime-shell-state.js": [
-      "/scripts/RossAscends-mods.js",
-      "/scripts/feature-settings.js",
-      "/scripts/popup.js",
-      "/scripts/power-user.js"
-    ],
-    "app/lib/chat/session-runtime.js": [
-      "/scripts/RossAscends-mods.js",
-      "/scripts/feature-settings.js"
-    ],
-    "app/lib/generation/markdown.js": [
-      "/scripts/showdown-underscore.js",
-      "/scripts/util/showdown-patch.js"
-    ],
-    "app/lib/generation/response-data.js": [
-      "/scripts/power-user.js"
-    ],
-    "app/lib/generation/runtime-shell-ports.js": [
-      "/scripts/feature-settings.js",
-      "/scripts/popup.js",
-      "/scripts/power-user.js"
-    ],
-    "app/lib/generation/runtime-workspace.js": [
-      "/scripts/workspace-realtime.js"
-    ],
-    "app/lib/generation/runtime.js": [
-      "/scripts/power-user.js"
-    ],
     "app/lib/settings/runtime.js": [
-      "/scripts/feature-settings.js",
-      "/scripts/power-user.js",
       "/scripts/react-runtime-provider.js",
-      "/scripts/st-context.js",
-      "/scripts/util/AbortReason.js",
-      "/scripts/workspace-realtime.js"
-    ],
-    "app/lib/workspace-connectivity-runtime.js": [
-      "/scripts/workspace-connectivity.js",
-      "/scripts/workspace-realtime.js"
-    ],
-    "app/lib/workspace-toast-lifecycle.js": [
-      "/scripts/popup.js"
+      "/scripts/st-context.js"
     ]
   }
 }

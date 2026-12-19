@@ -50,10 +50,8 @@ vi.doMock('../app/lib/generation/presets/PromptManager.js', () => ({ chatComplet
     // openai.js imports this migration helper; the mock must expose it too.
     removeRetiredExamplePrompts: vi.fn() }));
 vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: vi.fn() }));
-vi.doMock('../public/scripts/power-user.js', () => ({ forceCharacterEditorTokenize: vi.fn(), getCustomStoppingStrings: () => [] }));
 vi.doMock('../app/lib/generation/secrets.js', () => Object.fromEntries(['SECRET_KEYS', 'secret_state', 'writeSecret', 'deleteSecret', 'resolveSecretKey'].map(k => [k, vi.fn()])));
 vi.doMock('../app/lib/generation/sse-stream.js', () => ({ getEventSourceStream: vi.fn() }));
-vi.doMock('../public/scripts/utils.js', () => Object.fromEntries(['createThumbnail', 'delay', 'download', 'getAudioDurationFromDataURL', 'getBase64Async', 'getFileText', 'getImageSizeFromDataURL', 'getSanitizedFilename', 'getVideoDurationFromDataURL', 'isDataURL', 'isValidUrl', 'resetScrollHeight', 'stringFormat'].map(k => [k, vi.fn()])));
 vi.doMock('../app/lib/tokenizers/index.ts', () => ({ countTokensOpenAIAsync: count, setTokenizerModelProvider: vi.fn() }));
 
 vi.doMock('../app/lib/templates.ts', () => ({ renderTemplateAsync: vi.fn() }));

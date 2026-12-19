@@ -14,8 +14,8 @@ describe('chat workspace structure', () => {
         const styleSource = readRepoFile('app/styles/workspace-effects.css');
         const workspaceEffects = readRepoFile('app/styles/workspace-effects.css');
         const frameStyles = (readRepoFile('app/styles/m3-chat.styles.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part1.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part2.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part3.ts') + readRepoFile('app/styles/m3-chat.m3-frame-styles.styles.ts')).match(/\nexport const m3FrameStyles = stylex\.create\(\{[\s\S]*?\n\}\);/)?.[0] ?? '';
-        const frameAdapterSource = readRepoFile('app/compat/frontend-frames.ts');
-        const frameDomSource = readRepoFile('public/scripts/frontend-frame-mount.js');
+        const frameAdapterSource = readRepoFile('app/lib/frontend-frames/index.ts');
+        const frameDomSource = readRepoFile('app/lib/frontend-frames/frontend-frame-mount.js');
         const cardStyles = (readRepoFile('app/styles/m3-chat.styles.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part1.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part2.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part3.ts') + readRepoFile('app/styles/m3-chat.m3-frame-styles.styles.ts')).match(/\n {4}block: \{[\s\S]*?\n {4}\},/)?.[0] ?? '';
 
         expect(cardStyles).toContain('borderWidth: 0');
@@ -68,7 +68,7 @@ describe('chat workspace structure', () => {
     });
 
     test('restores both side panels through workspace slot hosts, not the retired drawer icons', () => {
-        const rossAscendsSource = readRepoFile('public/scripts/RossAscends-mods.js');
+        const rossAscendsSource = readRepoFile('app/lib/dom/RossAscends-mods.js');
         const openNavPanels = rossAscendsSource.match(/function OpenNavPanels\(drawerService, \{[^}]*\}\) \{[\s\S]*?\n\}/)?.[0] ?? '';
 
         // The left drawer is the prompt preset panel; it opens via the

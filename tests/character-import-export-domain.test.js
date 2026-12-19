@@ -70,7 +70,7 @@ test('import-export operations import files, unify follow-up, and select the las
 });
 
 test('external character import dispatches through the installed character owner', async () => {
-    const utilsSource = read('../public/scripts/utils.js');
+    const utilsSource = read('../app/lib/utils/utils.js');
     const install = await import('../app/lib/characters/external-import.ts');
     const ops = loadModule('../app/lib/characters/import-export.js', 'createCharacterImportExportOperations', makeImportExportPorts({
         fetch: vi.fn(async () => ({ ok: true, json: async () => ({ file_name: 'Seraphina' }) })),

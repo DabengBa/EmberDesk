@@ -15,7 +15,6 @@ vi.doMock('../app/lib/generation/shared-state.ts', async importOriginal => ({
 vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: {} }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: strings => strings[0] }));
 vi.doMock('../app/lib/generation/openai/openai.js', () => ({ oai_settings: { reply_pipeline: { enabled: true, steps: [{ tool: 'analyze' }] } } }));
-vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [{ name: 'analyze', enabled: true }] } }));
 vi.doMock('../app/lib/generation/tools/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
 const { derivePreviewBudget } = await import('../app/lib/generation/service.ts');
 const { createGenerationLifecycleService } = await import('../app/lib/generation/attempt-executor.ts');

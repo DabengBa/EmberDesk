@@ -30,7 +30,7 @@ import {
     authoringCharacterOperations,
     getCharacterCardTarget,
 } from './authoring-runtime.js';
-import { favsToHotswap, isMobile } from '/scripts/RossAscends-mods.js';
+import { favsToHotswap, isMobile } from '../dom/RossAscends-mods.js';
 import {
     checkEmbeddedWorld,
     charSetAuxWorlds,
@@ -40,9 +40,9 @@ import {
     world_names,
     setWorldInfoButtonClass,
 } from '../world-info/world-info.js';
-import { power_user } from '/scripts/power-user.js';
+import { power_user } from '../settings/power-user.js';
 import { delay, timestampToMoment, getCharaFilename, ensureImageFormatSupported, cancelDebounce } from '../utils/index.ts';
-import { feature_settings } from '/scripts/feature-settings.js';
+import { feature_settings } from '../settings/feature-settings.js';
 import {
     tag_map,
     tags,
@@ -58,9 +58,9 @@ import { t } from '../i18n/runtime.ts';
 import { characterGroupOverlay } from './bulk-edit/BulkEditOverlay.js';
 import { registerImportConfirmPorts } from './import-confirm/shell-context.js';
 import { formatCreatorNotes, renderCreatorNotesFragment } from '../chat/style-tags.ts';
-import { POPUP_RESULT, POPUP_TYPE, Popup, callGenericPopup } from '/scripts/popup.js';
+import { POPUP_RESULT, POPUP_TYPE, Popup, callGenericPopup } from '../dialogs/popup.js';
 import { renderTemplateAsync, renderTemplateFragment } from '../templates.ts';
-import { showWorldInfoCascadeDialog, buildCascadeSectionHtml, captureCascadeChoices } from '/scripts/world-cascade-dialog.js';
+import { showWorldInfoCascadeDialog, buildCascadeSectionHtml, captureCascadeChoices } from '../dialogs/world-cascade-dialog.js';
 import {
     chat,
     chat_metadata,

@@ -31,7 +31,7 @@ export const defaultSettingsFormValues = {
         wrap: '',
         maxTokens: 400,
     },
-    // Mirrors DEFAULT_FRONTEND_FRAME_SETTINGS in public/scripts/frontend-frame.js —
+    // Mirrors DEFAULT_FRONTEND_FRAME_SETTINGS in app/lib/frontend-frames/frontend-frame-base.js —
     // the message-rendering fields merged in from the retired user-settings drawer.
     rendering: {
         frontendFramesEnabled: true,

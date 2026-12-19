@@ -8,15 +8,12 @@ vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: { info: 
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: { emit }, event_types: { MESSAGE_RECEIVED: 'received', CHARACTER_MESSAGE_RENDERED: 'rendered' } }));
 vi.doMock('../app/lib/chat/messages/chat-message-render-descriptor.js', () => ({ buildChatMessageRenderDescriptor: vi.fn(), buildChatMessageRowPopulation: vi.fn() }));
 vi.doMock('../app/lib/chat/messages/chat-message-render-service.js', () => ({ buildChatMessageRichBodyRender: vi.fn() }));
-vi.doMock('../public/scripts/frontend-frame.js', () => ({ isFrontendContent: vi.fn() }));
 vi.doMock('../app/lib/chat/external-media-policy.ts', () => ({ isCharacterExternalMediaAllowed: vi.fn() }));
 vi.doMock('../app/lib/chat/message-css-policy.ts', () => ({ filterMessageInlineStyles: vi.fn() }));
-vi.doMock('../public/scripts/utils.js', () => ({ uuidv4: () => 'id' }));
 vi.doMock('../app/lib/world-info/world-info-service.js', () => ({ getWorldInfoPrompt: vi.fn() }));
 vi.doMock('../app/lib/chat/memory/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: strings => strings[0] }));
 vi.doMock('../app/lib/generation/openai/openai.js', () => ({ oai_settings: {} }));
-vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [] } }));
 vi.doMock('../app/lib/generation/tools/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
 const { registerMessageShellContext } = await import('../app/lib/chat/message-shell-context.ts');
 const { addCopyToCodeBlocks, addOneMessage, appendMediaToMessage, saveReply } = await import('../app/lib/chat/messages/message-service.js');

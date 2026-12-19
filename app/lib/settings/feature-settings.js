@@ -8,15 +8,22 @@
  * metadata (spec-v2 card field, unrelated to the retired extension system).
  */
 
-import { getRequestHeaders } from '/react/login/workspace/foundation.js';
-import { renderTemplate, renderTemplateAsync } from '/react/login/workspace/foundation.js';
-import { deleteValueByPath, setValueByPath } from './utils.js';
-import { getContext } from './st-context.js';
-import { debounce_timeout } from '/react/login/workspace/foundation.js';
-import { getCharacterPatchVersion } from '/react/login/workspace/foundation.js';
-import { acknowledgeLegacyCharacterWrite } from '/react/login/workspace/character-lifecycle.js';
+import { getRequestHeaders } from '../request-context.ts';
+import { renderTemplate, renderTemplateAsync } from '../templates.ts';
+import { deleteValueByPath, setValueByPath } from '../utils/index.ts';
+import { debounce_timeout } from '../constants.ts';
+import { getCharacterPatchVersion } from '../characters/version.ts';
+import { acknowledgeLegacyCharacterWrite } from '../characters/character-lifecycle-service.js';
 
-export { getContext };
+let contextReader = () => ({});
+
+export function registerFeatureSettingsContext(reader) {
+    contextReader = typeof reader === 'function' ? reader : () => ({});
+}
+
+function readFeatureSettingsContext() {
+    return contextReader();
+}
 
 let saveMetadataTimeout = null;
 
@@ -29,18 +36,19 @@ export function cancelDebouncedMetadataSave() {
 }
 
 export function saveMetadataDebounced() {
-    const characterId = getContext().characterId;
+    const characterId = readFeatureSettingsContext().characterId;
 
     cancelDebouncedMetadataSave();
 
     saveMetadataTimeout = setTimeout(async () => {
-        const newContext = getContext();
+        const newContext = readFeatureSettingsContext();
 
         if (characterId !== newContext.characterId) {
             console.warn('Character changed, not saving metadata');
             return;
         }
 
+        if (!newContext?.saveMetadata) return;
         console.debug('Saving metadata...');
         await newContext.saveMetadata();
         console.debug('Saved metadata...');
@@ -78,15 +86,15 @@ export async function renderFeatureTemplateAsync(featureName, templateId, templa
  * Only keys owned by surviving first-party features are kept here.
  */
 export const feature_settings = {
-    /** @type {import('../../app/lib/characters/char-data.ts').RegexScriptData[]} */
+    /** @type {import('../characters/char-data.ts').RegexScriptData[]} */
     regex: [],
-    /** @type {import('../../app/lib/regex/index.js').RegexPreset[]} */
+    /** @type {import('../regex/index.js').RegexPreset[]} */
     regex_presets: [],
     /** @type {string[]} */
     character_allowed_regex: [],
     /** @type {Record<string, string[]>} */
     preset_allowed_regex: {},
-    /** @type {import('/react/login/workspace/foundation.js').ToolBinding[]} */
+    /** @type {import('../tool-bindings-core.ts').ToolBinding[]} */
     tool_bindings: [],
     tool_choice_required: false,
     variables: {
@@ -119,8 +127,8 @@ const extensionFieldWrites = new WeakMap();
  * @returns {Promise<void>} When the field is written
  */
 export async function writeExtensionField(characterId, key, value, options = {}) {
-    const context = getContext();
-    const character = context.characters[characterId];
+    const context = readFeatureSettingsContext();
+    const character = context?.characters?.[characterId];
     if (!character) {
         console.warn('Character not found', characterId);
         if (options.strict) throw new Error('Character not found');
@@ -144,8 +152,8 @@ export async function writeExtensionField(characterId, key, value, options = {})
     else setValueByPath(character, extensionPath, value);
     const stagedParent = parentAt();
     const syncField = (expected, next) => {
-        const live = getContext();
-        const field = live.characters[live.characterId] === character ? document.getElementById('character_json_data') : null;
+        const live = readFeatureSettingsContext();
+        const field = live?.characters?.[live.characterId] === character ? document.getElementById('character_json_data') : null;
         if (field?.value === expected) field.value = next;
     };
     const stageJson = () => {
@@ -230,7 +238,7 @@ export async function writeExtensionField(characterId, key, value, options = {})
  * @returns {Promise<BulkExtensionFieldResult>} Summary of the bulk operation
  */
 export async function writeExtensionFieldBulk(avatars, key, value, { filterPath } = {}) {
-    const context = getContext();
+    const context = readFeatureSettingsContext();
     const extensionPath = `data.extensions.${key}`;
     const isUnset = value === UNSET_VALUE;
 
@@ -247,7 +255,8 @@ export async function writeExtensionFieldBulk(avatars, key, value, { filterPath 
         },
     };
 
-    const targets = requestBody.avatars.length ? context.characters.filter(character => character && requestBody.avatars.includes(character.avatar)) : context.characters.filter(Boolean);
+    const charactersList = Array.isArray(context?.characters) ? context.characters : [];
+    const targets = requestBody.avatars.length ? charactersList.filter(character => character && requestBody.avatars.includes(character.avatar)) : charactersList.filter(Boolean);
     await Promise.all(targets.map(async character => {
         try {
             requestBody.expected_card_json_by_avatar[character.avatar] = await getCharacterPatchVersion(character);
@@ -337,9 +346,9 @@ export async function initCoreFeatures() {
             { getPresetManager, saveSettingsStrict, getToolBindingsBridge, messageFormatting, substituteParams, substituteParamsExtended },
             { callGenericPopup, Popup, POPUP_TYPE, POPUP_RESULT },
         ] = await Promise.all([
-            import('/react/login/workspace/auxiliary-panels.js'),
-            import('/react/login/workspace/generation-runtime.js'),
-            import('./popup.js'),
+            import('../../compat/auxiliary-panels.ts'),
+            import('../generation/runtime.js'),
+            import('../dialogs/popup.js'),
         ]);
         registerRegexShellContext({
             feature_settings,
@@ -360,11 +369,11 @@ export async function initCoreFeatures() {
     // Tool bindings init mounts its behavior inside the regex drawer markup,
     // so it must run after the regex feature init has rendered the panel.
     await initCoreFeatureOnce('tool-bindings', async () => {
-        const { initToolBindings } = await import('/react/login/workspace/generation-runtime.js');
+        const { init: initToolBindings } = await import('../generation/tools/tool-bindings.js');
         await initToolBindings();
     });
     await initCoreFeatureOnce('reply-pipeline', async () => {
-        const { initReplyPipeline } = await import('/react/login/workspace/generation-runtime.js');
+        const { initReplyPipeline } = await import('../generation/pipeline/reply-pipeline.js');
         initReplyPipeline();
     });
 }

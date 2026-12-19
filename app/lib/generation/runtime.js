@@ -25,7 +25,7 @@ import { this_chid, name2, getCurrentChatId } from '/react/login/workspace/chara
 
 import { neutralCharacterName, newAssistantChat } from '../chat/session-runtime.js';
 import { settingsOwner } from '../settings/runtime.js';
-import { flushEphemeralStoppingStrings } from '/scripts/power-user.js';
+import { flushEphemeralStoppingStrings } from '../settings/power-user.js';
 import {
     sendOpenAIRequest,
     oai_settings,
@@ -431,7 +431,7 @@ export {
     deactivateSendButtons,
 };
 
-// Re-exports for remaining legacy public/scripts/ callers (RossAscends-mods, feature-settings, power-user, st-context)
+// Re-exports for remaining legacy public/scripts/ callers (st-context)
 export * from './facade.js';
 export * from './prompt-runtime.js';
 export { main_api } from '../../compat/workspace-settings.ts';

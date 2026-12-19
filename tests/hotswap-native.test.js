@@ -59,7 +59,7 @@ function setup(entities) {
         context.setActiveCharacter(String(entityOrKey));
         context.requestSettingsSave();
     };
-    const refresh = extract('public/scripts/RossAscends-mods.js', 'export async function favsToHotswap()', '\n//changes input bar', context);
+    const refresh = extract('app/lib/dom/RossAscends-mods.js', 'export async function favsToHotswap()', '\n//changes input bar', context);
     return { refresh, context, container, avatar };
 }
 

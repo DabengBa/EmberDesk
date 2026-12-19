@@ -3,7 +3,6 @@ import { readFile } from 'node:fs/promises';
 
 // The i18n engine imports power-user's browser-wide dependency graph only to
 // register debug actions. Keep the real locale engine and data in this test.
-vi.doMock('../public/scripts/power-user.js', () => ({ registerDebugFunction: vi.fn() }));
 vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn() } }));
 const originalMutationObserver = globalThis.MutationObserver;
 globalThis.MutationObserver = class { observe() {} };

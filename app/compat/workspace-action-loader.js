@@ -12,7 +12,7 @@ import { actionLoaderStyles } from '@/styles/action-loader.styles';
 import toastr from './workspace-notifications.js';
 import { t } from '../lib/i18n/runtime.ts';
 import { stopGeneration } from '../lib/generation/facade.js';
-import { Popup, POPUP_RESULT, POPUP_TYPE } from '/scripts/popup.js';
+import { Popup, POPUP_RESULT, POPUP_TYPE } from '../lib/dialogs/popup.js';
 import { shouldAnimateOverlayHide } from '../lib/startup-helpers.ts';
 
 const classes = {

@@ -27,7 +27,7 @@ test('temporary search sort selects once, respects manual choices, and restores 
 });
 
 test('sort command persists normal selections but not temporary search', () => {
-    const source = readFileSync(new URL('../public/scripts/power-user.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/settings/power-user.js', import.meta.url), 'utf8');
     const start = source.indexOf('export function applyCharacterSortSelection(');
     assert.notEqual(start, -1, 'explicit sort command exists');
     const end = source.indexOf('\n}', start) + 2;
@@ -44,7 +44,7 @@ test('sort command persists normal selections but not temporary search', () => {
 });
 
 test('sort reads the selected temporary search option without jQuery, including before mount', () => {
-    const source = readFileSync(new URL('../public/scripts/power-user.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/settings/power-user.js', import.meta.url), 'utf8');
     const start = source.indexOf('export function sortEntitiesList(');
     const end = source.indexOf('\n}', start) + 2;
     let searchSelected = false;
@@ -65,7 +65,7 @@ test('sort reads the selected temporary search option without jQuery, including 
     assert.deepEqual(rows.map(row => row.id), ['b', 'a']);
 });
 test('sort selection has no retired document-wide jQuery change owner', () => {
-    const source = readFileSync(new URL('../public/scripts/power-user.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/settings/power-user.js', import.meta.url), 'utf8');
     assert.doesNotMatch(source, /\.on\('change', '#character_sort_order'/);
 });
 

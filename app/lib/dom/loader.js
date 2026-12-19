@@ -1,8 +1,8 @@
-import { loader } from '/react/login/workspace/action-loader.js';
+import { loader } from '../../compat/workspace-action-loader.js';
 
 /**
  * Handle for the legacy loader created by showLoader().
- * @type {import('../../app/compat/workspace-action-loader.js').ActionLoaderHandle|null}
+ * @type {import('../../compat/workspace-action-loader.js').ActionLoaderHandle|null}
  */
 let legacyLoaderHandle = null;
 

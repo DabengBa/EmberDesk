@@ -16,10 +16,10 @@ import {
 } from '/react/login/workspace/characters.js';
 import { charactersOwner, selectCharacterById, setMenuType, setCharacterId } from './lifecycle-ports.js';
 import DOMPurify from 'dompurify';
-import { humanizedDateTime, favsToHotswap } from '/scripts/RossAscends-mods.js';
-import { power_user, sortEntitiesList, applyCharacterSortSelection, fuzzySearchWorldInfo } from '/scripts/power-user.js';
+import { humanizedDateTime, favsToHotswap } from '../dom/RossAscends-mods.js';
+import { power_user, sortEntitiesList, applyCharacterSortSelection, fuzzySearchWorldInfo } from '../settings/power-user.js';
 import { debounce, delay, flashHighlight, cancelDebounce } from '../utils/index.ts';
-import { importFromExternalUrl, findChar } from '/scripts/utils.js';
+import { importFromExternalUrl, findChar } from '../utils/utils.js';
 import { debounce_timeout, default_avatar } from '../constants.ts';
 import {
     tag_map,
@@ -45,7 +45,7 @@ import { t, translate } from '../i18n/runtime.ts';
 import { getCharacterCardTagId } from '/scripts/deferred-panel-replays.js';
 import { characterGroupOverlay, initializeCharacterGroupOverlay } from './bulk-edit/BulkEditOverlay.js';
 import { preserveNeutralChat, restoreNeutralChat } from '../chat/neutral-state.ts';
-import { Popup, POPUP_TYPE, POPUP_RESULT, callGenericPopup } from '/scripts/popup.js';
+import { Popup, POPUP_TYPE, POPUP_RESULT, callGenericPopup } from '../dialogs/popup.js';
 import { chat_metadata } from '/react/login/workspace/chat-state.js';
 import { accountStorage } from '../account-storage.ts';
 import { event_types, eventSource } from '../events.ts';
