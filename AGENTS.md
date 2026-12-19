@@ -50,4 +50,3 @@ Run `pnpm run docs:check` or `pnpm run docs:build` after `.docs/db` changes.
 3. **禁止侵入式样式覆盖**：只通过 `xstyle`、`containerXstyle`、`controlXstyle` 或 `defineTheme` 扩展外观；禁止用 `!important` 或依赖内部私有 DOM 结构覆盖样式，深度定制必须使用 `pnpm exec astryx swizzle <Component>`。
 4. **避免重复引入主题资源**：通过 `astryx theme add` 生成的模块已自带 `theme.css` 与 `fonts.css`，禁止在全局样式表中重复 `@import`。
 5. **完工必检**：每次 UI 改动完成后必须执行 `pnpm run check`（类型检查 + `astryx doctor --built app/dist`），全部通过后再交付。
-
