@@ -1,7 +1,7 @@
-import { chatCompletionDefaultPrompts, promptManagerDefaultPromptOrders } from './PromptManager.js';
-import { showLocalDialog } from './local-dialogs.js';
-import { createPresetDialogs } from './preset-dialogs.js';
-import { setTokenizerModelProvider, t } from '/react/login/workspace/foundation.js';
+import { chatCompletionDefaultPrompts, promptManagerDefaultPromptOrders } from '../presets/PromptManager.js';
+import { showLocalDialog } from '../ui-ports.js';
+import { createPresetDialogs } from '../presets/preset-dialogs.js';
+import { setTokenizerModelProvider, t } from '../../../compat/workspace-foundation.ts';
 
 // Installed by the workspace composition root before any domain initialization.
 // State properties must be getters: the shell can replace them after startup.
@@ -24,7 +24,7 @@ export function saveSettingsDebounced() {
     return openAIContext.saveSettingsDebounced();
 }
 
-export const presetDialogs = createPresetDialogs({ showLocalDialog, t });
+export const presetDialogs = createPresetDialogs({ showLocalDialog: (...args) => showLocalDialog(...args), t });
 
 const default_wi_format = '{0}';
 

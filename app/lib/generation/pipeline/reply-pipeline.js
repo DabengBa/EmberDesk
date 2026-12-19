@@ -8,10 +8,10 @@
  * earlier outputs. The runtime only decides; generation-service performs the
  * chat writes and generation continuation.
  */
-import { eventSource, event_types } from '/react/login/workspace/foundation.js';
-import { feature_settings } from './feature-settings.js';
-import { oai_settings } from './openai.js';
-import { resolveReasoningEffort } from './openai-provider-capabilities.js';
+import { eventSource, event_types } from '../../../compat/workspace-foundation.ts';
+import { feature_settings } from '../ui-ports.js';
+import { oai_settings } from '../openai/openai.js';
+import { resolveReasoningEffort } from '../openai/openai-provider-capabilities.js';
 import {
     applyFallbackRequestShape,
     applyPipelineModelMessageRoles,
@@ -28,8 +28,8 @@ import {
     setActivePipelineRunIdProvider,
     setPipelineRunStateProvider,
 } from './reply-pipeline-core.js';
-import { normalizeToolBindings } from '/react/login/workspace/foundation.js';
-import { syncPipelineToolBindings } from './tool-bindings.js';
+import { normalizeToolBindings } from '../../../compat/workspace-foundation.ts';
+import { syncPipelineToolBindings } from '../tools/tool-bindings.js';
 
 const FALLBACK_PROMPT = PIPELINE_FALLBACK_PROMPT;
 

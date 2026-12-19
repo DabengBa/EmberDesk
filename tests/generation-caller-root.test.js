@@ -2,10 +2,10 @@ import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { buildRawGenerationPrompt, createGenerationCallerService } from '../app/lib/generation/caller.ts';
-import { createGenerationRuntimeControls } from '../public/scripts/generation-shell-context.js';
+import { createGenerationRuntimeControls } from '../app/lib/generation/generation-shell-context.js';
 import { createGenerationDispatch } from '../app/lib/generation/dispatch.js';
-import { installGenerationCompatFacade, resetGenerationCompatFacadeForTests, Generate, generateQuietPrompt, generateRawData, generateRaw, stopGeneration } from '../app/compat/workspace-generation-compat.js';
-import * as generation from '../app/compat/workspace-generation-compat.js';
+import { installGenerationCompatFacade, resetGenerationCompatFacadeForTests, Generate, generateQuietPrompt, generateRawData, generateRaw, stopGeneration } from '../app/lib/generation/facade.js';
+import * as generation from '../app/lib/generation/facade.js';
 
 const source = readFileSync(new URL('../app/lib/generation/runtime.js', import.meta.url), 'utf8');
 

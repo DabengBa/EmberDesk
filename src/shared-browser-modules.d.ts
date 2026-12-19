@@ -104,7 +104,7 @@ declare module '*/app/lib/chat/memory/chat-memory-shared.js' {
 
 }
 
-declare module '*/public/scripts/openai-provider-capabilities.js' {
+declare module '*/app/lib/generation/openai/openai-provider-capabilities.js' {
     export const CHAT_COMPLETION_SOURCES: {
         OPENAI: string;
     };
@@ -142,7 +142,7 @@ declare module '*/app/lib/chat/memory/pipeline-markup.js' {
     export function stripPipelineMarkup(content: string, invocations: readonly unknown[]): string;
 }
 
-declare module '*/public/scripts/reply-pipeline-core.js' {
+declare module '*/app/lib/generation/pipeline/reply-pipeline-core.js' {
     /**
      * Reply pipeline — pure logic.
      *

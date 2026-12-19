@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 function runtime() {
-    const source = readFileSync(new URL('../public/scripts/openai-connection.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/generation/openai/openai-connection.js', import.meta.url), 'utf8');
     const start = source.indexOf('let providerConnectionService;');
     expect(start).toBeGreaterThan(-1);
     const end = source.length;

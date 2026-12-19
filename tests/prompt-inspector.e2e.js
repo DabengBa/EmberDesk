@@ -94,7 +94,7 @@ test.describe('prompt inspector (request preview)', () => {
         await installGenerateStub(page);
         await page.locator('#send_textarea').fill('isolation browser probe');
         await page.evaluate(async () => {
-            const script = await import('/react/login/workspace/prompt-runtime.js');
+            const script = await import('/react/login/workspace/generation-runtime.js');
             const state = await import('/scripts/world-info-state.js');
             const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
             const book = 'attempt44-isolation';
@@ -125,8 +125,8 @@ test.describe('prompt inspector (request preview)', () => {
         });
         await expect.poll(() => page.evaluate(() => window.__attempt44Entered), { timeout: 20_000 }).toBe(true);
         const background = await page.evaluate(async () => {
-            const script1 = await import('/react/login/workspace/generation-compat.js');
-            const script2 = await import('/react/login/workspace/prompt-runtime.js');
+            const script1 = await import('/react/login/workspace/generation-runtime.js');
+            const script2 = await import('/react/login/workspace/generation-runtime.js');
             const localVisible = Object.hasOwn(script1.extension_prompts, 'attempt44_local');
             const legacy = script1.extension_prompts.attempt44_legacy?.value;
             // A contextless write after preview's map was captured remains global.
@@ -150,10 +150,10 @@ test.describe('prompt inspector (request preview)', () => {
         expect(JSON.stringify(preview.request.messages)).toContain('preview_unique_trigger');
         expect(JSON.stringify(preview.request.messages)).not.toContain('LATE_GLOBAL_ONLY');
         expect(JSON.stringify(preview.request.messages)).not.toContain('LATE_LISTENER_GLOBAL');
-        expect(await page.evaluate(async () => (await import('/react/login/workspace/generation-compat.js')).extension_prompts.attempt44_late_listener?.value)).toBe('LATE_LISTENER_GLOBAL');
+        expect(await page.evaluate(async () => (await import('/react/login/workspace/generation-runtime.js')).extension_prompts.attempt44_late_listener?.value)).toBe('LATE_LISTENER_GLOBAL');
         expect(await page.evaluate(() => window.__promptInspectorRequests.length)).toBe(1);
         await page.evaluate(async () => {
-            const script = await import('/react/login/workspace/generation-compat.js');
+            const script = await import('/react/login/workspace/generation-runtime.js');
             const state = await import('/scripts/world-info-state.js');
             const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
             eventSource.removeListener(event_types.GENERATION_STARTED, window.__attempt44Start);
@@ -341,7 +341,7 @@ test.describe('prompt inspector (request preview)', () => {
             settings.openai_max_context = 65536;
             settings.openai_max_tokens = 1024;
             settings.reply_pipeline = { enabled: true, steps: [{ tool: 'submit_story' }] };
-            const { reloadUserToolBindings } = await import('/scripts/tool-bindings.js');
+            const { reloadUserToolBindings } = await import('/react/login/workspace/generation-runtime.js');
             reloadUserToolBindings();
         });
         await page.locator('#send_textarea').fill(PROBE_TEXT);
@@ -539,7 +539,7 @@ test.describe('prompt inspector (request preview)', () => {
             settings.openai_max_context = 2048;
             settings.reply_pipeline = { enabled: true, steps: [{ tool: 'get_weather' }] };
             settings.chat_memory_enabled = false;
-            const { reloadUserToolBindings } = await import('/scripts/tool-bindings.js');
+            const { reloadUserToolBindings } = await import('/react/login/workspace/generation-runtime.js');
             reloadUserToolBindings();
             // This preview fixture writes only in-memory settings; flush the
             // earlier backend switch before editing them so the debounced save
@@ -599,7 +599,7 @@ test.describe('prompt inspector (request preview)', () => {
         const before = await page.evaluate(async () => structuredClone((await import('/scripts/st-context.js')).getContext().chat));
         const budgetSettings = async () => await page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
-            const { promptManager } = await import('/scripts/openai.js');
+            const { promptManager } = await import('/react/login/workspace/generation-runtime.js');
             const settings = getContext().chatCompletionSettings;
             const snapshot = value => ({
                 context: value.openai_max_context,

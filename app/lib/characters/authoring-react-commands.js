@@ -1,6 +1,6 @@
 import toastr from '../../compat/workspace-notifications.js';
 import { scheduleMainChatMessageListPanelRefresh } from '../chat/main-chat-store.ts';
-import { is_send_press } from '/react/login/workspace/generation-compat.js';
+import { is_send_press } from '../generation/facade.js';
 import { characters, this_chid, getCurrentChatId } from '/react/login/workspace/characters.js';
 import { chatPublicationAccessors, cancelDebouncedChatSave } from '../chat/session-runtime.js';
 import {

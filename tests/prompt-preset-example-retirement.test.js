@@ -1,13 +1,13 @@
 import fs from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { buildSettingsSavePayload } from '../app/lib/settings-helpers.js';
-import { isLegacyOpenAICompletionSource } from '../public/scripts/openai-provider-capabilities.js';
+import { isLegacyOpenAICompletionSource } from '../app/lib/generation/openai/openai-provider-capabilities.js';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
 const read = path => fs.readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 // Exercise the real data service without importing the browser composition root.
-const source = read('public/scripts/PromptManager.js')
+const source = read('app/lib/generation/presets/PromptManager.js')
     .replace(/^import .*;$/gm, '')
     .replace(/^export (?=const |class |function )/gm, '')
     .replace(/export \{[\s\S]*?\};\s*$/, '');
@@ -25,7 +25,7 @@ describe('retired example-dialogue preset data', () => {
         expect(new PromptManager()).toBeInstanceOf(PromptManager);
     });
     test('imported and cached presets are normalized before persistence and survive export cleanly', () => {
-        const openai = read('public/scripts/openai-presets.js');
+        const openai = read('app/lib/generation/openai/openai-presets.js');
         const migration = openai.match(/function migrateChatCompletionSettings\(settings\) \{[\s\S]*?\n\}/)[0];
         const normalize = new Function('removeRetiredExamplePrompts', 'character_names_behavior', 'chat_completion_sources', 'normalizeReasoningEffort', 'isLegacyOpenAICompletionSource', `${migration}; return migrateChatCompletionSettings;`)(
             removeRetiredExamplePrompts, { COMPLETION: 1 }, { OPENAI: 'openai' }, value => value, isLegacyOpenAICompletionSource,
@@ -107,7 +107,7 @@ describe('retired example-dialogue preset data', () => {
     });
 
     test('template is neither a runtime default nor a serialized preset setting', () => {
-        const openai = [read('public/scripts/openai-context.js'), read('public/scripts/openai-presets.js')].join('\n');
+        const openai = [read('app/lib/generation/openai/openai-context.js'), read('app/lib/generation/openai/openai-presets.js')].join('\n');
         expect(openai).not.toMatch(/new_example_chat_prompt\s*:/);
         expect(openai).not.toContain('default_new_example_chat_prompt');
         expect(openai).toContain('\'new_example_chat_prompt\',');

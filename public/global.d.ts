@@ -2,11 +2,11 @@
 
 
 import { getThemeObject } from './scripts/power-user';
-import { oai_settings } from './scripts/openai';
+import { oai_settings } from '../app/lib/generation/openai/openai';
 import { FileAttachment } from './scripts/chats';
 import { ReasoningMessageExtra } from './scripts/reasoning';
 import { IGNORE_SYMBOL } from './scripts/constants';
-import { ToolInvocation } from './scripts/tool-calling';
+import { ToolInvocation } from '../app/lib/generation/tools/tool-calling';
 import { getWorldInfoSettings } from './scripts/world-info';
 
 declare global {

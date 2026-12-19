@@ -1,6 +1,6 @@
-import toastr from '/react/login/workspace/notifications.js';
-import { renderTemplateAsync } from '/react/login/workspace/foundation.js';
-import { Popup } from './popup.js';
+import toastr from '../../../compat/workspace-notifications.js';
+import { renderTemplateAsync } from '../../../compat/workspace-foundation.ts';
+import { Popup } from '../ui-ports.js';
 
 /**
  * Handles errors during streaming requests.

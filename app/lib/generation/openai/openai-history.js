@@ -1,8 +1,8 @@
-import { Prompt } from './PromptManager.js';
-import { ToolManager } from './tool-calling.js';
-import { MEDIA_DISPLAY, MEDIA_TYPE } from '/react/login/workspace/foundation.js';
+import { Prompt } from '../presets/PromptManager.js';
+import { ToolManager } from '../tools/tool-calling.js';
+import { MEDIA_DISPLAY, MEDIA_TYPE } from '../../../compat/workspace-foundation.ts';
 import { isAudioInliningSupportedForSettings, isImageInliningSupportedForSettings, isVideoInliningSupportedForSettings } from './openai-provider-capabilities.js';
-import { getActivePipelineRunId, pipelineModelRemovesTools } from './reply-pipeline-core.js';
+import { getActivePipelineRunId, pipelineModelRemovesTools } from '../pipeline/reply-pipeline-core.js';
 import { openAIContext, character_names_behavior, tool_reasoning_modes, interleaved_reasoning_providers, oai_settings } from './openai-context.js';
 import { promptManager } from './openai-prompt-manager.js';
 import { getChatCompletionModel, getEffectiveToolReasoningMode, isReasoningSignatureSupported } from './openai-parameters.js';
@@ -12,7 +12,7 @@ import { MessageCollection } from './openai-message-collection.js';
 /**
  * Populates the chat history of the conversation.
  * @param {object[]} messages - Array containing all messages.
- * @param {import('./PromptManager').PromptCollection} prompts - Map object containing all prompts where the key is the prompt identifier and the value is the prompt object.
+ * @param {import('../presets/PromptManager.js').PromptCollection} prompts - Map object containing all prompts where the key is the prompt identifier and the value is the prompt object.
  * @param {ChatCompletion} chatCompletion - An instance of ChatCompletion class that will be populated with the prompts.
  * @param type
  */
@@ -325,7 +325,7 @@ function replayInvocations({ chatPrompt, messages, toolReasoningMode, lastUserId
             }
         }
     }
-    /** @type {import('./tool-calling.js').ToolInvocation[]} */
+    /** @type {import('../tools/tool-calling.js').ToolInvocation[]} */
     const invocations = chatPrompt.invocations.map(invocation => {
         const clone = structuredClone(invocation);
         if (!reasoningIsEligible) {

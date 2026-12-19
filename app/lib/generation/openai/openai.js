@@ -9,7 +9,7 @@ export { max_context } from './openai-context.js';
 export { setAmountGen } from './openai-context.js';
 export { setMaxContext } from './openai-context.js';
 
-export { main_api, setMainApi } from '/react/login/workspace/settings.js';
+export { main_api, setMainApi } from '../../../compat/workspace-settings.ts';
 export { installOpenAIContext } from './openai-context.js';
 
 export {

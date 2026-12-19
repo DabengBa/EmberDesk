@@ -410,7 +410,7 @@ async function triggerStopGeneration(page, { throughDom = false } = {}) {
     }
 
     return page.evaluate(async () => {
-        const script = await import('/react/login/workspace/generation-compat.js');
+        const script = await import('/react/login/workspace/generation-runtime.js');
         return script.stopGeneration();
     });
 }
@@ -758,7 +758,7 @@ test.describe('chat message streaming', () => {
         await startGeneration(page, 'race');
         await expect.poll(() => page.evaluate(() => window.__worldScanEntered)).toBe(true);
         await page.evaluate(async () => {
-            const script = await import('/react/login/workspace/generation-compat.js');
+            const script = await import('/react/login/workspace/generation-runtime.js');
             script.stopGeneration();
             window.__worldScanner.WorldInfoBuffer.externalActivations.set('new.2', { uid: 2, world: 'new' });
             window.__worldScanRelease();
@@ -1014,7 +1014,7 @@ test.describe('chat message streaming', () => {
             return getCurrentChatGenerationTarget()?.version;
         })).toBeTruthy();
         await page.evaluate(async () => {
-            const script = await import('/react/login/workspace/generation-compat.js');
+            const script = await import('/react/login/workspace/generation-runtime.js');
             window.__staleComposerSubmission = script.sendTextareaMessage();
         });
         await expect.poll(() => page.evaluate(() => typeof window.__composerStartRelease)).toBe('function');
@@ -1387,7 +1387,7 @@ test.describe('chat message streaming', () => {
             const context = getContext();
             context.featureSettings.tool_bindings = [{ id: 'terminal_test', name: 'analyze', enabled: true, description: 'analyze', parameters: { type: 'object', properties: {} }, actionBody: 'return "ok";' }];
             context.chatCompletionSettings.reply_pipeline = { enabled: true, steps: [{ tool: 'analyze', model: 'o1' }] };
-            const { syncPipelineToolBindings } = await import('/scripts/tool-bindings.js');
+            const { syncPipelineToolBindings } = await import('/react/login/workspace/generation-runtime.js');
             syncPipelineToolBindings(['analyze'], { activate: true });
         });
         await installStreamingFetchSequenceStub(page, { responses: [{ chunks: ['must not send'] }] });
@@ -1407,7 +1407,7 @@ test.describe('chat message streaming', () => {
             const context = getContext();
             context.featureSettings.tool_bindings = [{ id: 'recovery_test', name: 'analyze', enabled: true, description: 'analyze', parameters: { type: 'object', properties: {} }, actionBody: 'return "ok";' }];
             context.chatCompletionSettings.reply_pipeline = { enabled: true, steps: [{ tool: 'analyze', model: 'gpt-4.1-mini' }] };
-            const { syncPipelineToolBindings } = await import('/scripts/tool-bindings.js');
+            const { syncPipelineToolBindings } = await import('/react/login/workspace/generation-runtime.js');
             syncPipelineToolBindings(['analyze'], { activate: true });
         });
 
@@ -1439,16 +1439,16 @@ test.describe('chat message streaming', () => {
             const context = getContext();
             context.featureSettings.tool_bindings = [{ id: 'recovery_tool', name: 'analyze', enabled: true, description: 'analyze', parameters: { type: 'object', properties: {} }, actionBody: 'return "ok";' }];
             context.chatCompletionSettings.reply_pipeline = { enabled: true, steps: [{ tool: 'analyze', model: 'gpt-4.1-mini' }] };
-            const { promptManager } = await import('/scripts/openai.js');
+            const { promptManager } = await import('/react/login/workspace/generation-runtime.js');
             const settings = context.chatCompletionSettings;
             settings.prompts.push({ identifier: 'attempt4_model', name: 'Attempt 4 model', role: 'system', content: 'ATTEMPT4 MODEL={{model}} {{setvar::attempt5_nested::{{model}}}}{{incvar::attempt5_count}}COUNT={{getvar::attempt5_count}} STORED={{getvar::attempt5_nested}} RANDOM={{random::alpha::beta::gamma}}', marker: false, system_prompt: false, injection_position: 0, injection_depth: 4, injection_order: 100, injection_trigger: ['pipeline:analyze'] });
-            const { setLocalVariable } = await import('/scripts/variables.js');
+            const { setLocalVariable } = await import('/react/login/workspace/generation-runtime.js');
             setLocalVariable('attempt5_count', 0);
             const characterId = promptManager.activeCharacter?.id ?? null;
             let order = settings.prompt_order.find(item => String(item.character_id) === String(characterId));
             if (!order) { order = { character_id: characterId, order: [] }; settings.prompt_order.push(order); }
             order.order.push({ identifier: 'attempt4_model', enabled: true });
-            const { syncPipelineToolBindings } = await import('/scripts/tool-bindings.js');
+            const { syncPipelineToolBindings } = await import('/react/login/workspace/generation-runtime.js');
             syncPipelineToolBindings(['analyze'], { activate: true });
             const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
             window.__attempt3Received = [];
@@ -1465,7 +1465,7 @@ test.describe('chat message streaming', () => {
         ] });
         await startGeneration(page, 'Pipeline fallback tool provenance');
         await waitForGeneration(page);
-        const observed = await page.evaluate(async () => ({ requests: window.__emberdeskStreamingRequests, received: window.__attempt3Received, count: (await import('/scripts/variables.js')).getLocalVariable('attempt5_count'), nested: (await import('/scripts/variables.js')).getLocalVariable('attempt5_nested') }));
+        const observed = await page.evaluate(async () => ({ requests: window.__emberdeskStreamingRequests, received: window.__attempt3Received, count: (await import('/react/login/workspace/generation-runtime.js')).getLocalVariable('attempt5_count'), nested: (await import('/react/login/workspace/generation-runtime.js')).getLocalVariable('attempt5_nested') }));
         expect(observed.requests.slice(0, 3).map(request => request.model)).toEqual(['gpt-4.1-mini', 'gpt-4.1-mini', 'fallback-model']);
         expect(JSON.stringify(observed.requests[0].messages)).toContain('ATTEMPT4 MODEL=gpt-4.1-mini');
         expect(JSON.stringify(observed.requests[2].messages)).toContain('ATTEMPT4 MODEL=gpt-4.1-mini');
@@ -1494,7 +1494,7 @@ test.describe('chat message streaming', () => {
             const context = getContext();
             context.chatCompletionSettings.reply_pipeline = { enabled: true, steps: [] };
             context.featureSettings.tool_bindings = [{ id: 'ordinary_tool', name: 'analyze', enabled: true, description: 'analyze', parameters: { type: 'object', properties: {} }, actionBody: 'return "ordinary tool result";' }];
-            const { syncPipelineToolBindings } = await import('/scripts/tool-bindings.js');
+            const { syncPipelineToolBindings } = await import('/react/login/workspace/generation-runtime.js');
             syncPipelineToolBindings(['analyze'], { activate: true });
         });
         await installStreamingFetchSequenceStub(page, { responses: [
@@ -1520,7 +1520,7 @@ test.describe('chat message streaming', () => {
             context.chatCompletionSettings.openai_model = 'o1';
             context.featureSettings.tool_bindings = [{ id: 'stream_modes', name: 'analyze', enabled: true, description: 'analyze', parameters: { type: 'object', properties: {} }, actionBody: 'return JSON.stringify({ ok: true });' }];
             context.chatCompletionSettings.reply_pipeline = { enabled: true, steps: [{ tool: 'analyze', model: 'gpt-4o-mini' }], final: 'analyze' };
-            const { syncPipelineToolBindings } = await import('/scripts/tool-bindings.js');
+            const { syncPipelineToolBindings } = await import('/react/login/workspace/generation-runtime.js');
             syncPipelineToolBindings(['analyze'], { activate: true });
         });
         await installStreamingFetchSequenceStub(page, { responses: [
@@ -1529,7 +1529,7 @@ test.describe('chat message streaming', () => {
         ] });
         await startGeneration(page, 'Pipeline cross mode recovery');
         await waitForGeneration(page);
-        const actual = await page.evaluate(async () => ({ requests: window.__emberdeskStreamingRequests, chat: (await import('/scripts/st-context.js')).getContext().chat, run: (await import('/scripts/reply-pipeline-core.js')).getPipelineRunState() }));
+        const actual = await page.evaluate(async () => ({ requests: window.__emberdeskStreamingRequests, chat: (await import('/scripts/st-context.js')).getContext().chat, run: (await import('/react/login/workspace/generation-runtime.js')).getPipelineRunState() }));
 
         expect(actual.requests.map(request => [request.model, request.stream])).toEqual([
             ['gpt-4o-mini', true], ['o1', false], ['o1', false], ['fallback-model', true],
@@ -1556,7 +1556,7 @@ test.describe('chat message streaming', () => {
             const context = getContext();
             context.featureSettings.tool_bindings = ['analyze', 'review'].map(name => ({ id: name, name, enabled: true, description: name, parameters: { type: 'object', properties: {} }, actionBody: name === 'analyze' ? 'window.__completedToolCount = (window.__completedToolCount || 0) + 1; return "FIRST_RESULT";' : 'return "FINAL_RESULT";' }));
             context.chatCompletionSettings.reply_pipeline = { enabled: true, enforce_mode: 'forced', steps: [{ tool: 'analyze', model: 'gpt-4.1-mini' }, { tool: 'review', model: 'gpt-4.1' }], final: 'review' };
-            const { promptManager } = await import('/scripts/openai.js');
+            const { promptManager } = await import('/react/login/workspace/generation-runtime.js');
             const settings = context.chatCompletionSettings;
             const characterId = promptManager.activeCharacter?.id ?? null;
             let order = settings.prompt_order.find(item => String(item.character_id) === String(characterId));
@@ -1566,7 +1566,7 @@ test.describe('chat message streaming', () => {
                 settings.prompts.push({ identifier, name: identifier, role: 'system', content: `STEP_${step} MODEL={{model}}`, marker: false, system_prompt: false, injection_position: 0, injection_depth: 4, injection_order: 100, injection_trigger: [`pipeline:${step}`] });
                 order.order.push({ identifier, enabled: true });
             }
-            const { syncPipelineToolBindings } = await import('/scripts/tool-bindings.js');
+            const { syncPipelineToolBindings } = await import('/react/login/workspace/generation-runtime.js');
             syncPipelineToolBindings(['analyze', 'review'], { activate: true });
         });
         await installStreamingFetchSequenceStub(page, { responses: [
@@ -1576,7 +1576,7 @@ test.describe('chat message streaming', () => {
         ] });
         await startGeneration(page, 'Pipeline second step recovery');
         await waitForGeneration(page);
-        const actual = await page.evaluate(async () => ({ requests: window.__emberdeskStreamingRequests, count: window.__completedToolCount, chat: (await import('/scripts/st-context.js')).getContext().chat, run: (await import('/scripts/reply-pipeline-core.js')).getPipelineRunState() }));
+        const actual = await page.evaluate(async () => ({ requests: window.__emberdeskStreamingRequests, count: window.__completedToolCount, chat: (await import('/scripts/st-context.js')).getContext().chat, run: (await import('/react/login/workspace/generation-runtime.js')).getPipelineRunState() }));
         expect(actual.requests.map(request => request.model)).toEqual(['gpt-4.1-mini', 'gpt-4.1', 'gpt-4.1', 'fallback-model']);
         expect(actual.count ?? 0).toBe(0); // Story steps do not execute named tool actions.
         for (const request of actual.requests.slice(1)) {
@@ -1607,7 +1607,7 @@ test.describe('chat message streaming', () => {
                 window.__completedToolCount += calls.filter(call => call.id === 'call_once').length;
             });
             context.chatCompletionSettings.reply_pipeline = { enabled: true, steps: [{ tool: 'analyze', model: 'gpt-4o-mini' }], final: 'analyze' };
-            const { syncPipelineToolBindings } = await import('/scripts/tool-bindings.js');
+            const { syncPipelineToolBindings } = await import('/react/login/workspace/generation-runtime.js');
             syncPipelineToolBindings(['analyze'], { activate: true });
         });
         await installStreamingFetchSequenceStub(page, { responses: [
@@ -1616,7 +1616,7 @@ test.describe('chat message streaming', () => {
         ] });
         await startGeneration(page, 'Pipeline exhausted recovery');
         await waitForGeneration(page).catch(() => {});
-        const actual = await page.evaluate(async () => ({ requests: window.__emberdeskStreamingRequests, count: window.__completedToolCount, run: (await import('/scripts/reply-pipeline-core.js')).getPipelineRunState() }));
+        const actual = await page.evaluate(async () => ({ requests: window.__emberdeskStreamingRequests, count: window.__completedToolCount, run: (await import('/react/login/workspace/generation-runtime.js')).getPipelineRunState() }));
         expect(actual.requests).toHaveLength(4);
         expect(actual.count).toBe(1);
         expect(actual.run).toBeNull();

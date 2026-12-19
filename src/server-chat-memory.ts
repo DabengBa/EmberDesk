@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
 import { getFallbackOpenAIModel } from '../app/lib/generation/shared-state.ts';
 import { createChatMemoryCore } from '../app/lib/chat/memory/chat-memory-shared.js';
-import { isLegacyOpenAICompletionSource, resolveReasoningEffort, resolveVerbosity } from '../public/scripts/openai-provider-capabilities.js';
+import { isLegacyOpenAICompletionSource, resolveReasoningEffort, resolveVerbosity } from '../app/lib/generation/openai/openai-provider-capabilities.js';
 import { OPENAI_FIXED_REASONING_EFFORT, OPENAI_REASONING_EFFORT_MAP, OPENAI_REASONING_EFFORT_MODELS, OPENAI_VERBOSITY_MODELS } from './constants.ts';
 import { readCanonicalChatPayload, type CanonicalChatLocator } from './endpoints/canonical-chat-read-service.ts';
 import { getCanonicalCharacter } from './endpoints/character-store.ts';

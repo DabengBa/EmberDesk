@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 test('core macros read the same prompt budget owner as generation', () => {
     const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
     expect(read('app/lib/macros/definitions/core-macros.js')).toMatch(/getMaxPromptTokens[\s\S]*?from '\.\.\/shell-context\.js'/);
-    expect(read('app/compat/workspace-prompt-runtime.ts')).toContain('registerMacrosShellContext({ getMaxContextTokens, getMaxPromptTokens, getMaxResponseTokens })');
+    expect(read('app/lib/generation/prompt-runtime.js')).toContain('registerMacrosShellContext({ getMaxContextTokens, getMaxPromptTokens, getMaxResponseTokens })');
     expect(read('app/lib/macros/definitions/core-macros.js')).not.toContain('/workspace/runtime.js');
 
 });

@@ -1,10 +1,10 @@
-import { getPresetManager } from './preset-manager.js';
-import { extractJsonFromData, extractMessageFromData } from '/react/login/workspace/prompt-runtime.js';
-import { getRequestHeaders } from '/react/login/workspace/foundation.js';
-import { extractReasoningFromData, removeReasoningFromString } from '/react/login/workspace/prompt-runtime.js';
-import { getStreamingReply, tryParseStreamingError, createGenerationParameters, settingsToUpdate, oai_settings } from './openai.js';
+import { getPresetManager } from './presets/preset-manager.js';
+import { extractJsonFromData, extractMessageFromData } from './response-data.js';
+import { getRequestHeaders } from '../../compat/workspace-foundation.ts';
+import { extractReasoningFromData, removeReasoningFromString } from '../chat/reasoning/reasoning.js';
+import { getStreamingReply, tryParseStreamingError, createGenerationParameters, settingsToUpdate, oai_settings } from './openai/openai.js';
 import EventSourceStream from './sse-stream.js';
-import { getContext } from './st-context.js';
+import { getContext as getRuntimeContext } from './ui-ports.js';
 
 // #region Type Definitions
 /**
@@ -23,7 +23,7 @@ import { getContext } from './st-context.js';
  * @property {number} max_tokens - Maximum number of tokens to generate
  * @property {number} [temperature] - Optional temperature parameter for response randomness
  * @property {string} [custom_url] - Optional custom URL
- * @property {import('../../app/compat/workspace-generation-compat.js').JsonSchema} [json_schema] - Optional JSON schema for structured generation
+ * @property {import('./facade.js').JsonSchema} [json_schema] - Optional JSON schema for structured generation
  */
 
 /** @typedef {Record<string, any> & ChatCompletionPayloadBase} ChatCompletionPayload */
@@ -85,7 +85,7 @@ export class ChatCompletionService {
      * @throws {Error}
      */
     static async sendRequest(data, extractData = true, signal = null) {
-        const context = getContext();
+        const context = getRuntimeContext();
         const trace = { type: data.type, chatId: context.chatId ?? null, charName: context.name2 };
         const response = await fetch('/api/backends/chat-completions/generate', {
             method: 'POST',

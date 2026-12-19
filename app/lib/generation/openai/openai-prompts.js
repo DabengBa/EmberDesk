@@ -1,13 +1,86 @@
-import { INJECTION_POSITION, Prompt } from './PromptManager.js';
-import { ToolManager } from './tool-calling.js';
+import { INJECTION_POSITION, Prompt } from '../presets/PromptManager.js';
+import { ToolManager } from '../tools/tool-calling.js';
 import { isImageInliningSupportedForSettings } from './openai-provider-capabilities.js';
-import { PIPELINE_STORY_TOOL, pipelineStepTool } from './reply-pipeline-core.js';
+import { PIPELINE_STORY_TOOL, pipelineStepTool } from '../pipeline/reply-pipeline-core.js';
 import { openAIContext, oai_settings } from './openai-context.js';
 import { promptManager, formatWorldInfo } from './openai-prompt-manager.js';
-import { populationInjectionPrompts } from './openai-assembly.js';
 import { populateChatHistory } from './openai-history.js';
 import { tokenHandler, Message } from './openai-message.js';
 import { MessageCollection } from './openai-message-collection.js';
+
+/**
+ * This function populates the injections in the conversation.
+ *
+ * @param {Prompt[]} prompts - Array containing injection prompts.
+ * @param {Object[]} messages - Array containing all messages.
+ * @returns {Promise<Object[]>} - Array containing all messages with injections.
+ */
+export async function populationInjectionPrompts(prompts, messages, extensionPrompts) {
+    let totalInsertedMessages = 0;
+
+    const roleTypes = {
+        'system': openAIContext.extension_prompt_roles.SYSTEM,
+        'user': openAIContext.extension_prompt_roles.USER,
+        'assistant': openAIContext.extension_prompt_roles.ASSISTANT,
+    };
+
+    const maxDepth = openAIContext.getExtensionPromptMaxDepth();
+    for (let i = 0; i <= maxDepth; i++) {
+        // Get prompts for current depth
+        const depthPrompts = prompts.filter(prompt => prompt.injection_depth === i && prompt.content);
+
+        const roleMessages = [];
+        const separator = '\n';
+        const wrap = false;
+
+        // Group prompts by priority
+        const extensionPromptsOrder = '100';
+        const orderGroups = {
+            [extensionPromptsOrder]: [],
+        };
+        for (const prompt of depthPrompts) {
+            const order = prompt.injection_order ?? 100;
+            if (!orderGroups[order]) {
+                orderGroups[order] = [];
+            }
+            orderGroups[order].push(prompt);
+        }
+
+        // Process each order group in order (b - a = low to high ; a - b = high to low)
+        const orders = Object.keys(orderGroups).sort((a, b) => +b - +a);
+        for (const order of orders) {
+            const orderPrompts = orderGroups[order];
+
+            // Order of priority for roles (most important go lower)
+            const roles = ['system', 'user', 'assistant'];
+            for (const role of roles) {
+                const rolePrompts = orderPrompts
+                    .filter(prompt => prompt.role === role)
+                    .map(x => x.content)
+                    .join(separator);
+
+                // Get extension prompt
+                const extensionPrompt = order === extensionPromptsOrder
+                    ? await openAIContext.getExtensionPrompt(openAIContext.extension_prompt_types.IN_CHAT, i, separator, roleTypes[role], wrap, extensionPrompts)
+                    : '';
+                const jointPrompt = [rolePrompts, extensionPrompt].filter(x => x).map(x => x.trim()).join(separator);
+
+                if (jointPrompt && jointPrompt.length) {
+                    roleMessages.push({ 'role': role, 'content': jointPrompt, injected: true });
+                }
+            }
+        }
+
+        if (roleMessages.length) {
+            const injectIdx = i + totalInsertedMessages;
+            messages.splice(injectIdx, 0, ...roleMessages);
+            totalInsertedMessages += roleMessages.length;
+        }
+    }
+
+    messages = messages.reverse();
+    return messages;
+}
 
 /**
  * @param {number} position - Prompt position in the extensions object.
@@ -46,7 +119,7 @@ function getPromptRole(role) {
 /**
  * Populate a chat conversation by adding prompts to the conversation and managing system and user prompts.
  *
- * @param {import('./PromptManager.js').PromptCollection} prompts - PromptCollection containing all prompts where the key is the prompt identifier and the value is the prompt object.
+ * @param {import('../presets/PromptManager.js').PromptCollection} prompts - PromptCollection containing all prompts where the key is the prompt identifier and the value is the prompt object.
  * @param {ChatCompletion} chatCompletion - An instance of ChatCompletion class that will be populated with the prompts.
  * @param {Object} options - An object with optional settings.
  * @param {string} options.bias - A bias to be added in the conversation.

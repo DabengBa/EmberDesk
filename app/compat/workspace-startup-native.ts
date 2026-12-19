@@ -11,10 +11,10 @@ import { createChatCompatibilityBindings } from '../lib/chat/runtime-lifecycle.j
 import { createCharacterCompatibilityBindings } from '../lib/characters/authoring-ops.js';
 import { installWorkspaceUiContexts } from '../lib/workspace-ui-contexts';
 import { createPromptManagerDomain } from '../lib/prompt-manager';
-import { createGenerationPromptBridges } from '../lib/generation/prompt-bridges.js';
+import { createGenerationPromptBridges } from '../lib/generation/facade.js';
 import { previewNextGenerationRequest } from '../lib/generation/service';
 import { chat } from '../stores/chat-store';
-import { getWorkspaceGenerationTarget, hasContinuableReply, previewWorkspaceGeneration, usesWorkspaceGeneration } from './workspace-generation-compat.js';
+import { getWorkspaceGenerationTarget, hasContinuableReply, previewWorkspaceGeneration, usesWorkspaceGeneration } from '../lib/generation/facade.js';
 import { createPromptPanelService } from '../lib/prompt-panel-service';
 import { createToolBindingsService } from '../lib/tool-bindings-service';
 import { createPresetService } from '../lib/preset-service';
@@ -51,12 +51,11 @@ export const deferredStartup = createDeferredWorkspaceStartup({
 });
 
 async function importNativeStartupModules() {
-    const promptRuntimePath = new URL('/react/login/workspace/prompt-runtime.js', location.href).href;
     const chatOpsPath = new URL('/react/login/workspace/chat-ops.js', location.href).href;
     const characterLifecyclePath = new URL('/react/login/workspace/character-lifecycle.js', location.href).href;
     const [
         { eventSource, event_types }, { initSecrets, readSecretState }, { initSystemMessages, system_message_types }, { initTokenizers, countTokensOpenAIAsync },
-        { initKeyboard }, { initDynamicStyles }, { initTags, importTags, tag_import_setting }, { initBranchUI, showBranchChatButtons }, { delay, debounce, uuidv4 }, { importFromExternalUrl, extractDataFromPng, checkOverwriteExistingData },
+        { initKeyboard }, { initDynamicStyles }, { initTags, importTags, tag_import_setting }, { initBranchUI, showBranchChatButtons }, { delay, debounce, uuidv4 }, { importFromExternalUrl, extractDataFromPng, checkOverwriteExistingData, getSortableDelay },
         { initChatUtilities, addDOMPurifyHooks }, openAI, { initPresetManager, installPresetManagerContext },
         { initCustomSelectedSamplers }, { initAccessibility }, { initFrontendFrameController, isFrontendContent },
         composer, { bindMessageEditAutofit, bindMessageAvatarPreview },
@@ -67,11 +66,12 @@ async function importNativeStartupModules() {
         { getMediaDisplay, getMediaIndex }, { name1, extension_prompt_roles, extension_prompt_types, getExtensionPrompt, getExtensionPromptMaxDepth, substituteParams },
         { installChatRecovery }, { runHistoryRowCommand, runOptionsMenuCommand },
         { openAlternateGreetings, getCharacterPreparationCommands, installCharacterFileOperations, installCharacterLifecycleEvents },
-        { normalizeReplyPipeline, pipelineTriggerTag }, { normalizeToolBindings }, { feature_settings },
+        { normalizeReplyPipeline, pipelineTriggerTag }, { normalizeToolBindings }, { feature_settings, saveMetadataDebounced },
         { scanImportedCharacter, showUnifiedImportConfirm, applyImportChoices, buildSkipAllChoices },
+        { showLocalDialog }, { getCustomStoppingStrings, forceCharacterEditorTokenize }, { getContext },
     ] = await Promise.all([
         import('../lib/events.ts'),
-        import('/scripts/secrets.js'),
+        import('../lib/generation/secrets.js'),
         import('../lib/chat/messages/system-messages.js'),
         import('../lib/tokenizers/index.ts'),
         import('../lib/keyboard.ts'),
@@ -80,8 +80,8 @@ async function importNativeStartupModules() {
         import('../lib/chat/runtime/chat-branch.js'),
         import('../lib/utils/index.ts'),
         import('/scripts/utils.js'),
-        import('../lib/chat/runtime/chats.js'), import('/scripts/openai.js'),
-        import('/scripts/preset-manager.js'), import('/scripts/samplerSelect.js'),
+        import('../lib/chat/runtime/chats.js'), import('../lib/generation/openai/openai.js'),
+        import('../lib/generation/presets/preset-manager.js'), import('../lib/generation/presets/samplerSelect.js'),
         import('/scripts/a11y.js'), import('/scripts/frontend-frame-controller.js'),
         import('../stores/composer-store'), import('../lib/chat/messages/message-dom-effects.js'),
         import('/scripts/popup.js'), import('/scripts/numeric-input-wheel.js'), import('/scripts/browser-fixes.js'),
@@ -91,28 +91,33 @@ async function importNativeStartupModules() {
         import('/scripts/RossAscends-mods.js'), import('../lib/chat/messages/chat-message-actions-controller.js'),
         import('../lib/characters/filters.js'),
         import('/scripts/dragdrop.js'), import(/* @vite-ignore */ chatOpsPath),
-        import('/scripts/PromptManager.js'), import('/scripts/tool-bindings.js'),
-        import('../lib/chat/messages/message-service.js'), import(/* @vite-ignore */ promptRuntimePath),
+        import('../lib/generation/presets/PromptManager.js'), import('../lib/generation/tools/tool-bindings.js'),
+        import('../lib/chat/messages/message-service.js'), import('../lib/generation/prompt-runtime.js'),
         import('../lib/chat/runtime/chat-recovery-coordinator.js'),
         import('/scripts/workspace-interaction-commands.js'),
         import(/* @vite-ignore */ characterLifecyclePath),
-        import('/scripts/reply-pipeline-core.js'),
+        import('../lib/generation/pipeline/reply-pipeline-core.js'),
         import('../lib/tool-bindings-core'),
         import('/scripts/feature-settings.js'),
         import('../lib/characters/import-confirm/dialog.js'),
+        import('/scripts/local-dialogs.js'),
+        import('/scripts/power-user.js'),
+        import('/scripts/st-context.js'),
     ]);
     const { initOpenAI, installOpenAIContext, installOpenAIPresetService, installProviderConnectionService, getOpenAIModelList, isOpenAIPresetDirty } = openAI;
     const { setComposerDraftContext, renameComposerDraftContext, subscribeComposerState, requestComposerFocus } = composer;
-    const [{ registerMacrosShellContext }, { registerWorldInfoUiPorts }, { registerReasoningShellContext }, { registerChatMessageUiPorts }] = await Promise.all([
+    const [{ registerMacrosShellContext }, { registerWorldInfoUiPorts }, { registerReasoningShellContext }, { registerChatMessageUiPorts }, { registerGenerationUiPorts }] = await Promise.all([
         import('../lib/macros/shell-context.js'),
         import('../lib/world-info/ui-ports.js'),
         import('../lib/chat/reasoning/shell-context.js'),
         import('../lib/chat/messages/ui-ports.js'),
+        import('../lib/generation/ui-ports.js'),
     ]);
     registerMacrosShellContext({ isMobile, feature_settings });
     registerWorldInfoUiPorts({ extractDataFromPng, checkOverwriteExistingData, DragAndDropHandler, callGenericPopup, Popup, POPUP_TYPE });
     registerReasoningShellContext({ chat_completion_sources: openAI.chat_completion_sources, getChatCompletionModel: openAI.getChatCompletionModel, oai_settings: openAI.oai_settings });
     registerChatMessageUiPorts({ callGenericPopup, Popup, POPUP_RESULT, POPUP_TYPE, isFrontendContent, getMessageTimeStamp, humanizedDateTime, DragAndDropHandler });
+    registerGenerationUiPorts({ feature_settings, saveMetadataDebounced, showLocalDialog, callGenericPopup, Popup, POPUP_TYPE, POPUP_RESULT, getCustomStoppingStrings, forceCharacterEditorTokenize, getContext, getSortableDelay });
     eventSource.on(event_types.CHAT_CHANGED, refreshWorkspaceBackground);
     installCharacterLifecycleEvents((event: keyof typeof event_types, ...args: unknown[]) => eventSource.emit(event_types[event], ...args));
     const characterFiles = installCharacterFileOperations({ importFromExternalUrl, importTags, tag_import_setting, scanImportedCharacter, showUnifiedImportConfirm, applyImportChoices, buildSkipAllChoices });

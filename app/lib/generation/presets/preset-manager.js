@@ -1,13 +1,13 @@
-import toastr from '/react/login/workspace/notifications.js';
-import { lodash } from '/react/login/workspace/foundation.js';
+import toastr from '../../../compat/workspace-notifications.js';
+import { lodash } from '../../../compat/workspace-foundation.ts';
 
-import { eventSource, event_types } from '/react/login/workspace/foundation.js';
-import { getRequestHeaders } from '/react/login/workspace/foundation.js';
-import { t } from '/react/login/workspace/foundation.js';
-import { getOpenAIPresetService, oai_settings, openai_setting_names, openai_settings } from './openai.js';
-import { Popup } from './popup.js';
+import { eventSource, event_types } from '../../../compat/workspace-foundation.ts';
+import { getRequestHeaders } from '../../../compat/workspace-foundation.ts';
+import { t } from '../../../compat/workspace-foundation.ts';
+import { getOpenAIPresetService, oai_settings, openai_setting_names, openai_settings } from '../openai/openai.js';
+import { Popup } from '../ui-ports.js';
 
-import { ensurePlainObject } from './utils.js';
+import { ensurePlainObject } from '../../utils/index.ts';
 
 let presetManagerContext;
 

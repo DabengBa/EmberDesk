@@ -5,7 +5,7 @@ import { createGenerationCallerService } from '../app/lib/generation/caller.ts';
 
 async function importFreshCore() {
     vi.resetModules();
-    return import('../app/compat/workspace-generation-compat.js');
+    return import('../app/lib/generation/facade.js');
 }
 
 const userMessage = (mes = 'hi') => ({ is_user: true, is_system: false, mes, extra: {} });

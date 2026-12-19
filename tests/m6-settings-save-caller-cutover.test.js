@@ -3,13 +3,13 @@ import { readFileSync } from 'node:fs';
 
 const REPO_ROOT = new URL('../', import.meta.url);
 const CALLERS = [
-    'public/scripts/variables.js',
+    'app/lib/generation/variables.js',
     'public/scripts/power-user.js',
     'public/scripts/RossAscends-mods.js',
     'app/lib/regex/regex-settings-migration.js',
     'app/lib/regex/engine.js',
-    'public/scripts/tool-bindings.js',
-    'public/scripts/samplerSelect.js',
+    'app/lib/generation/tools/tool-bindings.js',
+    'app/lib/generation/presets/samplerSelect.js',
 ];
 
 test('native settings-save callers import only the lifecycle-owned settings entry', () => {

@@ -4,7 +4,7 @@ import type { Readable } from 'node:stream';
 import { FetchError } from 'node-fetch';
 import { extractUsage, type createWireLogRecorder } from './wire-log-recorder.ts';
 import type { WireLogContext } from './wire-log-store.ts';
-import { CHAT_COMPLETION_SOURCES, isChatCompletionStreaming } from '../public/scripts/openai-provider-capabilities.js';
+import { CHAT_COMPLETION_SOURCES, isChatCompletionStreaming } from '../app/lib/generation/openai/openai-provider-capabilities.js';
 import {
     ModelResponseStatusError, requestSkeleton,
     type ModelAssistantMessage, type ModelToolCall,

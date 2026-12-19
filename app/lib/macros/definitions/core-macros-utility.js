@@ -1,5 +1,5 @@
 import { MacroRegistry, MacroCategory, MacroValueType } from '../engine/MacroRegistry.js';
-import { extension_prompts } from '../../../compat/workspace-generation-compat.js';
+import { extension_prompts } from '../../generation/facade.js';
 import { inject_ids } from '../../constants.ts';
 
 /**

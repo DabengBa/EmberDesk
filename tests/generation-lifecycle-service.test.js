@@ -453,13 +453,13 @@ vi.doMock('../app/lib/events.ts', () => ({ eventSource: { emit: vi.fn(async () =
 vi.doMock('../app/lib/world-info/world-info-service.js', () => ({ getWorldInfoPrompt: vi.fn() }));
 vi.doMock('../app/lib/chat/memory/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: strings => strings[0] }));
-vi.doMock('../public/scripts/openai.js', () => ({ oai_settings: {} }));
+vi.doMock('../app/lib/generation/openai/openai.js', () => ({ oai_settings: {} }));
 vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [] } }));
-vi.doMock('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
+vi.doMock('../app/lib/generation/tools/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
 // Generation tests exercise the real service; notification rendering needs a browser.
 vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: { info: vi.fn(), warning: vi.fn(), error: vi.fn(), success: vi.fn() } }));
 
-const { registerGenerationShellContext: registerContext, installGenerationLifecycleService } = await import('../public/scripts/generation-shell-context.js');
+const { registerGenerationShellContext: registerContext, installGenerationLifecycleService } = await import('../app/lib/generation/generation-shell-context.js');
 const generationEvents = await import('../app/lib/events.ts');
 const registerGenerationShellContext = context => registerContext(Object.assign(context, {
     emitGenerationEvent: (type, ...args) => generationEvents.eventSource.emit(generationEvents.event_types[type], ...args),
@@ -495,7 +495,7 @@ test('typed shared state exposes live bindings and restores nested model scopes'
 
 
 test('shell entry requires the installed typed lifecycle and does not create a fallback', async () => {
-    const shell = await import('../public/scripts/generation-shell-context.js?uninitialized-test');
+    const shell = await import('../app/lib/generation/generation-shell-context.js?uninitialized-test');
     expect(() => shell.getGenerationLifecycleService(() => ({ chatId: 'a' })))
         .toThrow('Generation lifecycle service is not installed.');
     const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
@@ -505,7 +505,7 @@ test('shell entry requires the installed typed lifecycle and does not create a f
 });
 
 test('runtime bootstrap loads one typed lifecycle and attempt executor before concurrent generation', async () => {
-    const { createGenerationRuntimeBootstrap } = await import('../public/scripts/generation-shell-context.js');
+    const { createGenerationRuntimeBootstrap } = await import('../app/lib/generation/generation-shell-context.js');
     const runtime = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const installLifecycle = vi.fn();
     const installAttempt = vi.fn();
@@ -521,7 +521,7 @@ test('runtime bootstrap loads one typed lifecycle and attempt executor before co
 });
 
 test('foreground bootstrap admission rejects duplicates and a stop invalidates its pending entry', async () => {
-    const { createGenerationBootstrapAdmission } = await import('../public/scripts/generation-shell-context.js');
+    const { createGenerationBootstrapAdmission } = await import('../app/lib/generation/generation-shell-context.js');
     const admission = createGenerationBootstrapAdmission();
     const first = admission.enter();
     expect(admission.enter()).toBeNull();
@@ -2078,7 +2078,7 @@ test('stopping while reasoning finalizes prevents late completion events', async
 
 test('the generation shell entry executes through the installed typed lifecycle', async () => {
     const runtime = await loadTsModule('app/lib/generation/attempt-executor.ts');
-    const { createGenerationRuntimeBootstrap } = await import('../public/scripts/generation-shell-context.js');
+    const { createGenerationRuntimeBootstrap } = await import('../app/lib/generation/generation-shell-context.js');
     const { installGenerationAttemptExecutor } = await import('../app/lib/generation/shared-state.ts');
     const { getComposerSnapshot } = await import('../app/stores/composer-store.ts');
     let release;
@@ -2124,7 +2124,7 @@ test('a stopped quiet request does not continue preparation after character load
 });
 
 test('the installed typed lifecycle owns stream execution and preserves token order', async () => {
-    const { getGenerationLifecycleService } = await import('../public/scripts/generation-shell-context.js');
+    const { getGenerationLifecycleService } = await import('../app/lib/generation/generation-shell-context.js');
     expect(typeof getGenerationLifecycleService().generateStream).toBe('function');
     const seen = [];
     const context = {

@@ -12,17 +12,17 @@ vi.doMock('../app/lib/generation/shared-state.ts', () => ({
     executeGenerationAttempts: attempts, createGenerationCommandPlan: () => ({ attempts: [] }), createGenerationRequestEnvelope: vi.fn(), isForegroundGenerationEntry: undefined,
 }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: strings => strings[0] }));
-vi.doMock('../public/scripts/openai.js', () => ({ oai_settings: { reply_pipeline: { enabled: true, steps: [{ tool: 'analyze' }] } } }));
+vi.doMock('../app/lib/generation/openai/openai.js', () => ({ oai_settings: { reply_pipeline: { enabled: true, steps: [{ tool: 'analyze' }] } } }));
 
 vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [{ name: 'analyze', enabled: true }] } }));
-vi.doMock('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
-const { registerGenerationShellContext: registerContext, installGenerationLifecycleService } = await import('../public/scripts/generation-shell-context.js');
+vi.doMock('../app/lib/generation/tools/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
+const { registerGenerationShellContext: registerContext, installGenerationLifecycleService } = await import('../app/lib/generation/generation-shell-context.js');
 const generationEvents = await import('../app/lib/events.ts');
 const registerGenerationShellContext = context => registerContext(Object.assign(context, {
     emitGenerationEvent: (type, ...args) => generationEvents.eventSource.emit(generationEvents.event_types[type], ...args),
 }));
-const { getPipelineRunState } = await import('../public/scripts/reply-pipeline-core.js');
-const runtime = await import('../public/scripts/reply-pipeline.js');
+const { getPipelineRunState } = await import('../app/lib/generation/pipeline/reply-pipeline-core.js');
+const runtime = await import('../app/lib/generation/pipeline/reply-pipeline.js');
 const { executeGenerationRequestInShell, getCurrentGenerationContextIdentity, GenerationStreamSession } = await import('../app/lib/generation/service.ts');
 const { eventSource, event_types } = await import('../app/lib/events.ts');
 const { createGenerationLifecycleService, executeGenerationAttempts } = await loadTsModule('app/lib/generation/attempt-executor.ts');

@@ -2,7 +2,7 @@ import * as chatDomain from '../../lib/chat/index.js';
 import { getInstalledWorkspaceDrawerService } from '/react/login/workspace/drawer-domain.js';
 import { installMainChatPresentationRefresh } from '../../lib/chat/main-chat-store.ts';
 import { getWorkspaceBulkDeleteController } from '../../lib/chat/dialogue-store.ts';
-import { extractMessageBias } from '/react/login/workspace/prompt-runtime.js';
+import { extractMessageBias } from '../../lib/generation/prompt-runtime.js';
 import { getRegexedString, regex_placement } from '../../lib/regex/engine.js';
 import { removeMacros } from '../../lib/generation/runtime.js';
 import { chat, chat_metadata, editedMessageId as this_edit_mes_id } from '/react/login/workspace/chat-state.js';

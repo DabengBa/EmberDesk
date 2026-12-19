@@ -1,7 +1,7 @@
-import { chat_metadata } from '/react/login/workspace/chat-state.js';
-import { requestSettingsSave } from '/react/login/workspace/settings.js';
-import { feature_settings, saveMetadataDebounced } from './feature-settings.js';
-import { convertValueType } from './utils.js';
+import { chat_metadata } from '../../stores/chat-store.ts';
+import { requestSettingsSave } from '../../compat/workspace-settings.ts';
+import { feature_settings, saveMetadataDebounced } from './ui-ports.js';
+import { convertValueType } from '../utils/index.ts';
 
 export function getLocalVariable(name, args = {}) {
     if (!chat_metadata.variables) {

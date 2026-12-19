@@ -1,8 +1,8 @@
-import { name1 } from '/react/login/workspace/prompt-runtime.js';
+import { name1 } from '../generation/prompt-runtime.js';
 import toastr from '../../compat/workspace-notifications.js';
 import { closeOptionsMenu } from '/react/login/workspace/options-menu-state.js';
 import { openChatMemory, closeChatMemory, openWireLog, closeWireLog } from '/react/login/workspace/auxiliary-panels.js';
-import { is_send_press } from '/react/login/workspace/generation-compat.js';
+import { is_send_press } from '../generation/facade.js';
 import { characters, this_chid, getThumbnailUrl, getCurrentChatId } from '/react/login/workspace/characters.js';
 import * as chatDomain from './index.js';
 import { projectHistoryChats, restoreChatRecoveryDraft } from '/react/login/workspace/chat.js';

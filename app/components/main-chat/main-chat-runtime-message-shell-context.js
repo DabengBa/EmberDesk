@@ -1,5 +1,5 @@
 import { registerMessageShellContext } from '../../lib/chat/message-shell-context.ts';
-import { substituteParams, name1, getStoppingStrings, converter } from '/react/login/workspace/prompt-runtime.js';
+import { substituteParams, name1, getStoppingStrings, converter } from '../../lib/generation/prompt-runtime.js';
 import { characters, this_chid, name2, default_user_avatar, getThumbnailUrl } from '/react/login/workspace/characters.js';
 import moment from 'moment';
 import DOMPurify from 'dompurify';

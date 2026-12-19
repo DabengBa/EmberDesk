@@ -319,7 +319,7 @@ describe('chat workspace structure', () => {
     test('keeps the single-URL fallback model field on the React Providers tab', () => {
         const settingsSurface = (readRepoFile('app/components/settings/SettingsSurface.tsx') + readRepoFile('app/components/settings/SettingsProviderSections.tsx'));
         const helpersSource = readRepoFile('app/lib/settings-helpers.js');
-        const scriptSource = readRepoFile('public/scripts/openai-request.js');
+        const scriptSource = readRepoFile('app/lib/generation/openai/openai-request.js');
 
         // The fallback model reuses the primary URL and key; it is a plain
         // settings field on the React-owned Providers tab. The user-facing

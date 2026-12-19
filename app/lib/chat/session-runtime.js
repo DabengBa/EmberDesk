@@ -1,4 +1,4 @@
-import { substituteParams, name1 } from '/react/login/workspace/prompt-runtime.js';
+import { substituteParams, name1 } from '../generation/prompt-runtime.js';
 import toastr from '../../compat/workspace-notifications.js';
 import { characters, this_chid, name2, getCurrentChatId } from '/react/login/workspace/characters.js';
 import { cancelDebouncedMetadataSave } from '/scripts/feature-settings.js';

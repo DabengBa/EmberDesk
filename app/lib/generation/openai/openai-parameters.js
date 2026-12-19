@@ -1,6 +1,6 @@
-import { eventSource, event_types } from '/react/login/workspace/foundation.js';
-import { getCustomStoppingStrings } from './power-user.js';
-import { ToolManager } from './tool-calling.js';
+import { eventSource, event_types } from '../../../compat/workspace-foundation.ts';
+import { getCustomStoppingStrings } from '../ui-ports.js';
+import { ToolManager } from '../tools/tool-calling.js';
 import { getChatCompletionModelFromSettings, isChatCompletionStreaming, isAudioInliningSupportedForSettings, isImageInliningSupportedForSettings, isVideoInliningSupportedForSettings, resolveReasoningEffort, resolveVerbosity } from './openai-provider-capabilities.js';
 import { openAIContext, openai_max_stop_strings, chat_completion_sources, tool_reasoning_modes, oai_settings } from './openai-context.js';
 import { model_list } from './openai-connection.js';
@@ -66,7 +66,7 @@ function getReasoningEffort(settings = null, model = null) {
  * @param {string} model Model name
  * @param {string} type Request type
  * @param {ChatCompletionMessage[]} messages Array of chat completion messages
- * @param {import('../../app/compat/workspace-generation-compat.js').AdditionalRequestOptions} options Additional request options
+ * @param {import('../facade.js').AdditionalRequestOptions} options Additional request options
  * @returns {Promise<object>} Final generation parameters object appropriate for the chat completion source
  */
 export async function createGenerationParameters(settings, model, type, messages, { jsonSchema = null } = {}) {

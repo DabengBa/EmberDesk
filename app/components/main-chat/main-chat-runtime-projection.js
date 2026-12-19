@@ -1,4 +1,4 @@
-import { createMainChatGenerationTransportProjection, streamingProcessor, findRegenerateTurnStart, is_send_press } from '/react/login/workspace/generation-compat.js';
+import { createMainChatGenerationTransportProjection, streamingProcessor, findRegenerateTurnStart, is_send_press } from '../../lib/generation/facade.js';
 import { createMainChatRowState } from '/react/login/workspace/chat.js';
 import { animation_duration } from '/react/login/workspace/motion.js';
 import { chat, chat_metadata, isChatSaving, editedMessageId as this_edit_mes_id } from '/react/login/workspace/chat-state.js';
@@ -8,10 +8,10 @@ import { workspaceGeneration, getWorkspaceSendReplyViewport, getFailedWorkspaceR
 import { buildMainChatRowLifecycleContract, buildMainChatWindowingContract } from '../../lib/chat/messages/chat-message-render-descriptor.js';
 import { buildMainChatSnapshotFromLegacyChat } from '/react/login/workspace/chat-render-model.js';
 import { characters, this_chid, name2, default_user_avatar, getThumbnailUrl, getCurrentChatId } from '/react/login/workspace/characters.js';
-import { name1 } from '/react/login/workspace/prompt-runtime.js';
+import { name1 } from '../../lib/generation/prompt-runtime.js';
 import { default_avatar, system_avatar } from '../../lib/constants.ts';
 import { getCurrentChatGenerationTarget } from '../../lib/chat/chat-ops-service.js';
-import { ToolManager } from '/scripts/tool-calling.js';
+import { ToolManager } from '../../lib/generation/tools/tool-calling.js';
 import { t } from '../../lib/i18n/runtime.ts';
 import { isCharacterExternalMediaAllowed } from '../../lib/chat/external-media-policy.ts';
 import { power_user } from '/scripts/power-user.js';

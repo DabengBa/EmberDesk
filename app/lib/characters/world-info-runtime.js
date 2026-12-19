@@ -1,4 +1,4 @@
-import { substituteParams, name1, extension_prompt_roles, getExtensionPromptByName } from '/react/login/workspace/prompt-runtime.js';
+import { substituteParams, name1, extension_prompt_roles, getExtensionPromptByName } from '../generation/prompt-runtime.js';
 import toastr from '../../compat/workspace-notifications.js';
 import { characters, this_chid, menu_type, create_save, getCurrentChatId } from '/react/login/workspace/characters.js';
 import { openWorkspaceShellWorldInfo, world_names, importEmbeddedWorldInfo } from '../world-info/world-info.js';

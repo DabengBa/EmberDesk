@@ -1,4 +1,4 @@
-import { hasFallbackProviderSettings } from '/react/login/workspace/generation-compat.js';
+import { hasFallbackProviderSettings } from './facade.js';
 
 export function getFallbackProviderStatus(settings) {
     return hasFallbackProviderSettings(settings)

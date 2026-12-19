@@ -1,9 +1,7 @@
-import { main_api } from './openai.js';
-import { requestSettingsSave } from '/react/login/workspace/settings.js';
-//import { getEventSourceStream } from './sse-stream.js';
-//import { getSortableDelay, onlyUnique } from './utils.js';
-import { renderTemplateFragment } from '/react/login/workspace/foundation.js';
-import { Popup, POPUP_TYPE } from './popup.js';
+import { main_api } from '../openai/openai.js';
+import { requestSettingsSave } from '../../../compat/workspace-settings.ts';
+import { renderTemplateFragment } from '../../../compat/workspace-foundation.ts';
+import { Popup, POPUP_TYPE } from '../ui-ports.js';
 
 const forcedOnColoring = 'color: #89db35;';
 const forcedOffColoring = 'color: #e84f62;';

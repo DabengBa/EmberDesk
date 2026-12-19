@@ -19,7 +19,7 @@ import {
     getAllExtensionPrompts,
     extractTitleFromData,
     extractImagesFromData,
-} from '/react/login/workspace/prompt-runtime.js';
+} from './prompt-runtime.js';
 import {
     generation_started,
     generatingAttemptModel,
@@ -37,7 +37,7 @@ import {
     Generate,
     sendGenerationRequest,
     sendStreamingRequest,
-} from '/react/login/workspace/generation-compat.js';
+} from './facade.js';
 import { characters, this_chid, name2 } from '/react/login/workspace/characters.js';
 import { chatPublicationAccessors, cancelDebouncedChatSave, reloadCurrentChat, sendMessageAsUser, addChatsSeparator } from '../chat/session-runtime.js';
 import { settingsOwner, pingServer } from '../settings/runtime.js';
@@ -48,7 +48,7 @@ import {
     buildChatCompletionRequest,
     oai_settings,
     openai_messages_count,
-} from '/scripts/openai.js';
+} from './openai/openai.js';
 import { main_api } from '../../compat/workspace-settings.ts';
 import {
     delay,
@@ -62,17 +62,17 @@ import {
     createTimeout,
 } from '../utils/index.ts';
 import { feature_settings } from '/scripts/feature-settings.js';
-import { secret_state, SECRET_KEYS } from '/scripts/secrets.js';
+import { secret_state, SECRET_KEYS } from './secrets.js';
 import { getRegexedString, regex_placement } from '../regex/engine.js';
 import { t } from '../i18n/runtime.ts';
 import { getFriendlyTokenizerName, getTokenCountAsync } from '../tokenizers/index.ts';
 import { appendFileContent } from '../chat/runtime/chats.js';
 import { hasPendingFileAttachment } from '../chat/pending-attachment.ts';
-import { getPresetManager } from '/scripts/preset-manager.js';
+import { getPresetManager } from './presets/preset-manager.js';
 import { Popup } from '/scripts/popup.js';
 import { INTERACTABLE_CONTROL_CLASS } from '../keyboard.ts';
 import { chat, chat_metadata, editedMessageId as this_edit_mes_id } from '/react/login/workspace/chat-state.js';
-import { ToolManager } from '/scripts/tool-calling.js';
+import { ToolManager } from './tools/tool-calling.js';
 import {
     extractReasoningFromData,
     extractReasoningSignatureFromData,

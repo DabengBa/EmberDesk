@@ -2,7 +2,7 @@ import type { GenerationState } from './service';
 import toastr from '../../compat/workspace-notifications.js';
 import { t } from '../i18n/runtime.ts';
 import { getComposerSnapshot, clearComposerValue } from '../../stores/composer-store';
-import { resolvePipelineModel, resolvePreviewPipelineModel } from '../../../public/scripts/reply-pipeline.js';
+import { resolvePipelineModel, resolvePreviewPipelineModel } from './pipeline/reply-pipeline.js';
 import {
     shell, getGenerationLifecycleService, getCurrentGenerationContextIdentity, setExtensionPrompt,
     unblockGeneration, setGenerationProgress, unshallowCharacter, pingServer, substituteParams,

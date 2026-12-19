@@ -1,5 +1,5 @@
 import toastr from '../../compat/workspace-notifications.js';
-import { stopGeneration, sendTextareaMessage } from '/react/login/workspace/generation-compat.js';
+import { stopGeneration, sendTextareaMessage } from '../generation/facade.js';
 import {
     getBackgroundSettings,
     installWorkspaceSettingsDrawerRuntime,
@@ -26,7 +26,7 @@ import {
     max_context,
     setAmountGen,
     setMaxContext,
-} from '/scripts/openai.js';
+} from '../generation/openai/openai.js';
 import { main_api, setMainApi } from '../../compat/workspace-settings.ts';
 import { debounce, download, cancelDebounce } from '../utils/index.ts';
 import { DEFAULT_SAVE_EDIT_TIMEOUT } from '../constants.ts';
@@ -39,13 +39,13 @@ import { beginSettingsSaveSnapshot, finishSettingsSaveSnapshot } from '../charac
 import { initMacros } from '../macros/legacy-macros.js';
 import { registerMacrosShellContext } from '../macros/shell-context.js';
 import { setUserControls } from '../user.ts';
-import { validateDisabledSamplers } from '/scripts/samplerSelect.js';
+import { validateDisabledSamplers } from '../generation/presets/samplerSelect.js';
 import { AbortReason } from '/scripts/util/AbortReason.js';
 import { getComposerSnapshot } from '../../stores/composer-store.ts';
 import { getContext } from '/scripts/st-context.js';
 import { accountStorage } from '../account-storage.ts';
 import { event_types, eventSource } from '../events.ts';
-import { compressRequest, setRequestCompressionConfig } from '/scripts/request-compression.js';
+import { compressRequest, setRequestCompressionConfig } from '../generation/request-compression.js';
 import { loadEarlierChatMessages } from '../chat/chat-ops-service.js';
 import { withWorkspaceTabHeader } from '/scripts/workspace-realtime.js';
 import { fetchWithCsrfRecovery, getRequestHeaders } from '../request-context.ts';

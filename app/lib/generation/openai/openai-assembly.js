@@ -1,89 +1,15 @@
-import toastr from '/react/login/workspace/notifications.js';
-import { eventSource, event_types } from '/react/login/workspace/foundation.js';
-import { countTokensOpenAIAsync } from '/react/login/workspace/foundation.js';
-import { t } from '/react/login/workspace/foundation.js';
+import toastr from '../../../compat/workspace-notifications.js';
+import { eventSource, event_types } from '../../../compat/workspace-foundation.ts';
+import { countTokensOpenAIAsync } from '../../../compat/workspace-foundation.ts';
+import { t } from '../../../compat/workspace-foundation.ts';
 import { TokenBudgetExceededError, InvalidCharacterNameError } from './openai-token-handler.js';
-import { buildStepPrompt, getPipelineRunState, PIPELINE_FALLBACK_PROMPT } from './reply-pipeline-core.js';
+import { buildStepPrompt, getPipelineRunState, PIPELINE_FALLBACK_PROMPT } from '../pipeline/reply-pipeline-core.js';
 import { openAIContext, oai_settings } from './openai-context.js';
 import { promptManager } from './openai-prompt-manager.js';
 import { populateChatCompletion, preparePromptsForChatCompletion } from './openai-prompts.js';
 import { ChatCompletion } from './openai-completion.js';
 
 export let openai_messages_count = 0;
-
-/**
- * This function populates the injections in the conversation.
- *
- * @param {Prompt[]} prompts - Array containing injection prompts.
- * @param {Object[]} messages - Array containing all messages.
- * @returns {Promise<Object[]>} - Array containing all messages with injections.
- */
-export async function populationInjectionPrompts(prompts, messages, extensionPrompts) {
-    let totalInsertedMessages = 0;
-
-    const roleTypes = {
-        'system': openAIContext.extension_prompt_roles.SYSTEM,
-        'user': openAIContext.extension_prompt_roles.USER,
-        'assistant': openAIContext.extension_prompt_roles.ASSISTANT,
-    };
-
-    const maxDepth = openAIContext.getExtensionPromptMaxDepth();
-    for (let i = 0; i <= maxDepth; i++) {
-        // Get prompts for current depth
-        const depthPrompts = prompts.filter(prompt => prompt.injection_depth === i && prompt.content);
-
-        const roleMessages = [];
-        const separator = '\n';
-        const wrap = false;
-
-        // Group prompts by priority
-        const extensionPromptsOrder = '100';
-        const orderGroups = {
-            [extensionPromptsOrder]: [],
-        };
-        for (const prompt of depthPrompts) {
-            const order = prompt.injection_order ?? 100;
-            if (!orderGroups[order]) {
-                orderGroups[order] = [];
-            }
-            orderGroups[order].push(prompt);
-        }
-
-        // Process each order group in order (b - a = low to high ; a - b = high to low)
-        const orders = Object.keys(orderGroups).sort((a, b) => +b - +a);
-        for (const order of orders) {
-            const orderPrompts = orderGroups[order];
-
-            // Order of priority for roles (most important go lower)
-            const roles = ['system', 'user', 'assistant'];
-            for (const role of roles) {
-                const rolePrompts = orderPrompts
-                    .filter(prompt => prompt.role === role)
-                    .map(x => x.content)
-                    .join(separator);
-
-                // Get extension prompt
-                const extensionPrompt = order === extensionPromptsOrder
-                    ? await openAIContext.getExtensionPrompt(openAIContext.extension_prompt_types.IN_CHAT, i, separator, roleTypes[role], wrap, extensionPrompts)
-                    : '';
-                const jointPrompt = [rolePrompts, extensionPrompt].filter(x => x).map(x => x.trim()).join(separator);
-
-                if (jointPrompt && jointPrompt.length) {
-                    roleMessages.push({ 'role': role, 'content': jointPrompt, injected: true });
-                }
-            }
-        }
-
-        if (roleMessages.length) {
-            const injectIdx = i + totalInsertedMessages;
-            messages.splice(injectIdx, 0, ...roleMessages);
-            totalInsertedMessages += roleMessages.length;
-        }
-    }
-
-    messages = messages.reverse();
-    return messages;
-}
 
 /**
  * Collects prompts that fire ONLY for a pipeline step tag (not for the base

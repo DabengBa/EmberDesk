@@ -1,4 +1,4 @@
-import { substituteParams } from '/react/login/workspace/prompt-runtime.js';
+import { substituteParams } from '../../lib/generation/prompt-runtime.js';
 import {
     createGenerationRecoveryActions,
     generation_started,
@@ -6,7 +6,7 @@ import {
     setScrollLock,
     stopGeneration,
     sendTextareaMessage,
-} from '/react/login/workspace/generation-compat.js';
+} from '../../lib/generation/facade.js';
 import { publishWorkspaceMainChat, scheduleMainChatMessageListPanelRefresh } from '../../lib/chat/main-chat-store.ts';
 import { characters, this_chid, getCurrentChatId } from '/react/login/workspace/characters.js';
 import { createMainChatScrollWindow } from '/react/login/workspace/chat.js';

@@ -1,12 +1,12 @@
-import toastr from '/react/login/workspace/notifications.js';
-import { eventSource, event_types } from '/react/login/workspace/foundation.js';
-import { getRequestHeaders } from '/react/login/workspace/foundation.js';
-import { getEventSourceStream } from './sse-stream.js';
-import { countTokensOpenAIAsync } from '/react/login/workspace/foundation.js';
-import { t } from '/react/login/workspace/foundation.js';
-import { ToolManager } from './tool-calling.js';
-import { getFallbackOpenAIModel } from '/react/login/workspace/generation-compat.js';
-import { createPipelineToolCompatibilityError, getPipelineRunState, pipelineModelRemovesTools } from './reply-pipeline-core.js';
+import toastr from '../../../compat/workspace-notifications.js';
+import { eventSource, event_types } from '../../../compat/workspace-foundation.ts';
+import { getRequestHeaders } from '../../../compat/workspace-foundation.ts';
+import { getEventSourceStream } from '../sse-stream.js';
+import { countTokensOpenAIAsync } from '../../../compat/workspace-foundation.ts';
+import { t } from '../../../compat/workspace-foundation.ts';
+import { ToolManager } from '../tools/tool-calling.js';
+import { getFallbackOpenAIModel } from '../facade.js';
+import { createPipelineToolCompatibilityError, getPipelineRunState, pipelineModelRemovesTools } from '../pipeline/reply-pipeline-core.js';
 import { oai_settings } from './openai-context.js';
 import { normalizeMessageForTokenCount } from './openai-assembly.js';
 import { tryParseStreamingError, checkQuotaError, checkModerationError } from './openai-stream-errors.js';
@@ -61,7 +61,7 @@ export async function buildChatCompletionRequest({ type, messages, settings = nu
  * @param {string} type Request type
  * @param {ChatCompletionMessage[]} messages Array of chat completion messages
  * @param {AbortSignal?} signal Abort signal for request cancellation
- * @param {import('../../app/compat/workspace-generation-compat.js').AdditionalRequestOptions} options Additional request options
+ * @param {import('../facade.js').AdditionalRequestOptions} options Additional request options
  * @returns {Promise<unknown>}
  * @throws {Error}
  */

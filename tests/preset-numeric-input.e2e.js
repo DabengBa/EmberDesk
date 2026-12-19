@@ -64,7 +64,7 @@ test('numeric preset inputs permit sequential decimal and cleared editing', asyn
     await expect(context).toHaveValue('0.5');
     await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.openai_max_context)).toBe(500);
     await page.evaluate(async () => {
-        const { getOpenAIPresetService } = await import('/scripts/openai.js');
+        const { getOpenAIPresetService } = await import('/react/login/workspace/generation-runtime.js');
         const service = getOpenAIPresetService();
         await service.save('Numeric typing fixture', { temperature: 0.91 });
         await service.select('Numeric typing fixture');

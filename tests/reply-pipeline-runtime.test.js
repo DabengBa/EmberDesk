@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, vi, test } from 'vitest';
 
 const settings = { reply_pipeline: { enabled: true, steps: [{ tool: 'analyze' }, { tool: 'reply' }] } };
-vi.doMock('../public/scripts/openai.js', () => ({ oai_settings: settings }));
-vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: {
+vi.doMock('../app/lib/generation/openai/openai.js', () => ({ oai_settings: settings }));
+vi.doMock('../app/lib/generation/ui-ports.js', () => ({ feature_settings: {
     tool_bindings: [{ name: 'analyze', enabled: true }, { name: 'reply', enabled: true }],
 } }));
-vi.doMock('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
-const runtime = await import('../public/scripts/reply-pipeline.js');
-const core = await import('../public/scripts/reply-pipeline-core.js');
+vi.doMock('../app/lib/generation/tools/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
+const runtime = await import('../app/lib/generation/pipeline/reply-pipeline.js');
+const core = await import('../app/lib/generation/pipeline/reply-pipeline-core.js');
 const tools = ['analyze', 'reply', 'other'].map(name => ({ type: 'function', function: { name } }));
 const request = (content = 'base WI macro once') => ({ type: 'normal', messages: [{ role: 'user', content }], tools: structuredClone(tools), tool_choice: 'auto' });
 const call = (name = 'analyze', id = 'original-id') => ({ id, type: 'function', function: { name, arguments: '{ "content": "value" }' } });

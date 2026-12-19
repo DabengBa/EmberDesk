@@ -288,7 +288,7 @@ test.describe('regex rule list', () => {
             await page.evaluate(async previous => {
                 const { getContext } = await import('/scripts/st-context.js');
                 getContext().chatCompletionSettings.chat_memory_enabled = previous;
-                const { saveSettingsStrict } = await import('/scripts/preset-manager.js');
+                const { saveSettingsStrict } = await import('/react/login/workspace/generation-runtime.js');
                 await saveSettingsStrict();
             }, memoryEnabled);
         }

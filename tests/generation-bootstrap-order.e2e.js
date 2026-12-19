@@ -32,7 +32,7 @@ test('synchronous stop is available while SPA panel preparation is waiting for i
             characterLifecycle.installCharacterLifecycle();
             runtime.installGenerationContext();
             runtime.installGenerationFacade();
-            const context = await import('/scripts/generation-shell-context.js');
+            const context = await import('/react/login/workspace/generation-runtime.js');
             const extension = await import('/scripts/st-context.js');
             const typedPolicies = typeof state.createGenerationCommandPlan === 'function'
                 && typeof state.getGenerationFailureDecision === 'function'
@@ -57,7 +57,7 @@ test('synchronous stop is available while SPA panel preparation is waiting for i
     await page.reload();
     await testSetup.awaitST({ page });
     const singleton = await page.evaluate(async () => {
-        const context = await import('/scripts/generation-shell-context.js');
+        const context = await import('/react/login/workspace/generation-runtime.js');
         await context.getGenerationShellContext().ensureGenerationRuntime();
         const first = context.getGenerationLifecycleService();
         await context.getGenerationShellContext().ensureGenerationRuntime();
@@ -84,7 +84,7 @@ test('generation runtime remains usable independently when SPA panel preparation
     const result = await page.evaluate(async urls => {
         await import('/react/login/workspace/foundation.js');
         const runtime = await import(urls.generationRuntime);
-        const context = await import('/scripts/generation-shell-context.js');
+        const context = await import('/react/login/workspace/generation-runtime.js');
         const state = await import(urls.generation);
         runtime.installGenerationContext();
         runtime.installGenerationFacade();

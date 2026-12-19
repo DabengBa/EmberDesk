@@ -1,4 +1,4 @@
-import { gzip } from '/react/login/workspace/foundation.js';
+import { gzip } from '../../compat/workspace-foundation.ts';
 
 /**
  * @type {RequestCompressionConfig}

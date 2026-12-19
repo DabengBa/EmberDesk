@@ -10,9 +10,9 @@ import { t } from '../i18n/runtime.ts';
 import {
     endPipelineRun, getPipelineStepMeta, getCurrentPipelineStep, isPipelineFallbackRound,
     preparePipelineRound, pipelineTextInvocations, resolvePipelineModel,
-} from '../../../public/scripts/reply-pipeline.js';
-import { assertPipelineResponseAllowed, getActivePipelineRunId, getPipelineRunState } from '../../../public/scripts/reply-pipeline-core.js';
-import { getChatCompletionModelFromSettings, isChatCompletionStreaming } from '../../../public/scripts/openai-provider-capabilities.js';
+} from './pipeline/reply-pipeline.js';
+import { assertPipelineResponseAllowed, getActivePipelineRunId, getPipelineRunState } from './pipeline/reply-pipeline-core.js';
+import { getChatCompletionModelFromSettings, isChatCompletionStreaming } from './openai/openai-provider-capabilities.js';
 import type { PipelineFinalInput } from './attempt-executor';
 import { GenerationStreamSession } from './service-stream';
 import {

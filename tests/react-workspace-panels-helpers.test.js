@@ -550,7 +550,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(transportSource).toContain('function getMainChatQuietTransportStore(ports)');
         expect(transportSource).toContain('function getMainChatQuietTransportBridgeState(ports)');
         expect(bridgeStateSource).toContain('quietTransport: deps.getQuietTransportBridgeState(),');
-        expect(scriptSource).toContain('} from \'/react/login/workspace/generation-compat.js\';');
+        expect(scriptSource).toContain('} from \'../../lib/generation/facade.js\';');
         expect(scriptSource).toContain('rememberQuiet: (...args) => rememberMainChatQuietTransportSnapshot(...args)');
         expect(callerSource).toContain('return runQuietGeneration(');
         expect(callerSource).toContain('remember: ports.rememberQuiet');

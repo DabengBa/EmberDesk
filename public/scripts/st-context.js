@@ -1,4 +1,4 @@
-import { getGenerationShellContext } from './generation-shell-context.js';
+import { getGenerationShellContext } from '/react/login/workspace/generation-runtime.js';
 import { getCharacterLifecycleShellContext } from '/react/login/workspace/foundation.js';
 import { callPopup } from '/react/login/workspace/chat.js';
 import {
@@ -32,7 +32,7 @@ import {
     setExtensionPrompt,
     substituteParams,
     substituteParamsExtended,
-} from '/react/login/workspace/prompt-runtime.js';
+} from '/react/login/workspace/generation-runtime.js';
 import {
     addOneMessage,
     appendMediaToMessage,
@@ -45,8 +45,8 @@ import {
     scrollOnMediaLoad,
     scrollChatToBottom,
     updateMessageBlock,
-} from '/react/login/workspace/prompt-runtime.js';
-import { sendSystemMessage } from '/react/login/workspace/prompt-runtime.js';
+} from '/react/login/workspace/generation-runtime.js';
+import { sendSystemMessage } from '/react/login/workspace/generation-runtime.js';
 import {
     clearChat,
     deleteLastMessage,
@@ -59,7 +59,7 @@ import {
     saveMetadata,
 } from '/react/login/workspace/chat-ops.js';
 import { selectCharacterById } from '/react/login/workspace/character-lifecycle.js';
-import { max_context, getChatCompletionModel, oai_settings } from './openai.js';
+import { max_context, getChatCompletionModel, oai_settings } from '/react/login/workspace/generation-runtime.js';
 import { eventSource, event_types } from '/react/login/workspace/foundation.js';
 import { getRequestHeaders } from '/react/login/workspace/foundation.js';
 import {
@@ -82,25 +82,25 @@ import {
     stopGeneration,
     sendGenerationRequest,
     sendStreamingRequest,
-} from '/react/login/workspace/generation-compat.js';
+} from '/react/login/workspace/generation-runtime.js';
 import { addLocaleData, getCurrentLocale, t, translate } from '/react/login/workspace/foundation.js';
 import { hideLoader, showLoader } from './loader.js';
 import { loader } from '/react/login/workspace/action-loader.js';
-import { MacrosParser, macros } from '/react/login/workspace/prompt-runtime.js';
+import { MacrosParser, macros } from '/react/login/workspace/generation-runtime.js';
 import { callGenericPopup, Popup, POPUP_RESULT, POPUP_TYPE } from './popup.js';
 import { power_user, registerDebugFunction } from './power-user.js';
-import { getPresetManager } from './preset-manager.js';
+import { getPresetManager } from '/react/login/workspace/generation-runtime.js';
 import { humanizedDateTime, isMobile, shouldSendOnEnter } from './RossAscends-mods.js';
 
 import { tag_map, tags, importTags } from '/react/login/workspace/characters.js';
 import { tokenizers, getTextTokens, getTokenCount, getTokenCountAsync, getTokenizerModel } from '/react/login/workspace/foundation.js';
-import { ToolManager } from './tool-calling.js';
+import { ToolManager } from '/react/login/workspace/generation-runtime.js';
 import { accountStorage } from '/react/login/workspace/settings.js';
 import { timestampToMoment, uuidv4, importFromExternalUrl } from './utils.js';
-import { addGlobalVariable, addLocalVariable, decrementGlobalVariable, decrementLocalVariable, deleteGlobalVariable, deleteLocalVariable, existsGlobalVariable, existsLocalVariable, getGlobalVariable, getLocalVariable, incrementGlobalVariable, incrementLocalVariable, setGlobalVariable, setLocalVariable } from './variables.js';
+import { addGlobalVariable, addLocalVariable, decrementGlobalVariable, decrementLocalVariable, deleteGlobalVariable, deleteLocalVariable, existsGlobalVariable, existsLocalVariable, getGlobalVariable, getLocalVariable, incrementGlobalVariable, incrementLocalVariable, setGlobalVariable, setLocalVariable } from '/react/login/workspace/generation-runtime.js';
 import { convertCharacterBook, getWorldInfoPrompt, loadWorldInfo, reloadEditor, saveWorldInfo, updateWorldInfoList, world_names } from '/react/login/workspace/characters.js';
-import { ChatCompletionService } from './custom-request.js';
-import { updateReasoningUI, parseReasoningFromString, getChatMemoryView, runImmediateMemoryConsolidation, subscribeChatMemory, updateChatMemorySettings, regenerateChatMemoryTurn, retryChatMemoryTurn, setChatMemoryPinned } from '/react/login/workspace/prompt-runtime.js';
+import { ChatCompletionService } from '/react/login/workspace/generation-runtime.js';
+import { updateReasoningUI, parseReasoningFromString, getChatMemoryView, runImmediateMemoryConsolidation, subscribeChatMemory, updateChatMemorySettings, regenerateChatMemoryTurn, retryChatMemoryTurn, setChatMemoryPinned } from '/react/login/workspace/generation-runtime.js';
 import { IGNORE_SYMBOL } from '/react/login/workspace/foundation.js';
 
 // Builders keep the extension surface intact while staying within the

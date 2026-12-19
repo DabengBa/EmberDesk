@@ -1,6 +1,6 @@
-import { name1 } from '/react/login/workspace/prompt-runtime.js';
+import { name1 } from '../generation/prompt-runtime.js';
 import { default_avatar } from '../constants.ts';
-import { is_send_press, stopGeneration } from '/react/login/workspace/generation-compat.js';
+import { is_send_press, stopGeneration } from '../generation/facade.js';
 import {
     getCharactersOwner,
     characters,

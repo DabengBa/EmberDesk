@@ -4,7 +4,7 @@ import {
     extractMessageFromData,
     extractJsonFromData,
     flushWIInjections,
-} from '/react/login/workspace/prompt-runtime.js';
+} from './prompt-runtime.js';
 import {
     createGenerationCallerService,
     createGenerationDispatch,
@@ -17,7 +17,7 @@ import {
     createGenerationControls,
     buildRawGenerationPrompt,
     installGenerationCompatFacade,
-} from '/react/login/workspace/generation-compat.js';
+} from './facade.js';
 import toastr from '../../compat/workspace-notifications.js';
 import { updateOptionsMenuState } from '/react/login/workspace/options-menu-state.js';
 import { scheduleMainChatMessageListPanelRefresh } from '../chat/main-chat-store.ts';
@@ -33,14 +33,14 @@ import {
     getChatCompletionModel,
     amount_gen,
     setAmountGen,
-} from '/scripts/openai.js';
+} from './openai/openai.js';
 import { main_api } from '../../compat/workspace-settings.ts';
 import { trimToEndSentence } from '../utils/index.ts';
 
 
 import { createQuietGenerationLifecycleContract } from './shared-state.ts';
 import { createGenerationCommand, createGenerationRequestEnvelope, installGenerationAttemptExecutor } from './shared-state.ts';
-import { endPipelineRun } from '/scripts/reply-pipeline.js';
+import { endPipelineRun } from './pipeline/reply-pipeline.js';
 
 
 import { t } from '../i18n/runtime.ts';
@@ -61,7 +61,7 @@ import { event_types, eventSource } from '../events.ts';
 
 import { executeGenerationRequestInShell, getCurrentGenerationContextIdentity, isUserStoppedGeneration } from '/react/login/workspace/generation-service.js';
 import { cleanUpMessage, scrollChatToBottom } from '../chat/messages/message-service.js';
-import { createGenerationRuntimeControls, getGenerationLifecycleService, registerGenerationShellContext } from '/scripts/generation-shell-context.js';
+import { createGenerationRuntimeControls, getGenerationLifecycleService, registerGenerationShellContext } from './generation-shell-context.js';
 import { saveChatConditional, saveChatDebounced } from '../chat/chat-ops-service.js';
 
 
@@ -80,7 +80,7 @@ import {
 } from '../../components/main-chat/main-chat-runtime.js';
 import { createGenerationShellContextFromPorts } from './runtime-shell-context.js';
 import { createGenerationShellRuntimePorts } from './runtime-shell-ports.js';
-import { createRuntimeWorkspaceBridge } from './runtime-workspace-bridge.js';
+import { createRuntimeWorkspaceBridge } from './runtime-workspace.js';
 import { createBiasStringReader } from './runtime-bias.js';
 import { createGenerationUnblocker } from './runtime-unblock.js';
 
@@ -430,3 +430,34 @@ export {
     activateSendButtons,
     deactivateSendButtons,
 };
+
+// Re-exports for remaining legacy public/scripts/ callers (RossAscends-mods, feature-settings, power-user, st-context)
+export * from './facade.js';
+export * from './prompt-runtime.js';
+export { main_api } from '../../compat/workspace-settings.ts';
+export { registerGenerationUiPorts } from './ui-ports.js';
+export { ensureMessageMediaIsArray, getCharacterAvatar, scrollOnMediaLoad } from '../chat/messages/message-service.js';
+export {
+    oai_settings,
+    chat_completion_sources,
+    connectProviderConnection,
+    getChatCompletionModel,
+    amount_gen,
+    max_context,
+    sendOpenAIRequest,
+    promptManager,
+    setupChatCompletionPromptManager,
+    buildChatCompletionRequest,
+    saveOpenAIPreset,
+    applyOpenAIPreset,
+} from './openai/openai.js';
+export { getPresetManager, saveSettingsStrict } from './presets/preset-manager.js';
+export { validateDisabledSamplers } from './presets/samplerSelect.js';
+export { init as initToolBindings, getToolBindings, getToolBindingsBridge, reloadUserToolBindings, syncPipelineToolBindings } from './tools/tool-bindings.js';
+export { ToolManager } from './tools/tool-calling.js';
+export { initReplyPipeline, beginPipelineRun, endPipelineRun } from './pipeline/reply-pipeline.js';
+export { getPipelineRunState, normalizeReplyPipeline, pipelineTriggerTag, stripPipelineMarkup } from './pipeline/reply-pipeline-core.js';
+export * from './secrets.js';
+export * from './variables.js';
+export * from './custom-request.js';
+export { getGenerationLifecycleService, getGenerationShellContext, registerGenerationShellContext } from './generation-shell-context.js';

@@ -1,13 +1,13 @@
-import toastr from '/react/login/workspace/notifications.js';
+import toastr from '../../../compat/workspace-notifications.js';
 /** User tool bindings: shell ports and popup/chip compatibility adapters. */
-import { openWorkspacePopupPanel } from '/react/login/workspace/popup-panels.js';
-import { requestSettingsSave } from '/react/login/workspace/settings.js';
-import { eventSource, event_types } from '/react/login/workspace/foundation.js';
-import { feature_settings } from './feature-settings.js';
+import { openWorkspacePopupPanel } from '../../../compat/workspace-popup-panels.ts';
+import { requestSettingsSave } from '../../../compat/workspace-settings.ts';
+import { eventSource, event_types } from '../../../compat/workspace-foundation.ts';
+import { feature_settings } from '../ui-ports.js';
 
-import { setComposerValue } from '/react/login/workspace/foundation.js';
-import { callGenericPopup, Popup, POPUP_RESULT, POPUP_TYPE } from './popup.js';
-import { t } from '/react/login/workspace/foundation.js';
+import { setComposerValue } from '../../../compat/workspace-foundation.ts';
+import { callGenericPopup, Popup, POPUP_RESULT, POPUP_TYPE } from '../ui-ports.js';
+import { t } from '../../../compat/workspace-foundation.ts';
 import { ToolManager } from './tool-calling.js';
 
 
@@ -23,7 +23,7 @@ const store = () => {
 /** Install the cached workspace bundle factory once, before bootstrap consumers. */
 export function installToolBindingsServiceFactory(factory) {
     if (service) return service;
-    service = factory({ settings: feature_settings, save: requestSettingsSave, names,
+    service = factory({ get settings() { return feature_settings; }, save: requestSettingsSave, names,
         register: tool => ToolManager.registerFunctionTool(tool),
         unregister: name => ToolManager.unregisterFunctionTool(name), ownedNames: ownedToolNames });
     service.refresh();

@@ -1,13 +1,13 @@
-import { eventSource, event_types } from '/react/login/workspace/foundation.js';
-import { PromptManager } from './PromptManager.js';
-import { stringFormat } from './utils.js';
-import { IGNORE_SYMBOL } from '/react/login/workspace/foundation.js';
-import { stripPipelineMarkup } from './reply-pipeline-core.js';
+import { eventSource, event_types } from '../../../compat/workspace-foundation.ts';
+import { PromptManager } from '../presets/PromptManager.js';
+import { stringFormat } from '../../utils/index.ts';
+import { IGNORE_SYMBOL } from '../../../compat/workspace-foundation.ts';
+import { stripPipelineMarkup } from '../pipeline/reply-pipeline-core.js';
 import { openAIContext, character_names_behavior, oai_settings } from './openai-context.js';
 import { getChatCompletionModel } from './openai-parameters.js';
 import { tokenHandler } from './openai-message.js';
 
-/** @type {import('./PromptManager.js').PromptManager} */
+/** @type {import('../presets/PromptManager.js').PromptManager} */
 export let promptManager = null;
 
 /**

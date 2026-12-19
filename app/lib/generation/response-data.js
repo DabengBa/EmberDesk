@@ -1,5 +1,5 @@
 import { main_api } from '../../compat/workspace-settings';
-import { oai_settings } from '../../../public/scripts/openai.js';
+import { oai_settings } from './openai/openai.js';
 import { getCustomStoppingStrings } from '../../../public/scripts/power-user.js';
 import { isDataURL } from '../utils/index.ts';
 import { removeReasoningFromString } from '../chat/reasoning/reasoning.js';

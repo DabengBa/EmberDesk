@@ -1,5 +1,5 @@
 import { getWorkspaceBulkDeleteController } from './dialogue-store.ts';
-import { is_send_press, extension_prompts, setExtensionPrompts } from '/react/login/workspace/generation-compat.js';
+import { is_send_press, extension_prompts, setExtensionPrompts } from '../generation/facade.js';
 import { characters, this_chid, name2, menu_type, getCurrentChatId } from '/react/login/workspace/characters.js';
 import { selected_button, writeSelectedButton, setCharacterId, setCharacterName } from '../characters/lifecycle-ports.js';
 import { power_user, applyStylePins } from '/scripts/power-user.js';
@@ -30,7 +30,7 @@ import {
 } from '/react/login/workspace/chat-state.js';
 import { POPUP_TYPE, Popup, callGenericPopup } from '/scripts/popup.js';
 import { event_types, eventSource } from '../events.ts';
-import { compressRequest } from '/scripts/request-compression.js';
+import { compressRequest } from '../generation/request-compression.js';
 import { unshallowCharacter } from '../characters/character-lifecycle-service.js';
 import { openCharacterChatLegacy } from './chat-ops-service.js';
 import {

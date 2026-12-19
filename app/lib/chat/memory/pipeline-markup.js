@@ -1,4 +1,4 @@
-function pipelineTag(invocation) {
+export function pipelineTag(invocation) {
     const name = String(invocation?.pipeline?.tool ?? invocation?.name ?? '');
     return /^[a-zA-Z][a-zA-Z0-9_-]*$/.test(name) ? name : 'step';
 }

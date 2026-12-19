@@ -1,5 +1,5 @@
-import { createThumbnail, getAudioDurationFromDataURL, getBase64Async, getImageSizeFromDataURL, getVideoDurationFromDataURL, isDataURL } from './utils.js';
-import { countTokensOpenAIAsync } from '/react/login/workspace/foundation.js';
+import { createThumbnail, getAudioDurationFromDataURL, getBase64Async, getImageSizeFromDataURL, getVideoDurationFromDataURL, isDataURL } from '../../utils/index.ts';
+import { countTokensOpenAIAsync } from '../../../compat/workspace-foundation.ts';
 import { TokenHandler } from './openai-token-handler.js';
 import { default_settings, oai_settings } from './openai-context.js';
 
@@ -70,7 +70,7 @@ export class Message {
 
     /**
      * Reconstruct the message from a tool invocation.
-     * @param {import('./tool-calling.js').ToolInvocation[]} invocations - The tool invocations to reconstruct the message from.
+     * @param {import('../tools/tool-calling.js').ToolInvocation[]} invocations - The tool invocations to reconstruct the message from.
      * @param {boolean} includeSignature Whether to include the signature in the tool calls.
      * @param {boolean} includeReasoning Whether to include plaintext reasoning fallback.
      * @returns {Promise<void>}

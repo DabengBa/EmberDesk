@@ -15,7 +15,7 @@ vi.doMock('../app/lib/world-info/world-info-state.js', () => ({ world_names: [] 
 const notifications = { info: vi.fn(), success: vi.fn(), error: vi.fn(), warning: vi.fn() };
 vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: notifications }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: x => x, t: (s, ...v) => s.reduce((a, x, i) => a + x + (v[i] ?? ''), '') }));
-vi.doMock('../app/compat/workspace-prompt-runtime.ts', () => ({
+vi.doMock('../app/lib/generation/prompt-runtime.js', () => ({
     substituteParams: text => text,
     renderWorkspaceMarkdown: text => text,
 }));

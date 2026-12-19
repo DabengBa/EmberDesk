@@ -4,7 +4,7 @@ import { readRepoFile } from './helpers/frontend-compatibility-contract.js';
 test('regex and tool-binding popup surfaces have one declarative React owner', () => {
     const panels = readRepoFile('app/workspace-panels.tsx');
     const regex = readRepoFile('app/lib/regex/index.js');
-    const bindings = readRepoFile('public/scripts/tool-bindings.js');
+    const bindings = readRepoFile('app/lib/generation/tools/tool-bindings.js');
     const owner = readRepoFile('app/components/workspace/WorkspaceWorkspacePopupPanels.tsx');
     const store = readRepoFile('app/compat/workspace-popup-panels.ts');
     const host = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
@@ -13,7 +13,7 @@ test('regex and tool-binding popup surfaces have one declarative React owner', (
 
     // Native adapters publish snapshot data only; React owns popup content.
     expect(regex).toContain('import { openWorkspacePopupPanel } from \'../../compat/workspace-popup-panels.ts\';');
-    expect(bindings).toContain('import { openWorkspacePopupPanel } from \'/react/login/workspace/popup-panels.js\';');
+    expect(bindings).toContain('import { openWorkspacePopupPanel } from \'../../../compat/workspace-popup-panels.ts\';');
     expect(readRepoFile('vite.config.ts')).not.toContain('\'workspace/runtime\':');
     expect(regex).not.toMatch(/workspacePanels\.mountRegex(Editor|Debugger|ImportTarget)\(/);
     expect(bindings).not.toContain('workspace.mountToolBindingEditor(');

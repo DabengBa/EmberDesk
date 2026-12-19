@@ -1,19 +1,21 @@
-import toastr from '/react/login/workspace/notifications.js';
-import { DOMPurify } from '/react/login/workspace/foundation.js';
+import toastr from '../../../compat/workspace-notifications.js';
+import { DOMPurify } from '../../../compat/workspace-foundation.ts';
 
-import { chat } from '/react/login/workspace/chat-state.js';
-import { main_api } from '/react/login/workspace/settings.js';
-import { getGeneratingApi, getGeneratingModel } from '/react/login/workspace/generation-compat.js';
-import { system_avatar, systemUserName } from '/react/login/workspace/foundation.js';
-import { saveChatConditional } from '/react/login/workspace/chat-ops.js';
-import { eventSource, event_types } from '/react/login/workspace/foundation.js';
-import { feature_settings } from './feature-settings.js';
-import { getRegexedString, regex_placement } from '/react/login/workspace/foundation.js';
-import { addOneMessage, updateMessageBlock } from '/react/login/workspace/prompt-runtime.js';
-import { chat_completion_sources, getChatCompletionModel, model_list, oai_settings } from './openai.js';
-import { Popup } from './popup.js';
-import { hasEnabledToolBindings } from '/react/login/workspace/foundation.js';
-import { formatPipelineTagMarkup, getPipelineRunState, validatePipelineToolCalls } from './reply-pipeline-core.js';
+import { chat } from '../../../stores/chat-store.ts';
+import { main_api } from '../../../compat/workspace-settings.ts';
+import { getGeneratingApi, getGeneratingModel } from '../facade.js';
+import { system_avatar, systemUserName } from '../../../compat/workspace-foundation.ts';
+import { saveChatConditional } from '../../chat/chat-ops-service.js';
+import { eventSource, event_types } from '../../../compat/workspace-foundation.ts';
+import { feature_settings } from '../ui-ports.js';
+import { getRegexedString, regex_placement } from '../../../compat/workspace-foundation.ts';
+import { addOneMessage, updateMessageBlock } from '../../chat/messages/message-service.js';
+import { chat_completion_sources, oai_settings } from '../openai/openai-context.js';
+import { model_list } from '../openai/openai-connection.js';
+import { getChatCompletionModel } from '../openai/openai-parameters.js';
+import { Popup } from '../ui-ports.js';
+import { hasEnabledToolBindings } from '../../../compat/workspace-foundation.ts';
+import { formatPipelineTagMarkup, getPipelineRunState, validatePipelineToolCalls } from '../pipeline/reply-pipeline-core.js';
 
 import { ToolDefinition } from './tool-definition.js';
 import { pipelineCardDisplay, formatToolInvocationMessage } from './tool-invocation-card.js';

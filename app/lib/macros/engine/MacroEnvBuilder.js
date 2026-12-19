@@ -4,7 +4,7 @@ import { getCharactersOwner } from '../../../stores/characters-store.ts';
 const _ebCharsOwner = getCharactersOwner();
 let name2 = _ebCharsOwner.getCharacterName();
 _ebCharsOwner.subscribe(s => { name2 = s.characterName; });
-import { getGeneratingModel } from '../../../compat/workspace-generation-compat.js';
+import { getGeneratingModel } from '../../generation/facade.js';
 import { logMacroGeneralError } from './MacroDiagnostics.js';
 import { getStringHash } from '../../utils/primitives.ts';
 /**

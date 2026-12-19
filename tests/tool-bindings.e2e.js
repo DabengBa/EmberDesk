@@ -170,8 +170,7 @@ test.describe('tool bindings', () => {
         await page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
             await getContext().selectCharacterById(0);
-            const { init } = await import('/scripts/tool-bindings.js');
-            const { messageFormatting } = await import('/scripts/message-service.js');
+            const { initToolBindings: init, messageFormatting } = await import('/react/login/workspace/generation-runtime.js');
             await init();
             await init();
             window.__toolChipCopies = [];
@@ -593,7 +592,7 @@ test.describe('tool bindings', () => {
         await prepareOpenAiProvider(page);
         await expect(toggle).not.toBeChecked();
         const buildRequest = () => page.evaluate(async () => {
-            const { buildChatCompletionRequest } = await import('/scripts/openai.js');
+            const { buildChatCompletionRequest } = await import('/react/login/workspace/generation-runtime.js');
             return (await buildChatCompletionRequest({ type: 'normal', messages: [], model: 'gpt-4o-mini' })).generate_data;
         });
         const disabled = await buildRequest();
@@ -669,7 +668,7 @@ test.describe('tool bindings', () => {
         await page.evaluate(async (bindings) => {
             const { getContext } = await import('/scripts/st-context.js');
             const script = await import('/react/login/workspace/settings-runtime.js');
-            const { promptManager } = await import('/scripts/openai.js');
+            const { promptManager } = await import('/react/login/workspace/generation-runtime.js');
             const context = getContext();
             context.featureSettings.tool_bindings = bindings;
             context.chatCompletionSettings.reply_pipeline = {
@@ -749,7 +748,7 @@ test.describe('tool bindings', () => {
         const previews = await page.evaluate(async () => {
             const { getContext } = await import('/scripts/st-context.js');
             const { previewNextGenerationRequest } = await import('/react/login/workspace/generation-service.js');
-            const { getPipelineRunState } = await import('/scripts/reply-pipeline-core.js');
+            const { getPipelineRunState } = await import('/react/login/workspace/generation-runtime.js');
             const first = getContext().chatCompletionSettings.reply_pipeline.steps[0];
             const model = first.model;
             first.model = 'gpt-3.5-turbo';
@@ -1060,7 +1059,7 @@ test.describe('reply pipeline step editor', () => {
         await testSetup.awaitST({ page });
         await expect(page.locator('html')).toHaveAttribute('data-reply-pipeline-init', 'true', { timeout: 15_000 });
         await page.evaluate(async () => {
-            const { saveOpenAIPreset, applyOpenAIPreset, oai_settings } = await import('/scripts/openai.js');
+            const { saveOpenAIPreset, applyOpenAIPreset, oai_settings } = await import('/react/login/workspace/generation-runtime.js');
             for (const [name, tool, model] of [['AutoBind A', 'preset_alpha', 'model-alpha'], ['AutoBind B', 'preset_beta', 'model-beta']]) {
                 await saveOpenAIPreset(name, { ...oai_settings, reply_pipeline: {
                     enabled: true, steps: [{ tool, prompt: 'Reply', model }], final: tool,
@@ -1141,7 +1140,7 @@ test.describe('reply pipeline step editor', () => {
             context.ToolManager.registerFunctionTool({ name: 'code_only', description: 'original code tool',
                 parameters: { type: 'object', properties: {} }, action: async () => 'original' });
             const original = context.ToolManager.tools.find(tool => tool.toFunctionOpenAI().function.name === 'code_only');
-            const { syncPipelineToolBindings } = await import('/scripts/tool-bindings.js');
+            const { syncPipelineToolBindings } = await import('/react/login/workspace/generation-runtime.js');
             syncPipelineToolBindings(['code_only'], { activate: true });
             return { preserved: context.ToolManager.tools.includes(original),
                 placeholder: context.featureSettings.tool_bindings.some(binding => binding.name === 'code_only') };

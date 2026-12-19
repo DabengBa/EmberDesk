@@ -170,8 +170,8 @@ describe('reasoning row event ownership', () => {
         mock('../app/lib/regex/engine.js', () => ({ getRegexedString: x => x, regex_placement: {} }));
         mock('../app/lib/i18n/runtime.ts', () => ({ getCurrentLocale: vi.fn(), t: tag, translate: x => x }));
         mock('../app/lib/macros/macro-system.js', () => ({ macros: { register: vi.fn() }, MacroCategory: {} }));
-        mock('/react/login/workspace/prompt-runtime.js', () => ({ macros: { register: vi.fn() }, MacroCategory: {} }));
-        mock('../public/scripts/openai.js', () => ({ chat_completion_sources: {}, getChatCompletionModel: vi.fn(), oai_settings: {} }));
+        mock('/react/login/workspace/generation-runtime.js', () => ({ macros: { register: vi.fn() }, MacroCategory: {} }));
+        mock('../app/lib/generation/openai/openai.js', () => ({ chat_completion_sources: {}, getChatCompletionModel: vi.fn(), oai_settings: {} }));
         mock('../public/scripts/utils.js', () => ({ escapeRegex: x => x, setDatasetProperty: vi.fn(), trimSpaces: x => x }));
         const previousDocument = globalThis.document;
         const previousDollar = globalThis.$;

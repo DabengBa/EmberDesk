@@ -334,16 +334,12 @@ export async function initCoreFeatures() {
     await initCoreFeatureOnce('regex', async () => {
         const [
             { initRegexFeature, registerRegexShellContext },
-            { getPresetManager, saveSettingsStrict },
-            { getToolBindingsBridge },
+            { getPresetManager, saveSettingsStrict, getToolBindingsBridge, messageFormatting, substituteParams, substituteParamsExtended },
             { callGenericPopup, Popup, POPUP_TYPE, POPUP_RESULT },
-            { messageFormatting, substituteParams, substituteParamsExtended },
         ] = await Promise.all([
             import('/react/login/workspace/auxiliary-panels.js'),
-            import('./preset-manager.js'),
-            import('./tool-bindings.js'),
+            import('/react/login/workspace/generation-runtime.js'),
             import('./popup.js'),
-            import('/react/login/workspace/prompt-runtime.js'),
         ]);
         registerRegexShellContext({
             feature_settings,
@@ -364,11 +360,11 @@ export async function initCoreFeatures() {
     // Tool bindings init mounts its behavior inside the regex drawer markup,
     // so it must run after the regex feature init has rendered the panel.
     await initCoreFeatureOnce('tool-bindings', async () => {
-        const { init } = await import('./tool-bindings.js');
-        await init();
+        const { initToolBindings } = await import('/react/login/workspace/generation-runtime.js');
+        await initToolBindings();
     });
     await initCoreFeatureOnce('reply-pipeline', async () => {
-        const { initReplyPipeline } = await import('./reply-pipeline.js');
+        const { initReplyPipeline } = await import('/react/login/workspace/generation-runtime.js');
         initReplyPipeline();
     });
 }

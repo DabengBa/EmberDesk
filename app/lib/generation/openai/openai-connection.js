@@ -1,5 +1,5 @@
-import { getRequestHeaders } from '/react/login/workspace/foundation.js';
-import { SECRET_KEYS, secret_state, deleteSecret } from './secrets.js';
+import { getRequestHeaders } from '../../../compat/workspace-foundation.ts';
+import { SECRET_KEYS, secret_state, deleteSecret } from '../secrets.js';
 import { openAIContext, oai_settings } from './openai-context.js';
 
 export let model_list = [];

@@ -5,9 +5,9 @@ import { runHistoryRowCommand } from './workspace-interaction-commands.js';
 
 import { online_status, requestSettingsSave } from '/react/login/workspace/settings.js';
 import { menu_type, getHotswapEntitiesList, buildHotswapAvatarList, setHotswapActiveCharacter } from '/react/login/workspace/characters.js';
-import { is_send_press } from '/react/login/workspace/generation-compat.js';
-import { substituteParams as substituteWorkspaceParams } from '/react/login/workspace/prompt-runtime.js';
-import { main_api as mainApiBinding, max_context as maxContextBinding, chat_completion_sources, connectProviderConnection, oai_settings } from './openai.js';
+import { is_send_press } from '/react/login/workspace/generation-runtime.js';
+import { substituteParams as substituteWorkspaceParams } from '/react/login/workspace/generation-runtime.js';
+import { main_api as mainApiBinding, max_context as maxContextBinding, chat_completion_sources, connectProviderConnection, oai_settings } from '/react/login/workspace/generation-runtime.js';
 
 import { eventSource, event_types } from '/react/login/workspace/foundation.js';
 import {
@@ -17,7 +17,7 @@ import {
 import {
     SECRET_KEYS,
     secret_state,
-} from './secrets.js';
+} from '/react/login/workspace/generation-runtime.js';
 import { debounce, getStringHash, isValidUrl } from './utils.js';
 import { getTokenCountAsync } from '/react/login/workspace/foundation.js';
 import { debounce_timeout } from '/react/login/workspace/foundation.js';

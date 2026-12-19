@@ -1,8 +1,8 @@
 'use strict';
 
-import { eventSource, event_types } from '/react/login/workspace/foundation.js';
-import { TokenHandler } from './openai.js';
-import { uuidv4 } from './utils.js';
+import { eventSource, event_types } from '../../../compat/workspace-foundation.ts';
+import { TokenHandler } from '../openai/openai-token-handler.js';
+import { uuidv4 } from '../../utils/index.ts';
 
 /** Drop the retired built-in example marker without touching custom prompts. */
 export function removeRetiredExamplePrompts(settings) {

@@ -1,4 +1,4 @@
-import { extractFinalStepText, formatPipelineTagMarkup, normalizeReplyPipeline, pipelineModelRemovesTools } from '../public/scripts/reply-pipeline-core.js';
+import { extractFinalStepText, formatPipelineTagMarkup, normalizeReplyPipeline, pipelineModelRemovesTools } from '../app/lib/generation/pipeline/reply-pipeline-core.js';
 import { DEFAULT_PIPELINE_ACTION, normalizeToolBindings } from '../app/lib/tool-bindings-core.ts';
 import { buildGenerationLifecycleAttempts, getFallbackOpenAIModel, isRecoverableGenerationFailure } from '../app/lib/generation/shared-state.ts';
 import { assembleServerPipelineTail, assembleServerPrompt, type ServerPromptCommand, type ServerPromptRuntime, type ServerPromptSnapshot } from './server-prompt.ts';

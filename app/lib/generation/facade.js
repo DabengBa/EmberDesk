@@ -1,18 +1,16 @@
-import { SimpleMutex } from '../../public/scripts/util/SimpleMutex.js';
+import { SimpleMutex } from '../utils/SimpleMutex.js';
 
-export { createGenerationCallerService } from '../lib/generation/caller';
-export { createGenerationDispatch } from '../lib/generation/dispatch.js';
+export { createGenerationCallerService } from './caller.ts';
+export { createGenerationDispatch } from './dispatch.js';
 
-export * from '../lib/generation/workspace';
-export { createMainChatGenerationTransportProjection } from '../lib/generation/transport-projection.js';
-export { createGenerationRecoveryActions } from '../lib/generation/recovery-actions.js';
-export { createGenerationPromptBridges } from '../lib/generation/prompt-bridges.js';
-export { createPromptPanelService } from '../lib/prompt-panel-service';
-export * from '../lib/generation/shared-state';
+export * from './workspace.ts';
+export { createMainChatGenerationTransportProjection } from './transport-projection.js';
+export { createGenerationRecoveryActions } from './recovery-actions.js';
+export { createPromptPanelService } from '../prompt-panel-service.ts';
+export * from './shared-state.ts';
 
-// Native entry for the original-URL generation compatibility facade and the
-// generation transport. public/script.js installs the single caller/dispatch
-// pair and live shell ports; classic modules consume the same instances.
+// Native entry for the generation facade and transport.
+// workspace-startup-native installs the single caller/dispatch pair and live shell ports.
 
 let installed = null;
 
@@ -219,4 +217,77 @@ export function sendGenerationRequest(...args) {
 
 export function sendStreamingRequest(...args) {
     return requireInstalled().sendStreamingRequest(...args);
+}
+
+// Produces the prompt panel and prompt inspector bridges consumed by React.
+// Focus/mount remains with E; this module only composes state and commands.
+
+export function createGenerationPromptBridges(ports) {
+    const storage = ports.storage ?? globalThis;
+
+    function getPromptPanelBridge(presetService) {
+        if (storage.__emberDeskPromptPanelBridge && typeof storage.__emberDeskPromptPanelBridge === 'object') {
+            return storage.__emberDeskPromptPanelBridge;
+        }
+
+        const getOrderList = () => ports.order() ?? [];
+        const ensureOrderList = () => {
+            const current = getOrderList();
+            if (current.length || !ports.characterSelected()) return current;
+            const ensured = ports.ensureOrder();
+            return Array.isArray(ensured) && ensured.length ? ensured : getOrderList();
+        };
+
+        const panel = ports.createPromptPanelService({
+            settings: ports.settings,
+            order: getOrderList,
+            ensureOrder: ensureOrderList,
+            save: ports.save,
+            syncTools: ports.syncTools,
+            uuid: ports.uuid,
+            dirty: ports.dirty,
+            normalizePipeline: ports.normalizePipeline,
+            triggerTag: ports.triggerTag,
+            toolNames: ports.toolNames,
+            modelNames: ports.modelNames,
+            count: ports.count,
+            lastRunCounts: ports.lastRunCounts,
+            bindEvents: changed => ports.bindEvents(presetService, changed),
+            openInspector: ports.openInspector,
+        });
+        storage.__emberDeskPromptPanelBridge = panel;
+        return panel;
+    }
+
+    function getPromptInspectorBridge() {
+        if (storage.__emberDeskPromptInspectorBridge && typeof storage.__emberDeskPromptInspectorBridge === 'object') {
+            return storage.__emberDeskPromptInspectorBridge;
+        }
+
+        const bridge = {
+            actions() {
+                const target = ports.usesWorkspaceGeneration() && ports.getWorkspaceGenerationTarget();
+                const hasHistory = target && (target.temporary
+                    ? target.history.length
+                    : Boolean(target.version) && ports.getChat().length);
+                return [
+                    'send',
+                    ...(hasHistory ? ['regenerate'] : []),
+                    ...(hasHistory && ports.hasContinuableReply() ? ['continue'] : []),
+                ];
+            },
+            preview(round = 0, action = 'send') {
+                return ports.usesWorkspaceGeneration()
+                    ? ports.previewWorkspaceGeneration(round, action)
+                    : ports.previewNextGenerationRequest({ round });
+            },
+            close() {
+                ports.closeInspector();
+            },
+        };
+        storage.__emberDeskPromptInspectorBridge = bridge;
+        return bridge;
+    }
+
+    return { getPromptPanelBridge, getPromptInspectorBridge };
 }

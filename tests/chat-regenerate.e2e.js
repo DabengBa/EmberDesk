@@ -1195,7 +1195,7 @@ test.describe('chat regenerate', () => {
                 Object.assign(context.chatCompletionSettings, { custom_url: endpoint, reply_pipeline: { enabled: false } });
                 const script1 = await import('/react/login/workspace/foundation.js');
                 const script2 = await import('/react/login/workspace/settings-runtime.js');
-                const script3 = await import('/react/login/workspace/prompt-runtime.js');
+                const script3 = await import('/react/login/workspace/generation-runtime.js');
                 const script4 = await import('/react/login/workspace/foundation.js');
                 const book = await fetch('/api/worldinfo/edit', {
                     method: 'POST', headers: script1.getRequestHeaders(), body: JSON.stringify({ name: 'Runtime handoff', data: { entries: {
@@ -1235,7 +1235,7 @@ test.describe('chat regenerate', () => {
             expect(previewPrompt).toContain('Browser scan lore marker');
             expect(previewPrompt).not.toMatch(/Original world marker|Filtered lore marker/);
             await page.keyboard.press('Escape');
-            await page.evaluate(async () => (await import('/react/login/workspace/generation-compat.js')).sendTextareaMessage());
+            await page.evaluate(async () => (await import('/react/login/workspace/generation-runtime.js')).sendTextareaMessage());
             await expect.poll(() => lastMessageText(page)).toBe('OLD_REPLY');
             expect(JSON.stringify(JSON.parse(firstPrompt).messages)).toBe(previewPrompt);
             expect(firstPrompt).toContain('Managed browser attachment marker');
@@ -1347,7 +1347,7 @@ test.describe('chat regenerate', () => {
         await drawer.click();
         const preview = page.waitForResponse(response => response.url().endsWith('/generation/preview'));
         await page.evaluate(async () => {
-            const { getOpenAIPresetService } = await import('/scripts/openai.js');
+            const { getOpenAIPresetService } = await import('/react/login/workspace/generation-runtime.js');
             getOpenAIPresetService().setField('openai_max_tokens', 700);
             Array.from(document.querySelectorAll('button')).find(button => button.textContent.trim() === '查看 Prompt').click();
         });
@@ -1357,9 +1357,9 @@ test.describe('chat regenerate', () => {
         await page.keyboard.press('Escape');
 
         await page.evaluate(async () => {
-            const { getOpenAIPresetService } = await import('/scripts/openai.js');
+            const { getOpenAIPresetService } = await import('/react/login/workspace/generation-runtime.js');
             const { setComposerValue } = await import('/react/login/workspace/foundation.js');
-            const script = await import('/react/login/workspace/generation-compat.js');
+            const script = await import('/react/login/workspace/generation-runtime.js');
             getOpenAIPresetService().setField('openai_max_tokens', 900);
             setComposerValue('Use the new settings immediately');
             await script.sendTextareaMessage();
@@ -1410,7 +1410,7 @@ test.describe('chat regenerate', () => {
             await page.route(events, route => route.abort());
             await page.evaluate(async () => {
                 (await import('/react/login/workspace/foundation.js')).setComposerValue('pipeline question');
-                await (await import('/react/login/workspace/generation-compat.js')).sendTextareaMessage();
+                await (await import('/react/login/workspace/generation-runtime.js')).sendTextareaMessage();
             });
             await expect.poll(() => rounds.length).toBe(1);
             expect(await page.evaluate(() => localStorage.getItem('pipeline-runs'))).toBeNull();
