@@ -13,7 +13,7 @@ vi.doMock('../app/lib/generation/tools/tool-calling.js', () => ({ ToolManager: {
     tools,
     registerFunctionTool: vi.fn(), unregisterFunctionTool: vi.fn(),
 } }));
-const { installSharedSettingsSave, resetSharedSettingsSave } = await import('/react/login/workspace/settings.js');
+const { installSharedSettingsSave, resetSharedSettingsSave } = await import('../app/compat/workspace-settings.ts');
 
 test('synchronous shell calls require one installed service and delegate to the same instance', async () => {
     const api = await import('../app/lib/generation/tools/tool-bindings.js');

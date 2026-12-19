@@ -201,7 +201,7 @@ test('shell drawer installation is owned by the typed domain module', () => {
     assert.match(domain, /emberdesk:workspace-drawer-change/);
 
     const shell = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-view-commands.js', import.meta.url), 'utf8');
-    assert.match(shell, /import \{[^}]*\bgetInstalledWorkspaceDrawerService\b[^}]*\} from '\/react\/login\/workspace\/drawer-domain\.js'/);
+    assert.match(shell, /import \{[^}]*\bgetInstalledWorkspaceDrawerService\b[^}]*\} from '\.\.\/\.\.\/lib\/workspace-drawer-domain\.ts'/);
     assert.doesNotMatch(shell, /const WORKSPACE_DRAWER_CLOSE_GUARDS/);
     assert.doesNotMatch(shell, /let workspaceDrawerService/);
     assert.doesNotMatch(shell, /function notifyWorkspaceDrawerStateChange/);

@@ -51,8 +51,6 @@ export const deferredStartup = createDeferredWorkspaceStartup({
 });
 
 async function importNativeStartupModules() {
-    const chatOpsPath = new URL('/react/login/workspace/chat-ops.js', location.href).href;
-    const characterLifecyclePath = new URL('/react/login/workspace/character-lifecycle.js', location.href).href;
     const [
         { eventSource, event_types }, { initSecrets, readSecretState }, { initSystemMessages, system_message_types }, { initTokenizers, countTokensOpenAIAsync },
         { initKeyboard }, { initDynamicStyles }, { initTags, importTags, tag_import_setting }, { initBranchUI, showBranchChatButtons }, { delay, debounce, uuidv4 }, { importFromExternalUrl, extractDataFromPng, checkOverwriteExistingData, getSortableDelay },
@@ -90,12 +88,12 @@ async function importNativeStartupModules() {
         import('./workspace-notifications.js'),
         import('../lib/dom/RossAscends-mods.js'), import('../lib/chat/messages/chat-message-actions-controller.js'),
         import('../lib/characters/filters.js'),
-        import('../lib/dom/dragdrop.js'), import(/* @vite-ignore */ chatOpsPath),
+        import('../lib/dom/dragdrop.js'), import('../lib/chat/chat-ops-service.js'),
         import('../lib/generation/presets/PromptManager.js'), import('../lib/generation/tools/tool-bindings.js'),
         import('../lib/chat/messages/message-service.js'), import('../lib/generation/prompt-runtime.js'),
         import('../lib/chat/runtime/chat-recovery-coordinator.js'),
         import('./workspace-interaction-commands.js'),
-        import(/* @vite-ignore */ characterLifecyclePath),
+        import('../lib/characters/character-lifecycle-service.js'),
         import('../lib/generation/pipeline/reply-pipeline-core.js'),
         import('../lib/tool-bindings-core'),
         import('../lib/settings/feature-settings.js'),

@@ -20,46 +20,8 @@
     "public/scripts/workspace-panels-react-bridge.js"
   ],
   "workspaceEntries": [
-    "workspace/foundation",
-    "workspace/action-loader",
-    "workspace/notifications",
-    "workspace/font-icon-picker-presentation",
-    "workspace/drawer-domain",
-    "workspace/drawer-state",
-    "workspace/route-bridge",
-    "workspace/startup-profile",
-    "workspace/realtime",
-    "workspace/auxiliary-panels",
-    "workspace/startup-native",
-    "workspace/motion",
-    "workspace/popup-panels",
-    "workspace/settings",
-    "workspace/characters",
-    "workspace/character-lifecycle",
-    "workspace/chat",
-    "workspace/chat-ops",
-    "workspace/chat-render-model",
-    "workspace/chat-state",
-    "workspace/options-menu-state",
-    "workspace/generation-service",
-    "workspace/generation-attempt",
-    "workspace/settings-runtime",
-    "workspace/character-library-runtime",
-    "workspace/character-lifecycle-ports",
-    "workspace/chat-session-runtime",
-    "workspace/chat-history-runtime",
-    "workspace/main-chat-runtime",
-    "workspace/generation-runtime"
+    "workspace/foundation"
   ],
-  "nativeServicePaths": [
-    "app/compat/workspace-startup-native.ts",
-    "app/lib/characters/authoring-react-commands.js",
-    "app/lib/characters/character-lifecycle-world-popup.js",
-    "app/lib/settings/runtime.js",
-    "app/lib/characters/world-info-runtime.js",
-    "app/lib/characters/library-runtime.js",
-    "app/lib/chat/history-runtime.js",
-    "app/components/main-chat/main-chat-runtime.js"
-  ],
+  "nativeServicePaths": [],
   "appToLegacyScripts": {}
 }

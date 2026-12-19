@@ -3,8 +3,8 @@ import { createChatMessageRowCommands } from '../../lib/chat/messages/chat-messa
 import { uuidv4 } from '../../lib/utils/index.ts';
 import { POPUP_TYPE, Popup, callGenericPopup } from '../../lib/dialogs/popup.js';
 import { t } from '../../lib/i18n/runtime.ts';
-import { chat, chat_metadata, getChatMetadataSession, editedMessageId as this_edit_mes_id, setEditedMessageId } from '/react/login/workspace/chat-state.js';
-import { characters, this_chid, getCurrentChatId } from '/react/login/workspace/characters.js';
+import { chat, chat_metadata, getChatMetadataSession, editedMessageId as this_edit_mes_id, setEditedMessageId } from '../../stores/chat-store.ts';
+import { characters, this_chid, getCurrentChatId } from '../../compat/workspace-characters.ts';
 import { saveChatConditional, saveChatDebounced } from '../../lib/chat/chat-ops-service.js';
 import { event_types, eventSource } from '../../lib/events.ts';
 import { CHAT_TRUNCATION } from '../../lib/constants.ts';

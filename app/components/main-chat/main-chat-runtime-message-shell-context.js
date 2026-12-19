@@ -1,6 +1,6 @@
 import { registerMessageShellContext } from '../../lib/chat/message-shell-context.ts';
 import { substituteParams, name1, getStoppingStrings, converter } from '../../lib/generation/prompt-runtime.js';
-import { characters, this_chid, name2, default_user_avatar, getThumbnailUrl } from '/react/login/workspace/characters.js';
+import { characters, this_chid, name2, default_user_avatar, getThumbnailUrl } from '../../compat/workspace-characters.ts';
 import moment from 'moment';
 import DOMPurify from 'dompurify';
 import SVGInject from '@iconfu/svg-inject';
@@ -35,11 +35,11 @@ import {
     getGeneratingModel,
 } from '../../lib/generation/runtime.js';
 import { saveChatDebounced } from '../../lib/chat/chat-ops-service.js';
-import { updateEditArrowClasses } from '/react/login/workspace/generation-service.js';
+import { updateEditArrowClasses } from '../../lib/generation/service.ts';
 import {
     chat,
     chat_metadata,
-} from '/react/login/workspace/chat-state.js';
+} from '../../stores/chat-store.ts';
 
 export function installMainChatRuntimeMessageShellContext(deps) {
     const {

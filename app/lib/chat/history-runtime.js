@@ -1,11 +1,11 @@
 import { name1 } from '../generation/prompt-runtime.js';
 import toastr from '../../compat/workspace-notifications.js';
-import { closeOptionsMenu } from '/react/login/workspace/options-menu-state.js';
-import { openChatMemory, closeChatMemory, openWireLog, closeWireLog } from '/react/login/workspace/auxiliary-panels.js';
+import { closeOptionsMenu } from '../../components/options-menu/options-menu-state.ts';
+import { openChatMemory, closeChatMemory, openWireLog, closeWireLog } from '../../compat/auxiliary-panels.ts';
 import { is_send_press } from '../generation/facade.js';
-import { characters, this_chid, getThumbnailUrl, getCurrentChatId } from '/react/login/workspace/characters.js';
+import { characters, this_chid, getThumbnailUrl, getCurrentChatId } from '../../compat/workspace-characters.ts';
 import * as chatDomain from './index.js';
-import { projectHistoryChats, restoreChatRecoveryDraft } from '/react/login/workspace/chat.js';
+import { projectHistoryChats, restoreChatRecoveryDraft } from './index.js';
 import { backToMainChat } from './runtime/chat-branch.js';
 import { debounce, sortMoments, timestampToMoment, download, flashHighlight } from '../utils/index.ts';
 import { debounce_timeout } from '../constants.ts';
@@ -25,7 +25,7 @@ import {
 } from './memory/chat-memory-service.js';
 import { event_types, eventSource } from '../events.ts';
 import { createChatHistoryCommands } from './runtime/chat-history-commands.js';
-import { animation_duration } from '/react/login/workspace/motion.js';
+import { animation_duration } from '../workspace-motion.ts';
 import { installWorkspaceInteractionCommands, runHistoryRowCommand as dispatchHistoryRowCommand } from '../../compat/workspace-interaction-commands.js';
 import { createChatBackupRestore } from './runtime/chat-backups.js';
 import { createDetachedCharacterChat, fetchChatHistory, getChatSessionVersion, openCharacterChat, saveChatConditional, suspendCurrentChatSaveForDelete } from './chat-ops-service.js';

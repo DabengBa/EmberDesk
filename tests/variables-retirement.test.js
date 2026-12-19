@@ -7,11 +7,11 @@ const saveSettings = vi.fn();
 const convertValueType = vi.fn((value, type) => type === 'number' ? Number(value) : value);
 vi.doMock('../app/lib/generation/ui-ports.js', () => ({ feature_settings: settings, saveMetadataDebounced: saveMetadata }));
 vi.doMock('../app/lib/utils/index.ts', () => ({ convertValueType }));
-const { installSharedSettingsSave, resetSharedSettingsSave } = await import('/react/login/workspace/settings.js');
+const { installSharedSettingsSave, resetSharedSettingsSave } = await import('../app/compat/workspace-settings.ts');
 const {
     resetMainChatStore,
     setChatMetadata,
-} = await import('/react/login/workspace/chat-state.js');
+} = await import('../app/stores/chat-store.ts');
 const variables = await import('../app/lib/generation/variables.js');
 
 beforeEach(() => {

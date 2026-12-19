@@ -50,7 +50,7 @@ describe('message uid', () => {
             'utf8',
         );
 
-        expect(source).toContain('from \'../../../app/lib/chat/messages/message-uid.js\'');
+        expect(source).toContain('from \'./messages/message-uid.js\'');
         expect(source).toContain('uid: getMessageUid(message)');
     });
 

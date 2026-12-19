@@ -1,9 +1,9 @@
 import { useEffect, useReducer } from 'react';
-import { translate } from './runtime';
+import { translate } from './runtime.ts';
 
-export * from './ui-locale';
-export * from './data';
-export * from './runtime';
+export * from './ui-locale.ts';
+export * from './data.ts';
+export * from './runtime.ts';
 
 /**
  * Passive re-render on `i18n:applied` (fired by `applyLocale`) for

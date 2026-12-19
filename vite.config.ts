@@ -7,66 +7,17 @@ import { getDevServerConfig } from './vite-dev-server-config.mjs';
 
 export const workspaceEntries = {
     'workspace/foundation': '/app/compat/workspace-foundation.ts',
-    'workspace/action-loader': '/app/compat/workspace-action-loader.js',
-    'workspace/notifications': '/app/compat/workspace-notifications.js',
-    'workspace/font-icon-picker-presentation': '/app/compat/font-icon-picker-presentation.ts',
-
-    'workspace/drawer-domain': '/app/lib/workspace-drawer-domain.ts',
-    'workspace/drawer-state': '/app/lib/workspace-drawer-state.ts',
-    'workspace/route-bridge': '/app/lib/workspace-route-bridge.ts',
-    'workspace/startup-profile': '/app/lib/workspace-startup-profile.js',
-    'workspace/realtime': '/app/lib/workspace-realtime-coordinator.js',
-    'workspace/auxiliary-panels': '/app/compat/auxiliary-panels.ts',
-    'workspace/startup-native': '/app/compat/workspace-startup-native.ts',
-    'workspace/motion': '/app/lib/workspace-motion.ts',
-    'workspace/popup-panels': '/app/compat/workspace-popup-panels.ts',
-    'workspace/settings': '/app/compat/workspace-settings.ts',
-    'workspace/characters': '/app/compat/workspace-characters.ts',
-    'workspace/character-lifecycle': '/app/lib/characters/character-lifecycle-service.js',
-    'workspace/chat': '/app/lib/chat/index.js',
-    'workspace/chat-ops': '/app/lib/chat/chat-ops-service.js',
-    'workspace/chat-render-model': '/app/lib/chat/chat-render-model.js',
-    'workspace/chat-state': '/app/stores/chat-store.ts',
-    'workspace/options-menu-state': '/app/components/options-menu/options-menu-state.ts',
-    'workspace/generation-service': '/app/lib/generation/service.ts',
-    'workspace/generation-attempt': '/app/lib/generation/attempt-executor.ts',
-    'workspace/settings-runtime': '/app/lib/settings/runtime.js',
-    'workspace/character-library-runtime': '/app/lib/characters/library-runtime.js',
-    'workspace/character-lifecycle-ports': '/app/lib/characters/lifecycle-ports.js',
-    'workspace/chat-session-runtime': '/app/lib/chat/session-runtime.js',
-    'workspace/chat-history-runtime': '/app/lib/chat/history-runtime.js',
-    'workspace/main-chat-runtime': '/app/components/main-chat/main-chat-runtime.js',
-    'workspace/generation-runtime': '/app/lib/generation/runtime.js',
 };
 
-function resolveNativeServicePaths() {
-    return new Set([
-        'app/compat/workspace-startup-native.ts',
-        'app/lib/characters/authoring-react-commands.js',
-        'app/lib/characters/character-lifecycle-world-popup.js',
-        'app/lib/settings/runtime.js',
-        'app/lib/characters/world-info-runtime.js',
-        'app/lib/characters/library-runtime.js',
-        'app/lib/chat/history-runtime.js',
-        'app/components/main-chat/main-chat-runtime.js',
-    ].map(file => normalizePath(path.resolve(process.cwd(), file))));
-}
-
 function nativeWorkspaceEntries(): Plugin {
-    const nativeServicePaths = resolveNativeServicePaths();
     const devEntries = new Map(Object.entries(workspaceEntries).map(([name, source]) => [`/react/login/${name}.js`, source]));
-    const devEntryFiles = new Set([
-        ...Object.values(workspaceEntries).map(source => normalizePath(path.resolve(process.cwd(), `.${source}`))),
-        normalizePath(path.resolve(process.cwd(), 'app/lib/chat/main-chat-store.ts')),
-        normalizePath(path.resolve(process.cwd(), 'app/lib/chat/dialogue-store.ts')),
-        normalizePath(path.resolve(process.cwd(), 'app/lib/regex/panel-store.ts')),
-    ]);
+    const devEntryFiles = new Set(
+        Object.values(workspaceEntries).map(source => normalizePath(path.resolve(process.cwd(), `.${source}`))),
+    );
     return {
         name: 'native-workspace-entries',
         enforce: 'pre',
         handleHotUpdate({ file, server }) {
-            // Native browser scripts import /react/login/workspace/*.js without Vite's HMR client;
-            // force a full reload when a shared workspace entry or store changes so singletons never split.
             if (devEntryFiles.has(normalizePath(file))) {
                 server.ws.send({ type: 'full-reload' });
                 return [];
@@ -85,22 +36,15 @@ function nativeWorkspaceEntries(): Plugin {
                     const target = JSON.stringify(timestamp ? `${source}?t=${timestamp}` : source);
                     res.setHeader('Content-Type', 'text/javascript');
                     res.setHeader('Cache-Control', 'no-cache');
-                    const defaultExport = pathname === '/react/login/workspace/notifications.js' ? `export { default } from ${target};\n` : '';
-                    res.end(`export * from ${target};\n${defaultExport}`);
+                    res.end(`export * from ${target};\n`);
                 } catch (error) {
                     next(error);
                 }
             });
         },
-        resolveId(source, importer) {
+        resolveId(source) {
             const entry = devEntries.get(source);
             if (entry) return path.resolve(process.cwd(), `.${entry}`);
-            const legacyPublicScriptsMatch = source.match(/^(?:\.\.\/)+public\/scripts\/(.+)$/);
-            // The service must use the original browser modules, not bundled copies of their state.
-            if (importer && nativeServicePaths.has(normalizePath(importer))) {
-                if (source.startsWith('/scripts/')) return { id: source, external: 'absolute' };
-                if (legacyPublicScriptsMatch) return { id: `/scripts/${legacyPublicScriptsMatch[1]}`, external: 'absolute' };
-            }
         },
     };
 }
@@ -139,7 +83,6 @@ export default defineConfig(({ mode, command }) => {
         resolve: {
             alias: {
                 '@': path.resolve(process.cwd(), 'app'),
-                '@sillytavern': path.resolve(process.cwd(), 'public/scripts'),
             },
         },
 

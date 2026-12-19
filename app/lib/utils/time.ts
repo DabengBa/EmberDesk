@@ -1,5 +1,5 @@
 import moment, { type Moment } from 'moment';
-import { getCurrentLocale } from '../i18n/runtime';
+import { getCurrentLocale } from '../i18n/runtime.ts';
 
 export function formatTime(seconds: number): string {
     if (!isFinite(seconds) || isNaN(seconds)) {

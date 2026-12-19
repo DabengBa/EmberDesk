@@ -6,7 +6,7 @@ vi.doMock('../app/lib/generation/openai/openai.js', () => ({ main_api: 'openai' 
 vi.doMock('../app/lib/templates.ts', () => ({ renderTemplateFragment: async () => ({ id: 'sampler-template' }) }));
 vi.doMock('../app/lib/generation/ui-ports.js', () => ({ Popup: class { constructor(...args) { show(...args); } show() { return Promise.resolve(); } }, POPUP_TYPE: { TEXT: 'text' } }));
 
-const { installSharedSettingsSave, resetSharedSettingsSave } = await import('/react/login/workspace/settings.js');
+const { installSharedSettingsSave, resetSharedSettingsSave } = await import('../app/compat/workspace-settings.ts');
 const { initCustomSelectedSamplers, validateDisabledSamplers } = await import('../app/lib/generation/presets/samplerSelect.js');
 
 test('sampler popup binds once, shows native content and resets without jQuery', async () => {

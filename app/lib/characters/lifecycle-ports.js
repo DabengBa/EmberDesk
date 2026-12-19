@@ -12,7 +12,7 @@ import {
     getThumbnailUrl,
     getCharacterSource as getCharacterSourceFromCard,
     setRossHotswapPorts,
-} from '/react/login/workspace/characters.js';
+} from '../../compat/workspace-characters.ts';
 import { settingsOwner, runtimeSettingsConflict, saveSettingsDebounced, settingsLifecycle } from '../settings/runtime.js';
 import {
     authoringOwner,
@@ -68,7 +68,7 @@ import {
     setChatMetadata,
     editedMessageId as this_edit_mes_id,
     setEditedMessageId,
-} from '/react/login/workspace/chat-state.js';
+} from '../../stores/chat-store.ts';
 import { accountStorage } from '../account-storage.ts';
 import {
     deleteCharacter,
@@ -108,7 +108,7 @@ import {
     syncTemporaryChatStatus,
     getFirstMessage,
 } from '../chat/session-runtime.js';
-import { cancelWorkspaceSpeech } from '/react/login/workspace/startup-native.js';
+import { cancelWorkspaceSpeech } from '../../compat/workspace-startup-native.ts';
 
 const charactersOwner = getCharactersOwner();
 

@@ -38,7 +38,7 @@ import {
     sendGenerationRequest,
     sendStreamingRequest,
 } from './facade.js';
-import { characters, this_chid, name2 } from '/react/login/workspace/characters.js';
+import { characters, this_chid, name2 } from '../../compat/workspace-characters.ts';
 import { chatPublicationAccessors, cancelDebouncedChatSave, reloadCurrentChat, sendMessageAsUser, addChatsSeparator } from '../chat/session-runtime.js';
 import { settingsOwner, pingServer } from '../settings/runtime.js';
 import { collapseNewlines, power_user, renderStoryString } from '../settings/power-user.js';
@@ -71,7 +71,7 @@ import { hasPendingFileAttachment } from '../chat/pending-attachment.ts';
 import { getPresetManager } from './presets/preset-manager.js';
 import { Popup } from '../dialogs/popup.js';
 import { INTERACTABLE_CONTROL_CLASS } from '../keyboard.ts';
-import { chat, chat_metadata, editedMessageId as this_edit_mes_id } from '/react/login/workspace/chat-state.js';
+import { chat, chat_metadata, editedMessageId as this_edit_mes_id } from '../../stores/chat-store.ts';
 import { ToolManager } from './tools/tool-calling.js';
 import {
     extractReasoningFromData,
@@ -81,7 +81,7 @@ import {
     updateReasoningUI,
 } from '../chat/reasoning/reasoning.js';
 import { sendSystemMessage, system_message_types } from '../chat/messages/system-messages.js';
-import { animation_duration } from '/react/login/workspace/motion.js';
+import { animation_duration } from '../workspace-motion.ts';
 import {
     addCopyToCodeBlocks,
     addOneMessage,

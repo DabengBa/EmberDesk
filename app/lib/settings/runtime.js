@@ -12,7 +12,7 @@ import {
     publishOnlineStatus,
     settings,
     settingsReady,
-} from '/react/login/workspace/settings.js';
+} from '../../compat/workspace-settings.ts';
 import { getWorldInfoSettings, setWorldInfoSettings, world_names } from '../world-info/world-info.js';
 import { loadPowerUserSettings, power_user, forceCharacterEditorTokenize, applyPowerUserSettings, DEFAULT_CONTEXT, INERT_INSTRUCT } from './power-user.js';
 import {
@@ -59,7 +59,7 @@ import { fetchWithCsrfRecovery, getRequestHeaders } from '../request-context.ts'
 import { createReactRuntimeProvider } from '../../compat/react-runtime-provider.js';
 import { mountReactMainChatMessageListPanel } from '../../components/main-chat/main-chat-runtime.js';
 import { measureStartupStage } from '../workspace-perf-hooks.js';
-import { deferredStartup } from '/react/login/workspace/startup-native.js';
+import { deferredStartup } from '../../compat/workspace-startup-native.ts';
 import { writeSelectedButton, active_character, writeActiveCharacter } from '../characters/lifecycle-ports.js';
 import { generationCaller } from '../generation/runtime.js';
 

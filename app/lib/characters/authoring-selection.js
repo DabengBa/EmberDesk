@@ -1,6 +1,6 @@
 import toastr from '../../compat/workspace-notifications.js';
 import DOMPurify from 'dompurify';
-import { characters, create_save } from '/react/login/workspace/characters.js';
+import { characters, create_save } from '../../compat/workspace-characters.ts';
 import { checkEmbeddedWorld, setWorldInfoButtonClass } from '../world-info/world-info.js';
 import { accountStorage } from '../account-storage.ts';
 import { flashHighlight, waitUntilCondition } from '../utils/index.ts';

@@ -413,13 +413,10 @@ describe('Phase 0 legacy backflow guard', () => {
         expect(baseline.workspaceEntries.filter(key => !currentSet.has(key))).toEqual([]);
     });
 
-    test('forbids adding new vite.config.ts nativeServicePaths entries', () => {
-        const block = viteConfigSource.match(/function resolveNativeServicePaths\(\) \{[\s\S]*?return new Set\(\[([\s\S]*?)\]\.map/)?.[1] ?? '';
-        const currentPaths = Array.from(block.matchAll(/['"]([^'"]+)['"]/g), match => match[1]);
-        expect(currentPaths.length).toBeGreaterThan(0);
-        const allowed = new Set(baseline.nativeServicePaths);
-        const currentSet = new Set(currentPaths);
-        expect(currentPaths.filter(entry => !allowed.has(entry))).toEqual([]);
-        expect(baseline.nativeServicePaths.filter(entry => !currentSet.has(entry))).toEqual([]);
+    test('keeps vite.config.ts free of retired nativeServicePaths and @sillytavern alias', () => {
+        expect(baseline.nativeServicePaths).toEqual([]);
+        expect(viteConfigSource).not.toContain('resolveNativeServicePaths');
+        expect(viteConfigSource).not.toContain('nativeServicePaths');
+        expect(viteConfigSource).not.toContain('@sillytavern');
     });
 });

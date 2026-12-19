@@ -8,11 +8,16 @@ const attempts = vi.fn(async () => undefined);
 vi.doMock('../app/lib/world-info/world-info-service.js', () => ({ getWorldInfoPrompt: worldInfo }));
 vi.doMock('../app/stores/composer-store.ts', () => ({ getComposerValue: vi.fn(), getComposerSnapshot: vi.fn(() => ({ value: '', contextKey: null, revision: 0 })), clearComposerValue: vi.fn() }));
 vi.doMock('../app/lib/chat/memory/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
-vi.doMock('../app/lib/generation/shared-state.ts', () => ({
-    executeGenerationAttempts: attempts, createGenerationCommandPlan: () => ({ attempts: [] }), createGenerationRequestEnvelope: vi.fn(), isForegroundGenerationEntry: undefined,
+vi.doMock('../app/lib/generation/shared-state.ts', async (importOriginal) => ({
+    ...(await importOriginal()),
+    executeGenerationAttempts: attempts,
+    createGenerationCommandPlan: () => ({ attempts: [] }),
+    createGenerationRequestEnvelope: vi.fn(),
+    isForegroundGenerationEntry: undefined,
 }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: strings => strings[0] }));
 vi.doMock('../app/lib/generation/openai/openai.js', () => ({ oai_settings: { reply_pipeline: { enabled: true, steps: [{ tool: 'analyze' }] } } }));
+vi.doMock('../app/lib/generation/ui-ports.js', () => ({ feature_settings: { tool_bindings: [{ name: 'analyze', enabled: true }] } }));
 
 vi.doMock('../app/lib/generation/tools/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
 const { registerGenerationShellContext: registerContext, installGenerationLifecycleService } = await import('../app/lib/generation/generation-shell-context.js');

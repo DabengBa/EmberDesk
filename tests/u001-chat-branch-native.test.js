@@ -25,7 +25,7 @@ test('React projection owns branch visibility when mounted', async () => {
     const code = source.slice(source.indexOf('const branchButtonDisplays ='), source.indexOf('// Export is used by Timelines')).replace('export ', '');
     const owner = await loadTsModule('app/components/options-menu/options-menu-state.ts');
     const project = vi.fn(show => owner.setOptionsMenuBranchVisibility(show));
-    expect(source).toContain('from \'/react/login/workspace/options-menu-state.js\'');
+    expect(source).toContain('from \'../../../components/options-menu/options-menu-state.ts\'');
     expect(source).not.toContain('requestWorkspaceSetOptionsMenuBranchVisibility');
     const document = { getElementById: () => { throw Error('React owns the menu'); } };
     const show = new Function('document', 'chat_metadata', 'setOptionsMenuBranchVisibility', `${code}; return showBranchChatButtons;`)(document, { main_chat: 'parent' }, project);

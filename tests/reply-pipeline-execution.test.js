@@ -22,14 +22,14 @@ vi.doMock('../app/lib/generation/tools/tool-bindings.js', () => ({ syncPipelineT
 // Native tool-calling imports these classic aliases directly; mock the exact
 // module boundaries instead of depending on their app-side implementations.
 const actualChatStore = await import(new URL('../app/stores/chat-store.ts', import.meta.url).href);
-vi.doMock('/react/login/workspace/chat-state.js', () => ({ ...actualChatStore, chat: [] }));
-vi.doMock('/react/login/workspace/font-icon-picker-presentation.js', () => ({ applyFontIconPickerPresentation: vi.fn() }));
-vi.doMock('/react/login/workspace/generation-runtime.js', () => ({ getGeneratingApi: () => '', getGeneratingModel: () => '' }));
+vi.doMock('../app/stores/chat-store.ts', () => ({ ...actualChatStore, chat: [] }));
+vi.doMock('../app/compat/font-icon-picker-presentation.ts', () => ({ applyFontIconPickerPresentation: vi.fn() }));
+vi.doMock('../app/lib/generation/runtime.js', () => ({ getGeneratingApi: () => '', getGeneratingModel: () => '' }));
 const saveChatConditional = vi.fn(async predicate => { if (!predicate || predicate()) return true; });
-vi.doMock('/react/login/workspace/chat-ops.js', () => ({ saveChatConditional }));
+vi.doMock('../app/lib/chat/chat-ops-service.js', () => ({ saveChatConditional }));
 
-const { chat } = await import('/react/login/workspace/chat-state.js');
-const { setMainApi } = await import('/react/login/workspace/settings.js');
+const { chat } = await import('../app/stores/chat-store.ts');
+const { setMainApi } = await import('../app/compat/workspace-settings.ts');
 
 const { ToolManager } = await import('../app/lib/generation/tools/tool-calling.js');
 const { oai_settings } = await import('../app/lib/generation/openai/openai.js');

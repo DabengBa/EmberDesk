@@ -114,7 +114,7 @@ describe('setup React sole owner route', () => {
         const routeSource = fs.readFileSync(path.join(repoRoot, 'app', 'routes', 'setup.tsx'), 'utf8');
         const partsSource = fs.readFileSync(path.join(repoRoot, 'app', 'routes', '-setup-page-parts.ts'), 'utf8');
         const helperSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'setup-helpers.ts'), 'utf8');
-        const sharedSource = fs.readFileSync(path.join(repoRoot, 'public', 'scripts', 'setup-shared.js'), 'utf8');
+        const sharedSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'setup', 'setup-shared.js'), 'utf8');
 
         expect(partsSource).toContain('import { useForm } from \'@tanstack/react-form\';');
         expect(partsSource).toContain('import { useMutation, useQuery } from \'@tanstack/react-query\';');

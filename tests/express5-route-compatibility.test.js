@@ -491,7 +491,7 @@ describe('Express 5 route compatibility', () => {
 
         await usingApp(app, async (url) => {
             const checks = [
-                ['/scripts/utils.js', 'text/javascript'],
+                ['/lib/polyfill.js', 'text/javascript'],
                 ['/css/solid.min.css', 'text/css'],
                 ['/perf-harness.html', 'text/html'],
                 ['/img/times-circle.svg', 'image/svg+xml'],

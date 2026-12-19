@@ -1,20 +1,20 @@
 
 
 
-import { getThemeObject } from '../app/lib/settings/power-user';
-import { oai_settings } from '../app/lib/generation/openai/openai';
-import { FileAttachment } from '../app/lib/chat/runtime/chats';
-import { ReasoningMessageExtra } from '../app/lib/chat/reasoning/reasoning';
-import { IGNORE_SYMBOL } from '../app/lib/constants';
-import { ToolInvocation } from '../app/lib/generation/tools/tool-calling';
-import { getWorldInfoSettings } from '../app/lib/world-info/world-info';
+import { getThemeObject } from './lib/settings/power-user';
+import { oai_settings } from './lib/generation/openai/openai';
+import { FileAttachment } from './lib/chat/runtime/chats';
+import { ReasoningMessageExtra } from './lib/chat/reasoning/reasoning';
+import { IGNORE_SYMBOL } from './lib/constants';
+import { ToolInvocation } from './lib/generation/tools/tool-calling';
+import { getWorldInfoSettings } from './lib/world-info/world-info';
 
 declare global {
     // Custom types
     type ChatCompletionSettings = typeof oai_settings;
     type WorldInfoSettings = ReturnType<typeof getWorldInfoSettings>;
     type MessageTimestamp = string | number | Date;
-    type Character = import('../app/lib/characters/char-data').v1CharData;
+    type Character = import('./lib/characters/char-data').v1CharData;
     type ChatMessageExtra = BaseMessageExtra & Partial<ReasoningMessageExtra> & Record<string, any>;
     type Theme = ReturnType<typeof getThemeObject>;
 

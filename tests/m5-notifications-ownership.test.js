@@ -18,7 +18,6 @@ test('native notifications are owned by a compiled Vite entry and no legacy shim
     expect(styles).toContain('#toast-container');
     expect(styles).toContain('topRight:');
     expect(styles).toContain('bottomLeft:');
-    expect(viteConfig).toContain('\'workspace/notifications\': \'/app/compat/workspace-notifications.js\'');
-    expect(viteConfig).toContain('\'app/compat/workspace-notifications.js\'');
+    expect(viteConfig).not.toContain('\'workspace/notifications\'');
     expect(workspaceEntry).not.toContain('/css/notifications.css');
 });

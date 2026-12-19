@@ -49,7 +49,7 @@ test('system messages append to the imported live chat array', () => {
 
 test('system-message source reads chat from the live chat-state entry', () => {
     const source = readFileSync(new URL('../app/lib/chat/messages/system-messages.js', import.meta.url), 'utf8');
-    expect(source).toContain('import { chat } from \'/react/login/workspace/chat-state.js\';');
+    expect(source).toContain('import { chat } from \'../../../stores/chat-store.ts\';');
     expect(source).toContain('chat.push(newMessage)');
     expect(source).not.toMatch(/getWorkspaceChat\s*\(/);
 });

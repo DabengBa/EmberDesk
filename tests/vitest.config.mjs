@@ -21,8 +21,6 @@ export default defineConfig({
             },
             ...workspaceAliases,
             { find: /^@\/(.*)$/, replacement: `${path.resolve(repoRoot, 'app')}/$1` },
-            { find: /^@sillytavern\/(.*)$/, replacement: `${path.resolve(repoRoot, 'public/scripts')}/$1` },
-            { find: /^\/scripts\/(.*)$/, replacement: `${path.resolve(repoRoot, 'public/scripts')}/$1` },
         ],
     },
     test: {

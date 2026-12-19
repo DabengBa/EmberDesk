@@ -1,13 +1,13 @@
 import { createMainChatGenerationTransportProjection, streamingProcessor, findRegenerateTurnStart, is_send_press } from '../../lib/generation/facade.js';
-import { createMainChatRowState } from '/react/login/workspace/chat.js';
-import { animation_duration } from '/react/login/workspace/motion.js';
-import { chat, chat_metadata, isChatSaving, editedMessageId as this_edit_mes_id } from '/react/login/workspace/chat-state.js';
+import { createMainChatRowState } from '../../lib/chat/index.js';
+import { animation_duration } from '../../lib/workspace-motion.ts';
+import { chat, chat_metadata, isChatSaving, editedMessageId as this_edit_mes_id } from '../../stores/chat-store.ts';
 import { getStreamingControlState } from '../../lib/chat/runtime/chat-streaming-control-state.js';
 import { getMainChatStreamingTransportState } from '../../lib/chat/runtime/main-chat-streaming-transport-state.js';
 import { workspaceGeneration, getWorkspaceSendReplyViewport, getFailedWorkspaceReply, itemizedPrompts } from '../../lib/generation/runtime.js';
 import { buildMainChatRowLifecycleContract, buildMainChatWindowingContract } from '../../lib/chat/messages/chat-message-render-descriptor.js';
-import { buildMainChatSnapshotFromLegacyChat } from '/react/login/workspace/chat-render-model.js';
-import { characters, this_chid, name2, default_user_avatar, getThumbnailUrl, getCurrentChatId } from '/react/login/workspace/characters.js';
+import { buildMainChatSnapshotFromLegacyChat } from '../../lib/chat/chat-render-model.js';
+import { characters, this_chid, name2, default_user_avatar, getThumbnailUrl, getCurrentChatId } from '../../compat/workspace-characters.ts';
 import { name1 } from '../../lib/generation/prompt-runtime.js';
 import { default_avatar, system_avatar } from '../../lib/constants.ts';
 import { getCurrentChatGenerationTarget } from '../../lib/chat/chat-ops-service.js';

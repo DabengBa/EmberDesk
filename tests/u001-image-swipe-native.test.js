@@ -137,7 +137,7 @@ test('React swipe buttons delegate the native row using a native chat root', asy
     const swipe = vi.fn(async () => {});
     const env = { document: { addEventListener() {}, getElementById: id => id === 'chat' ? root : id === 'send_textarea' ? { addEventListener() {} } : null },
         eventSource: { on() {} }, event_types: { CHAT_CHANGED: 'changed' },
-        openAttachmentPicker: null, DragAndDropHandler: class {}, checkForCreatorNotesStyles() {},
+        openAttachmentPicker: null, DragAndDropHandler: class {}, getChatMessageUiPorts: () => ({ DragAndDropHandler: class {} }), checkForCreatorNotesStyles() {},
         onImageSwiped: swipe, SWIPE_DIRECTION: { LEFT: 'left', RIGHT: 'right' },
         $: () => { throw Error('swipe delegate must not wrap the row'); } };
     new Function(...Object.keys(env), `${initSource.replace('export ', '')}; initChatUtilities(() => []);`)(...Object.values(env));

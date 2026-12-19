@@ -8,17 +8,17 @@ import {
     sendTextareaMessage,
 } from '../../lib/generation/facade.js';
 import { publishWorkspaceMainChat, scheduleMainChatMessageListPanelRefresh } from '../../lib/chat/main-chat-store.ts';
-import { characters, this_chid, getCurrentChatId } from '/react/login/workspace/characters.js';
-import { createMainChatScrollWindow } from '/react/login/workspace/chat.js';
+import { characters, this_chid, getCurrentChatId } from '../../compat/workspace-characters.ts';
+import { createMainChatScrollWindow } from '../../lib/chat/index.js';
 import { trimSpaces, copyText } from '../../lib/utils/index.ts';
 import { CHAT_TRUNCATION } from '../../lib/constants.ts';
 import { getRegexedString, regex_placement } from '../../lib/regex/engine.js';
 import { t, translate } from '../../lib/i18n/runtime.ts';
 import toastr from '../../compat/workspace-notifications.js';
 import { getWorkspaceBulkDeleteController } from '../../lib/chat/dialogue-store.ts';
-import { updateEditArrowClasses } from '/react/login/workspace/generation-service.js';
+import { updateEditArrowClasses } from '../../lib/generation/service.ts';
 import { openWorkspaceShellCharacterLibrary } from '../../lib/characters/character-lifecycle-service.js';
-import { chat, chat_metadata, getChatMetadataSession } from '/react/login/workspace/chat-state.js';
+import { chat, chat_metadata, getChatMetadataSession } from '../../stores/chat-store.ts';
 import { getComposerSnapshot } from '../../stores/composer-store.ts';
 import {
     createWorkspacePanelCommandPort,

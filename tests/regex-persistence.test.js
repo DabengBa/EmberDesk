@@ -6,7 +6,7 @@ import { createRegexListBridge } from '../app/lib/regex/list-controller.js';
 import { deleteValueByPath, setValueByPath } from '../app/lib/utils/primitives.ts';
 import { createRuntimeSettingsConflictGuard } from '../app/compat/react-runtime-provider.js';
 import { createRuntimeSettingsPersistence, withStrictSettingsSaveFailureHandler } from '../app/lib/settings/runtime-settings-persistence.js';
-import { createBackgroundSettingsController, createWorkspaceSettingsOwner } from '/react/login/workspace/settings.js';
+import { createBackgroundSettingsController, createWorkspaceSettingsOwner } from '../app/compat/workspace-settings.ts';
 
 // Unit proof: production functions with controlled browser and persistence boundaries.
 // The lane creates isolated data/tmp roots; the invoking worker owns cleanup. Budget: 10s.

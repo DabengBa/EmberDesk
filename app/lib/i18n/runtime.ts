@@ -1,10 +1,10 @@
-import { applyI18nTranslations, parseI18nAttributeSpecs } from './data';
+import { applyI18nTranslations, parseI18nAttributeSpecs } from './data.ts';
 import {
     DEFAULT_UI_LOCALE,
     UI_LOCALE_STORAGE_KEY,
     readStoredUiLocale,
     resolveUiLocale,
-} from './ui-locale';
+} from './ui-locale.ts';
 
 const storageKey = UI_LOCALE_STORAGE_KEY;
 const langs = [

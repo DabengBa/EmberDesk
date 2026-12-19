@@ -399,11 +399,11 @@ test.each([
 
 test('authoring bridge reads title and token summaries from native shell nodes', () => {
     const start = authoringBridgeSource.indexOf('function getCharacterAuthoringReactBridgeState(');
-    const end = authoringBridgeSource.indexOf('/**', start);
+    const end = authoringBridgeSource.indexOf('\n}', start) + 2;
     expect(start).toBeGreaterThanOrEqual(0);
     const nodes = { 'character_popup-button-h3': { textContent: '  Legacy title  ' }, result_info_total_tokens: { textContent: ' 42 ' }, result_info_permanent_tokens: { textContent: ' 5 ' } };
     const draft = { name: '', avatar: '', unsupportedFields: [] };
-    const run = new Function('document', 'createCharacterAuthoringDraft', 'createCharacterAuthoringDraftFromCreateState', 'getCharacterAuthoringDirtyFields', 'getCharacterManagementDropdownActions', 'getAuthoringAuxWorldNames', 'isCharacterExternalMediaAllowed', 'getThumbnailUrl', `let create_save = {}, world_names = [], power_user = {}; function getCurrentCharacterAuthoringMode(){return 'create';} function getCurrentCharacterAuthoringSource(){return null;} ${authoringBridgeSource.slice(start, end)}; return getCharacterAuthoringReactBridgeState;`)({ getElementById: id => nodes[id] }, () => draft, () => draft, () => [], () => [], () => [], () => false, vi.fn());
+    const run = new Function('document', 'createCharacterAuthoringDraft', 'createCharacterAuthoringDraftFromCreateState', 'getCharacterAuthoringDirtyFields', 'getCharacterManagementDropdownActions', 'getAuthoringAuxWorldNames', 'isCharacterExternalMediaAllowed', 'getThumbnailUrl', 'requireCharacterLifecycleShellContext', `let create_save = {}, world_names = [], power_user = {}; function getCurrentCharacterAuthoringMode(){return 'create';} function getCurrentCharacterAuthoringSource(){return null;} ${authoringBridgeSource.slice(start, end)}; return getCharacterAuthoringReactBridgeState;`)({ getElementById: id => nodes[id] }, () => draft, () => draft, () => [], () => [], () => [], () => false, vi.fn(), () => ({ state: { power_user: {} } }));
     const state = run();
     expect(state.title).toBe('Legacy title');
     expect(state.tokenSummary).toEqual({ total: '42', permanent: '5' });

@@ -15,7 +15,7 @@ let legacyLoaderHandle = null;
  *
  * @example
  * // New recommended approach:
- * import { showActionLoader } from '/react/login/workspace/action-loader.js';
+ * import { showActionLoader } from '../../compat/workspace-action-loader.js';
  * const handle = showActionLoader({ message: 'Loading...' });
  * // ... do work ...
  * handle.hide();
@@ -42,7 +42,7 @@ export function showLoader() {
  *
  * @example
  * // New recommended approach:
- * import { showActionLoader } from '/react/login/workspace/action-loader.js';
+ * import { showActionLoader } from '../../compat/workspace-action-loader.js';
  * const handle = showActionLoader({ message: 'Loading...' });
  * // ... do work ...
  * await handle.hide();

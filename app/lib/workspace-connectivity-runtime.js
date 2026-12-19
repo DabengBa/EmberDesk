@@ -1,9 +1,9 @@
-import { createWorkspaceRealtimeCoordinator } from '/react/login/workspace/realtime.js';
+import { createWorkspaceRealtimeCoordinator } from './workspace-realtime-coordinator.js';
 
 import { t } from './i18n/runtime.ts';
 import { getCurrentUserHandle } from './user.ts';
 import { sharedEventSource } from './shared-event-source.ts';
-import { isChatSaving } from '/react/login/workspace/chat-state.js';
+import { isChatSaving } from '../stores/chat-store.ts';
 import { event_types, eventSource } from './events.ts';
 
 import { getChat, getCurrentChatGenerationTarget, hasUnresolvedChatWrite, retryPendingChatOperations } from './chat/chat-ops-service.js';

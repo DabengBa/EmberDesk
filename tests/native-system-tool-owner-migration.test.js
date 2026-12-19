@@ -6,9 +6,9 @@ const toolSource = readFileSync(new URL('../app/lib/generation/tools/tool-callin
 
 test('native modules import message, generation and chat-ops owners without the runtime command bridge', () => {
     expect(systemSource).toContain('import { addOneMessage } from \'./message-service.js\';');
-    expect(systemSource).toContain('import { setSending } from \'/react/login/workspace/generation-runtime.js\';');
-    expect(toolSource).toContain('import { addOneMessage, updateMessageBlock } from \'./message-service.js\';');
-    expect(toolSource).toContain('import { saveChatConditional } from \'/react/login/workspace/chat-ops.js\';');
+    expect(systemSource).toContain('import { setSending } from \'../../generation/shared-state-runtime.ts\';');
+    expect(toolSource).toContain('import { addOneMessage, updateMessageBlock } from \'../../chat/messages/message-service.js\';');
+    expect(toolSource).toContain('import { saveChatConditional } from \'../../chat/chat-ops-service.js\';');
     expect(systemSource).not.toMatch(/requestAddOneMessage|requestSetSendButtonState/);
     expect(toolSource).not.toMatch(/requestAddOneMessage|requestSaveChatConditional/);
 });

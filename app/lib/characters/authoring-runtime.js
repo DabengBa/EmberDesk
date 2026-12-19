@@ -11,7 +11,7 @@ import {
     createAuthoringCharacterOperations,
     createCharacterSaveScheduler,
     createCharacterReplaceCoordination,
-} from '/react/login/workspace/characters.js';
+} from '../../compat/workspace-characters.ts';
 import {
     setWorldInfoButtonClass,
     publishReactWorldInfoPanelSnapshot,
@@ -24,8 +24,8 @@ import { t } from '../i18n/runtime.ts';
 import { POPUP_RESULT, POPUP_TYPE, Popup, callGenericPopup } from '../dialogs/popup.js';
 import { renderTemplateAsync } from '../templates.ts';
 import { INTERACTABLE_CONTROL_CLASS } from '../keyboard.ts';
-import { invalidateMainChatRenderProjection } from '/react/login/workspace/chat-render-model.js';
-import { chat_metadata, getChatMetadataSession } from '/react/login/workspace/chat-state.js';
+import { invalidateMainChatRenderProjection } from '../chat/chat-render-model.js';
+import { chat_metadata, getChatMetadataSession } from '../../stores/chat-store.ts';
 import { event_types, eventSource } from '../events.ts';
 import {
     acknowledgeLegacyCharacterWrite,

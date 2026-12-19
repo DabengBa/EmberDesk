@@ -1,5 +1,5 @@
-import { getCharactersOwner } from '../../stores/characters-store';
-import { getRequestHeaders } from '../request-context';
+import { getCharactersOwner } from '../../stores/characters-store.ts';
+import { getRequestHeaders } from '../request-context.ts';
 
 export function getCharaFilename(
     chid: string | number | null = null,

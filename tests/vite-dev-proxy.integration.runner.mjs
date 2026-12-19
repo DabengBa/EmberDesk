@@ -92,41 +92,31 @@ try {
     await vite.listen();
     const origin = `http://127.0.0.1:${vite.httpServer.address().port}`;
 
-    async function fetchWorkspaceEntry(name, source, { hasDefault = false } = {}) {
+    async function fetchWorkspaceEntry(name, source) {
         const entry = await fetch(`${origin}/react/login/workspace/${name}.js`);
         assert.match(entry.headers.get('content-type'), /javascript/);
-        const defaultExport = hasDefault ? `export { default } from ${JSON.stringify(source)};\n` : '';
-        assert.equal(await entry.text(), `export * from ${JSON.stringify(source)};\n${defaultExport}`);
+        assert.equal(await entry.text(), `export * from ${JSON.stringify(source)};\n`);
         const canonical = await fetch(`${origin}${source}`);
         assert.equal(canonical.status, 200);
         assert.match(canonical.headers.get('content-type'), /javascript/);
         return canonical.text();
     }
 
-    assert.match(await fetchWorkspaceEntry('drawer-domain', '/app/lib/workspace-drawer-domain.ts'), /createWorkspaceDrawerService/);
-    assert.match(await fetchWorkspaceEntry('generation-runtime', '/app/lib/generation/runtime.js'), /\/app\/lib\/generation\/facade\.js/);
-    const generationSource = await fetchWorkspaceEntry('generation-service', '/app/lib/generation/service.ts');
+    assert.match(await fetchWorkspaceEntry('foundation', '/app/compat/workspace-foundation.ts'), /shared-libs/);
+    const generationSource = await (await fetch(`${origin}/app/lib/generation/service.ts`)).text();
     assert.match(generationSource, /\/app\/lib\/generation\/service-shell\.ts/);
     const generationShell = await fetch(`${origin}/app/lib/generation/service-shell.ts`);
     assert.equal(generationShell.status, 200);
     assert.match(await generationShell.text(), /from ["']\/app\/lib\/generation\/generation-shell-context\.js["']/);
     assert.match(generationSource, /\/app\/lib\/generation\/shared-state\.ts/);
-    assert.match(await fetchWorkspaceEntry('generation-attempt', '/app/lib/generation/attempt-executor.ts'), /createGenerationLifecycleService/);
-    const actionLoaderSource = await fetchWorkspaceEntry('action-loader', '/app/compat/workspace-action-loader.js');
-    assert.match(actionLoaderSource, /from ["']\/app\/compat\/workspace-notifications\.js["']/);
-    assert.match(actionLoaderSource, /export function showActionLoader/);
-    assert.match(await fetchWorkspaceEntry('settings-runtime', '/app/lib/settings/runtime.js'), /saveSettingsDebounced/);
-    assert.match(await fetchWorkspaceEntry('notifications', '/app/compat/workspace-notifications.js', { hasDefault: true }), /export default notifications/);
 
-    const settingsRuntime = '/app/lib/settings/runtime.js';
-    const settingsModule = await vite.environments.client.moduleGraph.getModuleByUrl(settingsRuntime);
+    const foundationPath = '/app/compat/workspace-foundation.ts';
+    const foundationModule = await vite.environments.client.moduleGraph.getModuleByUrl(foundationPath);
     // Simulate Vite cache-busting this module after an edit in the dev server.
-    settingsModule.lastHMRTimestamp = Date.now();
-    const currentSettingsUrl = `${settingsRuntime}?t=${settingsModule.lastHMRTimestamp}`;
-    const lifecycle = await (await fetch(`${origin}/app/lib/characters/lifecycle-ports.js`)).text();
-    assert.ok(lifecycle.includes(`"${currentSettingsUrl}"`), 'Vite imports the current settings module');
-    const settingsEntry = await (await fetch(`${origin}/react/login/workspace/settings-runtime.js`)).text();
-    assert.equal(settingsEntry, `export * from ${JSON.stringify(currentSettingsUrl)};\n`);
+    foundationModule.lastHMRTimestamp = Date.now();
+    const currentFoundationUrl = `${foundationPath}?t=${foundationModule.lastHMRTimestamp}`;
+    const foundationEntry = await (await fetch(`${origin}/react/login/workspace/foundation.js`)).text();
+    assert.equal(foundationEntry, `export * from ${JSON.stringify(currentFoundationUrl)};\n`);
 
     const csrf = await fetch(`${origin}/csrf-token`);
     assert.deepEqual(await csrf.json(), { token: 'fixture-token' });

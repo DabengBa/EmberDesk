@@ -1,4 +1,4 @@
-import { debounce_timeout } from '../constants';
+import { debounce_timeout } from '../constants.ts';
 
 export const debounceMap = new WeakMap<Function, ReturnType<typeof setTimeout>>();
 

@@ -1,6 +1,6 @@
 import { substituteParams, name1, extension_prompt_roles, getExtensionPromptByName } from '../generation/prompt-runtime.js';
 import toastr from '../../compat/workspace-notifications.js';
-import { characters, this_chid, menu_type, create_save, getCurrentChatId } from '/react/login/workspace/characters.js';
+import { characters, this_chid, menu_type, create_save, getCurrentChatId } from '../../compat/workspace-characters.ts';
 import { openWorkspaceShellWorldInfo, world_names, importEmbeddedWorldInfo } from '../world-info/world-info.js';
 import { power_user } from '../settings/power-user.js';
 import { getCharaFilename } from '../utils/index.ts';
@@ -9,7 +9,7 @@ import { getTagKeyForEntity } from '../tags/index.js';
 import { getRegexedString, regex_placement, isScopedScriptsAllowed, allowScopedScripts } from '../regex/engine.js';
 import { registerImportConfirmPorts } from './import-confirm/shell-context.js';
 import { getTokenCountAsync } from '../tokenizers/index.ts';
-import { chat_metadata } from '/react/login/workspace/chat-state.js';
+import { chat_metadata } from '../../stores/chat-store.ts';
 import { extension_prompts } from '../generation/shared-state-runtime.ts';
 import { event_types, eventSource } from '../events.ts';
 import { registerWorldInfoShellContext } from '../world-info/world-info-shell-context.js';

@@ -160,7 +160,7 @@ describe('options menu + character context menu React surfaces', () => {
     test('branch-chat visibility is owned by the React options-menu state, not jQuery writes', () => {
         const chatBranch = readRepoFile('app/lib/chat/runtime/chat-branch.js');
         const panels = readRepoFile('app/workspace-panels.tsx');
-        expect(chatBranch).toContain('from \'/react/login/workspace/options-menu-state.js\'');
+        expect(chatBranch).toContain('from \'../../../components/options-menu/options-menu-state.ts\'');
         expect(chatBranch).not.toContain('requestWorkspaceSetOptionsMenuBranchVisibility');
         const owner = readRepoFile('app/components/options-menu/options-menu-state.ts');
         expect(owner).toContain('export function setOptionsMenuBranchVisibility');

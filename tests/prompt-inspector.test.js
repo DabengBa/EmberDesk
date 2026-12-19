@@ -197,7 +197,7 @@ describe('prompt inspector wiring (structure)', () => {
     test('sendMessageAsUser delegates message construction to buildUserMessage', () => {
         const script = read('app/lib/chat/session-runtime.js');
         const service = read('app/lib/chat/user-message-service.js');
-        expect(script).toContain('import { createChatPublicationAccessors } from \'/react/login/workspace/chat.js\';');
+        expect(script).toContain('import { createChatPublicationAccessors } from \'./index.js\';');
         expect(script).toContain('const chatPublicationAccessors = createChatPublicationAccessors({');
         expect(script).toContain('export const buildUserMessage = (...args) => chatPublicationAccessors.buildUserMessage(...args);');
         expect(script).toContain('export const sendMessageAsUser = (...args) => chatPublicationAccessors.sendMessageAsUser(...args);');

@@ -9,11 +9,9 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 function resolveSourcePath(fromDir, specifier) {
     const raw = specifier.startsWith('@/')
         ? path.join(REPO_ROOT, 'app', specifier.slice(2))
-        : specifier.startsWith('@sillytavern/')
-            ? path.join(REPO_ROOT, 'public/scripts', specifier.slice('@sillytavern/'.length))
-            : specifier.startsWith('.')
-                ? path.resolve(fromDir, specifier)
-                : null;
+        : specifier.startsWith('.')
+            ? path.resolve(fromDir, specifier)
+            : null;
     if (!raw) return null;
     for (const candidate of [raw, `${raw}.ts`, `${raw}.js`, path.join(raw, 'index.ts'), path.join(raw, 'index.js')]) {
         if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {

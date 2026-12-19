@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { createRuntimeSettingsConflictGuard } from '../app/compat/react-runtime-provider.js';
 import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-settings-persistence.js';
-import { createBackgroundSettingsController, createWorkspaceSettingsOwner } from '/react/login/workspace/settings.js';
+import { createBackgroundSettingsController, createWorkspaceSettingsOwner } from '../app/compat/workspace-settings.ts';
 
 // Component-level DOM double: real browser/dialog and real jQuery integration are
 // separately owned by the coordinator's browser validation.
@@ -270,6 +270,7 @@ describe('native notifications compatibility', () => {
             },
             feature_settings: {}, migrateSettings: () => {},
             loadWorkspacePanelsModule: async () => ({ mountRegexSettings: vi.fn() }),
+            publishRegexPanelProps: vi.fn(),
             regexListBridge: { refresh: vi.fn() },
             createRegexPresetController: config => { controller = createRegexPresetController(config); return controller; },
             getScriptsByType: () => [], getScriptsForTarget: () => [], captureRegexTarget: () => {},

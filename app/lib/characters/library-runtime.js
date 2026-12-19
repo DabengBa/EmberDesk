@@ -13,7 +13,7 @@ import {
     updateCharacterSearchSort,
     createCharacterQueries,
     createCharacterDeleteReconciliation,
-} from '/react/login/workspace/characters.js';
+} from '../../compat/workspace-characters.ts';
 import { charactersOwner, selectCharacterById, setMenuType, setCharacterId } from './lifecycle-ports.js';
 import DOMPurify from 'dompurify';
 import { humanizedDateTime, favsToHotswap } from '../dom/RossAscends-mods.js';
@@ -45,7 +45,7 @@ import { t, translate } from '../i18n/runtime.ts';
 import { characterGroupOverlay, initializeCharacterGroupOverlay } from './bulk-edit/BulkEditOverlay.js';
 import { preserveNeutralChat, restoreNeutralChat } from '../chat/neutral-state.ts';
 import { Popup, POPUP_TYPE, POPUP_RESULT, callGenericPopup } from '../dialogs/popup.js';
-import { chat_metadata } from '/react/login/workspace/chat-state.js';
+import { chat_metadata } from '../../stores/chat-store.ts';
 import { accountStorage } from '../account-storage.ts';
 import { event_types, eventSource } from '../events.ts';
 import {

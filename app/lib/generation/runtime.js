@@ -19,9 +19,9 @@ import {
     installGenerationCompatFacade,
 } from './facade.js';
 import toastr from '../../compat/workspace-notifications.js';
-import { updateOptionsMenuState } from '/react/login/workspace/options-menu-state.js';
+import { updateOptionsMenuState } from '../../components/options-menu/options-menu-state.ts';
 import { scheduleMainChatMessageListPanelRefresh } from '../chat/main-chat-store.ts';
-import { this_chid, name2, getCurrentChatId } from '/react/login/workspace/characters.js';
+import { this_chid, name2, getCurrentChatId } from '../../compat/workspace-characters.ts';
 
 import { neutralCharacterName, newAssistantChat } from '../chat/session-runtime.js';
 import { settingsOwner } from '../settings/runtime.js';
@@ -52,14 +52,14 @@ import {
     getChatMetadataSession,
     editedMessageId as this_edit_mes_id,
     setEditedMessageId,
-} from '/react/login/workspace/chat-state.js';
+} from '../../stores/chat-store.ts';
 import { setComposerValue, getComposerSnapshot } from '../../stores/composer-store.ts';
 
 import { removeReasoningFromString } from '../chat/reasoning/reasoning.js';
 import { system_message_types } from '../chat/messages/system-messages.js';
 import { event_types, eventSource } from '../events.ts';
 
-import { executeGenerationRequestInShell, getCurrentGenerationContextIdentity, isUserStoppedGeneration } from '/react/login/workspace/generation-service.js';
+import { executeGenerationRequestInShell, getCurrentGenerationContextIdentity, isUserStoppedGeneration } from './service.ts';
 import { cleanUpMessage, scrollChatToBottom } from '../chat/messages/message-service.js';
 import { createGenerationRuntimeControls, getGenerationLifecycleService, registerGenerationShellContext } from './generation-shell-context.js';
 import { saveChatConditional, saveChatDebounced } from '../chat/chat-ops-service.js';
@@ -164,7 +164,7 @@ const {
 export { installGenerationEvents };
 
 const generationRuntimeControls = createGenerationRuntimeControls({
-    load: () => import('/react/login/workspace/generation-attempt.js'),
+    load: () => import('./attempt-executor.ts'),
     readIdentity: getCurrentGenerationContextIdentity,
 
     installAttempt: installGenerationAttemptExecutor,

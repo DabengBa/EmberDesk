@@ -1,6 +1,6 @@
 import { getWorkspaceBulkDeleteController } from './dialogue-store.ts';
 import { is_send_press, extension_prompts, setExtensionPrompts } from '../generation/facade.js';
-import { characters, this_chid, name2, menu_type, getCurrentChatId } from '/react/login/workspace/characters.js';
+import { characters, this_chid, name2, menu_type, getCurrentChatId } from '../../compat/workspace-characters.ts';
 import { selected_button, writeSelectedButton, setCharacterId, setCharacterName } from '../characters/lifecycle-ports.js';
 import { power_user, applyStylePins } from '../settings/power-user.js';
 import {
@@ -27,7 +27,7 @@ import {
     setChatSaving,
     editedMessageId as this_edit_mes_id,
     setEditedMessageId,
-} from '/react/login/workspace/chat-state.js';
+} from '../../stores/chat-store.ts';
 import { POPUP_TYPE, Popup, callGenericPopup } from '../dialogs/popup.js';
 import { event_types, eventSource } from '../events.ts';
 import { compressRequest } from '../generation/request-compression.js';
@@ -52,7 +52,7 @@ import {
 import { itemizedPrompts, generationCaller } from '../generation/runtime.js';
 import { setActiveCharacter } from '../settings/runtime.js';
 import { select_rm_characters } from '../characters/library-runtime.js';
-import { syncWorkspaceSessionFromRuntime } from '/react/login/workspace/route-bridge.js';
+import { syncWorkspaceSessionFromRuntime } from '../workspace-route-bridge.ts';
 import { getLastMessageId } from '../macros/legacy-macros.js';
 import { humanizedDateTime } from '../dom/RossAscends-mods.js';
 import { system_message_types } from './messages/system-messages.js';

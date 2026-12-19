@@ -1,7 +1,7 @@
 import toastr from '../../compat/workspace-notifications.js';
 import { scheduleMainChatMessageListPanelRefresh } from '../chat/main-chat-store.ts';
 import { is_send_press } from '../generation/facade.js';
-import { characters, this_chid, getCurrentChatId } from '/react/login/workspace/characters.js';
+import { characters, this_chid, getCurrentChatId } from '../../compat/workspace-characters.ts';
 import { chatPublicationAccessors, cancelDebouncedChatSave } from '../chat/session-runtime.js';
 import {
     charSetAuxWorlds,
@@ -18,7 +18,7 @@ import { power_user } from '../settings/power-user.js';
 import { delay, getCharaFilename } from '../utils/index.ts';
 import { cancelDebouncedMetadataSave } from '../settings/feature-settings.js';
 import { t } from '../i18n/runtime.ts';
-import { invalidateMainChatRenderProjection } from '/react/login/workspace/chat-render-model.js';
+import { invalidateMainChatRenderProjection } from '../chat/chat-render-model.js';
 import { createCharacterAuthoringDraft } from './authoring-model.js';
 import { createWorkspacePanelCommandPort } from '../../compat/workspace-panel-host.js';
 registerWorldInfoUiPorts({ createWorkspacePanelCommandPort });

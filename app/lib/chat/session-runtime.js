@@ -1,9 +1,9 @@
 import { substituteParams, name1 } from '../generation/prompt-runtime.js';
 import toastr from '../../compat/workspace-notifications.js';
-import { characters, this_chid, name2, getCurrentChatId } from '/react/login/workspace/characters.js';
+import { characters, this_chid, name2, getCurrentChatId } from '../../compat/workspace-characters.ts';
 import { cancelDebouncedMetadataSave } from '../settings/feature-settings.js';
 import * as chatDomain from './index.js';
-import { createChatPublicationAccessors } from '/react/login/workspace/chat.js';
+import { createChatPublicationAccessors } from './index.js';
 import { chatHistoryOperations, pastChatsPresenter, displayPastChats } from './history-runtime.js';
 import { charactersOwner, setCharacterId, setCharacterName } from '../characters/lifecycle-ports.js';
 import { humanizedDateTime, getMessageTimeStamp } from '../dom/RossAscends-mods.js';
@@ -20,7 +20,7 @@ import {
     chat,
     chat_metadata,
     setChatMetadata,
-} from '/react/login/workspace/chat-state.js';
+} from '../../stores/chat-store.ts';
 import { getComposerSnapshot } from '../../stores/composer-store.ts';
 import { buildGreetingOptions } from './greetings.ts';
 import { SAFETY_CHAT, sendSystemMessage, system_message_types } from './messages/system-messages.js';
