@@ -403,19 +403,15 @@ describe('Phase 0 legacy backflow guard', () => {
         expect(staleEdges).toEqual([]);
     });
 
-    test('forbids adding new vite.config.ts workspaceEntries entries', () => {
-        const block = viteConfigSource.match(/export const workspaceEntries(?::[^=]+)?\s*=\s*\{([\s\S]*?)\};/)?.[1] ?? '';
-        const currentKeys = Array.from(block.matchAll(/['"]([^'"]+)['"]\s*:/g), match => match[1]);
-        const allowed = new Set(baseline.workspaceEntries);
-        const currentSet = new Set(currentKeys);
-        expect(currentKeys.filter(key => !allowed.has(key))).toEqual([]);
-        expect(baseline.workspaceEntries.filter(key => !currentSet.has(key))).toEqual([]);
-    });
-
-    test('keeps vite.config.ts free of retired nativeServicePaths and @sillytavern alias', () => {
+    test('keeps vite.config.ts free of retired workspaceEntries, nativeServicePaths, @sillytavern, and preTransformRequests', () => {
+        expect(baseline.workspaceEntries).toEqual([]);
         expect(baseline.nativeServicePaths).toEqual([]);
+        expect(viteConfigSource).not.toContain('workspaceEntries');
+        expect(viteConfigSource).not.toContain('nativeWorkspaceEntries');
         expect(viteConfigSource).not.toContain('resolveNativeServicePaths');
         expect(viteConfigSource).not.toContain('nativeServicePaths');
         expect(viteConfigSource).not.toContain('@sillytavern');
+        expect(viteConfigSource).not.toContain('preTransformRequests');
+        expect(viteConfigSource).not.toContain('preserveEntrySignatures');
     });
 });

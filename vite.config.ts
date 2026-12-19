@@ -5,8 +5,6 @@ import stylex from '@stylexjs/unplugin/vite';
 import path from 'node:path';
 import { getDevServerConfig } from './vite-dev-server-config.mjs';
 
-export const workspaceEntries: Record<string, string> = {};
-
 export default defineConfig(({ mode, command }) => {
     let devServer: import('vite').ViteDevServer | undefined;
     const isLoginBuild = mode === 'login';
@@ -49,8 +47,6 @@ export default defineConfig(({ mode, command }) => {
         },
 
         server: {
-            // Native service imports are fetched through the backend proxy, not transformed by Vite.
-            preTransformRequests: false,
             ...getDevServerConfig(process.env, () => devServer),
         },
 
@@ -60,15 +56,7 @@ export default defineConfig(({ mode, command }) => {
             rolldownOptions: command === 'build' ? {
                 // Showdown only needs this Node fallback when no browser DOM exists.
                 external: ['happy-dom'],
-                input: {
-                    index: path.resolve(process.cwd(), 'index.html'),
-                    ...Object.fromEntries(Object.entries(workspaceEntries).map(([name, source]) => [name, path.resolve(process.cwd(), `.${source}`)])),
-                },
-                preserveEntrySignatures: 'strict',
-                output: {
-                    entryFileNames: chunk => Object.hasOwn(workspaceEntries, chunk.name)
-                        ? '[name].js' : 'assets/[name]-[hash].js',
-                },
+                input: path.resolve(process.cwd(), 'index.html'),
             } : undefined,
         },
     };

@@ -1,15 +1,9 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
-import { workspaceEntries } from '../vite.config.ts';
 
 const testsRoot = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(testsRoot, '..');
-
-const workspaceAliases = Object.entries(workspaceEntries).map(([name, source]) => ({
-    find: `/react/login/${name}.js`,
-    replacement: path.resolve(repoRoot, `.${source}`),
-}));
 
 export default defineConfig({
     root: testsRoot,
@@ -19,7 +13,6 @@ export default defineConfig({
                 find: '../media-presentation.ts',
                 replacement: path.resolve(testsRoot, 'helpers/compiled-chat-media-presentation.mjs'),
             },
-            ...workspaceAliases,
             { find: /^@\/(.*)$/, replacement: `${path.resolve(repoRoot, 'app')}/$1` },
         ],
     },

@@ -431,7 +431,7 @@ export {
     deactivateSendButtons,
 };
 
-// Re-exports for remaining legacy public/scripts/ callers (st-context)
+// Re-exports for generation facade and runtime consumers
 export * from './facade.js';
 export * from './prompt-runtime.js';
 export { main_api } from '../settings/workspace-settings.ts';

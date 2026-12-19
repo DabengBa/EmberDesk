@@ -1,10 +1,5 @@
 /**
  * Compiled owner for the action-loader subsystem.
- *
- * Served to native browser callers at `/react/login/workspace/action-loader.js`
- * so every caller shares the same module identity and synchronous named
- * exports. Native services are deliberately imported from `/scripts/...`
- * so this entry shares their live state instead of bundling duplicate copies.
  */
 import * as stylex from '@stylexjs/stylex';
 import { actionLoaderStyles } from '@/styles/action-loader.styles';

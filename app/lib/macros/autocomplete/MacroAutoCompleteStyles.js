@@ -1,9 +1,7 @@
 /**
- * Compiled owner for native macro-autocomplete presentation.
+ * Compiled owner for macro-autocomplete presentation.
  *
- * Native macro modules import `/scripts/autocomplete/MacroAutoCompleteStyles.js`,
- * which re-exports this entry, so all generated StyleX classes come from one
- * place while registry/runtime state stays in the classic browser modules.
+ * All generated StyleX classes for macro autocomplete come from this module.
  */
 import * as stylex from '@stylexjs/stylex';
 import { macroAutocompleteStyles as styles } from '../../../styles/macro-autocomplete.styles.ts';

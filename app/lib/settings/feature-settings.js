@@ -3,7 +3,7 @@
  *
  * `feature_settings` is the settings data bag shared by built-in
  * features (note/regex/variables). The template helpers
- * render built-in feature templates from public/scripts/extensions/, and
+ * render built-in feature HTML templates, and
  * `writeExtensionField*` maintains `data.extensions.*` character-card
  * metadata (spec-v2 card field, unrelated to the retired extension system).
  */
@@ -58,7 +58,7 @@ export function saveMetadataDebounced() {
 /**
  * Provides an ability for built-in features to render HTML templates synchronously.
  * Templates sanitation and localization is forced.
- * @param {string} featureName Feature directory under public/scripts/extensions
+ * @param {string} featureName Built-in feature directory name
  * @param {string} templateId Template ID
  * @param {object} templateData Additional data to pass to the template
  * @returns {string} Rendered HTML
@@ -72,7 +72,7 @@ export function renderFeatureTemplate(featureName, templateId, templateData = {}
 /**
  * Provides an ability for built-in features to render HTML templates asynchronously.
  * Templates sanitation and localization is forced.
- * @param {string} featureName Feature directory under public/scripts/extensions
+ * @param {string} featureName Built-in feature directory name
  * @param {string} templateId Template ID
  * @param {object} templateData Additional data to pass to the template
  * @returns {Promise<string>} Rendered HTML

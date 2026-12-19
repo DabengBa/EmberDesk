@@ -113,20 +113,19 @@ function isValueOfType(value, type) {
 export function detectMacroSource() {
     const stack = new Error().stack?.split('\n').map(line => line.trim()) ?? [];
 
-    const isExtension = stack.some(line => line.includes('/scripts/extensions/'));
-    const isThirdParty = stack.some(line => line.includes('/scripts/extensions/third-party/'));
+    const thirdPartyPattern = /\/extensions\/third-party\/([^/]+)\//;
+    const extensionPattern = /\/extensions\/([^/]+)\//;
+
+    const thirdPartyMatch = stack.map(line => line.match(thirdPartyPattern)).find(Boolean);
+    const extensionMatch = stack.map(line => line.match(extensionPattern)).find(Boolean);
+    const isThirdParty = Boolean(thirdPartyMatch);
+    const isExtension = Boolean(extensionMatch);
 
     let source = 'unknown';
-    if (isThirdParty) {
-        const match = stack.find(line => line.includes('/scripts/extensions/third-party/'));
-        if (match) {
-            source = match.replace(/^.*?\/scripts\/extensions\/third-party\/([^/]+)\/.*$/, '$1');
-        }
-    } else if (isExtension) {
-        const match = stack.find(line => line.includes('/scripts/extensions/'));
-        if (match) {
-            source = match.replace(/^.*?\/scripts\/extensions\/([^/]+)\/.*$/, '$1');
-        }
+    if (thirdPartyMatch) {
+        source = thirdPartyMatch[1];
+    } else if (extensionMatch) {
+        source = extensionMatch[1];
     } else {
         // Find the first meaningful caller outside MacroRegistry
         const callerIdx = stack.findIndex(line =>
@@ -134,8 +133,8 @@ export function detectMacroSource() {
         );
         if (callerIdx >= 0 && callerIdx + 1 < stack.length) {
             const callerLine = stack[callerIdx + 1];
-            // Extract script path from stack frame
-            const scriptMatch = callerLine.match(/\/((?:scripts\/)?(?:macros\/)?[^/]+\.js)/);
+            // Extract module path from stack frame
+            const scriptMatch = callerLine.match(/\/((?:macros\/)?[^/]+\.js)/);
             if (scriptMatch) {
                 source = scriptMatch[1];
             }

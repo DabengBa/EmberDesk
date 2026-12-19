@@ -4,15 +4,9 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import stylex from '@stylexjs/unplugin/vite';
 import { playwright } from '@vitest/browser-playwright';
-import { workspaceEntries } from '../vite.config.ts';
 
 const testsRoot = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(testsRoot, '..');
-
-const workspaceAliases = Object.entries(workspaceEntries).map(([name, source]) => ({
-    find: `/react/login/${name}.js`,
-    replacement: path.resolve(repoRoot, `.${source}`),
-}));
 
 export default defineConfig({
     root: testsRoot,
@@ -24,7 +18,6 @@ export default defineConfig({
     },
     resolve: {
         alias: [
-            ...workspaceAliases,
             { find: /^@\/(.*)$/, replacement: `${path.resolve(repoRoot, 'app')}/$1` },
         ],
     },

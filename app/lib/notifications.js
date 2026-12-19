@@ -1,9 +1,7 @@
 /**
  * Compiled owner for the notification subsystem.
  *
- * Served to native browser callers at `/react/login/workspace/notifications.js`
- * so every caller shares the same module identity and synchronous named
- * exports. DOM rendering stays in this one module; StyleX classes are attached
+ * DOM rendering stays in this one module; StyleX classes are attached
  * to the real nodes it creates.
  */
 import * as stylex from '@stylexjs/stylex';

@@ -1,10 +1,3 @@
-import { workspaceEntries } from './vite.config.ts';
-
-// The browser imports these modules by their emitted URLs, not their source paths.
-const workspace = Object.entries(workspaceEntries).map(([name, source]) => [
-    `/react/login/${name}.js`, [`.${source}`],
-]);
-
 const root = {
     entry: [
         'recover.js', 'doctor.config.js', 'src/healthcheck.ts',
@@ -19,7 +12,6 @@ const root = {
     ],
     paths: {
         '/scripts/*': ['./public/scripts/*'],
-        ...Object.fromEntries(workspace),
     },
 };
 

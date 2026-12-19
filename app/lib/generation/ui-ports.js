@@ -1,6 +1,5 @@
-// Shell & UI ports for legacy-owned public/scripts/ dependencies
-// (feature-settings, local-dialogs, popup, power-user, st-context, utils)
-// until Phase 4 migrates those modules into app/lib/.
+// Shell & UI ports for generation runtime dependencies
+// (feature-settings, local-dialogs, popup, power-user, utils).
 
 function createUnregisteredConstructor(name) {
     return function UnregisteredGenerationPort() {

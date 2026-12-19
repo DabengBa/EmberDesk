@@ -1,5 +1,4 @@
-// Runtime UI ports for legacy-owned dialog, popup, drag-and-drop, and panel command helpers
-// until those modules migrate out of public/scripts/ in Phases 3C/3D/4.
+// Runtime UI ports for dialog, popup, drag-and-drop, and panel command helpers.
 const uiPorts = {
     extractDataFromPng: null,
     checkOverwriteExistingData: null,
