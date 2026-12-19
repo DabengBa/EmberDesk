@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useHotkey } from '@tanstack/react-hotkeys';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import * as stylex from '@stylexjs/stylex';
@@ -234,11 +235,10 @@ function useRowReorder<T>({ entries, getId, onMove, rowSelector, idDataKey }: {
 
     // Escape cancels a live drag; a rAF loop auto-scrolls the panel while the
     // pointer hovers near the list edges.
+    useHotkey('Escape', cancelDrag, { enabled: Boolean(drag?.id), ignoreInputs: false });
+
     useEffect(() => {
         if (!drag?.id) return;
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') cancelDrag();
-        };
         const scroller = containerRef.current?.closest<HTMLElement>('.scrollableInner');
         let frame: number;
         const scroll = () => {
@@ -256,12 +256,10 @@ function useRowReorder<T>({ entries, getId, onMove, rowSelector, idDataKey }: {
             frame = requestAnimationFrame(scroll);
         };
         frame = requestAnimationFrame(scroll);
-        document.addEventListener('keydown', onKeyDown);
         return () => {
             cancelAnimationFrame(frame);
-            document.removeEventListener('keydown', onKeyDown);
         };
-    }, [drag?.id, cancelDrag, updateDragTarget]);
+    }, [drag?.id, updateDragTarget]);
 
     return { containerRef, drag, getDragHandleProps };
 }

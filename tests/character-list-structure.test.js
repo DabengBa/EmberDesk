@@ -173,7 +173,7 @@ describe('character list structure', () => {
         expect(workspacePanelsSource).toContain('commands?.runManagementAction?.(');
         expect(workspacePanelsSource).toContain('aria-haspopup="menu"');
         expect(workspacePanelsSource).toContain('role="menuitem"');
-        expect(workspacePanelsSource).toContain('event.key === \'Escape\'');
+        expect(workspacePanelsSource).toMatch(/useHotkey\(\s*'Escape'/);
     });
 
     test('keeps generated character row selectors and active-state hooks stable', () => {

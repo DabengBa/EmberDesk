@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { HotkeysProvider, useHotkeys } from '@tanstack/react-hotkeys';
 import { useMutation } from '@tanstack/react-query';
+import { appHotkeys } from '../../lib/hotkeys/app-hotkeys';
 import * as stylex from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import type { AuthoringCommands } from '../../lib/workspace/commands';
@@ -17,7 +19,20 @@ import { AuthoringWorkspacePanelBasics } from './AuthoringWorkspacePanelBasics';
 import { AuthoringWorkspacePanelAdvanced } from './AuthoringWorkspacePanelAdvanced';
 import { RubySwitch } from '../ruby/RubyCharacterInfo';
 
-export function AuthoringWorkspacePanel({
+export function AuthoringWorkspacePanel(props: {
+    kind: 'characterAuthoring';
+    state?: unknown;
+    commands?: AuthoringCommands;
+    detailActionsHost?: HTMLElement | null;
+}) {
+    return (
+        <HotkeysProvider scope="authoring">
+            <AuthoringWorkspacePanelBody {...props} />
+        </HotkeysProvider>
+    );
+}
+
+function AuthoringWorkspacePanelBody({
     kind,
     state,
     commands,
@@ -355,21 +370,42 @@ export function AuthoringWorkspacePanel({
                 </fieldset>
     );
 
+    const panelRef = useRef<HTMLElement>(null);
+
+    useHotkeys([
+        {
+            hotkey: appHotkeys['authoring.save'],
+            callback: () => {
+                void submitDraft();
+            },
+            options: { target: panelRef, ignoreInputs: false },
+        },
+        {
+            hotkey: appHotkeys['authoring.save'],
+            callback: () => {
+                void submitDraft();
+            },
+            options: { enabled: Boolean(expandedField), ignoreInputs: false },
+        },
+        {
+            hotkey: 'Escape',
+            callback: () => {
+                setExpandedField(null);
+            },
+            options: { enabled: Boolean(expandedField), ignoreInputs: false },
+        },
+    ]);
+
     return (
         <WorkspacePanelShell kind={kind} title={title} hideTitle={!isCreateMode} status={authoringCommandMutation.isError ? 'error' : 'success'} hideDiagnostics={true}>
             <section
+                ref={panelRef}
                 {...stylex.props(authoringStyles.panel)}
                 role="presentation"
                 data-doc-id="feature.character_library_panel term.character_card page.chat_workspace"
                 data-react-authoring-owner={kind}
                 data-react-authoring-mode={bridgeState.mode ?? 'create'}
                 data-react-authoring-dirty={authoringSession.dirty ? 'true' : 'false'}
-                onKeyDown={(event) => {
-                    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
-                        event.preventDefault();
-                        submitDraft();
-                    }
-                }}
             >
                 {!isCreateMode && detailActionsHost ? createPortal(tools, detailActionsHost) : tools}
                 {!isCreateMode && typeof draft.avatar === 'string' && <RubySwitch key={draft.avatar} avatar={draft.avatar} />}
@@ -569,16 +605,6 @@ export function AuthoringWorkspacePanel({
                         }}
                         onMouseUp={event => event.stopPropagation()}
                         onClick={event => event.stopPropagation()}
-                        onKeyDown={(event) => {
-                            if (event.key === 'Escape') {
-                                event.stopPropagation();
-                                setExpandedField(null);
-                            }
-                            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
-                                event.preventDefault();
-                                submitDraft();
-                            }
-                        }}
                     >
                         <dialog open aria-modal="true" aria-label={translate(expandedField.label)} {...stylex.props(authoringStyles.modalCard)}>
                             <div {...stylex.props(authoringStyles.modalHead)}>

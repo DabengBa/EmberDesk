@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type TextareaHTMLAttributes } from 'react';
+import { useHotkey } from '@tanstack/react-hotkeys';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
@@ -45,6 +46,15 @@ export function AuthoringActionsMenu({ actions, disabled, onRun, onOpen }: {
         () => [...actions.filter(action => !action.danger), ...actions.filter(action => action.danger)],
         [actions],
     );
+    useHotkey(
+        'Escape',
+        () => {
+            setOpen(false);
+            triggerRef.current?.focus({ preventScroll: true });
+        },
+        { enabled: open, capture: true, ignoreInputs: false },
+    );
+
     useEffect(() => {
         if (!open) return;
         const firstItem = menuRef.current?.querySelector('button');
@@ -52,18 +62,9 @@ export function AuthoringActionsMenu({ actions, disabled, onRun, onOpen }: {
         const onPointerDown = (event: PointerEvent) => {
             if (!wrapRef.current?.contains(event.target as Node)) setOpen(false);
         };
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                event.stopPropagation();
-                setOpen(false);
-                triggerRef.current?.focus({ preventScroll: true });
-            }
-        };
         document.addEventListener('pointerdown', onPointerDown, true);
-        document.addEventListener('keydown', onKeyDown, true);
         return () => {
             document.removeEventListener('pointerdown', onPointerDown, true);
-            document.removeEventListener('keydown', onKeyDown, true);
         };
     }, [open]);
     if (orderedActions.length === 0) return null;

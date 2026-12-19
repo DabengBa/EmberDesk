@@ -1,18 +1,30 @@
 import { useMemo, useState } from 'react';
+import { HotkeysProvider, useHotkey } from '@tanstack/react-hotkeys';
 import * as stylex from '@stylexjs/stylex';
 import { createPortal } from 'react-dom';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { authoringStyles } from '@/styles/workspace-panels.styles.js';
 
-export function CharacterTagManagerDialog({
-    values,
-    onChange,
-    onClose,
-}: {
+type CharacterTagManagerDialogProps = {
     values: string[];
     onChange: (values: string[]) => void;
     onClose: () => void;
-}) {
+};
+
+export function CharacterTagManagerDialog(props: CharacterTagManagerDialogProps) {
+    return (
+        <HotkeysProvider scope="tag-manager-dialog" exclusive>
+            <CharacterTagManagerDialogBody {...props} />
+        </HotkeysProvider>
+    );
+}
+
+function CharacterTagManagerDialogBody({
+    values,
+    onChange,
+    onClose,
+}: CharacterTagManagerDialogProps) {
+    useHotkey('Escape', onClose, { ignoreInputs: false });
     useTranslated('');
     const [query, setQuery] = useState('');
     const [pending, setPending] = useState('');
@@ -59,12 +71,6 @@ export function CharacterTagManagerDialog({
             role="presentation"
             onMouseDown={event => {
                 if (event.target === event.currentTarget) {
-                    onClose();
-                }
-            }}
-            onKeyDown={event => {
-                if (event.key === 'Escape') {
-                    event.stopPropagation();
                     onClose();
                 }
             }}

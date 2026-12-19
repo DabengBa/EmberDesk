@@ -26,6 +26,7 @@ import { debounce, getStringHash, isValidUrl } from '../utils/utils.js';
 import { Popup } from '../dialogs/popup.js';
 import { selectCharacterById } from '../characters/character-lifecycle-service.js';
 import { createDragController, dragElementWithController, getContentSize, setContentSize } from './RossAscends-drag.js';
+import { getHotkeyManager } from '@tanstack/react-hotkeys';
 import { processWorkspaceHotkeys } from './RossAscends-hotkeys.js';
 
 let historyRowCommandHandler = () => false;
@@ -403,12 +404,21 @@ export function initRossMods({ drawerService, ...drawerCommands } = {}) {
         hotkeyTargets, console,
     };
     const processHotkeys = event => processWorkspaceHotkeys(event, hotkeyDeps);
+    const hotkeyManager = getHotkeyManager();
+    const workspaceHotkeyOptions = {
+        ignoreInputs: false,
+        preventDefault: false,
+        stopPropagation: false,
+        ignoreDefaultPrevented: true,
+        target: document,
+    };
 
-    document.addEventListener('keydown', async function (event) {
-        if (event.key !== 'Escape') await processHotkeys(event);
-    });
+    hotkeyManager.register('Control+Shift+ArrowUp', event => { void processHotkeys(event); }, workspaceHotkeyOptions);
+    hotkeyManager.register('Control+Shift+ArrowDown', event => { void processHotkeys(event); }, workspaceHotkeyOptions);
+    hotkeyManager.register('Enter', event => { void processHotkeys(event); }, workspaceHotkeyOptions);
     // Let the React chat owner consume edit/stop Escape before legacy panels.
-    window.addEventListener('keydown', async function (event) {
-        if (event.key === 'Escape' && !event.defaultPrevented) await processHotkeys(event);
+    hotkeyManager.register('Escape', event => { void processHotkeys(event); }, {
+        ...workspaceHotkeyOptions,
+        target: window,
     });
 }

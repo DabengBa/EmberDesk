@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { test } from 'vitest';
 import { createDragController, dragElementWithController, getContentSize, setContentSize } from '../app/lib/dom/RossAscends-drag.js';
+import { getHotkeyManager, HotkeyManager } from '@tanstack/react-hotkeys';
 import { processWorkspaceHotkeys } from '../app/lib/dom/RossAscends-hotkeys.js';
 
 const source = name => {
@@ -134,25 +135,35 @@ test('reduced motion updates native classes and duration', () => {
 });
 
 test('Escape honors React preventDefault and otherwise reaches drawer handlers in order', async () => {
+    HotkeyManager.resetInstance();
     const ross = source('RossAscends-mods.js');
     const handlers = {};
-    const win = { innerWidth: 1200, addEventListener: (type, fn) => { handlers[`window:${type}`] = fn; } };
-    const doc = { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener: (type, fn) => { handlers[`document:${type}`] = fn; } };
+    const win = { innerWidth: 1200, addEventListener: (type, fn) => { handlers[`window:${type}`] = fn; }, removeEventListener() {} };
+    const doc = { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener: (type, fn) => { handlers[`document:${type}`] = fn; }, removeEventListener() {} };
+    const prevDocument = globalThis.document;
+    globalThis.document = doc;
     const seen = [];
-    const init = runInNewContext(`(${extract(ross, 'export function initRossMods(')})`, {
-        document: doc, window: win, RA_checkOnlineStatus() {}, eventSource: { on() {} }, event_types: {},
-        power_user: { auto_connect: false }, isMobile: () => false, OpenNavPanels() {}, subscribeComposerValue() {},
-        restoreUserInput() {}, countTokensDebounced() {}, saveUserInputDebounced() {},
-        Popup: { util: { isPopupOpen: () => false } }, isVisible: () => false,
-        processWorkspaceHotkeys,
-        toastr: { warning() {} },
-        runDialoguePopupCommand() {}, runHistoryRowCommand() {},
-        getWorkspaceBulkDeleteController: () => ({}), scrollChatTo() {},
-        console,
-    });
-    init({ drawerService: { initializePins() {}, handleEscape: name => { seen.push(name); return name === 'world'; } } });
-    await handlers['window:keydown']({ key: 'Escape', defaultPrevented: true });
-    assert.deepEqual(seen, []);
-    await handlers['window:keydown']({ key: 'Escape', defaultPrevented: false });
-    assert.deepEqual(seen, ['primary', 'world']);
+    try {
+        const init = runInNewContext(`(${extract(ross, 'export function initRossMods(')})`, {
+            document: doc, window: win, RA_checkOnlineStatus() {}, eventSource: { on() {} }, event_types: {},
+            power_user: { auto_connect: false }, isMobile: () => false, OpenNavPanels() {}, subscribeComposerValue() {},
+            restoreUserInput() {}, countTokensDebounced() {}, saveUserInputDebounced() {},
+            Popup: { util: { isPopupOpen: () => false } }, isVisible: () => false,
+            getHotkeyManager,
+            processWorkspaceHotkeys,
+            toastr: { warning() {} },
+            runDialoguePopupCommand() {}, runHistoryRowCommand() {},
+            getWorkspaceBulkDeleteController: () => ({}), scrollChatTo() {},
+            console,
+        });
+        init({ drawerService: { initializePins() {}, handleEscape: name => { seen.push(name); return name === 'world'; } } });
+        await handlers['window:keydown']({ key: 'Escape', code: 'Escape', defaultPrevented: true, ctrlKey: false, shiftKey: false, altKey: false, metaKey: false, preventDefault() {}, stopPropagation() {}, composedPath: () => [] });
+        assert.deepEqual(seen, []);
+        await handlers['window:keydown']({ key: 'Escape', code: 'Escape', defaultPrevented: false, ctrlKey: false, shiftKey: false, altKey: false, metaKey: false, preventDefault() {}, stopPropagation() {}, composedPath: () => [] });
+        assert.deepEqual(seen, ['primary', 'world']);
+    } finally {
+        HotkeyManager.resetInstance();
+        if (prevDocument === undefined) delete globalThis.document;
+        else globalThis.document = prevDocument;
+    }
 });

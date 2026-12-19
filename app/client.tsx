@@ -10,6 +10,7 @@ import { emberDeskTheme } from './lib/theme-tokens';
 import { readStoredUiLocale } from './lib/i18n/ui-locale.ts';
 import { initializeUiLocale } from './lib/i18n/index.ts';
 import { WorkspacePortalOutlet } from './components/workspace/workspace-portals';
+import { AppHotkeysRoot } from './components/hotkeys/AppHotkeysRoot';
 import './styles/workspace-effects.css';
 
 const router = createRouter();
@@ -56,10 +57,12 @@ async function start() {
     createRoot(rootElement).render(
         <Theme theme={emberDeskTheme} mode="dark">
             <QueryClientProvider client={queryClient}>
-                <WorkspacePortalOutlet />
-                <StrictMode>
-                    <RouterProvider router={router} />
-                </StrictMode>
+                <AppHotkeysRoot>
+                    <WorkspacePortalOutlet />
+                    <StrictMode>
+                        <RouterProvider router={router} />
+                    </StrictMode>
+                </AppHotkeysRoot>
             </QueryClientProvider>
         </Theme>,
     );

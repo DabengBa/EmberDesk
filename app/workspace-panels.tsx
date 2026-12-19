@@ -1,4 +1,6 @@
 import { Fragment, StrictMode, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from 'react';
+import { formatForDisplay } from '@tanstack/react-hotkeys';
+import { appHotkeys, openHotkeysCheatSheet } from './lib/hotkeys/app-hotkeys';
 
 import { createWorkspacePortalMount, type WorkspacePortalMount } from './components/workspace/workspace-portals';
 
@@ -400,6 +402,23 @@ export function ReactWorkspaceShellChrome({
                         </Fragment>
                     );
                 })}
+                <button
+                    type="button"
+                    {...stylex.props(workspaceShellStyles.navButton)}
+                    aria-label={translate('Keyboard shortcuts')}
+                    title={appHotkeys['workspace.shortcutsHelp'].hotkey
+                        ? `${translate('Keyboard shortcuts')} (${formatForDisplay(appHotkeys['workspace.shortcutsHelp'].hotkey)})`
+                        : translate('Keyboard shortcuts')}
+                    data-workspace-shell-hotkeys-button="true"
+                    onClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        openHotkeysCheatSheet();
+                    }}
+                >
+                    <i className="fa-solid fa-keyboard" aria-hidden="true" />
+                    <span {...stylex.props(workspaceShellStyles.navButtonLabel)}>{translate('Shortcuts')}</span>
+                </button>
             </nav>
         </header>
     );

@@ -156,6 +156,9 @@ document.addEventListener('click', function (e) {
         case 'hotkey':
         case '3':
             sendSystemMessage(system_message_types.HOTKEYS);
+            if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
+                window.dispatchEvent(new CustomEvent('emberdesk:open-hotkeys-cheatsheet'));
+            }
             break;
         case 'macros':
         case 'macro':

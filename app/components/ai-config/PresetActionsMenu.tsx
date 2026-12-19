@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useHotkey } from '@tanstack/react-hotkeys';
 import * as stylex from '@stylexjs/stylex';
 import { ContractButton } from '../contract/ContractButton';
 import type { PromptPanelBridge } from '../prompt-panel/PromptPanel';
@@ -48,6 +49,15 @@ export function PresetActionsMenu({ busy, onRename, onRestore, onDelete, onImpor
     const rootRef = useRef<HTMLDivElement>(null);
     const fileRef = useRef<HTMLInputElement>(null);
 
+    useHotkey(
+        'Escape',
+        () => {
+            setOpen(false);
+            rootRef.current?.querySelector<HTMLElement>('.preset-menu-trigger')?.focus();
+        },
+        { enabled: open, ignoreInputs: false },
+    );
+
     useEffect(() => {
         if (!open) {
             return;
@@ -57,19 +67,11 @@ export function PresetActionsMenu({ busy, onRename, onRestore, onDelete, onImpor
                 setOpen(false);
             }
         };
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                setOpen(false);
-                rootRef.current?.querySelector<HTMLElement>('.preset-menu-trigger')?.focus();
-            }
-        };
         document.addEventListener('mousedown', onPointerDown);
-        document.addEventListener('keydown', onKeyDown);
         // Focus the first menu item for keyboard users.
         rootRef.current?.querySelector<HTMLElement>('.preset-popup-menu-item')?.focus();
         return () => {
             document.removeEventListener('mousedown', onPointerDown);
-            document.removeEventListener('keydown', onKeyDown);
         };
     }, [open]);
 
@@ -99,13 +101,6 @@ export function PresetActionsMenu({ busy, onRename, onRestore, onDelete, onImpor
                 role="menu"
                 tabIndex={-1}
                 onClick={close}
-                onKeyDown={(event) => {
-                    if (event.key === 'Escape') {
-                        event.stopPropagation();
-                        close();
-                        rootRef.current?.querySelector<HTMLElement>('.preset-menu-trigger')?.focus();
-                    }
-                }}
             >
                 <ContractButton onClick={onRename} className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label="Rename" nativeTitle title="Rename current preset" icon={<i className="fa-fw fa-solid fa-pencil" aria-hidden="true" />} />
                 <ContractButton onClick={onRestore} className="preset-popup-menu-item" xstyle={presetActionStyles.popupItem} variant="ghost" label="Restore" icon={<i className="fa-fw fa-solid fa-rotate-left" aria-hidden="true" />} />
