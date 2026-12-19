@@ -10,7 +10,7 @@ vi.doMock('../app/lib/events.ts', () => ({ eventSource: { emit }, event_types })
 vi.doMock('../app/lib/characters/authoring-model.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
 vi.doMock('../app/lib/characters/list-state.ts', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: vi.fn() }));
 vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({ 'Content-Type': 'application/json' }) }));
-vi.doMock('../public/scripts/workspace-panels-react-bridge.js', () => ({ loadWorkspacePanelsModule: vi.fn() }));
+vi.doMock('../app/compat/workspace-panels-bridge.js', () => ({ loadWorkspacePanelsModule: vi.fn() }));
 vi.doMock('../app/lib/dialogs/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
 const { registerCharacterLifecycleShellContext } = await import('../app/lib/characters/lifecycle-shell-context.ts');
 const lifecycle = await import('../app/lib/characters/character-lifecycle-service.js');

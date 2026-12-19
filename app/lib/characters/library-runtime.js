@@ -42,7 +42,6 @@ import {
 } from '../tags/index.js';
 import { FILTER_STATES, FILTER_TYPES, entitiesFilter, initializeEntitiesFilter, isFilterState } from './filters.js';
 import { t, translate } from '../i18n/runtime.ts';
-import { getCharacterCardTagId } from '/scripts/deferred-panel-replays.js';
 import { characterGroupOverlay, initializeCharacterGroupOverlay } from './bulk-edit/BulkEditOverlay.js';
 import { preserveNeutralChat, restoreNeutralChat } from '../chat/neutral-state.ts';
 import { Popup, POPUP_TYPE, POPUP_RESULT, callGenericPopup } from '../dialogs/popup.js';
@@ -144,7 +143,7 @@ const runtimeDom = createCharacterLibraryRuntimeDom({
     filterStates: FILTER_STATES,
     filterTypes: FILTER_TYPES,
     compareTagsForSort,
-    getCharacterCardTagId,
+    getCharacterCardTagId: String,
     defaultAvatar: default_avatar,
     getThumbnailUrl,
     get overlay() { return characterGroupOverlay; },

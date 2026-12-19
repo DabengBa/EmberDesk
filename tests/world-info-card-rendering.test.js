@@ -205,7 +205,7 @@ describe('world info card rendering', () => {
         const script = read('app/lib/characters/world-info-runtime.js');
         const presenter = read('app/lib/world-info/world-info.js');
         const owner = read('app/lib/characters/world-info-owner.js');
-        const bridge = read('public/scripts/workspace-panels-react-bridge.js');
+        const bridge = read('app/compat/workspace-panels-bridge.js');
 
         expect(bridge).not.toContain('groupAuthoring');
         expect(bridge).toContain('worldInfo: true');

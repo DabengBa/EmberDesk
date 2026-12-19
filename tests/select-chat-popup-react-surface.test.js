@@ -88,7 +88,7 @@ describe('select chat popup React surface', () => {
     });
 
     test('explicit command adapters preserve arguments', () => {
-        const commands = readRepoFile('public/scripts/workspace-interaction-commands.js');
+        const commands = readRepoFile('app/compat/workspace-interaction-commands.js');
         const adapter = runInNewContext(`(() => { ${commands.replaceAll('export function', 'function')}
             return { runHistoryRowCommand, installWorkspaceInteractionCommands };
         })()`);

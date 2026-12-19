@@ -14,11 +14,19 @@ import { openFileAttachmentPicker } from './runtime/chats.js';
 import { getCurrentUserHandle } from '../user.ts';
 import { fixToastrForDialogs } from '../dialogs/popup.js';
 import { renderTemplateAsync, renderTemplateFragment } from '../templates.ts';
-import { getContext } from '/scripts/st-context.js';
+import {
+    getChatMemoryView,
+    regenerateChatMemoryTurn,
+    retryChatMemoryTurn,
+    runImmediateMemoryConsolidation,
+    setChatMemoryPinned,
+    subscribeChatMemory,
+    updateChatMemorySettings,
+} from './memory/chat-memory-service.js';
 import { event_types, eventSource } from '../events.ts';
 import { createChatHistoryCommands } from './runtime/chat-history-commands.js';
 import { animation_duration } from '/react/login/workspace/motion.js';
-import { installWorkspaceInteractionCommands, runHistoryRowCommand as dispatchHistoryRowCommand } from '/scripts/workspace-interaction-commands.js';
+import { installWorkspaceInteractionCommands, runHistoryRowCommand as dispatchHistoryRowCommand } from '../../compat/workspace-interaction-commands.js';
 import { createChatBackupRestore } from './runtime/chat-backups.js';
 import { createDetachedCharacterChat, fetchChatHistory, getChatSessionVersion, openCharacterChat, saveChatConditional, suspendCurrentChatSaveForDelete } from './chat-ops-service.js';
 import { getRequestHeaders } from '../request-context.ts';
@@ -123,7 +131,13 @@ export async function displayPastChats(hightlightNames = []) {
 
 async function openChatMemoryPanel() {
     await openChatMemory({
-        ...getContext().chatMemory,
+        getView: getChatMemoryView,
+        subscribe: subscribeChatMemory,
+        updateSettings: updateChatMemorySettings,
+        regenerate: regenerateChatMemoryTurn,
+        retry: retryChatMemoryTurn,
+        setPinned: setChatMemoryPinned,
+        runImmediateConsolidation: runImmediateMemoryConsolidation,
         close: () => closeChatMemoryPanel(),
         onDraftDiscarded: () => toastr.warning('会话已切换或面板已关闭，未应用的设置草稿已丢弃，未写入其他会话。', '对话记忆'),
     });

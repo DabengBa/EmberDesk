@@ -4,7 +4,7 @@ import { runInNewContext } from 'node:vm';
 import { stripTypeScriptTypes } from 'node:module';
 import { createRegexListBridge } from '../app/lib/regex/list-controller.js';
 import { deleteValueByPath, setValueByPath } from '../app/lib/utils/primitives.ts';
-import { createRuntimeSettingsConflictGuard } from '../public/scripts/react-runtime-provider.js';
+import { createRuntimeSettingsConflictGuard } from '../app/compat/react-runtime-provider.js';
 import { createRuntimeSettingsPersistence, withStrictSettingsSaveFailureHandler } from '../app/lib/settings/runtime-settings-persistence.js';
 import { createBackgroundSettingsController, createWorkspaceSettingsOwner } from '/react/login/workspace/settings.js';
 

@@ -20,12 +20,12 @@ import { updateEditArrowClasses } from '/react/login/workspace/generation-servic
 import { openWorkspaceShellCharacterLibrary } from '../../lib/characters/character-lifecycle-service.js';
 import { chat, chat_metadata, getChatMetadataSession } from '/react/login/workspace/chat-state.js';
 import { getComposerSnapshot } from '../../stores/composer-store.ts';
-import { createWorkspacePanelCommandPort } from '/scripts/workspace-panel-host-controller.js';
 import {
+    createWorkspacePanelCommandPort,
     WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS,
     createWorkspacePanelFallbackResult,
     createWorkspacePanelMountedResult,
-} from '/scripts/workspace-panel-mount-contract.js';
+} from '../../compat/workspace-panel-host.js';
 import { getMainChatFailure, showMainChatFailure } from '../../lib/chat/runtime/main-chat-failure.js';
 
 import {

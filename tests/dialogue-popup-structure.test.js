@@ -64,7 +64,7 @@ describe('legacy dialogue popup structure', () => {
         expect(read('app/components/workspace/workspace-entry.ts')).toContain('dialogue: createWorkspaceDialogueProps()');
         expect(read('app/lib/chat/dialogue-store.ts')).toContain('input: { controller }');
         expect(read('app/components/workspace/workspace-entry.ts')).toContain('bulkDelete: createWorkspaceBulkDeleteProps(');
-        expect(read('public/scripts/workspace-interaction-commands.js')).not.toContain('runDeleteMessageCommand');
+        expect(read('app/compat/workspace-interaction-commands.js')).not.toContain('runDeleteMessageCommand');
         const host = read('app/components/workspace/WorkspaceHost.tsx');
         const dialogueHost = read('app/components/workspace/WorkspaceHostDialoguePopup.tsx');
         expect(dialogueHost).toContain('<DialoguePopupInput {...panels.dialogue.input} />');

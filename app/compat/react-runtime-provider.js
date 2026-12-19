@@ -1,4 +1,4 @@
-import { createSettingsWriteOwner } from '/react/login/workspace/settings.js';
+import { createSettingsWriteOwner } from '../lib/settings-write-owner.ts';
 
 const RUNTIME_EVENT_KEYS = Object.freeze([
     'CHAT_CHANGED',

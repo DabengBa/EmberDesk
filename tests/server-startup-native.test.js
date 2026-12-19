@@ -206,7 +206,7 @@ test('real authenticated multipart uploads stage separately and startup clears s
         }
         const characters = await fetch(`${base}/api/characters/all`, { method: 'POST', headers: alice });
         expect(characters.status).toBe(200);
-        expect((await fetch(`${base}/scripts/st-context.js`)).status).toBe(200);
+        expect((await fetch(`${base}/manifest.json`)).status).toBe(200);
         expect(await upload({ cookie: alice.cookie }, 'missing-csrf')).toMatchObject({ status: 500 });
         const unexpected = await upload(alice, 'wrong-field', 'other');
         expect(unexpected.status).toBe(500);

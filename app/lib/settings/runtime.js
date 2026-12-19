@@ -42,28 +42,65 @@ import { setUserControls } from '../user.ts';
 import { validateDisabledSamplers } from '../generation/presets/samplerSelect.js';
 import { AbortReason } from '../utils/AbortReason.js';
 import { getComposerSnapshot } from '../../stores/composer-store.ts';
-import { getContext } from '/scripts/st-context.js';
+import { characters, name2, this_chid } from '../../compat/workspace-characters.ts';
+import { streamingProcessor } from '../generation/shared-state-runtime.ts';
+import {
+    addGlobalVariable, addLocalVariable, decrementGlobalVariable, decrementLocalVariable,
+    deleteGlobalVariable, deleteLocalVariable, existsGlobalVariable, existsLocalVariable,
+    getGlobalVariable, getLocalVariable, incrementGlobalVariable, incrementLocalVariable,
+    setGlobalVariable, setLocalVariable,
+} from '../generation/variables.js';
 import { accountStorage } from '../account-storage.ts';
 import { event_types, eventSource } from '../events.ts';
 import { compressRequest, setRequestCompressionConfig } from '../generation/request-compression.js';
 import { loadEarlierChatMessages } from '../chat/chat-ops-service.js';
 import { withWorkspaceTabHeader } from '../realtime/workspace-realtime.js';
 import { fetchWithCsrfRecovery, getRequestHeaders } from '../request-context.ts';
-import { createReactRuntimeProvider } from '/scripts/react-runtime-provider.js';
+import { createReactRuntimeProvider } from '../../compat/react-runtime-provider.js';
 import { mountReactMainChatMessageListPanel } from '../../components/main-chat/main-chat-runtime.js';
 import { measureStartupStage } from '../workspace-perf-hooks.js';
 import { deferredStartup } from '/react/login/workspace/startup-native.js';
 import { writeSelectedButton, active_character, writeActiveCharacter } from '../characters/lifecycle-ports.js';
 import { generationCaller } from '../generation/runtime.js';
 
-registerMacrosShellContext({ DEFAULT_CONTEXT, INERT_INSTRUCT, getContext, feature_settings });
+const macroVariables = {
+    local: {
+        get: getLocalVariable,
+        set: setLocalVariable,
+        del: deleteLocalVariable,
+        add: addLocalVariable,
+        inc: incrementLocalVariable,
+        dec: decrementLocalVariable,
+        has: existsLocalVariable,
+    },
+    global: {
+        get: getGlobalVariable,
+        set: setGlobalVariable,
+        del: deleteGlobalVariable,
+        add: addGlobalVariable,
+        inc: incrementGlobalVariable,
+        dec: decrementGlobalVariable,
+        has: existsGlobalVariable,
+    },
+};
+
+registerMacrosShellContext({ DEFAULT_CONTEXT, INERT_INSTRUCT, getContext: () => ({ variables: macroVariables }), feature_settings });
 
 const settingsOwner = getWorkspaceSettingsOwner();
 
 const runtimeSettingsConflict = createSettingsWriteOwner();
 
 const reactRuntimePort = createReactRuntimeProvider({
-    getContext: () => ({ ...getContext(), providerStatus: settingsOwner.getOnlineStatus() }),
+    getContext: () => ({
+        chatId: characters[this_chid]?.chat,
+        characterId: this_chid,
+        name2,
+        streamingProcessor,
+        providerStatus: settingsOwner.getOnlineStatus(),
+        chatCompletionSettings: oai_settings,
+        powerUserSettings: power_user,
+        featureSettings: feature_settings,
+    }),
     eventSource,
     eventTypes: event_types,
     commands: {
@@ -80,7 +117,11 @@ const reactRuntimePort = createReactRuntimeProvider({
             // A response already in flight may arrive after a runtime conflict.
             // Do not let it replace any of the still-unreconciled local values.
             if (runtimeSettingsConflict.hasConflict()) return;
-            const context = getContext();
+            const runtimeTargets = {
+                chatCompletionSettings: oai_settings,
+                powerUserSettings: power_user,
+                featureSettings: feature_settings,
+            };
             const mappings = [
                 ['chatCompletionSettings', 'oai_settings'],
                 ['powerUserSettings', 'power_user'],
@@ -88,7 +129,7 @@ const reactRuntimePort = createReactRuntimeProvider({
             ];
 
             for (const [runtimeKey, settingsKey] of mappings) {
-                const runtimeSettings = context?.[runtimeKey];
+                const runtimeSettings = runtimeTargets[runtimeKey];
                 const savedSettings = settings?.[settingsKey];
                 if (
                     runtimeSettings

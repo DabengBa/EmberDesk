@@ -2,7 +2,7 @@ import { describe, expect, vi, test } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 import { readFileSync } from 'node:fs';
 
-import { createReactRuntimeProvider } from '../public/scripts/react-runtime-provider.js';
+import { createReactRuntimeProvider } from '../app/compat/react-runtime-provider.js';
 import { createSettingsWriteOwner } from '../app/lib/settings-write-owner.ts';
 
 describe('settings write owner', () => {

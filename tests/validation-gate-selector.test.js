@@ -100,7 +100,7 @@ describe('validation gate selector', () => {
             'src/user-auth.ts',
             'app/lib/shared-libs.ts',
             '.docs/db/pages/chat-workspace.md',
-            'public/scripts/workspace-panel-host-controller.js',
+            'app/compat/workspace-panel-host.js',
             'app/workspace-panels.tsx',
         ]);
 

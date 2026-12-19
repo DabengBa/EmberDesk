@@ -10,7 +10,14 @@
     "public/scripts/chat-message-reasoning-commands.js",
     "public/scripts/chat-ops-service.js",
     "public/scripts/chat-regenerate.js",
-    "public/scripts/notifications.js"
+    "public/scripts/notifications.js",
+    "public/scripts/deferred-panel-replays.js",
+    "public/scripts/react-runtime-provider.js",
+    "public/scripts/st-context.js",
+    "public/scripts/workspace-interaction-commands.js",
+    "public/scripts/workspace-panel-host-controller.js",
+    "public/scripts/workspace-panel-mount-contract.js",
+    "public/scripts/workspace-panels-react-bridge.js"
   ],
   "workspaceEntries": [
     "workspace/foundation",
@@ -54,37 +61,5 @@
     "app/lib/chat/history-runtime.js",
     "app/components/main-chat/main-chat-runtime.js"
   ],
-  "appToLegacyScripts": {
-    "app/compat/workspace-panels-entry.ts": [
-      "/scripts/workspace-panels-react-bridge.js"
-    ],
-    "app/compat/workspace-startup-native.ts": [
-      "/scripts/st-context.js",
-      "/scripts/workspace-interaction-commands.js"
-    ],
-    "app/components/main-chat/main-chat-runtime.js": [
-      "/scripts/workspace-panel-host-controller.js",
-      "/scripts/workspace-panel-mount-contract.js"
-    ],
-    "app/lib/characters/authoring-react-commands.js": [
-      "/scripts/workspace-panel-host-controller.js"
-    ],
-    "app/lib/characters/character-lifecycle-world-popup.js": [
-      "/scripts/workspace-panels-react-bridge.js"
-    ],
-    "app/lib/characters/library-runtime.js": [
-      "/scripts/deferred-panel-replays.js"
-    ],
-    "app/lib/characters/world-info-runtime.js": [
-      "/scripts/st-context.js"
-    ],
-    "app/lib/chat/history-runtime.js": [
-      "/scripts/st-context.js",
-      "/scripts/workspace-interaction-commands.js"
-    ],
-    "app/lib/settings/runtime.js": [
-      "/scripts/react-runtime-provider.js",
-      "/scripts/st-context.js"
-    ]
-  }
+  "appToLegacyScripts": {}
 }

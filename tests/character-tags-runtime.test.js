@@ -26,7 +26,7 @@ vi.doMock('../app/lib/keyboard.ts', () => ({ INTERACTABLE_CONTROL_CLASS: 'intera
 vi.doMock('../app/lib/templates.ts', () => ({ renderTemplateFragment: vi.fn() }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: parts => parts.join(''), translate: x => x }));
 vi.doMock('../app/lib/account-storage.ts', () => ({ accountStorage: { getItem: vi.fn(() => null), setItem: vi.fn() } }));
-vi.doMock('../public/scripts/workspace-panels-react-bridge.js', () => ({ loadWorkspacePanelsModule: vi.fn() }));
+vi.doMock('../app/compat/workspace-panels-bridge.js', () => ({ loadWorkspacePanelsModule: vi.fn() }));
 
 const { registerCharacterTagsShellContext: rawRegisterCharacterTagsShellContext } = await import('../app/lib/tags/shell-context.js');
 const registerCharacterTagsShellContext = context => {
@@ -387,7 +387,7 @@ test('bulk editor uses live character owner and persists only valid captured ava
 
 test('character library manager publishes React owner props and cleans up on close', async () => {
     const { Popup } = await import('../app/lib/dialogs/popup.js');
-    const { loadWorkspacePanelsModule } = await import('../public/scripts/workspace-panels-react-bridge.js');
+    const { loadWorkspacePanelsModule } = await import('../app/compat/workspace-panels-bridge.js');
     const originalDocument = globalThis.document;
     const originalDollar = globalThis.$;
     const cleanup = vi.fn();
@@ -477,7 +477,7 @@ test('tag initialization handles delegated manager click and registers events wi
     const freshShell = await import('../app/lib/tags/shell-context.js');
     const { eventSource } = await import('../app/lib/events.ts');
     const { Popup } = await import('../app/lib/dialogs/popup.js');
-    const { loadWorkspacePanelsModule } = await import('../public/scripts/workspace-panels-react-bridge.js');
+    const { loadWorkspacePanelsModule } = await import('../app/compat/workspace-panels-bridge.js');
     const original = { document: globalThis.document, Element: globalThis.Element, $: globalThis.$ };
     class Element extends EventTarget {
         closest(selector) { return selector === '.tags_view' ? this : null; }

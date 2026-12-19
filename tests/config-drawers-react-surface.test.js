@@ -66,7 +66,7 @@ describe('retired formatting preset managers', () => {
     });
 
     test('runtime command contract has no formattingPreset bridge', () => {
-        const provider = readRepoFile('public/scripts/react-runtime-provider.js');
+        const provider = readRepoFile('app/compat/react-runtime-provider.js');
         const port = readRepoFile('app/compat/runtime-port.ts');
 
         expect(provider).not.toContain('formattingPreset');

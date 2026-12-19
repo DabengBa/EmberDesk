@@ -10,7 +10,7 @@ import { getRegexedString, regex_placement, isScopedScriptsAllowed, allowScopedS
 import { registerImportConfirmPorts } from './import-confirm/shell-context.js';
 import { getTokenCountAsync } from '../tokenizers/index.ts';
 import { chat_metadata } from '/react/login/workspace/chat-state.js';
-import { getContext } from '/scripts/st-context.js';
+import { extension_prompts } from '../generation/shared-state-runtime.ts';
 import { event_types, eventSource } from '../events.ts';
 import { registerWorldInfoShellContext } from '../world-info/world-info-shell-context.js';
 import { createOrEditCharacter, getOneCharacter, select_selected_character } from './character-lifecycle-service.js';
@@ -53,7 +53,7 @@ export function installWorldInfoRuntime() {
         getTokenCountAsync: (text, padding) => getTokenCountAsync(text, padding),
         getRegexedString: (content, placement, options) => getRegexedString(content, placement, options),
         regexPlacement: regex_placement,
-        getExtensionContext: () => getContext(),
+        getExtensionContext: () => ({ extensionPrompts: extension_prompts }),
         get powerUserSettings() { return power_user; },
         get featureSettings() { return feature_settings; },
         toastr,

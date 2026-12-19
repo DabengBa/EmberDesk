@@ -34,6 +34,8 @@ const RULES: Array<Omit<GateSelection, 'matchedInputs'> & { matches(input: strin
         ],
         matches: matchPatterns(() => [
                 /^app\/workspace-panels\.tsx$/,
+                /^app\/compat\/workspace-panel-host\.js$/,
+                /^app\/compat\/workspace-panels-bridge\.js$/,
                 /^public\/scripts\/workspace-panel/,
                 /^public\/scripts\/workspace-panels-react-bridge\.js$/,
                 /^default\/config\.jsonc$/,
