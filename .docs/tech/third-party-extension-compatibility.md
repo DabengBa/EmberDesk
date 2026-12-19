@@ -3,7 +3,7 @@ description: "Non-inferable first-party and legacy-data compatibility rules that
 kind: technical
 topic: third-party-extension-compatibility
 id: INV-FIRST-PARTY-COMPATIBILITY
-paths: [public/scripts/**, app/**]
+paths: [app/**, src/config-init.ts, src/character-card-parser.ts]
 enforcement: fresh-audit
 ---
 
@@ -31,4 +31,4 @@ RubyAnalyzer is a declarative single-character card format, not an extension run
 
 ## Compatibility proof
 
-WHEN compatibility changes affect character-list behavior, DOM contracts, message rendering, Regex, slash handling, or world-info Regex, IF `pnpm run test:compat` has not passed, THEN the change MUST NOT ship; that gate MUST prove these compatibility surfaces.
+WHEN compatibility changes affect legacy config or character-card `data.extensions.*` normalization, Regex, World Info, message rendering, character-list behavior, or slash-as-plain-text composer handling, IF `pnpm run test:compat` has not passed, THEN the change MUST NOT ship; that gate MUST prove these compatibility surfaces.

@@ -208,7 +208,7 @@ describe('world info card rendering', () => {
         const bridge = read('app/lib/workspace/panels-bridge.js');
 
         expect(bridge).not.toContain('groupAuthoring');
-        expect(bridge).toContain('worldInfo: true');
+        expect(bridge).not.toContain('isReactWorkspacePanelEnabled');
         expect(owner).toContain('function hideLegacyWorkbench(hidden');
         expect(owner).toContain('workbench.dataset.worldInfoVisibleOwner = hidden ? \'react\' : \'legacy\'');
         expect(owner).toContain('legacyWorldInfoHiddenByReact');

@@ -180,14 +180,14 @@ test('workspace bootstrap installs drawer service and restores through it', () =
     assert.match(entry, /installWorkspaceDrawerPorts\(\{ storage: accountStorage, factory: createWorkspaceDrawerService \}\)/);
     const domain = readFileSync(new URL('../app/lib/workspace-drawer-domain.ts', import.meta.url), 'utf8');
     assert.match(domain, /drawer\.open\(/);
-    assert.match(shell, /workspaceDrawerService\.close\(/);
+    assert.match(shell, /getInstalledWorkspaceDrawerService\(\)\?\.close\(/);
     assert.match(ross, /drawerService\.initializePins\(/);
     assert.match(ross, /drawerService\.getRestorable\(/);
 });
 
 test('drawer commands have one synchronous owner before workspace bootstrap', () => {
     const shell = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-view-commands.js', import.meta.url), 'utf8');
-    assert.match(shell, /const workspaceDrawerService = getInstalledWorkspaceDrawerService\(\)/);
+    assert.match(shell, /getInstalledWorkspaceDrawerService\(\)\?\.close\(/);
     assert.doesNotMatch(shell, /installWorkspaceDrawerPorts\(/);
     assert.doesNotMatch(shell, /function openWorkspaceChildSlotHostImmediate\(/);
     assert.doesNotMatch(shell, /if \(workspaceDrawerService\) return workspaceDrawerService\.(?:open|close)/);

@@ -134,10 +134,10 @@ export class EventEmitter {
     }
 
     once(event: string, listener: EventListenerFn): void {
-        const self = this;
-        this.on(event, function g(...args: unknown[]) {
-            self.removeListener(event, g);
-            listener.apply(self, args);
-        });
+        const g = (...args: unknown[]) => {
+            this.removeListener(event, g);
+            listener.apply(this, args);
+        };
+        this.on(event, g);
     }
 }

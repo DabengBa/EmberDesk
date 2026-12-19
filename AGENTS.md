@@ -5,12 +5,12 @@
 ## Commands
 
 ```bash
-pnpm run <build:react|start|start:no-csrf|test:unit|test:component|test:integration|test:compat|test:e2e|test:all|test:inventory|docs:check|docs:build|typecheck|lint>
+pnpm run <build:react|start|start:no-csrf|test:unit|test:component|test:integration|test:compat|test:e2e|test:all|test:inventory|perf:startup|perf:interaction|docs:check|docs:build|typecheck|lint>
 (cd tests && pnpm install --frozen-lockfile)
 python3 .agents/skills/l5-doc-governance/scripts/check_doc_budgets.py --repo .
 ```
 
-Use the Node.js version declared by `package.json` for server release proof. pnpm is the package manager and script runner.
+Use the Node.js version declared by `package.json` for server release proof. pnpm is the package manager and script runner. Frontend code lives in the single-entry React SPA under `app/` (`routes/`, `components/`, `stores/`, `lib/`); `public/` holds only static assets and `public/lib/`.
 
 For focused E2E runs, pass arguments directly: `pnpm --dir tests run test:e2e world-info-workbench.e2e.js --grep "UI hardening"`. An extra `--` reaches Playwright and stops option parsing, potentially running the whole suite. Keep the default isolated data root/server; do not reuse a user's running server for mutating tests.
 

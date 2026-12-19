@@ -39,6 +39,7 @@ export function AuthoringActionsMenu({ actions, disabled, onRun, onOpen }: {
     onOpen?: () => void;
 }) {
     const [open, setOpen] = useState(false);
+    const [menuElement, setMenuElement] = useState<HTMLDivElement | null>(null);
     const wrapRef = useRef<HTMLDivElement>(null);
     const menuRef = useRef<HTMLDivElement>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
@@ -52,7 +53,13 @@ export function AuthoringActionsMenu({ actions, disabled, onRun, onOpen }: {
             setOpen(false);
             triggerRef.current?.focus({ preventScroll: true });
         },
-        { enabled: open, capture: true, ignoreInputs: false },
+        {
+            target: menuElement,
+            enabled: open && Boolean(menuElement),
+            capture: true,
+            ignoreInputs: false,
+            stopPropagation: true,
+        },
     );
 
     useEffect(() => {
@@ -89,7 +96,14 @@ export function AuthoringActionsMenu({ actions, disabled, onRun, onOpen }: {
                 <i className="fa-solid fa-ellipsis" aria-hidden="true" />
             </button>
             {open ? (
-                <div ref={menuRef} role="menu" {...stylex.props(authoringStyles.actionMenu)}>
+                <div
+                    ref={(node) => {
+                        menuRef.current = node;
+                        setMenuElement(node);
+                    }}
+                    role="menu"
+                    {...stylex.props(authoringStyles.actionMenu)}
+                >
                     {orderedActions.map(action => (
                         <button
                             key={action.id}

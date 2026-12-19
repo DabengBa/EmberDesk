@@ -187,9 +187,6 @@ export function installCharacterLifecycle() {
     registerCharacterLifecycleShellContext({
         observeSettingsRevision: runtimeSettingsConflict.observeRevision,
         favsToHotswap: (...args) => favsToHotswap(...args),
-        Popup,
-        POPUP_TYPE,
-        POPUP_RESULT,
         buildCascadeSectionHtml: (...args) => buildCascadeSectionHtml(...args),
         captureCascadeChoices: (...args) => captureCascadeChoices(...args),
         state: createCharacterLifecycleState(),

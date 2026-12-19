@@ -3,7 +3,7 @@ description: "Single-owner mutable state and composition-root wiring constraints
 kind: technical
 topic: workspace-composition-root
 id: INV-WORKSPACE-COMPOSITION-ROOT
-paths: [app/client.tsx, public/scripts/**, app/components/workspace/**]
+paths: [app/client.tsx, app/lib/**, app/components/workspace/**]
 enforcement: fresh-audit
 ---
 
@@ -17,9 +17,7 @@ WHEN a composition root (`app/client.tsx` or `app/components/workspace/workspace
 
 ## First-party module boundary
 
-WHEN first-party code needs a shared capability, THEN it MUST import it directly from its owner; the retired `public/script.js` MUST NOT be restored as a forwarding or compatibility entry.
-
-Vite development entry URLs must re-export their canonical source modules rather than serve a second copy of their bodies. The browser caches modules by URL; serving the same body from both URLs gives startup and downstream consumers different instances of shared state.
+WHEN first-party code needs a shared capability, THEN it MUST import it directly from its owner; the retired `public/script.js` and `public/scripts/` tree MUST NOT be restored as forwarding or compatibility entries.
 
 ## Owner relocation and rollback
 
@@ -29,6 +27,6 @@ WHEN a retired API surface such as `/api/groups`, `/api/extensions`, `/api/vecto
 
 WHEN a first-party feature or page is migrated to the React SPA workspace, IF a second parallel runtime owner, group-chat/group-authoring UI, or third-party extension API is introduced, THEN the change MUST be rejected; React MUST remain the sole runtime owner of migrated surfaces and internal first-party consumers MUST migrate to typed stores/queries rather than widening `getContext()`. WHEN a new installation creates a retired user directory (`groups`, `group chats`, `personas`, `movingUI`, `instruct`, `context`, `quickreplies`, `vectors`, `sysprompt`, `reasoning`, `comfyWorkflows`, `themes`, or a retired provider preset directory), THEN the change MUST be rejected; existing files on disk MUST NOT be auto-purged. WHEN regex, World Info regex editing, message rendering, or character-list DOM behavior changes, IF `pnpm run test:compat` is omitted, THEN the change MUST be rejected.
 
-The retired `public/script.js` and `public/style.css` MUST NOT return as runtime owners or compatibility wrappers.
+The retired `public/script.js`, `public/scripts/`, and `public/style.css` MUST NOT return as runtime owners or compatibility wrappers.
 
 WHEN a deployment is rolled back, IF the current application version keeps an in-process second runtime owner as a fallback, THEN the rollback MUST be rejected; rollback MUST use a previous application version or a revert of the change.

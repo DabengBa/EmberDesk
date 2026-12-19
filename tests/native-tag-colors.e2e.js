@@ -37,9 +37,11 @@ async function render(page, tag) {
         const folderTemplate = document.createElement('div');
         folderTemplate.innerHTML = '<div class="avatar" style="background-color: blue; color: green"></div><div class="avatar" style="background-color: blue; color: green"></div><div class="ch_name"></div><div class="bogus_folder_hidden_counter"></div><div class="bogus_folder_counter"></div><div class="bogus_folder_icon"></div><div class="bogus_folder_avatars_block"></div>';
         window.FOLDER_TEMPLATE = folderTemplate;
+        window.getFolderTemplate = () => folderTemplate;
         const tagTemplate = document.createElement('div');
         tagTemplate.innerHTML = '<div class="tag" style="background-color: blue; color: green"><span class="tag_name"></span><button class="tag_remove"></button></div>';
         window.TAG_TEMPLATE = tagTemplate.firstElementChild;
+        window.getTagTemplate = () => tagTemplate.firstElementChild;
         const input = { id: 'tag-id', name: 'Example', folder_type: 'folder', ...tag };
         const folder = window.getTagBlock(input, []);
         window.appendTagToList(document.getElementById('list'), input);

@@ -1,6 +1,6 @@
 const root = {
     entry: [
-        'recover.js', 'doctor.config.js', 'src/healthcheck.ts',
+        'astryx.config.mjs', 'recover.js', 'doctor.config.js', 'src/healthcheck.ts',
         'app/client.tsx', 'app/lib/emberdesk.theme.ts',
         'public/lib/{cropper.min,polyfill}.js',
 
@@ -22,9 +22,8 @@ export default {
         tests: {
             entry: [
                 '**/*.{test,e2e,config,probe,runner,case}.{js,cjs,mjs,ts}', 'run-*.mjs',
-        '**/*.component.test.{js,jsx,ts,tsx}',
-                '*-fixture.jsx', 'helpers/chat-memory-panel-fixture.tsx',
-                'helpers/jest-*.cjs', 'helpers/compiled-chat-media-presentation.mjs',
+                '**/*.component.test.{js,jsx,ts,tsx}',
+                'helpers/compiled-chat-media-presentation.mjs',
                 'fixtures/server-typescript/*.ts',
             ],
             ignoreIssues: {

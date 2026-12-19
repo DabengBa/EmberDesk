@@ -190,7 +190,10 @@ try {
     console.log('vite-dev-proxy: ok');
 } finally {
     await vite?.close();
-    if (backend.listening) await new Promise(resolve => backend.close(resolve));
+    if (backend.listening) {
+        backend.closeAllConnections?.();
+        await new Promise(resolve => backend.close(resolve));
+    }
     if (previousBackendOrigin === undefined) delete process.env.VITE_BACKEND_ORIGIN;
     else process.env.VITE_BACKEND_ORIGIN = previousBackendOrigin;
     if (previousDevPort === undefined) delete process.env.VITE_DEV_PORT;

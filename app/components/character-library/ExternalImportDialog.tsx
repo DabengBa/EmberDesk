@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
-import { HotkeysProvider, useHotkey } from '@tanstack/react-hotkeys';
+import { HotkeysProvider, useHotkeys } from '@tanstack/react-hotkeys';
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { appHotkeys } from '../../lib/hotkeys/app-hotkeys';
 import { translate } from '../../lib/i18n/index.ts';
@@ -86,11 +86,18 @@ function ExternalImportDialogBody({ importLink, close, openFilePicker }: Externa
         else close();
     }
 
-    useHotkey(
-        appHotkeys['import.submit'],
-        () => { void submit(); },
-        { target: textarea, enabled: phase === 'edit', ignoreInputs: false },
-    );
+    useHotkeys([
+        {
+            hotkey: appHotkeys['import.submit'],
+            callback: () => { void submit(); },
+            options: { target: dialog, enabled: phase === 'edit', ignoreInputs: false, conflictBehavior: 'allow' },
+        },
+        {
+            hotkey: 'Meta+Enter',
+            callback: () => { void submit(); },
+            options: { target: dialog, enabled: phase === 'edit', ignoreInputs: false, conflictBehavior: 'allow' },
+        },
+    ]);
 
     return <dialog ref={dialog} {...mergeSx('external-import-dialog', styles.dialog)} aria-labelledby={titleId}
         onCancel={event => { event.preventDefault(); dismiss(); }}

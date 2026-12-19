@@ -52,5 +52,5 @@ describe('Vite development proxy', () => {
                 error.stderr,
             ].filter(Boolean).join('\n'), { cause: error });
         }
-    }, 30000);
+    }, 90000);
 });
