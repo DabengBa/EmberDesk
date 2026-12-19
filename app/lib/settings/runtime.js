@@ -1,4 +1,4 @@
-import toastr from '../../compat/workspace-notifications.js';
+import toastr from '../notifications.js';
 import { stopGeneration, sendTextareaMessage } from '../generation/facade.js';
 import {
     getBackgroundSettings,
@@ -12,7 +12,7 @@ import {
     publishOnlineStatus,
     settings,
     settingsReady,
-} from '../../compat/workspace-settings.ts';
+} from './workspace-settings.ts';
 import { getWorldInfoSettings, setWorldInfoSettings, world_names } from '../world-info/world-info.js';
 import { loadPowerUserSettings, power_user, forceCharacterEditorTokenize, applyPowerUserSettings, DEFAULT_CONTEXT, INERT_INSTRUCT } from './power-user.js';
 import {
@@ -27,7 +27,7 @@ import {
     setAmountGen,
     setMaxContext,
 } from '../generation/openai/openai.js';
-import { main_api, setMainApi } from '../../compat/workspace-settings.ts';
+import { main_api, setMainApi } from './workspace-settings.ts';
 import { debounce, download, cancelDebounce } from '../utils/index.ts';
 import { DEFAULT_SAVE_EDIT_TIMEOUT } from '../constants.ts';
 import { feature_settings } from './feature-settings.js';
@@ -42,7 +42,7 @@ import { setUserControls } from '../user.ts';
 import { validateDisabledSamplers } from '../generation/presets/samplerSelect.js';
 import { AbortReason } from '../utils/AbortReason.js';
 import { getComposerSnapshot } from '../../stores/composer-store.ts';
-import { characters, name2, this_chid } from '../../compat/workspace-characters.ts';
+import { characters, name2, this_chid } from '../characters/workspace-characters.ts';
 import { streamingProcessor } from '../generation/shared-state-runtime.ts';
 import {
     addGlobalVariable, addLocalVariable, decrementGlobalVariable, decrementLocalVariable,
@@ -56,10 +56,10 @@ import { compressRequest, setRequestCompressionConfig } from '../generation/requ
 import { loadEarlierChatMessages } from '../chat/chat-ops-service.js';
 import { withWorkspaceTabHeader } from '../realtime/workspace-realtime.js';
 import { fetchWithCsrfRecovery, getRequestHeaders } from '../request-context.ts';
-import { createReactRuntimeProvider } from '../../compat/react-runtime-provider.js';
+import { createReactRuntimeProvider } from './react-runtime-provider.js';
 import { mountReactMainChatMessageListPanel } from '../../components/main-chat/main-chat-runtime.js';
 import { measureStartupStage } from '../workspace-perf-hooks.js';
-import { deferredStartup } from '../../compat/workspace-startup-native.ts';
+import { deferredStartup } from '../workspace-startup-orchestrator.ts';
 import { writeSelectedButton, active_character, writeActiveCharacter } from '../characters/lifecycle-ports.js';
 import { generationCaller } from '../generation/runtime.js';
 

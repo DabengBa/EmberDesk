@@ -8,7 +8,7 @@ const __dirname = path.dirname(__filename);
 const repoRoot = path.resolve(__dirname, '..');
 const localesDir = path.join(repoRoot, 'public', 'locales');
 
-await vi.doMock('../app/compat/workspace-notifications.js', () => ({
+await vi.doMock('../app/lib/notifications.js', () => ({
     default: { success: () => {}, info: () => {}, warning: () => {} },
 }));
 

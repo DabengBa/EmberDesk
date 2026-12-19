@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 
 test('native notifications are owned by a compiled Vite entry and no legacy shim or stylesheet remains', () => {
-    const owner = fs.readFileSync('../app/compat/workspace-notifications.js', 'utf8');
+    const owner = fs.readFileSync('../app/lib/notifications.js', 'utf8');
     const styles = fs.readFileSync('../app/styles/notifications.styles.ts', 'utf8');
     const viteConfig = fs.readFileSync('../vite.config.ts', 'utf8');
     const workspaceEntry = fs.readFileSync('../app/components/workspace/workspace-entry.ts', 'utf8');

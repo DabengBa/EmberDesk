@@ -156,7 +156,6 @@ const RULES: Array<Omit<GateSelection, 'matchedInputs'> & { matches(input: strin
         ],
         matches: matchPatterns(() => [
                 /^app\/lib\/(?:shared-libs|hljs)\.ts$/,
-                /^app\/compat\/workspace-foundation\.ts$/,
                 /^public\/lib\.js$/,
                 /^\/?lib\.js$/i,
                 /^(shared library|shared browser library)$/i,

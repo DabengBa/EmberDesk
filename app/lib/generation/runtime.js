@@ -18,10 +18,10 @@ import {
     buildRawGenerationPrompt,
     installGenerationCompatFacade,
 } from './facade.js';
-import toastr from '../../compat/workspace-notifications.js';
+import toastr from '../notifications.js';
 import { updateOptionsMenuState } from '../../components/options-menu/options-menu-state.ts';
 import { scheduleMainChatMessageListPanelRefresh } from '../chat/main-chat-store.ts';
-import { this_chid, name2, getCurrentChatId } from '../../compat/workspace-characters.ts';
+import { this_chid, name2, getCurrentChatId } from '../characters/workspace-characters.ts';
 
 import { neutralCharacterName, newAssistantChat } from '../chat/session-runtime.js';
 import { settingsOwner } from '../settings/runtime.js';
@@ -34,7 +34,7 @@ import {
     amount_gen,
     setAmountGen,
 } from './openai/openai.js';
-import { main_api } from '../../compat/workspace-settings.ts';
+import { main_api } from '../settings/workspace-settings.ts';
 import { trimToEndSentence } from '../utils/index.ts';
 
 
@@ -434,7 +434,7 @@ export {
 // Re-exports for remaining legacy public/scripts/ callers (st-context)
 export * from './facade.js';
 export * from './prompt-runtime.js';
-export { main_api } from '../../compat/workspace-settings.ts';
+export { main_api } from '../settings/workspace-settings.ts';
 export { registerGenerationUiPorts } from './ui-ports.js';
 export { ensureMessageMediaIsArray, getCharacterAvatar, scrollOnMediaLoad } from '../chat/messages/message-service.js';
 export {

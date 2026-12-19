@@ -1,7 +1,7 @@
 /* global document */
 import { beforeEach, expect, vi, test } from 'vitest';
 
-vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../app/lib/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
 const characters = [];
 const fetchMock = vi.fn();
@@ -14,7 +14,7 @@ const acknowledgeLegacyCharacterWrite = vi.fn();
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: { on: vi.fn(), emit }, event_types: {} }));
 vi.doMock('../app/lib/characters/character-lifecycle-service.js', () => ({ acknowledgeLegacyCharacterWrite }));
 vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({ 'Content-Type': 'application/json' }) }));
-vi.doMock('../app/compat/workspace-action-loader.js', () => ({ loader: {}, ToastMode: {} }));
+vi.doMock('../app/lib/dom/action-loader.js', () => ({ loader: {}, ToastMode: {} }));
 vi.doMock('../app/lib/utils/index.ts', () => ({ waitUntilCondition: vi.fn() }));
 vi.doMock('../app/lib/constants.ts', () => ({ debounce_timeout: { extended: 1 } }));
 vi.doMock('../app/lib/tags/index.js', () => ({

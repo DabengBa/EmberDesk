@@ -4,7 +4,7 @@ import { worldInfoWorkbenchStyles as s } from '@/styles/world-info-workbench.sty
 import { TagChipInput } from '@/components/fields/TagChipInput';
 import { FieldSwitch } from '@/components/fields/FieldSwitch';
 
-import type { WorldInfoCommands } from './compat/workspace-commands';
+import type { WorldInfoCommands } from './lib/workspace/commands';
 import { translate, useTranslated } from './lib/i18n/index.ts';
 
 import type { WorldInfoReactEntrySummary } from './world-info-workbench-types';

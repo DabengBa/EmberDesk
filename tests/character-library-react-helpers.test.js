@@ -85,12 +85,10 @@ describe('character library React panel scaffold', () => {
         const domSource = read('app/lib/characters/library-runtime-dom.js');
         const toolbarStateSource = read('app/lib/characters/library-toolbar-state.js');
         const listStateSource = read('app/lib/characters/list-state.ts');
-        const entrySource = read('app/compat/workspace-panels-entry.ts');
 
         expect(bridgeSource).toContain('globalObject.__emberDeskCharacterLibraryPanelBridge');
         expect(librarySource).toContain('globalObject: globalThis');
         expect(librarySource).not.toContain('/react/login/assets/character-library-panel.js');
-        expect(entrySource).not.toContain('character-library-panel');
         expect(bridgeSource).toContain('openExternalCharacterImport: openExternalDialog');
         expect(librarySource).toContain('openExternalDialog: openCharacterLibraryExternalImportDialog');
         expect(domSource).toContain('externalImport: ports.externalImportPort.get()');

@@ -346,7 +346,7 @@ export async function initCoreFeatures() {
             { getPresetManager, saveSettingsStrict, getToolBindingsBridge, messageFormatting, substituteParams, substituteParamsExtended },
             { callGenericPopup, Popup, POPUP_TYPE, POPUP_RESULT },
         ] = await Promise.all([
-            import('../../compat/auxiliary-panels.ts'),
+            import('../workspace/auxiliary-panels.ts'),
             import('../generation/runtime.js'),
             import('../dialogs/popup.js'),
         ]);

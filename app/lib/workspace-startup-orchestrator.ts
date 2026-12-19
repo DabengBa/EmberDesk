@@ -1,30 +1,30 @@
-import { createDeferredWorkspaceStartup, fixViewport } from '../lib/workspace-startup';
-import { createWorkspaceStartupProfile, getWorkspaceStartupProfile } from '../lib/workspace-startup-profile.js';
-import { exportCharacter, mergeAttachmentFiles } from '../lib/history-panel-service';
-import { getInstalledWorkspaceDrawerService, openWorkspaceShellPromptManager } from '../lib/workspace-drawer-domain';
-import { animation_duration, animation_easing } from '../lib/workspace-motion';
-import { characters, getCharacterExportPopup, name2, this_chid } from './workspace-characters';
-import { createCharacterExportCommand } from '../lib/characters/card-operations.js';
-import { t } from '../lib/i18n/index.ts';
-import { installCharacterLibrarySearch } from '../lib/characters/character-library-owner.js';
-import { createChatCompatibilityBindings } from '../lib/chat/runtime-lifecycle.js';
-import { createCharacterCompatibilityBindings } from '../lib/characters/authoring-ops.js';
-import { installWorkspaceUiContexts } from '../lib/workspace-ui-contexts';
-import { createPromptManagerDomain } from '../lib/prompt-manager';
-import { createGenerationPromptBridges } from '../lib/generation/facade.js';
-import { previewNextGenerationRequest } from '../lib/generation/service';
+import { createDeferredWorkspaceStartup, fixViewport } from './workspace-startup';
+import { createWorkspaceStartupProfile, getWorkspaceStartupProfile } from './workspace-startup-profile.js';
+import { exportCharacter, mergeAttachmentFiles } from './history-panel-service';
+import { getInstalledWorkspaceDrawerService, openWorkspaceShellPromptManager } from './workspace-drawer-domain';
+import { animation_duration, animation_easing } from './workspace-motion';
+import { characters, getCharacterExportPopup, name2, this_chid } from './characters/workspace-characters';
+import { createCharacterExportCommand } from './characters/card-operations.js';
+import { t } from './i18n/index.ts';
+import { installCharacterLibrarySearch } from './characters/character-library-owner.js';
+import { createChatCompatibilityBindings } from './chat/runtime-lifecycle.js';
+import { createCharacterCompatibilityBindings } from './characters/authoring-ops.js';
+import { installWorkspaceUiContexts } from './workspace-ui-contexts';
+import { createPromptManagerDomain } from './prompt-manager';
+import { createGenerationPromptBridges } from './generation/facade.js';
+import { previewNextGenerationRequest } from './generation/service';
 import { chat } from '../stores/chat-store';
-import { getWorkspaceGenerationTarget, hasContinuableReply, previewWorkspaceGeneration, usesWorkspaceGeneration } from '../lib/generation/facade.js';
-import { createPromptPanelService } from '../lib/prompt-panel-service';
-import { createToolBindingsService } from '../lib/tool-bindings-service';
-import { createPresetService } from '../lib/preset-service';
-import { connectProvider, testProviderConnection } from '../lib/provider-connection-service';
+import { getWorkspaceGenerationTarget, hasContinuableReply, previewWorkspaceGeneration, usesWorkspaceGeneration } from './generation/facade.js';
+import { createPromptPanelService } from './prompt-panel-service';
+import { createToolBindingsService } from './tool-bindings-service';
+import { createPresetService } from './preset-service';
+import { connectProvider, testProviderConnection } from './provider-connection-service';
 import { getWorkspaceSettingsOwner } from '../stores/workspace-settings-store';
-import { requestSettingsSave } from '../lib/settings/save-entry';
-import { publishOnlineStatus } from '../lib/settings/connection';
-import { getInstalledWorkspaceSettingsLifecycle, refreshWorkspaceBackground } from './workspace-settings';
-import { withGeneratingModel } from '../lib/generation/shared-state';
-import { closePromptInspector, installAuxiliaryPanelPorts, openPromptInspector } from './auxiliary-panels';
+import { requestSettingsSave } from './settings/save-entry';
+import { publishOnlineStatus } from './settings/connection';
+import { getInstalledWorkspaceSettingsLifecycle, refreshWorkspaceBackground } from './settings/workspace-settings';
+import { withGeneratingModel } from './generation/shared-state';
+import { closePromptInspector, installAuxiliaryPanelPorts, openPromptInspector } from './workspace/auxiliary-panels';
 
 export let CLIENT_VERSION = 'EmberDesk:UNKNOWN:dev';
 
@@ -37,12 +37,12 @@ export const deferredStartup = createDeferredWorkspaceStartup({
     setClientVersion: version => { CLIENT_VERSION = version; },
     measure: (stage, task) => createWorkspaceStartupProfile(getWorkspaceStartupProfile()).measureStartupStage(stage, task),
     initCoreFeatures: async () => {
-        const { initCoreFeatures } = await import('../lib/settings/feature-settings.js');
+        const { initCoreFeatures } = await import('./settings/feature-settings.js');
         await initCoreFeatures();
     },
     notifyCoreFailure: async () => {
         const [{ t }, { default: toastr }] = await Promise.all([
-            import('../lib/i18n/runtime.ts'), import('./workspace-notifications.js'),
+            import('./i18n/runtime.ts'), import('./notifications.js'),
         ]);
         toastr.error(t`Built-in features could not be loaded right now.`, t`Startup failed`);
     },
@@ -68,49 +68,49 @@ async function importNativeStartupModules() {
         { scanImportedCharacter, showUnifiedImportConfirm, applyImportChoices, buildSkipAllChoices },
         { showLocalDialog }, { getCustomStoppingStrings, forceCharacterEditorTokenize },
     ] = await Promise.all([
-        import('../lib/events.ts'),
-        import('../lib/generation/secrets.js'),
-        import('../lib/chat/messages/system-messages.js'),
-        import('../lib/tokenizers/index.ts'),
-        import('../lib/keyboard.ts'),
-        import('../lib/dom/dynamic-styles.js'),
-        import('../lib/tags/index.js'),
-        import('../lib/chat/runtime/chat-branch.js'),
-        import('../lib/utils/index.ts'),
-        import('../lib/utils/utils.js'),
-        import('../lib/chat/runtime/chats.js'), import('../lib/generation/openai/openai.js'),
-        import('../lib/generation/presets/preset-manager.js'), import('../lib/generation/presets/samplerSelect.js'),
-        import('../lib/dom/a11y.js'), import('../lib/frontend-frames/frontend-frame-controller.js'),
-        import('../stores/composer-store'), import('../lib/chat/messages/message-dom-effects.js'),
-        import('../lib/dialogs/popup.js'), import('../lib/dom/numeric-input-wheel.js'), import('../lib/dom/browser-fixes.js'),
-        import('../lib/macros/autocomplete/MacroAutoComplete.js'), import('../lib/world-info/world-info.js'),
-        import('../lib/characters/bulk-edit/bulk-edit.js'), import('../lib/chat/reasoning/reasoning.js'), import('../lib/chat/memory/chat-memory-service.js'),
-        import('./workspace-notifications.js'),
-        import('../lib/dom/RossAscends-mods.js'), import('../lib/chat/messages/chat-message-actions-controller.js'),
-        import('../lib/characters/filters.js'),
-        import('../lib/dom/dragdrop.js'), import('../lib/chat/chat-ops-service.js'),
-        import('../lib/generation/presets/PromptManager.js'), import('../lib/generation/tools/tool-bindings.js'),
-        import('../lib/chat/messages/message-service.js'), import('../lib/generation/prompt-runtime.js'),
-        import('../lib/chat/runtime/chat-recovery-coordinator.js'),
-        import('./workspace-interaction-commands.js'),
-        import('../lib/characters/character-lifecycle-service.js'),
-        import('../lib/generation/pipeline/reply-pipeline-core.js'),
-        import('../lib/tool-bindings-core'),
-        import('../lib/settings/feature-settings.js'),
-        import('../lib/characters/import-confirm/dialog.js'),
-        import('../lib/dialogs/local-dialogs.js'),
-        import('../lib/settings/power-user.js'),
+        import('./events.ts'),
+        import('./generation/secrets.js'),
+        import('./chat/messages/system-messages.js'),
+        import('./tokenizers/index.ts'),
+        import('./keyboard.ts'),
+        import('./dom/dynamic-styles.js'),
+        import('./tags/index.js'),
+        import('./chat/runtime/chat-branch.js'),
+        import('./utils/index.ts'),
+        import('./utils/utils.js'),
+        import('./chat/runtime/chats.js'), import('./generation/openai/openai.js'),
+        import('./generation/presets/preset-manager.js'), import('./generation/presets/samplerSelect.js'),
+        import('./dom/a11y.js'), import('./frontend-frames/frontend-frame-controller.js'),
+        import('../stores/composer-store'), import('./chat/messages/message-dom-effects.js'),
+        import('./dialogs/popup.js'), import('./dom/numeric-input-wheel.js'), import('./dom/browser-fixes.js'),
+        import('./macros/autocomplete/MacroAutoComplete.js'), import('./world-info/world-info.js'),
+        import('./characters/bulk-edit/bulk-edit.js'), import('./chat/reasoning/reasoning.js'), import('./chat/memory/chat-memory-service.js'),
+        import('./notifications.js'),
+        import('./dom/RossAscends-mods.js'), import('./chat/messages/chat-message-actions-controller.js'),
+        import('./characters/filters.js'),
+        import('./dom/dragdrop.js'), import('./chat/chat-ops-service.js'),
+        import('./generation/presets/PromptManager.js'), import('./generation/tools/tool-bindings.js'),
+        import('./chat/messages/message-service.js'), import('./generation/prompt-runtime.js'),
+        import('./chat/runtime/chat-recovery-coordinator.js'),
+        import('./workspace/interaction-commands.js'),
+        import('./characters/character-lifecycle-service.js'),
+        import('./generation/pipeline/reply-pipeline-core.js'),
+        import('./tool-bindings-core'),
+        import('./settings/feature-settings.js'),
+        import('./characters/import-confirm/dialog.js'),
+        import('./dialogs/local-dialogs.js'),
+        import('./settings/power-user.js'),
     ]);
     registerFeatureSettingsContext(() => ({ characterId: this_chid, characters, saveMetadata }));
     registerHistoryRowCommand(runHistoryRowCommand);
     const { initOpenAI, installOpenAIContext, installOpenAIPresetService, installProviderConnectionService, getOpenAIModelList, isOpenAIPresetDirty } = openAI;
     const { setComposerDraftContext, renameComposerDraftContext, subscribeComposerState, requestComposerFocus } = composer;
     const [{ registerMacrosShellContext }, { registerWorldInfoUiPorts }, { registerReasoningShellContext }, { registerChatMessageUiPorts }, { registerGenerationUiPorts }] = await Promise.all([
-        import('../lib/macros/shell-context.js'),
-        import('../lib/world-info/ui-ports.js'),
-        import('../lib/chat/reasoning/shell-context.js'),
-        import('../lib/chat/messages/ui-ports.js'),
-        import('../lib/generation/ui-ports.js'),
+        import('./macros/shell-context.js'),
+        import('./world-info/ui-ports.js'),
+        import('./chat/reasoning/shell-context.js'),
+        import('./chat/messages/ui-ports.js'),
+        import('./generation/ui-ports.js'),
     ]);
     registerMacrosShellContext({ isMobile, feature_settings });
     registerWorldInfoUiPorts({ extractDataFromPng, checkOverwriteExistingData, DragAndDropHandler, callGenericPopup, Popup, POPUP_TYPE });

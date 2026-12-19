@@ -38,7 +38,7 @@ import {
     sendGenerationRequest,
     sendStreamingRequest,
 } from './facade.js';
-import { characters, this_chid, name2 } from '../../compat/workspace-characters.ts';
+import { characters, this_chid, name2 } from '../characters/workspace-characters.ts';
 import { chatPublicationAccessors, cancelDebouncedChatSave, reloadCurrentChat, sendMessageAsUser, addChatsSeparator } from '../chat/session-runtime.js';
 import { settingsOwner, pingServer } from '../settings/runtime.js';
 import { collapseNewlines, power_user, renderStoryString } from '../settings/power-user.js';
@@ -49,7 +49,7 @@ import {
     oai_settings,
     openai_messages_count,
 } from './openai/openai.js';
-import { main_api } from '../../compat/workspace-settings.ts';
+import { main_api } from '../settings/workspace-settings.ts';
 import {
     delay,
     countOccurrences,

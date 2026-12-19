@@ -1,53 +1,11 @@
-import { defineConfig, normalizePath, type Plugin } from 'vite';
+import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { TanStackRouterVite } from '@tanstack/router-vite-plugin';
 import stylex from '@stylexjs/unplugin/vite';
 import path from 'node:path';
 import { getDevServerConfig } from './vite-dev-server-config.mjs';
 
-export const workspaceEntries = {
-    'workspace/foundation': '/app/compat/workspace-foundation.ts',
-};
-
-function nativeWorkspaceEntries(): Plugin {
-    const devEntries = new Map(Object.entries(workspaceEntries).map(([name, source]) => [`/react/login/${name}.js`, source]));
-    const devEntryFiles = new Set(
-        Object.values(workspaceEntries).map(source => normalizePath(path.resolve(process.cwd(), `.${source}`))),
-    );
-    return {
-        name: 'native-workspace-entries',
-        enforce: 'pre',
-        handleHotUpdate({ file, server }) {
-            if (devEntryFiles.has(normalizePath(file))) {
-                server.ws.send({ type: 'full-reload' });
-                return [];
-            }
-        },
-        configureServer(server) {
-            // Re-export the canonical module so relative imports and browser entry URLs share state.
-            server.middlewares.use(async (req, res, next) => {
-                const pathname = (req.url ?? '').split('?')[0];
-                const source = devEntries.get(pathname);
-                if (!source) return next();
-                try {
-                    // Match Vite's versioned static imports after HMR as well as on a cold start.
-                    const module = await server.environments.client.moduleGraph.getModuleByUrl(source);
-                    const timestamp = module?.lastHMRTimestamp;
-                    const target = JSON.stringify(timestamp ? `${source}?t=${timestamp}` : source);
-                    res.setHeader('Content-Type', 'text/javascript');
-                    res.setHeader('Cache-Control', 'no-cache');
-                    res.end(`export * from ${target};\n`);
-                } catch (error) {
-                    next(error);
-                }
-            });
-        },
-        resolveId(source) {
-            const entry = devEntries.get(source);
-            if (entry) return path.resolve(process.cwd(), `.${entry}`);
-        },
-    };
-}
+export const workspaceEntries: Record<string, string> = {};
 
 export default defineConfig(({ mode, command }) => {
     let devServer: import('vite').ViteDevServer | undefined;
@@ -60,7 +18,6 @@ export default defineConfig(({ mode, command }) => {
         appType: 'mpa',
 
         plugins: [
-            nativeWorkspaceEntries(),
             { name: 'dev-page-proxy', configResolved(config) {
                 if (config.command !== 'serve') return;
                 const host = config.server.host;

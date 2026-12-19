@@ -1,4 +1,4 @@
-import toastr from '../../../compat/workspace-notifications.js';
+import toastr from '../../notifications.js';
 import { getCurrentUserHandle } from '../../user.ts';
 import { deleteRecoveryChat } from './chat-recovery-coordinator-delete.js';
 import { initializeChatRecoveryStorage } from './chat-recovery-coordinator-storage.js';

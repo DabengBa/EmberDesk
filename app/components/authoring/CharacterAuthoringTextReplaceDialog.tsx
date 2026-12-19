@@ -2,8 +2,8 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import * as stylex from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
-import { getCurrentChatId } from '../../compat/workspace-characters';
-import type { AuthoringCommands } from '../../compat/workspace-commands';
+import { getCurrentChatId } from '../../lib/characters/workspace-characters';
+import type { AuthoringCommands } from '../../lib/workspace/commands';
 import { authoringStyles } from '../../styles/workspace-panels.styles.js';
 import {
   describeTextReplaceFailure, recoveredAreaStatus, textReplaceCardFields, textReplaceChatFields, textReplaceWorldFields,

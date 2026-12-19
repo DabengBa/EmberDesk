@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const compatPath = path.join(repoRoot, 'app', 'compat', 'workspace-characters.ts');
+const compatPath = path.join(repoRoot, 'app', 'lib', 'characters', 'workspace-characters.ts');
 const lifecyclePortsPath = path.join(repoRoot, 'app', 'lib', 'characters', 'lifecycle-ports.js');
 
 // The compat entry is TypeScript with browser-graph collaborators. Resolve

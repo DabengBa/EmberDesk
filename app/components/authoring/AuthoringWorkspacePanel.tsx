@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useMutation } from '@tanstack/react-query';
 import * as stylex from '@stylexjs/stylex';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
-import type { AuthoringCommands } from '../../compat/workspace-commands';
+import type { AuthoringCommands } from '../../lib/workspace/commands';
 import { createCharacterAuthoringSession, shouldApplyCharacterAuthoringSaveResult } from '../../lib/characters/authoring-model.js';
 import { CharacterTagManagerDialog } from '../fields/CharacterTagManagerDialog';
 import { authoringStyles } from '../../styles/workspace-panels.styles.js';

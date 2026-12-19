@@ -1,4 +1,4 @@
-import toastr from '../../compat/workspace-notifications.js';
+import toastr from '../notifications.js';
 import { debounce_timeout } from '../constants.ts';
 import { getRequestHeaders, shell, state, publishChatEvent, getCurrentChatId, humanizedDateTime, select_rm_characters, setActiveCharacter, setCharacterId, setCharacterName, t, waitUntilCondition } from './chat-ops-shell.js';
 import { createOrEditCharacter, acknowledgeLegacyCharacterWrite } from '../characters/character-lifecycle-service.js';

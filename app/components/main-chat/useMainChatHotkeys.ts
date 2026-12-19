@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import type { MainChatCommands } from '../../compat/workspace-commands';
+import type { MainChatCommands } from '../../lib/workspace/commands';
 import type { MainChatSnapshot } from '../../stores/chat-store';
 import { dispatchChatEditShortcut, isChatShortcutModalOpen } from '../../lib/chat/messages/chat-shortcut-edit-commands.js';
 

@@ -1,6 +1,6 @@
-import type { AuthoringCommands } from '../../compat/workspace-commands';
-import type { RuntimePort } from '../../compat/runtime-port';
-import { createPanelPropsBridge } from '../../compat/panel-props-store';
+import type { AuthoringCommands } from '../workspace/commands';
+import type { RuntimePort } from '../settings/runtime-port';
+import { createPanelPropsBridge } from '../workspace/panel-props-store';
 
 export const CHARACTER_AUTHORING_PANEL_PROPS_EVENT = 'emberdesk:character-authoring-panel-props';
 

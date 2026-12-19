@@ -19,11 +19,11 @@ import {
 import {
     teardownWorkspacePopupPanels as teardownDeclarativePopupPanels,
     activateDeclarativePopupPanels,
-} from '../../compat/declarative-popup-panels';
+} from '../../lib/workspace/declarative-popup-panels';
 import {
     teardownWorkspacePopupPanels as teardownWorkspacePopupPanelsStore,
     activateWorkspacePopupPanels,
-} from '../../compat/workspace-popup-panels';
+} from '../../lib/workspace/popup-panels';
 import { startWorkspace, useWorkspacePresentation, type WorkspacePanelProps } from './workspace-entry';
 import { useWorkspaceDrawerState } from '../../lib/workspace-drawer-state';
 import { ChatComposer } from '../composer/ChatComposer';

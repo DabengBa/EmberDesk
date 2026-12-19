@@ -1,5 +1,5 @@
 import { createThumbnail, getAudioDurationFromDataURL, getBase64Async, getImageSizeFromDataURL, getVideoDurationFromDataURL, isDataURL } from '../../utils/index.ts';
-import { countTokensOpenAIAsync } from '../../../compat/workspace-foundation.ts';
+import { countTokensOpenAIAsync } from '../../tokenizers/index.ts';
 import { TokenHandler } from './openai-token-handler.js';
 import { default_settings, oai_settings } from './openai-context.js';
 

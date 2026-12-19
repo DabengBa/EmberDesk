@@ -6,14 +6,14 @@ test('regex and tool-binding popup surfaces have one declarative React owner', (
     const regex = readRepoFile('app/lib/regex/index.js');
     const bindings = readRepoFile('app/lib/generation/tools/tool-bindings.js');
     const owner = readRepoFile('app/components/workspace/WorkspaceWorkspacePopupPanels.tsx');
-    const store = readRepoFile('app/compat/workspace-popup-panels.ts');
+    const store = readRepoFile('app/lib/workspace/popup-panels.ts');
     const host = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
     const bulk = readRepoFile('app/lib/characters/bulk-edit/BulkEditOverlay.js');
     const bulkEditor = readRepoFile('app/components/tags/BulkTagEditor.tsx');
 
     // Native adapters publish snapshot data only; React owns popup content.
-    expect(regex).toContain('import { openWorkspacePopupPanel } from \'../../compat/workspace-popup-panels.ts\';');
-    expect(bindings).toContain('import { openWorkspacePopupPanel } from \'../../../compat/workspace-popup-panels.ts\';');
+    expect(regex).toContain('import { openWorkspacePopupPanel } from \'../workspace/popup-panels.ts\';');
+    expect(bindings).toContain('import { openWorkspacePopupPanel } from \'../../workspace/popup-panels.ts\';');
     expect(readRepoFile('vite.config.ts')).not.toContain('\'workspace/runtime\':');
     expect(regex).not.toMatch(/workspacePanels\.mountRegex(Editor|Debugger|ImportTarget)\(/);
     expect(bindings).not.toContain('workspace.mountToolBindingEditor(');
@@ -71,8 +71,8 @@ test('native regex popup commands and popup options are preserved', () => {
 });
 
 test('popup panel stores support independent same-kind instances and workspace teardown', async () => {
-    const declarative = await import('../app/compat/declarative-popup-panels.ts');
-    const workspace = await import('../app/compat/workspace-popup-panels.ts');
+    const declarative = await import('../app/lib/workspace/declarative-popup-panels.ts');
+    const workspace = await import('../app/lib/workspace/popup-panels.ts');
     const previousDocument = globalThis.document;
     const listeners = new Map();
     const addListener = (event, listener) => {

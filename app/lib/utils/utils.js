@@ -1,19 +1,12 @@
-import {
-    t,
-    translate,
-    delay,
-    escapeHtml,
-    isValidUrl,
-    equalsIgnoreCaseAndAccents,
-    getRequestHeaders,
-    debounce,
-} from '../../compat/workspace-foundation.ts';
-import toastr from '../../compat/workspace-notifications.js';
-import { applyFontIconPickerPresentation } from '../../compat/font-icon-picker-presentation.ts';
-import { this_chid, characters, getTagsList, importWorldInfo } from '../../compat/workspace-characters.ts';
+import { t, translate } from '../i18n/runtime.ts';
+import { delay, escapeHtml, isValidUrl, equalsIgnoreCaseAndAccents, debounce } from './index.ts';
+import { getRequestHeaders } from '../request-context.ts';
+import toastr from '../notifications.js';
+import { applyFontIconPickerPresentation } from '../dom/font-icon-picker-presentation.ts';
+import { this_chid, characters, getTagsList, importWorldInfo } from '../characters/workspace-characters.ts';
 import { POPUP_RESULT, POPUP_TYPE, Popup } from '../dialogs/popup.js';
 import { isMobile } from '../dom/RossAscends-mods.js';
-import { requestExternalCharacterImport } from '../../compat/workspace-foundation.ts';
+import { requestExternalCharacterImport } from '../characters/external-import.ts';
 
 export { extractDataFromPng } from './utils-png.js';
 export {
@@ -90,7 +83,7 @@ export {
     runAfterAnimation,
     addLongPressEvent,
     loadFileToDocument,
-} from '../../compat/workspace-foundation.ts';
+} from './index.ts';
 
 export const localizePagination = function (container) {
     for (const [title, translated] of [['Next page', t`Next page`], ['Previous page', t`Previous page`], ['First page', t`First page`], ['Last page', t`Last page`]]) {

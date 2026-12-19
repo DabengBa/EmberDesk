@@ -5,11 +5,11 @@ import {
     subscribeWorkspaceGenerationEvents,
     findRegenerateTurnStart,
 } from './facade.js';
-import toastr from '../../compat/workspace-notifications.js';
-import { this_chid, name2 } from '../../compat/workspace-characters.ts';
+import toastr from '../notifications.js';
+import { this_chid, name2 } from '../characters/workspace-characters.ts';
 import { neutralCharacterName } from '../chat/session-runtime.js';
 import { MAIN_CHAT_SCROLL_RESTORE_THRESHOLD_PX } from '../chat/index.js';
-import { main_api } from '../../compat/workspace-settings.ts';
+import { main_api } from '../settings/workspace-settings.ts';
 import { oai_settings, chat_completion_sources } from './openai/openai.js';
 import { createToolAction } from '../tool-bindings-core.ts';
 import { hasPendingFileAttachment } from '../chat/pending-attachment.ts';

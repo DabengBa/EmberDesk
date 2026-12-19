@@ -1,6 +1,6 @@
 'use strict';
 
-import { eventSource, event_types } from '../../../compat/workspace-foundation.ts';
+import { eventSource, event_types } from '../../events.ts';
 import { TokenHandler } from '../openai/openai-token-handler.js';
 import { uuidv4 } from '../../utils/index.ts';
 

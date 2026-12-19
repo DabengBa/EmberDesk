@@ -62,7 +62,7 @@ test('history highlight passes the native row to the shared motion owner', () =>
 });
 
 test('native chat facade wires message-id and editor commands through the app chat runtime', () => {
-    const charactersSource = readFileSync(new URL('../app/compat/workspace-characters.ts', import.meta.url), 'utf8');
+    const charactersSource = readFileSync(new URL('../app/lib/characters/workspace-characters.ts', import.meta.url), 'utf8');
     expect(charactersSource).toContain('return selectChatId(characters, this_chid);');
     const chatStoreSource = readFileSync(new URL('../app/stores/chat-store.ts', import.meta.url), 'utf8');
     expect(chatStoreSource).toContain('setChatMetadata(mergeChatMetadata(chat_metadata, newValues, reset, getChatMetadataSession, chatMetadataSessions));');

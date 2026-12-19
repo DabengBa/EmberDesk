@@ -3,12 +3,12 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { installCharacterLibrarySearch } from '../app/lib/characters/character-library-owner.js';
 
-vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: {} }));
+vi.doMock('../app/lib/notifications.js', () => ({ default: {} }));
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: {}, event_types: {} }));
 vi.doMock('../app/lib/characters/authoring-model.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
 vi.doMock('../app/lib/characters/list-state.ts', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: vi.fn() }));
 vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: vi.fn() }));
-vi.doMock('../app/compat/workspace-panels-bridge.js', () => ({ loadWorkspacePanelsModule: vi.fn() }));
+vi.doMock('../app/lib/workspace/panels-bridge.js', () => ({ loadWorkspacePanelsModule: vi.fn() }));
 vi.doMock('../app/lib/dialogs/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
 const lifecycle = await import('../app/lib/characters/character-lifecycle-service.js');
 

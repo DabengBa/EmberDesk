@@ -1,5 +1,5 @@
 import { installWorkspaceRouteDomainOwners } from './workspace-route-bridge.ts';
-import { this_chid, getCurrentChatId } from '../compat/workspace-characters.ts';
+import { this_chid, getCurrentChatId } from './characters/workspace-characters.ts';
 import { charactersOwner, setCharacterId } from './characters/lifecycle-ports.js';
 import { selectCharacterById as selectCharacterInLifecycle } from './characters/character-lifecycle-service.js';
 import { closeCurrentChat as closeCurrentChatService, getPastCharacterChats, openCharacterChatLegacy } from './chat/chat-ops-service.js';

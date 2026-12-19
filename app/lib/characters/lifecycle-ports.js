@@ -12,7 +12,7 @@ import {
     getThumbnailUrl,
     getCharacterSource as getCharacterSourceFromCard,
     setRossHotswapPorts,
-} from '../../compat/workspace-characters.ts';
+} from './workspace-characters.ts';
 import { settingsOwner, runtimeSettingsConflict, saveSettingsDebounced, settingsLifecycle } from '../settings/runtime.js';
 import {
     authoringOwner,
@@ -108,7 +108,7 @@ import {
     syncTemporaryChatStatus,
     getFirstMessage,
 } from '../chat/session-runtime.js';
-import { cancelWorkspaceSpeech } from '../../compat/workspace-startup-native.ts';
+import { cancelWorkspaceSpeech } from '../workspace-startup-orchestrator.ts';
 
 const charactersOwner = getCharactersOwner();
 

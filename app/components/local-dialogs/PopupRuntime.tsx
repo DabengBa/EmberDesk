@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import DOMPurify from 'dompurify';
-import { createWorkspacePortalMount } from '../../compat/workspace-portals';
+import { createWorkspacePortalMount } from '../workspace/workspace-portals';
 import { Theme } from '@astryxdesign/core';
 import { emberDeskTheme } from '../../lib/theme-tokens';
 import * as stylex from '@stylexjs/stylex';

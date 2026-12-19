@@ -23,14 +23,14 @@ test('the regex owner stays lazy and listens for feature publication', () => {
 });
 
 test('public regex command and deferred feature timing are preserved', () => {
-    expect(readRepoFile('app/compat/workspace-commands.ts')).toContain('openRegex(): CommandResult;');
+    expect(readRepoFile('app/lib/workspace/commands.ts')).toContain('openRegex(): CommandResult;');
     const entry = readRepoFile('app/components/workspace/workspace-entry.ts');
     expect(entry).toContain('regex: openWorkspaceShellRegex');
     expect(startup).toContain('ports.measure(\'deferred.coreFeatureInit\'');
     expect(startup).toContain('queueMicrotask(ports.startDeferred)');
 
     expect(entry).toContain('emitAppReady,');
-    expect(readRepoFile('app/compat/workspace-startup-native.ts')).toContain('emitAppReady: () => eventSource.emit(event_types.APP_READY)');
+    expect(readRepoFile('app/lib/workspace-startup-orchestrator.ts')).toContain('emitAppReady: () => eventSource.emit(event_types.APP_READY)');
     expect(entry).toContain('hydrateRoute: () => completeWorkspaceRouteHydration(');
     expect(script).not.toContain('createWorkspaceReadyBindings');
     expect(entry).toContain('startDeferred: deps.deferredStartup.start');

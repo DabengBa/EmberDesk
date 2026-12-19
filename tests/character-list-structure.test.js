@@ -160,7 +160,7 @@ describe('character list structure', () => {
         const authoringSource = read('app/lib/characters/authoring-runtime.js') + read('app/lib/characters/authoring-react-commands.js');
         const workspacePanelsSource = read('app/components/authoring/AuthoringWorkspacePanel.tsx') + read('app/components/authoring/AuthoringWorkspacePanelParts.tsx');
         const rightNavSource = read('app/components/right-nav/RightNavPanel.tsx');
-        const commandsSource = read('app/compat/workspace-commands.ts');
+        const commandsSource = read('app/lib/workspace/commands.ts');
 
         // Hidden select stays the compatibility host; React menu reads live options
         // (extension-injected entries included) and fires the same change event.

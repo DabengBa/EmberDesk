@@ -1,6 +1,6 @@
-import type { RegexEditorHandle, RegexDebugGroup, RegexDebugResult, RegexDebuggerHandle, RegexScript } from '../components/regex/regex-types';
-import type { RegexImportTargetHandle } from '../components/regex/RegexImportTargetControl';
-import type { ToolBinding } from '../lib/tool-bindings-service';
+import type { RegexEditorHandle, RegexDebugGroup, RegexDebugResult, RegexDebuggerHandle, RegexScript } from '../../components/regex/regex-types';
+import type { RegexImportTargetHandle } from '../../components/regex/RegexImportTargetControl';
+import type { ToolBinding } from '../tool-bindings-service';
 import { dispatchDocumentEvent, runTeardownCallbacks, subscribeDocumentEvent } from './panel-props-store';
 
 import { WORKSPACE_POPUP_PANELS_TEARDOWN_EVENT } from './declarative-popup-panels';
@@ -25,7 +25,7 @@ export type WorkspacePopupPanelProps = {
             input: string,
             options: { displayMode: 'replace' | 'highlight'; renderMode: 'text' | 'message' },
         ) => RegexDebugResult;
-        openEditor?: (type: import('../components/regex/regex-list-types').RegexScriptType, id?: string) => void;
+        openEditor?: (type: import('../../components/regex/regex-list-types').RegexScriptType, id?: string) => void;
         commands?: { openStepsPopup(html: string): void; openFinalPopup(result: { text: string; html?: string }): void };
         ref?: MutableRef<RegexDebuggerHandle>;
     };

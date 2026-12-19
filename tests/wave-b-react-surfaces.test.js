@@ -215,7 +215,7 @@ describe('Wave B React surfaces', () => {
 
     test('mountSmallPanel commits synchronously for post-mount binding', () => {
         const workspacePanels = readRepoFile('app/workspace-panels.tsx');
-        const portal = readRepoFile('app/compat/workspace-portals.tsx');
+        const portal = readRepoFile('app/components/workspace/workspace-portals.tsx');
         expect(workspacePanels).toMatch(/function mountSmallPanel[\s\S]*?portal\.render\([\s\S]*?true,\s*\);/);
         expect(portal).toContain('if (synchronous) flushSync(update);');
     });

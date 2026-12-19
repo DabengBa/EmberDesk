@@ -1,4 +1,4 @@
-import type { MainChatCommands } from '../../compat/workspace-commands';
+import type { MainChatCommands } from '../workspace/commands';
 import { getMainChatStore, type MainChatSnapshot } from '../../stores/chat-store';
 import { updateMainChatObservation } from '../../stores/main-chat-observation-store.js';
 import { recordWorkspacePanelMount, recordWorkspacePanelUpdate } from '../../stores/workspace-panel-store.js';

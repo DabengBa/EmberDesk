@@ -1,6 +1,6 @@
 import { expect, vi, test } from 'vitest';
 
-vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
+vi.doMock('../app/lib/notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
 
 let release;
 const state = { isChatSaving: true, DEFAULT_SAVE_EDIT_TIMEOUT: 1000, chat: [], chat_metadata: {}, characters: [{ chat: 'chat', name: 'character', avatar: 'a' }], this_chid: 0 };

@@ -1,9 +1,9 @@
-import toastr from '../../../compat/workspace-notifications.js';
-import { lodash } from '../../../compat/workspace-foundation.ts';
+import toastr from '../../notifications.js';
+import { lodash } from '../../shared-libs.ts';
 
-import { eventSource, event_types } from '../../../compat/workspace-foundation.ts';
-import { getRequestHeaders } from '../../../compat/workspace-foundation.ts';
-import { t } from '../../../compat/workspace-foundation.ts';
+import { eventSource, event_types } from '../../events.ts';
+import { getRequestHeaders } from '../../request-context.ts';
+import { t } from '../../i18n/runtime.ts';
 import { getOpenAIPresetService, oai_settings, openai_setting_names, openai_settings } from '../openai/openai.js';
 import { Popup } from '../ui-ports.js';
 

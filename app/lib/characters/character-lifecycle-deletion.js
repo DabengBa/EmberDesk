@@ -1,4 +1,4 @@
-import toastr from '../../compat/workspace-notifications.js';
+import toastr from '../notifications.js';
 import { waitUntilCondition, escapeHtml } from '../utils/index.ts';
 import { debounce_timeout } from '../constants.ts';
 import { buildCascadeSectionHtml, showDeleteConfirmWithCascade } from '../dialogs/world-cascade-dialog.js';

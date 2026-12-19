@@ -40,7 +40,7 @@ const BUILTIN_TEMPLATES: Record<string, string> = {
 };
 
 function notifyTemplateError(): void {
-    void import('../compat/workspace-notifications.js').then(({ default: toastr }) => {
+    void import('./notifications.js').then(({ default: toastr }) => {
         toastr.error('Check the DevTools console for more information.', 'Error rendering template');
     }).catch(() => {});
 }

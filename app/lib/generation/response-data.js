@@ -1,4 +1,4 @@
-import { main_api } from '../../compat/workspace-settings';
+import { main_api } from '../settings/workspace-settings';
 import { oai_settings } from './openai/openai.js';
 import { getCustomStoppingStrings } from '../settings/power-user.js';
 import { isDataURL } from '../utils/index.ts';

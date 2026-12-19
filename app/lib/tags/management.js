@@ -1,4 +1,4 @@
-import toastr from '../../compat/workspace-notifications.js';
+import toastr from '../notifications.js';
 import DOMPurify from 'dompurify';
 import { download, parseJsonFile, getFreeName } from '../utils/index.ts';
 import { renderTemplateFragment } from '../templates.ts';

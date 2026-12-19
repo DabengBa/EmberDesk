@@ -3,7 +3,7 @@ import { describe, expect, vi, test } from 'vitest';
 import {
     createReactRuntimeProvider,
     createRuntimeSettingsConflictGuard,
-} from '../app/compat/react-runtime-provider.js';
+} from '../app/lib/settings/react-runtime-provider.js';
 
 describe('React runtime provider', () => {
     test('a runtime conflict blocks later writes until this session is reloaded', () => {

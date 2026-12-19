@@ -1,5 +1,5 @@
-import toastr from '../../../compat/workspace-notifications.js';
-import { renderTemplateAsync } from '../../../compat/workspace-foundation.ts';
+import toastr from '../../notifications.js';
+import { renderTemplateAsync } from '../../templates.ts';
 import { Popup } from '../ui-ports.js';
 
 /**

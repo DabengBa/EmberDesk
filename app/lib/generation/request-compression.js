@@ -1,4 +1,4 @@
-import { gzip } from '../../compat/workspace-foundation.ts';
+import { gzip } from '../shared-libs.ts';
 
 /**
  * @type {RequestCompressionConfig}

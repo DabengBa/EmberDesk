@@ -1,5 +1,5 @@
 import { chat_metadata } from '../../stores/chat-store.ts';
-import { requestSettingsSave } from '../../compat/workspace-settings.ts';
+import { requestSettingsSave } from '../settings/workspace-settings.ts';
 import { feature_settings, saveMetadataDebounced } from './ui-ports.js';
 import { convertValueType } from '../utils/index.ts';
 

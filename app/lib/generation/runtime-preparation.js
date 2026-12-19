@@ -11,7 +11,7 @@ import {
 import { name1, getExtensionPromptByName } from './prompt-runtime.js';
 import { hasPendingFileAttachment } from '../chat/pending-attachment.ts';
 import { chat } from '../../stores/chat-store.ts';
-import toastr from '../../compat/workspace-notifications.js';
+import toastr from '../notifications.js';
 
 export function createWorkspacePreparation(ports) {
     const {

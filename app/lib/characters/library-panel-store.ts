@@ -4,7 +4,7 @@ import type {
 } from '../../components/character-library/CharacterLibraryPanel';
 import type { CharacterLibraryToolbarBridge } from '../../components/character-library/CharacterLibraryToolbar';
 import type { CharacterLibraryToolbarState } from '../character-library-helpers';
-import { createPanelPropsBridge } from '../../compat/panel-props-store';
+import { createPanelPropsBridge } from '../workspace/panel-props-store';
 
 export const CHARACTER_LIBRARY_PANEL_PROPS_EVENT = 'emberdesk:character-library-panel-props';
 

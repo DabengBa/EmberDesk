@@ -1,6 +1,6 @@
 import { substituteParams, name1, extension_prompt_roles, getExtensionPromptByName } from '../generation/prompt-runtime.js';
-import toastr from '../../compat/workspace-notifications.js';
-import { characters, this_chid, menu_type, create_save, getCurrentChatId } from '../../compat/workspace-characters.ts';
+import toastr from '../notifications.js';
+import { characters, this_chid, menu_type, create_save, getCurrentChatId } from './workspace-characters.ts';
 import { openWorkspaceShellWorldInfo, world_names, importEmbeddedWorldInfo } from '../world-info/world-info.js';
 import { power_user } from '../settings/power-user.js';
 import { getCharaFilename } from '../utils/index.ts';

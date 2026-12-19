@@ -18,8 +18,10 @@ const NATIVE_DOMAIN_OWNERS = new Set([
     'app/lib/chat/session-runtime-shell-state.js',
     'app/lib/generation/runtime.js',
     'app/lib/generation/runtime-shell-context.js',
+    'app/lib/settings/react-runtime-provider.js',
     'app/lib/settings/runtime.js',
     'app/lib/workspace-connectivity-runtime.js',
+    'app/lib/workspace-startup-orchestrator.ts',
 ]);
 
 function collectAppSourceFiles(directory, relativeDirectory = 'app') {
@@ -28,7 +30,7 @@ function collectAppSourceFiles(directory, relativeDirectory = 'app') {
         const relativePath = path.posix.join(relativeDirectory, entry.name);
 
         if (entry.isDirectory()) {
-            if (entry.name === 'dist' || relativePath === 'app/compat' || relativePath.startsWith('app/compat/')) {
+            if (entry.name === 'dist') {
                 return [];
             }
             return collectAppSourceFiles(absolutePath, relativePath);
@@ -105,17 +107,13 @@ export function collectGenericReactDispatchViolations(root = repoRoot) {
     const appRoot = path.join(root, 'app');
 
     for (const relativePath of collectAppSourceFiles(appRoot)) {
-        if (relativePath.startsWith('app/compat/')) {
-            continue;
-        }
-
         const source = fs.readFileSync(path.join(root, relativePath), 'utf8');
         violations.push(
             ...collectPatternViolations(relativePath, source, /\bdispatchAction\b/g, 'generic-react-dispatch'),
         );
     }
 
-    const hostControllerRelativePath = 'app/compat/workspace-panel-host.js';
+    const hostControllerRelativePath = 'app/lib/workspace/panel-host.js';
     const hostControllerSource = fs.readFileSync(path.join(root, hostControllerRelativePath), 'utf8');
     violations.push(
         ...collectPatternViolations(

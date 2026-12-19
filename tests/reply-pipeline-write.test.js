@@ -1,7 +1,7 @@
 import { expect, vi, test } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
-vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
+vi.doMock('../app/lib/notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
 
 // The production card writer uses DOM construction; the isolated shell only
 // needs its string result, not browser layout.
@@ -26,8 +26,8 @@ vi.doMock('../app/lib/generation/tools/tool-bindings.js', () => ({ syncPipelineT
 // module boundaries instead of depending on their app-side implementations.
 const actualChatStore = await import(new URL('../app/stores/chat-store.ts', import.meta.url).href);
 vi.doMock('../app/stores/chat-store.ts', () => ({ ...actualChatStore, chat: [] }));
-vi.doMock('../app/compat/font-icon-picker-presentation.ts', () => ({ applyFontIconPickerPresentation: vi.fn() }));
-vi.doMock('../app/compat/workspace-settings.ts', () => ({ main_api: 'openai', setMainApi: vi.fn() }));
+vi.doMock('../app/lib/dom/font-icon-picker-presentation.ts', () => ({ applyFontIconPickerPresentation: vi.fn() }));
+vi.doMock('../app/lib/settings/workspace-settings.ts', () => ({ main_api: 'openai', setMainApi: vi.fn() }));
 vi.doMock('../app/lib/generation/runtime.js', () => ({ getGeneratingApi: () => '', getGeneratingModel: () => '' }));
 vi.doMock('../app/lib/chat/chat-ops-service.js', () => ({ saveChatConditional: vi.fn(async () => true) }));
 

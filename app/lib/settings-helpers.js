@@ -290,10 +290,10 @@ function areFormValuesEqual(left, right) {
  * Rebase a rejected settings save on the latest canonical provider settings.
  * Each setting (including nested prompt/extension data) is indivisible: when
  * both sessions changed it differently, keep the draft for explicit reload.
- * @param {import('../compat/runtime-port').SettingsDocument} base
- * @param {import('../compat/runtime-port').SettingsDocument} local
- * @param {import('../compat/runtime-port').SettingsDocument} remote
- * @returns {import('../compat/runtime-port').SettingsDocument | null}
+ * @param {import('./settings/runtime-port').SettingsDocument} base
+ * @param {import('./settings/runtime-port').SettingsDocument} local
+ * @param {import('./settings/runtime-port').SettingsDocument} remote
+ * @returns {import('./settings/runtime-port').SettingsDocument | null}
  */
 export function rebaseChatCompletionSettings(base, local, remote) {
     const merged = structuredClone(remote);
@@ -324,7 +324,7 @@ export function hasSettingsFormConflict(base, local, remote) {
  * @param {object} baseSettings
  * @param {object} formValues
  * @param {{ settingsRevision?: number | null, baselineFormValues?: object | null }} [options]
- * @returns {import('../compat/runtime-port').SettingsDocument}
+ * @returns {import('./settings/runtime-port').SettingsDocument}
  */
 export function buildSettingsSavePayload(baseSettings, formValues, { settingsRevision = null, baselineFormValues = null } = {}) {
     const nextSettings = globalThis.structuredClone(baseSettings && typeof baseSettings === 'object' ? baseSettings : {});
@@ -372,9 +372,9 @@ export function buildSettingsSavePayload(baseSettings, formValues, { settingsRev
 /**
  * Sends a saved Settings document through the injected runtime command port.
  *
- * @param {import('../compat/runtime-port').SettingsDocument} settings
- * @param {{ commands?: { saveSettings?: import('../compat/runtime-port').RuntimeCommands['saveSettings'] } }|undefined} [runtime]
- * @param {import('../compat/runtime-port').SettingsDocument} [baseline]
+ * @param {import('./settings/runtime-port').SettingsDocument} settings
+ * @param {{ commands?: { saveSettings?: import('./settings/runtime-port').RuntimeCommands['saveSettings'] } }|undefined} [runtime]
+ * @param {import('./settings/runtime-port').SettingsDocument} [baseline]
  * @param {number} [revision]
  * @param {string[][]} [editedPaths]
  * @returns {Promise<boolean>}

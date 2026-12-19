@@ -90,7 +90,7 @@ describe('right navigation panel React surface', () => {
         const installIdx = entry.indexOf('installWorkspaceDrawerPorts({ storage: accountStorage, factory: createWorkspaceDrawerService });');
         expect(installIdx).toBeGreaterThan(-1);
         expect(installIdx).toBeLessThan(entry.indexOf('await installFrontendFrameRuntime()'));
-        expect(readRepoFile('app/compat/workspace-startup-native.ts')).toContain('initRossMods({ ...drawerCommands, openWorkspaceShellPromptManager, openWorkspaceShellWorldInfo, drawerService: getInstalledWorkspaceDrawerService() })');
+        expect(readRepoFile('app/lib/workspace-startup-orchestrator.ts')).toContain('initRossMods({ ...drawerCommands, openWorkspaceShellPromptManager, openWorkspaceShellWorldInfo, drawerService: getInstalledWorkspaceDrawerService() })');
         const domain = readRepoFile('app/lib/workspace-drawer-domain.ts');
         expect(domain).toContain('const element = document.getElementById(id)');
         expect(domain).toContain('get pinned() { return element.classList.contains(\'pinnedOpen\'); }');

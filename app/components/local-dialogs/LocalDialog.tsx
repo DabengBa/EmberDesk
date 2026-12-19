@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react';
-import { createWorkspacePortalMount } from '../../compat/workspace-portals';
+import { createWorkspacePortalMount } from '../workspace/workspace-portals';
 import { Theme } from '@astryxdesign/core';
 import { ContractButton } from '../contract/ContractButton';
 import { emberDeskTheme } from '../../lib/theme-tokens';

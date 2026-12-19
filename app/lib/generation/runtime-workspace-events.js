@@ -1,6 +1,6 @@
 import { getCurrentChatGenerationTarget } from '../chat/chat-ops-service.js';
 import { event_types, eventSource } from '../events.ts';
-import toastr from '../../compat/workspace-notifications.js';
+import toastr from '../notifications.js';
 
 export function createWorkspaceEventInstaller(ports) {
     const { usesWorkspaceGeneration, updateScrollableState, updateSendViewport } = ports;

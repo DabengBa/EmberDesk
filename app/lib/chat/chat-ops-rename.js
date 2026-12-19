@@ -1,4 +1,4 @@
-import toastr from '../../compat/workspace-notifications.js';
+import toastr from '../notifications.js';
 import { getRequestHeaders, state, publishChatEvent, compressRequest, equalsIgnoreCaseAndAccents, getCurrentChatId, t } from './chat-ops-shell.js';
 import { createOrEditCharacter } from '../characters/character-lifecycle-service.js';
 import { renameComposerDraftContext } from '../../stores/composer-store.ts';

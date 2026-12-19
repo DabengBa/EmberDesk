@@ -1,4 +1,4 @@
-import toastr from '../../compat/workspace-notifications.js';
+import toastr from '../notifications.js';
 import { publishCharacterAuthoringPanelProps } from './authoring-panel-store.ts';
 import {
     getAuthoringOwner,
@@ -11,7 +11,7 @@ import {
     createAuthoringCharacterOperations,
     createCharacterSaveScheduler,
     createCharacterReplaceCoordination,
-} from '../../compat/workspace-characters.ts';
+} from './workspace-characters.ts';
 import {
     setWorldInfoButtonClass,
     publishReactWorldInfoPanelSnapshot,

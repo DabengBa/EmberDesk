@@ -5,7 +5,7 @@ import { getSystemMessageByType, system_message_types } from '../messages/system
 import { requireGenerationShellContext } from '../../generation/service-shell.ts';
 import { eventSource, event_types } from '../../events.ts';
 import { download, getFileText, isSameFile } from '../../utils/index.ts';
-import toastr from '../../../compat/workspace-notifications.js';
+import toastr from '../../notifications.js';
 import { t } from '../../i18n/runtime.ts';
 import { MEDIA_DISPLAY, SWIPE_DIRECTION } from '../../constants.ts';
 import { appendMediaToMessage, getMediaDisplay, getMediaIndex } from '../messages/message-service.js';

@@ -18,7 +18,7 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
     });
 
     test('panel styles are built with the SPA rather than injected by the loader', () => {
-        const bridge = readRepoFile('app/compat/workspace-panels-bridge.js');
+        const bridge = readRepoFile('app/lib/workspace/panels-bridge.js');
         const library = readRepoFile('app/lib/characters/library-runtime.js');
         const root = readRepoFile('app/routes/__root.tsx');
 

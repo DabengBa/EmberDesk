@@ -2,9 +2,9 @@
 import { afterEach, beforeEach, describe, expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { createRuntimeSettingsConflictGuard } from '../app/compat/react-runtime-provider.js';
+import { createRuntimeSettingsConflictGuard } from '../app/lib/settings/react-runtime-provider.js';
 import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-settings-persistence.js';
-import { createBackgroundSettingsController, createWorkspaceSettingsOwner } from '../app/compat/workspace-settings.ts';
+import { createBackgroundSettingsController, createWorkspaceSettingsOwner } from '../app/lib/settings/workspace-settings.ts';
 
 // Component-level DOM double: real browser/dialog and real jQuery integration are
 // separately owned by the coordinator's browser validation.
@@ -83,7 +83,7 @@ beforeEach(async () => {
     vi.doMock('@/styles/notifications.styles', () => ({
         notificationStyles: new Proxy({}, { get: () => ({}) }),
     }));
-    notifications = (await import('../app/compat/workspace-notifications.js')).default;
+    notifications = (await import('../app/lib/notifications.js')).default;
     notifications.options = { showDuration: 0, hideDuration: 0 };
 });
 
@@ -234,7 +234,7 @@ describe('native notifications compatibility', () => {
     });
 
     test('actual World Info and Regex notification paths run through the startup subscriber without jQuery', async () => {
-        const notificationModule = await import('../app/compat/workspace-notifications.js');
+        const notificationModule = await import('../app/lib/notifications.js');
         const native = notificationModule.default.native ?? notificationModule.default;
         const source = readFileSync(new URL('../app/lib/workspace-toast-lifecycle.js', import.meta.url), 'utf8');
         const start = source.indexOf('toastr.subscribe(function (args) {');

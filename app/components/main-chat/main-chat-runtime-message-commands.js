@@ -4,7 +4,7 @@ import { uuidv4 } from '../../lib/utils/index.ts';
 import { POPUP_TYPE, Popup, callGenericPopup } from '../../lib/dialogs/popup.js';
 import { t } from '../../lib/i18n/runtime.ts';
 import { chat, chat_metadata, getChatMetadataSession, editedMessageId as this_edit_mes_id, setEditedMessageId } from '../../stores/chat-store.ts';
-import { characters, this_chid, getCurrentChatId } from '../../compat/workspace-characters.ts';
+import { characters, this_chid, getCurrentChatId } from '../../lib/characters/workspace-characters.ts';
 import { saveChatConditional, saveChatDebounced } from '../../lib/chat/chat-ops-service.js';
 import { event_types, eventSource } from '../../lib/events.ts';
 import { CHAT_TRUNCATION } from '../../lib/constants.ts';

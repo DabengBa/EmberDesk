@@ -1,9 +1,9 @@
-import toastr from '../../../compat/workspace-notifications.js';
-import { eventSource, event_types } from '../../../compat/workspace-foundation.ts';
-import { getRequestHeaders } from '../../../compat/workspace-foundation.ts';
+import toastr from '../../notifications.js';
+import { eventSource, event_types } from '../../events.ts';
+import { getRequestHeaders } from '../../request-context.ts';
 import { getEventSourceStream } from '../sse-stream.js';
-import { countTokensOpenAIAsync } from '../../../compat/workspace-foundation.ts';
-import { t } from '../../../compat/workspace-foundation.ts';
+import { countTokensOpenAIAsync } from '../../tokenizers/index.ts';
+import { t } from '../../i18n/runtime.ts';
 import { ToolManager } from '../tools/tool-calling.js';
 import { getFallbackOpenAIModel } from '../facade.js';
 import { createPipelineToolCompatibilityError, getPipelineRunState, pipelineModelRemovesTools } from '../pipeline/reply-pipeline-core.js';

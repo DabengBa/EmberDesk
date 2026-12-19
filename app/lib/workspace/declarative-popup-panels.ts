@@ -1,6 +1,6 @@
-import type { CharacterWorldInfoEditorProps } from '../components/character-world-info/CharacterWorldInfoEditor';
-import type { BulkTagEditorProps } from '../components/tags/BulkTagEditor';
-import type { TagManagementProps } from '../components/tags/TagManagement';
+import type { CharacterWorldInfoEditorProps } from '../../components/character-world-info/CharacterWorldInfoEditor';
+import type { BulkTagEditorProps } from '../../components/tags/BulkTagEditor';
+import type { TagManagementProps } from '../../components/tags/TagManagement';
 import { dispatchDocumentEvent, runTeardownCallbacks, subscribeDocumentEvent } from './panel-props-store';
 
 export const TAG_MANAGEMENT_PROPS_EVENT = 'emberdesk:tag-management-popup-props';

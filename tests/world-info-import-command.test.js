@@ -2,7 +2,7 @@ import { expect, vi, test } from 'vitest';
 
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: text => text }));
 const notifications = { info: vi.fn(), warning: vi.fn(), error: vi.fn(), success: vi.fn() };
-vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: notifications, setNotificationHtml: vi.fn() }));
+vi.doMock('../app/lib/notifications.js', () => ({ default: notifications, setNotificationHtml: vi.fn() }));
 
 test('batch cancellation leaves the remaining files unprocessed in selection order', async () => {
     const { runWorldInfoImportQueue } = await import('../app/lib/world-info/world-info-import-command.js');

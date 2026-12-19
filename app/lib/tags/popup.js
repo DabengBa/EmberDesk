@@ -1,6 +1,6 @@
-import toastr from '../../compat/workspace-notifications.js';
+import toastr from '../notifications.js';
 import { eventSource, event_types } from '../events.ts';
-import { getDeclarativePopupPanelsActivation, isDeclarativePopupPanelsActivationCurrent } from '../../compat/workspace-popup-panels.ts';
+import { getDeclarativePopupPanelsActivation, isDeclarativePopupPanelsActivationCurrent } from '../workspace/popup-panels.ts';
 import { requireCharacterTagsShellContext } from './shell-context.js';
 import { characterTagsService } from './core.js';
 import { createTagManagementRuntime } from './management.js';

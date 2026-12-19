@@ -240,7 +240,7 @@ describe('prompt inspector wiring (structure)', () => {
         expect(read('app/components/workspace/WorkspaceAuxiliaryPanels.tsx')).toContain('<PromptInspector bridge={panels.promptInspector.bridge}');
         expect(read('app/components/workspace/WorkspaceHost.tsx')).toContain('<WorkspaceAuxiliaryPanels />');
 
-        const startup = read('app/compat/workspace-startup-native.ts');
+        const startup = read('app/lib/workspace-startup-orchestrator.ts');
         expect(read('app/lib/generation/facade.js')).toContain('__emberDeskPromptInspectorBridge');
         expect(startup).toContain('openInspector: () => { void openPromptInspector(bridges.getPromptInspectorBridge()); }');
         expect(read('app/components/workspace/workspace-entry.ts')).toContain('prompt: createPromptPanelProps()');

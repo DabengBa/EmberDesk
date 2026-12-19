@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { equalSettingsValues } from '../../lib/settings/document-changes';
-import type { RuntimePort, SettingsConflictChoice, SettingsConflictRow } from '@/compat/runtime-port';
+import type { RuntimePort, SettingsConflictChoice, SettingsConflictRow } from '@/lib/settings/runtime-port';
 
 export function useRuntimeSettingsConflict(ports: {
     runtime: RuntimePort | undefined;

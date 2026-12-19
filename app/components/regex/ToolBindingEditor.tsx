@@ -6,7 +6,7 @@ import type { ToolBinding } from '@/lib/tool-bindings-service';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { toolBindingEditorStyles as styles } from './tool-bindings.styles';
 
-type ToolBindingEditorController = import('../../compat/workspace-popup-panels').WorkspacePopupPanelProps['toolBindingEditor']['controller'];
+type ToolBindingEditorController = import('../../lib/workspace/popup-panels').WorkspacePopupPanelProps['toolBindingEditor']['controller'];
 export type ToolBindingEditorProps = { existing: ToolBinding | null; bindings: ToolBinding[]; controller: ToolBindingEditorController };
 
 export function ToolBindingEditor({ existing, bindings, controller }: ToolBindingEditorProps) {

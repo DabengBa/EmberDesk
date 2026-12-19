@@ -1,5 +1,5 @@
-import toastr from '../../compat/workspace-notifications.js';
-import { accountStorage } from '../../compat/workspace-settings.ts';
+import toastr from '../notifications.js';
+import { accountStorage } from './workspace-settings.ts';
 import { getStringHash } from '../utils/index.ts';
 
 const storage_keys = { storyStringValidationCache: 'StoryStringValidationCache' };

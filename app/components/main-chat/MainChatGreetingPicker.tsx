@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 
-import type { MainChatCommands } from '../../compat/workspace-commands';
+import type { MainChatCommands } from '../../lib/workspace/commands';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import type { MainChatGreetingsSnapshot } from '../../stores/chat-store';
 import { getAdjacentGreetingIndex } from '../../lib/chat/greetings';

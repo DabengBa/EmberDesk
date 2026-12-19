@@ -79,7 +79,7 @@ test('message adapters no longer use jQuery or collection-specific shell contrac
 });
 
 // Exercise the actual media module with native DOM-shaped fixtures.
-vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: {} }));
+vi.doMock('../app/lib/notifications.js', () => ({ default: {} }));
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: {}, event_types: {} }));
 vi.doMock('../app/lib/frontend-frames/frontend-frame.js', () => ({ isFrontendContent: () => false }));
 vi.doMock('../app/lib/utils/utils.js', () => ({ uuidv4: () => 'id', formatTime: value => String(value) }));

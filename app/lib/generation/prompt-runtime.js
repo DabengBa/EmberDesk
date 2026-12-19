@@ -16,7 +16,7 @@ export { checkForCreatorNotesStyles, openGlobalStylesPreferenceDialog } from '..
 import { createPromptTokenUtilities } from './prompt-budget.js';
 import { registerMacrosShellContext } from '../macros/shell-context.js';
 import { registerReasoningShellContext } from '../chat/reasoning/shell-context.js';
-import { main_api } from '../../compat/workspace-settings.ts';
+import { main_api } from '../settings/workspace-settings.ts';
 import { amount_gen, chat_completion_sources, getChatCompletionModel, getOpenAIPresetService, max_context, oai_settings } from './openai/openai.js';
 
 export { getOpenAIPresetService };

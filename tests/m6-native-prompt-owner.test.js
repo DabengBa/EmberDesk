@@ -8,7 +8,7 @@ test('prompt runtime exposes the installed preset service directly from the nati
     expect(runtime).toMatch(/import\s*\{[^}]*getOpenAIPresetService[^}]*\}\s*from\s*'\.\/openai\/openai\.js'/);
     expect(runtime).toMatch(/export\s*\{\s*getOpenAIPresetService\s*\}/);
 
-    const startup = read('app/compat/workspace-startup-native.ts');
+    const startup = read('app/lib/workspace-startup-orchestrator.ts');
     expect(startup).toContain('installOpenAIPresetService(createPresetService)');
 });
 

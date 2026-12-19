@@ -1,9 +1,9 @@
-import toastr from '../../../compat/workspace-notifications.js';
+import toastr from '../../notifications.js';
 import {
     setOptionsMenuBranchVisibility as setOptionsMenuBranchVisibilityOwner,
 } from '../../../components/options-menu/options-menu-state.ts';
 import { chat, chat_metadata } from '../../../stores/chat-store.ts';
-import { characters, this_chid, getCurrentChatId } from '../../../compat/workspace-characters.ts';
+import { characters, this_chid, getCurrentChatId } from '../../characters/workspace-characters.ts';
 import { getRequestHeaders } from '../../request-context.ts';
 import { getUniqueName } from '../../utils/index.ts';
 import { CHAT_MEMORY_METADATA_KEY, filterMemoryForBranch, getChatMemoryMetadata } from '../memory/chat-memory-core.js';

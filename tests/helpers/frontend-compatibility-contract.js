@@ -140,9 +140,9 @@ const compatibilityContractEntries = Object.freeze([
         id: 'internal-react-compatibility-bridge',
         family: 'internal-bridge',
         behavior: 'internal React compatibility bridge must not become a public third-party API',
-        currentProvider: 'app/compat/global-compatibility-bridge.js (first-party only)',
-        replacementProvider: 'no public replacement; bridge remains internal-only',
-        proofCommand: 'pnpm --dir tests run test:unit -- global-compatibility-bridge.test.js --runInBand',
+        currentProvider: 'retired (removed in Phase 4C)',
+        replacementProvider: 'no public replacement; bridge retired',
+        proofCommand: 'pnpm run test:compat',
         deletionReadiness: 'ready-when-replacement-proven',
     },
 ]);
@@ -176,7 +176,6 @@ export const frontendCompatibilityContract = Object.freeze({
 
         regexEnginePath: path.join(publicRoot, 'scripts', 'extensions', 'regex', 'engine.js'),
         libJsPath: path.join(repoRoot, 'app', 'lib', 'shared-libs.ts'),
-        bridgePath: path.join(repoRoot, 'app', 'compat', 'global-compatibility-bridge.js'),
     }),
 });
 

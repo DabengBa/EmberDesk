@@ -1,4 +1,4 @@
-import toastr from '../../../compat/workspace-notifications.js';
+import toastr from '../../notifications.js';
 import { buildChatMessageRichBodyRender } from './chat-message-render-service.js';
 import { getChatMessageUiPorts } from './ui-ports.js';
 import { highlightCodeBlock } from './highlight-code-block.js';

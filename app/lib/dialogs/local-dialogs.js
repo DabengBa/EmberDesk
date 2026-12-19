@@ -1,4 +1,4 @@
-import { registerWorldInfoUiPorts } from '../../compat/workspace-foundation.ts';
+import { registerWorldInfoUiPorts } from '../world-info/ui-ports.js';
 
 function loadWorkspacePanelsModule() {
     return import('../../components/local-dialogs/LocalDialog.tsx');

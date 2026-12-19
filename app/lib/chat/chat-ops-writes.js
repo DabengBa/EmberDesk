@@ -1,4 +1,4 @@
-import toastr from '../../compat/workspace-notifications.js';
+import toastr from '../notifications.js';
 import { workspaceDiagnostics } from '../workspace-diagnostics.ts';
 import * as requestContext from '../request-context.ts';
 import { getRequestHeaders, shell, state, compressRequest, cancelDebouncedChatSave, t, waitUntilCondition, Popup } from './chat-ops-shell.js';

@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { translate } from '../../lib/i18n/index.ts';
-import type { AuthoringCommands } from '../../compat/workspace-commands';
+import type { AuthoringCommands } from '../../lib/workspace/commands';
 
 import { authoringStyles } from '../../styles/workspace-panels.styles.js';
 import { chipInputStyles } from '../../styles/fields.styles.js';

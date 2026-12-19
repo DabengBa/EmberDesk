@@ -20,7 +20,7 @@ describe('React runtime boundary', () => {
 
     test('narrows main-chat generation commands to supported operations', () => {
         const commandsSource = fs.readFileSync(
-            path.join(repoRoot, 'app', 'compat', 'workspace-commands.ts'),
+            path.join(repoRoot, 'app', 'lib', 'workspace', 'commands.ts'),
             'utf8',
         );
 
@@ -149,7 +149,7 @@ describe('React runtime boundary', () => {
 
     test('routes React editing actions through named data commands', () => {
         const commandsSource = fs.readFileSync(
-            path.join(repoRoot, 'app', 'compat', 'workspace-commands.ts'),
+            path.join(repoRoot, 'app', 'lib', 'workspace', 'commands.ts'),
             'utf8',
         );
         const rowSource = fs.readFileSync(
@@ -188,7 +188,7 @@ describe('React runtime boundary', () => {
 
     test('routes React reasoning controls through named state commands without message DOM reads', () => {
         const commandsSource = fs.readFileSync(
-            path.join(repoRoot, 'app', 'compat', 'workspace-commands.ts'),
+            path.join(repoRoot, 'app', 'lib', 'workspace', 'commands.ts'),
             'utf8',
         );
         const rowSource = fs.readFileSync(
@@ -253,7 +253,7 @@ describe('React runtime boundary', () => {
             /function ensureMainChatMessageListReactHost\(\) \{[\s\S]*?\n\}/,
         )?.[0] ?? '';
         const entry = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'workspace', 'workspace-entry.ts'), 'utf8');
-        const native = fs.readFileSync(path.join(repoRoot, 'app', 'compat', 'workspace-startup-native.ts'), 'utf8');
+        const native = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'workspace-startup-orchestrator.ts'), 'utf8');
         const bindingBlock = entry.match(/\bcommitPanels\(\{[\s\S]*?\}\);/)?.[0] ?? '';
 
         expect(hostBlock).toContain('sendForm.dataset.mainChatComposerOwner = \'react\';');
@@ -404,9 +404,8 @@ describe('Phase 0 legacy backflow guard', () => {
     });
 
     test('forbids adding new vite.config.ts workspaceEntries entries', () => {
-        const block = viteConfigSource.match(/export const workspaceEntries = \{([\s\S]*?)\n\};/)?.[1] ?? '';
+        const block = viteConfigSource.match(/export const workspaceEntries(?::[^=]+)?\s*=\s*\{([\s\S]*?)\};/)?.[1] ?? '';
         const currentKeys = Array.from(block.matchAll(/['"]([^'"]+)['"]\s*:/g), match => match[1]);
-        expect(currentKeys.length).toBeGreaterThan(0);
         const allowed = new Set(baseline.workspaceEntries);
         const currentSet = new Set(currentKeys);
         expect(currentKeys.filter(key => !allowed.has(key))).toEqual([]);

@@ -1,7 +1,7 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { createWorkspaceSettingsOwner } from '../app/compat/workspace-settings.ts';
+import { createWorkspaceSettingsOwner } from '../app/lib/settings/workspace-settings.ts';
 import { changeMainApi } from '../app/lib/settings/connection.ts';
 import { createGenerationParamsController } from '../app/lib/settings/generation-params.ts';
 
@@ -42,7 +42,7 @@ test('provider owns the original defaults and live generation settings', () => {
     expect([scope.api.amount, scope.api.context, scope.api.api]).toEqual([13, 4096, 'openai']);
     expect(owner.getMainApi()).toBe('openai');
     expect(root).toMatch(/import \{[\s\S]*?amount_gen,[\s\S]*?max_context,[\s\S]*?\} from '\.\.\/generation\/openai\/openai\.js';/);
-    expect(root).toMatch(/import \{[\s\S]*?main_api,[\s\S]*?\} from '\.\.\/\.\.\/compat\/workspace-settings\.ts';/);
+    expect(root).toMatch(/import \{[\s\S]*?main_api,[\s\S]*?\} from '\.\/workspace-settings\.ts';/);
     expect(changeMainApi.toString()).toContain('ports.setMainApi(selectedVal)');
     expect(createGenerationParamsController.toString()).toContain('ports.setAmountGen(preset.genamt)');
     expect(createGenerationParamsController.toString()).toContain('ports.setMaxContext(preset.max_length)');

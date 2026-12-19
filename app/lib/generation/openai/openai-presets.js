@@ -1,11 +1,11 @@
-import toastr from '../../../compat/workspace-notifications.js';
-import { eventSource, event_types } from '../../../compat/workspace-foundation.ts';
-import { getRequestHeaders } from '../../../compat/workspace-foundation.ts';
+import toastr from '../../notifications.js';
+import { eventSource, event_types } from '../../events.ts';
+import { getRequestHeaders } from '../../request-context.ts';
 import { removeRetiredExamplePrompts } from '../presets/PromptManager.js';
 import { forceCharacterEditorTokenize } from '../ui-ports.js';
 import { SECRET_KEYS } from '../secrets.js';
 import { download, getFileText, getSanitizedFilename } from '../../utils/index.ts';
-import { t } from '../../../compat/workspace-foundation.ts';
+import { t } from '../../i18n/runtime.ts';
 import { isLegacyOpenAICompletionSource } from './openai-provider-capabilities.js';
 import { saveSettingsDebounced, presetDialogs, chat_completion_sources, character_names_behavior, normalizeReasoningEffort, sensitiveFields, settingsToUpdate, default_settings, oai_settings } from './openai-context.js';
 import { reconnectOpenAi } from './openai-connection.js';

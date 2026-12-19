@@ -1,6 +1,6 @@
 import { substituteParams, name1 } from '../generation/prompt-runtime.js';
-import toastr from '../../compat/workspace-notifications.js';
-import { characters, this_chid, name2, getCurrentChatId } from '../../compat/workspace-characters.ts';
+import toastr from '../notifications.js';
+import { characters, this_chid, name2, getCurrentChatId } from '../characters/workspace-characters.ts';
 import { cancelDebouncedMetadataSave } from '../settings/feature-settings.js';
 import * as chatDomain from './index.js';
 import { createChatPublicationAccessors } from './index.js';

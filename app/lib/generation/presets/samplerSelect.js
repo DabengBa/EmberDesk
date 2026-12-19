@@ -1,6 +1,6 @@
 import { main_api } from '../openai/openai.js';
-import { requestSettingsSave } from '../../../compat/workspace-settings.ts';
-import { renderTemplateFragment } from '../../../compat/workspace-foundation.ts';
+import { requestSettingsSave } from '../../settings/workspace-settings.ts';
+import { renderTemplateFragment } from '../../templates.ts';
 import { Popup, POPUP_TYPE } from '../ui-ports.js';
 
 const forcedOnColoring = 'color: #89db35;';

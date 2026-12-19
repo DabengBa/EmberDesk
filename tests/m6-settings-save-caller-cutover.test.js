@@ -15,7 +15,7 @@ const CALLERS = [
 test('native settings-save callers import only the lifecycle-owned settings entry', () => {
     for (const path of CALLERS) {
         const source = readFileSync(new URL(path, REPO_ROOT), 'utf8');
-        expect(source).toMatch(/from '(?:\.\.?\/)+(?:settings\/save-entry|compat\/workspace-settings)\.ts'/);
+        expect(source).toMatch(/from '(?:\.\.?\/)+(?:settings\/)?(?:save-entry|workspace-settings)\.ts'/);
         expect(source).not.toMatch(/requestWorkspaceSettingsSave/);
         expect(source).toMatch(/requestSettingsSave(\(|\s*,)/);
     }

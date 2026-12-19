@@ -1,6 +1,6 @@
-import notificationOwner from '../../compat/workspace-notifications.js';
+import notificationOwner from '../notifications.js';
 import { reloadCurrentChat } from '../chat/chat-ops-service.js';
-import { openWorkspacePopupPanel } from '../../compat/workspace-popup-panels.ts';
+import { openWorkspacePopupPanel } from '../workspace/popup-panels.ts';
 import { getCharactersOwner } from '../../stores/characters-store.ts';
 import { getCurrentChatId as selectChatId } from '../chat/chat-operations.js';
 import { eventSource, event_types } from '../events.ts';

@@ -1,5 +1,5 @@
-import { Fuse } from '../../compat/workspace-foundation.ts';
-import { fuzzySearchCategories } from '../../compat/workspace-characters.ts';
+import { Fuse } from '../shared-libs.ts';
+import { fuzzySearchCategories } from '../characters/workspace-characters.ts';
 
 /**
  * Common function to perform fuzzy search with optional caching

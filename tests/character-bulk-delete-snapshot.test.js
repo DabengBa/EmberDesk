@@ -1,6 +1,6 @@
 import { beforeEach, expect, vi, test } from 'vitest';
 
-vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../app/lib/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
 const characters = [];
 const deleteCharacter = vi.fn();
@@ -26,7 +26,7 @@ vi.doMock('../app/lib/events.ts', () => ({
 }));
 vi.doMock('../app/lib/characters/character-lifecycle-service.js', () => ({ acknowledgeLegacyCharacterWrite: vi.fn() }));
 vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({}) }));
-vi.doMock('../app/compat/workspace-action-loader.js', () => ({
+vi.doMock('../app/lib/dom/action-loader.js', () => ({
     loader: { show: vi.fn(() => ({ hide: hideLoader })), ToastMode: { STATIC: 'static' } },
 }));
 vi.doMock('../app/lib/utils/index.ts', () => ({

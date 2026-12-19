@@ -12,7 +12,7 @@ import { getRequestHeaders, loadCsrfToken } from '../../lib/request-context';
 import { accountStorage } from '../../lib/account-storage';
 import { initLocales } from '../../lib/i18n/index';
 import { installFrontendFrameRuntime } from '../../lib/frontend-frames/index';
-import { getInstalledWorkspaceSettingsLifecycle, openWorkspaceSettingsDrawer } from '../../compat/workspace-settings';
+import { getInstalledWorkspaceSettingsLifecycle, openWorkspaceSettingsDrawer } from '../../lib/settings/workspace-settings';
 
 
 import {
@@ -29,9 +29,9 @@ import { createPopupRuntime } from '../local-dialogs/PopupRuntime';
 import { createWorkspaceStartupProfile, getWorkspaceStartupProfile, roundStartupTime } from '../../lib/workspace-startup-profile.js';
 import { getWorkspaceSettingsOwner } from '../../stores/workspace-settings-store';
 import { editedMessageId, isChatSaving } from '../../stores/chat-store';
-import { characters, getCharacterExportPopup, getWorkspaceShellChromeStateSnapshot, this_chid } from '../../compat/workspace-characters';
+import { characters, getCharacterExportPopup, getWorkspaceShellChromeStateSnapshot, this_chid } from '../../lib/characters/workspace-characters';
 import { bindWorkspacePanelDismissal, createWorkspaceChildSlotOwner, createWorkspaceDrawerService, deactivateWorkspaceShellSlot, getInstalledWorkspaceDrawerService, installWorkspaceChildSlotOwner, installWorkspaceDrawerPorts, openWorkspaceShellPromptManager, openWorkspaceShellRegex, setWorkspaceShellSlotPinned } from '../../lib/workspace-drawer-domain';
-import type { WorkspaceShellCommands, WorkspaceShellSlotKey } from '../../compat/workspace-commands';
+import type { WorkspaceShellCommands, WorkspaceShellSlotKey } from '../../lib/workspace/commands';
 import { clearWorldInfoPanelProps } from '../../lib/world-info/panel-store';
 import { clearCharacterAuthoringPanelProps } from '../../lib/characters/authoring-panel-store';
 import { createExportPopupDismissal } from '../../lib/history-panel-service';
@@ -125,8 +125,11 @@ async function prepareWorkspaceBootstrap() {
 captureWorkspaceInitialRouteTarget();
 activateWorkspaceRouteRuntime();
 installWorkspaceRouteTargetHandler(applyWorkspaceRouteTargetFromRuntime);
-const { prepareWorkspacePanels } = await import('../../compat/workspace-panels-entry');
-await prepareWorkspacePanels();
+const [{ installWorkspacePanelsModule }, workspacePanels] = await Promise.all([
+    import('../../lib/workspace/panels-bridge.js'),
+    import('../../workspace-panels'),
+]);
+installWorkspacePanelsModule({ ...workspacePanels });
 
 await loadClassicScript('/lib/polyfill.js');
 installWorkspaceDrawerPorts({ storage: accountStorage, factory: createWorkspaceDrawerService });
@@ -182,7 +185,7 @@ routes.installWorkspaceRoutes();
 const { deleteMessagesFrom } = await import('../../lib/chat/chat-ops-service.js');
 const { createOrEditCharacter, getCharacters, startCharacterRealtime, openWorkspaceShellCharacterLibrary, openWorkspaceShellCharacterAuthoring, getCharacterAuthoringMirror, runCharacterNavigation, toggleCharacterFormFavorite } = await import('../../lib/characters/character-lifecycle-service.js');
 await installFrontendFrameRuntime();
-const { cancelWorkspaceSpeech, deferredStartup, loadWorkspaceNativeStartupTasks } = await import('../../compat/workspace-startup-native');
+const { cancelWorkspaceSpeech, deferredStartup, loadWorkspaceNativeStartupTasks } = await import('../../lib/workspace-startup-orchestrator');
 const { stopStreamingOnWorkspaceUnload } = await import('../../lib/generation/shared-state');
 const { canContinueLastReply, canRegenerateLastReply, sendTextareaMessage, stopGeneration } = await import('../../lib/generation/facade.js');
 const { composer, characterFiles, createCharacterExport, openWorldInfo, showBranchChatButtons, emitAppReady, initLateNativeFeatures, initMessageActions, getChatPreparationTasks, getCharacterPreparationTasks, preparationTasks, uiTasks, installUiContexts, installOpenAIServices, installAuxiliaryPanels, hydrateFeatures, requestComposerFocus, createPromptPanelProps, runOptionsMenuCommand, ...nativeInitializationTasks } = await loadWorkspaceNativeStartupTasks();

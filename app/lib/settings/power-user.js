@@ -1,14 +1,15 @@
-import toastr from '../../compat/workspace-notifications.js';
+import toastr from '../notifications.js';
 import { validateStoryString } from './power-user-story-validation.js';
 import { stripRetiredPowerUserKeys } from './power-user-retired-settings.js';
 import { performFuzzySearch, fuzzySearchWorldInfo } from './power-user-fuzzy.js';
 export { performFuzzySearch, fuzzySearchWorldInfo };
-import { DOMPurify, Handlebars, lodash, markCharacterSortChanged } from '../../compat/workspace-foundation.ts';
+import { DOMPurify, Handlebars, lodash } from '../shared-libs.ts';
+import { markCharacterSortChanged } from '../characters/sort-save-guard.ts';
 
 import { chat } from '../../stores/chat-store.ts';
 import { getFirstDisplayedMessageId } from '../chat/chat-ops-service.js';
 import { ANIMATION_DURATION_DEFAULT, setAnimationDuration } from '../workspace-motion.ts';
-import { requestSettingsSave } from '../../compat/workspace-settings.ts';
+import { requestSettingsSave } from './workspace-settings.ts';
 import {
     extension_prompt_types,
     reloadMarkdownProcessor,
@@ -21,7 +22,7 @@ import {
     FILTER_TYPES,
     requireCharacterTagsShellContext,
     tag_sort_mode,
-} from '../../compat/workspace-characters.ts';
+} from '../characters/workspace-characters.ts';
 import { favsToHotswap } from '../dom/RossAscends-mods.js';
 
 import { debounce, shuffle, sortMoments, timestampToMoment } from '../utils/utils.js';

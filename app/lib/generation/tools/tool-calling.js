@@ -1,20 +1,20 @@
-import toastr from '../../../compat/workspace-notifications.js';
-import { DOMPurify } from '../../../compat/workspace-foundation.ts';
+import toastr from '../../notifications.js';
+import { DOMPurify } from '../../shared-libs.ts';
 
 import { chat } from '../../../stores/chat-store.ts';
-import { main_api } from '../../../compat/workspace-settings.ts';
+import { main_api } from '../../settings/workspace-settings.ts';
 import { getGeneratingApi, getGeneratingModel } from '../facade.js';
-import { system_avatar, systemUserName } from '../../../compat/workspace-foundation.ts';
+import { system_avatar, systemUserName } from '../../constants.ts';
 import { saveChatConditional } from '../../chat/chat-ops-service.js';
-import { eventSource, event_types } from '../../../compat/workspace-foundation.ts';
+import { eventSource, event_types } from '../../events.ts';
 import { feature_settings } from '../ui-ports.js';
-import { getRegexedString, regex_placement } from '../../../compat/workspace-foundation.ts';
+import { getRegexedString, regex_placement } from '../../regex/engine.js';
 import { addOneMessage, updateMessageBlock } from '../../chat/messages/message-service.js';
 import { chat_completion_sources, oai_settings } from '../openai/openai-context.js';
 import { model_list } from '../openai/openai-connection.js';
 import { getChatCompletionModel } from '../openai/openai-parameters.js';
 import { Popup } from '../ui-ports.js';
-import { hasEnabledToolBindings } from '../../../compat/workspace-foundation.ts';
+import { hasEnabledToolBindings } from '../../tool-bindings-core.ts';
 import { formatPipelineTagMarkup, getPipelineRunState, validatePipelineToolCalls } from '../pipeline/reply-pipeline-core.js';
 
 import { ToolDefinition } from './tool-definition.js';

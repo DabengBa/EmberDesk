@@ -1,11 +1,11 @@
 /* global toastr */
 import { beforeEach, expect, vi, test } from 'vitest';
 
-vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../app/lib/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
 const publish = vi.fn();
 const load = vi.fn(async () => ({ publishCharacterWorldInfoEditorProps: publish }));
-vi.doMock('../app/compat/workspace-panels-bridge.js', () => ({ loadWorkspacePanelsModule: load, getDefaultWorkspaceReactFeatures: () => ({}), isReactWorkspacePanelEnabled: () => true }));
+vi.doMock('../app/lib/workspace/panels-bridge.js', () => ({ loadWorkspacePanelsModule: load, getDefaultWorkspaceReactFeatures: () => ({}), isReactWorkspacePanelEnabled: () => true }));
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: { emit: vi.fn() }, event_types: {} }));
 vi.doMock('../app/lib/characters/authoring-model.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
 vi.doMock('../app/lib/characters/list-state.ts', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: vi.fn() }));

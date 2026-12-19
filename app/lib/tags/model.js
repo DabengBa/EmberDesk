@@ -1,4 +1,4 @@
-import toastr from '../../compat/workspace-notifications.js';
+import toastr from '../notifications.js';
 import { escapeHtml } from '../utils/index.ts';
 import { FILTER_TYPES } from '../characters/filters.js';
 import { requireCharacterTagsShellContext } from './shell-context.js';

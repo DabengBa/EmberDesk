@@ -10,36 +10,36 @@ import {
     resetAuthoringViewStateStore,
     resetCharactersOwner,
     resetCharactersStore,
-} from '../stores/characters-store';
-import { normalizeCharacterId } from '../lib/characters/character-selection';
-import { getCurrentChatId as selectChatId } from '../lib/chat/chat-operations.js';
-import { createCharacterExportPopupAdapter } from '../lib/characters/export-popup-adapter.js';
-import { createExportPopupController } from '../lib/history-panel-service';
-import { getWorkspaceShellChromeState } from '../lib/workspace-shell-chrome';
+} from '../../stores/characters-store';
+import { normalizeCharacterId } from './character-selection';
+import { getCurrentChatId as selectChatId } from '../chat/chat-operations.js';
+import { createCharacterExportPopupAdapter } from './export-popup-adapter.js';
+import { createExportPopupController } from '../history-panel-service';
+import { getWorkspaceShellChromeState } from '../workspace-shell-chrome';
 import * as Popper from '@popperjs/core';
 
-export { exportCharacter } from '../lib/history-panel-service';
-export { updateCharacterSearchSort } from '../lib/workspace-drawer-service';
-export { createCharacterImportExportOperations } from '../lib/characters/import-export.js';
-export { createCharacterCardOperations } from '../lib/characters/card-operations.js';
-export { createCharacterCompatibilityBindings } from '../lib/characters/authoring-ops.js';
-export { createCharacterExportPopupAdapter } from '../lib/characters/export-popup-adapter.js';
-export { createAuthoringCharacterOperations, createCharacterSaveScheduler, createCharacterDeleteReconciliation } from '../lib/characters/authoring-ops.js';
-export { createCharacterQueries } from '../lib/characters/character-queries.js';
-export { createCharacterReplaceCoordination } from '../lib/characters/character-replace-coordination.js';
-export { createWorldInfoOwner } from '../lib/characters/world-info-owner.js';
-export { default_user_avatar, getThumbnailUrl, getCharacterSource } from '../lib/characters/character-display.js';
+export { exportCharacter } from '../history-panel-service';
+export { updateCharacterSearchSort } from '../workspace-drawer-service';
+export { createCharacterImportExportOperations } from './import-export.js';
+export { createCharacterCardOperations } from './card-operations.js';
+export { createCharacterCompatibilityBindings } from './authoring-ops.js';
+export { createCharacterExportPopupAdapter } from './export-popup-adapter.js';
+export { createAuthoringCharacterOperations, createCharacterSaveScheduler, createCharacterDeleteReconciliation } from './authoring-ops.js';
+export { createCharacterQueries } from './character-queries.js';
+export { createCharacterReplaceCoordination } from './character-replace-coordination.js';
+export { createWorldInfoOwner } from './world-info-owner.js';
+export { default_user_avatar, getThumbnailUrl, getCharacterSource } from './character-display.js';
 export {
     createCharacterListEntities,
     createCharacterListPublication,
-} from '../lib/characters/character-list-publication.js';
-export { characterToEntity, tagToEntity } from '../lib/characters/character-display.js';
+} from './character-list-publication.js';
+export { characterToEntity, tagToEntity } from './character-display.js';
 export {
     installSharedHotswapPorts,
     resetSharedHotswapPorts,
     setRossHotswapPorts,
-} from '../lib/characters/hotswap-ports';
-export { getHotswapEntitiesList, buildHotswapAvatarList, setHotswapActiveCharacter } from '../lib/characters/hotswap-operations.js';
+} from './hotswap-ports';
+export { getHotswapEntitiesList, buildHotswapAvatarList, setHotswapActiveCharacter } from './hotswap-operations.js';
 
 export {
     createAuthoringOwner,
@@ -105,17 +105,17 @@ export {
     tag_import_setting,
     createBulkTagEditorRuntime,
     openCharacterTagManager,
-} from '../lib/tags/index.js';
+} from '../tags/index.js';
 export {
     entitiesFilter,
     FILTER_TYPES,
     FILTER_STATES,
     FilterHelper,
     fuzzySearchCategories,
-} from '../lib/characters/filters.js';
-export { requireCharacterTagsShellContext } from '../lib/tags/shell-context.js';
-export { characterGroupOverlay } from '../lib/characters/bulk-edit/BulkEditOverlay.js';
-export { showUnifiedImportConfirm } from '../lib/characters/import-confirm/dialog.js';
+} from './filters.js';
+export { requireCharacterTagsShellContext } from '../tags/shell-context.js';
+export { characterGroupOverlay } from './bulk-edit/BulkEditOverlay.js';
+export { showUnifiedImportConfirm } from './import-confirm/dialog.js';
 export {
     convertCharacterBook,
     getWorldInfoPrompt,
@@ -125,4 +125,4 @@ export {
     updateWorldInfoList,
     world_names,
     importWorldInfo,
-} from '../lib/world-info/world-info.js';
+} from '../world-info/world-info.js';

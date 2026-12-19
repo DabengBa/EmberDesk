@@ -7,19 +7,19 @@ import {
 
     getDefaultWorkspaceReactFeatures,
     isReactWorkspacePanelEnabled,
-} from '../app/compat/workspace-panels-bridge.js';
-import * as workspacePanelsBridge from '../app/compat/workspace-panels-bridge.js';
-import * as workspacePanelHostController from '../app/compat/workspace-panel-host.js';
+} from '../app/lib/workspace/panels-bridge.js';
+import * as workspacePanelsBridge from '../app/lib/workspace/panels-bridge.js';
+import * as workspacePanelHostController from '../app/lib/workspace/panel-host.js';
 import {
     WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS,
     WORKSPACE_PANEL_MOUNT_STATUSES,
     createWorkspacePanelFallbackResult,
     createWorkspacePanelMountedResult,
-} from '../app/compat/workspace-panel-host.js';
+} from '../app/lib/workspace/panel-host.js';
 import {
     createWorkspacePanelCommandPort,
     createWorkspacePanelStateChangeHandler,
-} from '../app/compat/workspace-panel-host.js';
+} from '../app/lib/workspace/panel-host.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -49,14 +49,12 @@ describe('React workspace panels bridge helpers', () => {
     test('does not advertise the retired Background Library in React contracts', () => {
         const workspacePanelSource = read('app/workspace-panels.tsx');
         const workspacePanelStoreSource = read('app/stores/workspace-panel-store.js');
-        const compatibilityBridgeSource = read('app/compat/global-compatibility-bridge.js');
-        const workspaceCommandsSource = read('app/compat/workspace-commands.ts');
-        const bridgeSource = read('app/compat/workspace-panels-bridge.js');
+        const workspaceCommandsSource = read('app/lib/workspace/commands.ts');
+        const bridgeSource = read('app/lib/workspace/panels-bridge.js');
 
         expect(getDefaultWorkspaceReactFeatures().reactPanels).not.toHaveProperty('backgroundLibrary');
         expect(workspacePanelSource).not.toContain('backgroundLibrary');
         expect(workspacePanelStoreSource).not.toContain('backgroundLibrary');
-        expect(compatibilityBridgeSource).not.toContain('backgroundLibrary');
         expect(workspaceCommandsSource).not.toContain('backgroundLibrary');
         expect(bridgeSource).not.toContain('backgroundLibrary');
     });
@@ -100,7 +98,7 @@ describe('React workspace panels bridge helpers', () => {
 
     test('mounts the required same-entry React shell without a fallback contract', () => {
         const scriptSource = read('app/components/workspace/workspace-entry.ts');
-        const bridgeSource = read('app/compat/workspace-panels-bridge.js');
+        const bridgeSource = read('app/lib/workspace/panels-bridge.js');
 
         expect(scriptSource).not.toContain('async function mountReactWorkspaceShellChromeHost');
         expect(scriptSource).not.toContain('ensureWorkspaceShellChromeHost');
@@ -117,7 +115,7 @@ describe('React workspace panels bridge helpers', () => {
 
     test('WorkspaceHost owns the same-entry React workspace chrome declaratively', () => {
         const scriptSource = read('app/components/workspace/workspace-entry.ts');
-        const bridgeSource = read('app/compat/workspace-panels-bridge.js');
+        const bridgeSource = read('app/lib/workspace/panels-bridge.js');
         const workspacePanelSource = read('app/workspace-panels.tsx');
         const settingsSurfaceSource = read('app/components/settings/SettingsSurface.tsx');
         const entrySource = read('app/components/workspace/workspace-entry.ts');
@@ -319,16 +317,16 @@ describe('React workspace panels bridge helpers', () => {
 
     test('ships a main-chat message-list panel contract through the shared workspace entry', () => {
         const configSource = read('default/config.jsonc');
-        const entrySource = read('app/compat/workspace-panels-entry.ts');
+        const entrySource = read('app/components/workspace/workspace-entry.ts');
         const seedScriptSource = read('scripts/seed-dev-environment.mjs');
-        const bridgeSource = read('app/compat/workspace-panels-bridge.js');
+        const bridgeSource = read('app/lib/workspace/panels-bridge.js');
         const workspacePanelSource = read('app/workspace-panels.tsx');
         const scriptSource = read('app/components/main-chat/main-chat-runtime.js');
 
         expect(configSource).not.toMatch(/"mainChatMessageList"\s*:/);
         expect(configSource).not.toMatch(/"characterAuthoring"\s*:/);
         expect(configSource).not.toMatch(/"groupAuthoring"\s*:/);
-        expect(entrySource).toContain('from \'../workspace-panels\'');
+        expect(entrySource).toContain('import(\'../../workspace-panels\')');
         expect(seedScriptSource).not.toContain('EMBERDESK_FEATURES_REACT_PANELS_MAINCHATMESSAGELIST');
         expect(seedScriptSource).not.toContain('features:');
         expect(bridgeSource).toContain('mainChatMessageList: true');
@@ -372,7 +370,7 @@ describe('React workspace panels bridge helpers', () => {
             read('app/components/authoring/AuthoringWorkspacePanelParts.tsx'),
         ].join('\n');
         const scriptSource = read('app/lib/characters/authoring-runtime.js');
-        const workspaceCommandsSource = read('app/compat/workspace-commands.ts');
+        const workspaceCommandsSource = read('app/lib/workspace/commands.ts');
 
         expect(workspacePanelSource).not.toContain('groupAuthoring');
         expect(workspacePanelSource).not.toContain('createGroupAuthoring');
@@ -584,7 +582,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(workspacePanelsBridge).not.toHaveProperty('unmountWorkspacePanel');
         expect(workspacePanelsBridge).not.toHaveProperty('updateWorkspacePanel');
 
-        const bridgeSource = read('app/compat/workspace-panels-bridge.js');
+        const bridgeSource = read('app/lib/workspace/panels-bridge.js');
         expect(bridgeSource).not.toContain('mountReactWorkspacePanel');
         expect(bridgeSource).not.toContain('unmountReactWorkspacePanel');
         expect(bridgeSource).not.toContain('panelModule.mountWorkspacePanel');
@@ -641,10 +639,10 @@ describe('React workspace panels bridge helpers', () => {
 
     test('routes workspace panel host lifecycle through a shared host controller seam', () => {
         const scriptSource = [read('app/components/main-chat/main-chat-runtime.js'), read('app/lib/characters/authoring-runtime.js')].join('\n');
-        const hostControllerSource = read('app/compat/workspace-panel-host.js');
+        const hostControllerSource = read('app/lib/workspace/panel-host.js');
         const hostController = workspacePanelHostController;
 
-        expect(scriptSource).toContain('from \'../../compat/workspace-panel-host.js\'');
+        expect(scriptSource).toContain('from \'../../lib/workspace/panel-host.js\'');
         expect(scriptSource).not.toContain('mountWorkspacePanelHost({');
         expect(scriptSource).toContain('publishWorkspaceMainChat(');
         expect(read('app/lib/characters/authoring-react-commands.js')).toContain('createWorkspacePanelCommandPort({');
@@ -706,7 +704,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).toContain('const state = await getWorldInfoReactPanelState();');
         expect(scriptSource).toContain('publishWorldInfoPanelProps({');
         expect(scriptSource).toContain('void publishReactWorldInfoPanelSnapshot();');
-        const startupSource = read('app/compat/workspace-startup-native.ts');
+        const startupSource = read('app/lib/workspace-startup-orchestrator.ts');
         expect(startupSource).not.toContain('registerPanelHook(\'world-info-body\'');
         expect(startupSource).toContain('initWorldInfo();');
         expect(scriptSource).not.toContain('mountReactWorkspacePanel({\n        kind: \'worldInfo\',\n        container: document.getElementById(\'world_popup\')');
@@ -725,7 +723,7 @@ describe('React workspace panels bridge helpers', () => {
 
     test('renders a World Info editor/import/export workflow through React-owned controls and explicit world-info helpers', () => {
         const scriptSource = read('app/lib/world-info/world-info.js');
-        const bridgeSource = read('app/compat/workspace-panels-bridge.js');
+        const bridgeSource = read('app/lib/workspace/panels-bridge.js');
         const worldInfoSource = read('app/lib/world-info/world-info.js');
 
         expect(scriptSource).toContain('function getWorldInfoReactCommands()');
@@ -805,7 +803,7 @@ describe('React workspace panels bridge helpers', () => {
             read('app/lib/world-info/world-info-workbench-service.js'),
             read('app/lib/world-info/world-info-workbench-session-mutations.js'),
         ].join('\n');
-        const commandsSource = read('app/compat/workspace-commands.ts');
+        const commandsSource = read('app/lib/workspace/commands.ts');
         const workbenchSource = [
             read('app/world-info-workbench.tsx'),
             read('app/world-info-workbench-panel.tsx'),
@@ -860,9 +858,8 @@ describe('React workspace panels bridge helpers', () => {
         const extensionsSource = read('app/lib/settings/feature-settings.js');
         const workspacePanelSource = read('app/workspace-panels.tsx');
         const workspacePanelStoreSource = read('app/stores/workspace-panel-store.js');
-        const workspaceCommandsSource = read('app/compat/workspace-commands.ts');
-        const compatibilityBridgeSource = read('app/compat/global-compatibility-bridge.js');
-        const bridgeSource = read('app/compat/workspace-panels-bridge.js');
+        const workspaceCommandsSource = read('app/lib/workspace/commands.ts');
+        const bridgeSource = read('app/lib/workspace/panels-bridge.js');
 
         expect(indexHtmlSource).not.toContain('id="rm_extensions_block"');
         expect(indexHtmlSource).not.toContain('id="extensions-settings-button"');
@@ -888,7 +885,6 @@ describe('React workspace panels bridge helpers', () => {
         expect(workspacePanelSource).not.toContain('openExtensions');
         expect(workspacePanelStoreSource).not.toContain('extensionsHost');
         expect(workspaceCommandsSource).not.toContain('extensionsHost');
-        expect(compatibilityBridgeSource).not.toContain('extensionsHost');
         expect(bridgeSource).not.toContain('extensionsHost');
     });
 
@@ -1037,7 +1033,7 @@ describe('React workspace panels bridge helpers', () => {
             read('app/world-info-workbench-panel.tsx'),
             read('app/world-info-workbench-entry-editor.tsx'),
         ].join('\n');
-        const hostControllerSource = read('app/compat/workspace-panel-host.js');
+        const hostControllerSource = read('app/lib/workspace/panel-host.js');
 
         expect(worldInfoSource).toContain('export async function getWorldInfoWorkbenchFacadeSnapshot');
         expect(worldInfoSource).toContain('getWorldInfoFilter().applyFilters(entries)');

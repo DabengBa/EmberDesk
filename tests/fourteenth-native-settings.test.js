@@ -27,7 +27,7 @@ function extract(text, signature) {
 
 test('connection status uses the live settings projection', () => {
     const ross = source('RossAscends-mods.js');
-    assert.match(ross, /import\s*\{[^}]*\bonline_status\b[^}]*\}\s*from '\.\.\/\.\.\/compat\/workspace-settings\.ts'/s);
+    assert.match(ross, /import\s*\{[^}]*\bonline_status\b[^}]*\}\s*from '\.\.\/settings\/workspace-settings\.ts'/s);
     assert.doesNotMatch(ross, /getWorkspaceOnlineStatus|getWorkspaceMainApi/);
     let status = 'no_connection';
     const classes = new Set();

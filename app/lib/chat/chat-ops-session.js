@@ -1,4 +1,4 @@
-import toastr from '../../compat/workspace-notifications.js';
+import toastr from '../notifications.js';
 import { workspaceDiagnostics } from '../workspace-diagnostics.ts';
 import { debounce_timeout } from '../constants.ts';
 import { getRequestHeaders, shell, state, publishChatEvent, cancelDebouncedChatSave, cancelDebouncedMetadataSave, closeMessageEditor, delay, getChatResult, mountReactMainChatMessageListPanel, persistMainChatMessageListScrollSnapshotBeforeClear, queueMainChatMessageListScrollRestore, t, unshallowCharacter, uuidv4 } from './chat-ops-shell.js';

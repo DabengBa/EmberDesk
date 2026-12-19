@@ -1,13 +1,13 @@
 import { registerMessageShellContext } from '../../lib/chat/message-shell-context.ts';
 import { substituteParams, name1, getStoppingStrings, converter } from '../../lib/generation/prompt-runtime.js';
-import { characters, this_chid, name2, default_user_avatar, getThumbnailUrl } from '../../compat/workspace-characters.ts';
+import { characters, this_chid, name2, default_user_avatar, getThumbnailUrl } from '../../lib/characters/workspace-characters.ts';
 import moment from 'moment';
 import DOMPurify from 'dompurify';
 import SVGInject from '@iconfu/svg-inject';
 import { hljs } from '../../lib/hljs.ts';
 import { getMessageTimeStamp } from '../../lib/dom/RossAscends-mods.js';
 import { collapseNewlines, power_user } from '../../lib/settings/power-user.js';
-import { main_api } from '../../compat/workspace-settings.ts';
+import { main_api } from '../../lib/settings/workspace-settings.ts';
 import {
     delay,
     trimToEndSentence,

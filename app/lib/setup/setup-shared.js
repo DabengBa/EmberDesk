@@ -1,4 +1,4 @@
-import { translate } from '../../compat/workspace-foundation.ts';
+import { translate } from '../i18n/runtime.ts';
 
 /**
  * User-facing copy for the first-run setup screen.

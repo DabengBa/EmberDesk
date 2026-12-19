@@ -70,7 +70,7 @@ describe('World Info drawer React surface', () => {
         expect(indexHtml).toContain('<WorldInfoPanel />');
         expect(panel).not.toContain('WorldInfoEditorMirror');
         const entry = readRepoFile('app/components/workspace/workspace-entry.ts');
-        const native = readRepoFile('app/compat/workspace-startup-native.ts');
+        const native = readRepoFile('app/lib/workspace-startup-orchestrator.ts');
         expect(entry).not.toContain('worldInfoSelector');
         expect(native).not.toContain('worldInfoSelectorRuntime');
         expect(worldInfoJs).not.toContain('loadWorkspacePanelsModule');

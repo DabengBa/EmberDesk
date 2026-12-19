@@ -7,7 +7,7 @@ import {
     subscribeWorkspacePopupPanels,
     type WorkspacePopupPanelKind,
     type WorkspacePopupPanelSnapshot,
-} from '../../compat/workspace-popup-panels';
+} from '../../lib/workspace/popup-panels';
 import { RegexEditor } from '../regex/RegexEditor';
 import { RegexDebugger } from '../regex/RegexDebugger';
 import { RegexImportTargetControl } from '../regex/RegexImportTargetControl';

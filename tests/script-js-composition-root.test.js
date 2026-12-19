@@ -237,11 +237,11 @@ describe('workspace bootstrap contract', () => {
         expect(entry).toContain('dialogue: createWorkspaceDialogueProps()');
         expect(entry).toContain('return initializeWorkspace({');
         expect(entry).toContain('...nativeInitializationTasks, loadCsrfToken');
-        const native = read('app/compat/workspace-startup-native.ts');
+        const native = read('app/lib/workspace-startup-orchestrator.ts');
         expect(entry).toContain('installAuxiliaryPanels();');
         expect(native).toContain('!getChatMemoryView()');
 
-        expect(native).toContain('import(\'../lib/generation/secrets.js\')');
+        expect(native).toContain('import(\'./generation/secrets.js\')');
         expect(native).toContain('initSecrets, readSecretState, initSystemMessages, initTokenizers, initPresetManager,');
         expect(native).toContain('initChatUtilities(mergeAttachmentFiles)');
         expect(native).toContain('initOpenAI()');
@@ -252,7 +252,7 @@ describe('workspace bootstrap contract', () => {
 });
 test('React initialization installs native UI contexts through the app startup owner', () => {
     const entry = fs.readFileSync(new URL('../app/components/workspace/workspace-entry.ts', import.meta.url), 'utf8');
-    const nativeStartup = fs.readFileSync(new URL('../app/compat/workspace-startup-native.ts', import.meta.url), 'utf8');
+    const nativeStartup = fs.readFileSync(new URL('../app/lib/workspace-startup-orchestrator.ts', import.meta.url), 'utf8');
     expect(entry).toContain('loadSettings: () => getInstalledWorkspaceSettingsLifecycle().getSettings()');
     expect(entry).toContain('installContexts: () => deps.installUiContexts(refreshMainChatPresentation)');
     expect(entry).toContain('mountChat: refreshMainChatPresentation');

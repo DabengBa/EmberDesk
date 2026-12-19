@@ -6,7 +6,7 @@ const settings = { openai_model: 'gpt-test' };
 vi.doMock('localforage', () => ({ default: { createInstance: () => ({}) } }));
 
 const { getCharactersOwner } = await import('../app/stores/characters-store.ts');
-const { getWorkspaceSettingsOwner } = await import('../app/compat/workspace-settings.ts');
+const { getWorkspaceSettingsOwner } = await import('../app/lib/settings/workspace-settings.ts');
 const { loadCsrfToken } = await import('../app/lib/request-context.ts');
 const { countTokensOpenAIAsync, getTokenCountAsync, setTokenizerModelProvider } = await import('../app/lib/tokenizers/index.ts');
 const fetchMock = vi.fn();

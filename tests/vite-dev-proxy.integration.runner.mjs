@@ -92,31 +92,12 @@ try {
     await vite.listen();
     const origin = `http://127.0.0.1:${vite.httpServer.address().port}`;
 
-    async function fetchWorkspaceEntry(name, source) {
-        const entry = await fetch(`${origin}/react/login/workspace/${name}.js`);
-        assert.match(entry.headers.get('content-type'), /javascript/);
-        assert.equal(await entry.text(), `export * from ${JSON.stringify(source)};\n`);
-        const canonical = await fetch(`${origin}${source}`);
-        assert.equal(canonical.status, 200);
-        assert.match(canonical.headers.get('content-type'), /javascript/);
-        return canonical.text();
-    }
-
-    assert.match(await fetchWorkspaceEntry('foundation', '/app/compat/workspace-foundation.ts'), /shared-libs/);
     const generationSource = await (await fetch(`${origin}/app/lib/generation/service.ts`)).text();
     assert.match(generationSource, /\/app\/lib\/generation\/service-shell\.ts/);
     const generationShell = await fetch(`${origin}/app/lib/generation/service-shell.ts`);
     assert.equal(generationShell.status, 200);
     assert.match(await generationShell.text(), /from ["']\/app\/lib\/generation\/generation-shell-context\.js["']/);
     assert.match(generationSource, /\/app\/lib\/generation\/shared-state\.ts/);
-
-    const foundationPath = '/app/compat/workspace-foundation.ts';
-    const foundationModule = await vite.environments.client.moduleGraph.getModuleByUrl(foundationPath);
-    // Simulate Vite cache-busting this module after an edit in the dev server.
-    foundationModule.lastHMRTimestamp = Date.now();
-    const currentFoundationUrl = `${foundationPath}?t=${foundationModule.lastHMRTimestamp}`;
-    const foundationEntry = await (await fetch(`${origin}/react/login/workspace/foundation.js`)).text();
-    assert.equal(foundationEntry, `export * from ${JSON.stringify(currentFoundationUrl)};\n`);
 
     const csrf = await fetch(`${origin}/csrf-token`);
     assert.deepEqual(await csrf.json(), { token: 'fixture-token' });

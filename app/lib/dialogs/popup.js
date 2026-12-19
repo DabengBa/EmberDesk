@@ -1,4 +1,4 @@
-import toastr from '../../compat/workspace-notifications.js';
+import toastr from '../notifications.js';
 import { shouldSendOnEnter } from '../dom/RossAscends-mods.js';
 import { translate } from '../i18n/runtime.ts';
 import { toastPositionClasses } from '../settings/power-user.js';

@@ -3,7 +3,7 @@ import { t } from '../../i18n/runtime.ts';
 import { renderTemplateAsync } from '../../templates.ts';
 import { getChatMessageUiPorts } from './ui-ports.js';
 import { runCharacterNavigation } from '../../characters/character-lifecycle-workspace.js';
-import { characters, this_chid } from '../../../compat/workspace-characters.ts';
+import { characters, this_chid } from '../../characters/workspace-characters.ts';
 import { getCurrentEntityId, getStyleContentsFromMarkdown, StylesPreference } from '../style-tags.ts';
 
 export async function openGlobalStylesPreferenceDialog() {

@@ -12,7 +12,7 @@ test('workspace entry connects unload directly to the installed browser and gene
 });
 
 test('chat presentation observers are connected by browser feature hydration', () => {
-    const nativeStartup = readFileSync(new URL('../app/compat/workspace-startup-native.ts', import.meta.url), 'utf8');
+    const nativeStartup = readFileSync(new URL('../app/lib/workspace-startup-orchestrator.ts', import.meta.url), 'utf8');
 
     expect(nativeStartup).toContain('subscribeComposerState(scheduleChatPresentation)');
     expect(nativeStartup).toContain('attributeFilter: [\'data-generating\']');
@@ -20,7 +20,7 @@ test('chat presentation observers are connected by browser feature hydration', (
 });
 
 test('provider connection updates are wired to the settings owner by browser startup', () => {
-    const nativeStartup = readFileSync(new URL('../app/compat/workspace-startup-native.ts', import.meta.url), 'utf8');
+    const nativeStartup = readFileSync(new URL('../app/lib/workspace-startup-orchestrator.ts', import.meta.url), 'utf8');
     const entry = readFileSync(new URL('../app/components/workspace/workspace-entry.ts', import.meta.url), 'utf8');
 
     expect(nativeStartup).toContain('setOnlineStatus: (value: unknown) => publishOnlineStatus(value,');
@@ -31,7 +31,7 @@ test('provider connection updates are wired to the settings owner by browser sta
 test('chat recovery initializes independently of panel factories', () => {
     const native = readFileSync(new URL('../app/lib/chat/runtime/chat-recovery-coordinator.js', import.meta.url), 'utf8');
     const contexts = readFileSync(new URL('../app/lib/workspace-ui-contexts.ts', import.meta.url), 'utf8');
-    const startup = readFileSync(new URL('../app/compat/workspace-startup-native.ts', import.meta.url), 'utf8');
+    const startup = readFileSync(new URL('../app/lib/workspace-startup-orchestrator.ts', import.meta.url), 'utf8');
 
     expect(native).toContain('function installChatRecovery()');
     expect(native).not.toMatch(/workspace\.create(?:ChatRecoveryDrafts|IndexedDbDeleteAtomic|ConditionalHistoryDelete|PendingChatRecovery)/);
@@ -41,7 +41,7 @@ test('chat recovery initializes independently of panel factories', () => {
 });
 
 test('browser feature hydration initializes native controls with the installed drawer service', () => {
-    const nativeStartup = readFileSync(new URL('../app/compat/workspace-startup-native.ts', import.meta.url), 'utf8');
+    const nativeStartup = readFileSync(new URL('../app/lib/workspace-startup-orchestrator.ts', import.meta.url), 'utf8');
 
     expect(nativeStartup).toContain('initRossMods({ ...drawerCommands, openWorkspaceShellPromptManager, openWorkspaceShellWorldInfo, drawerService: getInstalledWorkspaceDrawerService() })');
     expect(nativeStartup).toContain('createCharacterCompatibilityBindings({');
@@ -53,7 +53,7 @@ test('browser feature hydration initializes native controls with the installed d
 });
 
 test('message avatar preview binds in preparation and reads the shared motion duration live', () => {
-    const nativeStartup = readFileSync(new URL('../app/compat/workspace-startup-native.ts', import.meta.url), 'utf8');
+    const nativeStartup = readFileSync(new URL('../app/lib/workspace-startup-orchestrator.ts', import.meta.url), 'utf8');
 
     const powerUser = readFileSync(new URL('../app/lib/settings/power-user.js', import.meta.url), 'utf8');
     expect(nativeStartup).toContain('bindMessageAvatarPreview({ getCharacters: () => characters, getDuration: () => animation_duration })');

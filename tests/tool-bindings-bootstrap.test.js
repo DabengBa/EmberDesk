@@ -1,6 +1,6 @@
 import { expect, vi, test } from 'vitest';
 
-vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
+vi.doMock('../app/lib/notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
 
 const settings = { tool_bindings: [] };
 const tools = [];
@@ -13,7 +13,7 @@ vi.doMock('../app/lib/generation/tools/tool-calling.js', () => ({ ToolManager: {
     tools,
     registerFunctionTool: vi.fn(), unregisterFunctionTool: vi.fn(),
 } }));
-const { installSharedSettingsSave, resetSharedSettingsSave } = await import('../app/compat/workspace-settings.ts');
+const { installSharedSettingsSave, resetSharedSettingsSave } = await import('../app/lib/settings/workspace-settings.ts');
 
 test('synchronous shell calls require one installed service and delegate to the same instance', async () => {
     const api = await import('../app/lib/generation/tools/tool-bindings.js');

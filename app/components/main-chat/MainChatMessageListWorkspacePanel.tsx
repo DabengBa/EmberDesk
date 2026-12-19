@@ -1,5 +1,5 @@
 import { Component, Fragment, type ReactNode, useCallback, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import type { MainChatCommands } from '../../compat/workspace-commands';
+import type { MainChatCommands } from '../../lib/workspace/commands';
 import { getMainChatStore, type MainChatSnapshot } from '../../stores/chat-store';
 import { MainChatMessageRow } from './MainChatMessageRow';
 import { MainChatReplyViewport } from './MainChatReplyViewport';

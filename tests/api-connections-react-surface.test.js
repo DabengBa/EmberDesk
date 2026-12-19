@@ -52,8 +52,8 @@ describe('API connections drawer retirement', () => {
     });
 
     test('provider actions route through the runtime command port', () => {
-        const providerSource = readRepoFile('app/compat/react-runtime-provider.js');
-        const portSource = readRepoFile('app/compat/runtime-port.ts');
+        const providerSource = readRepoFile('app/lib/settings/react-runtime-provider.js');
+        const portSource = readRepoFile('app/lib/settings/runtime-port.ts');
         const runtimeSource = readRepoFile('app/lib/settings/runtime.js');
 
         expect(runtimeSource).toContain('connectProvider: input => connectProviderConnection(input)');

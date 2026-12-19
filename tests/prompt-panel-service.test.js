@@ -10,7 +10,7 @@ const {
     installAuxiliaryPanelPorts,
     openAuxiliaryPanel,
     reportAuxiliaryPanelError,
-} = await loadTsModule('app/compat/auxiliary-panels.ts');
+} = await loadTsModule('app/lib/workspace/auxiliary-panels.ts');
 const { createPromptTokenRecount } = await import('../app/lib/prompt-panel-service.ts');
 
 afterEach(() => clearAuxiliaryPanels());

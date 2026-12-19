@@ -1,9 +1,9 @@
-import toastr from '../../../compat/workspace-notifications.js';
+import toastr from '../../notifications.js';
 import { t } from '../../i18n/runtime.ts';
 import { getFileExtension } from '../../utils/index.ts';
 
 import { getRequestHeaders } from '../../request-context.ts';
-import { characters, this_chid, name2 } from '../../../compat/workspace-characters.ts';
+import { characters, this_chid, name2 } from '../../characters/workspace-characters.ts';
 import { name1 } from '../../generation/prompt-injections.js';
 
 export function createChatBackupRestore({ importCharacterChat, displayPastChats }) {

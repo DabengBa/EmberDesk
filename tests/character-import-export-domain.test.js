@@ -150,7 +150,7 @@ test('replacement picker cancellation clears its captured target before any late
 
 test('React and native character controls share the character file owner', () => {
     const lifecycle = read('../app/lib/characters/character-lifecycle-files.js');
-    const startup = read('../app/compat/workspace-startup-native.ts');
+    const startup = read('../app/lib/workspace-startup-orchestrator.ts');
     const entry = read('../app/components/workspace/workspace-entry.ts');
     expect(lifecycle).toContain('const imports = createCharacterImportExportOperations({');
     expect(lifecycle).toContain('const replacement = createCharacterCardOperations({');
@@ -186,6 +186,6 @@ test('React and native character controls share the character file owner', () =>
 
 test('workspace startup supplies the export command from the character owner', () => {
     expect(read('../app/components/workspace/workspace-entry.ts')).toContain('exportCharacter: characterExport');
-    expect(read('../app/compat/workspace-startup-native.ts')).toContain('createCharacterExportCommand({');
+    expect(read('../app/lib/workspace-startup-orchestrator.ts')).toContain('createCharacterExportCommand({');
     expect(read('../app/lib/characters/card-operations.js')).toContain('runCharacterExportCommand');
 });

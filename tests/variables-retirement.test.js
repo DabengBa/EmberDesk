@@ -7,7 +7,7 @@ const saveSettings = vi.fn();
 const convertValueType = vi.fn((value, type) => type === 'number' ? Number(value) : value);
 vi.doMock('../app/lib/generation/ui-ports.js', () => ({ feature_settings: settings, saveMetadataDebounced: saveMetadata }));
 vi.doMock('../app/lib/utils/index.ts', () => ({ convertValueType }));
-const { installSharedSettingsSave, resetSharedSettingsSave } = await import('../app/compat/workspace-settings.ts');
+const { installSharedSettingsSave, resetSharedSettingsSave } = await import('../app/lib/settings/workspace-settings.ts');
 const {
     resetMainChatStore,
     setChatMetadata,

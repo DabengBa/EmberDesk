@@ -1,13 +1,13 @@
-import { createAuxiliaryPanelController } from '../lib/auxiliary-panel-service';
-export { registerRegexShellContext } from '../lib/regex/shell-context.js';
+import { createAuxiliaryPanelController } from '../auxiliary-panel-service';
+export { registerRegexShellContext } from '../regex/shell-context.js';
 export async function initRegexFeature(): Promise<void> {
-    const { init } = await import('../lib/regex/index.js');
+    const { init } = await import('../regex/index.js');
     await init();
 }
 import { dispatchDocumentEvent, subscribeDocumentEvent } from './panel-props-store';
-import type { ChatMemoryPanelBridge } from '../components/chat-memory/types';
-import type { PromptInspectorBridge } from '../components/prompt-panel/PromptInspector';
-import type { WireLogPanelBridge } from '../components/wire-log/WireLogPanel';
+import type { ChatMemoryPanelBridge } from '../../components/chat-memory/types';
+import type { PromptInspectorBridge } from '../../components/prompt-panel/PromptInspector';
+import type { WireLogPanelBridge } from '../../components/wire-log/WireLogPanel';
 
 export type AuxiliaryPanelKind = 'promptInspector' | 'chatMemory' | 'wireLog';
 

@@ -1,7 +1,8 @@
 import { chatCompletionDefaultPrompts, promptManagerDefaultPromptOrders } from '../presets/PromptManager.js';
 import { showLocalDialog } from '../ui-ports.js';
 import { createPresetDialogs } from '../presets/preset-dialogs.js';
-import { setTokenizerModelProvider, t } from '../../../compat/workspace-foundation.ts';
+import { setTokenizerModelProvider } from '../../tokenizers/index.ts';
+import { t } from '../../i18n/runtime.ts';
 
 // Installed by the workspace composition root before any domain initialization.
 // State properties must be getters: the shell can replace them after startup.

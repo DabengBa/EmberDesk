@@ -1,6 +1,6 @@
 import { beforeEach, expect, vi, test } from 'vitest';
 
-vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../app/lib/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
 const emit = vi.fn(async () => {});
 
@@ -23,13 +23,13 @@ vi.doMock('../app/lib/generation/tools/tool-bindings.js', () => ({ syncPipelineT
 // module boundaries instead of depending on their app-side implementations.
 const actualChatStore = await import(new URL('../app/stores/chat-store.ts', import.meta.url).href);
 vi.doMock('../app/stores/chat-store.ts', () => ({ ...actualChatStore, chat: [] }));
-vi.doMock('../app/compat/font-icon-picker-presentation.ts', () => ({ applyFontIconPickerPresentation: vi.fn() }));
+vi.doMock('../app/lib/dom/font-icon-picker-presentation.ts', () => ({ applyFontIconPickerPresentation: vi.fn() }));
 vi.doMock('../app/lib/generation/runtime.js', () => ({ getGeneratingApi: () => '', getGeneratingModel: () => '' }));
 const saveChatConditional = vi.fn(async predicate => { if (!predicate || predicate()) return true; });
 vi.doMock('../app/lib/chat/chat-ops-service.js', () => ({ saveChatConditional }));
 
 const { chat } = await import('../app/stores/chat-store.ts');
-const { setMainApi } = await import('../app/compat/workspace-settings.ts');
+const { setMainApi } = await import('../app/lib/settings/workspace-settings.ts');
 
 const { ToolManager } = await import('../app/lib/generation/tools/tool-calling.js');
 const { oai_settings } = await import('../app/lib/generation/openai/openai.js');

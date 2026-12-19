@@ -1,10 +1,10 @@
 'use strict';
-import toastr from '../../../compat/workspace-notifications.js';
+import toastr from '../../notifications.js';
 
 import { requireCharacterLifecycleShellContext } from '../lifecycle-shell-context.ts';
 
 import { eventSource, event_types } from '../../events.ts';
-import { loader } from '../../../compat/workspace-action-loader.js';
+import { loader } from '../../dom/action-loader.js';
 import { t } from '../../i18n/runtime.ts';
 import {
     fetchDeletePreflight,

@@ -1,7 +1,7 @@
-import { eventSource, event_types } from '../../../compat/workspace-foundation.ts';
+import { eventSource, event_types } from '../../events.ts';
 import { PromptManager } from '../presets/PromptManager.js';
 import { stringFormat } from '../../utils/index.ts';
-import { IGNORE_SYMBOL } from '../../../compat/workspace-foundation.ts';
+import { IGNORE_SYMBOL } from '../../constants.ts';
 import { stripPipelineMarkup } from '../pipeline/reply-pipeline-core.js';
 import { openAIContext, character_names_behavior, oai_settings } from './openai-context.js';
 import { getChatCompletionModel } from './openai-parameters.js';

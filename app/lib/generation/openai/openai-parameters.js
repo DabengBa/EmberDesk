@@ -1,4 +1,4 @@
-import { eventSource, event_types } from '../../../compat/workspace-foundation.ts';
+import { eventSource, event_types } from '../../events.ts';
 import { getCustomStoppingStrings } from '../ui-ports.js';
 import { ToolManager } from '../tools/tool-calling.js';
 import { getChatCompletionModelFromSettings, isChatCompletionStreaming, isAudioInliningSupportedForSettings, isImageInliningSupportedForSettings, isVideoInliningSupportedForSettings, resolveReasoningEffort, resolveVerbosity } from './openai-provider-capabilities.js';

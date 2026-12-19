@@ -1,21 +1,15 @@
-import toastr from '../../compat/workspace-notifications.js';
-import {
-    DOMPurify,
-    Bowser,
-    eventSource,
-    event_types,
-    getTokenCountAsync,
-    debounce_timeout,
-    getCurrentUserHandle,
-    getComposerValue,
-    setComposerValue,
-    subscribeComposerValue,
-    scrollChatTo,
-} from '../../compat/workspace-foundation.ts';
+import toastr from '../notifications.js';
+import { DOMPurify, Bowser } from '../shared-libs.ts';
+import { eventSource, event_types } from '../events.ts';
+import { getTokenCountAsync } from '../tokenizers/index.ts';
+import { debounce_timeout } from '../constants.ts';
+import { getCurrentUserHandle } from '../user.ts';
+import { getComposerValue, setComposerValue, subscribeComposerValue } from '../../stores/composer-store.ts';
+import { scrollChatTo } from '../chat/ui-motion.ts';
 import { getWorkspaceBulkDeleteController, runDialoguePopupCommand } from '../chat/index.js';
 
-import { online_status, requestSettingsSave } from '../../compat/workspace-settings.ts';
-import { menu_type, getHotswapEntitiesList, buildHotswapAvatarList, setHotswapActiveCharacter } from '../../compat/workspace-characters.ts';
+import { online_status, requestSettingsSave } from '../settings/workspace-settings.ts';
+import { menu_type, getHotswapEntitiesList, buildHotswapAvatarList, setHotswapActiveCharacter } from '../characters/workspace-characters.ts';
 import {
     is_send_press,
     substituteParams as substituteWorkspaceParams,

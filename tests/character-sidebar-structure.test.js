@@ -39,7 +39,7 @@ describe('character detail sidebar structure', () => {
     test('more menu delegates compact actions to existing character controls', () => {
         const domHandlersSource = read('app/lib/characters/authoring-ops.js');
 
-        expect(read('app/compat/workspace-characters.ts')).toContain('export { createCharacterExportPopupAdapter } from \'../lib/characters/export-popup-adapter.js\';');
+        expect(read('app/lib/characters/workspace-characters.ts')).toContain('export { createCharacterExportPopupAdapter } from \'./export-popup-adapter.js\';');
         expect(read('app/lib/characters/export-popup-adapter.js')).toContain('function toggleCharacterExportPopup(referenceElement = getDefaultTrigger(), nextTarget = { avatar: ports.getCharacters?.()[ports.getThisChid?.()]?.avatar, presaved: false })');
         expect(domHandlersSource).toContain('case \'character_action_export\':');
         expect(domHandlersSource).toContain('case \'character_action_duplicate\':');

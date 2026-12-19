@@ -1,6 +1,6 @@
-import type { WorldInfoCommands } from '../../compat/workspace-commands';
+import type { WorldInfoCommands } from '../workspace/commands';
 import type { WorldInfoWorkspacePanelState } from '../../world-info-workbench';
-import { createPanelPropsBridge } from '../../compat/panel-props-store';
+import { createPanelPropsBridge } from '../workspace/panel-props-store';
 
 export const WORLD_INFO_PANEL_PROPS_EVENT = 'emberdesk:world-info-panel-props';
 

@@ -1,4 +1,4 @@
-import toastr from '../../compat/workspace-notifications.js';
+import toastr from '../notifications.js';
 import { publishCharacterLibraryPanelProps, clearCharacterLibraryPanelProps } from './library-panel-store.ts';
 import {
     characters,
@@ -13,7 +13,7 @@ import {
     updateCharacterSearchSort,
     createCharacterQueries,
     createCharacterDeleteReconciliation,
-} from '../../compat/workspace-characters.ts';
+} from './workspace-characters.ts';
 import { charactersOwner, selectCharacterById, setMenuType, setCharacterId } from './lifecycle-ports.js';
 import DOMPurify from 'dompurify';
 import { humanizedDateTime, favsToHotswap } from '../dom/RossAscends-mods.js';

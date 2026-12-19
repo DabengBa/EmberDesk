@@ -1,7 +1,7 @@
-import toastr from '../../../compat/workspace-notifications.js';
-import { eventSource, event_types } from '../../../compat/workspace-foundation.ts';
-import { countTokensOpenAIAsync } from '../../../compat/workspace-foundation.ts';
-import { t } from '../../../compat/workspace-foundation.ts';
+import toastr from '../../notifications.js';
+import { eventSource, event_types } from '../../events.ts';
+import { countTokensOpenAIAsync } from '../../tokenizers/index.ts';
+import { t } from '../../i18n/runtime.ts';
 import { TokenBudgetExceededError, InvalidCharacterNameError } from './openai-token-handler.js';
 import { buildStepPrompt, getPipelineRunState, PIPELINE_FALLBACK_PROMPT } from '../pipeline/reply-pipeline-core.js';
 import { openAIContext, oai_settings } from './openai-context.js';

@@ -109,24 +109,8 @@ describe('frontend shared library boundary', () => {
         }
     });
 
-    test('main SPA foundation build emits /react/login/workspace/foundation.js with expected exports', () => {
+    test('main SPA build no longer emits retired /react/login/workspace/foundation.js bridge', () => {
         const foundationOutputFile = path.resolve(process.cwd(), '..', 'app/dist/workspace/foundation.js');
-        expect(fs.existsSync(foundationOutputFile)).toBe(true);
-        const builtSource = fs.readFileSync(foundationOutputFile, 'utf8');
-        const exportedNames = new Set();
-        for (const match of builtSource.matchAll(/export\s*\{([^}]+)\}/g)) {
-            for (const part of match[1].split(',')) {
-                const trimmed = part.trim();
-                if (!trimmed) continue;
-                const aliasMatch = trimmed.match(/\bas\s+([A-Za-z_$][\w$]*)$/);
-                exportedNames.add(aliasMatch ? aliasMatch[1] : trimmed);
-            }
-        }
-        expect(exportedNames.has('sha256')).toBe(false);
-        expect(exportedNames.has('Popper')).toBe(false);
-        expect(exportedNames.has('showdown')).toBe(false);
-        for (const exportName of expectedExportNames) {
-            expect(exportedNames.has(exportName)).toBe(true);
-        }
+        expect(fs.existsSync(foundationOutputFile)).toBe(false);
     });
 });

@@ -129,7 +129,7 @@ describe('character authoring opens the currently bound World Info book', () => 
     });
 
     test('the command is declared on the authoring bridge contract', () => {
-        const commands = readRepoFile('app/compat/workspace-commands.ts');
+        const commands = readRepoFile('app/lib/workspace/commands.ts');
         expect(commands).toContain('openBoundWorldInfo?(payload?: Record<string, unknown>): CommandResult;');
     });
 

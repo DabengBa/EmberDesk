@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const read = relative => readFileSync(new URL(`../${relative}`, import.meta.url), 'utf8');
 
 test('popup panel stores publish owner state with independent session cleanup', async () => {
-    const store = await import('../app/compat/declarative-popup-panels.ts');
+    const store = await import('../app/lib/workspace/declarative-popup-panels.ts');
     const notify = vi.fn();
     const previousDocument = globalThis.document;
     globalThis.document = {

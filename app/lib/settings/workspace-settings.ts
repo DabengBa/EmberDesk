@@ -1,10 +1,10 @@
 // Native entry for the classic browser shell. Owns settings/connection state;
 // `public/script.js` composes it with the existing classic side-effect modules.
-import { createBackgroundSettingsController } from '../lib/settings/background';
-import { createWorkspaceSettingsLifecycle, type SettingsLifecyclePorts } from '../lib/settings/lifecycle';
-import { installSharedSettingsSave } from '../lib/settings/save-entry';
-import { createWorkspaceShellPanelResult, getInstalledWorkspaceDrawerService, workspaceChildSlotHostIds } from '../lib/workspace-drawer-domain';
-import { chat_metadata } from '../stores/chat-store';
+import { createBackgroundSettingsController } from './background';
+import { createWorkspaceSettingsLifecycle, type SettingsLifecyclePorts } from './lifecycle';
+import { installSharedSettingsSave } from './save-entry';
+import { createWorkspaceShellPanelResult, getInstalledWorkspaceDrawerService, workspaceChildSlotHostIds } from '../workspace-drawer-domain';
+import { chat_metadata } from '../../stores/chat-store';
 import type { RuntimePort } from './runtime-port';
 import {
     createWorkspaceSettingsOwner,
@@ -14,7 +14,7 @@ import {
     resolveActiveBackgroundUrl,
     resetWorkspaceSettingsStore,
     resetWorkspaceSettingsOwner,
-} from '../stores/workspace-settings-store';
+} from '../../stores/workspace-settings-store';
 
 export {
     createWorkspaceSettingsOwner,
@@ -26,13 +26,13 @@ export {
     resetWorkspaceSettingsOwner,
 };
 
-export { createBackgroundSettingsController } from '../lib/settings/background';
-export { changeMainApi, publishOnlineStatus } from '../lib/settings/connection';
-export { createGenerationParamsController } from '../lib/settings/generation-params';
-export { createSettingsWriteOwner } from '../lib/settings-write-owner';
-export { installSharedSettingsSave, requestSettingsSave, resetSharedSettingsSave } from '../lib/settings/save-entry';
-export { accountStorage } from '../lib/account-storage';
-export { createRuntimeSettingsPersistence, withStrictSettingsSaveFailureHandler } from '../lib/settings/runtime-settings-persistence';
+export { createBackgroundSettingsController } from './background';
+export { changeMainApi, publishOnlineStatus } from './connection';
+export { createGenerationParamsController } from './generation-params';
+export { createSettingsWriteOwner } from '../settings-write-owner';
+export { installSharedSettingsSave, requestSettingsSave, resetSharedSettingsSave } from './save-entry';
+export { accountStorage } from '../account-storage';
+export { createRuntimeSettingsPersistence, withStrictSettingsSaveFailureHandler } from './runtime-settings-persistence';
 
 let lifecycle: ReturnType<typeof createWorkspaceSettingsLifecycle> | undefined;
 

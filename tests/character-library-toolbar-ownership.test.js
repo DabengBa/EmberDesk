@@ -57,7 +57,7 @@ test('the visible React toolbar owns search, sort and bulk command hooks', () =>
 test('runtime consumers resolve toolbar controls through current owner hooks', () => {
     const searchInit = read('app/lib/characters/character-library-owner.js');
     expect(searchInit).toContain('export function installCharacterLibrarySearch(');
-    expect(read('app/compat/workspace-startup-native.ts')).toContain('installCharacterLibrarySearch(');
+    expect(read('app/lib/workspace-startup-orchestrator.ts')).toContain('installCharacterLibrarySearch(');
     expect(library).not.toContain('function initCharacterSearch()');
     const perfStart = librarySearchPerf.indexOf('async function measureCharacterSearchForPerf(');
     const perfSearch = librarySearchPerf.slice(perfStart, librarySearchPerf.indexOf('\n    };', perfStart) + 7);

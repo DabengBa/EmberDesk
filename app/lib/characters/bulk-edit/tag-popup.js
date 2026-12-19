@@ -1,5 +1,5 @@
 'use strict';
-import toastr from '../../../compat/workspace-notifications.js';
+import toastr from '../../notifications.js';
 
 import { requireCharacterLifecycleShellContext } from '../lifecycle-shell-context.ts';
 import { createBulkTagEditorRuntime, openCharacterTagManager } from '../../tags/index.js';

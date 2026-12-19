@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const emit = vi.fn(async () => {});
 const notificationInfo = vi.fn();
-vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: { info: notificationInfo } }));
+vi.doMock('../app/lib/notifications.js', () => ({ default: { info: notificationInfo } }));
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: { emit }, event_types: { MESSAGE_RECEIVED: 'received', CHARACTER_MESSAGE_RENDERED: 'rendered' } }));
 vi.doMock('../app/lib/chat/messages/chat-message-render-descriptor.js', () => ({ buildChatMessageRenderDescriptor: vi.fn(), buildChatMessageRowPopulation: vi.fn() }));
 vi.doMock('../app/lib/chat/messages/chat-message-render-service.js', () => ({ buildChatMessageRichBodyRender: vi.fn() }));

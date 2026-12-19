@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 
+import fs from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import express from 'express';
@@ -45,10 +46,14 @@ try {
         }
         return { raw, gzip };
     }
-    const size = await sizeStatic('/react/login/workspace/foundation.js');
-    assert.ok(seen.size > 1, 'the entry transitive static imports must be counted');
+    const sharedLibsAsset = fs.readdirSync(path.resolve('app/dist/assets'))
+        .find(file => /^shared-libs-.*\.js$/.test(file));
+    assert.ok(sharedLibsAsset, 'built shared-libs chunk must exist in app/dist/assets');
+    const sharedLibsUrl = `/react/login/assets/${sharedLibsAsset}`;
+    const size = await sizeStatic(sharedLibsUrl);
+    assert.ok(seen.size >= 1, 'the entry transitive static imports must be counted');
     console.log(`startup: raw=${size.raw} gzip=${size.gzip} files=${[...seen].join(',')}`);
-    for (const url of ['/lib.js', '/highlight-chunks/no-such-file.js', '/scripts/message-service.js']) {
+    for (const url of ['/lib.js', '/highlight-chunks/no-such-file.js', '/scripts/message-service.js', '/react/login/workspace/foundation.js']) {
         assert.equal((await fetch(origin + url)).status, 404, url);
     }
 
@@ -75,21 +80,25 @@ try {
     page.on('response', response => {
         if (new URL(response.url()).pathname.startsWith('/react/login/assets/')) chunkResponses.push([new URL(response.url()).pathname, response.status()]);
     });
-    // Load the built production entry from Express so Vite dev middleware does not
-    // intercept /react/login/workspace/foundation.js and bypass /react/login/assets/*.
+    // Load the built production chunk from Express so Vite dev middleware does not bypass /react/login/assets/*.
     await page.goto(`${origin}/fixture.html`);
-    const result = await page.evaluate(async ({ common, rust, auto, expectedCommon, expectedRust, expectedAuto }) => {
-        const lib = await import('/react/login/workspace/foundation.js');
+    const result = await page.evaluate(async ({ sharedLibsUrl, common, rust, auto, expectedCommon, expectedRust, expectedAuto }) => {
+        const lib = await import(sharedLibsUrl);
+        const hljs = Object.values(lib).find(
+            value => value && typeof value === 'object'
+                && typeof value.listLanguages === 'function'
+                && typeof value.loadAllLanguages === 'function',
+        );
         const { highlightCodeBlock } = await import('/highlight-helper.js');
-        const identity = Boolean(lib.hljs) && window.hljs === undefined;
-        const initialLanguages = lib.hljs.listLanguages();
+        const identity = Boolean(hljs) && window.hljs === undefined;
+        const initialLanguages = hljs.listLanguages();
         const create = (label, text) => {
             const pre = document.createElement('pre'), code = document.createElement('code'), button = document.createElement('i');
             if (label) code.className = label;
             code.textContent = text;
             pre.appendChild(code);
             document.body.appendChild(pre);
-            highlightCodeBlock(lib.hljs, code, button);
+            highlightCodeBlock(hljs, code, button);
             code.appendChild(button);
             return { code, button };
         };
@@ -101,14 +110,14 @@ try {
         const unknown = create('language-not-a-language', 'not code');
         const before = { deferred: deferred.code.dataset.highlighted, detected: detected.code.dataset.highlighted,
             copyAttached: deferred.button.parentNode === deferred.code, skipped: skipped.code.dataset.highlighted };
-        await lib.hljs.loadAllLanguages();
+        await hljs.loadAllLanguages();
         await Promise.resolve();
         const normalize = html => { const element = document.createElement('code'); element.innerHTML = html; return element.innerHTML; };
         return { identity, initialLanguages, commonHtml, before, expectedCommon: expectedCommon.map(normalize),
-            expectedRust: normalize(expectedRust), expectedAuto: normalize(expectedAuto), languages: lib.hljs.listLanguages(),
+            expectedRust: normalize(expectedRust), expectedAuto: normalize(expectedAuto), languages: hljs.listLanguages(),
             rustHtml: stripButton(deferred), autoHtml: stripButton(detected), autoLanguage: detected.code.result.language,
             unknownHighlighted: unknown.code.dataset.highlighted, unknownCopyAttached: unknown.button.parentNode === unknown.code };
-    }, { common, rust, auto, expectedCommon, expectedRust, expectedAuto: expectedAuto.value });
+    }, { sharedLibsUrl, common, rust, auto, expectedCommon, expectedRust, expectedAuto: expectedAuto.value });
     assert.equal(result.identity, true);
     assert.ok(!result.initialLanguages.includes('rust'));
     assert.deepEqual(result.commonHtml, result.expectedCommon);

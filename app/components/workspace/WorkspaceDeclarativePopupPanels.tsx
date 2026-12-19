@@ -7,7 +7,7 @@ import {
     subscribeBulkTagEditorProps,
     subscribeCharacterWorldInfoEditorProps,
     subscribeTagManagementProps,
-} from '../../compat/declarative-popup-panels';
+} from '../../lib/workspace/declarative-popup-panels';
 
 const TagManagement = lazy(() => import('../tags/TagManagement').then(m => ({ default: m.TagManagement })));
 const BulkTagEditor = lazy(() => import('../tags/BulkTagEditor').then(m => ({ default: m.BulkTagEditor })));

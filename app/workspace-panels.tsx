@@ -1,17 +1,14 @@
 import { Fragment, StrictMode, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from 'react';
 
-import { createWorkspacePortalMount, type WorkspacePortalMount } from './compat/workspace-portals';
+import { createWorkspacePortalMount, type WorkspacePortalMount } from './components/workspace/workspace-portals';
 
-import {
-    attachGlobalCompatibilityBridge,
-} from './compat/global-compatibility-bridge.js';
 import { translate, useTranslated } from './lib/i18n/index.ts';
 
 import type {
     WorkspaceDockPanelKind,
     WorkspaceShellCommands,
     WorkspaceShellSlotKey,
-} from './compat/workspace-commands';
+} from './lib/workspace/commands';
 import {
     getWorkspacePanelDockSnapshot,
     getWorkspaceShellChildSlot,
@@ -32,7 +29,7 @@ import {
     publishBulkTagEditorProps as publishBulkTagEditorSnapshot,
     publishCharacterWorldInfoEditorProps as publishCharacterWorldInfoEditorSnapshot,
     publishTagManagementProps as publishTagManagementSnapshot,
-} from './compat/declarative-popup-panels';
+} from './lib/workspace/declarative-popup-panels';
 
 
 
@@ -413,7 +410,6 @@ const mountedSmallPanels = new WeakMap<HTMLElement, WorkspacePortalMount>();
 
 
 function mountSmallPanel(container: HTMLElement, element: ReactElement) {
-    attachGlobalCompatibilityBridge();
     if (mountedSmallPanels.get(container)?.isMounted()) {
         return;
     }
@@ -542,7 +538,6 @@ export function WorkspaceOptionsMenu({ onCommand, getRuntime }: {
 }
 
 export function mountOptionsMenu(container: HTMLElement, state?: Partial<OptionsMenuAvailability>, onCommand?: (id: string) => void, runtime?: OptionsMenuRuntime) {
-    attachGlobalCompatibilityBridge();
     if (optionsMenuContainer !== container) {
         optionsMenuPortal?.unmount();
         optionsMenuPortal = null;

@@ -1,6 +1,6 @@
 import { afterEach, expect, vi, test } from 'vitest';
 
-vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
+vi.doMock('../app/lib/notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn(), clear: vi.fn() } }));
 
 vi.doMock('../app/lib/dom/RossAscends-mods.js', () => ({ shouldSendOnEnter: () => true }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: strings => strings.join(''), translate: text => text }));

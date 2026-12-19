@@ -1,8 +1,8 @@
 import { getChatMessageUiPorts } from '../messages/ui-ports.js';
-import toastr from '../../../compat/workspace-notifications.js';
+import toastr from '../../notifications.js';
 import { t } from '../../i18n/runtime.ts';
 import { chat } from '../../../stores/chat-store.ts';
-import { getCurrentChatId, name2 } from '../../../compat/workspace-characters.ts';
+import { getCurrentChatId, name2 } from '../../characters/workspace-characters.ts';
 import { addCopyToCodeBlocks, appendMediaToMessage } from '../messages/message-service.js';
 import { saveChatConditional } from '../chat-ops-service.js';
 import { eventSource, event_types } from '../../events.ts';

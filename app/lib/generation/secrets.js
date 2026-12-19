@@ -1,5 +1,5 @@
-import { eventSource, event_types } from '../../compat/workspace-foundation.ts';
-import { getRequestHeaders } from '../../compat/workspace-foundation.ts';
+import { eventSource, event_types } from '../events.ts';
+import { getRequestHeaders } from '../request-context.ts';
 
 export const SECRET_KEYS = {
     MANCER: 'api_key_mancer',

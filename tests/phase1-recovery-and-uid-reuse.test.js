@@ -3,7 +3,7 @@ import { getMessageUid, preserveMessageUid } from '../app/lib/chat/messages/mess
 import { fetchWithCsrfRecovery, loadCsrfToken } from '../app/lib/request-context.ts';
 import { createWorkspaceConnectivityController } from '../app/lib/realtime/workspace-connectivity.js';
 
-vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: { error() {}, warning() {}, info() {}, clear() {} } }));
+vi.doMock('../app/lib/notifications.js', () => ({ default: { error() {}, warning() {}, info() {}, clear() {} } }));
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: { on() {}, emit: async () => {} }, event_types: {} }));
 vi.doMock('../app/lib/characters/character-lifecycle-service.js', () => ({ createOrEditCharacter: async () => {}, acknowledgeLegacyCharacterWrite: vi.fn() }));
 vi.doMock('../app/lib/chat/messages/message-service.js', () => ({

@@ -7,7 +7,7 @@ import { getMainChatStreamingTransportState } from '../../lib/chat/runtime/main-
 import { workspaceGeneration, getWorkspaceSendReplyViewport, getFailedWorkspaceReply, itemizedPrompts } from '../../lib/generation/runtime.js';
 import { buildMainChatRowLifecycleContract, buildMainChatWindowingContract } from '../../lib/chat/messages/chat-message-render-descriptor.js';
 import { buildMainChatSnapshotFromLegacyChat } from '../../lib/chat/chat-render-model.js';
-import { characters, this_chid, name2, default_user_avatar, getThumbnailUrl, getCurrentChatId } from '../../compat/workspace-characters.ts';
+import { characters, this_chid, name2, default_user_avatar, getThumbnailUrl, getCurrentChatId } from '../../lib/characters/workspace-characters.ts';
 import { name1 } from '../../lib/generation/prompt-runtime.js';
 import { default_avatar, system_avatar } from '../../lib/constants.ts';
 import { getCurrentChatGenerationTarget } from '../../lib/chat/chat-ops-service.js';

@@ -4,7 +4,7 @@ const {
     installSharedSettingsSave,
     requestSettingsSave,
     resetSharedSettingsSave,
-} = await import('../app/compat/workspace-settings.ts');
+} = await import('../app/lib/settings/workspace-settings.ts');
 
 afterEach(() => {
     resetSharedSettingsSave();

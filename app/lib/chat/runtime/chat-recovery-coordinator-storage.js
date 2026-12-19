@@ -1,5 +1,5 @@
 import { localforage } from '../../shared-libs.ts';
-import toastr from '../../../compat/workspace-notifications.js';
+import toastr from '../../notifications.js';
 import { getRequestHeaders } from '../../request-context.ts';
 import { getCurrentUserHandle } from '../../user.ts';
 import { createChatRecoveryDrafts, createPendingChatRecovery, createConditionalHistoryDelete, createIndexedDbDeleteAtomic } from '../../chat-recovery-drafts.ts';

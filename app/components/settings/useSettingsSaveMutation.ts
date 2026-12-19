@@ -14,7 +14,7 @@ import { withWorkspaceTabHeader } from '../../lib/realtime/workspace-realtime.js
 import { MessageError } from './SettingsSurfaceHelpers';
 import { SettingsRevisionConflictError } from './settings-surface-errors';
 import type { SettingsFormValues } from './settings-surface-schema';
-import type { RuntimePort } from '@/compat/runtime-port';
+import type { RuntimePort } from '@/lib/settings/runtime-port';
 import type { SettingsWriteOwner } from '@/lib/settings-write-owner';
 
 /** Translates a UI string; the key doubles as the English source text. */

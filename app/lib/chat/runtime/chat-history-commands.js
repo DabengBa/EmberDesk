@@ -1,6 +1,6 @@
 import { getChatMessageUiPorts } from '../messages/ui-ports.js';
-import { loader } from '../../../compat/workspace-action-loader.js';
-import toastr from '../../../compat/workspace-notifications.js';
+import { loader } from '../../dom/action-loader.js';
+import toastr from '../../notifications.js';
 import { t } from '../../i18n/runtime.ts';
 import { getRequestHeaders } from '../../request-context.ts';
 import { delay, download } from '../../utils/index.ts';

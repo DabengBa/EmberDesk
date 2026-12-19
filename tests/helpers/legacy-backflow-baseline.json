@@ -19,9 +19,7 @@
     "public/scripts/workspace-panel-mount-contract.js",
     "public/scripts/workspace-panels-react-bridge.js"
   ],
-  "workspaceEntries": [
-    "workspace/foundation"
-  ],
+  "workspaceEntries": [],
   "nativeServicePaths": [],
   "appToLegacyScripts": {}
 }

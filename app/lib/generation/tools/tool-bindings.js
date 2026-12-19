@@ -1,13 +1,13 @@
-import toastr from '../../../compat/workspace-notifications.js';
+import toastr from '../../notifications.js';
 /** User tool bindings: shell ports and popup/chip compatibility adapters. */
-import { openWorkspacePopupPanel } from '../../../compat/workspace-popup-panels.ts';
-import { requestSettingsSave } from '../../../compat/workspace-settings.ts';
-import { eventSource, event_types } from '../../../compat/workspace-foundation.ts';
+import { openWorkspacePopupPanel } from '../../workspace/popup-panels.ts';
+import { requestSettingsSave } from '../../settings/workspace-settings.ts';
+import { eventSource, event_types } from '../../events.ts';
 import { feature_settings } from '../ui-ports.js';
 
-import { setComposerValue } from '../../../compat/workspace-foundation.ts';
+import { setComposerValue } from '../../../stores/composer-store.ts';
 import { callGenericPopup, Popup, POPUP_RESULT, POPUP_TYPE } from '../ui-ports.js';
-import { t } from '../../../compat/workspace-foundation.ts';
+import { t } from '../../i18n/runtime.ts';
 import { ToolManager } from './tool-calling.js';
 
 

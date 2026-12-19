@@ -124,7 +124,7 @@ describe('i18n locale resources', () => {
 
 describe('i18n engine wiring', () => {
     test('locale is resolved from the saved language value, not the browser locale', () => {
-        expect(i18nSource).toContain('} from \'./ui-locale\';');
+        expect(i18nSource).toContain('} from \'./ui-locale.ts\';');
         expect(i18nSource).toContain('let localeFile: string = readStoredUiLocale();');
         expect(i18nSource).not.toContain('navigator.language');
         expect(uiLocaleSource).toContain(`export const UI_LOCALE_STORAGE_KEY = '${STORAGE_KEY}';`);

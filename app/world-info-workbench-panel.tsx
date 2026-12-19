@@ -6,7 +6,7 @@ import { buildWorldInfoPanelFormDefaults, getWorldInfoPanelStatus } from './lib/
 import { worldInfoWorkbenchStyles as s } from '@/styles/world-info-workbench.styles';
 import { FieldCheck } from '@/components/fields/FieldCheck';
 import { FieldSelect, FieldTextInput } from '@/components/fields/FieldInputs';
-import type { WorldInfoCommands } from './compat/workspace-commands';
+import type { WorldInfoCommands } from './lib/workspace/commands';
 import { translate, useTranslated } from './lib/i18n/index.ts';
 import { disposeLocalDialogScope } from './components/local-dialogs/LocalDialog';
 import { WorldInfoGlobalSelector } from './components/panels/WorldInfoGlobalSelector';

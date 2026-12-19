@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { settingsStyles } from '@/styles/settings-surface.styles';
 import { translate } from '../../lib/i18n/index.ts';
-import type { RuntimePort, SettingsConflictChoice, SettingsConflictRow } from '@/compat/runtime-port';
+import type { RuntimePort, SettingsConflictChoice, SettingsConflictRow } from '@/lib/settings/runtime-port';
 import { conflictLabel, conflictValue } from './SettingsSurfaceHelpers';
 
 const t = (key: string) => translate(key, null);

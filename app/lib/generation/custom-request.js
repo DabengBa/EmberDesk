@@ -1,6 +1,6 @@
 import { getPresetManager } from './presets/preset-manager.js';
 import { extractJsonFromData, extractMessageFromData } from './response-data.js';
-import { getRequestHeaders } from '../../compat/workspace-foundation.ts';
+import { getRequestHeaders } from '../request-context.ts';
 import { extractReasoningFromData, removeReasoningFromString } from '../chat/reasoning/reasoning.js';
 import { getStreamingReply, tryParseStreamingError, createGenerationParameters, settingsToUpdate, oai_settings } from './openai/openai.js';
 import EventSourceStream from './sse-stream.js';

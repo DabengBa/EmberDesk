@@ -1,6 +1,6 @@
 import { getWorkspaceBulkDeleteController } from './dialogue-store.ts';
 import { is_send_press, extension_prompts, setExtensionPrompts } from '../generation/facade.js';
-import { characters, this_chid, name2, menu_type, getCurrentChatId } from '../../compat/workspace-characters.ts';
+import { characters, this_chid, name2, menu_type, getCurrentChatId } from '../characters/workspace-characters.ts';
 import { selected_button, writeSelectedButton, setCharacterId, setCharacterName } from '../characters/lifecycle-ports.js';
 import { power_user, applyStylePins } from '../settings/power-user.js';
 import {
@@ -18,7 +18,7 @@ import { DEFAULT_SAVE_EDIT_TIMEOUT } from '../constants.ts';
 import { cancelDebouncedMetadataSave } from '../settings/feature-settings.js';
 import { t } from '../i18n/runtime.ts';
 import { saveTokenCache } from '../tokenizers/index.ts';
-import { loader } from '../../compat/workspace-action-loader.js';
+import { loader } from '../dom/action-loader.js';
 import {
     chat,
     chat_metadata,

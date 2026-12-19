@@ -1,4 +1,4 @@
-import toastr from '../../compat/workspace-notifications.js';
+import toastr from '../notifications.js';
 import { escapeHtml, removeFromArray, uuidv4 } from '../utils/index.ts';
 import { renderTemplateFragment } from '../templates.ts';
 import { INTERACTABLE_CONTROL_CLASS } from '../keyboard.ts';

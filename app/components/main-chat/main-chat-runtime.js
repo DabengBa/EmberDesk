@@ -8,13 +8,13 @@ import {
     sendTextareaMessage,
 } from '../../lib/generation/facade.js';
 import { publishWorkspaceMainChat, scheduleMainChatMessageListPanelRefresh } from '../../lib/chat/main-chat-store.ts';
-import { characters, this_chid, getCurrentChatId } from '../../compat/workspace-characters.ts';
+import { characters, this_chid, getCurrentChatId } from '../../lib/characters/workspace-characters.ts';
 import { createMainChatScrollWindow } from '../../lib/chat/index.js';
 import { trimSpaces, copyText } from '../../lib/utils/index.ts';
 import { CHAT_TRUNCATION } from '../../lib/constants.ts';
 import { getRegexedString, regex_placement } from '../../lib/regex/engine.js';
 import { t, translate } from '../../lib/i18n/runtime.ts';
-import toastr from '../../compat/workspace-notifications.js';
+import toastr from '../../lib/notifications.js';
 import { getWorkspaceBulkDeleteController } from '../../lib/chat/dialogue-store.ts';
 import { updateEditArrowClasses } from '../../lib/generation/service.ts';
 import { openWorkspaceShellCharacterLibrary } from '../../lib/characters/character-lifecycle-service.js';
@@ -25,7 +25,7 @@ import {
     WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS,
     createWorkspacePanelFallbackResult,
     createWorkspacePanelMountedResult,
-} from '../../compat/workspace-panel-host.js';
+} from '../../lib/workspace/panel-host.js';
 import { getMainChatFailure, showMainChatFailure } from '../../lib/chat/runtime/main-chat-failure.js';
 
 import {

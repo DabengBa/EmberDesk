@@ -23,7 +23,7 @@ describe('prompt panel + side-nav defaults', () => {
 
     test('pipeline model field round-trips through the editor bridge', () => {
         const panel = (read('app/components/prompt-panel/PromptPanel.tsx') + read('app/components/prompt-panel/PromptPanelRows.tsx'));
-        const startup = read('app/compat/workspace-startup-native.ts');
+        const startup = read('app/lib/workspace-startup-orchestrator.ts');
         expect(panel).toContain('bridge.updatePipelineStep(index, { model: event.target.value })');
         expect(panel).toContain('aria-label={translate(\'Step model\')}');
         expect(panel).toContain('list="prompt-panel-pipeline-models"');
@@ -111,7 +111,7 @@ describe('prompt panel + side-nav defaults', () => {
     });
 
     test('React side registers the promptManager slot, nav entry, and mount', () => {
-        const commands = read('app/compat/workspace-commands.ts');
+        const commands = read('app/lib/workspace/commands.ts');
         const store = read('app/stores/workspace-panel-store.js');
         const panels = read('app/workspace-panels.tsx');
         expect(commands).toContain('| \'promptManager\'');
@@ -176,7 +176,7 @@ describe('prompt panel + side-nav defaults', () => {
     });
 
     test('token column is populated by a debounced recount, not the last-run counts map', () => {
-        const startup = read('app/compat/workspace-startup-native.ts');
+        const startup = read('app/lib/workspace-startup-orchestrator.ts');
         expect(startup).toContain('count: countTokensOpenAIAsync');
         const service = read('app/lib/prompt-panel-service.ts');
         const bridge = read('app/lib/generation/facade.js');
@@ -270,7 +270,7 @@ describe('prompt panel + side-nav defaults', () => {
     });
 
     test('prompt bridge mutates live oai_settings state and persists via promptManager', () => {
-        const startup = read('app/compat/workspace-startup-native.ts');
+        const startup = read('app/lib/workspace-startup-orchestrator.ts');
         expect(read('app/lib/generation/facade.js')).toContain('__emberDeskPromptPanelBridge');
         expect(startup).toContain('settings: () => openAI.oai_settings');
         expect(startup).toContain('saveServiceSettings');
@@ -300,8 +300,8 @@ describe('ui locale contract', () => {
     test('app i18n bridge fallback matches the pinned locale', () => {
         const bridge = read('app/lib/i18n/index.ts');
         const uiLocale = read('app/lib/i18n/ui-locale.ts');
-        expect(bridge).toContain('export * from \'./ui-locale\';');
-        expect(bridge).toContain('export * from \'./runtime\';');
+        expect(bridge).toContain('export * from \'./ui-locale.ts\';');
+        expect(bridge).toContain('export * from \'./runtime.ts\';');
         expect(uiLocale).toContain('export const DEFAULT_UI_LOCALE');
     });
 });
