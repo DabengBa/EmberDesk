@@ -46,7 +46,7 @@ describe('reasoning message owner', () => {
         globalThis.$ = () => ({ on: vi.fn() });
         try {
             const reasoning = await import('../public/scripts/reasoning.js');
-            const { registerMessageShellContext, clearMessageShellContext } = await import('../public/scripts/message-shell-context.js');
+            const { registerMessageShellContext, clearMessageShellContext } = await import('../app/lib/chat/message-shell-context.ts');
             expect(reasoning.extractReasoningFromData({ choices: [{ message: { reasoning: 'explicit' } }] }, { mainApi: 'openai' })).toBe('explicit');
             registerMessageShellContext(context);
             reasoning.initReasoning();

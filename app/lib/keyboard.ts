@@ -40,37 +40,36 @@ const nativeKeyboardInteractiveSelector = [
 const NOT_FOCUSABLE_CONTROL_CLASS = 'not_focusable';
 const DISABLED_CONTROL_CLASS = 'disabled';
 
-/**
- * An observer that will check if any new interactables or scroll reset containers are added to the body
- * @type {MutationObserver}
- */
-const observer = new MutationObserver(mutations => {
-    mutations.forEach(mutation => {
-        if (mutation.type === 'childList') {
-            mutation.addedNodes.forEach(handleNodeChange);
-        }
-        if (mutation.type === 'attributes') {
-            const target = mutation.target;
-            if (mutation.attributeName === 'class' && target instanceof Element) {
-                handleNodeChange(target);
-            }
-        }
-    });
-});
+let observer: MutationObserver | null = null;
+let keyboardInitialized = false;
+const scrollResetBoundElements = new WeakSet<Element>();
 
-/**
- * Function to handle node changes (added or modified nodes)
- * @param {Element} node
- */
-function handleNodeChange(node) {
+function getObserver(): MutationObserver {
+    if (!observer) {
+        observer = new MutationObserver(mutations => {
+            mutations.forEach(mutation => {
+                if (mutation.type === 'childList') {
+                    mutation.addedNodes.forEach(handleNodeChange);
+                }
+                if (mutation.type === 'attributes') {
+                    const target = mutation.target;
+                    if (mutation.attributeName === 'class' && target instanceof Element) {
+                        handleNodeChange(target);
+                    }
+                }
+            });
+        });
+    }
+    return observer;
+}
+
+function handleNodeChange(node: Node): void {
     if (node.nodeType === Node.ELEMENT_NODE && node instanceof Element) {
-        // Handle keyboard interactables
         if (isKeyboardInteractable(node)) {
             makeKeyboardInteractable(node);
         }
         initializeInteractables(node);
 
-        // Handle scroll reset containers
         if (node.classList.contains('scroll-reset-container')) {
             applyScrollResetBehavior(node);
         }
@@ -78,41 +77,21 @@ function handleNodeChange(node) {
     }
 }
 
-/**
- * Checks if the given control is a keyboard-enabled interactable.
- *
- * @param {Element} control - The control element to check
- * @returns {boolean} Returns true if the control is a keyboard interactable, false otherwise
- */
-function isKeyboardInteractable(control) {
-    // Check if this control matches any of the selectors
+function isKeyboardInteractable(control: Element): boolean {
     return interactableSelectors.some(selector => control.matches(selector));
 }
 
-/**
- * Makes all the given controls keyboard interactable and sets their state.
- * If the control doesn't have any of the classes, it will be set to a custom-enabled keyboard interactable.
- *
- * @param {Element[]} interactables - The controls to make interactable and set their state
- */
-function makeKeyboardInteractable(...interactables) {
+function makeKeyboardInteractable(...interactables: Element[]): void {
     interactables.forEach(interactable => {
-        // If this control doesn't have any of the classes, lets say the caller knows this and wants this to be a custom-enabled keyboard control.
         if (!isKeyboardInteractable(interactable)) {
             interactable.classList.add(CUSTOM_INTERACTABLE_CONTROL_CLASS);
         }
 
-        // Just for CSS styling and future reference, every keyboard interactable control should have a common class
         if (!interactable.classList.contains(INTERACTABLE_CONTROL_CLASS)) {
             interactable.classList.add(INTERACTABLE_CONTROL_CLASS);
         }
 
-        /**
-         * Check if the element or any parent element has 'disabled' or 'not_focusable' class
-         * @param {Element} el
-         * @returns {boolean}
-         */
-        const hasDisabledOrNotFocusableAncestor = (el) => {
+        const hasDisabledOrNotFocusableAncestor = (el: Element | null): boolean => {
             while (el) {
                 if (el.classList.contains(NOT_FOCUSABLE_CONTROL_CLASS) || el.classList.contains(DISABLED_CONTROL_CLASS)) {
                     return true;
@@ -122,45 +101,35 @@ function makeKeyboardInteractable(...interactables) {
             return false;
         };
 
-        // Set/remove the tabindex accordingly to the classes. Remembering if it had a custom value.
         if (!hasDisabledOrNotFocusableAncestor(interactable)) {
             if (!interactable.hasAttribute('tabindex')) {
                 const tabIndex = interactable.getAttribute('data-original-tabindex') ?? '0';
                 interactable.setAttribute('tabindex', tabIndex);
             }
         } else {
-            interactable.setAttribute('data-original-tabindex', interactable.getAttribute('tabindex'));
+            if (!interactable.hasAttribute('data-original-tabindex')) {
+                const existingTabIndex = interactable.getAttribute('tabindex');
+                interactable.setAttribute('data-original-tabindex', existingTabIndex ?? '0');
+            }
             interactable.removeAttribute('tabindex');
         }
     });
 }
 
-/**
- * Initializes the focusability of controls on the given element or the document
- *
- * @param {Element|Document} [element=document] - The element on which to initialize the interactable state. Defaults to the document.
- */
-function initializeInteractables(element = document) {
+function initializeInteractables(element: Element | Document = document): void {
     const interactables = getAllInteractables(element);
     makeKeyboardInteractable(...interactables);
 }
 
-/**
- * Queries all interactables within the given element based on the given selectors and returns them as an array
- *
- * @param {Element|Document} element - The element within which to query the interactables
- * @returns {HTMLElement[]} An array containing all the interactables that match the given selectors
- */
-function getAllInteractables(element) {
-    // Query each selector individually and combine all to a big array to return
-    return [].concat(...interactableSelectors.map(selector => Array.from(element.querySelectorAll(`${selector}`))));
+function getAllInteractables(element: Element | Document): HTMLElement[] {
+    return ([] as HTMLElement[]).concat(
+        ...interactableSelectors.map(selector => Array.from(element.querySelectorAll<HTMLElement>(`${selector}`))),
+    );
 }
 
-/**
- * Function to apply scroll reset behavior to a container
- * @param {Element} container - The container
- */
-const applyScrollResetBehavior = (container) => {
+const applyScrollResetBehavior = (container: Element): void => {
+    if (scrollResetBoundElements.has(container)) return;
+    scrollResetBoundElements.add(container);
     container.addEventListener('focusout', (_e) => {
         setTimeout(() => {
             const focusedElement = document.activeElement;
@@ -172,29 +141,20 @@ const applyScrollResetBehavior = (container) => {
     });
 };
 
-/**
- * Initializes the scroll reset behavior on the given element or the document
- *
- * @param {Element|Document} [element=document] - The element on which to initialize the scroll reset behavior. Defaults to the document.
- */
-function initializeScrollResetBehaviors(element = document) {
+function initializeScrollResetBehaviors(element: Element | Document = document): void {
     const scrollResetContainers = element.querySelectorAll('.scroll-reset-container');
     scrollResetContainers.forEach(container => applyScrollResetBehavior(container));
 }
 
-/**
- * Handles keydown events on the document to trigger click on Enter/Space key press for interactables
- *
- * @param {KeyboardEvent} event - The keyboard event
- */
-function handleGlobalKeyDown(event) {
+function handleGlobalKeyDown(event: KeyboardEvent): void {
     if (event.key === 'Enter' || event.key === ' ') {
-        if (!(event.target instanceof HTMLElement))
+        if (!(event.target instanceof HTMLElement)) {
             return;
+        }
 
-        // Only count enter on this interactable if no modifier key is pressed
-        if (event.altKey || event.ctrlKey || event.shiftKey)
+        if (event.altKey || event.ctrlKey || event.shiftKey) {
             return;
+        }
 
         // Traverse up the DOM tree to find the actual interactable element.
         // Native controls dispatch key activation themselves; synthesizing a
@@ -202,12 +162,11 @@ function handleGlobalKeyDown(event) {
         if (event.target.closest(nativeKeyboardInteractiveSelector)) {
             return;
         }
-        let target = event.target;
+        let target: HTMLElement | null = event.target;
         while (target && !isKeyboardInteractable(target)) {
             target = target.parentElement;
         }
 
-        // Trigger click if a valid interactable is found and it's not disabled
         if (target && !target.classList.contains(DISABLED_CONTROL_CLASS)) {
             if (event.key === ' ') {
                 event.preventDefault();
@@ -218,22 +177,18 @@ function handleGlobalKeyDown(event) {
     }
 }
 
-/**
- * Initializes several keyboard functionalities for ST
- */
-export function initKeyboard() {
-    // Start observing the body for added elements and attribute changes
-    observer.observe(document.body, {
+export function initKeyboard(): void {
+    if (keyboardInitialized) return;
+    keyboardInitialized = true;
+    getObserver().observe(document.body, {
         childList: true,
         subtree: true,
         attributes: true,
         attributeFilter: ['class'],
     });
 
-    // Initialize already existing controls
     initializeInteractables();
     initializeScrollResetBehaviors();
 
-    // Add a global keydown listener
     document.addEventListener('keydown', handleGlobalKeyDown);
 }

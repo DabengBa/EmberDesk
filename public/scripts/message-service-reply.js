@@ -1,5 +1,5 @@
 import { eventSource, event_types } from '/react/login/workspace/foundation.js';
-import { requireMessageShellContext } from './message-shell-context.js';
+import { requireMessageShellContext } from '/react/login/workspace/foundation.js';
 
 import { uuidv4 } from './utils.js';
 import { addOneMessage } from './message-service.js';

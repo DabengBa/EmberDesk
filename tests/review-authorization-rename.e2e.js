@@ -116,7 +116,7 @@ test('rename atomically moves the grant even if later settings writes fail', asy
     const newState = await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');
         const x = getContext(); const avatar = x.characters[x.characterId].avatar;
-        const { isCharacterExternalMediaAllowed } = await import('/scripts/external-media-policy.js');
+        const { isCharacterExternalMediaAllowed } = await import('/react/login/workspace/foundation.js');
         const { power_user } = await import('/scripts/power-user.js');
         return { avatar, allowed: isCharacterExternalMediaAllowed(power_user, avatar, x.characters[x.characterId].canonical_id), grants: power_user.external_media_allowed_overrides };
     });

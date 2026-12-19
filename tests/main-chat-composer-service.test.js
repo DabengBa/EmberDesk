@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 async function importFreshService() {
     vi.resetModules();
-    return import('../public/scripts/main-chat-composer-service.js');
+    return import('../app/stores/composer-store.ts');
 }
 
 describe('main chat composer service', () => {
@@ -71,7 +71,7 @@ describe('main chat composer service', () => {
     });
 
     test('chat identity changes only on actual context changes or active rename', async () => {
-        const service = await import('../public/scripts/main-chat-composer-service.js');
+        const service = await import('../app/stores/composer-store.ts');
         service.setComposerDraftContext('a');
         const start = service.getComposerSnapshot().contextRevision;
         service.setComposerValue('typed');

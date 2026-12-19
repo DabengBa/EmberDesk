@@ -2,7 +2,7 @@ import { createWorkspaceRealtimeCoordinator } from '/react/login/workspace/realt
 
 import { t } from './i18n/runtime.ts';
 import { getCurrentUserHandle } from './user.ts';
-import { sharedEventSource } from '/scripts/shared-event-source.js';
+import { sharedEventSource } from './shared-event-source.ts';
 import { isChatSaving } from '/react/login/workspace/chat-state.js';
 import { event_types, eventSource } from './events.ts';
 

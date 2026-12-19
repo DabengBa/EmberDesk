@@ -66,10 +66,11 @@ import { secret_state, SECRET_KEYS } from '/scripts/secrets.js';
 import { getRegexedString, regex_placement } from '/scripts/extensions/regex/engine.js';
 import { t } from '../i18n/runtime.ts';
 import { getFriendlyTokenizerName, getTokenCountAsync } from '../tokenizers/index.ts';
-import { appendFileContent, hasPendingFileAttachment } from '/scripts/chats.js';
+import { appendFileContent } from '/scripts/chats.js';
+import { hasPendingFileAttachment } from '../chat/pending-attachment.ts';
 import { getPresetManager } from '/scripts/preset-manager.js';
 import { Popup } from '/scripts/popup.js';
-import { INTERACTABLE_CONTROL_CLASS } from '/scripts/keyboard.js';
+import { INTERACTABLE_CONTROL_CLASS } from '../keyboard.ts';
 import { chat, chat_metadata, editedMessageId as this_edit_mes_id } from '/react/login/workspace/chat-state.js';
 import { ToolManager } from '/scripts/tool-calling.js';
 import {

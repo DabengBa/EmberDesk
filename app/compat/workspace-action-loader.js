@@ -13,7 +13,7 @@ import toastr from './workspace-notifications.js';
 import { t } from '../lib/i18n/runtime.ts';
 import { stopGeneration } from './workspace-generation-compat.js';
 import { Popup, POPUP_RESULT, POPUP_TYPE } from '/scripts/popup.js';
-import { shouldAnimateOverlayHide } from '/scripts/startup-helpers.js';
+import { shouldAnimateOverlayHide } from '../lib/startup-helpers.ts';
 
 const classes = {
     spinner: stylex.props(actionLoaderStyles.spinner).className,

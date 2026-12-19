@@ -1,4 +1,4 @@
-import { buildGreetingOptions, canSwitchGreeting, replaceGreeting } from '../../../public/scripts/main-chat-greetings.js';
+import { buildGreetingOptions, canSwitchGreeting, replaceGreeting } from './greetings.ts';
 import { shell, state, publishChatEvent, cancelDebouncedChatSave, getCurrentChatId, mountReactMainChatMessageListPanel } from './chat-ops-shell.js';
 import { saveChat } from './chat-ops-writes.js';
 

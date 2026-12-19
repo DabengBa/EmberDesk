@@ -1,7 +1,7 @@
 import { REASONING_PREFIX, REASONING_SUFFIX } from '/react/login/workspace/foundation.js';
-import { isCharacterExternalMediaAllowed } from './external-media-policy.js';
-import { filterMessageInlineStyles } from './message-css-policy.js';
-import { requireMessageShellContext } from './message-shell-context.js';
+import { isCharacterExternalMediaAllowed } from '/react/login/workspace/foundation.js';
+import { filterMessageInlineStyles } from '/react/login/workspace/foundation.js';
+import { requireMessageShellContext } from '/react/login/workspace/foundation.js';
 import { getMessageUid } from './message-uid.js';
 import { uuidv4 } from './utils.js';
 function shell() {

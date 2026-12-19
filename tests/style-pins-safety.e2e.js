@@ -8,7 +8,7 @@ test('pins preserve formatter styles and media authorization across special mark
         const { chat } = await import('/react/login/workspace/chat-state.js');
         const { messageFormatting } = await import('/scripts/message-service.js');
         const { applyStylePins } = await import('/scripts/power-user.js');
-        const { getMessageShellContext, registerMessageShellContext } = await import('/scripts/message-shell-context.js');
+        const { getMessageShellContext, registerMessageShellContext } = await import('/react/login/workspace/foundation.js');
         const original = getMessageShellContext();
         const previousChat = chat.slice();
         const chatElement = document.getElementById('chat');
@@ -151,7 +151,7 @@ test('inserted pins apply scoped CSS and honor character resource authorization'
         const { chat } = await import('/react/login/workspace/chat-state.js');
         const { messageFormatting } = await import('/scripts/message-service.js');
         const { applyStylePins } = await import('/scripts/power-user.js');
-        const { getMessageShellContext, registerMessageShellContext } = await import('/scripts/message-shell-context.js');
+        const { getMessageShellContext, registerMessageShellContext } = await import('/react/login/workspace/foundation.js');
         const original = getMessageShellContext();
         const previousChat = chat.slice();
         const chatElement = document.getElementById('chat');

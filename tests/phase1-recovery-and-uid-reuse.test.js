@@ -16,9 +16,9 @@ vi.doMock('../public/scripts/message-service.js', () => ({
     scrollChatToBottom() {},
 }));
 vi.doMock('../public/scripts/delete-character-preflight.js', () => ({ runDeleteCharacterClosePreflight: async () => {} }));
-vi.doMock('../public/scripts/chat-ops-shell-context.js', () => ({ getChatOpsShellContext: () => null, requireChatOpsShellContext: () => ({ state: {} }) }));
-vi.doMock('../public/scripts/main-chat-greetings.js', () => ({ buildGreetingOptions: () => [], canSwitchGreeting: () => false, replaceGreeting: x => x }));
-vi.doMock('../public/scripts/main-chat-composer-service.js', () => ({
+vi.doMock('../app/lib/chat/ops-shell-context.ts', () => ({ getChatOpsShellContext: () => null, requireChatOpsShellContext: () => ({ state: {} }) }));
+vi.doMock('../app/lib/chat/greetings.ts', () => ({ buildGreetingOptions: () => [], canSwitchGreeting: () => false, replaceGreeting: x => x }));
+vi.doMock('../app/stores/composer-store.ts', () => ({
     getComposerSnapshot: () => ({}),
     renameComposerDraftContext() {},
     requestComposerFocus() {},

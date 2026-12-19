@@ -31,7 +31,7 @@ export function registerPageMiddleware(app: Express, cli: CommandLineArguments, 
         if (/^\/(?:index|login|setup)\.html\/?$/.test(normalized)
             || /^\/lib\.js\/?$/.test(normalized)
             || /^\/highlight-chunks(?:\/|$)/.test(normalized)
-            || /^\/scripts\/(?:action-loader|character-lifecycle-service|chat-message-commands|chat-message-reasoning-commands|chat-ops-service|chat-regenerate|notifications)\.js\/?$/.test(normalized)
+            || /^\/scripts\/(?:action-loader|character-lifecycle-service|chat-domain|chat-generation-auto-recovery|chat-generation-command-service|chat-generation-lifecycle|chat-message-commands|chat-message-reasoning-commands|chat-ops-service|chat-regenerate|notifications)\.js\/?$/.test(normalized)
             || /^\/scripts\/extensions\/third-party(?:\/|$)/.test(normalized)) {
             return response.sendStatus(404);
         }

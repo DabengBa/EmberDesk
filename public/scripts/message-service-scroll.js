@@ -1,4 +1,4 @@
-import { requireMessageShellContext } from './message-shell-context.js';
+import { requireMessageShellContext } from '/react/login/workspace/foundation.js';
 
 function shell() {
     return requireMessageShellContext();

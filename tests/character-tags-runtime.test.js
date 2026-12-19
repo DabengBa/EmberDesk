@@ -18,7 +18,7 @@ vi.doMock('../public/scripts/utils.js', () => ({ download: vi.fn(), parseJsonFil
 vi.doMock('../public/scripts/power-user.js', () => ({ power_user: { tag_sort_mode: 'manual' } }));
 vi.doMock('/react/login/workspace/popup-panels.js', () => ({ getDeclarativePopupPanelsActivation: () => 1, isDeclarativePopupPanelsActivationCurrent: () => true }));
 vi.doMock('../public/scripts/popup.js', () => ({ POPUP_RESULT: { AFFIRMATIVE: 1, CANCELLED: null }, POPUP_TYPE: { CONFIRM: 1, TEXT: 1 }, Popup: vi.fn(), callGenericPopup: vi.fn() }));
-vi.doMock('../public/scripts/keyboard.js', () => ({ INTERACTABLE_CONTROL_CLASS: 'interactable' }));
+vi.doMock('../app/lib/keyboard.ts', () => ({ INTERACTABLE_CONTROL_CLASS: 'interactable' }));
 vi.doMock('../app/lib/templates.ts', () => ({ renderTemplateFragment: vi.fn() }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: parts => parts.join(''), translate: x => x }));
 vi.doMock('../app/lib/account-storage.ts', () => ({ accountStorage: { getItem: vi.fn(() => null), setItem: vi.fn() } }));

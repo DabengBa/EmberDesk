@@ -20,7 +20,7 @@ import {
     publishWorkspaceEvent,
     router as workspaceEventsRouter,
 } from '../src/endpoints/workspace-events.ts';
-import { settingsChanges } from '../public/scripts/settings-document-changes.js';
+import { settingsChanges } from '../app/lib/settings/document-changes.ts';
 import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-settings-persistence.js';
 import { createSettingsWriteOwner } from '../app/lib/settings-write-owner.ts';
 import { createWorkspaceRealtimeClient } from '../public/scripts/workspace-realtime.js';

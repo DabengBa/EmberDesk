@@ -485,7 +485,7 @@ describe('character list structure', () => {
             'app/styles/character-contract.character-list-styles.styles.ts',
             'app/styles/character-contract.character-shell-styles.styles.ts',
         ].map(stylePath => read(stylePath)).join('\n');
-        const stateSource = read('public/scripts/character-list-state.js');
+        const stateSource = read('app/lib/characters/list-state.ts');
         const zhCnLocale = read('public/locales/zh-cn.json');
         const powerUserSource = read('public/scripts/power-user.js');
         const rowSource = read('app/components/character-library/CharacterLibraryCharacterRow.tsx');
@@ -583,7 +583,7 @@ describe('character list structure', () => {
         expect(overlaySource).toContain('void requireCharacterLifecycleShellContext().syncReactCharacterLibraryToolbarState();');
         expect(toolbarSource).toContain('character-library-bulk-selected-count');
         expect(toolbarSource).toContain('disabled={state.bulkSelectedCount === 0}');
-        expect(read('public/scripts/character-list-state.js')).toContain('deleteButton.setAttribute(\'tabindex\', \'0\')');
+        expect(read('app/lib/characters/list-state.ts')).toContain('deleteButton.setAttribute(\'tabindex\', \'0\')');
         expect(enableBulkEditSource).toContain('overlay().updateSelectedCount(0)');
         expect(enableBulkEditSource).not.toContain('overlay().updateBulkActionStates(0)');
         expect(disableBulkEditSource).toContain('overlay().updateSelectedCount(0)');

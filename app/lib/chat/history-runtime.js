@@ -4,7 +4,7 @@ import { closeOptionsMenu } from '/react/login/workspace/options-menu-state.js';
 import { openChatMemory, closeChatMemory, openWireLog, closeWireLog } from '/react/login/workspace/auxiliary-panels.js';
 import { is_send_press } from '/react/login/workspace/generation-compat.js';
 import { characters, this_chid, getThumbnailUrl, getCurrentChatId } from '/react/login/workspace/characters.js';
-import * as chatDomain from '/scripts/chat-domain.js';
+import * as chatDomain from './index.js';
 import { projectHistoryChats, restoreChatRecoveryDraft } from '/react/login/workspace/chat.js';
 import { backToMainChat } from '/scripts/chat-branch.js';
 import { debounce, sortMoments, timestampToMoment, download, flashHighlight } from '../utils/index.ts';

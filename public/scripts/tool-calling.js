@@ -12,7 +12,7 @@ import { getRegexedString, regex_placement } from './extensions/regex/engine.js'
 import { addOneMessage, updateMessageBlock } from './message-service.js';
 import { chat_completion_sources, getChatCompletionModel, model_list, oai_settings } from './openai.js';
 import { Popup } from './popup.js';
-import { hasEnabledToolBindings } from './tool-bindings-core.js';
+import { hasEnabledToolBindings } from '/react/login/workspace/foundation.js';
 import { formatPipelineTagMarkup, getPipelineRunState, validatePipelineToolCalls } from './reply-pipeline-core.js';
 
 import { ToolDefinition } from './tool-definition.js';

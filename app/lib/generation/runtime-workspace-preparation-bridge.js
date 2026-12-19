@@ -4,7 +4,7 @@ import {
     findRegenerateTurnStart,
 } from '/react/login/workspace/generation-compat.js';
 import { name1, getExtensionPromptByName } from '/react/login/workspace/prompt-runtime.js';
-import { hasPendingFileAttachment } from '/scripts/chats.js';
+import { hasPendingFileAttachment } from '../chat/pending-attachment.ts';
 import { chat } from '/react/login/workspace/chat-state.js';
 
 import toastr from '../../compat/workspace-notifications.js';

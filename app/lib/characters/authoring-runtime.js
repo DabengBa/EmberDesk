@@ -21,7 +21,7 @@ import { debounce, getBase64Async } from '../utils/index.ts';
 import { t } from '../i18n/runtime.ts';
 import { POPUP_RESULT, POPUP_TYPE, Popup, callGenericPopup } from '/scripts/popup.js';
 import { renderTemplateAsync } from '../templates.ts';
-import { INTERACTABLE_CONTROL_CLASS } from '/scripts/keyboard.js';
+import { INTERACTABLE_CONTROL_CLASS } from '../keyboard.ts';
 import { invalidateMainChatRenderProjection } from '/react/login/workspace/chat-render-model.js';
 import { chat_metadata } from '/react/login/workspace/chat-state.js';
 import { event_types, eventSource } from '../events.ts';

@@ -6,7 +6,7 @@ import {
     getAdjacentGreetingIndex,
     replaceGreeting,
     summarizeGreeting,
-} from '../public/scripts/main-chat-greetings.js';
+} from '../app/lib/chat/greetings.ts';
 
 function greetingMessage() {
     return {

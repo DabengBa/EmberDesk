@@ -10,7 +10,7 @@ async function openChat(page, name) {
     await page.evaluate(async next => (await import('/scripts/st-context.js')).getContext().openCharacterChat(next), name);
     await expect.poll(() => page.evaluate(async next => {
         const { getContext } = await import('/scripts/st-context.js');
-        const { getComposerSnapshot } = await import('/scripts/main-chat-composer-service.js');
+        const { getComposerSnapshot } = await import('/react/login/workspace/foundation.js');
         const { getCurrentChatGenerationTarget } = await import('/react/login/workspace/chat-ops.js');
         const context = getContext();
         const avatar = context.characters[context.characterId]?.avatar;

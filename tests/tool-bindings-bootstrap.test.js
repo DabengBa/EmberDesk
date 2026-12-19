@@ -8,7 +8,7 @@ const save = vi.fn();
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: { on: vi.fn() }, event_types: { SETTINGS_LOADED: 'settings' } }));
 vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: settings }));
 vi.doMock('../public/scripts/workspace-panels-react-bridge.js', () => ({ loadWorkspacePanelsModule: vi.fn() }));
-vi.doMock('../public/scripts/main-chat-composer-service.js', () => ({ setComposerValue: vi.fn() }));
+vi.doMock('../app/stores/composer-store.ts', () => ({ setComposerValue: vi.fn() }));
 vi.doMock('../public/scripts/popup.js', () => ({ callGenericPopup: vi.fn(), Popup: class {}, POPUP_RESULT: {}, POPUP_TYPE: {} }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: () => '' }));
 vi.doMock('../public/scripts/tool-calling.js', () => ({ ToolManager: {

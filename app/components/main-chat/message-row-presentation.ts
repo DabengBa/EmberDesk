@@ -52,7 +52,7 @@ export function normalizeClassNames(message: MainChatMessageRecord, isLast: bool
 }
 
 // Native buttons dispatch their own click for Enter/Space; keep those keydowns
-// from reaching the document-level interactable shim (public/scripts/keyboard.js),
+// from reaching the document-level interactable shim (app/lib/keyboard.ts),
 // which fires a second click() on elements matching its selectors
 // (.mes_button, .menu_button).
 export const stopActivationKeyPropagation = (event: React.KeyboardEvent<HTMLElement>) => {

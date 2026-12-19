@@ -1,19 +1,35 @@
 // One opacity animation per element; a newer request owns its completion.
-const activeOpacity = new WeakMap();
+const activeOpacity = new WeakMap<HTMLElement, Animation>();
 
-export function cancelOpacity(element) {
+export interface TransitionOpacityOptions {
+    opacity: number;
+    duration?: number;
+    easing?: string;
+    complete?: (this: HTMLElement) => void;
+    settled?: (this: HTMLElement) => void;
+    isCurrent?: () => boolean;
+}
+
+export function cancelOpacity(element: HTMLElement | null | undefined): void {
+    if (!element) return;
     const active = activeOpacity.get(element);
     if (!active) return;
     activeOpacity.delete(element);
     active.cancel();
 }
 
-/**
- * @param {HTMLElement | null | undefined} element
- * @param {{ opacity?: number, duration?: number, easing?: string, complete?: () => void, settled?: () => void, isCurrent?: () => boolean }} [options]
- */
-export function transitionOpacity(element, { opacity, duration = 0, easing = 'linear', complete, settled, isCurrent = () => true } = {}) {
-    if (!element) return;
+export function transitionOpacity(
+    element: HTMLElement | null | undefined,
+    {
+        opacity,
+        duration = 0,
+        easing = 'linear',
+        complete,
+        settled,
+        isCurrent = () => true,
+    }: TransitionOpacityOptions,
+): void {
+    if (!element || opacity === undefined) return;
     cancelOpacity(element);
     const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
     const finish = () => {
@@ -30,9 +46,12 @@ export function transitionOpacity(element, { opacity, duration = 0, easing = 'li
         return;
     }
     const from = globalThis.getComputedStyle?.(element)?.opacity || element.style.opacity || '1';
-    let animation;
+    let animation: Animation;
     try {
-        animation = element.animate([{ opacity: from }, { opacity: String(opacity) }], { duration, easing, fill: 'forwards' });
+        animation = element.animate(
+            [{ opacity: from }, { opacity: String(opacity) }],
+            { duration, easing, fill: 'forwards' },
+        );
     } catch {
         finish();
         return;
@@ -55,9 +74,12 @@ export function transitionOpacity(element, { opacity, duration = 0, easing = 'li
     });
 }
 
-export function scrollChatTo(chat, top) {
+export function scrollChatTo(chat: HTMLElement | null | undefined, top: number): void {
     if (!chat) return;
     const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-    if (typeof chat.scrollTo === 'function') chat.scrollTo({ top, behavior: reduced ? 'instant' : 'smooth' });
-    else chat.scrollTop = top;
+    if (typeof chat.scrollTo === 'function') {
+        chat.scrollTo({ top, behavior: reduced ? 'instant' : 'smooth' });
+    } else {
+        chat.scrollTop = top;
+    }
 }

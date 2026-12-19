@@ -1,6 +1,6 @@
 import { REASONING_PREFIX, REASONING_SUFFIX } from '/react/login/workspace/foundation.js';
 
-import { requireMessageShellContext } from './message-shell-context.js';
+import { requireMessageShellContext } from '/react/login/workspace/foundation.js';
 import { eventSource, event_types } from '/react/login/workspace/foundation.js';
 import { getRegexedString, regex_placement } from './extensions/regex/engine.js';
 import { trimSpaces } from './utils.js';

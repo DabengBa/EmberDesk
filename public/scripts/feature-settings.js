@@ -86,7 +86,7 @@ export const feature_settings = {
     character_allowed_regex: [],
     /** @type {Record<string, string[]>} */
     preset_allowed_regex: {},
-    /** @type {import('./tool-bindings-core.js').ToolBinding[]} */
+    /** @type {import('/react/login/workspace/foundation.js').ToolBinding[]} */
     tool_bindings: [],
     tool_choice_required: false,
     variables: {

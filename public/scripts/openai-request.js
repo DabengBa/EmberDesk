@@ -5,7 +5,7 @@ import { getEventSourceStream } from './sse-stream.js';
 import { countTokensOpenAIAsync } from '/react/login/workspace/foundation.js';
 import { t } from '/react/login/workspace/foundation.js';
 import { ToolManager } from './tool-calling.js';
-import { getFallbackOpenAIModel } from './chat-generation-auto-recovery.js';
+import { getFallbackOpenAIModel } from '/react/login/workspace/generation-compat.js';
 import { createPipelineToolCompatibilityError, getPipelineRunState, pipelineModelRemovesTools } from './reply-pipeline-core.js';
 import { oai_settings } from './openai-context.js';
 import { normalizeMessageForTokenCount } from './openai-assembly.js';

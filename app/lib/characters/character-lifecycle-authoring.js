@@ -1,5 +1,5 @@
 import { buildCharacterAuthoringFormData, getCharacterAuthoringWriteUrl } from '../../../public/scripts/character-authoring.js';
-import { shouldRefreshCharacterAfterEdit } from '../../../public/scripts/character-list-state.js';
+import { shouldRefreshCharacterAfterEdit } from './list-state.ts';
 import { getRequestHeaders } from '../request-context.ts';
 import toastr from '../../compat/workspace-notifications.js';
 

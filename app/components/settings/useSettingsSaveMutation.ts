@@ -9,7 +9,7 @@ import {
     rebaseChatCompletionSettings,
     saveSettingsToRuntime,
 } from '@/lib/settings-helpers.js';
-import { settingsChanges } from '../../../public/scripts/settings-document-changes.js';
+import { settingsChanges } from '../../lib/settings/document-changes';
 import { withWorkspaceTabHeader } from '../../../public/scripts/workspace-realtime.js';
 import { MessageError } from './SettingsSurfaceHelpers';
 import { SettingsRevisionConflictError } from './settings-surface-errors';

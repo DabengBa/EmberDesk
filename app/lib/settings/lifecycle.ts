@@ -1,5 +1,5 @@
 import type { WorkspaceSettingsOwner } from '../../stores/workspace-settings-store';
-import { setSettingsValue } from '../../../public/scripts/settings-document-changes.js';
+import { setSettingsValue } from './document-changes';
 import { changeMainApi } from './connection';
 
 const TAB_ACTIVE_CHARACTER_STORAGE_KEY = 'emberdesk:tab-active-character';

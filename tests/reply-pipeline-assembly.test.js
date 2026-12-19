@@ -74,7 +74,7 @@ const initialChatMemoryEnabled = openai.oai_settings.chat_memory_enabled;
 const runtime = await import('../public/scripts/reply-pipeline.js');
 const core = await import('../public/scripts/reply-pipeline-core.js');
 const { eventSource, event_types } = await import('../app/lib/events.ts');
-const { isRecoverableGenerationFailure } = await import('../public/scripts/chat-generation-auto-recovery.js');
+const { isRecoverableGenerationFailure } = await import('../app/lib/generation/shared-state.ts');
 eventSource.on(event_types.CHAT_COMPLETION_SETTINGS_READY, runtime.applyPipelineRequestShaping);
 openai.setupChatCompletionPromptManager(openai.oai_settings);
 beforeEach(() => {

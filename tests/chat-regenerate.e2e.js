@@ -1213,7 +1213,7 @@ test.describe('chat regenerate', () => {
                 const { world_info } = await import('/scripts/world-info-state.js');
                 world_info.globalSelect = selected;
                 await script2.saveSettings(0, { strict: true });
-                const { setComposerValue } = await import('/scripts/main-chat-composer-service.js');
+                const { setComposerValue } = await import('/react/login/workspace/foundation.js');
                 setComposerValue('first question');
                 script3.setExtensionPrompt('handoff-scan', 'runtime-scan-key', 0, 0, true, 0, async () => true);
                 script3.setExtensionPrompt('handoff-filtered', 'excluded-scan-key', 0, 0, true, 0, async () => false);
@@ -1358,7 +1358,7 @@ test.describe('chat regenerate', () => {
 
         await page.evaluate(async () => {
             const { getOpenAIPresetService } = await import('/scripts/openai.js');
-            const { setComposerValue } = await import('/scripts/main-chat-composer-service.js');
+            const { setComposerValue } = await import('/react/login/workspace/foundation.js');
             const script = await import('/react/login/workspace/generation-compat.js');
             getOpenAIPresetService().setField('openai_max_tokens', 900);
             setComposerValue('Use the new settings immediately');
@@ -1409,7 +1409,7 @@ test.describe('chat regenerate', () => {
             const events = /\/generation\/[^/]+\/events$/;
             await page.route(events, route => route.abort());
             await page.evaluate(async () => {
-                (await import('/scripts/main-chat-composer-service.js')).setComposerValue('pipeline question');
+                (await import('/react/login/workspace/foundation.js')).setComposerValue('pipeline question');
                 await (await import('/react/login/workspace/generation-compat.js')).sendTextareaMessage();
             });
             await expect.poll(() => rounds.length).toBe(1);

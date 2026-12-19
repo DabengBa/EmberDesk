@@ -46,7 +46,7 @@ describe('main chat composer consumers', () => {
 
 
 test.each(['edit', 'switch-back'])('delayed chat focus handles %s correctly', async change => {
-    const service = (vi.resetModules(), await import('../public/scripts/main-chat-composer-service.js'));
+    const service = (vi.resetModules(), await import('../app/stores/composer-store.ts'));
     service.setComposerDraftContext('a');
     const source = readFileSync(new URL('../app/lib/chat/chat-ops-session.js', import.meta.url), 'utf8');
     const functionStart = source.indexOf('function scheduleLoadedChatFocus()');

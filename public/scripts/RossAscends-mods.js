@@ -25,8 +25,8 @@ import { debounce_timeout } from '/react/login/workspace/foundation.js';
 import { Popup } from './popup.js';
 
 import { getCurrentUserHandle } from '/react/login/workspace/foundation.js';
-import { getComposerValue, setComposerValue, subscribeComposerValue } from './main-chat-composer-service.js';
-import { scrollChatTo } from './chat-ui-motion.js';
+import { getComposerValue, setComposerValue, subscribeComposerValue } from '/react/login/workspace/foundation.js';
+import { scrollChatTo } from '/react/login/workspace/foundation.js';
 import { selectCharacterById } from '/react/login/workspace/character-lifecycle.js';
 import { createDragController, dragElementWithController, getContentSize, setContentSize } from './util/RossAscends-drag.js';
 import { processWorkspaceHotkeys } from './util/RossAscends-hotkeys.js';

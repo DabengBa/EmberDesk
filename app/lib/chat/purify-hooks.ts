@@ -1,6 +1,6 @@
-import { DOMPurify } from '/react/login/workspace/foundation.js';
+import { DOMPurify } from '../shared-libs.ts';
 
-function trimSerializedWhitespace(value, start) {
+function trimSerializedWhitespace(value: string, start: boolean): string {
     let index = start ? 0 : value.length - 1;
     while (index >= 0 && index < value.length) {
         const character = value[index];
@@ -10,15 +10,18 @@ function trimSerializedWhitespace(value, start) {
     return start ? value.slice(index) : value.slice(0, index + 1);
 }
 
-function replaceUnknownElementLineBreaks(node) {
-    if (node.firstChild?.nodeType === Node.TEXT_NODE) node.firstChild.data = trimSerializedWhitespace(node.firstChild.data, true);
-    if (node.lastChild?.nodeType === Node.TEXT_NODE) node.lastChild.data = trimSerializedWhitespace(node.lastChild.data, false);
+function replaceUnknownElementLineBreaks(node: Element): void {
+    if (node.firstChild?.nodeType === Node.TEXT_NODE) {
+        (node.firstChild as Text).data = trimSerializedWhitespace((node.firstChild as Text).data, true);
+    }
+    if (node.lastChild?.nodeType === Node.TEXT_NODE) {
+        (node.lastChild as Text).data = trimSerializedWhitespace((node.lastChild as Text).data, false);
+    }
 
-    /** @type {Text[]} */
-    const candidates = [];
+    const candidates: Text[] = [];
     const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
-        const textNode = /** @type {Text} */ (walker.currentNode);
+        const textNode = walker.currentNode as Text;
         if (!textNode.data.includes('\n')) continue;
         if (textNode.parentElement && textNode.parentElement.closest('pre')) continue;
         candidates.push(textNode);
@@ -35,7 +38,7 @@ function replaceUnknownElementLineBreaks(node) {
     }
 }
 
-function sanitizeMessageAttribute(node, data, config) {
+function sanitizeMessageAttribute(node: Element, data: { attrName: string; attrValue: string }, config: Record<string, any>): void {
     if (!config.MESSAGE_SANITIZE) return;
     const permittedNodeTypes = ['BUTTON', 'DIV'];
     if (config.MESSAGE_ALLOW_SYSTEM_UI && node.classList.contains('menu_button') && permittedNodeTypes.includes(node.nodeName)) return;
@@ -47,17 +50,22 @@ function sanitizeMessageAttribute(node, data, config) {
     }
 }
 
-export function addDOMPurifyHooks() {
+let hooksAdded = false;
+
+export function addDOMPurifyHooks(): void {
+    if (hooksAdded) return;
+    hooksAdded = true;
     DOMPurify.addHook('afterSanitizeAttributes', node => {
         if ('target' in node) {
             node.setAttribute('target', '_blank');
             node.setAttribute('rel', 'noopener');
         }
     });
-    DOMPurify.addHook('uponSanitizeAttribute', sanitizeMessageAttribute);
+    DOMPurify.addHook('uponSanitizeAttribute', (node, data, config) => {
+        sanitizeMessageAttribute(node, data, config as Record<string, any>);
+    });
     DOMPurify.addHook('uponSanitizeElement', (node, _data, config) => {
-        if (!config.MESSAGE_SANITIZE) return;
+        if (!(config as Record<string, any>).MESSAGE_SANITIZE) return;
         if (node instanceof HTMLUnknownElement) replaceUnknownElementLineBreaks(node);
-        if (!(node instanceof Element)) return;
     });
 }

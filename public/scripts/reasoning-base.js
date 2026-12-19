@@ -1,6 +1,6 @@
 import { lodash } from '/react/login/workspace/foundation.js';
 import { REASONING_PREFIX, REASONING_SUFFIX, REASONING_SEPARATOR } from '/react/login/workspace/foundation.js';
-import { requireMessageShellContext } from './message-shell-context.js';
+import { requireMessageShellContext } from '/react/login/workspace/foundation.js';
 import { chat_completion_sources, getChatCompletionModel, oai_settings } from './openai.js';
 /**
  * @typedef {object} ReasoningTemplate

@@ -28,7 +28,7 @@ import {
     setActivePipelineRunIdProvider,
     setPipelineRunStateProvider,
 } from './reply-pipeline-core.js';
-import { normalizeToolBindings } from './tool-bindings-core.js';
+import { normalizeToolBindings } from '/react/login/workspace/foundation.js';
 import { syncPipelineToolBindings } from './tool-bindings.js';
 
 const FALLBACK_PROMPT = PIPELINE_FALLBACK_PROMPT;

@@ -11,7 +11,7 @@ const {
     createCharacterListLifecycle,
     syncBulkSelectionDomState,
     updateBulkDeleteButtonState,
-} = await import('../public/scripts/character-list-state.js');
+} = await import('../app/lib/characters/list-state.ts');
 if (originalMutationObserver === undefined) delete globalThis.MutationObserver;
 else globalThis.MutationObserver = originalMutationObserver;
 
@@ -209,7 +209,7 @@ async function withDocumentLanguage(language, callback) {
         globalThis.$ = () => ({ find: () => ({ each() {} }) });
         await (async fn => { vi.resetModules(); try { return await fn(); } finally { vi.resetModules(); } })(async () => {
             const engine = await import('../app/lib/i18n/runtime.ts');
-            const state = await import('../public/scripts/character-list-state.js');
+            const state = await import('../app/lib/characters/list-state.ts');
             await engine.initLocales();
             callback(state);
         });

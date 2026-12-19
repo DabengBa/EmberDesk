@@ -15,9 +15,9 @@ vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({}
 vi.doMock('../app/lib/characters/character-lifecycle-service.js', () => ({ createOrEditCharacter: vi.fn(), acknowledgeLegacyCharacterWrite: vi.fn() }));
 vi.doMock('../public/scripts/message-service.js', () => ({ ensureMessageMediaIsArray: vi.fn(), scrollChatToBottom: vi.fn(), updateMessageElement: vi.fn() }));
 vi.doMock('../public/scripts/delete-character-preflight.js', () => ({ runDeleteCharacterClosePreflight: vi.fn() }));
-vi.doMock('../public/scripts/chat-ops-shell-context.js', () => ({ getChatOpsShellContext: () => shell, requireChatOpsShellContext: () => shell }));
-vi.doMock('../public/scripts/main-chat-greetings.js', () => ({ buildGreetingOptions: vi.fn(), canSwitchGreeting: vi.fn(), replaceGreeting: vi.fn() }));
-const { getComposerSnapshot, setComposerDraftContext, setComposerValue } = await import('../public/scripts/main-chat-composer-service.js');
+vi.doMock('../app/lib/chat/ops-shell-context.ts', () => ({ getChatOpsShellContext: () => shell, requireChatOpsShellContext: () => shell }));
+vi.doMock('../app/lib/chat/greetings.ts', () => ({ buildGreetingOptions: vi.fn(), canSwitchGreeting: vi.fn(), replaceGreeting: vi.fn() }));
+const { getComposerSnapshot, setComposerDraftContext, setComposerValue } = await import('../app/stores/composer-store.ts');
 const { getChat, saveChat, withCurrentChatDeleteVersion, renamePastChats, deleteCharacterChatByName, renameCharacterChat } = await import('../app/lib/chat/chat-ops-service.js');
 const response = (data, version) => ({ ok: true, headers: new Headers(version ? { 'X-Chat-Version': version } : {}), json: async () => structuredClone(data) });
 

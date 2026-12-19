@@ -342,127 +342,6 @@ declare module '*/public/scripts/reply-pipeline-core.js' {
 
 }
 
-declare module '*/public/scripts/tool-bindings-core.js' {
-    /**
-     * Pure helpers for user-defined tool bindings.
-     *
-     * This module is dependency-free on purpose: it is unit-tested directly in a
-     * Node environment and consumed by tool-bindings.js (loader + UI wiring) and
-     * tool-calling.js (capability gate) in the browser.
-     */
-    /**
-     * OpenAI-compatible tool name: 1-64 chars of [a-zA-Z0-9_-].
-     */
-
-    export const DEFAULT_PIPELINE_ACTION = "if (typeof args.content !== \"string\" || !args.content.trim()) return \"\"; return args.content;";
-    export type ToolBinding = {
-        /**
-         * Stable identifier inside feature_settings.tool_bindings.
-         */
-        id: string;
-        /**
-         * Disabled bindings stay persisted but are not registered.
-         */
-        enabled: boolean;
-        /**
-         * Tool name sent to the API (tools[].function.name).
-         */
-        name: string;
-        /**
-         * Optional UI label; falls back to name.
-         */
-        displayName: string;
-        /**
-         * Model-facing tool description.
-         */
-        description: string;
-        /**
-         * JSON Schema for the tool parameters.
-         */
-        parameters: object;
-        /**
-         * JavaScript body run as `async (args) => result`.
-         */
-        actionBody: string;
-        /**
-         * Optional JS body formatting the call toast.
-         */
-        formatMessageBody: string;
-        /**
-         * Hide the call in chat and skip follow-up generation.
-         */
-        stealth: boolean;
-    };
-    /**
-     * @typedef {object} ToolBinding
-     * @property {string} id Stable identifier inside feature_settings.tool_bindings.
-     * @property {boolean} enabled Disabled bindings stay persisted but are not registered.
-     * @property {string} name Tool name sent to the API (tools[].function.name).
-     * @property {string} displayName Optional UI label; falls back to name.
-     * @property {string} description Model-facing tool description.
-     * @property {object} parameters JSON Schema for the tool parameters.
-     * @property {string} actionBody JavaScript body run as `async (args) => result`.
-     * @property {string} formatMessageBody Optional JS body formatting the call toast.
-     * @property {boolean} stealth Hide the call in chat and skip follow-up generation.
-     */
-    /**
-     * Checks whether a tool name is acceptable for the OpenAI tools schema.
-     * @param {unknown} name Candidate name
-     * @returns {boolean}
-     */
-    export function isValidToolName(name: unknown): boolean;
-    /**
-     * Normalizes a parameters value into a JSON Schema object. Anything that is
-     * not a plain object falls back to an empty object schema.
-     * @param {unknown} raw Raw stored value (or textarea-parsed JSON)
-     * @returns {object}
-     */
-    export function sanitizeToolParameters(raw: unknown): object;
-    /**
-     * Normalizes one raw binding entry. Returns null for entries that cannot be
-     * registered (missing/invalid name).
-     * @param {unknown} raw Stored entry
-     * @returns {ToolBinding|null}
-     */
-
-    /**
-     * Normalizes the stored binding list. Non-array input yields an empty list.
-     * @param {unknown} list Raw feature_settings.tool_bindings value
-     * @returns {ToolBinding[]}
-     */
-    export function normalizeToolBindings(list: unknown): ToolBinding[];
-    /** Add missing pipeline carriers; only explicit authoring activates existing bindings. */
-    /** @param {any[]} store @param {string[]} names @param {{activate?: boolean, registeredNames?: string[]}} [options] */
-    export function ensurePipelineToolBindings(store: any[], names: string[], { activate, registeredNames }?: {
-        activate?: boolean;
-        registeredNames?: string[];
-    }): boolean;
-    /**
-     * Capability gate: tool calling is on when at least one binding is enabled.
-     * @param {unknown} list Raw or normalized binding list
-     * @returns {boolean}
-     */
-    export function hasEnabledToolBindings(list: unknown): boolean;
-    /**
-     * Compiles a stored action body into the tool action function. The user code
-     * receives exactly one parameter (`args`); runtime and syntax errors are
-     * returned as an `{ok:false}` payload so the model sees a failed tool result
-     * instead of a broken generation loop.
-     * @param {string} actionBody JavaScript body executed as `async (args) => result`
-     * @returns {(args: object) => Promise<any>}
-     */
-    export function createToolAction(actionBody: string): (args: object) => Promise<any>;
-    /**
-     * Compiles an optional formatMessage body into the ToolDefinition callback.
-     * Returns null when no body is stored. Failures degrade to a null-ish string
-     * so a bad formatter never breaks invocation.
-     * @param {string} formatMessageBody JavaScript body executed as `async (parameters) => string`
-     * @returns {((parameters: object) => Promise<string|null>)|null}
-     */
-    export function createToolFormatMessage(formatMessageBody: string): ((parameters: object) => Promise<string | null>) | null;
-
-}
-
 declare module '*/public/scripts/world-info-keywords.js' {
     /**
      * Gets a real regex object from a slash-delimited regex string.
@@ -472,11 +351,6 @@ declare module '*/public/scripts/world-info-keywords.js' {
      * @returns {RegExp|null} The regex object, or null if not a valid regex
      */
     export function parseRegexFromString(input: string): RegExp | null;
-    /**
-     * Validates if a string is a valid slash-delimited regex.
-     * @param {string} input - A delimited regex string
-     * @returns {boolean} Whether this would be a valid regex that can be parsed and executed
-     */
 
     /**
      * Tokenizer parsing input and splitting it into keywords and regexes.

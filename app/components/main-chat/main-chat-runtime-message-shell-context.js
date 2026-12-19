@@ -1,4 +1,4 @@
-import { registerMessageShellContext } from '/scripts/message-shell-context.js';
+import { registerMessageShellContext } from '../../lib/chat/message-shell-context.ts';
 import { substituteParams, name1, getStoppingStrings, converter } from '/react/login/workspace/prompt-runtime.js';
 import { characters, this_chid, name2, default_user_avatar, getThumbnailUrl } from '/react/login/workspace/characters.js';
 import moment from 'moment';
@@ -26,7 +26,7 @@ import { applyCharacterTagsToMessageDivs } from '/scripts/tags.js';
 import { getRegexedString, regex_placement } from '/scripts/extensions/regex/engine.js';
 import { t } from '../../lib/i18n/runtime.ts';
 import { getTokenCountAsync } from '../../lib/tokenizers/index.ts';
-import { decodeStyleTags, encodeStyleTags, normalizeStyleTagsForMarkdown } from '/scripts/chats.js';
+import { decodeStyleTags, encodeStyleTags, normalizeStyleTagsForMarkdown } from '../../lib/chat/style-tags.ts';
 import { PromptReasoning, updateReasoningUI } from '/scripts/reasoning.js';
 import { AudioPlayer } from '/scripts/audio-player.js';
 import {

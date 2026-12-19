@@ -131,7 +131,7 @@ test('mounted rows preserve character CSS authorization and gallery controls', a
     await page.evaluate(async () => {
         const { messageFormatting } = await import('/scripts/message-service.js');
         const { buildChatMessageRichBodyRender } = await import('/scripts/chat-message-render-service.js');
-        const { getMessageShellContext, registerMessageShellContext } = await import('/scripts/message-shell-context.js');
+        const { getMessageShellContext, registerMessageShellContext } = await import('/react/login/workspace/foundation.js');
         const { publishWorkspaceMainChat } = await import('/react/login/workspace/main-chat.js');
         const original = getMessageShellContext();
         const messagesById = {};

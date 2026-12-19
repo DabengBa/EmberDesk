@@ -1,4 +1,4 @@
-import { createSingleFlightTask } from '../../public/scripts/startup-helpers.js';
+import { createSingleFlightTask } from './startup-helpers';
 
 type StartupTask = () => unknown;
 

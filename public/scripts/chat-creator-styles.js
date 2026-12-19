@@ -4,7 +4,7 @@ import { renderTemplateAsync } from '/react/login/workspace/foundation.js';
 import { callGenericPopup, POPUP_RESULT, POPUP_TYPE } from './popup.js';
 import { runCharacterNavigation } from '/react/login/workspace/character-lifecycle.js';
 import { characters, this_chid } from '/react/login/workspace/characters.js';
-import { getCurrentEntityId, getStyleContentsFromMarkdown, StylesPreference } from './chat-style-tags.js';
+import { getCurrentEntityId, getStyleContentsFromMarkdown, StylesPreference } from '/react/login/workspace/prompt-runtime.js';
 
 export async function openGlobalStylesPreferenceDialog() {
     const entityId = getCurrentEntityId();

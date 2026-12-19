@@ -44,7 +44,7 @@ import { FILTER_STATES, FILTER_TYPES, entitiesFilter, initializeEntitiesFilter, 
 import { t, translate } from '../i18n/runtime.ts';
 import { getCharacterCardTagId } from '/scripts/deferred-panel-replays.js';
 import { characterGroupOverlay, initializeCharacterGroupOverlay } from '/scripts/BulkEditOverlay.js';
-import { preserveNeutralChat, restoreNeutralChat } from '/scripts/chats.js';
+import { preserveNeutralChat, restoreNeutralChat } from '../chat/neutral-state.ts';
 import { Popup } from '/scripts/popup.js';
 import { chat_metadata } from '/react/login/workspace/chat-state.js';
 import { accountStorage } from '../account-storage.ts';
@@ -57,7 +57,7 @@ import {
 } from './character-lifecycle-service.js';
 import { registerCharacterTagsShellContext } from '/scripts/character-tags-shell-context.js';
 import { clearChat, shouldPreserveCharacterChatTarget, prepareChatTransition, printMessages } from '../chat/chat-ops-service.js';
-import { createCharacterListLifecycle } from '/scripts/character-list-state.js';
+import { createCharacterListLifecycle } from './list-state.ts';
 import {
     CHARACTER_LIST_PAGE_SIZE_OPTIONS,
     createCharacterBulkDeletePagePlan,
@@ -68,7 +68,7 @@ import {
 
     shouldSuppressCharacterDeleteListReprintState,
 } from '/scripts/character-list-render-state.js';
-import { parseCharacterLibraryFetchResponse } from '/scripts/character-library-query-helpers.js';
+import { parseCharacterLibraryFetchResponse } from './query-helpers.ts';
 import { getRequestHeaders } from '../request-context.ts';
 import { markPerfInteractionMetric } from '../workspace-perf-hooks.js';
 import { saveSettingsDebounced } from '../settings/runtime.js';

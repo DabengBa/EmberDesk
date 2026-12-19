@@ -19,7 +19,7 @@ import { getWorkspaceBulkDeleteController } from '/react/login/workspace/dialogu
 import { updateEditArrowClasses } from '/react/login/workspace/generation-service.js';
 import { openWorkspaceShellCharacterLibrary } from '../../lib/characters/character-lifecycle-service.js';
 import { chat, chat_metadata, getChatMetadataSession } from '/react/login/workspace/chat-state.js';
-import { getComposerSnapshot } from '/scripts/main-chat-composer-service.js';
+import { getComposerSnapshot } from '../../stores/composer-store.ts';
 import { createWorkspacePanelCommandPort } from '/scripts/workspace-panel-host-controller.js';
 import {
     WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS,

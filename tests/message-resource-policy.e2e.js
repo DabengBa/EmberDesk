@@ -4,7 +4,7 @@ import { testSetup } from './frontend/frontent-test-utils.js';
 test('message styles drop adjacent custom properties without losing ordinary styles', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { sanitizeMessageCssDeclarations } = await import('/scripts/message-css-policy.js');
+        const { sanitizeMessageCssDeclarations } = await import('/react/login/workspace/foundation.js');
         return sanitizeMessageCssDeclarations('--first: 1; --second: 2; color: red');
     });
     expect(result).toBe('color: red;');
@@ -152,7 +152,7 @@ test('ordinary message CSS follows the active character authorization', async ({
     await page.route('https://css-role.invalid/**', route => { requests.push(new URL(route.request().url()).pathname); return route.abort(); });
     await page.evaluate(async () => {
         const { messageFormatting } = await import('/scripts/message-service.js');
-        const { getMessageShellContext, registerMessageShellContext } = await import('/scripts/message-shell-context.js');
+        const { getMessageShellContext, registerMessageShellContext } = await import('/react/login/workspace/foundation.js');
         const original = getMessageShellContext();
         const render = (avatar, path) => {
             registerMessageShellContext({ ...original, state: { ...original.state, characters: [{ avatar, canonical_id: 'role-id' }], this_chid: 0, power_user: { ...original.state.power_user, external_media_allowed_overrides: ['allowed.png'], external_media_authorization_canonical_ids: { 'allowed.png': 'role-id' } } } });
@@ -195,7 +195,7 @@ test('SVG presentation resources respect media authorization before insertion', 
     const requests = [];
     await page.route('https://external.invalid/**', route => { requests.push(route.request().url()); return route.abort(); });
     const result = await page.evaluate(async () => {
-        const { filterMessageInlineStyles } = await import('/scripts/message-css-policy.js');
+        const { filterMessageInlineStyles } = await import('/react/login/workspace/foundation.js');
         const names = ['fill', 'stroke', 'filter', 'mask', 'clip-path', 'marker-start', 'marker-mid', 'marker-end', 'cursor'];
         const make = (value, allowed) => {
             const attrs = names.map(name => `${name}="${value}"`).join(' ');
@@ -327,7 +327,7 @@ test('decoded message styles and inline styles do not fetch unauthorized resourc
     await page.route('https://external.invalid/**', route => { requests.push(route.request().url()); return route.abort(); });
     const result = await page.evaluate(async () => {
         const { decodeStyleTags } = await import('/scripts/chats.js');
-        const { filterMessageInlineStyles } = await import('/scripts/message-css-policy.js');
+        const { filterMessageInlineStyles } = await import('/react/login/workspace/foundation.js');
         const css = '.probe{background-image:image-set("https://external.invalid/sheet" 1x)} .probe2{background:u\\72l(https://external.invalid/escaped)} .probe3{--img:url(https://external.invalid/variable);background:var(--img)}';
         const html = `<custom-style>${encodeURIComponent(css)}</custom-style><div class="custom-probe"></div><div class="custom-probe2" style="background-image:url(https://external.invalid/inline)"></div><div class="custom-probe3"></div>`;
         const host = document.createElement('div'); host.className = 'mes_text';
@@ -387,7 +387,7 @@ test('css var() shorthands cannot smuggle resource fallbacks', async ({ page }) 
 test('message CSS resource values fail closed and respect character authorization', async ({ page }) => {
     await testSetup.awaitST({ page });
     const facts = await page.evaluate(async () => {
-        const { sanitizeMessageCssDeclarations } = await import('/scripts/message-css-policy.js');
+        const { sanitizeMessageCssDeclarations } = await import('/react/login/workspace/foundation.js');
         const check = (value, allowed = false) => sanitizeMessageCssDeclarations(`background-image: ${value}`, allowed);
         return {
             local: check('url(/local.png)'),

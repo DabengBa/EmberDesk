@@ -2079,8 +2079,8 @@ test('stopping while reasoning finalizes prevents late completion events', async
 test('the generation shell entry executes through the installed typed lifecycle', async () => {
     const runtime = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const { createGenerationRuntimeBootstrap } = await import('../public/scripts/generation-shell-context.js');
-    const { installGenerationAttemptExecutor } = await import('../public/scripts/chat-generation-command-service.js');
-    const { getComposerSnapshot } = await import('../public/scripts/main-chat-composer-service.js');
+    const { installGenerationAttemptExecutor } = await import('../app/lib/generation/shared-state.ts');
+    const { getComposerSnapshot } = await import('../app/stores/composer-store.ts');
     let release;
     const waiting = new Promise(resolve => { release = resolve; });
     const unshallowCharacter = vi.fn(() => waiting);

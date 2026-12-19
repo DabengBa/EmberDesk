@@ -11,7 +11,7 @@ vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: { 
 vi.doMock('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
 const runtime = await import('../public/scripts/reply-pipeline.js');
 const { assertPipelineResponseAllowed, getPipelineRunState } = await import('../public/scripts/reply-pipeline-core.js');
-const { isRecoverableGenerationFailure } = await import('../public/scripts/chat-generation-auto-recovery.js');
+const { isRecoverableGenerationFailure } = await import('../app/lib/generation/shared-state.ts');
 const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
 const lifecycle = createGenerationLifecycleService(() => ({}));
 

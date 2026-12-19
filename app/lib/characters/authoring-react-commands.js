@@ -28,7 +28,7 @@ import {
     confirmCharacterDeletion,
     select_selected_character,
 } from './character-lifecycle-service.js';
-import { setCharacterExternalMediaAuthorization } from '/scripts/character-external-media-authorization.js';
+import { setCharacterExternalMediaAuthorization } from './external-media-authorization.ts';
 import { saveChatConditional } from '../chat/chat-ops-service.js';
 import { getRequestHeaders } from '../request-context.ts';
 import { runtimeSettingsConflict } from '../settings/runtime.js';

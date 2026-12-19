@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import * as core from '../public/scripts/tool-bindings-core.js';
+import * as core from '../app/lib/tool-bindings-core.ts';
 import { extractFinalStepText } from '../public/scripts/reply-pipeline-core.js';
 
 describe('pipeline binding synchronization', () => {

@@ -1,8 +1,12 @@
-import { projectCharacterLibraryQueryAgainstDeletedAvatars } from './character-library-query-helpers.js';
-import { sharedEventSource } from './shared-event-source.js';
+import { projectCharacterLibraryQueryAgainstDeletedAvatars } from './query-helpers.ts';
+import { sharedEventSource, type SharedEventSourceLike } from '../shared-event-source.ts';
 
-export function createCharacterListReconciliation(deps, removeCharacters) {
-    return async function reconcileAfterDelete({ beforeSnapshot, deletedAvatars, deleteContext }) {
+export function createCharacterListReconciliation(deps: Record<string, any>, removeCharacters: (avatars: string[]) => any) {
+    return async function reconcileAfterDelete({ beforeSnapshot, deletedAvatars, deleteContext }: {
+        beforeSnapshot: any;
+        deletedAvatars: string[];
+        deleteContext: any;
+    }): Promise<void> {
         removeCharacters(deletedAvatars);
         const reconcileStartedAt = performance.now();
         const reconciled = await deps.reconcileAfterDelete({ beforeSnapshot, deletedAvatars, deleteContext });
@@ -16,15 +20,15 @@ export function createCharacterListReconciliation(deps, removeCharacters) {
 }
 
 /** Owns membership publication and refresh serialization for the workspace list. */
-export function createCharacterListPublication(deps, pendingDeletedCharacterAvatars) {
-    function project(queryCharacters) {
+export function createCharacterListPublication(deps: Record<string, any>, pendingDeletedCharacterAvatars: Set<string>) {
+    function project(queryCharacters: any[]) {
         const projection = projectCharacterLibraryQueryAgainstDeletedAvatars(queryCharacters, Array.from(pendingDeletedCharacterAvatars));
         pendingDeletedCharacterAvatars.clear();
         for (const avatar of projection.pendingDeletedAvatars) pendingDeletedCharacterAvatars.add(avatar);
         return projection.characters;
     }
 
-    function commit(normalizedCharacters) {
+    function commit(normalizedCharacters: any[]): void {
         if (typeof deps.replaceCharacters === 'function') {
             deps.replaceCharacters(normalizedCharacters);
             return;
@@ -32,7 +36,7 @@ export function createCharacterListPublication(deps, pendingDeletedCharacterAvat
         deps.getCharacters().splice(0, deps.getCharacters().length, ...normalizedCharacters);
     }
 
-    async function publish(snapshot) {
+    async function publish(snapshot: any[]): Promise<any> {
         const characters = deps.getCharacters();
         const normalizedCharacters = project(snapshot);
         normalizedCharacters.forEach(deps.preserveLoadedCharacterChat);
@@ -57,7 +61,7 @@ export function createCharacterListPublication(deps, pendingDeletedCharacterAvat
         }
         commit(normalizedCharacters);
         if (previousAvatar) {
-            const newCharacterId = characters.findIndex(x => x.avatar === previousAvatar);
+            const newCharacterId = characters.findIndex((x: any) => x.avatar === previousAvatar);
             if (newCharacterId >= 0) {
                 deps.setCharacterId(newCharacterId);
                 deps.publishSnapshotEvent();
@@ -72,15 +76,15 @@ export function createCharacterListPublication(deps, pendingDeletedCharacterAvat
     return publish;
 }
 
-export function createCharacterListRealtime(deps, refresh) {
-    let source;
+export function createCharacterListRealtime(deps: Record<string, any>, refresh: (options?: { reportStatus?: boolean; required?: boolean }) => Promise<any>): () => void {
+    let source: SharedEventSourceLike | undefined;
     let dirty = false;
     let running = false;
-    let retry;
-    let reconnect;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let reconnect: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
 
-    async function refreshRealtime() {
+    async function refreshRealtime(): Promise<void> {
         if (running || stopped) return;
         running = true;
         try {
@@ -100,12 +104,12 @@ export function createCharacterListRealtime(deps, refresh) {
         }
     }
 
-    function invalidate() {
+    function invalidate(): void {
         dirty = true;
         if (!retry) void refreshRealtime();
     }
 
-    function connect() {
+    function connect(): void {
         stopped = false;
         const connection = sharedEventSource('/api/characters/events', deps.getAccount(), ['ready', 'invalidate']);
         source = connection;
@@ -121,10 +125,11 @@ export function createCharacterListRealtime(deps, refresh) {
         });
     }
 
-    window.addEventListener('character-library-bulk-idle', () => {
+    const onBulkIdle = () => {
         if (dirty && !retry && !deps.isRealtimeRefreshBlocked()) void refreshRealtime();
-    });
-    function stop() {
+    };
+    window.addEventListener('character-library-bulk-idle', onBulkIdle);
+    function stop(): void {
         stopped = true;
         source?.close();
         clearTimeout(retry);
@@ -132,15 +137,24 @@ export function createCharacterListRealtime(deps, refresh) {
         retry = undefined;
         reconnect = undefined;
     }
-    function resume() {
+    function resume(): void {
         if (!stopped) return;
         connect();
         invalidate();
     }
+    const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) resume(); };
     window.addEventListener('pagehide', stop);
-    window.addEventListener('pageshow', event => { if (event.persisted) resume(); });
+    window.addEventListener('pageshow', onPageShow);
     document.addEventListener('freeze', stop);
     document.addEventListener('resume', resume);
     connect();
     invalidate();
+    return () => {
+        stop();
+        window.removeEventListener('character-library-bulk-idle', onBulkIdle);
+        window.removeEventListener('pagehide', stop);
+        window.removeEventListener('pageshow', onPageShow);
+        document.removeEventListener('freeze', stop);
+        document.removeEventListener('resume', resume);
+    };
 }

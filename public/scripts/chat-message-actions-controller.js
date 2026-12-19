@@ -1,4 +1,4 @@
-import { transitionOpacity } from './chat-ui-motion.js';
+import { transitionOpacity } from '/react/login/workspace/foundation.js';
 import { createMessageActionMenuController } from './chat-message-actions-controller-menu.js';
 
 export const MESSAGE_ACTION_TIERS = Object.freeze({

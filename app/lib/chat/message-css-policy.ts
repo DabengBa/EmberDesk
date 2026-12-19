@@ -1,11 +1,15 @@
-import { isMediaUrlAllowed } from './external-media-policy.js';
+import { isMediaUrlAllowed } from './external-media-policy.ts';
 
 // Only functions whose arguments cannot introduce a resource except via a nested
 // url() or image-set() are accepted. Unknown syntax fails closed.
-const safeFunctions = new Set(['linear-gradient', 'radial-gradient', 'conic-gradient', 'repeating-linear-gradient', 'repeating-radial-gradient', 'repeating-conic-gradient', 'rgb', 'rgba', 'hsl', 'hsla', 'hwb', 'lab', 'lch', 'oklab', 'oklch', 'color', 'color-mix', 'calc', 'min', 'max', 'clamp', 'cubic-bezier', 'steps', 'translate', 'translatex', 'translatey', 'translatez', 'translate3d', 'scale', 'scalex', 'scaley', 'scalez', 'scale3d', 'rotate', 'rotatex', 'rotatey', 'rotatez', 'rotate3d', 'skew', 'skewx', 'skewy', 'matrix', 'matrix3d', 'blur', 'brightness', 'contrast', 'drop-shadow', 'grayscale', 'hue-rotate', 'invert', 'opacity', 'saturate', 'sepia', 'polygon', 'circle', 'ellipse', 'inset', 'rect', 'path', 'inset', 'type']);
+const safeFunctions = new Set(['linear-gradient', 'radial-gradient', 'conic-gradient', 'repeating-linear-gradient', 'repeating-radial-gradient', 'repeating-conic-gradient', 'rgb', 'rgba', 'hsl', 'hsla', 'hwb', 'lab', 'lch', 'oklab', 'oklch', 'color', 'color-mix', 'calc', 'min', 'max', 'clamp', 'cubic-bezier', 'steps', 'translate', 'translatex', 'translatey', 'translatez', 'translate3d', 'scale', 'scalex', 'scaley', 'scalez', 'scale3d', 'rotate', 'rotatex', 'rotatey', 'rotatez', 'rotate3d', 'skew', 'skewx', 'skewy', 'matrix', 'matrix3d', 'blur', 'brightness', 'contrast', 'drop-shadow', 'grayscale', 'hue-rotate', 'invert', 'opacity', 'saturate', 'sepia', 'polygon', 'circle', 'ellipse', 'inset', 'rect', 'path', 'type']);
 
 /** Rewrite only the parsed animation-name longhand, never identifiers in time units. */
-export function isolateMessageAnimation(property, value, animationNames) {
+export function isolateMessageAnimation(
+    property: string,
+    value: string,
+    animationNames: Map<string, string>,
+): string | null {
     if (value.includes('\\') || /["']/.test(value)) return null;
     const important = /\s*!\s*important\s*$/i.test(value);
     if (important) value = value.replace(/\s*!\s*important\s*$/i, '');
@@ -18,12 +22,12 @@ export function isolateMessageAnimation(property, value, animationNames) {
     return result ? `${result}${important ? ' !important' : ''}` : null;
 }
 
-function safeValue(value, allowExternalMedia) {
+function safeValue(value: string, allowExternalMedia: boolean): boolean {
     // Escapes are deliberately not decoded by this scanner. Reject rather than
     // risk treating an escaped function name or URL as an innocuous token.
     if (value.includes('\\')) return false;
     let i = 0;
-    function scan(end, imageSet = false) {
+    function scan(end: boolean, imageSet = false): boolean {
         while (i < value.length) {
             const ch = value[i];
             if (ch === ')') { if (!end) return false; i++; return true; }
@@ -44,7 +48,7 @@ function safeValue(value, allowExternalMedia) {
                 i++;
                 if (name === 'url') {
                     while (/\s/.test(value[i] ?? '') && i < value.length) i++;
-                    let url;
+                    let url: string;
                     if (value[i] === '"' || value[i] === '\'') {
                         const quote = value[i++], startUrl = i;
                         while (i < value.length && value[i] !== quote) i++;
@@ -76,8 +80,8 @@ function safeValue(value, allowExternalMedia) {
 // CSSOM keeps the authored text of a shorthand whose value contains var() while
 // every longhand it expands to stays empty, so the longhand scan below cannot
 // see the URL hidden in the fallback. Drop such declarations before parsing.
-function splitTopLevelDeclarations(input) {
-    const declarations = [];
+function splitTopLevelDeclarations(input: string): string[] {
+    const declarations: string[] = [];
     let start = 0, quote = '', depth = 0, comment = false;
     for (let i = 0; i < input.length; i++) {
         const ch = input[i];
@@ -92,7 +96,7 @@ function splitTopLevelDeclarations(input) {
     return declarations.filter(declaration => declaration.trim() && !containsVarFunction(declaration));
 }
 
-function containsVarFunction(text) {
+function containsVarFunction(text: string): boolean {
     let quote = '', comment = false;
     for (let i = 0; i < text.length; i++) {
         const ch = text[i];
@@ -109,20 +113,27 @@ function containsVarFunction(text) {
 }
 
 /** Parse declarations with CSSOM, dropping unsupported and uninspectable values. */
-export function sanitizeMessageCssDeclarations(input, allowExternalMedia = false, animationNames = new Map()) {
+export function sanitizeMessageCssDeclarations(
+    input: unknown,
+    allowExternalMedia = false,
+    animationNames: Map<string, string> = new Map(),
+): string {
     if (typeof input !== 'string' || input.includes('\\')) return '';
-    let quote = '', depth = 0;
-    for (const ch of input) {
+    let quote = '', depth = 0, comment = false;
+    for (let i = 0; i < input.length; i++) {
+        const ch = input[i];
+        if (comment) { if (ch === '*' && input[i + 1] === '/') { comment = false; i++; } continue; }
         if (quote) { if (ch === quote) quote = ''; continue; }
+        if (ch === '/' && input[i + 1] === '*') { comment = true; i++; continue; }
         if (ch === '"' || ch === '\'') quote = ch;
         else if (ch === '(') depth++;
         else if (ch === ')' && --depth < 0) return '';
     }
-    if (quote || depth) return '';
-    input = splitTopLevelDeclarations(input).join(';');
-    if (!input.trim()) return '';
+    if (comment || quote || depth) return '';
+    const cleaned = splitTopLevelDeclarations(input).join(';');
+    if (!cleaned.trim()) return '';
     const style = document.createElement('div').style;
-    style.cssText = input;
+    style.cssText = cleaned;
     // CSSStyleDeclaration is live: removing a property shifts the next index.
     for (const property of Array.from(style)) {
         const value = style.getPropertyValue(property);
@@ -137,14 +148,22 @@ export function sanitizeMessageCssDeclarations(input, allowExternalMedia = false
     return style.cssText;
 }
 
-export function isMessageCssDeclarationAllowed(property, value, allowExternalMedia = false) {
+export function isMessageCssDeclarationAllowed(
+    property: unknown,
+    value: unknown,
+    allowExternalMedia = false,
+): boolean {
     if (typeof property !== 'string' || typeof value !== 'string' || property.startsWith('--') || property.includes('\\') || value.includes('\\') || !safeValue(value, allowExternalMedia)) return false;
     const style = document.createElement('div').style;
     style.setProperty(property, value.replace(/\s*!\s*important\s*$/i, ''));
     return style.length > 0 && [...style].every(name => safeValue(style.getPropertyValue(name), allowExternalMedia));
 }
 
-export function filterMessageInlineStyles(html, allowExternalMedia = false, animationNames = new Map()) {
+export function filterMessageInlineStyles(
+    html: string,
+    allowExternalMedia = false,
+    animationNames: Map<string, string> = new Map(),
+): string {
     const template = document.createElement('template');
     template.innerHTML = html;
     for (const element of template.content.querySelectorAll('[style]')) {

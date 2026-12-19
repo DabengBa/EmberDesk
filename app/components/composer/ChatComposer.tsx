@@ -11,7 +11,7 @@ const getOnlineStatus = () => settingsStore.getState().onlineStatus;
  * The shell passes its service instance across the bundle boundary. Existing
  * generation controls still set button visibility through the preserved IDs.
  */
-type ComposerService = typeof import('../../../public/scripts/main-chat-composer-service.js');
+type ComposerService = typeof import('../../stores/composer-store');
 type ComposerSnapshot = ReturnType<ComposerService['getComposerSnapshot']>;
 
 export interface ChatComposerProps {

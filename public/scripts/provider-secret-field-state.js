@@ -1,4 +1,4 @@
-import { hasFallbackProviderSettings } from './chat-generation-auto-recovery.js';
+import { hasFallbackProviderSettings } from '/react/login/workspace/generation-compat.js';
 
 export function getFallbackProviderStatus(settings) {
     return hasFallbackProviderSettings(settings)

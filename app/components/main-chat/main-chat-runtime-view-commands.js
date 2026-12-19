@@ -1,4 +1,4 @@
-import * as chatDomain from '/scripts/chat-domain.js';
+import * as chatDomain from '../../lib/chat/index.js';
 import { getInstalledWorkspaceDrawerService } from '/react/login/workspace/drawer-domain.js';
 import { installMainChatPresentationRefresh } from '/react/login/workspace/main-chat.js';
 import { getWorkspaceBulkDeleteController } from '/react/login/workspace/dialogue.js';

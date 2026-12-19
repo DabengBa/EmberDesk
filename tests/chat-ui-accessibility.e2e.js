@@ -64,7 +64,7 @@ async function mountSurfaces(page) {
         document.getElementById('options').append(optionsHost);
         module.mountOptionsMenu(optionsHost, { canRegenerate: true, canContinue: true }, () => {});
         module.mountChatComposer(document.getElementById('send_form'));
-        (await import('/scripts/keyboard.js')).initKeyboard();
+        (await import('/react/login/workspace/foundation.js')).initKeyboard();
         window.fixtureSelectChatPresentation?.open();
     });
 }

@@ -38,14 +38,14 @@ import { main_api } from '../../compat/workspace-settings.ts';
 import { trimToEndSentence } from '../utils/index.ts';
 
 
-import { createQuietGenerationLifecycleContract } from '/scripts/chat-generation-lifecycle.js';
-import { createGenerationCommand, createGenerationRequestEnvelope, installGenerationAttemptExecutor } from '/scripts/chat-generation-command-service.js';
+import { createQuietGenerationLifecycleContract } from './shared-state.ts';
+import { createGenerationCommand, createGenerationRequestEnvelope, installGenerationAttemptExecutor } from './shared-state.ts';
 import { endPipelineRun } from '/scripts/reply-pipeline.js';
 
 
 import { t } from '../i18n/runtime.ts';
 
-import { hasPendingFileAttachment } from '/scripts/chats.js';
+import { hasPendingFileAttachment } from '../chat/pending-attachment.ts';
 import {
     chat,
     chat_metadata,
@@ -53,7 +53,7 @@ import {
     editedMessageId as this_edit_mes_id,
     setEditedMessageId,
 } from '/react/login/workspace/chat-state.js';
-import { setComposerValue, getComposerSnapshot } from '/scripts/main-chat-composer-service.js';
+import { setComposerValue, getComposerSnapshot } from '../../stores/composer-store.ts';
 
 import { removeReasoningFromString } from '/scripts/reasoning.js';
 import { system_message_types } from '/scripts/system-messages.js';

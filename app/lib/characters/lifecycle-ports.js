@@ -56,7 +56,7 @@ import {
 import { entitiesFilter } from '/scripts/filters.js';
 import { t } from '../i18n/runtime.ts';
 import { characterGroupOverlay } from '/scripts/BulkEditOverlay.js';
-import { formatCreatorNotes, renderCreatorNotesFragment } from '/scripts/chats.js';
+import { formatCreatorNotes, renderCreatorNotesFragment } from '../chat/style-tags.ts';
 import { POPUP_RESULT, POPUP_TYPE, Popup, callGenericPopup } from '/scripts/popup.js';
 import { renderTemplateAsync, renderTemplateFragment } from '../templates.ts';
 import { showWorldInfoCascadeDialog } from '/scripts/world-cascade-dialog.js';

@@ -71,11 +71,7 @@ export async function validateFile(file) {
     return true;
 }
 
-export function hasPendingFileAttachment() {
-    const fileInput = document.getElementById('file_form_input');
-    if (!(fileInput instanceof HTMLInputElement)) return false;
-    return fileInput.files.length > 0;
-}
+export { hasPendingFileAttachment } from '/react/login/workspace/foundation.js';
 
 async function deleteServerFile(endpoint, url, silent, eventType, label) {
     try {

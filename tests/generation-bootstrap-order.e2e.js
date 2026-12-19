@@ -34,13 +34,10 @@ test('synchronous stop is available while SPA panel preparation is waiting for i
             runtime.installGenerationFacade();
             const context = await import('/scripts/generation-shell-context.js');
             const extension = await import('/scripts/st-context.js');
-            const commands = await import('/scripts/chat-generation-command-service.js');
-            const lifecycle = await import('/scripts/chat-generation-lifecycle.js');
-            const recovery = await import('/scripts/chat-generation-auto-recovery.js');
-            const typedPolicies = commands.createGenerationCommandPlan === state.createGenerationCommandPlan
-                && lifecycle.getGenerationFailureDecision === state.getGenerationFailureDecision
-                && recovery.isRecoverableGenerationFailure === state.isRecoverableGenerationFailure
-                && commands.createGenerationCommandPlan({ kind: 'submitComposer', mainApi: 'openai' }, { fallbackReady: true }).attempts.length === 3;
+            const typedPolicies = typeof state.createGenerationCommandPlan === 'function'
+                && typeof state.getGenerationFailureDecision === 'function'
+                && typeof state.isRecoverableGenerationFailure === 'function'
+                && state.createGenerationCommandPlan({ kind: 'submitComposer', mainApi: 'openai' }, { fallbackReady: true }).attempts.length === 3;
             const marker = { isStopped: false };
             context.getGenerationShellContext().state.streamingProcessor = marker;
             const shared = state.streamingProcessor === marker

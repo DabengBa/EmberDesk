@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, vi, test } from 'vitest';
-import { cancelOpacity, scrollChatTo, transitionOpacity } from '../public/scripts/chat-ui-motion.js';
+import { cancelOpacity, scrollChatTo, transitionOpacity } from '../app/lib/chat/ui-motion.ts';
 
 const originalMatchMedia = globalThis.matchMedia;
 afterEach(() => { globalThis.matchMedia = originalMatchMedia; });

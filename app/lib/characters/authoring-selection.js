@@ -4,7 +4,7 @@ import { characters, create_save } from '/react/login/workspace/characters.js';
 import { checkEmbeddedWorld, setWorldInfoButtonClass } from '/scripts/world-info.js';
 import { accountStorage } from '../account-storage.ts';
 import { flashHighlight, waitUntilCondition } from '../utils/index.ts';
-import { formatCreatorNotes } from '/scripts/chats.js';
+import { formatCreatorNotes } from '../chat/style-tags.ts';
 import { t } from '../i18n/runtime.ts';
 import { default_avatar } from '../constants.ts';
 import { createCharacterListEntitySnapshot } from '/scripts/character-list-render-state.js';

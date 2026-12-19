@@ -1,4 +1,4 @@
-import { createToolAction, createToolFormatMessage, ensurePipelineToolBindings, normalizeToolBindings } from '../../public/scripts/tool-bindings-core.js';
+import { createToolAction, createToolFormatMessage, ensurePipelineToolBindings, normalizeToolBindings } from './tool-bindings-core';
 
 export type ToolBinding = {
     id: string; enabled: boolean; name: string; displayName: string; description: string;

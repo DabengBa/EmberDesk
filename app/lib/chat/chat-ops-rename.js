@@ -1,7 +1,7 @@
 import toastr from '../../compat/workspace-notifications.js';
 import { getRequestHeaders, state, publishChatEvent, compressRequest, equalsIgnoreCaseAndAccents, getCurrentChatId, t } from './chat-ops-shell.js';
 import { createOrEditCharacter } from '../characters/character-lifecycle-service.js';
-import { renameComposerDraftContext } from '../../../public/scripts/main-chat-composer-service.js';
+import { renameComposerDraftContext } from '../../stores/composer-store.ts';
 import { reloadCurrentChat } from './chat-ops-service.js';
 import { chatSessionVersion, chatVersions, chatSaveKey } from './chat-ops-session.js';
 import { serializeChatWrite, sendChatWrite, withCurrentChatDeleteVersion } from './chat-ops-writes.js';

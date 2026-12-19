@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { createSingleFlightTask } from '../public/scripts/startup-helpers.js';
+import { createSingleFlightTask } from '../app/lib/startup-helpers.ts';
 
 describe('createSingleFlightTask', () => {
     test('should reuse the same in-flight promise and cache the settled value', async () => {

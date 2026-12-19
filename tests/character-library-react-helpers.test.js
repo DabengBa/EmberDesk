@@ -9,7 +9,7 @@ import {
     hasCharacterLibraryPayloadChanged,
     parseCharacterLibraryFetchResponse,
     projectCharacterLibraryQueryAgainstDeletedAvatars,
-} from '../public/scripts/character-library-query-helpers.js';
+} from '../app/lib/characters/query-helpers.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -84,7 +84,7 @@ describe('character library React panel scaffold', () => {
         const bridgeSource = read('app/lib/characters/library-panel-bridge.js');
         const domSource = read('app/lib/characters/library-runtime-dom.js');
         const toolbarStateSource = read('app/lib/characters/library-toolbar-state.js');
-        const listStateSource = read('public/scripts/character-list-state.js');
+        const listStateSource = read('app/lib/characters/list-state.ts');
         const entrySource = read('app/compat/workspace-panels-entry.ts');
 
         expect(bridgeSource).toContain('globalObject.__emberDeskCharacterLibraryPanelBridge');

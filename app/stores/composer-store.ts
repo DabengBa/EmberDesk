@@ -1,20 +1,36 @@
 /** DOM-independent state for the main-chat composer. */
 
-/**
- * @typedef {object} ComposerSnapshot
- * @property {string} value
- * @property {string|null} contextKey
- * @property {number} revision
- * @property {number} contextRevision
- * @property {number} selectionStart
- * @property {number} selectionEnd
- * @property {'none'|'forward'|'backward'} selectionDirection
- * @property {boolean} focused
- * @property {boolean} composing
- * @property {number} focusRequest
- */
-/** @type {ComposerSnapshot} */
-let snapshot = {
+export type ComposerSelectionDirection = 'none' | 'forward' | 'backward';
+
+export interface ComposerSnapshot {
+    value: string;
+    contextKey: string | null;
+    revision: number;
+    contextRevision: number;
+    selectionStart: number;
+    selectionEnd: number;
+    selectionDirection: ComposerSelectionDirection;
+    focused: boolean;
+    composing: boolean;
+    focusRequest: number;
+}
+
+export interface SetComposerValueOptions {
+    expected?: ComposerSnapshot;
+    selectionStart?: number;
+    selectionEnd?: number;
+    selectionDirection?: ComposerSelectionDirection;
+}
+
+export interface ComposerInteractionPatch {
+    selectionStart?: number;
+    selectionEnd?: number;
+    selectionDirection?: ComposerSelectionDirection;
+    focused?: boolean;
+    composing?: boolean;
+}
+
+let snapshot: ComposerSnapshot = {
     value: '',
     contextKey: null,
     revision: 0,
@@ -27,13 +43,13 @@ let snapshot = {
     focusRequest: 0,
 };
 
-const stateListeners = new Set();
-const valueListeners = new Set();
-const composerDrafts = new Map();
+const stateListeners = new Set<() => void>();
+const valueListeners = new Set<(value: string) => void>();
+const composerDrafts = new Map<string | null, string>();
 let draftContextReady = false;
 
-function publish(next) {
-    if (Object.keys(next).every(key => next[key] === snapshot[key])) {
+function publish(next: Partial<ComposerSnapshot>): void {
+    if ((Object.keys(next) as Array<keyof ComposerSnapshot>).every(key => next[key] === snapshot[key])) {
         return;
     }
     const previous = snapshot;
@@ -48,51 +64,59 @@ function publish(next) {
     }
 }
 
-function selectionFor(value, start, end, direction) {
-    const clamp = position => Math.max(0, Math.min(value.length, Math.trunc(position)));
+function selectionFor(
+    value: string,
+    start: number,
+    end: number,
+    direction: string | undefined,
+): Pick<ComposerSnapshot, 'selectionStart' | 'selectionEnd' | 'selectionDirection'> {
+    const clamp = (position: number) => {
+        const safe = Number.isFinite(position) ? Math.trunc(position) : value.length;
+        return Math.max(0, Math.min(value.length, safe));
+    };
     const selectionEnd = clamp(end);
+    const selectionDirection: ComposerSelectionDirection = (
+        direction === 'forward' || direction === 'backward' || direction === 'none'
+            ? direction
+            : 'none'
+    );
     return {
         selectionStart: Math.min(clamp(start), selectionEnd),
         selectionEnd,
-        selectionDirection: ['forward', 'backward', 'none'].includes(direction) ? direction : 'none',
+        selectionDirection,
     };
 }
 
-
-/** @returns {typeof snapshot} */
-export function getComposerSnapshot() {
+export function getComposerSnapshot(): ComposerSnapshot {
     return snapshot;
 }
 
-/** @param {() => void} listener */
-export function subscribeComposerState(listener) {
+export function subscribeComposerState(listener: () => void): () => boolean {
     stateListeners.add(listener);
     return () => stateListeners.delete(listener);
 }
 
-/** @returns {string} */
-export function getComposerValue() {
+export function getComposerValue(): string {
     return snapshot.value;
 }
 
-/** @param {(value: string) => void} listener */
-export function subscribeComposerValue(listener) {
+export function subscribeComposerValue(listener: (value: string) => void): () => boolean {
     valueListeners.add(listener);
     return () => valueListeners.delete(listener);
 }
 
-/**
- * @param {string} value
- * @param {{expected?: typeof snapshot, selectionStart?: number, selectionEnd?: number, selectionDirection?: 'forward'|'backward'|'none'}} [options]
- * @returns {boolean} Whether the write was accepted.
- */
-export function setComposerValue(value, options = {}) {
+export function setComposerValue(value: string, options: SetComposerValueOptions = {}): boolean {
     const { expected } = options;
     if (expected && (expected.contextKey !== snapshot.contextKey || expected.revision !== snapshot.revision)) {
         return false;
     }
     const nextValue = String(value ?? '');
-    const selection = selectionFor(nextValue, options.selectionStart ?? nextValue.length, options.selectionEnd ?? nextValue.length, options.selectionDirection ?? 'none');
+    const selection = selectionFor(
+        nextValue,
+        options.selectionStart ?? nextValue.length,
+        options.selectionEnd ?? nextValue.length,
+        options.selectionDirection ?? 'none',
+    );
     publish({
         value: nextValue,
         revision: snapshot.revision + Number(nextValue !== snapshot.value),
@@ -101,15 +125,11 @@ export function setComposerValue(value, options = {}) {
     return true;
 }
 
-/** @param {Parameters<typeof setComposerValue>[1]} [options] */
-export function clearComposerValue(options = {}) {
+export function clearComposerValue(options: SetComposerValueOptions = {}): boolean {
     return setComposerValue('', options);
 }
 
-/**
- * @param {{selectionStart?: number, selectionEnd?: number, selectionDirection?: 'forward'|'backward'|'none', focused?: boolean, composing?: boolean}} patch
- */
-export function updateComposerInteraction(patch) {
+export function updateComposerInteraction(patch: ComposerInteractionPatch): void {
     const selection = selectionFor(
         snapshot.value,
         patch.selectionStart ?? snapshot.selectionStart,
@@ -123,16 +143,17 @@ export function updateComposerInteraction(patch) {
     });
 }
 
-export function requestComposerFocus() {
+export function requestComposerFocus(): void {
     publish({ focusRequest: snapshot.focusRequest + 1 });
 }
 
-function scopedDraftKey(avatarId, chatId) {
+function scopedDraftKey(avatarId: string | null | undefined, chatId: string | number | null | undefined): string {
     return JSON.stringify([avatarId == null ? null : String(avatarId), chatId == null ? '' : String(chatId)]);
 }
 
-/** @param {string|number|null|undefined|{avatarId?: string|null, chatId?: string|number|null}} contextKey */
-export function setComposerDraftContext(contextKey) {
+export function setComposerDraftContext(
+    contextKey: string | number | null | undefined | { avatarId?: string | null; chatId?: string | number | null },
+): void {
     const nextKey = contextKey && typeof contextKey === 'object'
         ? scopedDraftKey(contextKey.avatarId, contextKey.chatId)
         : contextKey === null || contextKey === undefined ? '' : String(contextKey);
@@ -155,12 +176,11 @@ export function setComposerDraftContext(contextKey) {
     });
 }
 
-/**
- * @param {string} oldFileName
- * @param {string} newFileName
- * @param {string|null} [avatarId]
- */
-export function renameComposerDraftContext(oldFileName, newFileName, avatarId) {
+export function renameComposerDraftContext(
+    oldFileName: string,
+    newFileName: string,
+    avatarId?: string | null,
+): void {
     const oldName = String(oldFileName ?? '').replace(/\.jsonl$/i, '');
     const newName = String(newFileName ?? '').replace(/\.jsonl$/i, '');
     const from = avatarId === undefined ? oldName : scopedDraftKey(avatarId, oldName);
@@ -168,13 +188,18 @@ export function renameComposerDraftContext(oldFileName, newFileName, avatarId) {
     if (from === to) {
         return;
     }
-    if (composerDrafts.has(from)) {
-        composerDrafts.set(to, composerDrafts.get(from));
+    const isActive = draftContextReady && snapshot.contextKey === from;
+    const hadDraft = composerDrafts.has(from);
+    if (!hadDraft && !isActive) {
+        return;
+    }
+    if (hadDraft) {
+        composerDrafts.set(to, composerDrafts.get(from) ?? '');
         composerDrafts.delete(from);
     }
     publish({
-        contextKey: draftContextReady && snapshot.contextKey === from ? to : snapshot.contextKey,
+        contextKey: isActive ? to : snapshot.contextKey,
         revision: snapshot.revision + 1,
-        contextRevision: snapshot.contextRevision + Number(draftContextReady && snapshot.contextKey === from),
+        contextRevision: snapshot.contextRevision + Number(isActive),
     });
 }

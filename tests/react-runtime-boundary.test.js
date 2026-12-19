@@ -261,8 +261,7 @@ describe('React runtime boundary', () => {
         expect(bindingBlock).toContain('composer: {');
         expect(bindingBlock).toContain('submit: sendTextareaMessage');
         expect(bindingBlock).toContain('stop: stopGeneration');
-        expect(native).toContain('/scripts/main-chat-composer-service.js');
-        expect(native).toContain('import(\'/scripts/main-chat-composer-service.js\')');
+        expect(native).toContain('import(\'../stores/composer-store\')');
         expect(bindingBlock).not.toContain('replaceWith');
         expect(scriptSource).not.toContain('bindMainChatReactComposerCommandPort');
     });
@@ -360,20 +359,48 @@ describe('Phase 0 legacy backflow guard', () => {
 
     test('forbids adding new app/ -> /scripts/ (or public/scripts/) imports', () => {
         const legacyImportRe = /(?:from\s*|import\s+(?=['"])|import\s*\(\s*(?:\/\*[\s\S]*?\*\/\s*)?)(['"])((?:\/scripts\/|(?:\.\.\/)+public\/scripts\/|@sillytavern\/)[^'"]+)\1/g;
+        const indirectSpecRe = /(?:const|let|var)\s+(\w+)\s*=\s*(?:new\s+URL\s*\(\s*)?(['"])((?:\/scripts\/|(?:\.\.\/)+public\/scripts\/|@sillytavern\/)[^'"]+)\2/g;
+        const normalizeSpec = spec => spec
+            .replace(/^(?:\.\.\/)+public\/scripts\//, '/scripts/')
+            .replace(/^@sillytavern\//, '/scripts/');
         const newEdges = [];
+        const seenByFile = new Map();
         for (const relativePath of walkAppSourceFiles(path.join(repoRoot, 'app'))) {
             const allowed = new Set(baseline.appToLegacyScripts[relativePath] ?? []);
             const source = fs.readFileSync(path.join(repoRoot, relativePath), 'utf8');
+            const seen = new Set();
             for (const match of source.matchAll(legacyImportRe)) {
-                const normalized = match[2]
-                    .replace(/^(?:\.\.\/)+public\/scripts\//, '/scripts/')
-                    .replace(/^@sillytavern\//, '/scripts/');
+                seen.add(normalizeSpec(match[2]));
+            }
+            if (source.includes('import(')) {
+                for (const match of source.matchAll(indirectSpecRe)) {
+                    const ident = match[1];
+                    const dynamicRe = new RegExp(`import\\s*\\(\\s*(?:\\/\\*[\\s\\S]*?\\*\\/\\s*)?${ident}\\b`);
+                    if (dynamicRe.test(source)) {
+                        seen.add(normalizeSpec(match[3]));
+                    }
+                }
+            }
+            if (seen.size > 0) {
+                seenByFile.set(relativePath, seen);
+            }
+            for (const normalized of seen) {
                 if (!allowed.has(normalized)) {
                     newEdges.push(`${relativePath} -> ${normalized}`);
                 }
             }
         }
+        const staleEdges = [];
+        for (const [relativePath, allowedList] of Object.entries(baseline.appToLegacyScripts)) {
+            const seen = seenByFile.get(relativePath) ?? new Set();
+            for (const allowedSpec of allowedList) {
+                if (!seen.has(allowedSpec)) {
+                    staleEdges.push(`${relativePath} -> ${allowedSpec}`);
+                }
+            }
+        }
         expect(newEdges).toEqual([]);
+        expect(staleEdges).toEqual([]);
     });
 
     test('forbids adding new vite.config.ts workspaceEntries entries', () => {

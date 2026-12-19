@@ -6,7 +6,7 @@ import {
     getGenerationFailureDecision,
     getGenerationSuccessFinalization,
     hasFallbackProviderForGeneration,
-} from '../public/scripts/chat-generation-lifecycle.js';
+} from '../app/lib/generation/shared-state.ts';
 
 describe('chat generation lifecycle coordinator', () => {
     test('plans bounded visible main-chat attempts with fallback trace when fallback is ready', () => {

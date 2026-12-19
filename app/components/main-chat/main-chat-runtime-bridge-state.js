@@ -9,13 +9,13 @@ import { findRegenerateTurnStart, is_send_press } from '/react/login/workspace/g
 import { getCurrentChatGenerationTarget } from '../../lib/chat/chat-ops-service.js';
 import { ToolManager } from '/scripts/tool-calling.js';
 import { t } from '../../lib/i18n/runtime.ts';
-import { isCharacterExternalMediaAllowed } from '/scripts/external-media-policy.js';
+import { isCharacterExternalMediaAllowed } from '../../lib/chat/external-media-policy.ts';
 import { power_user } from '/scripts/power-user.js';
 import { formatGenerationTimer, getMediaDisplay, messageFormatting } from '/scripts/message-service.js';
 import { timestampToMoment } from '../../lib/utils/index.ts';
-import { buildGreetingOptions, canSwitchGreeting } from '/scripts/main-chat-greetings.js';
+import { buildGreetingOptions, canSwitchGreeting } from '../../lib/chat/greetings.ts';
 import { getChatMemoryDisplayItems } from '/scripts/chat-memory-service.js';
-import { getComposerValue, getComposerSnapshot } from '/scripts/main-chat-composer-service.js';
+import { getComposerValue, getComposerSnapshot } from '../../stores/composer-store.ts';
 import { getMainChatComposerState } from '/scripts/main-chat-composer-state.js';
 import { settingsOwner } from '../../lib/settings/runtime.js';
 

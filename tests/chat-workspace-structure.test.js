@@ -118,7 +118,7 @@ describe('chat workspace structure', () => {
         const composerSource = (readRepoFile('app/components/composer/ChatComposer.tsx') + readRepoFile('app/components/composer/ChatComposerFields.tsx'));
         const composerStyles = readRepoFile('app/styles/composer.styles.ts');
         const settingsStore = readRepoFile('app/stores/workspace-settings-store.ts');
-        const keyboardSource = readRepoFile('public/scripts/keyboard.js');
+        const keyboardSource = readRepoFile('app/lib/keyboard.ts');
 
         // ContractIconButton renders a real <button> (implicit button role)
         // whose `label` prop becomes aria-label — semantics preserved.
@@ -373,14 +373,9 @@ describe('chat workspace structure', () => {
 
     test('routes visible main chat generation through bounded auto recovery attempts', () => {
         const dispatchSource = readRepoFile('app/lib/generation/service-dispatch.ts');
-        const commandServiceSource = readRepoFile('public/scripts/chat-generation-command-service.js');
-        const lifecycleSource = readRepoFile('public/scripts/chat-generation-lifecycle.js');
         const policySource = readRepoFile('app/lib/generation/shared-state.ts');
         const typedGenerationSource = (readRepoFile('app/lib/generation/attempt-executor.ts') + readRepoFile('app/lib/generation/attempt-executor-recovery.ts'));
 
-        // Compatibility modules forward to the synchronous typed policy owner.
-        expect(commandServiceSource).toContain('from \'/react/login/workspace/generation-compat.js\'');
-        expect(lifecycleSource).toContain('from \'/react/login/workspace/generation-compat.js\'');
         expect(policySource).toContain('createGenerationLifecyclePlan({');
         expect(policySource).toContain('getGenerationFailureDecision({');
         // The shell wraps the typed policy to suppress recovery after a user stop.

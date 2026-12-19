@@ -1377,7 +1377,7 @@ test('a deletion with a lost response leaves the late edit discoverable after sw
     const row = page.locator('#chat .mes').first();
     await row.locator('.mes_edit').evaluate(element => element.click());
     await row.locator('.edit_textarea').fill('unsubmitted message editor 82731');
-    await expect.poll(() => page.evaluate(async () => JSON.stringify([...(await import('/scripts/chat-ops-shell-context.js')).getChatOpsShellContext().state.mainChatMessageUiState]))).toContain('unsubmitted message editor 82731');
+    await expect.poll(() => page.evaluate(async () => JSON.stringify([...(await import('/react/login/workspace/foundation.js')).getChatOpsShellContext().state.mainChatMessageUiState]))).toContain('unsubmitted message editor 82731');
     await fillConnectedComposer(page, 'unsubmitted composer 82731');
     await page.evaluate(async () => {
         const { getContext } = await import('/scripts/st-context.js');

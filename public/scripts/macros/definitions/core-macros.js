@@ -4,7 +4,7 @@ import {
     getMaxPromptTokens,
     getMaxResponseTokens,
 } from '/react/login/workspace/prompt-runtime.js';
-import { getComposerValue } from '../../main-chat-composer-service.js';
+import { getComposerValue } from '/react/login/workspace/foundation.js';
 import { MacroRegistry, MacroCategory, MacroValueType } from '../engine/MacroRegistry.js';
 import { registerWhitespaceMacros, registerTextUtilityMacros, registerLegacyCompatMacros } from './core-macros-utility.js';
 import { registerConditionalMacros } from './core-macros-conditional.js';

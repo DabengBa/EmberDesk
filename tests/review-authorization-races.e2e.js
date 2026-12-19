@@ -8,7 +8,7 @@ test.setTimeout(30000);
 test('browser ignores a failed older grant after a newer revoke', async ({ page }) => {
     await testSetup.awaitST({ page });
     const grants = await page.evaluate(async () => {
-        const { setCharacterExternalMediaAuthorization } = await import('/scripts/character-external-media-authorization.js');
+        const { setCharacterExternalMediaAuthorization } = await import('/react/login/workspace/foundation.js');
         const settings = { external_media_allowed_overrides: [] };
         let reject;
         const pending = new Promise((_, fail) => { reject = fail; });

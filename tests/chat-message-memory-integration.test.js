@@ -9,7 +9,7 @@ let refreshMemory;
 vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({}) }));
 vi.doMock('../public/scripts/generation-shell-context.js', () => ({ requireGenerationShellContext: () => ({ state, saveChatConditional: saveMemory, scheduleMainChatMessageListPanelRefresh: refreshMemory }) }));
 vi.doMock('../public/scripts/openai.js', () => ({ buildChatCompletionRequest: vi.fn(), getChatCompletionModel: () => 'model' }));
-vi.doMock('../public/scripts/chat-generation-auto-recovery.js', () => ({ getFallbackOpenAIModel: () => null }));
+vi.doMock('../app/lib/generation/shared-state.ts', () => ({ getFallbackOpenAIModel: () => null }));
 vi.doMock('../public/scripts/utils.js', () => ({ uuidv4: () => 'new-id' }));
 vi.doMock('../app/lib/constants.ts', () => ({ IGNORE_SYMBOL: 'ignore' }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: value => value }));

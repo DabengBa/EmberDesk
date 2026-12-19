@@ -17,7 +17,7 @@ function mergeSx(
 }
 
 // Native buttons dispatch their own click for Enter/Space; keep those keydowns
-// from reaching the document-level interactable shim (public/scripts/keyboard.js).
+// from reaching the document-level interactable shim (app/lib/keyboard.ts).
 const stopActivationKeyPropagation = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === 'Enter' || event.key === ' ') {
         event.stopPropagation();

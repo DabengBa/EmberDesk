@@ -1,11 +1,15 @@
 {
   "retiredForwardingShells": [
     "public/scripts/action-loader.js",
+    "public/scripts/character-lifecycle-service.js",
+    "public/scripts/chat-domain.js",
+    "public/scripts/chat-generation-auto-recovery.js",
+    "public/scripts/chat-generation-command-service.js",
+    "public/scripts/chat-generation-lifecycle.js",
     "public/scripts/chat-message-commands.js",
     "public/scripts/chat-message-reasoning-commands.js",
     "public/scripts/chat-ops-service.js",
     "public/scripts/chat-regenerate.js",
-    "public/scripts/character-lifecycle-service.js",
     "public/scripts/notifications.js"
   ],
   "workspaceEntries": [
@@ -118,17 +122,17 @@
   ],
   "appToLegacyScripts": {
     "app/compat/frontend-frames.ts": [
-      "/scripts/frontend-frame.js"
+      "/scripts/frontend-frame.js",
+      "/scripts/power-user.js"
     ],
     "app/compat/workspace-action-loader.js": [
-      "/scripts/popup.js",
-      "/scripts/startup-helpers.js"
-    ],
-    "app/compat/workspace-dialogue.ts": [
-      "/scripts/chat-ui-motion.js"
+      "/scripts/popup.js"
     ],
     "app/compat/workspace-generation-compat.js": [
       "/scripts/util/SimpleMutex.js"
+    ],
+    "app/compat/workspace-panels-entry.ts": [
+      "/scripts/workspace-panels-react-bridge.js"
     ],
     "app/compat/workspace-prompt-runtime.ts": [
       "/scripts/openai.js"
@@ -151,8 +155,6 @@
       "/scripts/filters.js",
       "/scripts/frontend-frame-controller.js",
       "/scripts/import-confirm-dialog.js",
-      "/scripts/keyboard.js",
-      "/scripts/main-chat-composer-service.js",
       "/scripts/message-dom-effects.js",
       "/scripts/message-service.js",
       "/scripts/numeric-input-wheel.js",
@@ -165,7 +167,6 @@
       "/scripts/secrets.js",
       "/scripts/system-messages.js",
       "/scripts/tags.js",
-      "/scripts/tool-bindings-core.js",
       "/scripts/tool-bindings.js",
       "/scripts/utils.js",
       "/scripts/workspace-interaction-commands.js",
@@ -175,20 +176,14 @@
       "/scripts/character-authoring.js",
       "/scripts/world-info-bound-book.js"
     ],
-    "app/components/character-popup/CharacterPopup.tsx": [
-      "/scripts/chat-ui-motion.js"
-    ],
-    "app/components/composer/ChatComposer.tsx": [
-      "/scripts/main-chat-composer-service.js"
+    "app/components/local-dialogs/LocalDialog.tsx": [
+      "/scripts/local-dialogs.js"
     ],
     "app/components/local-dialogs/PopupRuntime.tsx": [
       "/scripts/popup.js"
     ],
     "app/components/macros/MacroBrowser.tsx": [
       "/scripts/macros/engine/MacroRegistry.js"
-    ],
-    "app/components/main-chat/MainChatGreetingPicker.tsx": [
-      "/scripts/main-chat-greetings.js"
     ],
     "app/components/main-chat/MainChatMessageListWorkspacePanel.tsx": [
       "/scripts/chat-turn-card-projection.js"
@@ -203,10 +198,7 @@
     "app/components/main-chat/main-chat-runtime-bridge-state.js": [
       "/scripts/chat-memory-service.js",
       "/scripts/chat-message-render-descriptor.js",
-      "/scripts/external-media-policy.js",
-      "/scripts/main-chat-composer-service.js",
       "/scripts/main-chat-composer-state.js",
-      "/scripts/main-chat-greetings.js",
       "/scripts/message-service.js",
       "/scripts/power-user.js",
       "/scripts/tool-calling.js"
@@ -217,27 +209,20 @@
     "app/components/main-chat/main-chat-runtime-message-shell-context.js": [
       "/scripts/RossAscends-mods.js",
       "/scripts/audio-player.js",
-      "/scripts/chats.js",
       "/scripts/extensions/regex/engine.js",
-      "/scripts/message-shell-context.js",
       "/scripts/power-user.js",
       "/scripts/reasoning.js",
       "/scripts/tags.js"
-    ],
-    "app/components/main-chat/main-chat-runtime-message-ui.js": [
-      "/scripts/chat-ui-motion.js"
     ],
     "app/components/main-chat/main-chat-runtime-projection.js": [
       "/scripts/chat-streaming-control-state.js",
       "/scripts/main-chat-streaming-transport-state.js"
     ],
     "app/components/main-chat/main-chat-runtime-view-commands.js": [
-      "/scripts/chat-domain.js",
       "/scripts/extensions/regex/engine.js"
     ],
     "app/components/main-chat/main-chat-runtime.js": [
       "/scripts/extensions/regex/engine.js",
-      "/scripts/main-chat-composer-service.js",
       "/scripts/main-chat-failure.js",
       "/scripts/message-service.js",
       "/scripts/workspace-panel-host-controller.js",
@@ -246,20 +231,13 @@
     "app/components/main-chat/useMainChatHotkeys.ts": [
       "/scripts/chat-shortcut-edit-commands.js"
     ],
-    "app/components/options-menu/OptionsMenu.tsx": [
-      "/scripts/chat-ui-motion.js"
-    ],
-    "app/components/regex/ToolBindingEditor.tsx": [
-      "/scripts/tool-bindings-core.js"
+    "app/components/ruby/RubyPanel.tsx": [
+      "/scripts/world-info.js"
     ],
     "app/components/settings/useProviderSecretActions.ts": [
       "/scripts/provider-secret-field-state.js"
     ],
-    "app/components/settings/useRuntimeSettingsConflict.ts": [
-      "/scripts/settings-document-changes.js"
-    ],
     "app/components/settings/useSettingsSaveMutation.ts": [
-      "/scripts/settings-document-changes.js",
       "/scripts/workspace-realtime.js"
     ],
     "app/components/workspace/WorkspaceMainChat.tsx": [
@@ -267,13 +245,11 @@
     ],
     "app/lib/characters/authoring-bridge.js": [
       "/scripts/character-authoring.js",
-      "/scripts/external-media-policy.js",
       "/scripts/power-user.js",
       "/scripts/world-info.js"
     ],
     "app/lib/characters/authoring-react-commands.js": [
       "/scripts/character-authoring.js",
-      "/scripts/character-external-media-authorization.js",
       "/scripts/feature-settings.js",
       "/scripts/power-user.js",
       "/scripts/workspace-panel-host-controller.js",
@@ -282,37 +258,26 @@
     ],
     "app/lib/characters/authoring-runtime.js": [
       "/scripts/character-version.js",
-      "/scripts/keyboard.js",
       "/scripts/popup.js",
       "/scripts/world-info-workbench-service.js",
       "/scripts/world-info.js"
     ],
     "app/lib/characters/authoring-selection.js": [
       "/scripts/character-list-render-state.js",
-      "/scripts/chats.js",
       "/scripts/world-info.js"
     ],
     "app/lib/characters/character-lifecycle-authoring.js": [
-      "/scripts/character-authoring.js",
-      "/scripts/character-list-state.js"
+      "/scripts/character-authoring.js"
     ],
     "app/lib/characters/character-lifecycle-context.js": [
       "/scripts/character-lifecycle-shell-context.js"
     ],
     "app/lib/characters/character-lifecycle-deletion.js": [
-      "/scripts/character-external-media-authorization.js",
-      "/scripts/character-list-state.js",
       "/scripts/world-cascade-dialog.js"
     ],
     "app/lib/characters/character-lifecycle-files.js": [
       "/scripts/character-card-replacement.js",
       "/scripts/external-character-import.js"
-    ],
-    "app/lib/characters/character-lifecycle-legacy-write.js": [
-      "/scripts/character-list-state.js"
-    ],
-    "app/lib/characters/character-lifecycle-rename.js": [
-      "/scripts/character-external-media-authorization.js"
     ],
     "app/lib/characters/character-lifecycle-world-popup.js": [
       "/scripts/workspace-panels-react-bridge.js"
@@ -320,11 +285,8 @@
     "app/lib/characters/library-runtime.js": [
       "/scripts/BulkEditOverlay.js",
       "/scripts/RossAscends-mods.js",
-      "/scripts/character-library-query-helpers.js",
       "/scripts/character-list-render-state.js",
-      "/scripts/character-list-state.js",
       "/scripts/character-tags-shell-context.js",
-      "/scripts/chats.js",
       "/scripts/deferred-panel-replays.js",
       "/scripts/filters.js",
       "/scripts/popup.js",
@@ -336,7 +298,6 @@
       "/scripts/BulkEditOverlay.js",
       "/scripts/RossAscends-mods.js",
       "/scripts/character-lifecycle-shell-context.js",
-      "/scripts/chats.js",
       "/scripts/feature-settings.js",
       "/scripts/filters.js",
       "/scripts/popup.js",
@@ -354,27 +315,12 @@
       "/scripts/world-info-shell-context.js",
       "/scripts/world-info.js"
     ],
-    "app/lib/chat/chat-ops-greeting.js": [
-      "/scripts/main-chat-greetings.js"
-    ],
     "app/lib/chat/chat-ops-history.js": [
       "/scripts/message-service.js"
     ],
     "app/lib/chat/chat-ops-lifecycle.js": [
       "/scripts/character-version.js",
       "/scripts/delete-character-preflight.js"
-    ],
-    "app/lib/chat/chat-ops-rename.js": [
-      "/scripts/main-chat-composer-service.js"
-    ],
-    "app/lib/chat/chat-ops-service.js": [
-      "/scripts/chat-ops-shell-context.js"
-    ],
-    "app/lib/chat/chat-ops-session.js": [
-      "/scripts/main-chat-composer-service.js"
-    ],
-    "app/lib/chat/chat-ops-shell.js": [
-      "/scripts/chat-ops-shell-context.js"
     ],
     "app/lib/chat/chat-ops-writes.js": [
       "/scripts/workspace-realtime.js"
@@ -391,7 +337,6 @@
     "app/lib/chat/history-runtime.js": [
       "/scripts/chat-backups.js",
       "/scripts/chat-branch.js",
-      "/scripts/chat-domain.js",
       "/scripts/chat-history-commands.js",
       "/scripts/chats.js",
       "/scripts/feature-settings.js",
@@ -410,16 +355,12 @@
     ],
     "app/lib/chat/session-runtime.js": [
       "/scripts/RossAscends-mods.js",
-      "/scripts/chat-domain.js",
       "/scripts/chat-import-protocol.js",
-      "/scripts/chat-ops-shell-context.js",
       "/scripts/chat-recovery-coordinator.js",
       "/scripts/chat-state-reset.js",
       "/scripts/chats.js",
       "/scripts/extensions/regex/engine.js",
       "/scripts/feature-settings.js",
-      "/scripts/main-chat-composer-service.js",
-      "/scripts/main-chat-greetings.js",
       "/scripts/message-service.js",
       "/scripts/system-messages.js"
     ],
@@ -443,7 +384,6 @@
       "/scripts/chats.js",
       "/scripts/extensions/regex/engine.js",
       "/scripts/feature-settings.js",
-      "/scripts/keyboard.js",
       "/scripts/message-service.js",
       "/scripts/openai.js",
       "/scripts/popup.js",
@@ -455,21 +395,11 @@
       "/scripts/tool-calling.js"
     ],
     "app/lib/generation/runtime-workspace-bridge.js": [
-      "/scripts/chats.js",
-      "/scripts/main-chat-composer-service.js",
       "/scripts/openai.js",
-      "/scripts/tool-bindings-core.js",
       "/scripts/workspace-realtime.js"
     ],
-    "app/lib/generation/runtime-workspace-preparation-bridge.js": [
-      "/scripts/chats.js"
-    ],
     "app/lib/generation/runtime.js": [
-      "/scripts/chat-generation-command-service.js",
-      "/scripts/chat-generation-lifecycle.js",
-      "/scripts/chats.js",
       "/scripts/generation-shell-context.js",
-      "/scripts/main-chat-composer-service.js",
       "/scripts/message-service.js",
       "/scripts/openai.js",
       "/scripts/power-user.js",
@@ -485,23 +415,15 @@
       "/scripts/world-info-service.js"
     ],
     "app/lib/generation/service-dispatch.ts": [
-      "/scripts/chat-generation-auto-recovery.js",
-      "/scripts/chat-generation-command-service.js",
-      "/scripts/chat-generation-lifecycle.js",
       "/scripts/openai-provider-capabilities.js",
       "/scripts/reply-pipeline-core.js",
       "/scripts/reply-pipeline.js"
     ],
     "app/lib/generation/service-prepare.ts": [
-      "/scripts/main-chat-composer-service.js",
       "/scripts/reply-pipeline.js"
     ],
     "app/lib/generation/service-shell.ts": [
-      "/scripts/generation-shell-context.js",
-      "/scripts/main-chat-composer-service.js"
-    ],
-    "app/lib/generation/service.ts": [
-      "/scripts/chat-generation-command-service.js"
+      "/scripts/generation-shell-context.js"
     ],
     "app/lib/macros/substitute.js": [
       "/scripts/macros/engine/MacroEngine.js",
@@ -509,40 +431,25 @@
       "/scripts/macros/engine/MacroEnvBuilder.js",
       "/scripts/macros/engine/MacroRegistry.js"
     ],
-    "app/lib/settings/lifecycle.ts": [
-      "/scripts/settings-document-changes.js"
-    ],
-    "app/lib/settings/runtime-settings-persistence.js": [
-      "/scripts/settings-document-changes.js"
-    ],
     "app/lib/settings/runtime.js": [
       "/scripts/character-sort-save-guard.js",
       "/scripts/feature-settings.js",
       "/scripts/macros.js",
-      "/scripts/main-chat-composer-service.js",
       "/scripts/openai.js",
       "/scripts/power-user.js",
       "/scripts/react-runtime-provider.js",
       "/scripts/request-compression.js",
       "/scripts/samplerSelect.js",
       "/scripts/st-context.js",
-      "/scripts/startup-helpers.js",
       "/scripts/tags.js",
       "/scripts/util/AbortReason.js",
       "/scripts/workspace-realtime.js",
       "/scripts/world-info-state.js",
       "/scripts/world-info.js"
     ],
-    "app/lib/tool-bindings-service.ts": [
-      "/scripts/tool-bindings-core.js"
-    ],
     "app/lib/workspace-connectivity-runtime.js": [
-      "/scripts/shared-event-source.js",
       "/scripts/workspace-connectivity.js",
       "/scripts/workspace-realtime.js"
-    ],
-    "app/lib/workspace-startup.ts": [
-      "/scripts/startup-helpers.js"
     ],
     "app/lib/workspace-toast-lifecycle.js": [
       "/scripts/popup.js"

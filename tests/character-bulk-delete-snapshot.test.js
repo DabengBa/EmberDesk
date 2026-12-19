@@ -48,7 +48,7 @@ vi.doMock('../app/lib/i18n/runtime.ts', () => ({
 
 const { BulkEditOverlay } = await import('../public/scripts/BulkEditOverlay.js');
 const { registerCharacterLifecycleShellContext } = await import('../public/scripts/character-lifecycle-shell-context.js');
-const { resolveCharacterAvatarsByIds } = await import('../public/scripts/character-list-state.js');
+const { resolveCharacterAvatarsByIds } = await import('../app/lib/characters/list-state.ts');
 const overlay = new BulkEditOverlay();
 
 beforeEach(() => {

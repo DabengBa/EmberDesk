@@ -13,7 +13,7 @@ import {
     createCharacterAuthoringDraftFromCreateState,
     getCharacterAuthoringDirtyFields,
 } from '/scripts/character-authoring.js';
-import { isCharacterExternalMediaAllowed } from '/scripts/external-media-policy.js';
+import { isCharacterExternalMediaAllowed } from '../chat/external-media-policy.ts';
 import { getCharacterFileOperations } from './character-lifecycle-service.js';
 import { chat_metadata, getChatMetadataSession } from '/react/login/workspace/chat-state.js';
 

@@ -1,5 +1,5 @@
 import { flushSync } from 'react-dom';
-import { transitionOpacity } from '../../public/scripts/chat-ui-motion.js';
+import { transitionOpacity } from '../lib/chat/ui-motion';
 import { t } from '../lib/i18n/index.ts';
 
 import { createDialogueController, createDialoguePresentationController, createLegacyDialogueRuntime, getWorkspaceBulkDeleteController } from '../lib/dialogue-service';

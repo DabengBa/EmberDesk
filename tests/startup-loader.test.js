@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { parseTransitionDurationMs, shouldAnimateOverlayHide } from '../public/scripts/startup-helpers.js';
+import { parseTransitionDurationMs, shouldAnimateOverlayHide } from '../app/lib/startup-helpers.ts';
 
 describe('startup loader helpers', () => {
     test('should parse the longest transition duration in milliseconds', () => {

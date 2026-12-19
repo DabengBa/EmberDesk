@@ -130,7 +130,7 @@ async function selectCharacterByName(page, name, chatName = seededChatName) {
     await expect.poll(() => page.evaluate(async ({ characterNameToSelect, nextChatName }) => {
         const [{ getContext }, { getComposerSnapshot }, charactersModule] = await Promise.all([
             import('/scripts/st-context.js'),
-            import('/scripts/main-chat-composer-service.js'),
+            import('/react/login/workspace/foundation.js'),
             import('/react/login/workspace/characters.js'),
         ]);
         const context = getContext();
@@ -928,7 +928,7 @@ test.describe('chat message streaming', () => {
         await composer.pressSequentially('X');
         await expect(composer).toHaveValue('aXef');
         await expect.poll(() => page.evaluate(async () => {
-            const { getComposerSnapshot } = await import('/scripts/main-chat-composer-service.js');
+            const { getComposerSnapshot } = await import('/react/login/workspace/foundation.js');
             const snapshot = getComposerSnapshot();
             return [snapshot.selectionStart, snapshot.selectionEnd];
         })).toEqual([2, 2]);

@@ -1,12 +1,12 @@
-import { translate } from '/react/login/workspace/foundation.js';
-import { getCharacterLibraryFetchErrorData, hasCharacterLibraryPayloadChanged } from './character-library-query-helpers.js';
-import { createCharacterListPublication, createCharacterListRealtime, createCharacterListReconciliation } from './character-list-state-lifecycle.js';
+import { translate } from '../i18n/runtime.ts';
+import { getCharacterLibraryFetchErrorData, hasCharacterLibraryPayloadChanged } from './query-helpers.ts';
+import { createCharacterListPublication, createCharacterListRealtime, createCharacterListReconciliation } from './list-state-lifecycle.ts';
 
 /** Owns membership publication, refresh order, and realtime admission for the workspace list. */
-export function createCharacterListLifecycle(deps) {
-    const pendingDeletedCharacterAvatars = new Set();
+export function createCharacterListLifecycle(deps: Record<string, any>) {
+    const pendingDeletedCharacterAvatars = new Set<string>();
 
-    function markPendingDeletion(avatars) {
+    function markPendingDeletion(avatars: Iterable<unknown>): void {
         for (const avatar of avatars) {
             if (typeof avatar === 'string' && avatar.length > 0) pendingDeletedCharacterAvatars.add(avatar);
         }
@@ -17,10 +17,10 @@ export function createCharacterListLifecycle(deps) {
         hasPayloadChanged: hasCharacterLibraryPayloadChanged,
     }, pendingDeletedCharacterAvatars);
 
-    let characterRefreshTail = Promise.resolve();
+    let characterRefreshTail: Promise<any> = Promise.resolve();
 
-    function refresh({ reportStatus = false, required = false } = {}) {
-        const refresh = characterRefreshTail.then(async () => {
+    function refresh({ reportStatus = false, required = false } = {}): Promise<any> {
+        const nextRefresh = characterRefreshTail.then(async () => {
             try {
                 if (reportStatus && deps.isRealtimeRefreshBlocked()) return null;
                 const snapshot = await deps.fetchSnapshot();
@@ -38,15 +38,19 @@ export function createCharacterListLifecycle(deps) {
                 return reportStatus ? false : undefined;
             }
         });
-        characterRefreshTail = refresh.catch(() => {});
-        return refresh;
+        characterRefreshTail = nextRefresh.catch(() => {});
+        return nextRefresh;
     }
 
-    function startRealtime() {
+    let realtimeStarted = false;
+
+    function startRealtime(): void {
+        if (realtimeStarted) return;
+        realtimeStarted = true;
         createCharacterListRealtime(deps, refresh);
     }
 
-    function removeCharactersFromLifecycle(deletedAvatars) {
+    function removeCharactersFromLifecycle(deletedAvatars: string[]) {
         if (typeof deps.removeCharacters === 'function') {
             return deps.removeCharacters(deletedAvatars);
         }
@@ -59,30 +63,18 @@ export function createCharacterListLifecycle(deps) {
     return { publish, refresh, startRealtime, markPendingDeletion, reconcileAfterDelete };
 }
 
-/**
- * Resolves current character ids to stable avatar keys.
- *
- * @param {Array<{avatar?: string}>} characters
- * @param {number[]} characterIds
- * @returns {string[]}
- */
-export function resolveCharacterAvatarsByIds(characters, characterIds) {
+export function resolveCharacterAvatarsByIds(characters: Array<{ avatar?: string }>, characterIds: number[]): string[] {
     return characterIds
         .map(id => characters[id]?.avatar)
-        .filter(avatar => typeof avatar === 'string' && avatar.length > 0);
+        .filter((avatar): avatar is string => typeof avatar === 'string' && avatar.length > 0);
 }
 
-/**
- * Resolves avatar keys to delete candidates while preserving explicit keys
- * that are no longer present in the local character list.
- *
- * @param {Array<{avatar?: string}>} characters
- * @param {string[]} avatars
- * @returns {{avatar: string, character: object|null, index: number}[]}
- */
-export function getCharacterDeleteCandidates(characters, avatars) {
+export function getCharacterDeleteCandidates<T extends { avatar?: string }>(
+    characters: T[],
+    avatars: unknown[],
+): Array<{ avatar: string; character: T | null; index: number }> {
     return avatars
-        .filter(avatar => typeof avatar === 'string' && avatar.length > 0)
+        .filter((avatar): avatar is string => typeof avatar === 'string' && avatar.length > 0)
         .map(avatar => {
             const index = characters.findIndex(character => character?.avatar === avatar);
             return {
@@ -93,19 +85,12 @@ export function getCharacterDeleteCandidates(characters, avatars) {
         });
 }
 
-/**
- * Removes characters from the provided list in place using avatar keys.
- *
- * @param {Array<{avatar?: string}>} characters
- * @param {string[]} avatars
- * @returns {Array<object>}
- */
-export function removeCharactersFromState(characters, avatars) {
+export function removeCharactersFromState<T extends { avatar?: string }>(characters: T[], avatars: string[]): T[] {
     const avatarSet = new Set(avatars);
-    const removed = [];
+    const removed: T[] = [];
 
     for (let index = characters.length - 1; index >= 0; index--) {
-        if (!avatarSet.has(characters[index]?.avatar)) {
+        if (!characters[index]?.avatar || !avatarSet.has(characters[index].avatar!)) {
             continue;
         }
 
@@ -116,28 +101,17 @@ export function removeCharactersFromState(characters, avatars) {
     return removed;
 }
 
-/**
- * Checks whether a character edit response should refresh the local character list entry.
- *
- * @param {Array<{avatar?: string}>} characters
- * @param {FormDataEntryValue|null} avatar
- * @returns {boolean}
- */
-export function shouldRefreshCharacterAfterEdit(characters, avatar) {
+export function shouldRefreshCharacterAfterEdit(characters: Array<{ avatar?: string }>, avatar: FormDataEntryValue | null | unknown): boolean {
     return typeof avatar === 'string'
         && avatar.length > 0
         && characters.some(character => character?.avatar === avatar);
 }
 
-/**
- * Updates the delete affordance for character bulk edit selection.
- *
- * @param {HTMLElement|null} deleteButton
- * @param {boolean} hasSelection
- * @param {{focus?: Function}|null} [fallbackFocusElement]
- * @returns {void}
- */
-export function updateBulkDeleteButtonState(deleteButton, hasSelection, fallbackFocusElement = null) {
+export function updateBulkDeleteButtonState(
+    deleteButton: HTMLElement | null,
+    hasSelection: boolean,
+    fallbackFocusElement: { focus?: () => void } | null = null,
+): void {
     if (!deleteButton) {
         return;
     }
@@ -158,17 +132,14 @@ export function updateBulkDeleteButtonState(deleteButton, hasSelection, fallback
     deleteButton.setAttribute('tabindex', '0');
 }
 
-/**
- * Updates the visible bulk selection count and any actions tied to that count.
- *
- * @param {object} options
- * @param {HTMLElement|null} options.selectedCount
- * @param {HTMLElement|null} options.deleteButton
- * @param {HTMLElement|null} [options.fallbackFocusElement]
- * @param {number} count
- * @returns {void}
- */
-export function updateBulkSelectionCountState({ selectedCount, deleteButton, fallbackFocusElement = null }, count) {
+export function updateBulkSelectionCountState(
+    { selectedCount, deleteButton, fallbackFocusElement = null }: {
+        selectedCount: HTMLElement | null;
+        deleteButton: HTMLElement | null;
+        fallbackFocusElement?: HTMLElement | null;
+    },
+    count: number,
+): void {
     updateBulkDeleteButtonState(deleteButton, count > 0, fallbackFocusElement);
 
     if (!selectedCount) {
@@ -180,37 +151,23 @@ export function updateBulkSelectionCountState({ selectedCount, deleteButton, fal
     selectedCount.setAttribute('aria-label', `${count} characters selected`);
 }
 
-/**
- * Returns the compact visible count used by the character-list toolbar.
- * Full semantics stay on title/aria-label because this label is intentionally short.
- *
- * @param {number} count
- * @returns {string}
- */
-export function getBulkSelectionShortCountText(count) {
+export function getBulkSelectionShortCountText(count: number): string {
     return translate('${0} sel', null).replace('${0}', String(count));
 }
 
-/**
- * Synchronizes visible character rows with the persisted bulk selection model.
- * Hidden filtered-out rows stay selected in the model, but visible rows always
- * reflect the current model after sorting, filtering, or pagination redraws.
- *
- * @param {object} options
- * @param {{getElementsByClassName: Function}|null} options.container
- * @param {number[]} options.selectedCharacterIds
- * @param {string} [options.characterClass]
- * @param {string} [options.selectedClass]
- * @param {string} [options.checkboxClass]
- * @returns {number} Number of visible rows restored as selected
- */
 export function syncBulkSelectionDomState({
     container,
     selectedCharacterIds,
     characterClass = 'character_select',
     selectedClass = 'character_selected',
     checkboxClass = 'bulk_select_checkbox',
-}) {
+}: {
+    container: { getElementsByClassName: (name: string) => HTMLCollectionOf<Element> | Element[] } | null;
+    selectedCharacterIds: Array<number | string>;
+    characterClass?: string;
+    selectedClass?: string;
+    checkboxClass?: string;
+}): number {
     if (!container) {
         return 0;
     }
@@ -218,10 +175,10 @@ export function syncBulkSelectionDomState({
     const selectedIdSet = new Set(selectedCharacterIds.map(id => Number(id)));
     let visibleSelectedCount = 0;
 
-    for (const character of container.getElementsByClassName(characterClass)) {
+    for (const character of Array.from(container.getElementsByClassName(characterClass))) {
         const characterId = Number(character.getAttribute('data-chid'));
         const isSelected = selectedIdSet.has(characterId);
-        const checkbox = character.querySelector('.' + checkboxClass);
+        const checkbox = character.querySelector<HTMLInputElement>('.' + checkboxClass);
 
         character.classList.toggle(selectedClass, isSelected);
         character.setAttribute('aria-selected', String(isSelected));

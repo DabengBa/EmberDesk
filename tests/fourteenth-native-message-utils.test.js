@@ -77,7 +77,7 @@ vi.doMock('../app/compat/workspace-notifications.js', () => ({ default: {} }));
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: {}, event_types: {} }));
 vi.doMock('../public/scripts/frontend-frame.js', () => ({ isFrontendContent: () => false }));
 vi.doMock('../public/scripts/utils.js', () => ({ uuidv4: () => 'id', formatTime: value => String(value) }));
-const { registerMessageShellContext } = await import('../public/scripts/message-shell-context.js');
+const { registerMessageShellContext } = await import('../app/lib/chat/message-shell-context.ts');
 const { appendMediaToMessage, updateMessageBlock } = await import('../public/scripts/message-service.js');
 
 // Small DOM fixture; calls the actual module export and registered shell.

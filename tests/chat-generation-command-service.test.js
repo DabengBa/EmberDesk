@@ -17,7 +17,7 @@ import {
     mapLegacyGenerationTypeToCommandKind,
     mapGenerationCommandKindToLifecycleType,
     simulateGenerationCommandOutcome,
-} from '../public/scripts/chat-generation-command-service.js';
+} from '../app/lib/generation/shared-state.ts';
 
 const typedAttemptExecutor = vi.fn((await loadTsModule('app/lib/generation/attempt-executor.ts')).executeGenerationAttempts);
 const typedSharedState = await loadTsModule('app/lib/generation/shared-state.ts');
@@ -33,29 +33,16 @@ test.each([
 ])('typed entry policy for %s options %j and dryRun %s', (type, options, dryRun, captureComposer, regenerate, foreground) => {
     expect(typedSharedState.prepareGenerationEnvelope(type, options, dryRun)).toEqual({ captureComposer, regenerate, foreground });
 });
-test('the synchronous browser facade and installed lifecycle share the entry policy', async () => {
-    const facade = await import('../public/scripts/chat-generation-command-service.js');
+    test('the synchronous shared state and installed lifecycle share the entry policy', async () => {
+    const facade = await import('../app/lib/generation/shared-state.ts');
     const runtime = await import('../app/lib/generation/attempt-executor.ts');
     const lifecycle = runtime.createGenerationLifecycleService(() => ({ chatId: 'chat', contextRevision: 0 }));
     expect(lifecycle.prepareGenerationEnvelope).toBe(facade.prepareGenerationEnvelope);
 });
-test('synchronous compatibility facades expose the same typed generation policies', async () => {
-    const shared = await import('../app/lib/generation/shared-state.ts');
-    const command = await import('../public/scripts/chat-generation-command-service.js');
-    const lifecycle = await import('../public/scripts/chat-generation-lifecycle.js');
-    const recovery = await import('../public/scripts/chat-generation-auto-recovery.js');
-    for (const facade of [command, lifecycle, recovery]) {
-        expect(Object.keys(facade).length).toBeGreaterThan(0);
-        for (const name of Object.keys(facade)) {
-            expect(name in shared).toBe(true);
-            expect(facade[name]).toBe(shared[name]);
-        }
-    }
-});
-test('the attempt facade rejects execution before the typed runtime is installed', async () => {
+test('the attempt executor rejects execution before the typed runtime is installed', async () => {
     vi.resetModules();
     try {
-        const fresh = await import('../public/scripts/chat-generation-command-service.js');
+        const fresh = await import('../app/lib/generation/shared-state.ts');
         await expect(fresh.executeGenerationAttempts({ attempts: [], runAttempt: async () => {}, handleFailure: async () => ({}) })).rejects.toThrow('Generation attempt executor is not installed.');
     } finally {
         vi.resetModules();

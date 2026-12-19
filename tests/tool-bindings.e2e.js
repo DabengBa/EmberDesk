@@ -191,7 +191,7 @@ test.describe('tool bindings', () => {
         await expect(copy).toHaveCount(1);
         await respond.click();
         await expect(page.locator('#send_textarea')).toHaveValue('Pick the path');
-        await page.evaluate(async () => (await import('/scripts/main-chat-composer-service.js')).setComposerValue(''));
+        await page.evaluate(async () => (await import('/react/login/workspace/foundation.js')).setComposerValue(''));
         await expect(page.locator('#send_textarea')).toHaveValue('');
         await page.evaluate(() => document.querySelector('#tool-chip-test-host [data-respond-option]').click());
         await expect(page.locator('#send_textarea')).toHaveValue('Pick the path');

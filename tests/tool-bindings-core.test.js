@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 async function importFreshCore() {
     vi.resetModules();
-    return import('../public/scripts/tool-bindings-core.js');
+    return import('../app/lib/tool-bindings-core.ts');
 }
 
 describe('normalizeToolBindings', () => {

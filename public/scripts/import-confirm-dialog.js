@@ -69,7 +69,7 @@ export function scanImportedCharacter(character) {
 
 /**
  * Extract style tag contents from markdown text.
- * Mirrors the logic in chats.js:getStyleContentsFromMarkdown.
+ * Mirrors the logic in app/lib/chat/style-tags.ts:getStyleContentsFromMarkdown.
  * @param {string} text
  * @returns {string}
  */

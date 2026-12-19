@@ -5,7 +5,7 @@ import { requestSettingsSave } from '/react/login/workspace/settings.js';
 import { eventSource, event_types } from '/react/login/workspace/foundation.js';
 import { feature_settings } from './feature-settings.js';
 
-import { setComposerValue } from './main-chat-composer-service.js';
+import { setComposerValue } from '/react/login/workspace/foundation.js';
 import { callGenericPopup, Popup, POPUP_RESULT, POPUP_TYPE } from './popup.js';
 import { t } from '/react/login/workspace/foundation.js';
 import { ToolManager } from './tool-calling.js';

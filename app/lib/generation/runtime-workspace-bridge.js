@@ -14,13 +14,13 @@ import { MAIN_CHAT_SCROLL_RESTORE_THRESHOLD_PX } from '/react/login/workspace/ch
 
 import { main_api } from '../../compat/workspace-settings.ts';
 import { oai_settings, chat_completion_sources } from '/scripts/openai.js';
-import { createToolAction } from '/scripts/tool-bindings-core.js';
-import { hasPendingFileAttachment } from '/scripts/chats.js';
+import { createToolAction } from '../tool-bindings-core.ts';
+import { hasPendingFileAttachment } from '../chat/pending-attachment.ts';
 
 
 import { t } from '../i18n/runtime.ts';
 
-import { getComposerValue, getComposerSnapshot } from '/scripts/main-chat-composer-service.js';
+import { getComposerValue, getComposerSnapshot } from '../../stores/composer-store.ts';
 import { chat } from '/react/login/workspace/chat-state.js';
 import { getChat, getCurrentChatGenerationTarget } from '../chat/chat-ops-service.js';
 import { withWorkspaceTabHeader } from '/scripts/workspace-realtime.js';

@@ -1,6 +1,6 @@
 import { debounce, isDataURL } from './utils.js';
 import { debounce_timeout } from '/react/login/workspace/foundation.js';
-import { transitionOpacity } from './chat-ui-motion.js';
+import { transitionOpacity } from '/react/login/workspace/foundation.js';
 import { t } from '/react/login/workspace/foundation.js';
 
 export function bindMessageEditAutofit() {

@@ -1,4 +1,4 @@
-import { cancelOpacity } from './chat-ui-motion.js';
+import { cancelOpacity } from '/react/login/workspace/foundation.js';
 
 const EXTRA_ACTIONS_SELECTOR = '.extraMesButtons';
 const REACT_MESSAGE_ROW_OWNER_SELECTOR = '[data-main-chat-message-row-owner="react"]';

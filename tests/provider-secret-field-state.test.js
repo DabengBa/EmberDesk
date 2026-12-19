@@ -1,6 +1,6 @@
 import { describe, expect, vi, test } from 'vitest';
 
-import { hasFallbackProviderSettings } from '../public/scripts/chat-generation-auto-recovery.js';
+import { hasFallbackProviderSettings } from '../app/lib/generation/shared-state.ts';
 import {
     clearProviderSecretField,
     getFallbackProviderStatus,

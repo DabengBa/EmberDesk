@@ -11,8 +11,8 @@ vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({}
 vi.doMock('../public/scripts/character-lifecycle-shell-context.js', () => ({ requireCharacterLifecycleShellContext: () => shell }));
 vi.doMock('../public/scripts/workspace-panels-react-bridge.js', () => ({ loadWorkspacePanelsModule: vi.fn() }));
 vi.doMock('../public/scripts/character-authoring.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
-vi.doMock('../public/scripts/character-list-state.js', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: vi.fn() }));
-vi.doMock('../public/scripts/character-external-media-authorization.js', () => ({
+vi.doMock('../app/lib/characters/list-state.ts', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: vi.fn() }));
+vi.doMock('../app/lib/characters/external-media-authorization.ts', () => ({
     captureCharacterAuthorizationClock: vi.fn(),
     characterAuthorizationChangedSince: vi.fn(() => false),
     hasPendingCharacterAuthorizationRevoke: vi.fn(() => false),
