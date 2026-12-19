@@ -1,27 +1,35 @@
-import { name1 } from '/react/login/workspace/prompt-runtime.js';
-import toastr from '/scripts/notifications.js';
-import { closeOptionsMenu } from '/react/login/workspace/options-menu-state.js';
-import { openChatMemory, closeChatMemory, openWireLog, closeWireLog } from '/react/login/workspace/auxiliary-panels.js';
-import { is_send_press } from '/react/login/workspace/generation-compat.js';
-import { characters, this_chid, getThumbnailUrl, getCurrentChatId } from '/react/login/workspace/characters.js';
-import * as chatDomain from '/scripts/chat-domain.js';
-import { projectHistoryChats, restoreChatRecoveryDraft } from '/react/login/workspace/chat.js';
-import { backToMainChat } from '/scripts/chat-branch.js';
-import { debounce, sortMoments, timestampToMoment, download, flashHighlight } from '/scripts/utils.js';
-import { debounce_timeout } from '/scripts/constants.js';
-import { feature_settings } from '/scripts/feature-settings.js';
-import { openFileAttachmentPicker } from '/scripts/chats.js';
-import { getCurrentUserHandle } from '/scripts/user.js';
-import { fixToastrForDialogs } from '/scripts/popup.js';
-import { renderTemplateAsync, renderTemplateFragment } from '/scripts/templates.js';
-import { getContext } from '/scripts/st-context.js';
-import { event_types, eventSource } from '/scripts/events.js';
-import { createChatHistoryCommands } from '/scripts/chat-history-commands.js';
-import { animation_duration } from '/react/login/workspace/motion.js';
-import { installWorkspaceInteractionCommands, runHistoryRowCommand as dispatchHistoryRowCommand } from '/scripts/workspace-interaction-commands.js';
-import { createChatBackupRestore } from '/scripts/chat-backups.js';
-import { createDetachedCharacterChat, fetchChatHistory, getChatSessionVersion, openCharacterChat, saveChatConditional, suspendCurrentChatSaveForDelete } from '/scripts/chat-ops-service.js';
-import { getRequestHeaders } from '/scripts/request-context.js';
+import { name1 } from '../generation/prompt-runtime.js';
+import toastr from '../notifications.js';
+import { closeOptionsMenu } from '../../components/options-menu/options-menu-state.ts';
+import { openChatMemory, closeChatMemory, openWireLog, closeWireLog } from '../workspace/auxiliary-panels.ts';
+import { is_send_press } from '../generation/facade.js';
+import { characters, this_chid, getThumbnailUrl, getCurrentChatId } from '../characters/workspace-characters.ts';
+import * as chatDomain from './index.js';
+import { projectHistoryChats, restoreChatRecoveryDraft } from './index.js';
+import { backToMainChat } from './runtime/chat-branch.js';
+import { debounce, sortMoments, timestampToMoment, download, flashHighlight } from '../utils/index.ts';
+import { debounce_timeout } from '../constants.ts';
+import { feature_settings } from '../settings/feature-settings.js';
+import { openFileAttachmentPicker } from './runtime/chats.js';
+import { getCurrentUserHandle } from '../user.ts';
+import { fixToastrForDialogs } from '../dialogs/popup.js';
+import { renderTemplateAsync, renderTemplateFragment } from '../templates.ts';
+import {
+    getChatMemoryView,
+    regenerateChatMemoryTurn,
+    retryChatMemoryTurn,
+    runImmediateMemoryConsolidation,
+    setChatMemoryPinned,
+    subscribeChatMemory,
+    updateChatMemorySettings,
+} from './memory/chat-memory-service.js';
+import { event_types, eventSource } from '../events.ts';
+import { createChatHistoryCommands } from './runtime/chat-history-commands.js';
+import { animation_duration } from '../workspace-motion.ts';
+import { installWorkspaceInteractionCommands, runHistoryRowCommand as dispatchHistoryRowCommand } from '../workspace/interaction-commands.js';
+import { createChatBackupRestore } from './runtime/chat-backups.js';
+import { createDetachedCharacterChat, fetchChatHistory, getChatSessionVersion, openCharacterChat, saveChatConditional, suspendCurrentChatSaveForDelete } from './chat-ops-service.js';
+import { getRequestHeaders } from '../request-context.ts';
 import {
     chatRecovery,
     deleteHistoryChatConditional,
@@ -123,7 +131,13 @@ export async function displayPastChats(hightlightNames = []) {
 
 async function openChatMemoryPanel() {
     await openChatMemory({
-        ...getContext().chatMemory,
+        getView: getChatMemoryView,
+        subscribe: subscribeChatMemory,
+        updateSettings: updateChatMemorySettings,
+        regenerate: regenerateChatMemoryTurn,
+        retry: retryChatMemoryTurn,
+        setPinned: setChatMemoryPinned,
+        runImmediateConsolidation: runImmediateMemoryConsolidation,
         close: () => closeChatMemoryPanel(),
         onDraftDiscarded: () => toastr.warning('会话已切换或面板已关闭，未应用的设置草稿已丢弃，未写入其他会话。', '对话记忆'),
     });

@@ -7,11 +7,11 @@ import { testSetup } from './frontend/frontent-test-utils.js';
 const chatName = 'Dev Character 001 Session 01';
 
 async function openChat(page, name) {
-    await page.evaluate(async next => (await import('/scripts/st-context.js')).getContext().openCharacterChat(next), name);
+    await page.evaluate(async next => (await window.__emberDeskTest.load('st-context')).getContext().openCharacterChat(next), name);
     await expect.poll(() => page.evaluate(async next => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const { getComposerSnapshot } = await import('/scripts/main-chat-composer-service.js');
-        const { getCurrentChatGenerationTarget } = await import('/scripts/chat-ops-service.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const { getComposerSnapshot } = await window.__emberDeskTest.load('foundation');
+        const { getCurrentChatGenerationTarget } = await window.__emberDeskTest.load('chat-ops');
         const context = getContext();
         const avatar = context.characters[context.characterId]?.avatar;
         const target = getCurrentChatGenerationTarget();
@@ -33,8 +33,8 @@ async function sendAndGetChatId(page) {
 async function snapshotFixture(page) {
     await testSetup.awaitST({ page });
     return page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         const context = getContext();
         const settings = context.chatCompletionSettings;
         const original = {
@@ -52,9 +52,9 @@ async function snapshotFixture(page) {
 
 async function setup(page, upstream, { stream = false, captureBody = false } = {}) {
     await page.evaluate(async ({ upstream, stream, captureBody }) => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const { changeMainAPI, saveSettings, setOnlineStatus } = await import('/react/login/workspace/settings-runtime.js');
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const { changeMainAPI, saveSettings, setOnlineStatus } = await window.__emberDeskTest.load('settings-runtime');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         const context = getContext();
         const id = context.characters.findIndex(character => character?.name === 'Dev Character 001');
         context.chatCompletionSettings.chat_memory_enabled = false;
@@ -65,7 +65,7 @@ async function setup(page, upstream, { stream = false, captureBody = false } = {
             custom_url: upstream, stream_openai: stream, n: 1, send_if_empty: '',
             fallback_provider_model: '',
         });
-        const script2 = await import('/react/login/workspace/generation-runtime.js');
+        const script2 = await window.__emberDeskTest.load('generation-runtime');
         changeMainAPI('openai');
         setOnlineStatus('Valid');
         script2.activateSendButtons();
@@ -80,9 +80,9 @@ async function setup(page, upstream, { stream = false, captureBody = false } = {
 
 async function restoreFixture(page, saved) {
     await page.evaluate(async saved => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const { saveSettings } = await window.__emberDeskTest.load('settings-runtime');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         const settings = getContext().chatCompletionSettings;
         Object.assign(settings, {
             chat_completion_source: saved.original.source, openai_model: saved.original.model,
@@ -101,7 +101,7 @@ async function restoreFixture(page, saved) {
 
 async function api(page, path, body) {
     return page.evaluate(async ({ path, body }) => {
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         const response = await fetch(`/api/wire-logs${path}`, {
             method: body ? 'POST' : 'GET', headers: getRequestHeaders(),
             ...(body ? { body: JSON.stringify(body) } : {}),
@@ -235,7 +235,7 @@ test.describe('wire log real upstream boundary', () => {
             await page.keyboard.press('Escape');
             await expect(page.locator('#options_button')).toBeFocused();
             await page.evaluate(async () => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 const context = getContext();
                 context.saveSettingsDebounced();
                 await new Promise(resolve => setTimeout(resolve, 1500));

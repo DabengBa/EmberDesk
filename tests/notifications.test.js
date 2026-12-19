@@ -2,9 +2,9 @@
 import { afterEach, beforeEach, describe, expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { createRuntimeSettingsConflictGuard } from '../public/scripts/react-runtime-provider.js';
+import { createRuntimeSettingsConflictGuard } from '../app/lib/settings/react-runtime-provider.js';
 import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-settings-persistence.js';
-import { createBackgroundSettingsController, createWorkspaceSettingsOwner } from '/react/login/workspace/settings.js';
+import { createBackgroundSettingsController, createWorkspaceSettingsOwner } from '../app/lib/settings/workspace-settings.ts';
 
 // Component-level DOM double: real browser/dialog and real jQuery integration are
 // separately owned by the coordinator's browser validation.
@@ -78,12 +78,12 @@ beforeEach(async () => {
         fragment.textContent = `sanitized: ${input}`;
         return fragment;
     });
-    vi.doMock('../public/lib.js', () => ({ DOMPurify: { sanitize } }));
+    vi.doMock('dompurify', () => ({ default: { sanitize } }));
     vi.doMock('@stylexjs/stylex', () => ({ props: () => ({ className: '' }) }));
     vi.doMock('@/styles/notifications.styles', () => ({
         notificationStyles: new Proxy({}, { get: () => ({}) }),
     }));
-    notifications = (await import('../public/scripts/notifications.js')).default;
+    notifications = (await import('../app/lib/notifications.js')).default;
     notifications.options = { showDuration: 0, hideDuration: 0 };
 });
 
@@ -123,8 +123,8 @@ describe('native notifications compatibility', () => {
         expect(start).toBeGreaterThanOrEqual(0);
         runInNewContext(source.slice(start, end), { toastr: notifications, t });
         const world = { charLore: [{ name: 'character', extraBooks: ['A'] }] };
-        vi.doMock('../public/scripts/world-info-state.js', () => ({ world_info: world, world_names: ['A'] }));
-        const { createWorldInfoBookUi } = await import('../public/scripts/world-info-book-ui.js');
+        vi.doMock('../app/lib/world-info/world-info-state.js', () => ({ world_info: world, world_names: ['A'] }));
+        const { createWorldInfoBookUi } = await import('../app/lib/world-info/world-info-book-ui.js');
         const oldFetch = globalThis.fetch;
         globalThis.fetch = vi.fn()
             .mockResolvedValueOnce({ ok: true, json: async () => ({ worldInfos: [{ name: 'A', entryCount: 1, boundCharacters: ['character'], deleteCandidateAvatars: [] }] }) })
@@ -150,13 +150,13 @@ describe('native notifications compatibility', () => {
 
     test('World Info batch import reports HTTP 413 and clears progress without jQuery', async () => {
         const t = (parts, ...values) => parts.reduce((value, part, i) => value + part + (values[i] ?? ''), '');
-        vi.doMock('../public/scripts/i18n.js', () => ({ t, translate: value => value }));
+        vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t, translate: value => value }));
         const source = readFileSync(new URL('../app/lib/workspace-toast-lifecycle.js', import.meta.url), 'utf8');
         const start = source.indexOf('toastr.subscribe(function (args) {');
         const end = source.indexOf('\n    });', start) + '\n    });'.length;
         expect(start).toBeGreaterThanOrEqual(0);
         runInNewContext(source.slice(start, end), { toastr: notifications, t });
-        const { createWorldInfoImportUi } = await import('../public/scripts/world-info-import-ui.js');
+        const { createWorldInfoImportUi } = await import('../app/lib/world-info/world-info-import-ui.js');
         const input = {}, menu = new Element('div');
         document.querySelector = selector => selector === '#world_import_file' ? input : selector === '#world_import_menu_item' ? menu : document.body;
         const oldFetch = globalThis.fetch, OldFormData = globalThis.FormData;
@@ -234,7 +234,7 @@ describe('native notifications compatibility', () => {
     });
 
     test('actual World Info and Regex notification paths run through the startup subscriber without jQuery', async () => {
-        const notificationModule = await import('../public/scripts/notifications.js');
+        const notificationModule = await import('../app/lib/notifications.js');
         const native = notificationModule.default.native ?? notificationModule.default;
         const source = readFileSync(new URL('../app/lib/workspace-toast-lifecycle.js', import.meta.url), 'utf8');
         const start = source.indexOf('toastr.subscribe(function (args) {');
@@ -243,10 +243,10 @@ describe('native notifications compatibility', () => {
         const t = (parts, ...values) => parts.reduce((value, part, i) => value + part + (values[i] ?? ''), '');
         runInNewContext(source.slice(start, end), { toastr: notifications, t });
 
-        vi.doMock('../public/scripts/world-info-state.js', () => ({ world_names: [] }));
-        vi.doMock('../public/scripts/i18n.js', () => ({ t, translate: value => value }));
-        const { createWorldInfoReferenceUi } = await import('../public/scripts/world-info-reference-ui.js');
-        const { createRegexPresetController } = await import('../public/scripts/extensions/regex/regex-preset-controller.js');
+        vi.doMock('../app/lib/world-info/world-info-state.js', () => ({ world_names: [] }));
+        vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t, translate: value => value }));
+        const { createWorldInfoReferenceUi } = await import('../app/lib/world-info/world-info-reference-ui.js');
+        const { createRegexPresetController } = await import('../app/lib/regex/regex-preset-controller.js');
         const control = { worldInfoChid: 0, style: {} };
         globalThis.document.querySelector = selector => selector === '#import_character_info' ? control : globalThis.document.body;
         delete globalThis.jQuery;
@@ -257,7 +257,7 @@ describe('native notifications compatibility', () => {
         expect(first.classList.contains('interactable')).toBe(true);
         expect(first.attributes.title).toBe('Tap to close');
 
-        const regexSource = readFileSync(new URL('../public/scripts/extensions/regex/index.js', import.meta.url), 'utf8');
+        const regexSource = readFileSync(new URL('../app/lib/regex/index.js', import.meta.url), 'utf8');
         const initStart = regexSource.indexOf('export async function init()');
         const binding = regexSource.match(/^const toastr = .*;$/m)?.[0];
         expect(binding).toBeDefined();
@@ -270,6 +270,7 @@ describe('native notifications compatibility', () => {
             },
             feature_settings: {}, migrateSettings: () => {},
             loadWorkspacePanelsModule: async () => ({ mountRegexSettings: vi.fn() }),
+            publishRegexPanelProps: vi.fn(),
             regexListBridge: { refresh: vi.fn() },
             createRegexPresetController: config => { controller = createRegexPresetController(config); return controller; },
             getScriptsByType: () => [], getScriptsForTarget: () => [], captureRegexTarget: () => {},
@@ -306,8 +307,8 @@ describe('native notifications compatibility', () => {
 
     test('real World Info batch progress and cleanup work without jQuery through the startup subscriber', async () => {
         const t = (parts, ...values) => parts.reduce((value, part, i) => value + part + (values[i] ?? ''), '');
-        vi.doMock('../public/scripts/i18n.js', () => ({ t, translate: value => value }));
-        const { createWorldInfoImportUi } = await import('../public/scripts/world-info-import-ui.js');
+        vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t, translate: value => value }));
+        const { createWorldInfoImportUi } = await import('../app/lib/world-info/world-info-import-ui.js');
         const source = readFileSync(new URL('../app/lib/workspace-toast-lifecycle.js', import.meta.url), 'utf8');
         const start = source.indexOf('toastr.subscribe(function (args) {');
         const end = source.indexOf('\n    });', start) + '\n    });'.length;

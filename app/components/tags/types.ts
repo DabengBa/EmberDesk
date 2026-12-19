@@ -1,5 +1,5 @@
 /**
- * Typed boundary between the tag model (public/scripts/character-tags-service.js
+ * Typed boundary between the tag model (app/lib/tags/character-tags-service.js
  * through the tags.js facade) and the React surfaces that render it.
  *
  * The runtime owns all authoritative tag state and persistence. Components

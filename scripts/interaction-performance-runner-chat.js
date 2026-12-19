@@ -1,18 +1,16 @@
 globalThis.measureChat = async function measureChat({ targetScenario, targetAvatar, targetProfile, streamMarker }) {
-    const { getContext } = await import('/scripts/st-context.js');
+    const { getContext } = await globalThis.__emberDeskTest.load('st-context');
     const context = getContext();
     if (!context) {
         throw new Error('Workspace context is unavailable on the app page.');
     }
 
-    const { getGenerationShellContext } = await import('/scripts/generation-shell-context.js');
-    const { loadEarlierChatMessages } = await import('/scripts/chat-ops-service.js');
-    const { changeMainApi, getWorkspaceSettingsOwner } = await import('/react/login/workspace/settings.js');
-    const { syncWorkspaceSessionOnlineStatus } = await import('/react/login/workspace/route-bridge.js');
-    const { validateDisabledSamplers } = await import('/scripts/samplerSelect.js');
-    const { setupChatCompletionPromptManager } = await import('/scripts/openai.js');
-    const { forceCharacterEditorTokenize } = await import('/scripts/power-user.js');
-    const { eventSource, event_types } = await import('/scripts/events.js');
+    const { getGenerationShellContext, validateDisabledSamplers, setupChatCompletionPromptManager } = await globalThis.__emberDeskTest.load('generation-runtime');
+    const { loadEarlierChatMessages } = await globalThis.__emberDeskTest.load('chat-ops');
+    const { changeMainApi, getWorkspaceSettingsOwner } = await globalThis.__emberDeskTest.load('settings');
+    const { syncWorkspaceSessionOnlineStatus } = await globalThis.__emberDeskTest.load('route-bridge');
+    const { forceCharacterEditorTokenize } = await globalThis.__emberDeskTest.load('settings-runtime');
+    const { eventSource, event_types } = await globalThis.__emberDeskTest.load('foundation');
     const applyOnlineStatus = (value) => {
         const nextStatus = String(value ?? 'no_connection');
         const previousStatus = settingsOwnerRef.getOnlineStatus();

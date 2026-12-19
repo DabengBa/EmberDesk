@@ -1,10 +1,10 @@
 import { memo, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { MouseEvent } from 'react';
 import * as stylex from '@stylexjs/stylex';
-import type { MainChatCommands } from '../../compat/workspace-commands';
+import type { MainChatCommands } from '../../lib/workspace/commands';
 import type { MainChatMessageRecord } from '../../stores/chat-store';
-import { translate, useTranslated } from '../../compat/i18n.js';
-import { useFrontendFrames } from '../../compat/frontend-frames';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
+import { useFrontendFrames } from '../../lib/frontend-frames/index';
 import { getWorkspaceBulkDeleteController } from '../../lib/dialogue-service';
 import { m3ChatStyles } from '../../styles/m3-chat.styles';
 import {

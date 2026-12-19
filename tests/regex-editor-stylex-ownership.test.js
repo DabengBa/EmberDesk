@@ -1,23 +1,15 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 
 test('regex editor owns option and validation styles without losing hooks', () => {
     const editor = readFileSync(new URL('../app/components/regex/RegexEditor.tsx', import.meta.url), 'utf8');
-    const path = new URL('../public/scripts/extensions/regex/style.css', import.meta.url);
-    const legacy = existsSync(path) ? readFileSync(path, 'utf8') : '';
     expect(editor).toContain('stylex.create(');
     expect(editor).toContain('regex-editor-option-group');
     expect(editor).toContain('regex-validation-error');
-    expect(legacy).not.toMatch(/\.regex_editor \.regex-validation-error\s*\{/);
-    expect(legacy).not.toMatch(/\.regex-editor-options\s*\{/);
-    expect(legacy).not.toMatch(/\.regex-editor-options > \.regex-editor-option-group\s*\{/);
 });
 
 test('regex React surfaces own their debugger, import target, list and settings styles', () => {
     const read = relativePath => readFileSync(new URL(relativePath, import.meta.url), 'utf8');
     const readStyles = relativePath => read(relativePath);
-    const legacy = ['../public/scripts/extensions/regex/style.css', '../public/scripts/extensions/regex/debugger.css']
-        .map(path => existsSync(new URL(path, import.meta.url)) ? read(path) : '').join('\n');
-    const workspaceEntry = read('../app/components/workspace/workspace-entry.ts');
 
     const debuggerComponent = read('../app/components/regex/RegexDebugger.tsx') + '\n' + read('../app/components/regex/regex-debugger.styles.ts');
     const debuggerStyles = readStyles('../app/components/regex/regex-debugger.styles.ts');
@@ -58,10 +50,4 @@ test('regex React surfaces own their debugger, import target, list and settings 
         expect(editor).toContain(hook);
     }
     expect(editorStyles).toContain(':is(#regex_info_block_wrapper:has(#regex_info_block:empty))');
-
-    for (const selector of ['.regex-debugger-container', '.regex-debugger-rule', '.step-header', '.step-metrics', 'mark.green_hl', 'mark.red_hl', '.regex-import-targets label', '.regex-react-row', '.regex-script-container', '#regex_info_block_wrapper', '#regex_test_mode']) {
-        expect(legacy).not.toContain(selector);
-    }
-    expect(legacy).not.toContain('@import "debugger.css"');
-    expect(workspaceEntry).not.toContain('/scripts/extensions/regex/style.css');
 });

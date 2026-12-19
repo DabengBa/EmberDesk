@@ -69,19 +69,19 @@ test.describe('World Info global selector', () => {
         await page.unroute('**/api/settings/get');
         const remaining = await page.evaluate(async names => {
             if (!Number.isFinite(window.__emberDeskStartup?.appReadyAtMs)) return [];
-            const wi = await import('/scripts/world-info.js');
+            const wi = await window.__emberDeskTest.load('world-info');
             return names.filter(name => wi.world_names.includes(name));
         }, fixtureBooks);
         if (remaining.length === 0) return;
         await page.evaluate(async names => {
-            const wi = await import('/scripts/world-info.js');
+            const wi = await window.__emberDeskTest.load('world-info');
             for (const name of names) await wi.deleteWorldInfo(name);
         }, remaining);
     });
 
     test('keyboard selection, search, quick-open, remove and clear stay independent of editor selection and persist', async ({ page }) => {
         await openWorldInfo(page);
-        await page.evaluate(async () => (await import('/scripts/world-info.js')).setWorldInfoGlobalActiveNames([]));
+        await page.evaluate(async () => (await window.__emberDeskTest.load('world-info')).setWorldInfoGlobalActiveNames([]));
         await editor(page).selectOption('Dev World 12');
         const selector = page.locator('#world_info');
         const summary = selector.locator('summary');
@@ -126,7 +126,7 @@ test.describe('World Info global selector', () => {
         await openWorldInfo(page);
         await editor(page).selectOption('Dev World 12');
         await page.evaluate(async () => {
-            const { settingsLifecycle } = await import('/react/login/workspace/settings-runtime.js');
+            const { settingsLifecycle } = await window.__emberDeskTest.load('settings-runtime');
             await settingsLifecycle.flushSettings();
         });
         const loads = [];
@@ -134,7 +134,7 @@ test.describe('World Info global selector', () => {
             if (request.url().endsWith('/api/worldinfo/get') || request.url().endsWith('/api/settings/save')) loads.push(request.url());
         });
         const replay = await page.evaluate(async () => {
-            const wi = await import('/scripts/world-info.js');
+            const wi = await window.__emberDeskTest.load('world-info');
             const runtime = (await wi.getWorldInfoReactPanelState()).selectorRuntime;
             const settings = { world_info: ['Dev World 01'] };
             const data = { world_names: [...wi.world_names] };
@@ -150,13 +150,13 @@ test.describe('World Info global selector', () => {
         await editor(page).selectOption('Dev World 02');
         await expect(editor(page)).toHaveValue('Dev World 02');
         await expect(page.locator('#world_info .wi-global-chip-open')).toHaveText('Dev World 01');
-        await page.evaluate(async () => (await import('/react/login/workspace/main-chat-runtime.js')).closeWorkspaceChildSlotHost('WorldInfo', { force: true }));
+        await page.evaluate(async () => (await window.__emberDeskTest.load('main-chat-runtime')).closeWorkspaceChildSlotHost('WorldInfo', { force: true }));
         await expect(page.locator('#WorldInfo')).toHaveClass(/closedDrawer/);
         await openWorldInfo(page);
         await expect(editor(page)).toHaveValue('Dev World 02');
         await page.route('**/api/settings/get', route => route.fulfill({ status: 503, body: 'unavailable' }));
         expect(await page.evaluate(async () => {
-            const wi = await import('/scripts/world-info.js');
+            const wi = await window.__emberDeskTest.load('world-info');
             const runtime = (await wi.getWorldInfoReactPanelState()).selectorRuntime;
             const before = runtime.getSnapshot();
             return await wi.updateWorldInfoList() === false && before === runtime.getSnapshot();
@@ -164,7 +164,7 @@ test.describe('World Info global selector', () => {
         await expect(page.locator('#world_info .wi-global-chip-open')).toHaveText('Dev World 01');
         await page.unroute('**/api/settings/get');
         await page.route('**/api/settings/get', route => route.fulfill({ json: { world_names: [] } }));
-        await page.evaluate(async () => (await import('/scripts/world-info.js')).updateWorldInfoList());
+        await page.evaluate(async () => (await window.__emberDeskTest.load('world-info')).updateWorldInfoList());
         const selector = await openPicker(page);
         await expect(selector.getByRole('checkbox')).toHaveCount(0);
         await expect(selector.locator('.wi-global-empty')).toBeVisible();
@@ -175,7 +175,7 @@ test.describe('World Info global selector', () => {
     for (const failure of ['http', 'network']) {
         test(`create, rename, delete and import stay synchronized despite a ${failure} list refresh failure`, async ({ page }) => {
             await openWorldInfo(page);
-            await page.evaluate(async () => (await import('/scripts/world-info.js')).setWorldInfoGlobalActiveNames([]));
+            await page.evaluate(async () => (await window.__emberDeskTest.load('world-info')).setWorldInfoGlobalActiveNames([]));
             await page.locator('[data-world-info-react-action="new-world"]').click();
             await page.locator('dialog[data-local-dialog] [data-local-focus="name"]').fill('Selector Created');
             // Native keyboard submission keeps this test within the World Info
@@ -195,7 +195,7 @@ test.describe('World Info global selector', () => {
             await expect(selector.locator('.wi-global-chip-open')).toHaveText('Selector Renamed');
             await expect(editor(page).locator('option[value="Selector Created"]')).toHaveCount(0);
             await page.unroute('**/api/settings/get');
-            await page.evaluate(async () => (await import('/scripts/world-info.js')).updateWorldInfoList());
+            await page.evaluate(async () => (await window.__emberDeskTest.load('world-info')).updateWorldInfoList());
             await expect(selector.locator('.wi-global-chip-open')).toHaveText('Selector Renamed');
             await expect(editor(page)).toHaveValue('Selector Renamed');
             await page.locator('[data-world-info-react-menu-trigger="book-actions"]').click();
@@ -217,7 +217,7 @@ test.describe('World Info global selector', () => {
         await page.setViewportSize({ width: 390, height: 844 });
         await openWorldInfo(page);
         await page.evaluate(async name => {
-            const wi = await import('/scripts/world-info.js');
+            const wi = await window.__emberDeskTest.load('world-info');
             for (const book of ['1', name]) {
                 await wi.saveWorldInfo(book, { entries: {} }, true);
             }

@@ -286,10 +286,12 @@ export function createWorkspaceDrawerService(ports: WorkspaceDrawerPorts) {
         const key = openedKeys[drawer.id];
         if (key) ports.write(key, String(open));
     };
+    const isNarrowViewport = () => typeof window !== 'undefined' && window.innerWidth <= 1000;
     const close = (id: string, { force = false } = {}) => {
         const drawer = ports.get(id);
-        if (!drawer || (!force && drawer.pinned) || !allowed(id)) return false;
-        if (force) drawer.pinned = false;
+        const effectiveForce = force || isNarrowViewport();
+        if (!drawer || (!effectiveForce && drawer.pinned) || !allowed(id)) return false;
+        if (effectiveForce) drawer.pinned = false;
         persistOpen(drawer, false);
         ports.notify();
         return true;
@@ -323,10 +325,17 @@ export function createWorkspaceDrawerService(ports: WorkspaceDrawerPorts) {
             if (key) ports.write(key, String(pinned));
         },
         initializePins({ mobile, width }: { mobile: boolean; width: number }) {
-            if (mobile) return;
-            const fallback = String(width > 1000);
+            if (mobile || width <= 1000) {
+                for (const id of Object.keys(lockedKeys)) {
+                    const drawer = ports.get(id);
+                    if (drawer) drawer.pinned = false;
+                }
+                return;
+            }
+            // Prioritize chat reading space on first visit: side rails start
+            // collapsed and unpinned unless the user explicitly persisted them.
             for (const key of ['LNavOpened', 'NavOpened', 'LNavLockOn', 'NavLockOn']) {
-                if (ports.read(key) === null) ports.write(key, fallback);
+                if (ports.read(key) === null) ports.write(key, 'false');
             }
             for (const [id, key] of Object.entries(lockedKeys)) {
                 const drawer = ports.get(id);
@@ -342,10 +351,11 @@ export function createWorkspaceDrawerService(ports: WorkspaceDrawerPorts) {
         },
         handleEscape(phase: 'primary' | 'world' | 'right') {
             const visible = ports.listVisible ? ports.listVisible() : ports.list().filter(drawer => drawer.open);
+            const narrow = isNarrowViewport();
             const selected = visible.filter(drawer => phase === 'primary'
                 ? drawer.id !== 'WorldInfo' && drawer.id !== 'right-nav-panel'
-                : phase === 'world' ? drawer.id === 'WorldInfo' : drawer.id === 'right-nav-panel' && !drawer.pinned);
-            for (const drawer of selected) close(drawer.id);
+                : phase === 'world' ? drawer.id === 'WorldInfo' : drawer.id === 'right-nav-panel' && (narrow || !drawer.pinned));
+            for (const drawer of selected) close(drawer.id, { force: narrow });
             return selected.length > 0;
         },
         handleOutsidePointer(target: Pick<Element, 'closest'> | null) {

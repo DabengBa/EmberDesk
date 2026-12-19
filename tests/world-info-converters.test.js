@@ -1,13 +1,13 @@
 import { vi } from 'vitest';
 
-vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: text => text }));
 
 const {
     convertAgnaiMemoryBook,
     convertCharacterBook,
     convertNovelLorebook,
     convertRisuLorebook,
-} = await import('../public/scripts/world-info-converters.js');
+} = await import('../app/lib/world-info/world-info-converters.js');
 
 const BASE_ENTRY_KEYS = [
     'addMemo',

@@ -1,6 +1,6 @@
 import { expect, vi, test } from 'vitest';
-vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
-const { createWorldInfoWorkbenchSession, createWorldInfoWorkbenchCommands } = await import('../public/scripts/world-info-workbench-service.js');
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: text => text }));
+const { createWorldInfoWorkbenchSession, createWorldInfoWorkbenchCommands } = await import('../app/lib/world-info/world-info-workbench-service.js');
 
 test('selector snapshots are stable, replay notifies, and opening never changes activation', async () => {
     const load = vi.fn(async () => ({ entries: { 1: { uid: 1 } } }));

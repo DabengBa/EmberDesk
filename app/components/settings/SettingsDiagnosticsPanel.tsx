@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { settingsStyles } from '@/styles/settings-surface.styles';
-import { translate } from '@/compat/i18n.js';
+import { translate } from '../../lib/i18n/index.ts';
 import { settingsCoverage, settingsTabDefinitions } from '@/lib/settings-helpers.js';
 
 type PayloadSummary = { label: string; value: string | number }[];

@@ -528,7 +528,7 @@ describe('settings React route flag', () => {
         ]) {
             expect(panelSource).toContain(legacyId);
         }
-        const provider = fs.readFileSync(path.join(repoRoot, 'public/scripts/openai-context.js'), 'utf8');
+        const provider = fs.readFileSync(path.join(repoRoot, 'app/lib/generation/openai/openai-context.js'), 'utf8');
         for (const id of ['temp_openai', 'names_behavior']) {
             expect(panelSource).not.toContain(`id="${id}"`);
             expect(provider).toContain(`['#${id}', '${id}'`);
@@ -846,7 +846,7 @@ describe('settings React route flag', () => {
     test('keeps secrets out of settings JSON and retires the connection-profile picker', async () => {
         const routeSource = readSettingsSurface(repoRoot);
         const helperModule = (vi.resetModules(), await import('../app/lib/settings-helpers.js'));
-        const secretHelpers = (vi.resetModules(), await import('../public/scripts/provider-secret-field-state.js'));
+        const secretHelpers = (vi.resetModules(), await import('../app/lib/generation/provider-secret-field-state.js'));
 
         expect(routeSource).not.toContain('vertexai_service_account_json');
         expect(routeSource).not.toContain('providers.connectionProfileId');
@@ -902,8 +902,8 @@ describe('settings React route flag', () => {
         const routeSource = readSettingsSurface(repoRoot);
         const helperSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'settings-helpers.js'), 'utf8');
         const workspaceHostSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'workspace', 'WorkspaceHost.tsx'), 'utf8');
-        const portSource = fs.readFileSync(path.join(repoRoot, 'app', 'compat', 'runtime-port.ts'), 'utf8');
-        const providerSource = fs.readFileSync(path.join(repoRoot, 'public', 'scripts', 'react-runtime-provider.js'), 'utf8');
+        const portSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'settings', 'runtime-port.ts'), 'utf8');
+        const providerSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'settings', 'react-runtime-provider.js'), 'utf8');
         const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'settings', 'runtime.js'), 'utf8');
 
         // The user-settings-block drawer is retired: its Frontend Frames

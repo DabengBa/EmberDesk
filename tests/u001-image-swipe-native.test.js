@@ -1,8 +1,8 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { EventEmitter } from '../public/lib/eventemitter.js';
+import { EventEmitter } from '../app/lib/event-emitter.ts';
 
-const source = readFileSync(new URL('../public/scripts/chat-interactions.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../app/lib/chat/runtime/chat-interactions.js', import.meta.url), 'utf8');
 const functionSource = source.slice(source.indexOf('async function onImageSwiped('), source.indexOf('\nlet openAttachmentPicker'));
 const initSource = source.slice(source.indexOf('function delegateClick('), source.indexOf('export async function onImageSwiped('));
 
@@ -137,7 +137,7 @@ test('React swipe buttons delegate the native row using a native chat root', asy
     const swipe = vi.fn(async () => {});
     const env = { document: { addEventListener() {}, getElementById: id => id === 'chat' ? root : id === 'send_textarea' ? { addEventListener() {} } : null },
         eventSource: { on() {} }, event_types: { CHAT_CHANGED: 'changed' },
-        openAttachmentPicker: null, DragAndDropHandler: class {}, checkForCreatorNotesStyles() {},
+        openAttachmentPicker: null, DragAndDropHandler: class {}, getChatMessageUiPorts: () => ({ DragAndDropHandler: class {} }), checkForCreatorNotesStyles() {},
         onImageSwiped: swipe, SWIPE_DIRECTION: { LEFT: 'left', RIGHT: 'right' },
         $: () => { throw Error('swipe delegate must not wrap the row'); } };
     new Function(...Object.keys(env), `${initSource.replace('export ', '')}; initChatUtilities(() => []);`)(...Object.values(env));

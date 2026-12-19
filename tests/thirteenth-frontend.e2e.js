@@ -6,7 +6,7 @@ test('startup background fitting and dialogue close preserve the entry DOM contr
     const background = page.locator('#bg1');
 
     await page.evaluate(async () => {
-        const { loadBackgroundSettings } = await import('/react/login/workspace/settings.js');
+        const { loadBackgroundSettings } = await window.__emberDeskTest.load('settings');
         loadBackgroundSettings({ background: { name: 'fixture', url: 'url("img/__transparent.png")', fitting: 'contain' } });
     });
     await expect(background).toHaveAttribute('data-background-fitting', 'contain');
@@ -17,7 +17,7 @@ test('startup background fitting and dialogue close preserve the entry DOM contr
     const popup = page.locator('#dialogue_popup');
     for (const kind of ['cancel', 'confirm']) {
         await page.evaluate(async () => {
-            const { callPopup } = await import('/react/login/workspace/dialogue.js');
+            const { callPopup } = await window.__emberDeskTest.load('chat');
             window.thirteenthDialogue = callPopup('Entry dialogue fixture', 'confirm', '', { large: true, wide: true });
         });
         await expect(shadow).toBeVisible();

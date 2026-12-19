@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { chipInputStyles as s } from '@/styles/fields.styles';
-import { translate, useTranslated } from '@/compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 
 /**
  * Shared chip-style list editor: Enter/comma/blur commits, Backspace on empty

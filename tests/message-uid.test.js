@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { getMessageUid } from '../public/scripts/message-uid.js';
+import { getMessageUid } from '../app/lib/chat/messages/message-uid.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -50,7 +50,7 @@ describe('message uid', () => {
             'utf8',
         );
 
-        expect(source).toContain('from \'../../../public/scripts/message-uid.js\'');
+        expect(source).toContain('from \'./messages/message-uid.js\'');
         expect(source).toContain('uid: getMessageUid(message)');
     });
 

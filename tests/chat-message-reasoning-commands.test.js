@@ -1,5 +1,5 @@
 import { describe, expect, vi, test } from 'vitest';
-import { createChatMessageReasoningCommands } from '../public/scripts/chat-message-reasoning-commands.js';
+import { createChatMessageReasoningCommands } from '../app/components/main-chat/chat-message-reasoning-commands.js';
 
 function fixture() {
     let chat = [{ mes: 'body', extra: { reasoning: 'old', reasoning_type: 'model', reasoning_duration: 42 } }];
@@ -164,15 +164,15 @@ describe('reasoning row event ownership', () => {
         const f = fixture();
         const tag = (strings, ...values) => strings.reduce((s, part, i) => s + part + (values[i] ?? ''), '');
         const mock = (path, factory) => vi.doMock(path, factory);
-        mock('../public/lib.js', () => ({ lodash: { noop: vi.fn() }, moment: {}, DOMPurify: { sanitize: vi.fn() } }));
-        mock('../public/scripts/message-service.js', () => ({ messageFormatting: vi.fn(), updateMessageBlock: vi.fn() }));
-        mock('../public/scripts/message-shell-context.js', () => ({ requireMessageShellContext: () => ({ state: { get chat() { return f.chat; }, get main_api() { return ''; } }, saveChatDebounced: vi.fn(), substituteParams: x => x, getChatMessageCommands: () => f.commands }) }));
-        mock('../public/scripts/events.js', () => ({ eventSource: { on: vi.fn() }, event_types: {} }));
-        mock('../public/scripts/extensions/regex/engine.js', () => ({ getRegexedString: x => x, regex_placement: {} }));
-        mock('../public/scripts/i18n.js', () => ({ getCurrentLocale: vi.fn(), t: tag, translate: x => x }));
-        mock('../public/scripts/macros/macro-system.js', () => ({ macros: { register: vi.fn() }, MacroCategory: {} }));
-        mock('../public/scripts/openai.js', () => ({ chat_completion_sources: {}, getChatCompletionModel: vi.fn(), oai_settings: {} }));
-        mock('../public/scripts/utils.js', () => ({ escapeRegex: x => x, setDatasetProperty: vi.fn(), trimSpaces: x => x }));
+        mock('../app/lib/chat/messages/message-service.js', () => ({ messageFormatting: vi.fn(), updateMessageBlock: vi.fn() }));
+        mock('../app/lib/chat/message-shell-context.ts', () => ({ requireMessageShellContext: () => ({ state: { get chat() { return f.chat; }, get main_api() { return ''; } }, saveChatDebounced: vi.fn(), substituteParams: x => x, getChatMessageCommands: () => f.commands }) }));
+        mock('../app/lib/events.ts', () => ({ eventSource: { on: vi.fn() }, event_types: {} }));
+        mock('../app/lib/regex/engine.js', () => ({ getRegexedString: x => x, regex_placement: {} }));
+        mock('../app/lib/i18n/runtime.ts', () => ({ getCurrentLocale: vi.fn(), t: tag, translate: x => x }));
+        mock('../app/lib/macros/macro-system.js', () => ({ macros: { register: vi.fn() }, MacroCategory: {} }));
+        mock('../app/lib/generation/runtime.js', () => ({ macros: { register: vi.fn() }, MacroCategory: {} }));
+        mock('../app/lib/generation/openai/openai.js', () => ({ chat_completion_sources: {}, getChatCompletionModel: vi.fn(), oai_settings: {} }));
+        mock('../app/lib/utils/utils.js', () => ({ escapeRegex: x => x, setDatasetProperty: vi.fn(), trimSpaces: x => x }));
         const previousDocument = globalThis.document;
         const previousDollar = globalThis.$;
         const previousElement = globalThis.Element;
@@ -186,7 +186,7 @@ describe('reasoning row event ownership', () => {
         globalThis.document = { getElementById: () => ({ dataset: { reactMainChatOwner: 'react' } }), addEventListener: (type, handler) => handlers.set(type, handler) };
         globalThis.$ = () => { throw new Error('reasoning delegation must not use jQuery'); };
         try {
-            const { initReasoning } = await import('../public/scripts/reasoning.js');
+            const { initReasoning } = await import('../app/lib/chat/reasoning/reasoning.js');
             initReasoning();
             const start = vi.spyOn(f.commands, 'startMessageReasoningEdit');
             expect(handlers.has('click')).toBe(false);

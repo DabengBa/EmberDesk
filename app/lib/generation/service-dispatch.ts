@@ -1,18 +1,18 @@
 import type { assembleOwnedGenerationStep } from './service-assemble';
 import type { PreparedGeneration } from './service-prepare';
 import type { GenerationState } from './service';
-import toastr from '../../../public/scripts/notifications.js';
+import toastr from '../notifications.js';
 import { workspaceDiagnostics } from '../workspace-diagnostics';
-import { executeGenerationAttempts, createGenerationCommandPlan } from '../../../public/scripts/chat-generation-command-service.js';
-import { getGenerationFailureDecision, hasFallbackProviderForGeneration } from '../../../public/scripts/chat-generation-lifecycle.js';
-import { getFallbackOpenAIModel } from '../../../public/scripts/chat-generation-auto-recovery.js';
-import { t } from '../../../public/scripts/i18n.js';
+import { executeGenerationAttempts, createGenerationCommandPlan } from './shared-state.ts';
+import { getGenerationFailureDecision, hasFallbackProviderForGeneration } from './shared-state.ts';
+import { getFallbackOpenAIModel } from './shared-state.ts';
+import { t } from '../i18n/runtime.ts';
 import {
     endPipelineRun, getPipelineStepMeta, getCurrentPipelineStep, isPipelineFallbackRound,
     preparePipelineRound, pipelineTextInvocations, resolvePipelineModel,
-} from '../../../public/scripts/reply-pipeline.js';
-import { assertPipelineResponseAllowed, getActivePipelineRunId, getPipelineRunState } from '../../../public/scripts/reply-pipeline-core.js';
-import { getChatCompletionModelFromSettings, isChatCompletionStreaming } from '../../../public/scripts/openai-provider-capabilities.js';
+} from './pipeline/reply-pipeline.js';
+import { assertPipelineResponseAllowed, getActivePipelineRunId, getPipelineRunState } from './pipeline/reply-pipeline-core.js';
+import { getChatCompletionModelFromSettings, isChatCompletionStreaming } from './openai/openai-provider-capabilities.js';
 import type { PipelineFinalInput } from './attempt-executor';
 import { GenerationStreamSession } from './service-stream';
 import {

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import DOMPurify from 'dompurify';
-import { createWorkspacePortalMount } from '../../compat/workspace-portals';
+import { createWorkspacePortalMount } from '../workspace/workspace-portals';
 import { Theme } from '@astryxdesign/core';
 import { emberDeskTheme } from '../../lib/theme-tokens';
 import * as stylex from '@stylexjs/stylex';
@@ -12,7 +12,7 @@ import { popupSafariStyles } from './popup-safari.styles';
 import { popupAnimationStyles } from './popup-animation.styles';
 import { importConfirmStyles } from './import-confirm.styles';
 import { popupLayoutStyles } from './popup-layout.styles';
-import type { Popup, PopupOptions, CustomPopupButton, CustomPopupInput } from '../../../public/scripts/popup.js';
+import type { Popup, PopupOptions, CustomPopupButton, CustomPopupInput } from '../../lib/dialogs/popup.js';
 
 type PopupValue = string | number | boolean | null | undefined;
 type PopupRefs = Pick<Popup, 'dlg' | 'body' | 'content' | 'mainInput' | 'inputControls' | 'buttonControls' | 'okButton' | 'cancelButton' | 'closeButton' | 'cropWrap' | 'cropImage'>;

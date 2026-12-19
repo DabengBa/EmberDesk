@@ -6,7 +6,7 @@ test.setTimeout(90_000);
 
 async function selectCharacter(page, name) {
     return page.evaluate(async name => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         context.chatCompletionSettings.chat_memory_enabled = false;
         const index = context.characters.findIndex(character => character.name === name);
@@ -18,9 +18,9 @@ async function selectCharacter(page, name) {
 
 async function renameCurrentChat(page, name) {
     expect(await page.evaluate(async newFileName => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
-        const { renameCharacterChat } = await import('/scripts/chat-ops-service.js');
+        const { renameCharacterChat } = await window.__emberDeskTest.load('chat-ops');
         return renameCharacterChat({ characterId: String(context.characterId), oldFileName: context.characters[context.characterId].chat, newFileName, loader: false });
     }, name)).toBe(true);
 }
@@ -28,7 +28,7 @@ async function renameCurrentChat(page, name) {
 test('same-name drafts stay scoped to avatar through rename', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { setOnlineStatus } = await import('/react/login/workspace/settings-runtime.js');
+        const { setOnlineStatus } = await window.__emberDeskTest.load('settings-runtime');
         setOnlineStatus('Valid');
     });
     const shared = 'Shared migration drafts';
@@ -45,7 +45,7 @@ test('same-name drafts stay scoped to avatar through rename', async ({ page }) =
     await expect(page.locator('#send_textarea')).toHaveValue('Alice draft');
     await selectCharacter(page, 'Dev Character 042');
     await expect(page.locator('#send_textarea')).toHaveValue('Bob draft');
-    await page.evaluate(async () => (await import('/scripts/chat-ops-service.js')).closeCurrentChatForDelete());
+    await page.evaluate(async () => (await window.__emberDeskTest.load('chat-ops')).closeCurrentChatForDelete());
     await expect(page.locator('#send_textarea')).toHaveValue('');
     await selectCharacter(page, 'Dev Character 041');
     await expect(page.locator('#send_textarea')).toHaveValue('Alice draft');
@@ -54,17 +54,17 @@ test('same-name drafts stay scoped to avatar through rename', async ({ page }) =
 test('chat shortcuts use message commands and preserve input priority', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { setOnlineStatus } = await import('/react/login/workspace/settings-runtime.js');
+        const { setOnlineStatus } = await window.__emberDeskTest.load('settings-runtime');
         setOnlineStatus('Valid');
     });
     await selectCharacter(page, 'Dev Character 043');
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         context.chat.splice(0, context.chat.length,
             { name: 'You', is_user: true, is_system: false, mes: 'Earlier user message', send_date: Date.now() },
             ...Array.from({ length: 80 }, (_, index) => ({ name: 'Assistant', is_user: false, is_system: false, mes: `Assistant message ${index}`, send_date: Date.now() })));
-        await (await import('/scripts/chat-ops-service.js')).printMessages();
+        await (await window.__emberDeskTest.load('chat-ops')).printMessages();
     });
     const composer = page.locator('#send_textarea');
     const editor = page.locator('#curEditTextarea');
@@ -84,12 +84,12 @@ test('chat shortcuts use message commands and preserve input priority', async ({
     await editor.press('Control+Enter');
     await expect(editor).toHaveCount(0);
     await expect(page.locator('#chat .mes').last()).toContainText('Committed through command');
-    expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.length)).toBe(81);
+    expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat.length)).toBe(81);
     await composer.press('Control+ArrowUp');
     await expect(editor).toHaveValue('Earlier user message');
     await editor.fill('Cancel this edit');
     await page.evaluate(async () => {
-        const { Popup, POPUP_TYPE } = await import('/scripts/popup.js');
+        const { Popup, POPUP_TYPE } = await window.__emberDeskTest.load('popup');
         window.shortcutPopup = new Popup('<h3>Shortcut modal</h3>', POPUP_TYPE.INPUT, 'modal value');
         window.shortcutPopupResult = window.shortcutPopup.show();
     });
@@ -98,20 +98,20 @@ test('chat shortcuts use message commands and preserve input priority', async ({
     await expect(editor).toHaveCount(1);
     await editor.press('Escape');
     await expect(editor).toHaveCount(0);
-    expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat[0].mes)).toBe('Earlier user message');
+    expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat[0].mes)).toBe('Earlier user message');
 });
 
 test('Popup bridge keeps async confirm, nested cancel and focus', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { setOnlineStatus } = await import('/react/login/workspace/settings-runtime.js');
+        const { setOnlineStatus } = await window.__emberDeskTest.load('settings-runtime');
         setOnlineStatus('Valid');
     });
     const opener = page.locator('#send_textarea');
     await expect(opener).toBeVisible();
     await opener.focus();
     await page.evaluate(async () => {
-        const { Popup, POPUP_TYPE } = await import('/scripts/popup.js');
+        const { Popup, POPUP_TYPE } = await window.__emberDeskTest.load('popup');
         window.popupEvents = [];
         window.outerPopup = new Popup('<h3>Outer confirmation</h3>', POPUP_TYPE.CONFIRM, '', {
             customInputs: [{ id: 'popup-check', label: 'Remember selection', defaultState: true }],
@@ -134,7 +134,7 @@ test('Popup bridge keeps async confirm, nested cancel and focus', async ({ page 
     await page.evaluate(() => window.resolvePopupClose(false));
     await expect(outer).toBeVisible();
     await page.evaluate(async () => {
-        const { Popup, POPUP_TYPE } = await import('/scripts/popup.js');
+        const { Popup, POPUP_TYPE } = await window.__emberDeskTest.load('popup');
         window.innerPopup = new Popup('<h3>Inner input</h3>', POPUP_TYPE.INPUT, 'inner');
         window.innerPopupResult = window.innerPopup.show();
     });
@@ -166,7 +166,7 @@ test('Popup crop keeps image selection and confirmed result', async ({ page }) =
         const context = canvas.getContext('2d');
         context.fillStyle = '#ef782f'; context.fillRect(0, 0, 600, 600);
         context.fillStyle = '#1261e8'; context.fillRect(600, 0, 600, 600);
-        const { Popup, POPUP_TYPE } = await import('/scripts/popup.js');
+        const { Popup, POPUP_TYPE } = await window.__emberDeskTest.load('popup');
         window.cropPopup = new Popup('<h3>Crop image</h3>', POPUP_TYPE.CROP, '', { cropImage: canvas.toDataURL(), cropAspect: 1 });
         window.cropPopupResult = window.cropPopup.show();
     });
@@ -210,10 +210,10 @@ test('Popup crop keeps image selection and confirmed result', async ({ page }) =
     // Character lore bindings now use React controls in the same popup runtime.
     await selectCharacter(page, 'Dev Character 044');
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         document.getElementById('set_character_world').dataset.chid = String(context.characterId);
-        window.lorebookPopup = (await import('/scripts/character-lifecycle-service.js')).openCharacterWorldPopup();
+        window.lorebookPopup = (await window.__emberDeskTest.load('character-lifecycle')).openCharacterWorldPopup();
     });
     const worldBindingPopup = page.locator('dialog[data-react-popup]');
     await expect(worldBindingPopup.getByRole('searchbox')).toBeVisible();
@@ -253,7 +253,7 @@ test('Popup crop reports an asset load failure and can be reopened', async ({ pa
     await page.route('**/lib/cropper.min.js', route => route.abort(), { times: 1 });
     await testSetup.awaitST({ page });
     const openCrop = () => page.evaluate(async () => {
-        const { Popup, POPUP_TYPE } = await import('/scripts/popup.js');
+        const { Popup, POPUP_TYPE } = await window.__emberDeskTest.load('popup');
         const cropImage = document.createElement('canvas').toDataURL();
         void new Popup('Crop retry', POPUP_TYPE.CROP, '', { cropImage }).show().catch(() => {});
     });

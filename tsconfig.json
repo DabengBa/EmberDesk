@@ -32,14 +32,10 @@
 
     // 路径别名（与 Vite 保持一致）
     "paths": {
-      "/lib.js": ["./public/lib.js"],
-      "/scripts/*": ["./public/scripts/*"],
-      "@/*": ["./app/*"],
-      "@sillytavern/*": ["./public/scripts/*"]
+      "@/*": ["./app/*"]
     }
   },
   "include": [
-    "public/**/*",
     "app/**/*",
     "index.d.ts"
   ],
@@ -48,7 +44,6 @@
     "dist",
     "app/dist",
     "tests",
-    "public/scripts/extensions/third-party",
     "vite.config.ts"
   ]
 }

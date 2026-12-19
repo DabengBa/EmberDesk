@@ -17,12 +17,12 @@ test('new regex-transformed greeting retains its authored identity without guess
     await page.setInputFiles('#character_import_file', { name: 'identity.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(card)) });
     await expect(page.locator('.toast-success')).toContainText(name);
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         getContext().featureSettings.regex = [{ id: 'identity-regex', scriptName: 'identity', findRegex: 'IDENTITY_MAIN', replaceString: 'TRANSFORMED_MAIN', trimStrings: [], placement: [2], disabled: false, markdownOnly: false, promptOnly: false, runOnEdit: false, substituteRegex: 0, minDepth: null, maxDepth: null }];
     });
     await selectCharacterFromLibrary(page, name);
     const avatar = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const { characters, characterId } = getContext();
         return characters[characterId].avatar;
     });
@@ -31,20 +31,20 @@ test('new regex-transformed greeting retains its authored identity without guess
         { user_name: 'User', character_name: name, chat_metadata: {} },
         { name, is_user: false, is_system: false, send_date: '2026-01-01', mes: 'TRANSFORMED_MAIN' },
     ] });
-    await page.evaluate(async fileName => (await import('/scripts/st-context.js')).getContext().openCharacterChat(fileName), legacy);
+    await page.evaluate(async fileName => (await window.__emberDeskTest.load('st-context')).getContext().openCharacterChat(fileName), legacy);
     const picker = page.getByTestId('main-chat-greeting-picker');
     await expect(picker).toContainText('— / 2');
 
-    await page.evaluate(async () => (await import('/react/login/workspace/chat-session-runtime.js')).doNewChat());
+    await page.evaluate(async () => (await window.__emberDeskTest.load('chat-session-runtime')).doNewChat());
     const dialog = page.getByRole('dialog', { name: /选择开场白|Choose a greeting/ });
     await expect(dialog).toBeVisible();
     await expect(page.locator('#chat')).toContainText('TRANSFORMED_MAIN');
     await expect(picker).toContainText('1 / 2');
     await page.keyboard.press('Escape');
-    await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().reloadCurrentChat());
+    await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().reloadCurrentChat());
     await expect(picker).toContainText('1 / 2');
     await picker.getByRole('button', { name: /下一个开场白|Next greeting/ }).click();
     await expect(picker).toContainText('2 / 2');
     await expect(page.locator('#chat')).toContainText(alternate);
-    expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatMetadata.greeting.index)).toBe(2);
+    expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatMetadata.greeting.index)).toBe(2);
 });

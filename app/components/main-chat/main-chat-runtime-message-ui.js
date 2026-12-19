@@ -1,7 +1,7 @@
-import { transitionOpacity } from '/scripts/chat-ui-motion.js';
-import { animation_duration } from '/react/login/workspace/motion.js';
-import { chat, chat_metadata } from '/react/login/workspace/chat-state.js';
-import { MEDIA_SOURCE, MEDIA_TYPE } from '/scripts/constants.js';
+import { transitionOpacity } from '../../lib/chat/ui-motion.ts';
+import { animation_duration } from '../../lib/workspace-motion.ts';
+import { chat, chat_metadata } from '../../stores/chat-store.ts';
+import { MEDIA_SOURCE, MEDIA_TYPE } from '../../lib/constants.ts';
 
 export function createMainChatRuntimeMessageUi(deps) {
     const { getChatElement, setMainChatMessageUiFlag, setMainChatMessageUiState } = deps;

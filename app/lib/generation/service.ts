@@ -1,5 +1,5 @@
-import { createGenerationRequestEnvelope } from '../../../public/scripts/chat-generation-command-service.js';
-import * as generationCommandService from '../../../public/scripts/chat-generation-command-service.js';
+import { createGenerationRequestEnvelope } from './shared-state.ts';
+import * as generationCommandService from './shared-state.ts';
 import type { GenerationLease } from './attempt-executor';
 import { getGenerationLifecycleService, getCurrentGenerationContextIdentity, shell, unblockGeneration, type ShellEnvelope } from './service-shell';
 import { GenerationStreamSession } from './service-stream';

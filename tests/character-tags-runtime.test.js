@@ -6,27 +6,37 @@ import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-se
 import { createSettingsWriteOwner } from '../app/lib/settings-write-owner.ts';
 
 globalThis.$ = vi.fn(() => ({ children: () => ({ each: vi.fn() }) }));
-vi.doMock('../public/scripts/notifications.js', () => ({ default: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
-vi.doMock('../public/lib.js', () => ({ DOMPurify: {} }));
+vi.doMock('../app/lib/notifications.js', () => ({ default: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
 
-vi.doMock('../public/scripts/events.js', () => ({ eventSource: { on: vi.fn(), makeFirst: vi.fn() }, event_types: { CHARACTER_DUPLICATED: 'duplicated', CHAT_CHANGED: 'chat' } }));
-vi.doMock('../public/scripts/filters.js', () => {
+vi.doMock('../app/lib/events.ts', () => ({ eventSource: { on: vi.fn(), makeFirst: vi.fn() }, event_types: { CHARACTER_DUPLICATED: 'duplicated', CHAT_CHANGED: 'chat' } }));
+vi.doMock('../app/lib/characters/filters.js', () => {
     const FILTER_STATES = Object.fromEntries(['SELECTED', 'EXCLUDED', 'UNDEFINED'].map(key => [key, { key, class: key.toLowerCase() }]));
     const stateKey = state => typeof state === 'string' ? state : Object.keys(FILTER_STATES).find(key => FILTER_STATES[key] === state);
     return { FILTER_TYPES: { TAG: 'tag', FAV: 'fav' }, FILTER_STATES, DEFAULT_FILTER_STATE: 'UNDEFINED', isFilterState: (a, b) => stateKey(a) === stateKey(b), FilterHelper: class {} };
 });
-vi.doMock('../public/scripts/utils.js', () => ({ download: vi.fn(), parseJsonFile: vi.fn(), loadFileToDocument: vi.fn().mockResolvedValue(undefined), uuidv4: () => 'id', equalsIgnoreCaseAndAccents: (a, b) => a.toLowerCase() === b.toLowerCase(), includesIgnoreCaseAndAccents: vi.fn(), removeFromArray: (items, item) => { const index = items.indexOf(item); if (index === -1) return false; items.splice(index, 1); return true; }, getFreeName: vi.fn(), findChar: vi.fn(), escapeHtml: x => x }));
-vi.doMock('../public/scripts/power-user.js', () => ({ power_user: { tag_sort_mode: 'manual' } }));
-vi.doMock('/react/login/workspace/popup-panels.js', () => ({ getDeclarativePopupPanelsActivation: () => 1, isDeclarativePopupPanelsActivationCurrent: () => true }));
-vi.doMock('../public/scripts/popup.js', () => ({ POPUP_RESULT: { AFFIRMATIVE: 1, CANCELLED: null }, POPUP_TYPE: { CONFIRM: 1, TEXT: 1 }, Popup: vi.fn(), callGenericPopup: vi.fn() }));
-vi.doMock('../public/scripts/keyboard.js', () => ({ INTERACTABLE_CONTROL_CLASS: 'interactable' }));
-vi.doMock('../public/scripts/templates.js', () => ({ renderTemplateFragment: vi.fn() }));
-vi.doMock('../public/scripts/i18n.js', () => ({ t: parts => parts.join(''), translate: x => x }));
-vi.doMock('../public/scripts/util/AccountStorage.js', () => ({ accountStorage: { getItem: vi.fn(() => null), setItem: vi.fn() } }));
-vi.doMock('../public/scripts/workspace-panels-react-bridge.js', () => ({ loadWorkspacePanelsModule: vi.fn() }));
+vi.doMock('../app/lib/utils/utils.js', () => ({ download: vi.fn(), parseJsonFile: vi.fn(), loadFileToDocument: vi.fn().mockResolvedValue(undefined), uuidv4: () => 'id', equalsIgnoreCaseAndAccents: (a, b) => a.toLowerCase() === b.toLowerCase(), includesIgnoreCaseAndAccents: vi.fn(), removeFromArray: (items, item) => { const index = items.indexOf(item); if (index === -1) return false; items.splice(index, 1); return true; }, getFreeName: vi.fn(), findChar: vi.fn(), escapeHtml: x => x }));
+vi.doMock('../app/lib/settings/power-user.js', () => ({ power_user: { tag_sort_mode: 'manual' } }));
+vi.doMock('../app/lib/workspace/popup-panels.ts', () => ({ getDeclarativePopupPanelsActivation: () => 1, isDeclarativePopupPanelsActivationCurrent: () => true }));
+const popupMock = { POPUP_RESULT: { AFFIRMATIVE: 1, NEGATIVE: 0, CANCELLED: null }, POPUP_TYPE: { CONFIRM: 1, TEXT: 1 }, Popup: vi.fn(), callGenericPopup: vi.fn() };
+const workspacePanelsMock = { publishTagManagementProps: vi.fn() };
+vi.doMock('../app/lib/dialogs/popup.js', () => popupMock);
+vi.doMock('../app/lib/tags/tag-color-picker.js', () => ({}));
+vi.doMock('../app/workspace-panels.tsx', () => workspacePanelsMock);
+vi.doMock('../app/lib/keyboard.ts', () => ({ INTERACTABLE_CONTROL_CLASS: 'interactable' }));
+vi.doMock('../app/lib/templates.ts', () => ({ renderTemplateFragment: vi.fn() }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: parts => parts.join(''), translate: x => x }));
+vi.doMock('../app/lib/account-storage.ts', () => ({ accountStorage: { getItem: vi.fn(() => null), setItem: vi.fn() } }));
+vi.doMock('../app/lib/workspace/panels-bridge.js', () => ({ loadWorkspacePanelsModule: vi.fn() }));
 
-const { registerCharacterTagsShellContext } = await import('../public/scripts/character-tags-shell-context.js');
-const tags = await import('../public/scripts/tags.js');
+const { registerCharacterTagsShellContext: rawRegisterCharacterTagsShellContext } = await import('../app/lib/tags/shell-context.js');
+const registerCharacterTagsShellContext = context => {
+    const state = context?.state ?? {};
+    if (!('power_user' in state)) {
+        Object.defineProperty(state, 'power_user', { value: { tag_sort_mode: 'manual' }, configurable: true, enumerable: true });
+    }
+    return rawRegisterCharacterTagsShellContext({ ...popupMock, ...context, state });
+};
+const tags = await import('../app/lib/tags/index.js');
 const messageTagRuntime = globalThis[Symbol.for('emberdesk.messageTagRuntime')];
 
 test('React message rows own live character tag attributes while legacy projection leaves them alone', async () => {
@@ -47,16 +57,16 @@ test('React message rows own live character tag attributes while legacy projecti
     const module = { exports: {} };
     const bulk = { subscribe: () => () => {}, getSnapshot: () => ({ active: false, selected: null }) };
     const imports = {
-        '../../compat/i18n.js': { translate: x => x, useTranslated: () => {} },
-        '../../compat/frontend-frames': { useFrontendFrames: () => {} },
+        '../../lib/i18n/index.ts': { translate: x => x, useTranslated: () => {} },
+        '../../lib/frontend-frames': { useFrontendFrames: () => {} },
         '../../lib/dialogue-service': { getWorkspaceBulkDeleteController: () => bulk },
     };
     const React = req('react');
     const { jsx: _jsx, jsxs: _jsxs } = req('react/jsx-runtime');
     const { Suspense, lazy, memo, useEffect, useLayoutEffect, useRef, useState } = React;
     const useSyncExternalStore = (subscribe, getSnapshot, getServerSnapshot = getSnapshot) => React.useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-    const { translate, useTranslated } = imports['../../compat/i18n.js'];
-    const { useFrontendFrames } = imports['../../compat/frontend-frames'];
+    const { translate, useTranslated } = imports['../../lib/i18n/index.ts'];
+    const { useFrontendFrames } = imports['../../lib/frontend-frames'];
     const { getWorkspaceBulkDeleteController } = imports['../../lib/dialogue-service'];
     const DOMPurify = req('dompurify');
     const stylex = { props: () => ({ className: '' }) };
@@ -96,7 +106,7 @@ test('React message rows own live character tag attributes while legacy projecti
 });
 
 test('React folder bridge opens nested folders and backs out via the real tag model without jQuery', () => {
-    const source = fs.readFileSync(new URL('../app/lib/characters/library-panel-bridge.js', import.meta.url), 'utf8');
+    const source = fs.readFileSync(new URL('../app/lib/characters/library-toolbar-state.js', import.meta.url), 'utf8');
     const start = source.indexOf('export function createCharacterLibraryPanelBridge(ports) {');
     const end = source.length;
     expect(start).toBeGreaterThanOrEqual(0);
@@ -178,7 +188,7 @@ test('the actual React folder row renders and opens through its bridge without a
 });
 
 test('React filter commands cycle tags and favorites, update the view and persist without jQuery', async () => {
-    const { accountStorage } = await import('../public/scripts/util/AccountStorage.js');
+    const { accountStorage } = await import('../app/lib/account-storage.ts');
     const original = { document: globalThis.document, $: globalThis.$ };
     globalThis.document = { querySelector: () => null, getElementById: () => null };
     globalThis.$ = () => { throw new Error('React tag filters must not use jQuery'); };
@@ -213,7 +223,7 @@ test('tag module initializes without a global jQuery dependency', async () => {
     try {
         vi.resetModules();
         try {
-            const isolated = await import('../public/scripts/tags.js');
+            const isolated = await import('../app/lib/tags/index.js');
             expect(isolated.importTags).toBeInstanceOf(Function);
         } finally {
             vi.resetModules();
@@ -236,7 +246,7 @@ test('plain tag list appends and removes a rendered tag without jQuery', async (
     globalThis.$ = () => { throw new Error('plain tag list must not use jQuery'); };
     try {
         await (async fn => { vi.resetModules(); try { return await fn(); } finally { vi.resetModules(); } })(async () => {
-            const isolated = await import('../public/scripts/tags.js');
+            const isolated = await import('../app/lib/tags/index.js');
             const host = new Node(), remove = vi.fn(() => true);
             isolated.appendTagToList(host, { id: 't', name: 'Tag', color: 'red', color2: 'white' }, { removable: true, removeAction: remove });
 
@@ -273,8 +283,8 @@ test('interactive tag invokes its action and renders in the native list without 
     globalThis.$ = () => { throw new Error('interactive tag must not use jQuery'); };
     try {
         await (async fn => { vi.resetModules(); try { return await fn(); } finally { vi.resetModules(); } })(async () => {
-            const isolated = await import('../public/scripts/tags.js');
-            const context = await import('../public/scripts/character-tags-shell-context.js');
+            const isolated = await import('../app/lib/tags/index.js');
+            const context = await import('../app/lib/tags/shell-context.js');
             const helper = {};
             context.registerCharacterTagsShellContext({ state: { entitiesFilter: helper } });
 
@@ -302,8 +312,8 @@ test('folder rendering preserves identity, colors, counters and avatar target wi
     globalThis.$ = () => { throw new Error('folder must not use jQuery'); };
     try {
         await (async fn => { vi.resetModules(); try { return await fn(); } finally { vi.resetModules(); } })(async () => {
-            const isolated = await import('../public/scripts/tags.js');
-            const context = await import('../public/scripts/character-tags-shell-context.js');
+            const isolated = await import('../app/lib/tags/index.js');
+            const context = await import('../app/lib/tags/shell-context.js');
             const build = vi.fn();
             context.registerCharacterTagsShellContext({ buildAvatarList: build });
             const entities = [{ id: 1 }];
@@ -333,8 +343,8 @@ test('assigning a tag reprints a native list without jQuery', async () => {
     globalThis.$ = () => { throw new Error('native list reprint must not use jQuery'); };
     try {
         await (async fn => { vi.resetModules(); try { return await fn(); } finally { vi.resetModules(); } })(async () => {
-            const isolated = await import('../public/scripts/tags.js');
-            const context = await import('../public/scripts/character-tags-shell-context.js');
+            const isolated = await import('../app/lib/tags/index.js');
+            const context = await import('../app/lib/tags/shell-context.js');
             context.registerCharacterTagsShellContext({ state: { characters: [{ avatar: 'a.png' }] }, saveSettingsDebounced: vi.fn(), printCharactersDebounced: vi.fn() });
             const tag = { id: 't', name: 'Tag', sort_order: 1 };
             isolated.loadTagsSettings({ tags: [tag], tag_map: {} });
@@ -376,8 +386,8 @@ test('bulk editor uses live character owner and persists only valid captured ava
 });
 
 test('character library manager publishes React owner props and cleans up on close', async () => {
-    const { Popup } = await import('../public/scripts/popup.js');
-    const { loadWorkspacePanelsModule } = await import('../public/scripts/workspace-panels-react-bridge.js');
+    const { Popup } = await import('../app/lib/dialogs/popup.js');
+    const { loadWorkspacePanelsModule } = await import('../app/lib/workspace/panels-bridge.js');
     const originalDocument = globalThis.document;
     const originalDollar = globalThis.$;
     const cleanup = vi.fn();
@@ -402,14 +412,13 @@ test('character library manager publishes React owner props and cleans up on clo
         return element;
     }) };
     globalThis.$ = () => { throw new Error('manager must not depend on jQuery'); };
-    loadWorkspacePanelsModule.mockResolvedValue({ publishTagManagementProps: publish });
+    workspacePanelsMock.publishTagManagementProps = publish;
+    registerCharacterTagsShellContext({ state: { characters: [] }, saveSettingsDebounced: vi.fn(), printCharactersDebounced: vi.fn() });
     try {
         const opening = tags.openCharacterTagManager();
-        await Promise.resolve();
-        await Promise.resolve();
-        await Promise.resolve();
-        await Promise.resolve();
-        expect(Popup).toHaveBeenCalledTimes(1);
+        await vi.waitFor(() => {
+            expect(Popup).toHaveBeenCalledTimes(1);
+        });
         expect(popupInstances[0].show).toHaveBeenCalledTimes(1);
         expect(publish).toHaveBeenCalledWith(elements[1], expect.objectContaining({ runtime: expect.any(Object) }), expect.any(Function));
         publish.mock.calls[0][2]();
@@ -437,8 +446,8 @@ test('clearing character filters invokes the search owner without a DOM input', 
 });
 
 test('tag deletion dialog creates its preview and merges associations without jQuery', async () => {
-    const { callGenericPopup } = await import('../public/scripts/popup.js');
-    const { renderTemplateFragment } = await import('../public/scripts/templates.js');
+    const { callGenericPopup } = await import('../app/lib/dialogs/popup.js');
+    const { renderTemplateFragment } = await import('../app/lib/templates.ts');
     const original = { document: globalThis.document, HTMLElement: globalThis.HTMLElement, $: globalThis.$ };
     class Element { constructor() { this.style = {}; } }
     const name = { textContent: '' }, remove = new Element();
@@ -464,11 +473,11 @@ test('tag deletion dialog creates its preview and merges associations without jQ
 });
 
 test('tag initialization handles delegated manager click and registers events without jQuery', async () => {
-    const freshTags = await import('../public/scripts/tags.js');
-    const freshShell = await import('../public/scripts/character-tags-shell-context.js');
-    const { eventSource } = await import('../public/scripts/events.js');
-    const { Popup } = await import('../public/scripts/popup.js');
-    const { loadWorkspacePanelsModule } = await import('../public/scripts/workspace-panels-react-bridge.js');
+    const freshTags = await import('../app/lib/tags/index.js');
+    const freshShell = await import('../app/lib/tags/shell-context.js');
+    const { eventSource } = await import('../app/lib/events.ts');
+    const { Popup } = await import('../app/lib/dialogs/popup.js');
+    const { loadWorkspacePanelsModule } = await import('../app/lib/workspace/panels-bridge.js');
     const original = { document: globalThis.document, Element: globalThis.Element, $: globalThis.$ };
     class Element extends EventTarget {
         closest(selector) { return selector === '.tags_view' ? this : null; }
@@ -477,9 +486,12 @@ test('tag initialization handles delegated manager click and registers events wi
     const doc = new Element(); doc.createElement = () => new Element();
     globalThis.document = doc; globalThis.Element = Element;
     globalThis.$ = () => { throw new Error('tag initialization must not use jQuery'); };
-    freshShell.registerCharacterTagsShellContext({ state: { entitiesFilter: { getFilterData: () => ({ selected: [], excluded: [] }), setFilterData: vi.fn() } } });
+    freshShell.registerCharacterTagsShellContext({
+        ...popupMock,
+        state: { power_user: { tag_sort_mode: 'manual' }, entitiesFilter: { getFilterData: () => ({ selected: [], excluded: [] }), setFilterData: vi.fn() } },
+    });
     const cleanup = vi.fn();
-    loadWorkspacePanelsModule.mockResolvedValue({ publishTagManagementProps: () => cleanup });
+    workspacePanelsMock.publishTagManagementProps = () => cleanup;
     Popup.mockImplementation(function () { return { show: vi.fn(() => Promise.resolve(undefined)), completeCancelled: vi.fn() }; });
     try {
         freshTags.initTags();
@@ -488,9 +500,10 @@ test('tag initialization handles delegated manager click and registers events wi
         const event = new Event('click', { bubbles: true, cancelable: true });
         doc.dispatchEvent(event);
         expect(event.defaultPrevented).toBe(true);
-        await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
-        expect(Popup).toHaveBeenCalled();
-        expect(cleanup).toHaveBeenCalledTimes(1);
+        await vi.waitFor(() => {
+            expect(Popup).toHaveBeenCalled();
+            expect(cleanup).toHaveBeenCalledTimes(1);
+        });
     } finally { globalThis.document = original.document; globalThis.Element = original.Element; globalThis.$ = original.$; }
 });
 
@@ -506,8 +519,8 @@ test('message tag projection notifies React without mutating rows', () => {
 });
 
 test('ASK import displays existing, new and folder tags and removal affects the final assignment without jQuery', async () => {
-    const { callGenericPopup } = await import('../public/scripts/popup.js');
-    const { renderTemplateFragment } = await import('../public/scripts/templates.js');
+    const { callGenericPopup } = await import('../app/lib/dialogs/popup.js');
+    const { renderTemplateFragment } = await import('../app/lib/templates.ts');
     const original = { document: globalThis.document, $: globalThis.$ };
     class Node extends EventTarget {
         constructor() { super(); this.style = {}; this.children = []; this.attrs = {}; this.classList = { add: vi.fn(), contains: () => false }; }
@@ -559,8 +572,8 @@ test('ASK import displays existing, new and folder tags and removal affects the 
 
 
 test('ASK import limits card tags to 50 and retains removals without jQuery', async () => {
-    const { callGenericPopup } = await import('../public/scripts/popup.js');
-    const { renderTemplateFragment } = await import('../public/scripts/templates.js');
+    const { callGenericPopup } = await import('../app/lib/dialogs/popup.js');
+    const { renderTemplateFragment } = await import('../app/lib/templates.ts');
     const original = { document: globalThis.document, $: globalThis.$ };
     class Node extends EventTarget {
         constructor() {
@@ -771,8 +784,8 @@ test('native filter tag cycles selection and exclusion and updates the model', a
     globalThis.$ = () => { throw new Error('filter must not use jQuery'); };
     try {
         await (async fn => { vi.resetModules(); try { return await fn(); } finally { vi.resetModules(); } })(async () => {
-            const isolated = await import('../public/scripts/tags.js');
-            const context = await import('../public/scripts/character-tags-shell-context.js');
+            const isolated = await import('../app/lib/tags/index.js');
+            const context = await import('../app/lib/tags/shell-context.js');
             const helper = { getFilterData: () => ({ selected: [], excluded: [] }), setFilterData: vi.fn() };
             context.registerCharacterTagsShellContext({ state: { entitiesFilter: helper, DEFAULT_PRINT_TIMEOUT: 0 }, saveSettingsDebounced: vi.fn() });
             const tag = { id: 't', name: 'Tag' }, host = new Node();
@@ -787,7 +800,7 @@ test('native filter tag cycles selection and exclusion and updates the model', a
 });
 
 test('private legacy three-state toggler retains state transitions without an unused synthetic-click branch', () => {
-    const source = fs.readFileSync(new URL('../public/scripts/character-tags-filters.js', import.meta.url), 'utf8');
+    const source = fs.readFileSync(new URL('../app/lib/tags/filters.js', import.meta.url), 'utf8');
     const body = source.slice(source.indexOf('function toggleTagThreeState('), source.indexOf('\nfunction runTagFilters('));
     expect(body).not.toContain('simulateClick');
     const FILTER_STATES = Object.fromEntries(['SELECTED', 'EXCLUDED', 'UNDEFINED'].map(key => [key, { class: key.toLowerCase() }]));

@@ -1,7 +1,7 @@
 import { afterEach, expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import * as generation from '../app/compat/workspace-generation-compat.js';
+import * as generation from '../app/lib/generation/facade.js';
 
 afterEach(() => generation.resetGenerationCompatFacadeForTests());
 
@@ -57,8 +57,8 @@ test('shell metadata callbacks preserve live provider and active attempt model',
 });
 
 test('native tool cards read metadata from the generation compatibility entry', () => {
-    const source = readFileSync(new URL('../public/scripts/tool-calling.js', import.meta.url), 'utf8');
-    expect(source).toContain('import { getGeneratingApi, getGeneratingModel } from \'/react/login/workspace/generation-compat.js\'');
+    const source = readFileSync(new URL('../app/lib/generation/tools/tool-calling.js', import.meta.url), 'utf8');
+    expect(source).toContain('import { getGeneratingApi, getGeneratingModel } from \'../facade.js\'');
     expect(source).toContain('api: getGeneratingApi()');
     expect(source).toContain('model: pipelineMeta ? null : getGeneratingModel()');
     expect(source).not.toMatch(/getWorkspaceGenerating(?:Api|Model)/);

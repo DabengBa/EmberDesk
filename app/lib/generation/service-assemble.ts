@@ -1,14 +1,14 @@
 import type { PreparedGeneration } from './service-prepare';
 import type { GenerationState } from './service';
-import { TOKEN_PADDING, inject_ids } from '../../../public/scripts/constants.js';
-import { getWorldInfoPrompt } from '../../../public/scripts/world-info-service.js';
-import { applyChatMemoryToCoreChat } from '../../../public/scripts/chat-memory-service.js';
+import { TOKEN_PADDING, inject_ids } from '../constants.ts';
+import { getWorldInfoPrompt } from '../world-info/world-info-service.js';
+import { applyChatMemoryToCoreChat } from '../chat/memory/chat-memory-service.js';
 import {
     getPipelineTriggerTag, getPreviewPipelineTriggerTag, getRunnablePipeline,
     previewPipelineRequestShaping, resolvePipelineModel, resolvePreviewPipelineModel,
-} from '../../../public/scripts/reply-pipeline.js';
-import { getChatCompletionModelFromSettings } from '../../../public/scripts/openai-provider-capabilities.js';
-import { getPipelineRunState } from '../../../public/scripts/reply-pipeline-core.js';
+} from './pipeline/reply-pipeline.js';
+import { getChatCompletionModelFromSettings } from './openai/openai-provider-capabilities.js';
+import { getPipelineRunState } from './pipeline/reply-pipeline-core.js';
 import { derivePreviewBudget } from './shared-state';
 import {
     shell, getGenerationLifecycleService, prepareOpenAIMessages, getCharacterCardFields,

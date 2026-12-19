@@ -3,7 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import type { createPopper } from '@popperjs/core';
-import { cancelOpacity, transitionOpacity } from '../../../public/scripts/chat-ui-motion.js';
+import { cancelOpacity, transitionOpacity } from '../../lib/chat/ui-motion';
 import { createOptionsMenuController } from '../../lib/history-panel-service';
 import { optionsMenuStyles as styles } from './options-menu.styles';
 import { getOptionsMenuBranchVisibilityState, subscribeOptionsMenuBranchVisibility } from './options-menu-state';

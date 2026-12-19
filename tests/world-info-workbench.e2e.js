@@ -11,7 +11,7 @@ async function openWorldInfo(page) {
     // (replaceChildren) and drops the session-bound selection, so when a
     // restore may still be in flight we wait for it instead of double-opening.
     const wiRestoring = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         return (
             window.innerWidth > 1000
         && getContext()?.accountStorage?.getItem('WINavOpened') === 'true'
@@ -171,7 +171,7 @@ test.describe('world info workbench', () => {
         })));
         await page.locator('dialog[data-local-dialog] [data-local-focus="confirm"]').click();
         await expect(page.locator('dialog[data-local-dialog] [data-local-focus="overwrite"]')).toBeVisible();
-        await page.evaluate(async () => (await import('/react/login/workspace/world-info-panel.js')).clearWorldInfoPanelProps());
+        await page.evaluate(async () => (await window.__emberDeskTest.load('world-info-panel')).clearWorldInfoPanelProps());
         await expect(page.locator('#world_import_file')).toBeEnabled({ timeout: 5000 });
         await expect(page.locator('dialog[data-local-dialog]')).toHaveCount(0);
         expect(writes).toEqual([]);
@@ -457,7 +457,7 @@ test.describe('World Info ownership', () => {
     test('slow book switch preserves edits started while the destination loads', async ({ page }) => {
         const [a, b] = await importBooks(page, 'slow-book-switch');
         await selectEntry(page, a);
-        await page.evaluate(async name => (await import('/scripts/world-info-state.js')).worldInfoCache.delete(name), b);
+        await page.evaluate(async name => (await window.__emberDeskTest.load('world-info-state')).worldInfoCache.delete(name), b);
         let release;
         const gate = new Promise(resolve => { release = resolve; });
         let reads = 0;
@@ -478,7 +478,7 @@ test.describe('World Info ownership', () => {
         const loaded = page.waitForResponse(response => response.url().includes('/api/worldinfo/get') && response.request().postDataJSON()?.name === b);
         release();
         await loaded;
-        await expect.poll(() => page.evaluate(async name => (await import('/scripts/world-info-state.js')).worldInfoCache.has(name), b)).toBe(true);
+        await expect.poll(() => page.evaluate(async name => (await window.__emberDeskTest.load('world-info-state')).worldInfoCache.has(name), b)).toBe(true);
         await expect(page.locator('[data-world-info-react-control="world-select"]')).toHaveValue(a);
         await expect(content).toHaveValue('draft during slow book switch');
         await expect(page.locator('[data-world-info-react-section="ops"]')).toContainText('保存失败');
@@ -691,7 +691,7 @@ test.describe('World Info ownership', () => {
     test('a delayed entry selection cannot discard edits started while it loads', async ({ page }) => {
         const [a] = await importBooks(page, 'selection-race');
         await selectEntry(page, a);
-        await page.evaluate(async name => (await import('/scripts/world-info-state.js')).worldInfoCache.delete(name), a);
+        await page.evaluate(async name => (await window.__emberDeskTest.load('world-info-state')).worldInfoCache.delete(name), a);
         let release;
         const gate = new Promise(resolve => { release = resolve; });
         let reads = 0;
@@ -726,14 +726,14 @@ test.describe('World Info ownership', () => {
             return event.defaultPrevented;
         });
         expect(prevented).toBe(true);
-        const opened = await page.evaluate(async name => (await import('/scripts/world-info.js')).openWorldInfoEditor(name), b);
+        const opened = await page.evaluate(async name => (await window.__emberDeskTest.load('world-info')).openWorldInfoEditor(name), b);
         expect(opened).toBe(false);
-        expect(await page.evaluate(async () => (await (await import('/scripts/world-info.js')).getWorldInfoReactPanelState()).selectedWorldName)).toBe(a);
+        expect(await page.evaluate(async () => (await (await window.__emberDeskTest.load('world-info')).getWorldInfoReactPanelState()).selectedWorldName)).toBe(a);
         await expect(keyword).toHaveValue('unfinished keyword');
         await keyword.press('Enter');
         await expect(page.locator('[data-world-info-react-section="ops"]')).toContainText('已保存');
-        expect(await page.evaluate(async name => (await import('/scripts/world-info.js')).openWorldInfoEditor(name), b)).toBe(true);
-        expect(await page.evaluate(async () => (await (await import('/scripts/world-info.js')).getWorldInfoReactPanelState()).selectedWorldName)).toBe(b);
+        expect(await page.evaluate(async name => (await window.__emberDeskTest.load('world-info')).openWorldInfoEditor(name), b)).toBe(true);
+        expect(await page.evaluate(async () => (await (await window.__emberDeskTest.load('world-info')).getWorldInfoReactPanelState()).selectedWorldName)).toBe(b);
         await page.reload();
         await testSetup.awaitST({ page });
         await openWorldInfo(page);
@@ -796,7 +796,7 @@ test.describe('World Info ownership', () => {
         const content = page.locator('[data-world-info-react-field="content"]');
         await content.fill('draft survives failed book read');
         await expect(page.locator('[data-world-info-react-section="ops"]')).toContainText('保存失败');
-        await page.evaluate(async name => (await import('/scripts/world-info-state.js')).worldInfoCache.delete(name), a);
+        await page.evaluate(async name => (await window.__emberDeskTest.load('world-info-state')).worldInfoCache.delete(name), a);
         await page.route('**/api/worldinfo/get', route => route.fulfill({ status: 503, body: 'unavailable' }));
         const failedRead = page.waitForResponse(response => response.url().endsWith('/api/worldinfo/get') && response.status() === 503);
         await page.getByLabel('搜索条目').fill('not a match');
@@ -934,7 +934,7 @@ test.describe('UI hardening', () => {
         // shard. The normal drawer open path cannot close pinned siblings, so
         // clear it explicitly before opening the center regex drawer.
         await page.evaluate(async () => {
-            const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
+            const { closeWorkspaceChildSlotHost } = await window.__emberDeskTest.load('main-chat-runtime');
             closeWorkspaceChildSlotHost('left-nav-panel', { force: true });
         });
         await expect(page.locator('#left-nav-panel')).toHaveClass(/closedDrawer/);
@@ -944,7 +944,7 @@ test.describe('UI hardening', () => {
         // 4010) cover the regex drawer. Wait for that restore to settle first;
         // the regex open path then closes the unpinned drawer.
         const wiRestorePending = await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return (
                 window.innerWidth > 1000
             && getContext()?.accountStorage?.getItem('WINavOpened') === 'true'

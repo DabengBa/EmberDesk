@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEventHandler, type ReactNode } from 'react';
 import * as stylex from '@stylexjs/stylex';
-import { translate, useTranslated } from '../../compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { tagSurfaceStyles as s } from '../../styles/tags.styles';
 import { tagStyles } from '@/styles/character-contract.styles';
 import {

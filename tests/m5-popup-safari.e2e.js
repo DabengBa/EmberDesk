@@ -4,7 +4,7 @@ import { testSetup } from './frontend/frontent-test-utils.js';
 test('Safari popup styles follow live body, large-dialog and textarea state', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { Popup, POPUP_TYPE } = await import('/scripts/popup.js');
+        const { Popup, POPUP_TYPE } = await window.__emberDeskTest.load('popup');
         document.body.classList.add('safari');
         window.safariPopup = new Popup('<h3>Safari test</h3>', POPUP_TYPE.TEXT);
         void window.safariPopup.show();

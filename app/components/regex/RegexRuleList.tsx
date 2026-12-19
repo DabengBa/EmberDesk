@@ -1,7 +1,8 @@
 import { useCollapsible } from '@astryxdesign/core';
+import { useHotkey } from '@tanstack/react-hotkeys';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import * as stylex from '@stylexjs/stylex';
-import { translate } from '@/compat/i18n.js';
+import { translate } from '../../lib/i18n/index.ts';
 import { ContractButton } from '../contract/ContractButton';
 import { ContractIconButton } from '../contract/ContractIconButton';
 import type { RegexListAction, RegexListBridge, RegexListGroup, RegexRuleRef, RegexScriptType } from './regex-list-types';
@@ -152,15 +153,19 @@ function RegexRuleRow({ list, group, rule, index }: { list: List; group: RegexLi
 
     const ref = { groupKey: group.key, id: rule.id };
     const label = rule.scriptName;
+    useHotkey(
+        'Escape',
+        () => {
+            setIsOpen(false);
+            trigger.current?.querySelector('button')?.focus();
+        },
+        { enabled: isOpen, ignoreInputs: false },
+    );
     useEffect(() => {
         if (!isOpen) return;
         const outside = (event: MouseEvent) => { if (event.target instanceof Node && !menu.current?.contains(event.target)) setIsOpen(false); };
-        const escape = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') { event.stopPropagation(); setIsOpen(false); trigger.current?.querySelector('button')?.focus(); }
-        };
         document.addEventListener('click', outside);
-        document.addEventListener('keydown', escape);
-        return () => { document.removeEventListener('click', outside); document.removeEventListener('keydown', escape); };
+        return () => { document.removeEventListener('click', outside); };
     }, [isOpen, setIsOpen]);
     const command = (action: RegexListAction) => { setIsOpen(false); void list.execute(action); };
     return <div className={`regex-script-label regex-react-row${rule.disabled ? ' regex-react-disabled' : ''} ${listClass}`} onDragOver={event => { if (!list.pending) event.preventDefault(); }} onDrop={event => {

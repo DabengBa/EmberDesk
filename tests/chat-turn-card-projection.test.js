@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { projectChatTurnCards } from '../public/scripts/chat-turn-card-projection.js';
+import { projectChatTurnCards } from '../app/lib/chat/messages/chat-turn-card-projection.js';
 import { readRepoFile } from './helpers/frontend-structure-contract.js';
 
 const row = (id, role, rootClassNames = []) => ({ id, role, rootClassNames });

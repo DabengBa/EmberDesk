@@ -1,24 +1,31 @@
-import { substituteParams, name1, extension_prompt_roles, getExtensionPromptByName } from '/react/login/workspace/prompt-runtime.js';
-import toastr from '/scripts/notifications.js';
-import { characters, this_chid, menu_type, create_save, getCurrentChatId } from '/react/login/workspace/characters.js';
-import { openWorkspaceShellWorldInfo } from '/scripts/world-info.js';
-import { power_user } from '/scripts/power-user.js';
-import { getCharaFilename } from '/scripts/utils.js';
-import { feature_settings } from '/scripts/feature-settings.js';
-import { getTagKeyForEntity } from '/scripts/tags.js';
-import { getRegexedString, regex_placement } from '/scripts/extensions/regex/engine.js';
-import { getTokenCountAsync } from '/scripts/tokenizers.js';
-import { chat_metadata } from '/react/login/workspace/chat-state.js';
-import { getContext } from '/scripts/st-context.js';
-import { event_types, eventSource } from '/scripts/events.js';
-import { registerWorldInfoShellContext } from '/scripts/world-info-shell-context.js';
-import { createOrEditCharacter, getOneCharacter, select_selected_character } from '/scripts/character-lifecycle-service.js';
-import { saveMetadata } from '/scripts/chat-ops-service.js';
-import { getRequestHeaders } from '/scripts/request-context.js';
+import { substituteParams, name1, extension_prompt_roles, getExtensionPromptByName } from '../generation/prompt-runtime.js';
+import toastr from '../notifications.js';
+import { characters, this_chid, menu_type, create_save, getCurrentChatId } from './workspace-characters.ts';
+import { openWorkspaceShellWorldInfo, world_names, importEmbeddedWorldInfo } from '../world-info/world-info.js';
+import { power_user } from '../settings/power-user.js';
+import { getCharaFilename } from '../utils/index.ts';
+import { feature_settings } from '../settings/feature-settings.js';
+import { getTagKeyForEntity } from '../tags/index.js';
+import { getRegexedString, regex_placement, isScopedScriptsAllowed, allowScopedScripts } from '../regex/engine.js';
+import { registerImportConfirmPorts } from './import-confirm/shell-context.js';
+import { getTokenCountAsync } from '../tokenizers/index.ts';
+import { chat_metadata } from '../../stores/chat-store.ts';
+import { extension_prompts } from '../generation/shared-state-runtime.ts';
+import { event_types, eventSource } from '../events.ts';
+import { registerWorldInfoShellContext } from '../world-info/world-info-shell-context.js';
+import { createOrEditCharacter, getOneCharacter, select_selected_character } from './character-lifecycle-service.js';
+import { saveMetadata } from '../chat/chat-ops-service.js';
+import { getRequestHeaders } from '../request-context.ts';
 import { getCharacterWorldDraftIdentity, saveCharacterDebounced, authoringCharacterOperations } from './authoring-runtime.js';
 import { saveSettings } from '../settings/runtime.js';
 
 export function installWorldInfoRuntime() {
+    registerImportConfirmPorts({
+        getWorldNames: () => world_names,
+        importEmbeddedWorldInfo: (...args) => importEmbeddedWorldInfo(...args),
+        isScopedScriptsAllowed: (...args) => isScopedScriptsAllowed(...args),
+        allowScopedScripts: (...args) => allowScopedScripts(...args),
+    });
     registerWorldInfoShellContext({
         saveSettings: () => saveSettings(),
         substituteParams: (value) => substituteParams(value),
@@ -46,7 +53,7 @@ export function installWorldInfoRuntime() {
         getTokenCountAsync: (text, padding) => getTokenCountAsync(text, padding),
         getRegexedString: (content, placement, options) => getRegexedString(content, placement, options),
         regexPlacement: regex_placement,
-        getExtensionContext: () => getContext(),
+        getExtensionContext: () => ({ extensionPrompts: extension_prompts }),
         get powerUserSettings() { return power_user; },
         get featureSettings() { return feature_settings; },
         toastr,

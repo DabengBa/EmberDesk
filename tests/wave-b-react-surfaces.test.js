@@ -19,7 +19,7 @@ describe('Wave B React surfaces', () => {
 
         const debuggerPanel = readRepoFile('app/components/regex/RegexDebugger.tsx');
         const importTarget = readRepoFile('app/components/regex/RegexImportTargetControl.tsx');
-        const indexJs = readRepoFile('public/scripts/extensions/regex/index.js');
+        const indexJs = readRepoFile('app/lib/regex/index.js');
 
         // Editor: React-controlled form keeps the legacy field classes and IDs.
         for (const token of [
@@ -69,7 +69,7 @@ describe('Wave B React surfaces', () => {
         // Legacy adapter publishes declarative popup props instead of fetching templates.
         expect(indexJs).toContain('openWorkspacePopupPanel(\'regexEditor\', {');
         // The drawer itself is declarative; feature init publishes its bridges.
-        expect(indexJs).toContain('document.dispatchEvent(new CustomEvent(\'emberdesk:regex-panel-props\'');
+        expect(indexJs).toContain('publishRegexPanelProps(props);');
         expect(readRepoFile('app/components/workspace/WorkspaceHost.tsx')).toContain('<WorkspaceRegexPanel />');
         expect(indexJs).toContain('openWorkspacePopupPanel(\'regexDebugger\', {');
         expect(indexJs).toContain('openWorkspacePopupPanel(\'regexImportTarget\', {');
@@ -96,22 +96,13 @@ describe('Wave B React surfaces', () => {
         ]) {
             expect(indexJs).not.toContain(binding);
         }
-
-        // Migrated templates are deleted; embedded-script alert templates remain.
-        for (const gone of ['editor.html', 'dropdown.html', 'debugger.html', 'importTarget.html']) {
-            expect(fs.existsSync(path.join(repoRoot, 'public/scripts/extensions/regex', gone))).toBe(false);
-        }
-        for (const kept of ['embeddedScripts.html', 'presetEmbeddedScripts.html']) {
-            expect(fs.existsSync(path.join(repoRoot, 'public/scripts/extensions/regex', kept))).toBe(true);
-        }
-        expect(fs.existsSync(path.join(repoRoot, 'public/scripts/extensions/regex/scriptTemplate.html'))).toBe(false);
     });
 
     test('tool bindings surface lives inside the regex drawer', () => {
         const settings = readRepoFile('app/components/regex/RegexSettingsPanel.tsx');
         const panel = readRepoFile('app/components/regex/ToolBindingsPanel.tsx');
         const editor = readRepoFile('app/components/regex/ToolBindingEditor.tsx');
-        const bindingsJs = readRepoFile('public/scripts/tool-bindings.js');
+        const bindingsJs = readRepoFile('app/lib/generation/tools/tool-bindings.js');
         const workspacePanels = readRepoFile('app/workspace-panels.tsx');
 
         // The regex workbench stays mounted (hidden tab panels) so legacy
@@ -151,7 +142,7 @@ describe('Wave B React surfaces', () => {
 
     test('tag management popup content is React-owned', () => {
         const component = readRepoFile('app/components/tags/TagManagement.tsx');
-        const tags = readRepoFile('public/scripts/tags.js') + readRepoFile('public/scripts/character-tags-popup.js');
+        const tags = readRepoFile('app/lib/tags/index.js') + readRepoFile('app/lib/tags/popup.js');
 
         for (const token of [
             'className="menu_button menu_button_icon tag_view_prune"',
@@ -166,12 +157,11 @@ describe('Wave B React surfaces', () => {
 
         expect(tags).toContain('workspacePanels.publishTagManagementProps(tagManagementHost,');
         expect(tags).not.toContain('renderTemplateAsync(\'tagManagement\'');
-        expect(fs.existsSync(path.join(repoRoot, 'public/scripts/templates/tagManagement.html'))).toBe(false);
     });
 
     test('macro browser is React-owned; legacy keeps shared detail renderers', () => {
         const component = readRepoFile('app/components/macros/MacroBrowser.tsx');
-        const adapter = readRepoFile('public/scripts/macros/engine/MacroBrowser.js');
+        const adapter = readRepoFile('app/lib/macros/engine/MacroBrowser.js');
         const workspacePanels = readRepoFile('app/workspace-panels.tsx');
 
         // React surface keeps the class contract used by macros.css.
@@ -200,7 +190,7 @@ describe('Wave B React surfaces', () => {
         expect(component).toContain('threshold: 0.2');
 
         const row = (readRepoFile('app/components/main-chat/MainChatMessageRow.tsx') + readRepoFile('app/components/main-chat/MainChatMessageRowFragments.tsx') + readRepoFile('app/components/main-chat/message-row-presentation.ts'));
-        const systemMessages = readRepoFile('public/scripts/system-messages.js');
+        const systemMessages = readRepoFile('app/lib/chat/messages/system-messages.js');
         expect(row).toContain('message.extraType === \'macros\'');
         expect(row).toContain('<MacroBrowserPanel');
         expect(row).toContain('getAllMacros({ excludeHiddenAliases: true })');
@@ -215,13 +205,13 @@ describe('Wave B React surfaces', () => {
         expect(adapter).toContain('renderMacroDetails } from');
         expect(adapter).not.toContain('document.createElement');
         expect(adapter).toContain('export function formatMacroSignature(');
-        const autocomplete = readRepoFile('public/scripts/autocomplete/EnhancedMacroAutoCompleteOption.js');
+        const autocomplete = readRepoFile('app/lib/macros/autocomplete/EnhancedMacroAutoCompleteOption.js');
         expect(autocomplete).toContain('renderMacroDetails');
     });
 
     test('mountSmallPanel commits synchronously for post-mount binding', () => {
         const workspacePanels = readRepoFile('app/workspace-panels.tsx');
-        const portal = readRepoFile('app/compat/workspace-portals.tsx');
+        const portal = readRepoFile('app/components/workspace/workspace-portals.tsx');
         expect(workspacePanels).toMatch(/function mountSmallPanel[\s\S]*?portal\.render\([\s\S]*?true,\s*\);/);
         expect(portal).toContain('if (synchronous) flushSync(update);');
     });

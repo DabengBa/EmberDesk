@@ -1,10 +1,10 @@
 import { describe, expect, vi, test } from 'vitest';
 
-vi.doMock('../public/scripts/constants.js', () => ({ IGNORE_SYMBOL: 'ignore' }));
-vi.doMock('../public/scripts/i18n.js', () => ({
+vi.doMock('../app/lib/constants.ts', () => ({ IGNORE_SYMBOL: 'ignore' }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({
     translate: value => value === 'Turn ${0}: ${1}' ? '第${0}轮：${1}' : value,
 }));
-const { IGNORE_SYMBOL } = await import('../public/scripts/constants.js');
+const { IGNORE_SYMBOL } = await import('../app/lib/constants.ts');
 
 const {
     CHAT_MEMORY_MAX_AUTO_ATTEMPTS,
@@ -22,7 +22,7 @@ const {
     renderSummaryWrap,
     resolveChatMemorySettings,
     stripMarkupForSummary,
-} = await import('../public/scripts/chat-memory-core.js');
+} = await import('../app/lib/chat/memory/chat-memory-core.js');
 
 let idCounter = 0;
 const nextId = () => `id-${++idCounter}`;

@@ -36,7 +36,7 @@ test.describe('official SillyTavern character card import', () => {
     test('file replacement keeps the original target after switching characters', async ({ page }) => {
         await testSetup.awaitST({ page });
         const select = name => page.evaluate(async name => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             context.chatCompletionSettings.chat_memory_enabled = false;
             const id = context.characters.findIndex(item => item.name === name);
@@ -66,7 +66,7 @@ test.describe('official SillyTavern character card import', () => {
         expect((await saved).ok()).toBe(true);
         await expect.poll(async () => JSON.parse((await fetchCharacterByAvatarUrl(page, target)).text).name).toBe(replacementName);
         await expect.poll(() => page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             return context.characters[context.characterId]?.avatar;
         })).toBe('dev-character-047.png');

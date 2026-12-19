@@ -1,18 +1,18 @@
 import { expect, vi, test } from 'vitest';
 
 const callbacks = new Map();
-vi.doMock('../public/scripts/events.js', () => ({
+vi.doMock('../app/lib/events.ts', () => ({
     event_types: { CHARACTER_PAGE_LOADED: 'page' },
     eventSource: { on: (name, callback) => callbacks.set(name, callback) },
 }));
-vi.doMock('../public/scripts/BulkEditOverlay.js', () => ({
+vi.doMock('../app/lib/characters/bulk-edit/BulkEditOverlay.js', () => ({
     BulkEditOverlay: class { static containerId = 'rm_print_characters_block'; static characterClass = 'character_select'; },
     BulkEditOverlayState: { select: 'select', browse: 'browse' },
     CharacterContextMenu: class {},
 }));
 
-const { registerCharacterLifecycleShellContext } = await import('../public/scripts/character-lifecycle-shell-context.js');
-const bulkEditModule = await import('../public/scripts/bulk-edit.js');
+const { registerCharacterLifecycleShellContext } = await import('../app/lib/characters/lifecycle-shell-context.ts');
+const bulkEditModule = await import('../app/lib/characters/bulk-edit/bulk-edit.js');
 const { initBulkEdit } = bulkEditModule;
 
 test('React bulk controls, page reload and selection work without jQuery', async () => {

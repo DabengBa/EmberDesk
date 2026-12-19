@@ -1,7 +1,7 @@
 /* global location */
 import { beforeEach, expect, vi, test } from 'vitest';
 
-vi.doMock('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../app/lib/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
 const state = {};
 const shell = {
@@ -23,15 +23,14 @@ const shell = {
     getCharacters: () => { state.characters = [{ name: 'New', avatar: 'new.png' }]; },
     selectCharacterById: id => { state.this_chid = id; },
 };
-vi.doMock('../public/scripts/events.js', () => ({ eventSource: { emit: vi.fn() }, event_types: {} }));
-vi.doMock('../public/scripts/character-authoring.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
-vi.doMock('../public/scripts/character-list-state.js', () => ({ getCharacterDeleteCandidates: (characters, ids) => ids.map(avatar => ({ avatar, character: characters.find(c => c.avatar === avatar), index: 0 })), shouldRefreshCharacterAfterEdit: vi.fn() }));
-vi.doMock('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({}) }));
-vi.doMock('../public/scripts/utils.js', () => ({ escapeHtml: value => value, waitUntilCondition: vi.fn() }));
-vi.doMock('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
-vi.doMock('../public/scripts/character-lifecycle-shell-context.js', () => ({ requireCharacterLifecycleShellContext: () => shell }));
-const { installCharacterReadPorts, renameCharacter, deleteCharacter } = await import('../public/scripts/character-lifecycle-service.js');
-const { setCharacterExternalMediaAuthorization } = await import('../public/scripts/character-external-media-authorization.js');
+vi.doMock('../app/lib/events.ts', () => ({ eventSource: { emit: vi.fn() }, event_types: {} }));
+vi.doMock('../app/lib/characters/authoring-model.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
+vi.doMock('../app/lib/characters/list-state.ts', () => ({ getCharacterDeleteCandidates: (characters, ids) => ids.map(avatar => ({ avatar, character: characters.find(c => c.avatar === avatar), index: 0 })), shouldRefreshCharacterAfterEdit: vi.fn() }));
+vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({}) }));
+vi.doMock('../app/lib/dialogs/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
+vi.doMock('../app/lib/characters/lifecycle-shell-context.ts', () => ({ requireCharacterLifecycleShellContext: () => shell }));
+const { installCharacterReadPorts, renameCharacter, deleteCharacter } = await import('../app/lib/characters/character-lifecycle-service.js');
+const { setCharacterExternalMediaAuthorization } = await import('../app/lib/characters/external-media-authorization.ts');
 
 installCharacterReadPorts({
     readCharacter: async () => null,

@@ -1,53 +1,13 @@
 // Declarations inferred from the existing shared browser JavaScript modules.
 // Runtime imports continue to use the original JavaScript files.
 
-declare module '*/public/scripts/ui-locale.js' {
-    /**
-     * UI locale authority.
-     *
-     * One storage key, one supported-locale list, one fallback rule. Lives under
-     * `public/scripts/` because that is the only directory the browser shell serves
-     * as static assets; both the legacy shell (`public/scripts/i18n.js`) and the
-     * React surfaces import this single module, so neither side keeps its own copy
-     * of the list or the default.
-     */
-    export const UI_LOCALE_STORAGE_KEY = "language";
-    export const DEFAULT_UI_LOCALE = "zh-cn";
-    /** @type {{ id: string, label: string }[]} */
-    export const uiLocaleOptions: {
-        id: string;
-        label: string;
-    }[];
-    /**
-     * Resolves a saved language value to a supported locale id. Missing, empty, and
-     * unknown values (including languages retired before this contract) fall back
-     * to Simplified Chinese.
-     * @param {string|null|undefined} language Saved language value
-     * @returns {string} Supported locale id
-     */
-    export function resolveUiLocale(language: string | null | undefined): string;
-    /**
-     * Reads the saved UI locale.
-     * @returns {string} Supported locale id
-     */
-    export function readStoredUiLocale(): string;
-    /**
-     * Persists the UI language and reloads so every surface re-initializes against
-     * the new locale data.
-     * @param {string} language Locale id
-     * @returns {void}
-     */
-    export function setUiLocale(language: string): void;
-
-}
-
-declare module '*/public/scripts/world-info-import-placement.js' {
+declare module '*/app/lib/world-info/world-info-import-placement.js' {
     /** Route imported entries through the preset's World Info marker by default. */
     export function setImportedWorldInfoPositions(entries: any): void;
 
 }
 
-declare module '*/public/scripts/chat-memory-shared.js' {
+declare module '*/app/lib/chat/memory/chat-memory-shared.js' {
     /** Browser-independent chat memory rules; translations and ignore key are supplied by the caller. */
     export function createChatMemoryCore(translate: any, IGNORE_SYMBOL: any): ChatMemoryCore;
     interface ChatMemoryCore {
@@ -144,7 +104,7 @@ declare module '*/public/scripts/chat-memory-shared.js' {
 
 }
 
-declare module '*/public/scripts/openai-provider-capabilities.js' {
+declare module '*/app/lib/generation/openai/openai-provider-capabilities.js' {
     export const CHAT_COMPLETION_SOURCES: {
         OPENAI: string;
     };
@@ -178,7 +138,11 @@ declare module '*/public/scripts/openai-provider-capabilities.js' {
 
 }
 
-declare module '*/public/scripts/reply-pipeline-core.js' {
+declare module '*/app/lib/chat/memory/pipeline-markup.js' {
+    export function stripPipelineMarkup(content: string, invocations: readonly unknown[]): string;
+}
+
+declare module '*/app/lib/generation/pipeline/reply-pipeline-core.js' {
     /**
      * Reply pipeline — pure logic.
      *
@@ -382,167 +346,7 @@ declare module '*/public/scripts/reply-pipeline-core.js' {
 
 }
 
-declare module '*/public/scripts/tool-bindings-core.js' {
-    /**
-     * Pure helpers for user-defined tool bindings.
-     *
-     * This module is dependency-free on purpose: it is unit-tested directly in a
-     * Node environment and consumed by tool-bindings.js (loader + UI wiring) and
-     * tool-calling.js (capability gate) in the browser.
-     */
-    /**
-     * OpenAI-compatible tool name: 1-64 chars of [a-zA-Z0-9_-].
-     */
-
-    export const DEFAULT_PIPELINE_ACTION = "if (typeof args.content !== \"string\" || !args.content.trim()) return \"\"; return args.content;";
-    export type ToolBinding = {
-        /**
-         * Stable identifier inside feature_settings.tool_bindings.
-         */
-        id: string;
-        /**
-         * Disabled bindings stay persisted but are not registered.
-         */
-        enabled: boolean;
-        /**
-         * Tool name sent to the API (tools[].function.name).
-         */
-        name: string;
-        /**
-         * Optional UI label; falls back to name.
-         */
-        displayName: string;
-        /**
-         * Model-facing tool description.
-         */
-        description: string;
-        /**
-         * JSON Schema for the tool parameters.
-         */
-        parameters: object;
-        /**
-         * JavaScript body run as `async (args) => result`.
-         */
-        actionBody: string;
-        /**
-         * Optional JS body formatting the call toast.
-         */
-        formatMessageBody: string;
-        /**
-         * Hide the call in chat and skip follow-up generation.
-         */
-        stealth: boolean;
-    };
-    /**
-     * @typedef {object} ToolBinding
-     * @property {string} id Stable identifier inside feature_settings.tool_bindings.
-     * @property {boolean} enabled Disabled bindings stay persisted but are not registered.
-     * @property {string} name Tool name sent to the API (tools[].function.name).
-     * @property {string} displayName Optional UI label; falls back to name.
-     * @property {string} description Model-facing tool description.
-     * @property {object} parameters JSON Schema for the tool parameters.
-     * @property {string} actionBody JavaScript body run as `async (args) => result`.
-     * @property {string} formatMessageBody Optional JS body formatting the call toast.
-     * @property {boolean} stealth Hide the call in chat and skip follow-up generation.
-     */
-    /**
-     * Checks whether a tool name is acceptable for the OpenAI tools schema.
-     * @param {unknown} name Candidate name
-     * @returns {boolean}
-     */
-    export function isValidToolName(name: unknown): boolean;
-    /**
-     * Normalizes a parameters value into a JSON Schema object. Anything that is
-     * not a plain object falls back to an empty object schema.
-     * @param {unknown} raw Raw stored value (or textarea-parsed JSON)
-     * @returns {object}
-     */
-    export function sanitizeToolParameters(raw: unknown): object;
-    /**
-     * Normalizes one raw binding entry. Returns null for entries that cannot be
-     * registered (missing/invalid name).
-     * @param {unknown} raw Stored entry
-     * @returns {ToolBinding|null}
-     */
-
-    /**
-     * Normalizes the stored binding list. Non-array input yields an empty list.
-     * @param {unknown} list Raw feature_settings.tool_bindings value
-     * @returns {ToolBinding[]}
-     */
-    export function normalizeToolBindings(list: unknown): ToolBinding[];
-    /** Add missing pipeline carriers; only explicit authoring activates existing bindings. */
-    /** @param {any[]} store @param {string[]} names @param {{activate?: boolean, registeredNames?: string[]}} [options] */
-    export function ensurePipelineToolBindings(store: any[], names: string[], { activate, registeredNames }?: {
-        activate?: boolean;
-        registeredNames?: string[];
-    }): boolean;
-    /**
-     * Capability gate: tool calling is on when at least one binding is enabled.
-     * @param {unknown} list Raw or normalized binding list
-     * @returns {boolean}
-     */
-    export function hasEnabledToolBindings(list: unknown): boolean;
-    /**
-     * Compiles a stored action body into the tool action function. The user code
-     * receives exactly one parameter (`args`); runtime and syntax errors are
-     * returned as an `{ok:false}` payload so the model sees a failed tool result
-     * instead of a broken generation loop.
-     * @param {string} actionBody JavaScript body executed as `async (args) => result`
-     * @returns {(args: object) => Promise<any>}
-     */
-    export function createToolAction(actionBody: string): (args: object) => Promise<any>;
-    /**
-     * Compiles an optional formatMessage body into the ToolDefinition callback.
-     * Returns null when no body is stored. Failures degrade to a null-ish string
-     * so a bad formatter never breaks invocation.
-     * @param {string} formatMessageBody JavaScript body executed as `async (parameters) => string`
-     * @returns {((parameters: object) => Promise<string|null>)|null}
-     */
-    export function createToolFormatMessage(formatMessageBody: string): ((parameters: object) => Promise<string | null>) | null;
-
-}
-
-declare module '*/public/scripts/util/primitives.js' {
-    /**
-     * Leaf-level pure utilities with zero module dependencies.
-     * Safe to import from domain modules without pulling the utils.js graph.
-     */
-    /**
-     * cyrb53 (c) 2018 bryc ({@link https://github.com/bryc/code/blob/master/jshash/experimental/cyrb53.js|github.com/bryc})
-     * License: Public domain (or MIT if needed). Attribution appreciated.
-     * A fast and simple 53-bit string hash function with decent collision resistance.
-     * Largely inspired by MurmurHash2/3, but with a focus on speed/simplicity.
-     * @param {string} str The string to hash.
-     * @param {number} [seed=0] The seed to use for the hash.
-     * @returns {number} The hash code.
-     */
-    export function getStringHash(str: string, seed?: number): number;
-    /**
-     * Sets a value in a nested object at the given dot-separated path.
-     * @param {object} obj Object to set the value on
-     * @param {string} path Dot-separated key path (e.g. "data.extensions.myKey")
-     * @param {any} value The value to set
-     */
-    export function setValueByPath(obj: object, path: string, value: any): void;
-    /**
-     * Generates a stable id for an option from its text/value.
-     * @param {string|object} option Option or option text
-     * @returns {string} Option id
-     */
-    export function getOptionId(option: string | object): string;
-    /**
-     * Escapes a string for use in a regular expression.
-     * @param {string} string The string to escape.
-     * @returns {string} The escaped string.
-     * @example
-     * escapeRegex('^Hello$'); // '\\^Hello\\$'
-     */
-    export function escapeRegex(string: string): string;
-
-}
-
-declare module '*/public/scripts/world-info-keywords.js' {
+declare module '*/app/lib/world-info/world-info-keywords.js' {
     /**
      * Gets a real regex object from a slash-delimited regex string.
      * Delimiter is `/` and each occurrence inside the regex has to be escaped.
@@ -551,11 +355,6 @@ declare module '*/public/scripts/world-info-keywords.js' {
      * @returns {RegExp|null} The regex object, or null if not a valid regex
      */
     export function parseRegexFromString(input: string): RegExp | null;
-    /**
-     * Validates if a string is a valid slash-delimited regex.
-     * @param {string} input - A delimited regex string
-     * @returns {boolean} Whether this would be a valid regex that can be parsed and executed
-     */
 
     /**
      * Tokenizer parsing input and splitting it into keywords and regexes.

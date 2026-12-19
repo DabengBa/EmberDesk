@@ -1,0 +1,25 @@
+{
+  "retiredForwardingShells": [
+    "public/scripts/action-loader.js",
+    "public/scripts/character-lifecycle-service.js",
+    "public/scripts/chat-domain.js",
+    "public/scripts/chat-generation-auto-recovery.js",
+    "public/scripts/chat-generation-command-service.js",
+    "public/scripts/chat-generation-lifecycle.js",
+    "public/scripts/chat-message-commands.js",
+    "public/scripts/chat-message-reasoning-commands.js",
+    "public/scripts/chat-ops-service.js",
+    "public/scripts/chat-regenerate.js",
+    "public/scripts/notifications.js",
+    "public/scripts/deferred-panel-replays.js",
+    "public/scripts/react-runtime-provider.js",
+    "public/scripts/st-context.js",
+    "public/scripts/workspace-interaction-commands.js",
+    "public/scripts/workspace-panel-host-controller.js",
+    "public/scripts/workspace-panel-mount-contract.js",
+    "public/scripts/workspace-panels-react-bridge.js"
+  ],
+  "workspaceEntries": [],
+  "nativeServicePaths": [],
+  "appToLegacyScripts": {}
+}

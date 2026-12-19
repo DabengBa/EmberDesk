@@ -6,7 +6,7 @@ describe('merged message-rendering settings (former user-settings drawer)', () =
         const surface = readRepoFile('app/components/settings/SettingsSurface.tsx') + readRepoFile('app/components/settings/SettingsSurfaceSections.tsx');
         const helpers = readRepoFile('app/lib/settings-helpers.js');
         const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
-        const powerUser = readRepoFile('public/scripts/power-user.js');
+        const powerUser = readRepoFile('app/lib/settings/power-user.js');
         const settingsRuntime = readRepoFile('app/lib/settings/runtime.js');
 
         // Every former drawer control is now a React-bound form field on the
@@ -48,7 +48,7 @@ describe('merged message-rendering settings (former user-settings drawer)', () =
         expect(powerUser).toContain('normalizeFrontendFramesSettings');
         expect(powerUser).toContain('DEFAULT_FRONTEND_FRAME_SETTINGS');
 
-        expect(powerUser).toContain('import { chat } from \'/react/login/workspace/chat-state.js\';');
+        expect(powerUser).toContain('import { chat } from \'../../stores/chat-store.ts\';');
         expect(powerUser).toContain('const firstMessage = chat[0];');
         expect(powerUser).not.toMatch(/getWorkspaceChat\s*\(/);
 

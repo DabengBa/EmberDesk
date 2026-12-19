@@ -14,8 +14,8 @@ test.beforeEach(async ({ page }) => {
 test('overlapping refreshes cannot publish an older snapshot after a newer one', async ({ page }) => {
     await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' }).first().click();
     const result = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const app = await import('/react/login/workspace/character-lifecycle.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const app = await window.__emberDeskTest.load('character-lifecycle');
         const characters = getContext().characters;
         const originalFetch = window.fetch;
         const state = structuredClone(characters);
@@ -70,8 +70,8 @@ test('overlapping refreshes cannot publish an older snapshot after a newer one',
 
 test('a failed refresh does not poison the queued refresh', async ({ page }) => {
     const result = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const app = await import('/react/login/workspace/character-lifecycle.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const app = await window.__emberDeskTest.load('character-lifecycle');
         const characters = getContext().characters;
         const originalFetch = window.fetch;
         const snapshot = structuredClone(characters);
@@ -109,9 +109,9 @@ test('a failed refresh does not poison the queued refresh', async ({ page }) => 
 test('publication waits for the real page-loaded event before the next read', async ({ page }) => {
     await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' }).first().click();
     const result = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const app = await import('/react/login/workspace/character-lifecycle.js');
-        const { eventSource, event_types } = await import('/scripts/events.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const app = await window.__emberDeskTest.load('character-lifecycle');
+        const { eventSource, event_types } = await window.__emberDeskTest.load('foundation');
         const characters = getContext().characters;
         const originalFetch = window.fetch;
         const original = structuredClone(characters);

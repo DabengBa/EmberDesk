@@ -35,8 +35,10 @@ describe('validation gate selector', () => {
 
     test.each([
         ['src/server-main-middleware.ts', ['express-route-order', 'startup-config']],
+        ['src/server-main-pages.ts', ['express-route-order', 'startup-config']],
         ['src/user-migrations-user-data.ts', ['user-auth-storage']],
         ['scripts/canonical-sqlite-repair-commands.mjs', ['canonical-storage-rollout']],
+        ['vite-dev-server-config.mjs', ['react-workspace-panel-bundle']],
     ])('preserves original gates for U015 split module %s', (input, expected) => {
         expect(selectValidationGates([input]).commands.map(command => command.id)).toEqual(expected);
     });
@@ -93,14 +95,14 @@ describe('validation gate selector', () => {
 
     test('maps high-risk touched paths to focused validation gates with local rule sources', () => {
         const result = selectValidationGates([
-            'public/scripts/extensions/regex/engine.js',
+            'app/lib/regex/engine.js',
             'src/endpoints/characters.ts',
             'src/canonical-sqlite-operator.ts',
             'src/command-line.ts',
             'src/user-auth.ts',
-            'public/lib.js',
+            'app/lib/shared-libs.ts',
             '.docs/db/pages/chat-workspace.md',
-            'public/scripts/workspace-panel-host-controller.js',
+            'app/lib/workspace/panel-host.js',
             'app/workspace-panels.tsx',
         ]);
 
@@ -157,7 +159,7 @@ describe('validation gate selector', () => {
 
     test('deduplicates overlapping surfaces without recommending bun test as a Jest replacement', () => {
         const commands = commandsFor([
-            'public/scripts/extensions/regex/engine.js',
+            'app/lib/regex/engine.js',
             'regex',
         ]);
 
@@ -167,6 +169,16 @@ describe('validation gate selector', () => {
 
     test('does not recommend compatibility checks for retired browser surfaces', () => {
         expect(commandsFor(['public/scripts/slash-commands.js', 'third-party extension', 'public/index.html'])).toEqual([]);
+    });
+
+    test.each([
+        ['app/lib/world-info/world-info-scan-service.js', ['frontend-compatibility']],
+        ['app/lib/characters/character-card-helpers.js', ['frontend-compatibility']],
+        ['app/lib/chat/messages/message-render-service.js', ['frontend-compatibility']],
+        ['src/config-init.ts', ['frontend-compatibility']],
+        ['app/lib/workspace-route-sync.ts', ['react-workspace-panels']],
+    ])('maps migrated app/lib and compatibility surfaces for %s', (input, expected) => {
+        expect(selectValidationGates([input]).commands.map(command => command.id)).toEqual(expected);
     });
 
     test('keeps broad surface-name matching from turning unrelated config paths into startup gates', () => {
@@ -230,7 +242,7 @@ describe('validation gate selector', () => {
     test('CLI accepts path arguments and prints advisory gates without mutating files', () => {
         const output = execFileSync('node', [
             path.join(repoRoot, 'scripts/validation-gate-selector.mjs'),
-            'public/scripts/extensions/regex/engine.js',
+            'app/lib/regex/engine.js',
             '.docs/db/pages/chat-workspace.md',
         ], {
             cwd: repoRoot,

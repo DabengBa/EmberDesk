@@ -8,12 +8,12 @@ test.beforeEach(async ({ page }) => {
 
 test('real workspace loader closes without UI and transit scripts', async ({ page }) => {
     const result = await page.evaluate(async () => {
-        const { setOnlineStatus } = await import('/react/login/workspace/settings-runtime.js');
+        const { setOnlineStatus } = await window.__emberDeskTest.load('settings-runtime');
         setOnlineStatus('Valid');
         await new Promise(resolve => requestAnimationFrame(resolve));
         const trigger = document.querySelector('#send_textarea');
         trigger.focus();
-        const { showActionLoader } = await import('/scripts/action-loader.js');
+        const { showActionLoader } = await window.__emberDeskTest.load('action-loader');
         const first = showActionLoader({ toastMode: 'none', message: 'First' });
         const last = showActionLoader({ toastMode: 'none', message: 'Second' });
         const element = document.querySelector('#loader');
@@ -31,7 +31,7 @@ test('real workspace loader closes without UI and transit scripts', async ({ pag
 
 test('real tag and folder templates apply and reset colors without plugin scripts', async ({ page }) => {
     const result = await page.evaluate(async () => {
-        const { appendTagToList, getTagBlock } = await import('/scripts/tags.js');
+        const { appendTagToList, getTagBlock } = await window.__emberDeskTest.load('tags');
         const host = document.createElement('div');
         document.body.append(host);
         host.style.setProperty('--proof-tag-color', 'rgb(35, 80, 125)');

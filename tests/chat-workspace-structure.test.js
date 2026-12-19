@@ -14,8 +14,8 @@ describe('chat workspace structure', () => {
         const styleSource = readRepoFile('app/styles/workspace-effects.css');
         const workspaceEffects = readRepoFile('app/styles/workspace-effects.css');
         const frameStyles = (readRepoFile('app/styles/m3-chat.styles.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part1.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part2.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part3.ts') + readRepoFile('app/styles/m3-chat.m3-frame-styles.styles.ts')).match(/\nexport const m3FrameStyles = stylex\.create\(\{[\s\S]*?\n\}\);/)?.[0] ?? '';
-        const frameAdapterSource = readRepoFile('app/compat/frontend-frames.ts');
-        const frameDomSource = readRepoFile('public/scripts/frontend-frame-mount.js');
+        const frameAdapterSource = readRepoFile('app/lib/frontend-frames/index.ts');
+        const frameDomSource = readRepoFile('app/lib/frontend-frames/frontend-frame-mount.js');
         const cardStyles = (readRepoFile('app/styles/m3-chat.styles.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part1.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part2.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part3.ts') + readRepoFile('app/styles/m3-chat.m3-frame-styles.styles.ts')).match(/\n {4}block: \{[\s\S]*?\n {4}\},/)?.[0] ?? '';
 
         expect(cardStyles).toContain('borderWidth: 0');
@@ -37,7 +37,7 @@ describe('chat workspace structure', () => {
 
 
     test('retires same-version shell takeover flags and fallback diagnostics', () => {
-        const bridgeSource = readRepoFile('public/scripts/workspace-panels-react-bridge.js');
+        const bridgeSource = readRepoFile('app/lib/workspace/panels-bridge.js');
 
         expect(bridgeSource).not.toContain('workspace-shell-takeover-contract');
         expect(bridgeSource).not.toContain('Falling back to legacy chrome');
@@ -68,7 +68,7 @@ describe('chat workspace structure', () => {
     });
 
     test('restores both side panels through workspace slot hosts, not the retired drawer icons', () => {
-        const rossAscendsSource = readRepoFile('public/scripts/RossAscends-mods.js');
+        const rossAscendsSource = readRepoFile('app/lib/dom/RossAscends-mods.js');
         const openNavPanels = rossAscendsSource.match(/function OpenNavPanels\(drawerService, \{[^}]*\}\) \{[\s\S]*?\n\}/)?.[0] ?? '';
 
         // The left drawer is the prompt preset panel; it opens via the
@@ -118,7 +118,7 @@ describe('chat workspace structure', () => {
         const composerSource = (readRepoFile('app/components/composer/ChatComposer.tsx') + readRepoFile('app/components/composer/ChatComposerFields.tsx'));
         const composerStyles = readRepoFile('app/styles/composer.styles.ts');
         const settingsStore = readRepoFile('app/stores/workspace-settings-store.ts');
-        const keyboardSource = readRepoFile('public/scripts/keyboard.js');
+        const keyboardSource = readRepoFile('app/lib/keyboard.ts');
 
         // ContractIconButton renders a real <button> (implicit button role)
         // whose `label` prop becomes aria-label — semantics preserved.
@@ -200,7 +200,7 @@ describe('chat workspace structure', () => {
     });
 
     test('routes message body formatting through the framework-neutral render service without DOM insertion', () => {
-        const serviceSource = readRepoFile('public/scripts/chat-message-render-service.js');
+        const serviceSource = readRepoFile('app/lib/chat/messages/chat-message-render-service.js');
 
         expectContainsMarkers(serviceSource, [
             'export const RENDER_SERVICE_OWNER = \'render-service\';',
@@ -217,7 +217,7 @@ describe('chat workspace structure', () => {
         expect(serviceSource).not.toMatch(/\$\(/);
         expect(serviceSource).not.toMatch(/\bjQuery\s*\(/);
 
-        const messageServiceSource = readRepoFile('public/scripts/message-service.js');
+        const messageServiceSource = readRepoFile('app/lib/chat/messages/message-service.js');
         expectContainsMarkers(messageServiceSource, [
             'buildChatMessageRichBodyRender',
             'function buildChatMessageRichBody(message, { messageId = state.chat.indexOf(message) } = {}) {',
@@ -231,7 +231,7 @@ describe('chat workspace structure', () => {
     });
 
     test('normalizes media and refreshes React main-chat snapshots', () => {
-        const scriptSource = readRepoFile('public/scripts/message-service-media.js');
+        const scriptSource = readRepoFile('app/lib/chat/messages/message-service-media.js');
 
         expectContainsMarkers(scriptSource, [
             'ensureMessageMediaIsArray(mes);',
@@ -319,7 +319,7 @@ describe('chat workspace structure', () => {
     test('keeps the single-URL fallback model field on the React Providers tab', () => {
         const settingsSurface = (readRepoFile('app/components/settings/SettingsSurface.tsx') + readRepoFile('app/components/settings/SettingsProviderSections.tsx'));
         const helpersSource = readRepoFile('app/lib/settings-helpers.js');
-        const scriptSource = readRepoFile('public/scripts/openai-request.js');
+        const scriptSource = readRepoFile('app/lib/generation/openai/openai-request.js');
 
         // The fallback model reuses the primary URL and key; it is a plain
         // settings field on the React-owned Providers tab. The user-facing
@@ -373,14 +373,9 @@ describe('chat workspace structure', () => {
 
     test('routes visible main chat generation through bounded auto recovery attempts', () => {
         const dispatchSource = readRepoFile('app/lib/generation/service-dispatch.ts');
-        const commandServiceSource = readRepoFile('public/scripts/chat-generation-command-service.js');
-        const lifecycleSource = readRepoFile('public/scripts/chat-generation-lifecycle.js');
         const policySource = readRepoFile('app/lib/generation/shared-state.ts');
         const typedGenerationSource = (readRepoFile('app/lib/generation/attempt-executor.ts') + readRepoFile('app/lib/generation/attempt-executor-recovery.ts'));
 
-        // Compatibility modules forward to the synchronous typed policy owner.
-        expect(commandServiceSource).toContain('from \'/react/login/workspace/generation-compat.js\'');
-        expect(lifecycleSource).toContain('from \'/react/login/workspace/generation-compat.js\'');
         expect(policySource).toContain('createGenerationLifecyclePlan({');
         expect(policySource).toContain('getGenerationFailureDecision({');
         // The shell wraps the typed policy to suppress recovery after a user stop.

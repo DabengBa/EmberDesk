@@ -1,4 +1,4 @@
-import { getChatOpsShellContext } from '../../../public/scripts/chat-ops-shell-context.js';
+import { getChatOpsShellContext } from './ops-shell-context.ts';
 export { reconcileReloadedMessages } from './chat-reloaded-messages.js';
 export { getFirstDisplayedMessageId } from './view-commands.js';
 

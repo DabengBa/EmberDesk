@@ -7,7 +7,7 @@ export {
     unshallowCharacter,
 } from './character-lifecycle-context.js';
 export { saveCharacterAuthoringFromPayload } from './character-lifecycle-authoring.js';
-export { acknowledgeLegacyCharacterWrite } from './character-lifecycle-legacy-write.js';
+export { acknowledgeLegacyCharacterWrite } from './character-lifecycle-form.js';
 export {
     getCharacterAuthoringMirror,
     getCharacterPreparationCommands,

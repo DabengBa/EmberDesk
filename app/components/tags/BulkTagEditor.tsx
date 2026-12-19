@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { ContractButton } from '../contract/ContractButton';
-import { t, translate, useTranslated } from '@/compat/i18n.js';
+import { t, translate, useTranslated } from '../../lib/i18n/index.ts';
 import { characterOverlayStyles, tagStyles } from '@/styles/character-contract.styles';
 import type { BulkTagEditorRuntime } from './types';
 import { BulkTagEditorAvatars, BulkTagEditorInput, BulkTagEditorTagList, type BulkSuggestion } from './BulkTagEditorParts';

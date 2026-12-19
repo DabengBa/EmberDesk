@@ -5,7 +5,7 @@ test.setTimeout(60_000);
 
 async function selectCharacter(page, name) {
     await page.evaluate(async name => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         context.chatCompletionSettings.chat_memory_enabled = false;
         const index = context.characters.findIndex(character => character.name === name);
@@ -17,7 +17,7 @@ async function selectCharacter(page, name) {
 test('native legacy action transitions cancel stale work and leave React rows alone', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { createChatMessageActionsController } = await import('/scripts/chat-message-actions-controller.js');
+        const { createChatMessageActionsController } = await window.__emberDeskTest.load('chat-message-actions-controller');
         const frame = document.createElement('iframe');
         frame.id = 'fe3-action-fixture';
         frame.style.cssText = 'position:fixed;inset:20px;width:400px;height:200px;z-index:10000;background:white';
@@ -60,14 +60,14 @@ test('dialogue close then reopen keeps the latest mask, including reduced motion
     await testSetup.awaitST({ page });
     const shadow = page.locator('#shadow_popup');
     await page.evaluate(async () => {
-        const script = await import('/react/login/workspace/dialogue.js');
+        const script = await window.__emberDeskTest.load('chat');
         window.fe3Dialogue = script.callPopup('First FE3 confirmation', 'confirm');
     });
     await expect(shadow).toBeVisible();
     await page.evaluate(async () => {
         document.querySelector('#dialogue_popup_cancel').click();
         await window.fe3Dialogue;
-        window.fe3Dialogue = (await import('/react/login/workspace/dialogue.js')).callPopup('Latest FE3 confirmation', 'confirm');
+        window.fe3Dialogue = (await window.__emberDeskTest.load('chat')).callPopup('Latest FE3 confirmation', 'confirm');
     });
     await expect(page.locator('#dialogue_popup_text')).toHaveText('Latest FE3 confirmation');
     await expect(shadow).toHaveCSS('opacity', '1');
@@ -75,7 +75,7 @@ test('dialogue close then reopen keeps the latest mask, including reduced motion
     await page.locator('#dialogue_popup_cancel').click();
     await expect(shadow).toBeHidden();
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.evaluate(async () => { window.fe3Dialogue = (await import('/react/login/workspace/dialogue.js')).callPopup('Reduced FE3 confirmation', 'confirm'); });
+    await page.evaluate(async () => { window.fe3Dialogue = (await window.__emberDeskTest.load('chat')).callPopup('Reduced FE3 confirmation', 'confirm'); });
     await expect(shadow).toHaveCSS('opacity', '1');
     await page.locator('#dialogue_popup_ok').click();
     await expect(shadow).toBeHidden();
@@ -87,7 +87,7 @@ test('CtrlShift scrolling uses native chat geometry without duplicating edit sho
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await selectCharacter(page, 'Dev Character 038');
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         context.chat.splice(0, context.chat.length, ...Array.from({ length: 24 }, (_, index) => ({
             name: 'Assistant', is_user: false, is_system: false, mes: `FE3 message ${index}\n\n${'A long visible chat line. '.repeat(30)}`, send_date: Date.now(),
@@ -105,21 +105,21 @@ test('CtrlShift scrolling uses native chat geometry without duplicating edit sho
     await page.keyboard.press('Control+Shift+ArrowUp');
     await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('.lastInContext').getBoundingClientRect().top - document.querySelector('#chat').getBoundingClientRect().top))).toBeLessThan(3);
     const composer = page.locator('#send_textarea');
-    await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).setOnlineStatus('Valid'));
+    await page.evaluate(async () => (await window.__emberDeskTest.load('settings-runtime')).setOnlineStatus('Valid'));
     await composer.fill('');
     await composer.press('ArrowUp');
     await expect(page.locator('#curEditTextarea')).toHaveCount(1);
     await expect(page.locator('#chat > .mes[mesid="23"] #curEditTextarea')).toHaveCount(1);
     await page.locator('#curEditTextarea').press('Escape');
     await expect(page.locator('#curEditTextarea')).toHaveCount(0);
-    expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.length)).toBe(24);
+    expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat.length)).toBe(24);
 });
 
 test('reasoning reads the current chat and preserves React message identity and formatting', async ({ page }) => {
     await testSetup.awaitST({ page });
     await selectCharacter(page, 'Dev Character 039');
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         context.chat.splice(0, context.chat.length, { name: 'Assistant', is_user: false, is_system: false, mes: '**Before reasoning**', send_date: Date.now() });
         await context.printMessages();
@@ -128,9 +128,9 @@ test('reasoning reads the current chat and preserves React message identity and 
     await expect(row.locator('.mes_text strong')).toHaveText('Before reasoning');
     await row.evaluate(element => { element.dataset.fe3Identity = 'same-dom-node'; });
     const parsed = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const { REASONING_PREFIX, REASONING_SUFFIX } = await import('/scripts/constants.js');
-        const { eventSource, event_types } = await import('/scripts/events.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const { REASONING_PREFIX, REASONING_SUFFIX } = await window.__emberDeskTest.load('foundation');
+        const { eventSource, event_types } = await window.__emberDeskTest.load('foundation');
         const context = getContext();
         const message = context.chat[0];
         message.mes = `${REASONING_PREFIX}FE3 thought${REASONING_SUFFIX}\n**After reasoning**`;
@@ -148,7 +148,7 @@ test('reasoning reads the current chat and preserves React message identity and 
 test('React reasoning mounts safe fragments without losing formatting or scoped styles', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         context.chat.splice(0, context.chat.length, {
             name: 'Assistant', is_user: false, is_system: false, mes: 'Response', send_date: Date.now(),

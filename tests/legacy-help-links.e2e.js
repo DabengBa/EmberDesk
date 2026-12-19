@@ -5,7 +5,7 @@ test('legacy help links delegate clicks to the corresponding system messages', a
     await testSetup.awaitST({ page });
 
     const results = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const chat = getContext().chat;
         const fixture = document.createElement('div');
         document.body.append(fixture);

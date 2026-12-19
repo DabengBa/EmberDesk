@@ -6,7 +6,7 @@ import {
     getCharacterAuthoringPanelProps,
     getCharacterAuthoringPanelServerProps,
     subscribeCharacterAuthoringPanelProps,
-} from '../../compat/character-authoring-panel-props';
+} from '../../lib/characters/authoring-panel-store';
 
 const AuthoringWorkspacePanel = lazy(() => import('../authoring/AuthoringWorkspacePanel').then(m => ({ default: m.AuthoringWorkspacePanel })));
 

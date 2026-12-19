@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useSyncExternalStore } from 'react';
 import * as stylex from '@stylexjs/stylex';
-import { getWorkspaceSettingsDrawerSnapshot, subscribeWorkspaceSettingsDrawer } from '../../compat/workspace-settings';
-import { translate } from '../../compat/i18n';
+import { getWorkspaceSettingsDrawerSnapshot, subscribeWorkspaceSettingsDrawer } from '../../lib/settings/workspace-settings';
+import { translate } from '../../lib/i18n/index.ts';
 import { WorkspacePanelChrome } from '../panels/WorkspacePanelChrome';
 import { settingsDrawerStyles } from '@/styles/workspace-panels.styles';
 import { setWorkspaceDrawerCloseGuard } from '../../lib/workspace-drawer-domain';

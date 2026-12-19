@@ -4,7 +4,7 @@ import { expect, vi, test } from 'vitest';
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 test('prompt facade installs synchronous substitution without importing the composition root', () => {
-    const source = read('public/scripts/PromptManager.js');
+    const source = read('app/lib/generation/presets/PromptManager.js');
     expect(source).not.toMatch(/import\s+\{[^}]*\}\s+from\s+['"]\.\.\/script\.js['"]/s);
     const code = source.replace(/^import .*;$/gm, '').replace(/^export (?=const |class |function )/gm, '').replace(/export \{[\s\S]*?\};\s*$/, '');
     const facade = new Function('eventSource', 'event_types', 'TokenHandler', 'uuidv4', `${code}; return { installPromptManagerDomain, Prompt };`)(
@@ -20,7 +20,7 @@ test('prompt facade installs synchronous substitution without importing the comp
 });
 
 function presetFixture() {
-    const source = read('public/scripts/preset-manager.js');
+    const source = read('app/lib/generation/presets/preset-manager.js');
     expect(source).not.toMatch(/from\s+['"]\.\.\/script\.js['"]/);
     const code = source.slice(source.indexOf('let presetManagerContext')).replaceAll('export function ', 'function ').replaceAll('export async function ', 'async function ');
     const preset = { extensions: {} };

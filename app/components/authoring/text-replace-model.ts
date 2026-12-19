@@ -1,4 +1,4 @@
-import { translate } from '../../compat/i18n.js';
+import { translate } from '../../lib/i18n/index.ts';
 
 const TEXT_REPLACE_CARD_FIELDS = [
     { id: 'description', labelKey: 'Description' },

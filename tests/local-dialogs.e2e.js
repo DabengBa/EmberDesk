@@ -17,7 +17,7 @@ test('bridge opens, confirms and cleans up a modal', async ({ page }) => {
     await page.locator('[data-react-workspace-shell-chrome] nav button').first().focus();
     const opener = page.locator('[data-react-workspace-shell-chrome] nav button').first();
     await page.evaluate(async () => {
-        const { showLocalDialog } = await import('/scripts/local-dialogs.js');
+        const { showLocalDialog } = await window.__emberDeskTest.load('local-dialogs');
         window.localDialogResult = showLocalDialog({ title: 'Example', fields: [{ type: 'text', name: 'name', label: 'Name', value: 'initial' }], actions: [{ id: 'ok', label: 'Confirm', variant: 'primary', required: ['name'] }, { id: 'cancel', label: 'Cancel' }], initialFocus: 'name' });
     });
     const dialog = page.locator('dialog[open][data-local-dialog]');
@@ -33,7 +33,7 @@ test('bridge opens, confirms and cleans up a modal', async ({ page }) => {
 test('disclosure 10/11 boundary, plain text and keyboard focus', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { showLocalDialog } = await import('/scripts/local-dialogs.js');
+        const { showLocalDialog } = await window.__emberDeskTest.load('local-dialogs');
         const items = Array.from({ length: 11 }, (_, index) => `Conflict ${index + 1} <b>plain</b>`);
         window.openDisclosure = count => {
             window.disclosureState = 'pending';
@@ -80,7 +80,7 @@ test('disclosure 10/11 boundary, plain text and keyboard focus', async ({ page }
 test('disclosure preserves field results and scope cancellation', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { showLocalDialog } = await import('/scripts/local-dialogs.js');
+        const { showLocalDialog } = await window.__emberDeskTest.load('local-dialogs');
         window.openWithField = () => showLocalDialog({ title: 'Fields', scope: 'world-info', list: { items: Array.from({ length: 11 }, (_, i) => String(i)), moreLabel: 'More' }, fields: [{ type: 'text', name: 'name', label: 'Name', value: 'original' }], closeAction: 'closed', actions: [{ id: 'ok', label: 'Confirm' }] });
         window.firstDisclosure = window.openWithField();
     });
@@ -90,7 +90,7 @@ test('disclosure preserves field results and scope cancellation', async ({ page 
     expect(await page.evaluate(() => window.firstDisclosure)).toEqual({ action: 'ok', values: { name: 'changed' } });
     await page.evaluate(() => { window.secondDisclosure = window.openWithField(); });
     await expect(page.getByLabel('Name')).toBeFocused();
-    await page.evaluate(async () => (await import('/scripts/local-dialogs.js')).disposeLocalDialogs('world-info'));
+    await page.evaluate(async () => (await window.__emberDeskTest.load('local-dialogs')).disposeLocalDialogs('world-info'));
     expect(await page.evaluate(() => window.secondDisclosure)).toBeNull();
     await expect(page.locator('[data-local-dialog-host]')).toHaveCount(0);
 });
@@ -98,7 +98,7 @@ test('disclosure preserves field results and scope cancellation', async ({ page 
 test('double click settles once and removes the dialog', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { showLocalDialog } = await import('/scripts/local-dialogs.js');
+        const { showLocalDialog } = await window.__emberDeskTest.load('local-dialogs');
         window.doubleResult = showLocalDialog({ title: 'Double', actions: [{ id: 'ok', label: 'OK' }] });
     });
     await page.locator('[data-local-dialog] [data-local-focus="ok"]').dblclick();
@@ -109,7 +109,7 @@ test('double click settles once and removes the dialog', async ({ page }) => {
 test('a new dialog accepts a quick independent click at the same position', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { showLocalDialog } = await import('/scripts/local-dialogs.js');
+        const { showLocalDialog } = await window.__emberDeskTest.load('local-dialogs');
         window.both = (async () => {
             const first = await showLocalDialog({ title: 'First', actions: [{ id: 'ok', label: 'OK' }] });
             const second = await showLocalDialog({ title: 'Second', actions: [{ id: 'ok', label: 'OK' }] });
@@ -126,7 +126,7 @@ test('a new dialog accepts a quick independent click at the same position', asyn
 test('a double click cannot confirm the next dialog', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { showLocalDialog } = await import('/scripts/local-dialogs.js');
+        const { showLocalDialog } = await window.__emberDeskTest.load('local-dialogs');
         window.both = (async () => {
             await showLocalDialog({ title: 'First', actions: [{ id: 'ok', label: 'OK' }] });
             return showLocalDialog({ title: 'Second', actions: [{ id: 'ok', label: 'OK' }] });
@@ -141,7 +141,7 @@ test('a double click cannot confirm the next dialog', async ({ page }) => {
 test('double click does not activate the control behind a dismissed dialog', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { showLocalDialog } = await import('/scripts/local-dialogs.js');
+        const { showLocalDialog } = await window.__emberDeskTest.load('local-dialogs');
         const behind = document.createElement('button');
         behind.textContent = 'Behind';
         behind.dataset.dialogBehind = '';
@@ -160,14 +160,14 @@ test('double click does not activate the control behind a dismissed dialog', asy
 test('nested dialogs trap keyboard focus, escape closes only the top and restores focus', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { showLocalDialog } = await import('/scripts/local-dialogs.js');
+        const { showLocalDialog } = await window.__emberDeskTest.load('local-dialogs');
         window.first = showLocalDialog({ title: 'Outer', actions: [{ id: 'outer', label: 'Outer action' }] });
     });
     const outer = page.locator('dialog[data-local-dialog]').first();
     await expect(outer).toBeVisible();
     await outer.locator('[data-local-focus="outer"]').focus();
     await page.evaluate(async () => {
-        const { showLocalDialog } = await import('/scripts/local-dialogs.js');
+        const { showLocalDialog } = await window.__emberDeskTest.load('local-dialogs');
         window.second = showLocalDialog({ title: 'Inner', fields: [{ type: 'text', name: 'value', label: 'Value' }], actions: [{ id: 'inner', label: 'Inner action' }], initialFocus: 'value', closeAction: 'closed' });
     });
     const inner = page.locator('dialog[data-local-dialog]').last();
@@ -188,7 +188,7 @@ test('nested dialogs trap keyboard focus, escape closes only the top and restore
 test('Enter confirms multiple text fields with the visible default select value', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { showLocalDialog } = await import('/scripts/local-dialogs.js');
+        const { showLocalDialog } = await window.__emberDeskTest.load('local-dialogs');
         window.enterResult = showLocalDialog({ title: 'Enter', initialFocus: 'first', fields: [
             { type: 'text', name: 'first', label: 'First', value: 'one' },
             { type: 'text', name: 'second', label: 'Second', value: 'two' },
@@ -207,7 +207,7 @@ test('Enter confirms multiple text fields with the visible default select value'
 test('fields, required constraints, scope disposal and abort settle correctly', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { showLocalDialog } = await import('/scripts/local-dialogs.js');
+        const { showLocalDialog } = await window.__emberDeskTest.load('local-dialogs');
         window.dialogs = [showLocalDialog({ title: 'Fields', scope: 'world-info', initialFocus: 'choice', fields: [
             { type: 'select', name: 'choice', label: 'Choice', value: 'a', options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] },
             { type: 'radio', name: 'radio', label: 'Radio', options: [{ value: 'x', label: 'X' }, { value: 'y', label: 'Y' }] },
@@ -216,7 +216,7 @@ test('fields, required constraints, scope disposal and abort settle correctly', 
         showLocalDialog({ title: 'Presets', scope: 'presets', closeAction: 'closed', actions: [{ id: 'ok', label: 'OK' }] })];
     });
     await expect(page.locator('dialog[open][data-local-dialog]')).toHaveCount(2);
-    await page.evaluate(async () => (await import('/scripts/local-dialogs.js')).disposeLocalDialogs('presets'));
+    await page.evaluate(async () => (await window.__emberDeskTest.load('local-dialogs')).disposeLocalDialogs('presets'));
     expect(await page.evaluate(() => window.dialogs[1])).toBeNull();
     const dialog = page.locator('dialog[open][data-local-dialog]');
     await expect(dialog.locator('[data-local-focus="ok"]')).toBeDisabled();
@@ -226,7 +226,7 @@ test('fields, required constraints, scope disposal and abort settle correctly', 
     await dialog.locator('[data-local-focus="ok"]').click();
     expect(await page.evaluate(() => window.dialogs[0])).toEqual({ action: 'ok', values: { choice: 'b', radio: 'y', check: true } });
     expect(await page.evaluate(async () => {
-        const { showLocalDialog } = await import('/scripts/local-dialogs.js');
+        const { showLocalDialog } = await window.__emberDeskTest.load('local-dialogs');
         const controller = new AbortController(); controller.abort();
         return showLocalDialog({ title: 'Aborted', actions: [], signal: controller.signal, closeAction: 'closed' });
     })).toBeNull();
@@ -237,7 +237,7 @@ test('real panel unmounts cancel only their scoped requests', async ({ page }) =
     await testSetup.awaitST({ page });
     await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '提示词' }).click();
     await page.evaluate(async () => {
-        const { showLocalDialog } = await import('/scripts/local-dialogs.js');
+        const { showLocalDialog } = await window.__emberDeskTest.load('local-dialogs');
         window.presetResolved = false;
         window.preset = showLocalDialog({ title: 'Preset', scope: 'presets', closeAction: 'closed', actions: [] })
             .then(result => { window.presetResolved = true; return result; });
@@ -257,7 +257,7 @@ test('real panel unmounts cancel only their scoped requests', async ({ page }) =
 test('mounted abort and pagehide cancel once without closeAction', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { showLocalDialog } = await import('/scripts/local-dialogs.js');
+        const { showLocalDialog } = await window.__emberDeskTest.load('local-dialogs');
         window.controller = new AbortController();
         window.one = showLocalDialog({ title: 'One', signal: window.controller.signal, closeAction: 'closed', actions: [] });
         window.two = showLocalDialog({ title: 'Two', closeAction: 'closed', actions: [] });
@@ -274,7 +274,7 @@ test('narrow long plain text stays within viewport', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 500 });
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { showLocalDialog } = await import('/scripts/local-dialogs.js');
+        const { showLocalDialog } = await window.__emberDeskTest.load('local-dialogs');
         window.result = showLocalDialog({ title: '<b>Title</b>', message: 'LongUnbroken'.repeat(200), actions: [{ id: 'done', label: 'Done' }] });
     });
     const dialog = page.locator('dialog[open][data-local-dialog]');
@@ -290,7 +290,7 @@ test('narrow long plain text stays within viewport', async ({ page }) => {
 test('showModal failure rejects without a leaked host', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { showLocalDialog } = await import('/scripts/local-dialogs.js');
+        const { showLocalDialog } = await window.__emberDeskTest.load('local-dialogs');
         const original = HTMLDialogElement.prototype.showModal;
         HTMLDialogElement.prototype.showModal = function () { throw new Error('showModal failed'); };
         window.outcome = 'pending';
@@ -301,9 +301,11 @@ test('showModal failure rejects without a leaked host', async ({ page }) => {
 });
 
 test('a dialog requested before SPA preparation rejects, while cancellation resolves null', async ({ page }) => {
-    await page.goto('/robots.txt');
+    await page.route('**/react/login/assets/LocalDialog-*.js', route => route.abort('failed'));
+    await page.goto('/login');
+    await expect.poll(() => page.evaluate(() => Boolean(window.__emberDeskTest)), { timeout: 10_000 }).toBe(true);
     await page.evaluate(async () => {
-        const { showLocalDialog } = await import('/scripts/local-dialogs.js');
+        const { showLocalDialog } = await window.__emberDeskTest.load('local-dialogs');
         const controller = new AbortController();
         window.aborted = showLocalDialog({ title: 'Pending', actions: [], signal: controller.signal });
         controller.abort();

@@ -3,7 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 import { loginStyles } from '@/styles/login.styles';
 import { PasswordInput } from './PasswordInput';
 import { loginMessages } from '@/lib/login-helpers';
-import { translate, useTranslated } from '@/compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 
 type LoginFormProps = {
     form: any;

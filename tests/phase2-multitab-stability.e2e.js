@@ -53,8 +53,8 @@ const test = base.extend({
 
 async function selectCharacterByName(page, characterName) {
     await page.evaluate(async targetName => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const script = await import('/react/login/workspace/settings-runtime.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const script = await window.__emberDeskTest.load('settings-runtime');
         const context = getContext();
         context.chatCompletionSettings.chat_memory_enabled = false;
         const chid = context.characters.findIndex(character => character?.name === targetName);
@@ -63,7 +63,7 @@ async function selectCharacterByName(page, characterName) {
         script.setActiveCharacter(chid);
     }, characterName);
     await expect.poll(async () => page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const ctx = getContext();
         return ctx.characters[ctx.characterId]?.name ?? null;
     })).toBe(characterName);
@@ -71,9 +71,9 @@ async function selectCharacterByName(page, characterName) {
 
 async function connectModel(page, endpoint) {
     await page.evaluate(async modelUrl => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const script1 = await import('/react/login/workspace/settings-runtime.js');
-        const script2 = await import('/react/login/workspace/generation-runtime.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const script1 = await window.__emberDeskTest.load('settings-runtime');
+        const script2 = await window.__emberDeskTest.load('generation-runtime');
         const ctx = getContext();
         ctx.powerUserSettings.stream_fade_in = false;
         ctx.chatCompletionSettings.chat_completion_source = 'openai';
@@ -93,7 +93,7 @@ test.describe('phase 2 multi-tab and session stability', () => {
     test('a copied workspace has its own event source even with inherited tab storage', async ({ page }) => {
         await testSetup.awaitST({ page });
         const source = tab => tab.evaluate(async () => {
-            const { withWorkspaceTabHeader } = await import('/scripts/workspace-realtime.js');
+            const { withWorkspaceTabHeader } = await window.__emberDeskTest.load('workspace-realtime');
             return withWorkspaceTabHeader()['X-Tab-Id'];
         });
         const original = await source(page);
@@ -106,7 +106,7 @@ test.describe('phase 2 multi-tab and session stability', () => {
         expect(sibling).not.toBe(original);
         expect(await source(page)).toBe(original);
         expect(await page.evaluate(async () => {
-            const other = await import('/scripts/workspace-realtime.js?second-module');
+            const other = await window.__emberDeskTest.load('workspace-realtime');
             return other.withWorkspaceTabHeader()['X-Tab-Id'];
         })).toBe(original);
         const streams = tab => tab.evaluate(async () => (await navigator.locks.query()).held
@@ -176,7 +176,7 @@ test.describe('phase 2 multi-tab and session stability', () => {
                 await testSetup.awaitST({ page: tab });
                 await expect(tab.locator('#chat')).toContainText('history-' + key);
                 const saved = await tab.evaluate(async body => {
-                    const { getRequestHeaders } = await import('/scripts/request-context.js');
+                    const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
                     const res = await fetch('/api/chats/get', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify(body) });
                     return (await res.json()).slice(1).map(message => message.mes);
                 }, { avatar_url: avatarUrl, file_name: fileName });
@@ -208,14 +208,14 @@ test.describe('phase 2 multi-tab and session stability', () => {
             // Disjoint runtime settings edits across Tab A and Tab B save cleanly without conflicts.
             await Promise.all([
                 page.evaluate(async () => {
-                    const { getContext } = await import('/scripts/st-context.js');
-                    const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
+                    const { getContext } = await window.__emberDeskTest.load('st-context');
+                    const { saveSettings } = await window.__emberDeskTest.load('settings-runtime');
                     getContext().chatCompletionSettings.openai_model = 'tab-a-model';
                     await saveSettings(0, { strict: true });
                 }),
                 secondTab.evaluate(async () => {
-                    const { getContext } = await import('/scripts/st-context.js');
-                    const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
+                    const { getContext } = await window.__emberDeskTest.load('st-context');
+                    const { saveSettings } = await window.__emberDeskTest.load('settings-runtime');
                     getContext().featureSettings.phase2_tab_b = true;
                     await saveSettings(0, { strict: true });
                 }),
@@ -223,7 +223,7 @@ test.describe('phase 2 multi-tab and session stability', () => {
 
             // Domain-scoped endpoint also commits disjoint domains concurrently without conflict.
             const domainResult = await secondTab.evaluate(async () => {
-                const { getRequestHeaders } = await import('/scripts/request-context.js');
+                const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
                 const getRes = await fetch('/api/settings/get', { method: 'POST', headers: getRequestHeaders(), body: '{}' });
                 const getData = await getRes.json();
                 const rev = getData.settings_domain_revisions?.tags ?? 0;
@@ -247,7 +247,7 @@ test.describe('phase 2 multi-tab and session stability', () => {
             expect(await secondTab.evaluate(() => sessionStorage.getItem('emberdesk:tab-active-character'))).toBe(tab2Active);
 
             const stored = await page.evaluate(async () => {
-                const { getRequestHeaders } = await import('/scripts/request-context.js');
+                const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
                 const res = await fetch('/api/settings/get', { method: 'POST', headers: getRequestHeaders(), body: '{}' });
                 return JSON.parse((await res.json()).settings);
             });
@@ -274,8 +274,8 @@ test.describe('phase 2 multi-tab and session stability', () => {
         try {
             await selectCharacterByName(page, 'Dev Character 001');
             const sharedChatId = await page.evaluate(async () => {
-                const { doNewChat } = await import('/scripts/chat-ops-service.js');
-                const { getContext } = await import('/scripts/st-context.js');
+                const { doNewChat } = await window.__emberDeskTest.load('chat-ops');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 const context = getContext();
 
                 await doNewChat({ deleteCurrentChat: false });
@@ -286,11 +286,11 @@ test.describe('phase 2 multi-tab and session stability', () => {
             expect(sharedChatId).toBeTruthy();
 
             await expect.poll(async () => page.evaluate(async () => {
-                const { getCurrentChatGenerationTarget } = await import('/scripts/chat-ops-service.js');
+                const { getCurrentChatGenerationTarget } = await window.__emberDeskTest.load('chat-ops');
                 return getCurrentChatGenerationTarget()?.version ?? null;
             })).not.toBeNull();
             const tabAVersion = await page.evaluate(async () => {
-                const { getCurrentChatGenerationTarget } = await import('/scripts/chat-ops-service.js');
+                const { getCurrentChatGenerationTarget } = await window.__emberDeskTest.load('chat-ops');
                 return getCurrentChatGenerationTarget()?.version ?? null;
             });
 
@@ -301,7 +301,7 @@ test.describe('phase 2 multi-tab and session stability', () => {
 
             await selectCharacterByName(secondTab, 'Dev Character 001');
             await secondTab.evaluate(async targetChatId => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 await getContext().openCharacterChat(targetChatId);
             }, sharedChatId);
             const closeGreetingB = secondTab.getByRole('button', { name: '取消并关闭' });
@@ -309,7 +309,7 @@ test.describe('phase 2 multi-tab and session stability', () => {
                 await closeGreetingB.click();
             }
             await expect.poll(async () => secondTab.evaluate(async () => {
-                const { getCurrentChatGenerationTarget } = await import('/scripts/chat-ops-service.js');
+                const { getCurrentChatGenerationTarget } = await window.__emberDeskTest.load('chat-ops');
                 return getCurrentChatGenerationTarget()?.version ?? null;
             })).toBe(tabAVersion);
 
@@ -322,13 +322,13 @@ test.describe('phase 2 multi-tab and session stability', () => {
             expect(createdRes.ok()).toBe(true);
 
             await expect.poll(async () => page.evaluate(async () => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 return getContext().chat.at(-1)?.mes?.trim() ?? '';
             }), { timeout: 15_000 }).toBe('SYNCED_FROM_TAB_A');
 
             // Without reloading Tab B, real-time sync updates Tab B's chat view.
             await expect.poll(async () => secondTab.evaluate(async () => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 return getContext().chat.at(-1)?.mes?.trim() ?? '';
             }), { timeout: 15_000 }).toBe('SYNCED_FROM_TAB_A');
             await expect(secondTab.locator('#chat .mes.last_mes .mes_text')).toContainText('SYNCED_FROM_TAB_A');
@@ -339,8 +339,8 @@ test.describe('phase 2 multi-tab and session stability', () => {
             await session.send('Page.setWebLifecycleState', { state: 'frozen' });
             try {
                 await page.evaluate(async () => {
-                    const { getContext } = await import('/scripts/st-context.js');
-                    const { saveChatConditional } = await import('/scripts/chat-ops-service.js');
+                    const { getContext } = await window.__emberDeskTest.load('st-context');
+                    const { saveChatConditional } = await window.__emberDeskTest.load('chat-ops');
                     getContext().chat.at(-1).mes = 'EDIT_WHILE_FROZEN';
                     await saveChatConditional();
                 });
@@ -373,7 +373,7 @@ test.describe('phase 2 multi-tab and session stability', () => {
         try {
             // Start switching to Dev Character 001 (delayed), then immediately switch to Dev Character 002.
             const switchFirst = page.evaluate(async () => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 const ctx = getContext();
                 const chid = ctx.characters.findIndex(c => c?.name === 'Dev Character 001');
                 await ctx.selectCharacterById(chid);
@@ -385,7 +385,7 @@ test.describe('phase 2 multi-tab and session stability', () => {
             await switchFirst.catch(() => {});
 
             await expect.poll(async () => page.evaluate(async () => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 const ctx = getContext();
                 return ctx.characters[ctx.characterId]?.name ?? null;
             })).toBe('Dev Character 002');

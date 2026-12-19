@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react';
-import { createWorkspacePortalMount } from '../../compat/workspace-portals';
+import { createWorkspacePortalMount } from '../workspace/workspace-portals';
 import { Theme } from '@astryxdesign/core';
 import { ContractButton } from '../contract/ContractButton';
 import { emberDeskTheme } from '../../lib/theme-tokens';
@@ -130,14 +130,13 @@ export function mountLocalDialog(host: HTMLElement, request: LocalDialogRequest,
     return () => portal.unmount();
 }
 
-// Share the unbundled browser module with JS callers, including pending loads.
+// Share the local dialog module with JS callers, including pending loads.
 export function disposeLocalDialogScope(scope: LocalDialogScope): void {
-    const bridge = '/scripts/local-dialogs.js';
     // A monotonic ticket distinguishes a new panel's request from an old
     // panel's request even when both happen in the same clock tick.
     const tickets = globalThis as typeof globalThis & { [key: symbol]: number | ((scope: LocalDialogScope, cutoff: number) => void) | undefined };
     const cutoff = tickets[Symbol.for('emberdesk.local-dialog.ticket')] ?? 0;
     const dispose = tickets[Symbol.for('emberdesk.local-dialog.dispose')];
     if (typeof dispose === 'function' && typeof cutoff === 'number') dispose(scope, cutoff);
-    else if (typeof cutoff === 'number') void import(/* @vite-ignore */ bridge).then(module => module.disposeLocalDialogs(scope, cutoff)).catch(error => console.error('Local dialog cleanup failed', error));
+    else if (typeof cutoff === 'number') void import('../../lib/dialogs/local-dialogs.js').then(module => module.disposeLocalDialogs(scope, cutoff)).catch(error => console.error('Local dialog cleanup failed', error));
 }

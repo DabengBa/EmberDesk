@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 
 import { WorkspacePanelChrome } from './WorkspacePanelChrome';
-import { useTranslated } from '@/compat/i18n.js';
+import { useTranslated } from '../../lib/i18n/index.ts';
 import { dragDropStyles } from '@/styles/workspace-panels.styles';
 import { worldInfoDrawerGeometryStyles } from '@/styles/world-info-workbench.styles';
 import { WorkspaceWorldInfoPanel } from '../workspace/WorkspaceWorldInfoPanel';

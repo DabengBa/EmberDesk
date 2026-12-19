@@ -18,8 +18,11 @@ const NATIVE_DOMAIN_OWNERS = new Set([
     'app/lib/chat/session-runtime-shell-state.js',
     'app/lib/generation/runtime.js',
     'app/lib/generation/runtime-shell-context.js',
+    'app/lib/settings/react-runtime-provider.js',
     'app/lib/settings/runtime.js',
     'app/lib/workspace-connectivity-runtime.js',
+    'app/lib/workspace-startup-orchestrator.ts',
+    'app/lib/workspace-test-bridge.ts',
 ]);
 
 function collectAppSourceFiles(directory, relativeDirectory = 'app') {
@@ -28,7 +31,7 @@ function collectAppSourceFiles(directory, relativeDirectory = 'app') {
         const relativePath = path.posix.join(relativeDirectory, entry.name);
 
         if (entry.isDirectory()) {
-            if (entry.name === 'dist' || relativePath === 'app/compat' || relativePath.startsWith('app/compat/')) {
+            if (entry.name === 'dist') {
                 return [];
             }
             return collectAppSourceFiles(absolutePath, relativePath);
@@ -87,7 +90,7 @@ export function collectReactRuntimeBoundaryViolations(root = repoRoot) {
         );
         if (NATIVE_DOMAIN_OWNERS.has(relativePath)) continue;
         violations.push(
-            ...collectPatternViolations(relativePath, source, /\bgetContext\s*\(/g, 'legacy-context-read'),
+            ...collectPatternViolations(relativePath, source, /\bgetContext\s*\((?!\s*['"](?:2d|webgl2?|bitmaprenderer)['"])/g, 'legacy-context-read'),
             ...collectPatternViolations(relativePath, source, /\beventSource\b/g, 'legacy-event-source-read'),
             ...collectPatternViolations(relativePath, source, /\bevent_types\b/g, 'legacy-event-types-read'),
         );
@@ -105,17 +108,13 @@ export function collectGenericReactDispatchViolations(root = repoRoot) {
     const appRoot = path.join(root, 'app');
 
     for (const relativePath of collectAppSourceFiles(appRoot)) {
-        if (relativePath.startsWith('app/compat/')) {
-            continue;
-        }
-
         const source = fs.readFileSync(path.join(root, relativePath), 'utf8');
         violations.push(
             ...collectPatternViolations(relativePath, source, /\bdispatchAction\b/g, 'generic-react-dispatch'),
         );
     }
 
-    const hostControllerRelativePath = 'public/scripts/workspace-panel-host-controller.js';
+    const hostControllerRelativePath = 'app/lib/workspace/panel-host.js';
     const hostControllerSource = fs.readFileSync(path.join(root, hostControllerRelativePath), 'utf8');
     violations.push(
         ...collectPatternViolations(

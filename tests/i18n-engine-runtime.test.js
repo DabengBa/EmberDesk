@@ -8,13 +8,7 @@ const __dirname = path.dirname(__filename);
 const repoRoot = path.resolve(__dirname, '..');
 const localesDir = path.join(repoRoot, 'public', 'locales');
 
-// public/scripts/i18n.js pulls in the whole legacy shell through power-user.js,
-// which needs a browser. Only that import is stubbed; the locale engine, its
-// data helpers and the shared ui-locale module all run for real.
-await vi.doMock('../public/scripts/power-user.js', () => ({
-    registerDebugFunction: () => {},
-}));
-await vi.doMock('../public/scripts/notifications.js', () => ({
+await vi.doMock('../app/lib/notifications.js', () => ({
     default: { success: () => {}, info: () => {}, warning: () => {} },
 }));
 
@@ -69,7 +63,7 @@ function installBrowserStubs({ savedLanguage = null, localeDataAvailable = true 
 async function loadEngine(options = {}) {
     const stubs = installBrowserStubs(options);
     vi.resetModules();
-    const engine = await import('../public/scripts/i18n.js');
+    const engine = await import('../app/lib/i18n/index.ts');
     await engine.initLocales();
     return { engine, ...stubs };
 }

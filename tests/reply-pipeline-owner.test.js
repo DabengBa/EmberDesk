@@ -1,30 +1,34 @@
 import { expect, vi, test } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
-vi.doMock('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../app/lib/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
 const worldInfo = vi.fn(() => { throw new Error('WI must not be re-evaluated'); });
 const attempts = vi.fn(async () => undefined);
-vi.doMock('../public/scripts/world-info-service.js', () => ({ getWorldInfoPrompt: worldInfo }));
-vi.doMock('../public/scripts/main-chat-composer-service.js', () => ({ getComposerValue: vi.fn(), getComposerSnapshot: vi.fn(() => ({ value: '', contextKey: null, revision: 0 })), clearComposerValue: vi.fn() }));
-vi.doMock('../public/scripts/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
-vi.doMock('../public/scripts/chat-generation-command-service.js', () => ({
-    executeGenerationAttempts: attempts, createGenerationCommandPlan: () => ({ attempts: [] }), createGenerationRequestEnvelope: vi.fn(), isForegroundGenerationEntry: undefined,
+vi.doMock('../app/lib/world-info/world-info-service.js', () => ({ getWorldInfoPrompt: worldInfo }));
+vi.doMock('../app/stores/composer-store.ts', () => ({ getComposerValue: vi.fn(), getComposerSnapshot: vi.fn(() => ({ value: '', contextKey: null, revision: 0 })), clearComposerValue: vi.fn() }));
+vi.doMock('../app/lib/chat/memory/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
+vi.doMock('../app/lib/generation/shared-state.ts', async (importOriginal) => ({
+    ...(await importOriginal()),
+    executeGenerationAttempts: attempts,
+    createGenerationCommandPlan: () => ({ attempts: [] }),
+    createGenerationRequestEnvelope: vi.fn(),
+    isForegroundGenerationEntry: undefined,
 }));
-vi.doMock('../public/scripts/i18n.js', () => ({ t: strings => strings[0] }));
-vi.doMock('../public/scripts/openai.js', () => ({ oai_settings: { reply_pipeline: { enabled: true, steps: [{ tool: 'analyze' }] } } }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: strings => strings[0] }));
+vi.doMock('../app/lib/generation/openai/openai.js', () => ({ oai_settings: { reply_pipeline: { enabled: true, steps: [{ tool: 'analyze' }] } } }));
+vi.doMock('../app/lib/generation/ui-ports.js', () => ({ feature_settings: { tool_bindings: [{ name: 'analyze', enabled: true }] } }));
 
-vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [{ name: 'analyze', enabled: true }] } }));
-vi.doMock('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
-const { registerGenerationShellContext: registerContext, installGenerationLifecycleService } = await import('../public/scripts/generation-shell-context.js');
-const generationEvents = await import('../public/scripts/events.js');
+vi.doMock('../app/lib/generation/tools/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
+const { registerGenerationShellContext: registerContext, installGenerationLifecycleService } = await import('../app/lib/generation/generation-shell-context.js');
+const generationEvents = await import('../app/lib/events.ts');
 const registerGenerationShellContext = context => registerContext(Object.assign(context, {
     emitGenerationEvent: (type, ...args) => generationEvents.eventSource.emit(generationEvents.event_types[type], ...args),
 }));
-const { getPipelineRunState } = await import('../public/scripts/reply-pipeline-core.js');
-const runtime = await import('../public/scripts/reply-pipeline.js');
+const { getPipelineRunState } = await import('../app/lib/generation/pipeline/reply-pipeline-core.js');
+const runtime = await import('../app/lib/generation/pipeline/reply-pipeline.js');
 const { executeGenerationRequestInShell, getCurrentGenerationContextIdentity, GenerationStreamSession } = await import('../app/lib/generation/service.ts');
-const { eventSource, event_types } = await import('../public/scripts/events.js');
+const { eventSource, event_types } = await import('../app/lib/events.ts');
 const { createGenerationLifecycleService, executeGenerationAttempts } = await loadTsModule('app/lib/generation/attempt-executor.ts');
 const actualLifecycle = createGenerationLifecycleService(getCurrentGenerationContextIdentity);
 installGenerationLifecycleService(actualLifecycle);

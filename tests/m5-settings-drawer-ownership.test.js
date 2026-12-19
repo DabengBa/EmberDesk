@@ -8,10 +8,10 @@ test('Settings drawer is declaratively owned and activated lazily', () => {
     expect(host).toMatch(/<div id="SettingsPanel"[\s\S]*?<WorkspaceSettingsPanel \/>/);
     expect(owner).toContain('lazy(() => import(\'../settings/SettingsSurface\')');
     expect(script).not.toContain('mountReactSettingsPanel');
-    const settingsEntry = readRepoFile('app/compat/workspace-settings.ts');
+    const settingsEntry = readRepoFile('app/lib/settings/workspace-settings.ts');
     expect(settingsEntry).toContain('export async function openWorkspaceSettingsDrawer(');
     const entry = readRepoFile('app/components/workspace/workspace-entry.ts');
-    expect(entry).toMatch(/import \{[^}]*openWorkspaceSettingsDrawer[^}]*\} from '\.\.\/\.\.\/compat\/workspace-settings';/);
+    expect(entry).toMatch(/import \{[^}]*openWorkspaceSettingsDrawer[^}]*\} from '\.\.\/\.\.\/lib\/settings\/workspace-settings';/);
     expect(entry).toContain('openWorkspaceShellSettings: openWorkspaceSettingsDrawer');
     expect(owner).toContain('subscribeWorkspaceSettingsDrawer');
     expect(script).not.toContain('emberdesk:settings-panel-props');

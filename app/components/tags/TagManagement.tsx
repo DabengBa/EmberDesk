@@ -2,7 +2,7 @@ import { useCallback, useRef, useState, useSyncExternalStore, type ReactNode } f
 import * as stylex from '@stylexjs/stylex';
 import { styles } from './tag-management.styles';
 import { ContractButton } from '../contract/ContractButton';
-import { translate, useTranslated } from '@/compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import type { TagColorField, TagManagementRuntime, TagSortMode } from './types';
 import { TagManagementRow } from './TagManagementRow';
 

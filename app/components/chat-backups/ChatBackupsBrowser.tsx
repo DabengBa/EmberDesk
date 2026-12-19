@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type R
 import { createPortal } from 'react-dom';
 import * as stylex from '@stylexjs/stylex';
 import { apiFetch } from '../../lib/request';
-import { translate as t } from '../../compat/i18n.js';
+import { formatLocaleDateTime, translate as t } from '../../lib/i18n/index.ts';
 import { chatBackupsStyles as styles } from '../../styles/chat-backups.styles';
 import { ChatBackupsBrowserList, type ChatBackupInfo } from './ChatBackupsBrowserList';
 
@@ -32,7 +32,7 @@ function formatTimestamp(timestamp: string | number): string {
     if (Number.isNaN(date.getTime())) {
         return String(timestamp);
     }
-    return date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    return formatLocaleDateTime(date);
 }
 
 function sortBackups(backups: ChatBackupInfo[]): ChatBackupInfo[] {

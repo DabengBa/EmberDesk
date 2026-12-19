@@ -168,7 +168,7 @@ async function openCharacterManagement(page) {
 async function closeCharacterAuthoringAfterSelection(page) {
     const authoringPanel = page.locator('[data-react-authoring-owner="characterAuthoring"]');
     await page.evaluate(async () => {
-        const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
+        const { closeWorkspaceChildSlotHost } = await window.__emberDeskTest.load('main-chat-runtime');
         closeWorkspaceChildSlotHost('right-nav-panel', { force: true });
     });
     await expect(authoringPanel).toBeHidden();
@@ -180,14 +180,14 @@ async function selectCharacterFromVisibleList(page, name) {
     await expect(characterCard).toBeVisible();
     await characterCard.click();
     await expect.poll(async () => page.evaluate(async (characterName) => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         return context.characters[context.characterId]?.name === characterName;
     }, name)).toBe(true);
     await closeCharacterAuthoringAfterSelection(page);
     // The desktop seed may leave the prompt drawer pinned over chat controls.
     await page.evaluate(async () => {
-        const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
+        const { closeWorkspaceChildSlotHost } = await window.__emberDeskTest.load('main-chat-runtime');
         closeWorkspaceChildSlotHost('left-nav-panel', { force: true });
     });
     await expect(page.locator('#left-nav-panel')).toBeHidden();
@@ -365,9 +365,9 @@ test.describe('main chat message list walkthrough', () => {
 
         await testSetup.awaitST({ page });
         await grantClipboardPermissions(page);
-        await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).setOnlineStatus('Valid'));
+        await page.evaluate(async () => (await window.__emberDeskTest.load('settings-runtime')).setOnlineStatus('Valid'));
         // Message-list navigation does not exercise model-generated memory summaries.
-        await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); getContext().chatCompletionSettings.chat_memory_enabled = false; });
+        await page.evaluate(async () => { const { getContext } = await window.__emberDeskTest.load('st-context'); getContext().chatCompletionSettings.chat_memory_enabled = false; });
         await selectCharacterFromVisibleList(page, characterName);
 
         await openPastChatSearchThenClose(page, 'Session');
@@ -404,7 +404,7 @@ test.describe('main chat message list walkthrough', () => {
 
         await testSetup.awaitST({ page });
         // History navigation does not exercise background model summaries.
-        await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); getContext().chatCompletionSettings.chat_memory_enabled = false; });
+        await page.evaluate(async () => { const { getContext } = await window.__emberDeskTest.load('st-context'); getContext().chatCompletionSettings.chat_memory_enabled = false; });
         await selectCharacterFromVisibleList(page, characterName);
         await openPastChatsPopup(page);
 
@@ -426,7 +426,7 @@ test.describe('main chat message list walkthrough', () => {
 
     test('chat history keeps a rename draft after the server rejects it', async ({ page }) => {
         await testSetup.awaitST({ page });
-        await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); getContext().chatCompletionSettings.chat_memory_enabled = false; });
+        await page.evaluate(async () => { const { getContext } = await window.__emberDeskTest.load('st-context'); getContext().chatCompletionSettings.chat_memory_enabled = false; });
         await selectCharacterFromVisibleList(page, characterName);
         await openPastChatsPopup(page);
         // The modal makes the underlying options button inert and inaccessible.
@@ -449,7 +449,7 @@ test.describe('main chat message list walkthrough', () => {
         const consoleErrors = createConsoleErrorCollector(page);
 
         await testSetup.awaitST({ page });
-        await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); getContext().chatCompletionSettings.chat_memory_enabled = false; });
+        await page.evaluate(async () => { const { getContext } = await window.__emberDeskTest.load('st-context'); getContext().chatCompletionSettings.chat_memory_enabled = false; });
         await grantClipboardPermissions(page);
         await selectCharacterFromVisibleList(page, characterName);
         await openPastChat(page, reasoningChatName);
@@ -530,8 +530,8 @@ test.describe('main chat message list walkthrough', () => {
 
         await testSetup.awaitST({ page });
         // History navigation does not exercise background model summaries.
-        await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); getContext().chatCompletionSettings.chat_memory_enabled = false; });
-        await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).setOnlineStatus('Valid'));
+        await page.evaluate(async () => { const { getContext } = await window.__emberDeskTest.load('st-context'); getContext().chatCompletionSettings.chat_memory_enabled = false; });
+        await page.evaluate(async () => (await window.__emberDeskTest.load('settings-runtime')).setOnlineStatus('Valid'));
         await selectCharacterFromVisibleList(page, characterName);
 
         await openPastChat(page, longChatName);
@@ -562,7 +562,7 @@ test.describe('main chat message list walkthrough', () => {
             // This walkthrough exercises chat history with side drawers dismissed.
             // A wide desktop boot can pin both independently of the React dock.
             await page.evaluate(async () => {
-                const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
+                const { closeWorkspaceChildSlotHost } = await window.__emberDeskTest.load('main-chat-runtime');
                 for (const id of ['left-nav-panel', 'right-nav-panel']) {
                     document.getElementById(id)?.classList.remove('pinnedOpen');
                     closeWorkspaceChildSlotHost(id, { force: true });

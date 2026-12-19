@@ -9,7 +9,7 @@ import {
     hasCharacterLibraryPayloadChanged,
     parseCharacterLibraryFetchResponse,
     projectCharacterLibraryQueryAgainstDeletedAvatars,
-} from '../public/scripts/character-library-query-helpers.js';
+} from '../app/lib/characters/query-helpers.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -81,16 +81,14 @@ describe('character library React panel scaffold', () => {
 
     test('bridges the legacy workspace shell into the SPA character-library panel', () => {
         const librarySource = read('app/lib/characters/library-runtime.js');
-        const bridgeSource = read('app/lib/characters/library-panel-bridge.js');
+        const bridgeSource = read('app/lib/characters/library-toolbar-state.js');
         const domSource = read('app/lib/characters/library-runtime-dom.js');
         const toolbarStateSource = read('app/lib/characters/library-toolbar-state.js');
-        const listStateSource = read('public/scripts/character-list-state.js');
-        const entrySource = read('app/compat/workspace-panels-entry.ts');
+        const listStateSource = read('app/lib/characters/list-state.ts');
 
         expect(bridgeSource).toContain('globalObject.__emberDeskCharacterLibraryPanelBridge');
         expect(librarySource).toContain('globalObject: globalThis');
         expect(librarySource).not.toContain('/react/login/assets/character-library-panel.js');
-        expect(entrySource).not.toContain('character-library-panel');
         expect(bridgeSource).toContain('openExternalCharacterImport: openExternalDialog');
         expect(librarySource).toContain('openExternalDialog: openCharacterLibraryExternalImportDialog');
         expect(domSource).toContain('externalImport: ports.externalImportPort.get()');

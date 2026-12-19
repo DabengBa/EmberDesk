@@ -27,7 +27,7 @@ async function loadClientSources() {
         'app/components/workspace/WorkspaceAuxiliaryPanels.tsx',
         'app/components/workspace/WorkspaceHost.tsx',
         'app/workspace-panels.tsx',
-        'public/scripts/chat-history-commands.js',
+        'app/lib/chat/runtime/chat-history-commands.js',
         'app/lib/chat/history-runtime.js',
         ...names
             .filter(name => name.endsWith('.ts') || name.endsWith('.tsx'))
@@ -138,7 +138,7 @@ describe('wire log viewer contract', () => {
     test('opens from the chat workspace bottom-left menu', async () => {
         const optionsMenu = sources['app/components/options-menu/OptionsMenu.tsx'];
         const script = sources['app/lib/chat/history-runtime.js'];
-        const domHandlers = sources['public/scripts/chat-history-commands.js'];
+        const domHandlers = sources['app/lib/chat/runtime/chat-history-commands.js'];
 
         expect(optionsMenu).toContain('id="option_wire_log"');
         // The menu passes the stable source key; ContractButton translates it.

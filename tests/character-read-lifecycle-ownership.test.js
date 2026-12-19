@@ -6,13 +6,13 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = relativePath => fs.readFileSync(path.join(repoRoot, relativePath), 'utf8');
 
-vi.doMock('../public/scripts/notifications.js', () => ({ default: { error: vi.fn(), warning: vi.fn() } }));
-vi.doMock('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({}) }));
-vi.doMock('../public/scripts/character-lifecycle-shell-context.js', () => ({ requireCharacterLifecycleShellContext: () => shell }));
-vi.doMock('../public/scripts/workspace-panels-react-bridge.js', () => ({ loadWorkspacePanelsModule: vi.fn() }));
-vi.doMock('../public/scripts/character-authoring.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
-vi.doMock('../public/scripts/character-list-state.js', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: vi.fn() }));
-vi.doMock('../public/scripts/character-external-media-authorization.js', () => ({
+vi.doMock('../app/lib/notifications.js', () => ({ default: { error: vi.fn(), warning: vi.fn() } }));
+vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({}) }));
+vi.doMock('../app/lib/characters/lifecycle-shell-context.ts', () => ({ requireCharacterLifecycleShellContext: () => shell }));
+vi.doMock('../app/lib/workspace/panels-bridge.js', () => ({ loadWorkspacePanelsModule: vi.fn() }));
+vi.doMock('../app/lib/characters/authoring-model.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
+vi.doMock('../app/lib/characters/list-state.ts', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: vi.fn() }));
+vi.doMock('../app/lib/characters/external-media-authorization.ts', () => ({
     captureCharacterAuthorizationClock: vi.fn(),
     characterAuthorizationChangedSince: vi.fn(() => false),
     hasPendingCharacterAuthorizationRevoke: vi.fn(() => false),
@@ -20,10 +20,9 @@ vi.doMock('../public/scripts/character-external-media-authorization.js', () => (
     isCharacterAuthorizationRetired: vi.fn(() => false),
     reconcileCharacterAuthorizationBaseline: vi.fn(),
 }));
-vi.doMock('../public/scripts/utils.js', () => ({ escapeHtml: value => value, waitUntilCondition: vi.fn() }));
-vi.doMock('../public/scripts/constants.js', () => ({ debounce_timeout: {} }));
-vi.doMock('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
-vi.doMock('../public/scripts/workspace-session-scope.js', () => ({ beginWorkspaceSessionScope: vi.fn(), isWorkspaceAbortError: vi.fn(() => false) }));
+vi.doMock('../app/lib/constants.ts', () => ({ debounce_timeout: {} }));
+vi.doMock('../app/lib/dialogs/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
+vi.doMock('../app/lib/workspace-session-scope.ts', () => ({ beginWorkspaceSessionScope: vi.fn(), isWorkspaceAbortError: vi.fn(() => false) }));
 
 const defaultState = { characters: [], this_chid: undefined, chat_metadata: {} };
 const shell = { state: defaultState };

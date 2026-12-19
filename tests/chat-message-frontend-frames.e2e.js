@@ -95,7 +95,7 @@ async function closeCharacterAuthoringAfterSelection(page) {
         return;
     }
     await page.evaluate(async () => {
-        const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
+        const { closeWorkspaceChildSlotHost } = await window.__emberDeskTest.load('main-chat-runtime');
         closeWorkspaceChildSlotHost('right-nav-panel', { force: true });
     });
     await expect(authoringPanel).toBeHidden();
@@ -103,7 +103,7 @@ async function closeCharacterAuthoringAfterSelection(page) {
 
 async function closePromptDrawer(page) {
     await page.evaluate(async () => {
-        const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
+        const { closeWorkspaceChildSlotHost } = await window.__emberDeskTest.load('main-chat-runtime');
         closeWorkspaceChildSlotHost('left-nav-panel', { force: true });
     });
 }
@@ -113,14 +113,14 @@ async function selectCharacterByName(page, name) {
     // of driving the library drawer; fall back only if it has not arrived.
     try {
         await page.waitForFunction(async (characterNameToSelect) => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().characters.some(character => character?.name === characterNameToSelect);
         }, name, { timeout: 10_000 });
     } catch {
         await openCharacterLibrary(page);
     }
     const selectedName = await page.evaluate(async (characterNameToSelect) => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         const characterId = context.characters.findIndex(character => character?.name === characterNameToSelect);
         if (characterId < 0) {
@@ -131,7 +131,7 @@ async function selectCharacterByName(page, name) {
     }, name);
     expect(selectedName).toBe(name);
     await page.waitForFunction(async (characterNameToSelect) => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         return context.characters[context.characterId]?.name === characterNameToSelect;
     }, name);
@@ -153,16 +153,16 @@ async function expectNoStreamingFrame(page) {
 async function openFrontendChat(page, { closeDrawer = false } = {}) {
     const name = frontendChatName();
     await page.evaluate(async ({ chatToOpen, shouldCloseDrawer }) => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         await context.openCharacterChat(chatToOpen);
         if (shouldCloseDrawer) {
-            const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
+            const { closeWorkspaceChildSlotHost } = await window.__emberDeskTest.load('main-chat-runtime');
             closeWorkspaceChildSlotHost('left-nav-panel', { force: true });
         }
     }, { chatToOpen: name, shouldCloseDrawer: closeDrawer });
     await page.waitForFunction(async (chatName) => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         return context.characters[context.characterId]?.chat === chatName
             && document.querySelectorAll('#chat .mes[mesid]').length === 4;
@@ -171,7 +171,7 @@ async function openFrontendChat(page, { closeDrawer = false } = {}) {
 
 async function setFrontendFramesSettings(page, patch) {
     await page.evaluate(async (settingsPatch) => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         context.powerUserSettings.frontend_frames = {
             ...context.powerUserSettings.frontend_frames,
@@ -253,7 +253,7 @@ test.describe('chat message frontend frames', () => {
 
     test('preserves ordinary code collapse and restores card sources on teardown', async ({ page }) => {
         const facts = await page.evaluate(async (html) => {
-            const frames = await import('/scripts/frontend-frame.js');
+            const frames = await window.__emberDeskTest.load('frontend-frame');
             const row = document.createElement('div');
             row.innerHTML = '<div class="mes_text"></div>';
             document.body.append(row);
@@ -333,7 +333,7 @@ test.describe('chat message frontend frames', () => {
         await prepareFrontendChat(page);
 
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             context.powerUserSettings.confirm_message_delete = false;
             await context.deleteMessage(3);
@@ -380,7 +380,7 @@ test.describe('chat message frontend frames', () => {
         before.heights.forEach(height => expect(height).toMatch(/^\d+px$/));
 
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             context.powerUserSettings.confirm_message_delete = false;
             await context.deleteMessage(0);
@@ -421,7 +421,7 @@ const STREAMING_FRAME_DOC = [
 
 async function enableOpenAiStreaming(page) {
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         context.powerUserSettings.stream_fade_in = false;
         context.powerUserSettings.streaming_fps = 60;
@@ -432,8 +432,8 @@ async function enableOpenAiStreaming(page) {
         context.chatCompletionSettings.send_if_empty = '';
     });
     await page.evaluate(async () => {
-        const script1 = await import('/react/login/workspace/settings-runtime.js');
-        const script2 = await import('/react/login/workspace/generation-runtime.js');
+        const script1 = await window.__emberDeskTest.load('settings-runtime');
+        const script2 = await window.__emberDeskTest.load('generation-runtime');
         script1.changeMainAPI('openai');
         script1.setOnlineStatus('Valid');
         script2.activateSendButtons();
@@ -489,7 +489,7 @@ async function installStreamingFetchStub(page, { chunks, delayMs = 150, keepStre
 
 async function startGeneration(page, prompt) {
     await page.evaluate(async (messageText) => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const textarea = document.querySelector('#send_textarea');
         textarea.value = messageText;
         textarea.dispatchEvent(new Event('input', { bubbles: true }));
@@ -508,9 +508,9 @@ async function startFreshGeneratingChat(page) {
     await testSetup.awaitST({ page });
     await selectCharacterByName(page, characterName);
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
-        const { doNewChat } = await import('/scripts/chat-ops-service.js');
+        const { doNewChat } = await window.__emberDeskTest.load('chat-ops');
         await doNewChat({ deleteCurrentChat: false });
         await context.eventSource.emit(context.eventTypes.CHAT_LOADED, { detail: { source: 'e2e-fresh-chat' } });
     });
@@ -522,7 +522,7 @@ async function startFreshGeneratingChat(page) {
 }
 
 async function settleGeneration(page) {
-    await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().streamingProcessor === null), { timeout: 20_000 }).toBe(true);
+    await expect.poll(() => page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().streamingProcessor === null), { timeout: 20_000 }).toBe(true);
     // Bounded wait — the generate() promise may already be settled.
     await page.evaluate(() => Promise.race([
         window.__edStreamGeneration,

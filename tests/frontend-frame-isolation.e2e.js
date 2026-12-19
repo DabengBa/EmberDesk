@@ -1,5 +1,6 @@
 
 import { expect, test } from '@playwright/test';
+import { openWorkspacePanelFixture } from './helpers/workspace-panel-fixture.js';
 
 const source = `<!doctype html><html><head><style></style></head><body>
 <div id="frame-content" style="height: 1800px">Frame ready</div>
@@ -55,14 +56,13 @@ async function mountRaceFrame(page) {
         .ed-frontend-frame { display: block; max-width: 100%; margin: 0.5em 0; border: 0; }
         .ed-frontend-frame__iframe { display: block; width: 100%; height: clamp(12rem, 50vh, 32rem); border: 0; background: transparent; }
     `;
-    await page.route('**/__frame_host__', route => route.fulfill({
-        contentType: 'text/html',
-        body: `<!doctype html><html><head><style>${framePresentationCss}</style></head><body><div class="mes" mesid="7"><div class="mes_text"><pre></pre></div></div></body></html>`,
-    }));
-    await page.goto('/__frame_host__');
+    await openWorkspacePanelFixture(
+        page,
+        `<style>${framePresentationCss}</style><div class="mes" mesid="7"><div class="mes_text"><pre></pre></div></div>`,
+    );
     await page.evaluate(async frameSource => {
-        const frameModule = await import('/scripts/frontend-frame.js');
-        const root = document.querySelector('.mes_text');
+        const frameModule = await window.__emberDeskTest.load('frontend-frame');
+        const root = document.querySelector('body > .mes .mes_text');
         root.querySelector('pre').textContent = frameSource;
         frameModule.mountFrontendFrames(root, { messageId: '7', frameIdSeed: 'race-7' });
     }, raceSource);
@@ -156,16 +156,16 @@ for (const useBlobUrl of [false, true]) {
             .ed-frontend-frame { display: block; max-width: 100%; margin: 0.5em 0; border: 0; }
             .ed-frontend-frame__iframe { display: block; width: 100%; height: clamp(12rem, 50vh, 32rem); border: 0; background: transparent; color-scheme: normal; }
         `;
-        await page.route('**/__frame_host__', route => route.fulfill({
-            contentType: 'text/html',
-            body: `<!doctype html><html><head><style>${framePresentationCss}</style></head><body data-frame-write="untouched"><div class="mes" mesid="7"><div class="mes_text"><pre></pre></div></div></body></html>`,
-        }));
-        await page.goto('/__frame_host__');
+        await openWorkspacePanelFixture(
+            page,
+            `<style>${framePresentationCss}</style><div class="mes" mesid="7"><div class="mes_text"><pre></pre></div></div>`,
+        );
+        await page.evaluate(() => { document.body.dataset.frameWrite = 'untouched'; });
         const mounted = await page.evaluate(async ({ source, useBlobUrl }) => {
-            const frameModule = await import('/scripts/frontend-frame.js');
+            const frameModule = await window.__emberDeskTest.load('frontend-frame');
             window.SillyTavern = { marker: 'untouched' };
             window.jQuery = function parentJQuery() {};
-            const root = document.querySelector('.mes_text');
+            const root = document.querySelector('body > .mes .mes_text');
             root.querySelector('pre').textContent = source;
             const lifecycle = [];
             const ctx = {

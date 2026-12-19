@@ -41,7 +41,7 @@ test('character authoring manages many tags in a scoped panel', async ({ page })
     const importedCharacter = page.locator('#rm_print_characters_block .character_select').filter({ hasText: name });
     await expect(importedCharacter).toBeVisible();
     const avatar = await page.evaluate(async characterName => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const character = getContext().characters.find(item => item.name === characterName);
         if (!character) throw new Error(`Imported character missing: ${characterName}`);
         return character.avatar;

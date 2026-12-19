@@ -6,7 +6,7 @@ async function openWorkspaceForSnapshotTest(page) {
     // ignore native refreshes so they cannot replace the synthetic snapshot.
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { installMainChatPresentationRefresh } = await import('/react/login/workspace/main-chat.js');
+        const { installMainChatPresentationRefresh } = await window.__emberDeskTest.load('chat');
         installMainChatPresentationRefresh(() => {});
     });
 }
@@ -14,7 +14,7 @@ async function openWorkspaceForSnapshotTest(page) {
 test('rich message fragments reject executable HTML while preserving unchanged mounted children', async ({ page }) => {
     await openWorkspaceForSnapshotTest(page);
     await page.evaluate(async () => {
-        const { publishWorkspaceMainChat } = await import('/react/login/workspace/main-chat.js');
+        const { publishWorkspaceMainChat } = await window.__emberDeskTest.load('chat');
         window.renderSafetyRow = (name, messageHtml) => publishWorkspaceMainChat({ mainChatSnapshot: { orderedMessageIds: ['998'], messagesById: { '998': {
             id: '998', name, content: 'test', render: {
                 messageHtml,
@@ -54,9 +54,9 @@ test('real formatter and attachment output survives every mounted rich-body bran
         return route.abort();
     });
     const expected = await page.evaluate(async () => {
-        const { messageFormatting } = await import('/scripts/message-service.js');
-        const { buildChatMessageRichBodyRender } = await import('/scripts/chat-message-render-service.js');
-        const { publishWorkspaceMainChat } = await import('/react/login/workspace/main-chat.js');
+        const { messageFormatting } = await window.__emberDeskTest.load('message-service');
+        const { buildChatMessageRichBodyRender } = await window.__emberDeskTest.load('chat-message-render-service');
+        const { publishWorkspaceMainChat } = await window.__emberDeskTest.load('chat');
         const message = {
             name: 'System', is_system: true, is_user: false,
             mes: '<style>.probe{color:rgb(1,2,3);background-image:url(https://row-policy.invalid/blocked)}</style><div class="probe">formatted</div><button class="menu_button">system action</button><a href="https://example.com">link</a><details open><summary>details</summary><em>content</em></details><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="2"></circle></svg><div data-example="custom" style="color:rgb(7,8,9)">inline</div>',
@@ -129,10 +129,10 @@ test('mounted rows preserve character CSS authorization and gallery controls', a
         return route.abort();
     });
     await page.evaluate(async () => {
-        const { messageFormatting } = await import('/scripts/message-service.js');
-        const { buildChatMessageRichBodyRender } = await import('/scripts/chat-message-render-service.js');
-        const { getMessageShellContext, registerMessageShellContext } = await import('/scripts/message-shell-context.js');
-        const { publishWorkspaceMainChat } = await import('/react/login/workspace/main-chat.js');
+        const { messageFormatting } = await window.__emberDeskTest.load('message-service');
+        const { buildChatMessageRichBodyRender } = await window.__emberDeskTest.load('chat-message-render-service');
+        const { getMessageShellContext, registerMessageShellContext } = await window.__emberDeskTest.load('foundation');
+        const { publishWorkspaceMainChat } = await window.__emberDeskTest.load('chat');
         const original = getMessageShellContext();
         const messagesById = {};
         try {

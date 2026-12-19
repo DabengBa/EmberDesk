@@ -1,8 +1,8 @@
-import { installWorkspaceRouteDomainOwners } from '/react/login/workspace/route-bridge.js';
-import { this_chid, getCurrentChatId } from '/react/login/workspace/characters.js';
+import { installWorkspaceRouteDomainOwners } from './workspace-route-sync.ts';
+import { this_chid, getCurrentChatId } from './characters/workspace-characters.ts';
 import { charactersOwner, setCharacterId } from './characters/lifecycle-ports.js';
-import { selectCharacterById as selectCharacterInLifecycle } from '/scripts/character-lifecycle-service.js';
-import { closeCurrentChat as closeCurrentChatService, getPastCharacterChats, openCharacterChatLegacy } from '/scripts/chat-ops-service.js';
+import { selectCharacterById as selectCharacterInLifecycle } from './characters/character-lifecycle-service.js';
+import { closeCurrentChat as closeCurrentChatService, getPastCharacterChats, openCharacterChatLegacy } from './chat/chat-ops-service.js';
 import { setActiveCharacter } from './settings/runtime.js';
 
 export function installWorkspaceRoutes() {

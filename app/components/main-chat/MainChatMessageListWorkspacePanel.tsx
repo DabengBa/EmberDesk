@@ -1,13 +1,16 @@
 import { Component, Fragment, type ReactNode, useCallback, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import type { MainChatCommands } from '../../compat/workspace-commands';
+import type { MainChatCommands } from '../../lib/workspace/commands';
 import { getMainChatStore, type MainChatSnapshot } from '../../stores/chat-store';
+import { getWorkspaceSessionStore } from '../../stores/workspace-session-store';
+import { translate } from '../../lib/i18n/index.ts';
 import { MainChatMessageRow } from './MainChatMessageRow';
 import { MainChatReplyViewport } from './MainChatReplyViewport';
 import { MainChatGreetingPicker } from './MainChatGreetingPicker';
+import { WorkspaceEmptyState } from './WorkspaceEmptyState';
 import { useMainChatHotkeys } from './useMainChatHotkeys';
 import { TurnSummaryCard } from './TurnSummaryCard';
-import { projectChatTurnCards } from '../../../public/scripts/chat-turn-card-projection.js';
-import * as stylex from '@stylexjs/stylex';
+import { projectChatTurnCards } from '../../lib/chat/messages/chat-turn-card-projection.js';
+import { Button } from '@astryxdesign/core';
 import { m3ChatStyles } from '../../styles/m3-chat.styles';
 
 const EMPTY_TURN_SUMMARIES: NonNullable<MainChatSnapshot['turnSummaries']> = [];
@@ -48,6 +51,12 @@ export function MainChatMessageListWorkspacePanel({
         mainChatStore.subscribe,
         mainChatStore.getState().getSnapshot,
         mainChatStore.getState().getSnapshot,
+    );
+    const sessionStore = getWorkspaceSessionStore();
+    const workspaceSession = useSyncExternalStore(
+        sessionStore.subscribe,
+        sessionStore.getState,
+        sessionStore.getState,
     );
     const snapshot = mainChatStoreSnapshot;
     const replyViewport = snapshot.window.replyViewport;
@@ -198,21 +207,23 @@ export function MainChatMessageListWorkspacePanel({
     return (
         <HistoryPage chatId={snapshot.chatId} firstId={messages[0]?.id}>
             {snapshot.window.showMoreVisible ? (
-                <button
-                    type="button"
+                <Button
                     id="show_more_messages"
-                    {...stylex.props(m3ChatStyles.showMore)}
+                    variant="ghost"
+                    label={translate('Show more messages')}
+                    xstyle={m3ChatStyles.showMore}
                     data-main-chat-windowing-owner="react"
                     data-main-chat-load-more-owner="react"
                     onClick={event => {
                         event.stopPropagation();
                         void commands?.loadMoreMessages();
                     }}
-                >
-                    Show more messages
-                </button>
+                />
             ) : null}
             <MainChatGreetingPicker key={mainChatStoreSnapshot.greetings.chatId} greetings={mainChatStoreSnapshot.greetings} commands={commands} />
+            {!workspaceSession.characterAvatar && messages.length === 0 ? (
+                <WorkspaceEmptyState routeHydrated={workspaceSession.routeHydrated} />
+            ) : null}
             {messages.map(renderMessageItem)}
             {replyViewport && (
                 <MainChatReplyViewport

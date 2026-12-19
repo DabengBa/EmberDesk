@@ -301,7 +301,7 @@ test('isolated prompt data preserves aliases, cycles, functions and accessors wi
 });
 
 test('the unscoped prompt setter sees identical writes from an async listener and an unrelated writer', async () => {
-    const { EventEmitter } = await import('../public/lib/eventemitter.js');
+    const { EventEmitter } = await import('../app/lib/event-emitter.ts');
     const source = readFileSync(new URL('../app/lib/generation/prompt-injections.js', import.meta.url), 'utf8');
     const start = source.indexOf('export function setExtensionPrompt(');
     const end = source.indexOf('\n/**', start);
@@ -342,7 +342,7 @@ test('the unscoped prompt setter sees identical writes from an async listener an
 });
 
 test('an awaited generation event listener can run a nested background request', async () => {
-    const { EventEmitter } = await import('../public/lib/eventemitter.js');
+    const { EventEmitter } = await import('../app/lib/event-emitter.ts');
     const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'chat', contextRevision: 1 }));
     const emitter = new EventEmitter();
@@ -449,18 +449,17 @@ test('typed prompt policy owns preview support, tool eligibility, and assembly m
     expect(preview.assemblyModel('preset')).toBe('preview:preset');
 });
 
-vi.doMock('../public/scripts/events.js', () => ({ eventSource: { emit: vi.fn(async () => {}) }, event_types: {} }));
-vi.doMock('../public/scripts/world-info-service.js', () => ({ getWorldInfoPrompt: vi.fn() }));
-vi.doMock('../public/scripts/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
-vi.doMock('../public/scripts/i18n.js', () => ({ t: strings => strings[0] }));
-vi.doMock('../public/scripts/openai.js', () => ({ oai_settings: {} }));
-vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [] } }));
-vi.doMock('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
+vi.doMock('../app/lib/events.ts', () => ({ eventSource: { emit: vi.fn(async () => {}) }, event_types: {} }));
+vi.doMock('../app/lib/world-info/world-info-service.js', () => ({ getWorldInfoPrompt: vi.fn() }));
+vi.doMock('../app/lib/chat/memory/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: strings => strings[0] }));
+vi.doMock('../app/lib/generation/openai/openai.js', () => ({ oai_settings: {} }));
+vi.doMock('../app/lib/generation/tools/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
 // Generation tests exercise the real service; notification rendering needs a browser.
-vi.doMock('../public/scripts/notifications.js', () => ({ default: { info: vi.fn(), warning: vi.fn(), error: vi.fn(), success: vi.fn() } }));
+vi.doMock('../app/lib/notifications.js', () => ({ default: { info: vi.fn(), warning: vi.fn(), error: vi.fn(), success: vi.fn() } }));
 
-const { registerGenerationShellContext: registerContext, installGenerationLifecycleService } = await import('../public/scripts/generation-shell-context.js');
-const generationEvents = await import('../public/scripts/events.js');
+const { registerGenerationShellContext: registerContext, installGenerationLifecycleService } = await import('../app/lib/generation/generation-shell-context.js');
+const generationEvents = await import('../app/lib/events.ts');
 const registerGenerationShellContext = context => registerContext(Object.assign(context, {
     emitGenerationEvent: (type, ...args) => generationEvents.eventSource.emit(generationEvents.event_types[type], ...args),
 }));
@@ -495,7 +494,7 @@ test('typed shared state exposes live bindings and restores nested model scopes'
 
 
 test('shell entry requires the installed typed lifecycle and does not create a fallback', async () => {
-    const shell = await import('../public/scripts/generation-shell-context.js?uninitialized-test');
+    const shell = await import('../app/lib/generation/generation-shell-context.js?uninitialized-test');
     expect(() => shell.getGenerationLifecycleService(() => ({ chatId: 'a' })))
         .toThrow('Generation lifecycle service is not installed.');
     const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
@@ -505,7 +504,7 @@ test('shell entry requires the installed typed lifecycle and does not create a f
 });
 
 test('runtime bootstrap loads one typed lifecycle and attempt executor before concurrent generation', async () => {
-    const { createGenerationRuntimeBootstrap } = await import('../public/scripts/generation-shell-context.js');
+    const { createGenerationRuntimeBootstrap } = await import('../app/lib/generation/generation-shell-context.js');
     const runtime = await loadTsModule('app/lib/generation/attempt-executor.ts');
     const installLifecycle = vi.fn();
     const installAttempt = vi.fn();
@@ -521,7 +520,7 @@ test('runtime bootstrap loads one typed lifecycle and attempt executor before co
 });
 
 test('foreground bootstrap admission rejects duplicates and a stop invalidates its pending entry', async () => {
-    const { createGenerationBootstrapAdmission } = await import('../public/scripts/generation-shell-context.js');
+    const { createGenerationBootstrapAdmission } = await import('../app/lib/generation/generation-shell-context.js');
     const admission = createGenerationBootstrapAdmission();
     const first = admission.enter();
     expect(admission.enter()).toBeNull();
@@ -2063,7 +2062,7 @@ test('stopping while reasoning finalizes prevents late completion events', async
         rememberMainChatStreamingTransportProcessorTerminal: vi.fn(),
         mountReactMainChatMessageListPanel: vi.fn(),
     });
-    const { eventSource } = await import('../public/scripts/events.js');
+    const { eventSource } = await import('../app/lib/events.ts');
     eventSource.emit.mockClear();
     const session = new GenerationStreamSession('normal', false, new Date(), null);
     session.onProgressStreaming = vi.fn(async () => {});
@@ -2078,9 +2077,9 @@ test('stopping while reasoning finalizes prevents late completion events', async
 
 test('the generation shell entry executes through the installed typed lifecycle', async () => {
     const runtime = await loadTsModule('app/lib/generation/attempt-executor.ts');
-    const { createGenerationRuntimeBootstrap } = await import('../public/scripts/generation-shell-context.js');
-    const { installGenerationAttemptExecutor } = await import('../public/scripts/chat-generation-command-service.js');
-    const { getComposerSnapshot } = await import('../public/scripts/main-chat-composer-service.js');
+    const { createGenerationRuntimeBootstrap } = await import('../app/lib/generation/generation-shell-context.js');
+    const { installGenerationAttemptExecutor } = await import('../app/lib/generation/shared-state.ts');
+    const { getComposerSnapshot } = await import('../app/stores/composer-store.ts');
     let release;
     const waiting = new Promise(resolve => { release = resolve; });
     const unshallowCharacter = vi.fn(() => waiting);
@@ -2124,7 +2123,7 @@ test('a stopped quiet request does not continue preparation after character load
 });
 
 test('the installed typed lifecycle owns stream execution and preserves token order', async () => {
-    const { getGenerationLifecycleService } = await import('../public/scripts/generation-shell-context.js');
+    const { getGenerationLifecycleService } = await import('../app/lib/generation/generation-shell-context.js');
     expect(typeof getGenerationLifecycleService().generateStream).toBe('function');
     const seen = [];
     const context = {

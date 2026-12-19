@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { translate } from '../../compat/i18n.js';
+import { translate } from '../../lib/i18n/index.ts';
 import { formatTimestamp, formatUsage } from './wire-log-helpers';
 import { wireLogStyles as styles } from './wire-log.styles';
 import type { WireLogConfig, WireLogListEntry, WireLogStatus } from './types';

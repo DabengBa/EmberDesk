@@ -5,7 +5,7 @@ test('World Info workbench is a declarative WorkspaceHost descendant', () => {
     const host = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
     const panel = readRepoFile('app/components/panels/WorldInfoPanel.tsx');
     const owner = readRepoFile('app/components/workspace/WorkspaceWorldInfoPanel.tsx');
-    const bridge = readRepoFile('app/compat/world-info-panel-props.ts');
+    const bridge = readRepoFile('app/lib/world-info/panel-store.ts');
 
 
     expect(host).toContain('<WorldInfoPanel />');
@@ -23,10 +23,10 @@ test('World Info workbench is a declarative WorkspaceHost descendant', () => {
 });
 
 test('native World Info publishes ordered snapshots instead of mounting a second writer', () => {
-    const script = readRepoFile('public/scripts/world-info.js');
+    const script = readRepoFile('app/lib/world-info/world-info.js');
     const panelModule = readRepoFile('app/workspace-panels.tsx');
 
-    expect(script).toContain('import { publishWorldInfoPanelProps } from \'/react/login/workspace/world-info-panel.js\';');
+    expect(script).toContain('import { publishWorldInfoPanelProps } from \'./panel-store.ts\';');
     expect(readRepoFile('app/components/workspace/workspace-entry.ts')).toContain('clearWorldInfoProps: clearWorldInfoPanelProps');
     expect(script).toContain('const publishReactWorldInfoPanelSnapshot = createWorldInfoMountScheduler(async () => {');
     expect(script).toContain('await getWorldInfoReactPanelState();');
@@ -48,7 +48,7 @@ test('native World Info publishes ordered snapshots instead of mounting a second
 });
 
 test('the typed World Info publication bridge notifies and clears subscriptions', async () => {
-    const bridge = await import('../app/compat/world-info-panel-props.ts');
+    const bridge = await import('../app/lib/world-info/panel-store.ts');
     const listeners = new Set();
     const previousDocument = globalThis.document;
     const previousProps = globalThis.__emberDeskWorldInfoPanelProps;

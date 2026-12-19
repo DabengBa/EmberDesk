@@ -12,7 +12,7 @@ base.describe.configure({ mode: 'default' });
 
 async function snapshotCanonicalSettings(page) {
     return page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const { chatCompletionSettings, featureSettings } = getContext();
         return structuredClone({
             completion: Object.fromEntries(['chat_completion_source', 'openai_model', 'stream_openai', 'n', 'send_if_empty',
@@ -25,8 +25,8 @@ async function snapshotCanonicalSettings(page) {
 async function restoreCanonicalSettings(page, original) {
     if (!original) return;
     await page.evaluate(async originalSettings => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const { saveSettings } = await window.__emberDeskTest.load('settings-runtime');
         const { chatCompletionSettings, featureSettings } = getContext();
         Object.assign(chatCompletionSettings, originalSettings.completion);
         if (originalSettings.toolBindings === undefined) delete featureSettings.tool_bindings;
@@ -83,12 +83,12 @@ const test = base.extend({
                 if (!temporary) originalSettings = await snapshotCanonicalSettings(page);
                 await enableOpenAi(page, { streamOpenAi });
                 await page.evaluate(async ({ endpoint, temporary }) => {
-                    const { getContext } = await import('/scripts/st-context.js');
+                    const { getContext } = await window.__emberDeskTest.load('st-context');
                     Object.assign(getContext().chatCompletionSettings, {
                         custom_url: endpoint, reply_pipeline: { enabled: false },
                     });
                     if (!temporary) {
-                        const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
+                        const { saveSettings } = await window.__emberDeskTest.load('settings-runtime');
                         await saveSettings(0, { strict: true });
                     }
                 }, { endpoint: `http://127.0.0.1:${model.address().port}/v1`, temporary });
@@ -120,7 +120,7 @@ async function openCharacterLibrary(page) {
 async function selectCharacterInFreshChat(page, name) {
     await openCharacterLibrary(page);
     const selectedName = await page.evaluate(async (characterNameToSelect) => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         const characterId = context.characters.findIndex(character => character?.name === characterNameToSelect);
 
@@ -134,13 +134,13 @@ async function selectCharacterInFreshChat(page, name) {
 
     expect(selectedName).toBe(name);
     await page.evaluate(async (nextChatName) => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         await context.openCharacterChat(nextChatName);
     }, seededChatName);
     await page.evaluate(async () => {
-        const script1 = await import('/react/login/workspace/chat-session-runtime.js');
-        const script2 = await import('/scripts/events.js');
+        const script1 = await window.__emberDeskTest.load('chat-session-runtime');
+        const script2 = await window.__emberDeskTest.load('foundation');
         await script1.doNewChat({ deleteCurrentChat: false });
         await script2.eventSource.emit(script2.event_types.CHAT_LOADED, { detail: { source: 'e2e-fresh-chat' } });
     });
@@ -148,7 +148,7 @@ async function selectCharacterInFreshChat(page, name) {
 
 async function enableOpenAi(page, { streamOpenAi = false } = {}) {
     await page.evaluate(async ({ streamEnabled }) => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         context.powerUserSettings.stream_fade_in = false;
         context.powerUserSettings.streaming_fps = 60;
@@ -159,8 +159,8 @@ async function enableOpenAi(page, { streamOpenAi = false } = {}) {
         context.chatCompletionSettings.send_if_empty = '';
     }, { streamEnabled: streamOpenAi });
     await page.evaluate(async () => {
-        const script1 = await import('/react/login/workspace/settings-runtime.js');
-        const script2 = await import('/react/login/workspace/generation-runtime.js');
+        const script1 = await window.__emberDeskTest.load('settings-runtime');
+        const script2 = await window.__emberDeskTest.load('generation-runtime');
         script1.changeMainAPI('openai');
         script1.setOnlineStatus('Valid');
         script2.activateSendButtons();
@@ -259,7 +259,7 @@ test('reply viewport stays at the new regex card when an earlier card expands', 
         { content: 'NEW_CARD', stream: true },
     ], { streamOpenAi: true });
     await page.evaluate(async rules => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         getContext().featureSettings.regex = rules.map(([id, replaceString]) => ({
             id, scriptName: id, findRegex: `/^${id}$/`, replaceString, trimStrings: [],
             placement: [2], markdownOnly: true, promptOnly: false, disabled: false,
@@ -325,7 +325,7 @@ test.describe('reply viewport regressions', () => {
             { content: 'NEW_CARD', stream: true },
         ], { streamOpenAi: true });
         await page.evaluate(async rules => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             getContext().featureSettings.regex = rules.map(([id, replaceString]) => ({
                 id, scriptName: id, findRegex: `/^${id}$/`, replaceString, trimStrings: [],
                 placement: [2], markdownOnly: true, promptOnly: false, disabled: false,
@@ -473,7 +473,7 @@ test('reply viewport preserves history while pending and jumps explicitly to the
         await expect(chat.getByText('The new reply is ready.', { exact: true })).toBeAttached();
         await waitForRegenerateSettled(page);
         await expect.poll(() => page.evaluate(async () => {
-            const { getCurrentChatGenerationTarget } = await import('/scripts/chat-ops-service.js');
+            const { getCurrentChatGenerationTarget } = await window.__emberDeskTest.load('chat-ops');
             return getCurrentChatGenerationTarget()?.version;
         })).toBeTruthy();
         expect(Math.abs(await chat.evaluate(el => el.scrollTop) - historyPosition)).toBeLessThanOrEqual(5);
@@ -577,7 +577,7 @@ test('Ctrl+Enter sends a multiline draft and regenerates with the latest prompt 
     const requests = await characterModel([{ content: 'KEYBOARD_ORIGINAL' }, { content: 'KEYBOARD_REPLACEMENT' }]);
     const composer = page.locator('#send_textarea');
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         getContext().chatCompletionSettings.send_if_empty = 'EMPTY_SHORTCUT_MUST_NOT_SEND';
     });
 
@@ -662,8 +662,8 @@ test('non-stream feedback can stop attachment preparation without losing the dra
  */
 async function waitForRegenerateSettled(page) {
     await expect.poll(async () => page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const script = await import('/react/login/workspace/generation-runtime.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const script = await window.__emberDeskTest.load('generation-runtime');
         return script.isGenerating() === false
             && getContext().streamingProcessor === null;
     }), { timeout: 30_000 }).toBe(true);
@@ -671,7 +671,7 @@ async function waitForRegenerateSettled(page) {
 
 async function lastMessageText(page) {
     return page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const script = getContext();
         return String(script.chat.at(-1)?.mes ?? '');
     });
@@ -679,7 +679,7 @@ async function lastMessageText(page) {
 
 async function chatSnapshot(page) {
     return page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         return context.chat.map(message => ({
             is_user: Boolean(message.is_user),
@@ -820,8 +820,8 @@ test('temporary assistant regenerates with a browser action and cancels visibly 
         { tool: 'custom', content: 'continued input' }, { tool: 'last', content: ' CONTINUED_TEMPORARY_REPLY' },
     ], { temporary: true, streamOpenAi: true });
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const { feature_settings } = await import('/scripts/feature-settings.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const { feature_settings } = await window.__emberDeskTest.load('feature-settings');
         feature_settings.tool_bindings = [{ name: 'custom', enabled: true,
             actionBody: 'if (args.content === "fail action") throw new Error("controlled action failure"); return "browser:" + args.content;' }];
         getContext().chatCompletionSettings.reply_pipeline = { enabled: true, steps: [{ tool: 'custom' }, { tool: 'last' }] };
@@ -931,7 +931,7 @@ test.describe('chat regenerate', () => {
 
         // Persist a same-turn pipeline/tool card and second reply so regeneration reads them from the canonical chat.
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             const toolCard = {
                 is_user: false,
@@ -995,7 +995,7 @@ test.describe('chat regenerate', () => {
 
         await sendCharacterMessage(page, 'first question', 'FIRST_REPLY');
         await page.evaluate(async () => {
-            const script = await import('/react/login/workspace/chat-session-runtime.js');
+            const script = await window.__emberDeskTest.load('chat-session-runtime');
             await script.sendMessageAsUser('second question');
         });
 
@@ -1017,7 +1017,7 @@ test.describe('chat regenerate', () => {
         const requests = await characterModel([{ content: 'EARLY_STOP_ORIGINAL' }]);
         await sendCharacterMessage(page, 'first question', 'EARLY_STOP_ORIGINAL');
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const settings = getContext().chatCompletionSettings;
             settings.temperature = settings.temperature === 0.25 ? 0.5 : 0.25;
         });
@@ -1108,7 +1108,7 @@ test.describe('chat regenerate', () => {
         await characterModel([{ content: 'HANDOFF_ORIGINAL' }, { content: 'HANDOFF_REPLACEMENT', finish: finish.promise }], { streamOpenAi: true });
         await sendCharacterMessage(page, 'first question', 'HANDOFF_ORIGINAL');
         const originalSlot = await page.locator('#chat .mes').filter({ hasText: 'HANDOFF_ORIGINAL' }).getAttribute('mesid');
-        const name = await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().getCurrentChatId());
+        const name = await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().getCurrentChatId());
         const releaseReload = Promise.withResolvers();
         const reloadStarted = Promise.withResolvers();
         try {
@@ -1138,7 +1138,7 @@ test.describe('chat regenerate', () => {
         await page.reload();
         await testSetup.awaitST({ page });
         await page.evaluate(async ({ character, chat }) => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             await context.selectCharacterById(context.characters.findIndex(card => card.name === character));
             await context.openCharacterChat(chat);
@@ -1190,13 +1190,13 @@ test.describe('chat regenerate', () => {
             await enableOpenAi(page, { streamOpenAi: true });
             originalSettings = await snapshotCanonicalSettings(page);
             const chatName = await page.evaluate(async endpoint => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 const context = getContext();
                 Object.assign(context.chatCompletionSettings, { custom_url: endpoint, reply_pipeline: { enabled: false } });
-                const script1 = await import('/scripts/request-context.js');
-                const script2 = await import('/react/login/workspace/settings-runtime.js');
-                const script3 = await import('/react/login/workspace/prompt-runtime.js');
-                const script4 = await import('/scripts/events.js');
+                const script1 = await window.__emberDeskTest.load('foundation');
+                const script2 = await window.__emberDeskTest.load('settings-runtime');
+                const script3 = await window.__emberDeskTest.load('generation-runtime');
+                const script4 = await window.__emberDeskTest.load('foundation');
                 const book = await fetch('/api/worldinfo/edit', {
                     method: 'POST', headers: script1.getRequestHeaders(), body: JSON.stringify({ name: 'Runtime handoff', data: { entries: {
                         1: { uid: 1, key: ['no match'], content: 'Original world marker', order: 100, position: 0 },
@@ -1205,15 +1205,15 @@ test.describe('chat regenerate', () => {
                     } } }),
                 });
                 if (!book.ok) throw new Error(`World fixture failed: ${book.status}`);
-                const { setWorldInfoGlobalActiveNames, updateWorldInfoList } = await import('/scripts/world-info.js');
+                const { setWorldInfoGlobalActiveNames, updateWorldInfoList } = await window.__emberDeskTest.load('world-info');
                 await updateWorldInfoList();
                 const selected = setWorldInfoGlobalActiveNames(['Runtime handoff']);
                 if (!selected.includes('Runtime handoff')) throw new Error('World fixture was not selected');
                 // The UI commits this setting on a debounce; persist it with the endpoint fixture now.
-                const { world_info } = await import('/scripts/world-info-state.js');
+                const { world_info } = await window.__emberDeskTest.load('world-info-state');
                 world_info.globalSelect = selected;
                 await script2.saveSettings(0, { strict: true });
-                const { setComposerValue } = await import('/scripts/main-chat-composer-service.js');
+                const { setComposerValue } = await window.__emberDeskTest.load('foundation');
                 setComposerValue('first question');
                 script3.setExtensionPrompt('handoff-scan', 'runtime-scan-key', 0, 0, true, 0, async () => true);
                 script3.setExtensionPrompt('handoff-filtered', 'excluded-scan-key', 0, 0, true, 0, async () => false);
@@ -1235,7 +1235,7 @@ test.describe('chat regenerate', () => {
             expect(previewPrompt).toContain('Browser scan lore marker');
             expect(previewPrompt).not.toMatch(/Original world marker|Filtered lore marker/);
             await page.keyboard.press('Escape');
-            await page.evaluate(async () => (await import('/react/login/workspace/generation-compat.js')).sendTextareaMessage());
+            await page.evaluate(async () => (await window.__emberDeskTest.load('generation-runtime')).sendTextareaMessage());
             await expect.poll(() => lastMessageText(page)).toBe('OLD_REPLY');
             expect(JSON.stringify(JSON.parse(firstPrompt).messages)).toBe(previewPrompt);
             expect(firstPrompt).toContain('Managed browser attachment marker');
@@ -1243,16 +1243,16 @@ test.describe('chat regenerate', () => {
             expect(firstPrompt).toContain('Browser scan lore marker');
             expect(firstPrompt).not.toMatch(/Original world marker|Filtered lore marker/);
             expect(await page.evaluate(async () => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 return getContext().chat.find(row => row.is_user)?.extra?.files;
             }))
                 .toEqual([expect.objectContaining({ name: 'read-me.txt' })]);
-            await page.evaluate(async () => (await import('/react/login/workspace/generation-runtime.js')).regenerateLastReply());
+            await page.evaluate(async () => (await window.__emberDeskTest.load('generation-runtime')).regenerateLastReply());
             await expect(page.getByText('PARTIAL_NEW_', { exact: true })).toBeVisible();
             await expect(page.locator('#chat').getByText('OLD_REPLY', { exact: true })).toHaveCount(0);
             await expect(page.locator('#mes_stop')).toBeVisible();
             await expect(page.locator('#send_but')).toBeHidden();
-            const openChat = name => page.evaluate(async chat => (await import('/scripts/st-context.js')).getContext().openCharacterChat(chat), name);
+            const openChat = name => page.evaluate(async chat => (await window.__emberDeskTest.load('st-context')).getContext().openCharacterChat(chat), name);
             await openChat(seededChatName);
             await expect(page.getByText('PARTIAL_NEW_', { exact: true })).toHaveCount(0);
             await openChat(chatName);
@@ -1261,7 +1261,7 @@ test.describe('chat regenerate', () => {
             await page.reload();
             await testSetup.awaitST({ page });
             await page.evaluate(async ({ name, chat }) => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 const context = getContext();
                 await context.selectCharacterById(context.characters.findIndex(card => card.name === name));
                 await context.openCharacterChat(chat);
@@ -1307,7 +1307,7 @@ test.describe('chat regenerate', () => {
             discoveries++;
             await route.fulfill({ json: { id: 'historical-run', status: 'completed', version: 'old-chat', chatVersion: 'current-chat' } });
         });
-        const open = () => page.evaluate(async chat => (await import('/scripts/st-context.js')).getContext().openCharacterChat(chat), seededChatName);
+        const open = () => page.evaluate(async chat => (await window.__emberDeskTest.load('st-context')).getContext().openCharacterChat(chat), seededChatName);
         await open();
         await expect(page.getByText(savedReply, { exact: true })).toBeVisible();
         await expect.poll(() => discoveries).toBe(2);
@@ -1328,7 +1328,7 @@ test.describe('chat regenerate', () => {
         await selectCharacterInFreshChat(page, characterName);
         await enableOpenAi(page);
         await page.getByRole('button', { name: '取消并关闭' }).click();
-        await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).saveSettings(0, { strict: true }));
+        await page.evaluate(async () => (await window.__emberDeskTest.load('settings-runtime')).saveSettings(0, { strict: true }));
         const events = [];
         await page.route('**/api/settings/save', async route => {
             const response = await route.fetch();
@@ -1347,7 +1347,7 @@ test.describe('chat regenerate', () => {
         await drawer.click();
         const preview = page.waitForResponse(response => response.url().endsWith('/generation/preview'));
         await page.evaluate(async () => {
-            const { getOpenAIPresetService } = await import('/scripts/openai.js');
+            const { getOpenAIPresetService } = await window.__emberDeskTest.load('generation-runtime');
             getOpenAIPresetService().setField('openai_max_tokens', 700);
             Array.from(document.querySelectorAll('button')).find(button => button.textContent.trim() === '查看 Prompt').click();
         });
@@ -1357,9 +1357,9 @@ test.describe('chat regenerate', () => {
         await page.keyboard.press('Escape');
 
         await page.evaluate(async () => {
-            const { getOpenAIPresetService } = await import('/scripts/openai.js');
-            const { setComposerValue } = await import('/scripts/main-chat-composer-service.js');
-            const script = await import('/react/login/workspace/generation-compat.js');
+            const { getOpenAIPresetService } = await window.__emberDeskTest.load('generation-runtime');
+            const { setComposerValue } = await window.__emberDeskTest.load('foundation');
+            const script = await window.__emberDeskTest.load('generation-runtime');
             getOpenAIPresetService().setField('openai_max_tokens', 900);
             setComposerValue('Use the new settings immediately');
             await script.sendTextareaMessage();
@@ -1395,13 +1395,13 @@ test.describe('chat regenerate', () => {
             await enableOpenAi(page, { streamOpenAi: true });
             originalSettings = await snapshotCanonicalSettings(page);
             const chatName = await page.evaluate(async endpoint => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 const context = getContext();
                 Object.assign(context.chatCompletionSettings, { custom_url: endpoint, reply_pipeline: { enabled: true, steps: [{ tool: 'custom_step' }, { tool: 'last_step' }] } });
-                const { feature_settings } = await import('/scripts/feature-settings.js');
+                const { feature_settings } = await window.__emberDeskTest.load('feature-settings');
                 feature_settings.tool_bindings = [{ name: 'custom_step', enabled: true,
                     actionBody: 'localStorage.setItem("pipeline-runs", String(Number(localStorage.getItem("pipeline-runs")) + 1)); return "browser:" + args.content;' }];
-                const script = await import('/react/login/workspace/settings-runtime.js');
+                const script = await window.__emberDeskTest.load('settings-runtime');
                 await script.saveSettings(0, { strict: true });
                 return context.characters[context.characterId].chat;
             }, `http://127.0.0.1:${model.address().port}/v1`);
@@ -1409,8 +1409,8 @@ test.describe('chat regenerate', () => {
             const events = /\/generation\/[^/]+\/events$/;
             await page.route(events, route => route.abort());
             await page.evaluate(async () => {
-                (await import('/scripts/main-chat-composer-service.js')).setComposerValue('pipeline question');
-                await (await import('/react/login/workspace/generation-compat.js')).sendTextareaMessage();
+                (await window.__emberDeskTest.load('foundation')).setComposerValue('pipeline question');
+                await (await window.__emberDeskTest.load('generation-runtime')).sendTextareaMessage();
             });
             await expect.poll(() => rounds.length).toBe(1);
             expect(await page.evaluate(() => localStorage.getItem('pipeline-runs'))).toBeNull();
@@ -1419,7 +1419,7 @@ test.describe('chat regenerate', () => {
                 await page.reload();
                 await testSetup.awaitST({ page });
                 await page.evaluate(async ({ name, chat }) => {
-                    const { getContext } = await import('/scripts/st-context.js');
+                    const { getContext } = await window.__emberDeskTest.load('st-context');
                     const context = getContext();
                     await context.selectCharacterById(context.characters.findIndex(card => card.name === name));
                     await context.openCharacterChat(chat);
@@ -1432,7 +1432,7 @@ test.describe('chat regenerate', () => {
             await expect(summary).toHaveText('Tool calls: custom_step');
             await expect(liveCard.locator('[data-pipeline-step="custom_step"] [data-tool-invocation-name]')).toHaveText('custom_step');
             expect(await page.evaluate(async () => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 return getContext().chat.some(row => row.extra?.reply_pipeline_run);
             })).toBe(false);
             await reopenChat();
@@ -1488,7 +1488,7 @@ test.describe('chat regenerate', () => {
     test('sends the configured empty composer text through server generation', async ({ page, characterModel }) => {
         const requests = await characterModel([{ content: 'EMPTY_COMPOSER_REPLY' }]);
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             getContext().chatCompletionSettings.send_if_empty = '  SENTINEL_EMPTY_TEXT  ';
         });
         const browserRequests = [];
@@ -1517,7 +1517,7 @@ test.describe('chat regenerate', () => {
         // A configured send_if_empty must not leak into a regenerate — the
         // composer is not part of this flow at all.
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             getContext().chatCompletionSettings.send_if_empty = 'SENTINEL_EMPTY_TEXT';
         });
 
@@ -1633,40 +1633,40 @@ test.describe('chat regenerate', () => {
         await sendCharacterMessage(page, 'first question', 'REPLY');
 
         const canRegenerate = () => page.evaluate(async () => {
-            const script = await import('/react/login/workspace/generation-runtime.js');
+            const script = await window.__emberDeskTest.load('generation-runtime');
             return script.canRegenerateLastReply();
         });
         expect(await canRegenerate()).toBe(true);
 
         // Message edit mode disables it.
         await page.evaluate(async () => {
-            const script = await import('/react/login/workspace/chat-state.js');
+            const script = await window.__emberDeskTest.load('chat-state');
             script.setEditedMessageId(0);
         });
         expect(await canRegenerate()).toBe(false);
         await page.evaluate(async () => {
-            const script = await import('/react/login/workspace/chat-state.js');
+            const script = await window.__emberDeskTest.load('chat-state');
             script.setEditedMessageId(undefined);
         });
         expect(await canRegenerate()).toBe(true);
 
         // A disconnected provider disables it.
         await page.evaluate(async () => {
-            const script = await import('/react/login/workspace/settings-runtime.js');
+            const script = await window.__emberDeskTest.load('settings-runtime');
             script.setOnlineStatus('no_connection');
         });
         expect(await canRegenerate()).toBe(false);
         await page.evaluate(async () => {
-            const script = await import('/react/login/workspace/settings-runtime.js');
+            const script = await window.__emberDeskTest.load('settings-runtime');
             script.setOnlineStatus('Valid');
         });
         expect(await canRegenerate()).toBe(true);
 
         // No active chat (nothing selected, empty history) disables it.
         await page.evaluate(async () => {
-            const script = await import('/react/login/workspace/chat-session-runtime.js');
+            const script = await window.__emberDeskTest.load('chat-session-runtime');
             await script.closeCurrentChat();
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             getContext().chatCompletionSettings.send_if_empty = 'UNAVAILABLE_MUST_NOT_SEND';
         });
         expect(await canRegenerate()).toBe(false);
@@ -1698,7 +1698,7 @@ test.describe('phase 1 recovery and stability', () => {
             { content: 'NEW_CARD', stream: true },
         ], { streamOpenAi: true });
         await page.evaluate(async rules => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             getContext().featureSettings.regex = rules.map(([id, replaceString]) => ({
                 id, scriptName: id, findRegex: `/^${id}$/`, replaceString, trimStrings: [],
                 placement: [2], markdownOnly: true, promptOnly: false, disabled: false,
@@ -1707,7 +1707,7 @@ test.describe('phase 1 recovery and stability', () => {
         }, [['EARLIER_CARD', earlierCard], ['NEW_CARD', newCard]]);
 
         const readVersion = () => page.evaluate(async () => {
-            const { getCurrentChatGenerationTarget } = await import('/scripts/chat-ops-service.js');
+            const { getCurrentChatGenerationTarget } = await window.__emberDeskTest.load('chat-ops');
             return getCurrentChatGenerationTarget()?.version ?? null;
         });
         const initialVersion = await readVersion();

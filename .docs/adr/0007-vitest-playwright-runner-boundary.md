@@ -7,7 +7,7 @@ status: active
 supersedes: "ADR-0002"
 created_at: 2026-12-17
 affects_symbols:
-  - "public/scripts/st-context.js#getContext"
+  - "app/lib/workspace-test-bridge.ts#getWorkspaceTestContext"
 ---
 
 # Vitest And Playwright Runner Boundary

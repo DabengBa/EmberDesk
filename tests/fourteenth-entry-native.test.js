@@ -26,7 +26,7 @@ function probe(expression) {
 const messageRuntimeSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime.js', import.meta.url), 'utf8');
 const messageCommandsSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-message-commands.js', import.meta.url), 'utf8');
 const messageUiSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-message-ui.js', import.meta.url), 'utf8');
-const authoringBridgeSource = readFileSync(new URL('../app/lib/characters/authoring-bridge.js', import.meta.url), 'utf8');
+const authoringBridgeSource = readFileSync(new URL('../app/lib/characters/authoring-runtime.js', import.meta.url), 'utf8');
 const sessionRuntimeSource = readFileSync(new URL('../app/lib/chat/session-runtime.js', import.meta.url), 'utf8');
 const authoringRuntimeSource = readFileSync(new URL('../app/lib/characters/authoring-runtime.js', import.meta.url), 'utf8');
 const generationRuntimeSource = readFileSync(new URL('../app/lib/generation/runtime.js', import.meta.url), 'utf8');
@@ -62,7 +62,7 @@ test('history highlight passes the native row to the shared motion owner', () =>
 });
 
 test('native chat facade wires message-id and editor commands through the app chat runtime', () => {
-    const charactersSource = readFileSync(new URL('../app/compat/workspace-characters.ts', import.meta.url), 'utf8');
+    const charactersSource = readFileSync(new URL('../app/lib/characters/workspace-characters.ts', import.meta.url), 'utf8');
     expect(charactersSource).toContain('return selectChatId(characters, this_chid);');
     const chatStoreSource = readFileSync(new URL('../app/stores/chat-store.ts', import.meta.url), 'utf8');
     expect(chatStoreSource).toContain('setChatMetadata(mergeChatMetadata(chat_metadata, newValues, reset, getChatMetadataSession, chatMetadataSessions));');
@@ -399,11 +399,11 @@ test.each([
 
 test('authoring bridge reads title and token summaries from native shell nodes', () => {
     const start = authoringBridgeSource.indexOf('function getCharacterAuthoringReactBridgeState(');
-    const end = authoringBridgeSource.indexOf('/**', start);
+    const end = authoringBridgeSource.indexOf('\n}', start) + 2;
     expect(start).toBeGreaterThanOrEqual(0);
     const nodes = { 'character_popup-button-h3': { textContent: '  Legacy title  ' }, result_info_total_tokens: { textContent: ' 42 ' }, result_info_permanent_tokens: { textContent: ' 5 ' } };
     const draft = { name: '', avatar: '', unsupportedFields: [] };
-    const run = new Function('document', 'createCharacterAuthoringDraft', 'createCharacterAuthoringDraftFromCreateState', 'getCharacterAuthoringDirtyFields', 'getCharacterManagementDropdownActions', 'getAuthoringAuxWorldNames', 'isCharacterExternalMediaAllowed', 'getThumbnailUrl', `let create_save = {}, world_names = [], power_user = {}; function getCurrentCharacterAuthoringMode(){return 'create';} function getCurrentCharacterAuthoringSource(){return null;} ${authoringBridgeSource.slice(start, end)}; return getCharacterAuthoringReactBridgeState;`)({ getElementById: id => nodes[id] }, () => draft, () => draft, () => [], () => [], () => [], () => false, vi.fn());
+    const run = new Function('document', 'createCharacterAuthoringDraft', 'createCharacterAuthoringDraftFromCreateState', 'getCharacterAuthoringDirtyFields', 'getCharacterManagementDropdownActions', 'getAuthoringAuxWorldNames', 'isCharacterExternalMediaAllowed', 'getThumbnailUrl', 'requireCharacterLifecycleShellContext', `let create_save = {}, world_names = [], power_user = {}; function getCurrentCharacterAuthoringMode(){return 'create';} function getCurrentCharacterAuthoringSource(){return null;} ${authoringBridgeSource.slice(start, end)}; return getCharacterAuthoringReactBridgeState;`)({ getElementById: id => nodes[id] }, () => draft, () => draft, () => [], () => [], () => [], () => false, vi.fn(), () => ({ state: { power_user: {} } }));
     const state = run();
     expect(state.title).toBe('Legacy title');
     expect(state.tokenSummary).toEqual({ total: '42', permanent: '5' });

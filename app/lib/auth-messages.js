@@ -1,4 +1,4 @@
-import { translate } from '@/compat/i18n.js';
+import { translate } from './i18n/index.ts';
 
 /**
  * Shared login/setup copy.
@@ -8,7 +8,7 @@ import { translate } from '@/compat/i18n.js';
  * goes through the compat bridge so these module-level maps (used by Zod
  * schemas and TanStack Query helpers) never touch the legacy shell directly —
  * the standalone /login and /setup bundles must stay free of `public/script.js`
- * and `public/scripts/power-user.js`.
+ * and `app/lib/settings/power-user.js`.
  */
 
 export const loginMessages = {

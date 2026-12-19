@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const compatPath = path.join(repoRoot, 'app', 'compat', 'workspace-characters.ts');
+const compatPath = path.join(repoRoot, 'app', 'lib', 'characters', 'workspace-characters.ts');
 const entryPath = path.join(repoRoot, 'app', 'components', 'workspace', 'workspace-entry.ts');
 const lifecyclePortsPath = path.join(repoRoot, 'app', 'lib', 'characters', 'lifecycle-ports.js');
 const libraryRuntimePath = path.join(repoRoot, 'app', 'lib', 'characters', 'library-runtime.js');

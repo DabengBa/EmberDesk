@@ -25,7 +25,7 @@ async function mountSurfaces(page) {
         document.body.append(fixtureShell);
         original.remove();
         window.toastr = { options: {}, info() {}, warning() {}, error() {}, success() {} };
-        const module = await (await import('/scripts/workspace-panels-react-bridge.js')).loadWorkspacePanelsModule();
+        const module = await (await window.__emberDeskTest.load('workspace-panels-react-bridge')).loadWorkspacePanelsModule();
         const controller = module.createHistoryPanelController({ load: async () => [], restoreFocus() {} });
         const items = ['Current chat', 'VeryLongChatFilename'.repeat(10)].map(fileName => ({ fileName, fileSize: '80 KB', messageCount: 84, preview: 'Chat preview.', dateLabel: 'Oct 12, 2026, 1:00 AM' }));
         controller.project(items, '', []);
@@ -64,7 +64,7 @@ async function mountSurfaces(page) {
         document.getElementById('options').append(optionsHost);
         module.mountOptionsMenu(optionsHost, { canRegenerate: true, canContinue: true }, () => {});
         module.mountChatComposer(document.getElementById('send_form'));
-        (await import('/scripts/keyboard.js')).initKeyboard();
+        (await window.__emberDeskTest.load('foundation')).initKeyboard();
         window.fixtureSelectChatPresentation?.open();
     });
 }
@@ -183,8 +183,9 @@ base('generic rename input and actions expose native accessible controls', async
     await page.addInitScript(() => localStorage.setItem('language', 'en'));
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { Popup, POPUP_TYPE } = await import('/scripts/popup.js');
-        const content = await fetch('/scripts/templates/chatRename.html').then(response => response.text());
+        const { Popup, POPUP_TYPE } = await window.__emberDeskTest.load('popup');
+        const { renderTemplateAsync } = await window.__emberDeskTest.load('foundation');
+        const content = await renderTemplateAsync('chatRename');
         void new Popup(content, POPUP_TYPE.INPUT, 'Current chat').show();
     });
     const dialog = page.getByRole('dialog', { name: 'Enter the new name for the chat:' });

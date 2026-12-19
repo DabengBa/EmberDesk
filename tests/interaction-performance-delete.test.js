@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { runDeleteCharacterClosePreflight } from '../public/scripts/delete-character-preflight.js';
+import { runDeleteCharacterClosePreflight } from '../app/lib/characters/delete-preflight.ts';
 
 describe('runDeleteCharacterClosePreflight', () => {
     test('returns false and skips cleanup when generation is still active', async () => {

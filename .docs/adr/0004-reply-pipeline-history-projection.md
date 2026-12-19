@@ -7,8 +7,8 @@ status: active
 supersedes: null
 created_at: 2026-11-26
 affects_symbols:
-  - "public/scripts/reply-pipeline-core.js#MAX_PIPELINE_STEPS"
-  - "public/scripts/reply-pipeline-core.js#normalizeReplyPipeline"
+  - "app/lib/generation/pipeline/reply-pipeline-core.js#MAX_PIPELINE_STEPS"
+  - "app/lib/generation/pipeline/reply-pipeline-core.js#normalizeReplyPipeline"
   - "src/server-prompt/history.ts#projectHistory"
   - "src/server-prompt.ts#assembleServerPipelineTail"
   - "src/server-generation-pipeline.ts#runServerPipeline"

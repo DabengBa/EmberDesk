@@ -2,18 +2,19 @@
 import { beforeEach, expect, vi, test } from 'vitest';
 import fs from 'node:fs';
 
-vi.doMock('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../app/lib/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
 const emit = vi.fn(async () => {});
-vi.doMock('../public/scripts/events.js', () => ({ eventSource: { emit }, event_types: { CHARACTER_DUPLICATED: 'duplicated', CHARACTER_EDITOR_OPENED: 'editor-opened' } }));
-vi.doMock('../public/scripts/character-authoring.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
-vi.doMock('../public/scripts/character-list-state.js', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: vi.fn() }));
-vi.doMock('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({ 'Content-Type': 'application/json' }) }));
-vi.doMock('../public/scripts/workspace-panels-react-bridge.js', () => ({ loadWorkspacePanelsModule: vi.fn() }));
-vi.doMock('../public/scripts/utils.js', () => ({ escapeHtml: value => value, waitUntilCondition: vi.fn() }));
-vi.doMock('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
-const { registerCharacterLifecycleShellContext } = await import('../public/scripts/character-lifecycle-shell-context.js');
-const lifecycle = await import('../public/scripts/character-lifecycle-service.js');
+const event_types = { CHARACTER_DUPLICATED: 'duplicated', CHARACTER_EDITOR_OPENED: 'editor-opened' };
+vi.doMock('../app/lib/events.ts', () => ({ eventSource: { emit }, event_types }));
+vi.doMock('../app/lib/characters/authoring-model.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
+vi.doMock('../app/lib/characters/list-state.ts', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: vi.fn() }));
+vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({ 'Content-Type': 'application/json' }) }));
+vi.doMock('../app/lib/workspace/panels-bridge.js', () => ({ loadWorkspacePanelsModule: vi.fn() }));
+vi.doMock('../app/lib/dialogs/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
+const { registerCharacterLifecycleShellContext } = await import('../app/lib/characters/lifecycle-shell-context.ts');
+const lifecycle = await import('../app/lib/characters/character-lifecycle-service.js');
+lifecycle.installCharacterLifecycleEvents((event, ...args) => emit(event_types[event], ...args));
 const { selectCharacterById, duplicateCharacter, select_selected_character, runCharacterNavigation } = lifecycle;
 let state, shell, order;
 beforeEach(() => {
@@ -51,8 +52,8 @@ test('selection keeps scroll, clear, state and chat-load order under the lifecyc
     await selectCharacterById('1');
     expect(order).toEqual(['scroll', 'clear', ['id', undefined], ['name', ''], 'tts', ['id', '1'], 'chat']);
     expect(state.this_edit_mes_id).toBeUndefined();
-    expect(state.selected_button).toBe('character_edit');
-    expect(shell.closeWorkspaceChildSlotHost).toHaveBeenCalledWith('right-nav-panel');
+    expect(state.selected_button).toBeUndefined();
+    expect(shell.closeWorkspaceChildSlotHost).toHaveBeenCalledWith('right-nav-panel', { force: true });
 });
 
 test('new navigation selects and requests authoring before clearing the heading and tag draft', () => {

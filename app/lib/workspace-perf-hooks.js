@@ -1,6 +1,6 @@
-import { createWorkspaceStartupProfile, getWorkspaceStartupProfile, roundStartupTime } from '/react/login/workspace/startup-profile.js';
-import { deleteCharacter, openWorkspaceShellCharacterLibrary } from '/scripts/character-lifecycle-service.js';
-import { getPastCharacterChats } from '/scripts/chat-ops-service.js';
+import { createWorkspaceStartupProfile, getWorkspaceStartupProfile, roundStartupTime } from './workspace-startup-profile.js';
+import { deleteCharacter, openWorkspaceShellCharacterLibrary } from './characters/character-lifecycle-service.js';
+import { getPastCharacterChats } from './chat/chat-ops-service.js';
 import { printCharacters, resetCharacterLibraryPanelForPerf, measureCharacterSearchForPerf } from './characters/library-runtime.js';
 
 export function installWorkspacePerfHooks() {

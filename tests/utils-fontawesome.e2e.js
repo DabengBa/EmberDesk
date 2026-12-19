@@ -5,7 +5,7 @@ import { testSetup } from './frontend/frontent-test-utils.js';
 test('the shipped Font Awesome stylesheet lists searchable icon aliases and renders glyphs', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { fetchFa } = await import('/scripts/utils.js');
+        const { fetchFa } = await window.__emberDeskTest.load('utils');
         const icons = await fetchFa();
         const icon = document.createElement('i');
         icon.className = 'fa-solid fa-pencil';
@@ -28,7 +28,7 @@ test('Font Awesome CSS is parsed without an HTML sink under Trusted Types enforc
     await page.route('**/css/focused-fontawesome.css', route => route.fulfill({ contentType: 'text/css', body: css }));
 
     const result = await page.evaluate(async () => {
-        const { fetchFaFile } = await import('/scripts/utils.js');
+        const { fetchFaFile } = await window.__emberDeskTest.load('utils');
         const meta = document.createElement('meta');
         meta.httpEquiv = 'Content-Security-Policy';
         meta.content = 'require-trusted-types-for \'script\'';
@@ -52,7 +52,7 @@ test('Font Awesome CSS is parsed without an HTML sink under Trusted Types enforc
 test('font icon picker native DOM receives compiled presentation and keeps keyboard, focus and search behavior', async ({ page }) => {
     await testSetup.awaitST({ page });
     const opening = await page.evaluate(async () => {
-        const { showFontAwesomePicker } = await import('/scripts/utils.js');
+        const { showFontAwesomePicker } = await window.__emberDeskTest.load('utils');
         window.fontIconPickerResult = showFontAwesomePicker([['fa-pencil', 'fa-pencil-alt'], ['fa-trash-can']]);
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         const dialog = document.querySelector('dialog.popup[open]');
@@ -128,7 +128,7 @@ test('font icon picker native DOM receives compiled presentation and keeps keybo
         await page.setViewportSize({ width: 390, height: 700 });
     }
     const second = await page.evaluate(async () => {
-        const { showFontAwesomePicker } = await import('/scripts/utils.js');
+        const { showFontAwesomePicker } = await window.__emberDeskTest.load('utils');
         window.fontIconPickerResult = showFontAwesomePicker([['fa-pencil', 'fa-pencil-alt'], ['fa-trash-can']]);
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         const dialog = document.querySelector('dialog.popup[open]');

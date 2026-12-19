@@ -8,7 +8,6 @@ import { getUserUploadsPath } from './user-directories.ts';
 import { requireLoginMiddleware } from './user-session.ts';
 import { setupPublicEndpoints } from './server-startup.ts';
 import { loginPageMiddleware, setupPageMiddleware, settingsPageMiddleware, workspacePageMiddleware } from './user-pages.ts';
-import getViteLibServeMiddleware from './middleware/vite-lib-serve.ts';
 import { getReactLoginServeMiddleware } from './middleware/react-login-serve.ts';
 import cacheBuster from './middleware/cacheBuster.ts';
 import userCssMiddleware from './middleware/userCss.ts';
@@ -26,11 +25,13 @@ export function registerPageMiddleware(app: Express, cli: CommandLineArguments, 
         try {
             pathname = decodeURIComponent(request.path);
         } catch {
-            return next();
+            return response.sendStatus(400);
         }
         const normalized = path.posix.normalize(pathname.replaceAll('\\', '/')).toLowerCase();
         if (/^\/(?:index|login|setup)\.html\/?$/.test(normalized)
-            || /^\/scripts\/extensions\/third-party(?:\/|$)/.test(normalized)) {
+            || /^\/lib\.js\/?$/.test(normalized)
+            || /^\/highlight-chunks(?:\/|$)/.test(normalized)
+            || /^\/scripts(?:\/|$)/.test(normalized)) {
             return response.sendStatus(404);
         }
         return next();
@@ -54,8 +55,6 @@ export function registerPageMiddleware(app: Express, cli: CommandLineArguments, 
     app.get('/settings', settingsPageMiddleware);
 
     // Host frontend assets
-    const viteLibMiddleware = getViteLibServeMiddleware();
-    app.use(viteLibMiddleware);
     app.use(REACT_LOGIN_BASE_PATH, getReactLoginServeMiddleware());
     app.use(userCssMiddleware);
     app.use(express.static(publicRoot, {}));

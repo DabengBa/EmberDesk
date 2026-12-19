@@ -35,7 +35,7 @@ function createWireLogServer({ requests, reply = 'wire proof reply', streamedRep
 
 async function wireApi(page, path, body) {
     return page.evaluate(async ({ path, body }) => {
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         const response = await fetch(`/api/wire-logs${path}`, {
             method: body ? 'POST' : 'GET', headers: getRequestHeaders(),
             ...(body ? { body: JSON.stringify(body) } : {}),
@@ -52,9 +52,9 @@ async function wireDetails(page, query = '?limit=100') {
 
 async function loadWireFixture(page, upstream, { memory = false, stream = false, captureBody = false } = {}) {
     return page.evaluate(async ({ upstream, chat, memory, stream, captureBody }) => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const { saveSettings } = await window.__emberDeskTest.load('settings-runtime');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         const context = getContext();
         const settings = context.chatCompletionSettings;
         const original = {
@@ -71,8 +71,8 @@ async function loadWireFixture(page, upstream, { memory = false, stream = false,
             stream_openai: stream, n: 1, send_if_empty: '', chat_memory_enabled: memory,
             reply_pipeline: { enabled: false }, fallback_provider_model: '',
         });
-        const settingsRuntime = await import('/react/login/workspace/settings-runtime.js');
-        const generationRuntime = await import('/react/login/workspace/generation-runtime.js');
+        const settingsRuntime = await window.__emberDeskTest.load('settings-runtime');
+        const generationRuntime = await window.__emberDeskTest.load('generation-runtime');
         settingsRuntime.changeMainAPI('openai');
         settingsRuntime.setOnlineStatus('Valid');
         generationRuntime.activateSendButtons();
@@ -89,9 +89,9 @@ async function loadWireFixture(page, upstream, { memory = false, stream = false,
 
 async function restoreWireFixture(page, saved) {
     await page.evaluate(async saved => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const { saveSettings } = await window.__emberDeskTest.load('settings-runtime');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         const context = getContext();
         Object.assign(context.chatCompletionSettings, {
             chat_completion_source: saved.original.source, openai_model: saved.original.model,
@@ -119,8 +119,8 @@ test('wire records retain their matching upstream bodies when foreground and mem
         await testSetup.awaitST({ page });
         saved = await loadWireFixture(page, upstream);
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
-            const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
+            const { saveSettings } = await window.__emberDeskTest.load('settings-runtime');
             getContext().chatCompletionSettings.chat_memory_enabled = true;
             await saveSettings(0);
         });
@@ -171,7 +171,7 @@ test('wire logs default to metadata-only records and restore saved settings', as
         await testSetup.awaitST({ page });
         saved = await loadWireFixture(page, upstream);
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             await getContext().openCharacterChat('Dev Character 001 Session 01');
         });
         const defaults = await wireApi(page, '/config');
@@ -207,7 +207,7 @@ test('memory numeric wheel creates an applicable React draft', async ({ page }) 
     await testSetup.awaitST({ page });
 
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         context.chatCompletionSettings.chat_memory_enabled = false;
         await context.selectCharacterById(context.characters.findIndex(character => character.name === 'Dev Character 001'));
@@ -248,7 +248,7 @@ test('real memory and wire overlays restore focus and discard a forced-close dra
     await testSetup.awaitST({ page });
 
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         context.chatCompletionSettings.chat_memory_enabled = false;
         await context.selectCharacterById(context.characters.findIndex(character => character.name === 'Dev Character 001'));
@@ -263,7 +263,7 @@ test('real memory and wire overlays restore focus and discard a forced-close dra
     await page.getByRole('button', { name: '关闭对话记忆' }).click();
     await expect(page.getByLabel('最近保留完整轮数')).toHaveValue('8');
     await page.evaluate(async () => {
-        const { eventSource, event_types } = await import('/scripts/events.js');
+        const { eventSource, event_types } = await window.__emberDeskTest.load('foundation');
         await eventSource.emit(event_types.CHAT_CHANGED, 'forced-test-change');
     });
     await expect(page.getByRole('dialog', { name: '对话记忆' })).toHaveCount(0);
@@ -289,7 +289,7 @@ test('real memory and wire overlays restore focus and discard a forced-close dra
 test('prompt panel fills its container and aligns token columns at different widths', async ({ page }) => {
     await openWorkspacePanelFixture(page, '<nav id="left-nav-panel" class="drawer-content fillLeft openDrawer"><div id="prompt-layout-host"></div></nav>');
     await page.evaluate(async () => {
-        const { mountPromptPanel } = await (await import('/scripts/workspace-panels-react-bridge.js')).loadWorkspacePanelsModule();
+        const { mountPromptPanel } = await (await window.__emberDeskTest.load('workspace-panels-react-bridge')).loadWorkspacePanelsModule();
         const prompt = {
             identifier: 'layout-prompt', name: 'A long prompt name for width regression', role: 'system',
             content: '内容', marker: false, system_prompt: false, forbid_overrides: false,
@@ -323,7 +323,7 @@ test('prompt panel fills its container and aligns token columns at different wid
 test('prompt handles reorder across rows without changing enablement or editor state', async ({ page }) => {
     await openWorkspacePanelFixture(page, '<nav id="left-nav-panel" class="drawer-content fillLeft openDrawer"><div id="prompt-drag-host"></div></nav>');
     await page.evaluate(async () => {
-        const { mountPromptPanel } = await (await import('/scripts/workspace-panels-react-bridge.js')).loadWorkspacePanelsModule();
+        const { mountPromptPanel } = await (await window.__emberDeskTest.load('workspace-panels-react-bridge')).loadWorkspacePanelsModule();
         const prompts = ['first', 'second', 'third', 'fourth'].map(identifier => ({
             identifier, name: identifier, role: 'system', content: `${identifier} content`,
             marker: identifier === 'fourth', system_prompt: false, forbid_overrides: false,
@@ -410,7 +410,7 @@ test('prompt handles reorder across rows without changing enablement or editor s
 test('prompt drag order persists in the real workspace after reload', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         await context.selectCharacterById(context.characters.findIndex(character => character.name === 'Dev Character 001'));
     });
@@ -454,7 +454,7 @@ test('prompt drag order persists in the real workspace after reload', async ({ p
         return result;
     };
     await expect(async () => {
-        await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext()?.saveSettingsDebounced?.());
+        await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext()?.saveSettingsDebounced?.());
         const matches = (await persistedOrder()).some(order => order.join(',') === expected.join(','));
         expect(matches).toBe(true);
     }).toPass({ timeout: 20_000 });
@@ -466,7 +466,7 @@ test('prompt drag order persists in the real workspace after reload', async ({ p
 test('preset row actions show dirty state and guard preset switching', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         await context.selectCharacterById(context.characters.findIndex(character => character.name === 'Dev Character 001'));
     });
@@ -518,7 +518,7 @@ async function openMacroBrowser(page) {
     });
     const oldCount = await page.locator('#chat .mes[type="macros"]').count();
     await page.evaluate(async () => {
-        const { sendSystemMessage, system_message_types } = await import('/scripts/system-messages.js');
+        const { sendSystemMessage, system_message_types } = await window.__emberDeskTest.load('system-messages');
         sendSystemMessage(system_message_types.MACROS);
     });
     await expect(page.locator('#chat .mes[type="macros"]')).toHaveCount(oldCount + 1);
@@ -528,7 +528,7 @@ async function openMacroBrowser(page) {
 test('crop controls adjust the selection without pointer dragging', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { Popup, POPUP_TYPE } = await import('/scripts/popup.js');
+        const { Popup, POPUP_TYPE } = await window.__emberDeskTest.load('popup');
         window.auxiliaryCrop = new Popup('<h3>Crop avatar</h3>', POPUP_TYPE.CROP, '', { cropImage: '/img/ai4.png' });
         window.auxiliaryCrop.show();
     });
@@ -548,8 +548,8 @@ test.describe('auxiliary workspace surfaces', () => {
     test.beforeEach(async ({ page }) => {
         await testSetup.awaitST({ page });
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
-            const { Popup } = await import('/scripts/popup.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
+            const { Popup } = await window.__emberDeskTest.load('popup');
             for (const popup of Popup.util.popups.slice()) await popup.completeCancelled();
             const context = getContext();
             await context.selectCharacterById(context.characters.findIndex(character => character.name === 'Dev Character 001'));
@@ -795,7 +795,7 @@ test.describe('auxiliary workspace surfaces', () => {
     test('long text dialogs scroll their body while keeping actions reachable', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.evaluate(async () => {
-            const { Popup } = await import('/scripts/popup.js');
+            const { Popup } = await window.__emberDeskTest.load('popup');
             Popup.show.text('Error details', Array.from({ length: 60 }, (_, i) => `<p>Diagnostic line ${i}</p>`).join(''));
         });
         const content = page.locator('dialog[open] .popup-content');
@@ -810,17 +810,17 @@ test.describe('auxiliary workspace surfaces', () => {
         await page.evaluate(async () => {
             // At ≤1000px an open drawer is a full-screen overlay; a mobile user
             // would close it before interacting with the chat underneath.
-            const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
+            const { closeWorkspaceChildSlotHost } = await window.__emberDeskTest.load('main-chat-runtime');
             closeWorkspaceChildSlotHost('right-nav-panel', { force: true });
             closeWorkspaceChildSlotHost('left-nav-panel', { force: true });
         });
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const ctx = getContext();
             const message = ctx.chat.findLast(message => !message.is_system);
             message.extra ||= {};
             message.extra.media = [{ type: 'image', url: '/img/ai4.png', title: 'Avatar preview fixture' }];
-            const { printMessages } = await import('/scripts/chat-ops-service.js');
+            const { printMessages } = await window.__emberDeskTest.load('chat-ops');
             await printMessages();
         });
         await page.locator('#chat .mes_img').first().click();
@@ -842,13 +842,13 @@ test.describe('auxiliary workspace surfaces', () => {
 
     test('first-time style authorization uses explicit scope actions rather than cancel', async ({ page }) => {
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             const character = context.characters[context.characterId];
             character.data.creator_notes = '<style>.auxiliary-style-fixture { color: inherit; }</style>';
-            const { accountStorage } = await import('/scripts/util/AccountStorage.js');
+            const { accountStorage } = await window.__emberDeskTest.load('settings');
             accountStorage.removeItem(`AllowGlobalStyles-${character.avatar}`);
-            const { eventSource, event_types } = await import('/scripts/events.js');
+            const { eventSource, event_types } = await window.__emberDeskTest.load('foundation');
             setTimeout(() => { window.auxiliaryStyleCheck = eventSource.emit(event_types.CHAT_CHANGED); }, 0);
             return true;
         });
@@ -859,16 +859,16 @@ test.describe('auxiliary workspace surfaces', () => {
         await dialog.getByRole('button', { name: '应用到整个页面', exact: true }).click();
         await expect(dialog).toHaveCount(0);
         expect(await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
-            const { accountStorage } = await import('/scripts/util/AccountStorage.js');
+            const { accountStorage } = await window.__emberDeskTest.load('settings');
             return accountStorage.getItem(`AllowGlobalStyles-${context.characters[context.characterId].avatar}`);
         })).toBe('true');
     });
 
     test('loading overlays announce the task and expose a native cancel control', async ({ page }) => {
         await page.evaluate(async () => {
-            const { showActionLoader } = await import('/scripts/action-loader.js');
+            const { showActionLoader } = await window.__emberDeskTest.load('action-loader');
             window.auxiliaryLoader = showActionLoader({ message: 'Loading auxiliary fixture', onStop: () => {} });
         });
         const dialog = page.getByRole('dialog', { name: 'Loading auxiliary fixture', exact: true });

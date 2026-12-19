@@ -4,14 +4,13 @@ let state;
 let save;
 let handlers;
 let refresh;
-vi.doMock('../public/scripts/events.js', () => ({ eventSource: { on: (event, handler) => { handlers[event] = handler; } }, event_types: { CHAT_CHANGED: 'changed', CHAT_LOADED: 'loaded', GENERATION_STARTED: 'start', GENERATION_ENDED: 'end', GENERATION_STOPPED: 'stop', MESSAGE_DELETED: 'deleted', MESSAGE_EDITED: 'edited', MESSAGE_UPDATED: 'updated' } }));
-vi.doMock('../public/scripts/request-context.js', () => ({ getRequestHeaders: () => ({}) }));
-vi.doMock('../public/scripts/generation-shell-context.js', () => ({ requireGenerationShellContext: () => ({ state, saveChatConditional: save, scheduleMainChatMessageListPanelRefresh: refresh }) }));
-vi.doMock('../public/scripts/utils.js', () => ({ uuidv4: () => 'new-id' }));
-vi.doMock('../public/scripts/constants.js', () => ({ IGNORE_SYMBOL: 'ignore' }));
-vi.doMock('../public/scripts/i18n.js', () => ({ translate: value => value }));
-const service = await import('../public/scripts/chat-memory-service.js');
-const core = await import('../public/scripts/chat-memory-core.js');
+vi.doMock('../app/lib/events.ts', () => ({ eventSource: { on: (event, handler) => { handlers[event] = handler; } }, event_types: { CHAT_CHANGED: 'changed', CHAT_LOADED: 'loaded', GENERATION_STARTED: 'start', GENERATION_ENDED: 'end', GENERATION_STOPPED: 'stop', MESSAGE_DELETED: 'deleted', MESSAGE_EDITED: 'edited', MESSAGE_UPDATED: 'updated', ONLINE_STATUS_CHANGED: 'online_status_changed' } }));
+vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({}) }));
+vi.doMock('../app/lib/generation/generation-shell-context.js', () => ({ requireGenerationShellContext: () => ({ state, saveChatConditional: save, scheduleMainChatMessageListPanelRefresh: refresh }) }));
+vi.doMock('../app/lib/constants.ts', () => ({ IGNORE_SYMBOL: 'ignore' }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: value => value }));
+const service = await import('../app/lib/chat/memory/chat-memory-service.js');
+const core = await import('../app/lib/chat/memory/chat-memory-core.js');
 
 beforeEach(() => {
     handlers = {};
@@ -293,4 +292,32 @@ test('same-name reopen discards asynchronous success', async () => {
     expect((await action).ok).toBe(false);
     expect(state.chat_metadata).toEqual({});
     expect(save).not.toHaveBeenCalled();
+});
+
+test('automatic maintenance pauses while API is disconnected and resumes when connection returns', async () => {
+    state.online_status = 'no_connection';
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ text: 'summary' }) }));
+    service.scheduleMemoryMaintenance();
+    await new Promise(done => setTimeout(done, 20));
+    expect(fetch).not.toHaveBeenCalled();
+
+    state.online_status = 'gpt-4o';
+    handlers.online_status_changed();
+    await new Promise(done => setTimeout(done, 20));
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(service.getChatMemoryView().summaries[0].text).toBe('summary');
+});
+
+test('automatic maintenance stops without burning retries on 422 invalid_summary_connection', async () => {
+    state.online_status = 'gpt-4o';
+    state.chat.push({ is_user: true, mes: 'third', extra: { id: 'w' } }, { mes: 'reply', extra: { id: 'c' } });
+    globalThis.fetch = vi.fn(async () => ({
+        ok: false,
+        status: 422,
+        json: async () => ({ error: 'invalid_summary_connection' }),
+    }));
+    service.scheduleMemoryMaintenance();
+    await new Promise(done => setTimeout(done, 30));
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(service.getChatMemoryView().summaries.every(item => item.status !== 'failed')).toBe(true);
 });

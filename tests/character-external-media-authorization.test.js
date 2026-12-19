@@ -1,5 +1,5 @@
 import { describe, expect, vi, test } from 'vitest';
-import { invalidateCharacterExternalMediaAuthorization, setCharacterExternalMediaAuthorization } from '../public/scripts/character-external-media-authorization.js';
+import { invalidateCharacterExternalMediaAuthorization, setCharacterExternalMediaAuthorization } from '../app/lib/characters/external-media-authorization.ts';
 
 describe('character external media authorization', () => {
     test('failed revoke restores only its identity without undoing another character grant', async () => {

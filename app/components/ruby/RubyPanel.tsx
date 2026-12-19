@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
+import { getRequestHeaders } from '../../lib/request-context';
 import { panelStyles as chrome } from '../wire-log/wire-log-panel.styles';
 import { memoryStyles as styles } from '../chat-memory/chat-memory.styles';
 
@@ -56,8 +57,6 @@ function RubyPanel({ session, close }: { session: Session; close: () => void }) 
     }, []);
 
     async function request(action: string, extra: Record<string, unknown>, signal?: AbortSignal): Promise<RubyView> {
-        const url = '/scripts/request-context.js';
-        const { getRequestHeaders } = await import(/* @vite-ignore */ url);
         const response = await fetch('/api/chats/ruby', { method: 'POST', signal, headers: getRequestHeaders(), body: JSON.stringify({ ...session.locator, action, ...extra }) });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
@@ -77,8 +76,7 @@ function RubyPanel({ session, close }: { session: Session; close: () => void }) 
     async function openBook() {
         if (!view.book) return;
         try {
-            const url = '/scripts/world-info.js';
-            const world = await import(/* @vite-ignore */ url);
+            const world = await import('../../lib/world-info/world-info.js');
             await world.updateWorldInfoList();
             if (!await world.openWorldInfoEditor(view.book)) throw new Error('无法打开聊天世界书');
             close();

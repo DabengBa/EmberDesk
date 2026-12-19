@@ -1,10 +1,13 @@
-import { registerMessageShellContext } from '/scripts/message-shell-context.js';
-import { substituteParams, name1, getStoppingStrings, converter } from '/react/login/workspace/prompt-runtime.js';
-import { characters, this_chid, name2, default_user_avatar, getThumbnailUrl } from '/react/login/workspace/characters.js';
-import { moment, DOMPurify, hljs, SVGInject } from '/lib.js';
-import { getMessageTimeStamp } from '/scripts/RossAscends-mods.js';
-import { collapseNewlines, power_user } from '/scripts/power-user.js';
-import { main_api } from '/scripts/openai.js';
+import { registerMessageShellContext } from '../../lib/chat/message-shell-context.ts';
+import { substituteParams, name1, getStoppingStrings, converter } from '../../lib/generation/prompt-runtime.js';
+import { characters, this_chid, name2, default_user_avatar, getThumbnailUrl } from '../../lib/characters/workspace-characters.ts';
+import moment from 'moment';
+import DOMPurify from 'dompurify';
+import SVGInject from '@iconfu/svg-inject';
+import { hljs } from '../../lib/hljs.ts';
+import { getMessageTimeStamp } from '../../lib/dom/RossAscends-mods.js';
+import { collapseNewlines, power_user } from '../../lib/settings/power-user.js';
+import { main_api } from '../../lib/settings/workspace-settings.ts';
 import {
     delay,
     trimToEndSentence,
@@ -17,32 +20,33 @@ import {
     escapeHtml,
     saveBase64AsFile,
     canUseNegativeLookbehind,
-} from '/scripts/utils.js';
-import { default_avatar, systemUserName, system_avatar } from '/scripts/constants.js';
-import { applyCharacterTagsToMessageDivs } from '/scripts/tags.js';
-import { getRegexedString, regex_placement } from '/scripts/extensions/regex/engine.js';
-import { t } from '/scripts/i18n.js';
-import { getTokenCountAsync } from '/scripts/tokenizers.js';
-import { decodeStyleTags, encodeStyleTags, normalizeStyleTagsForMarkdown } from '/scripts/chats.js';
-import { PromptReasoning, updateReasoningUI } from '/scripts/reasoning.js';
-import { AudioPlayer } from '/scripts/audio-player.js';
+} from '../../lib/utils/index.ts';
+import { default_avatar, systemUserName, system_avatar } from '../../lib/constants.ts';
+import { applyCharacterTagsToMessageDivs } from '../../lib/tags/index.js';
+import { getRegexedString, regex_placement } from '../../lib/regex/engine.js';
+import { t } from '../../lib/i18n/runtime.ts';
+import { getTokenCountAsync } from '../../lib/tokenizers/index.ts';
+import { decodeStyleTags, encodeStyleTags, normalizeStyleTagsForMarkdown } from '../../lib/chat/style-tags.ts';
+import { PromptReasoning, updateReasoningUI } from '../../lib/chat/reasoning/reasoning.js';
+import { AudioPlayer } from '../../lib/audio/audio-player.js';
 import {
     itemizedPrompts,
     getGeneratingApi,
     getGeneratingModel,
 } from '../../lib/generation/runtime.js';
-import { saveChatDebounced } from '/scripts/chat-ops-service.js';
-import { updateEditArrowClasses } from '/react/login/workspace/generation-service.js';
+import { saveChatDebounced } from '../../lib/chat/chat-ops-service.js';
+import { updateEditArrowClasses } from '../../lib/generation/service.ts';
 import {
     chat,
     chat_metadata,
-} from '/react/login/workspace/chat-state.js';
+} from '../../stores/chat-store.ts';
 
 export function installMainChatRuntimeMessageShellContext(deps) {
     const {
         getChatMessageCommands,
         addOneMessage,
         getChatElement,
+        getGenerationStarted,
         getMesForShowdownParse,
         setMesForShowdownParse,
         mountMessageList,
@@ -61,7 +65,7 @@ export function installMainChatRuntimeMessageShellContext(deps) {
             get converter() { return converter; },
             get default_avatar() { return default_avatar; },
             get default_user_avatar() { return default_user_avatar; },
-            get generation_started() { return deps.getGenerationStarted(); },
+            get generation_started() { return getGenerationStarted(); },
             get main_api() { return main_api; },
             get mesForShowdownParse() { return getMesForShowdownParse(); },
             set mesForShowdownParse(value) { setMesForShowdownParse(value); },

@@ -4948,5 +4948,14 @@
     "(no binding)": "（无绑定）",
     "Bound World Info file": "绑定的世界书文件",
     "+ Create new world book...": "+ 新建世界书…",
-    "Not found": "未找到"
+    "Not found": "未找到",
+    "Shortcuts": "快捷操作",
+    "Choose a character": "选择角色",
+    "Open": "打开",
+    "Open ${0}": "打开${0}",
+    "Close ${0}": "关闭${0}",
+    "New Character": "新建角色",
+    "Recent chats": "最近会话",
+    "Show more messages": "显示更多消息",
+    "Current workspace context": "当前工作区上下文"
 }

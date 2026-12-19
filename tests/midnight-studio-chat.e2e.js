@@ -21,14 +21,14 @@ test.describe('Midnight Studio chat and composer', () => {
         await testSetup.awaitST({ page });
         await page.evaluate(() => document.body.classList.remove('no-blur'));
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             context.chatCompletionSettings.chat_memory_enabled = false;
             await context.selectCharacterById(context.characters.findIndex(character => character.name === 'Dev Character 001'));
             await context.openCharacterChat('Dev Character 001 Session 01');
         });
         await expect(page.locator('#chat')).toHaveAttribute('data-react-main-chat-owner', 'react');
-        await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).setOnlineStatus('Valid'));
+        await page.evaluate(async () => (await window.__emberDeskTest.load('settings-runtime')).setOnlineStatus('Valid'));
     }
 
     test('composer chrome uses warm glass with the required edge and focus tokens', async ({ page }) => {
@@ -189,7 +189,7 @@ test.describe('Midnight Studio chat and composer', () => {
         await expect(textarea).toBeVisible();
         await expect(page.locator('#options_button')).toBeVisible();
         await expect(page.locator('#send_but')).toHaveCount(1);
-        await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).setOnlineStatus('no_connection'));
+        await page.evaluate(async () => (await window.__emberDeskTest.load('settings-runtime')).setOnlineStatus('no_connection'));
         await expect(textarea).toBeHidden();
         await expect(page.locator('#send_textarea_hint')).toBeVisible();
         const connectLink = page.locator('#composer_connect_link');

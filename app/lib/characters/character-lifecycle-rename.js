@@ -1,6 +1,6 @@
-import toastr from '../../../public/scripts/notifications.js';
+import toastr from '../notifications.js';
 import { workspaceDiagnostics } from '../workspace-diagnostics.ts';
-import { captureCharacterAuthorizationClock, characterAuthorizationChangedSince, hasPendingCharacterAuthorizationRevoke, invalidateCharacterExternalMediaAuthorization, isCharacterAuthorizationRetired, reconcileCharacterAuthorizationBaseline } from '../../../public/scripts/character-external-media-authorization.js';
+import { captureCharacterAuthorizationClock, characterAuthorizationChangedSince, hasPendingCharacterAuthorizationRevoke, invalidateCharacterExternalMediaAuthorization, isCharacterAuthorizationRetired, reconcileCharacterAuthorizationBaseline } from './external-media-authorization.ts';
 import {
     Popup,
     POPUP_RESULT,

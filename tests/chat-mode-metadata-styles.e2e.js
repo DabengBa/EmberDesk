@@ -49,7 +49,7 @@ test('message action and timestamp styles follow live body modes', async ({ page
     });
 
     await page.evaluate(async ({ name, chatName }) => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         const index = context.characters.findIndex(character => character?.name === name);
         if (index < 0) throw new Error(`Seeded character not found: ${name}`);

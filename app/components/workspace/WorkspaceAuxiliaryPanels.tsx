@@ -3,8 +3,8 @@ import {
     getAuxiliaryPanels,
     reportAuxiliaryPanelError,
     subscribeAuxiliaryPanels,
-} from '../../compat/auxiliary-panels';
-import type { AuxiliaryPanelKind } from '../../compat/auxiliary-panels';
+} from '../../lib/workspace/auxiliary-panels';
+import type { AuxiliaryPanelKind } from '../../lib/workspace/auxiliary-panels';
 import { RubyPanelHost } from '../ruby/RubyPanel';
 
 const PromptInspector = lazy(() => import('../prompt-panel/PromptInspector').then(m => ({ default: m.PromptInspector })));

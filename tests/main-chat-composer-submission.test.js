@@ -4,17 +4,16 @@ import { loadTsModule } from './helpers/load-ts-module.mjs';
 import { createUserMessageService } from '../app/lib/chat/user-message-service.js';
 
 const events = { emit: vi.fn(async () => {}) };
-vi.doMock('../public/scripts/notifications.js', () => ({ default: { info: vi.fn(), warning: vi.fn(), error: vi.fn(), success: vi.fn() } }));
-vi.doMock('../public/scripts/events.js', () => ({ eventSource: events, event_types: { GENERATION_STARTED: 'started', GENERATION_AFTER_COMMANDS: 'commands' } }));
-vi.doMock('../public/scripts/world-info-service.js', () => ({ getWorldInfoPrompt: vi.fn() }));
-vi.doMock('../public/scripts/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
-vi.doMock('../public/scripts/i18n.js', () => ({ t: strings => strings[0] }));
-vi.doMock('../public/scripts/openai.js', () => ({ oai_settings: {} }));
-vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [] } }));
-vi.doMock('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
-const composer = await import('../public/scripts/main-chat-composer-service.js');
-const { registerGenerationShellContext: registerContext, installGenerationLifecycleService } = await import('../public/scripts/generation-shell-context.js');
-const generationEvents = await import('../public/scripts/events.js');
+vi.doMock('../app/lib/notifications.js', () => ({ default: { info: vi.fn(), warning: vi.fn(), error: vi.fn(), success: vi.fn() } }));
+vi.doMock('../app/lib/events.ts', () => ({ eventSource: events, event_types: { GENERATION_STARTED: 'started', GENERATION_AFTER_COMMANDS: 'commands' } }));
+vi.doMock('../app/lib/world-info/world-info-service.js', () => ({ getWorldInfoPrompt: vi.fn() }));
+vi.doMock('../app/lib/chat/memory/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: strings => strings[0] }));
+vi.doMock('../app/lib/generation/openai/openai.js', () => ({ oai_settings: {} }));
+vi.doMock('../app/lib/generation/tools/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
+const composer = await import('../app/stores/composer-store.ts');
+const { registerGenerationShellContext: registerContext, installGenerationLifecycleService } = await import('../app/lib/generation/generation-shell-context.js');
+const generationEvents = await import('../app/lib/events.ts');
 const registerGenerationShellContext = context => registerContext(Object.assign(context, {
     emitGenerationEvent: (type, ...args) => generationEvents.eventSource.emit(generationEvents.event_types[type], ...args),
 }));
@@ -85,8 +84,8 @@ test('stopping while a preview user message is being built discards the stale pr
 });
 
 test('preview preparation does not invoke a global prompt accessor while writing its private depth prompt', async () => {
-    const { getWorldInfoPrompt } = await import('../public/scripts/world-info-service.js');
-    const { applyChatMemoryToCoreChat } = await import('../public/scripts/chat-memory-service.js');
+    const { getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.js');
+    const { applyChatMemoryToCoreChat } = await import('../app/lib/chat/memory/chat-memory-service.js');
     const getter = vi.fn(() => ({ value: 'external' }));
     const prompts = {};
     Object.defineProperty(prompts, 'external', { enumerable: true, configurable: true, get: getter });
@@ -106,8 +105,8 @@ test('preview preparation does not invoke a global prompt accessor while writing
 });
 
 test('preview scanner cannot mutate inherited nested prompt data in the global map', async () => {
-    const { getWorldInfoPrompt } = await import('../public/scripts/world-info-service.js');
-    const { applyChatMemoryToCoreChat } = await import('../public/scripts/chat-memory-service.js');
+    const { getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.js');
+    const { applyChatMemoryToCoreChat } = await import('../app/lib/chat/memory/chat-memory-service.js');
     const entry = { value: 'global', metadata: { labels: ['original'] }, filter: () => true };
     entry.metadata.self = entry.metadata;
     getWorldInfoPrompt.mockImplementationOnce(async (...args) => {
@@ -132,8 +131,8 @@ test('preview scanner cannot mutate inherited nested prompt data in the global m
 });
 
 test('a scoped async generation listener contributes to preview World Info without a global write', async () => {
-    const { getWorldInfoPrompt } = await import('../public/scripts/world-info-service.js');
-    const { applyChatMemoryToCoreChat } = await import('../public/scripts/chat-memory-service.js');
+    const { getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.js');
+    const { applyChatMemoryToCoreChat } = await import('../app/lib/chat/memory/chat-memory-service.js');
     let seen;
     events.emit.mockImplementation(async (type, _generationType, options) => {
         if (type === 'started') {
@@ -161,8 +160,8 @@ test('a scoped async generation listener contributes to preview World Info witho
 });
 
 test('a nested background request from an async preview listener keeps request maps separate', async () => {
-    const { getWorldInfoPrompt } = await import('../public/scripts/world-info-service.js');
-    const { applyChatMemoryToCoreChat } = await import('../public/scripts/chat-memory-service.js');
+    const { getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.js');
+    const { applyChatMemoryToCoreChat } = await import('../app/lib/chat/memory/chat-memory-service.js');
     const seen = [];
     let nested = false;
     events.emit.mockImplementation(async (type, _generationType, options) => {
@@ -194,8 +193,8 @@ test('a nested background request from an async preview listener keeps request m
 });
 
 test('legacy asynchronous generation listener prompt reaches preview scan', async () => {
-    const { getWorldInfoPrompt } = await import('../public/scripts/world-info-service.js');
-    const { applyChatMemoryToCoreChat } = await import('../public/scripts/chat-memory-service.js');
+    const { getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.js');
+    const { applyChatMemoryToCoreChat } = await import('../app/lib/chat/memory/chat-memory-service.js');
     let seen;
     events.emit.mockImplementation(async type => {
         if (type === 'started') {
@@ -222,8 +221,8 @@ test('legacy asynchronous generation listener prompt reaches preview scan', asyn
 });
 
 test.each(['same chat', 'replacement chat'])('preview request prompts are isolated from concurrent consumers in %s', async mode => {
-    const { getWorldInfoPrompt } = await import('../public/scripts/world-info-service.js');
-    const { applyChatMemoryToCoreChat } = await import('../public/scripts/chat-memory-service.js');
+    const { getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.js');
+    const { applyChatMemoryToCoreChat } = await import('../app/lib/chat/memory/chat-memory-service.js');
     let release, enter, observedByScan;
     const entered = new Promise(resolve => { enter = resolve; });
     const waiting = new Promise(resolve => { release = resolve; });
@@ -285,8 +284,8 @@ test('real chat injection uses its request map without exposing it to the global
 });
 
 test('preview depth prompt is not visible to concurrent consumers before cleanup', async () => {
-    const { getWorldInfoPrompt } = await import('../public/scripts/world-info-service.js');
-    const { applyChatMemoryToCoreChat } = await import('../public/scripts/chat-memory-service.js');
+    const { getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.js');
+    const { applyChatMemoryToCoreChat } = await import('../app/lib/chat/memory/chat-memory-service.js');
     let release, enter;
     const entered = new Promise(resolve => { enter = resolve; });
     const waiting = new Promise(resolve => { release = resolve; });
@@ -315,8 +314,8 @@ test.each([
     ['same chat', 'mutated'], ['replacement chat', 'mutated'],
     ['same chat', 'nested'], ['replacement chat', 'nested'],
 ])('preview preserves concurrent prompts and removes its temporary keys in %s (depth replaced=%s)', async (mode, replaceDepth) => {
-    const { getWorldInfoPrompt } = await import('../public/scripts/world-info-service.js');
-    const { applyChatMemoryToCoreChat } = await import('../public/scripts/chat-memory-service.js');
+    const { getWorldInfoPrompt } = await import('../app/lib/world-info/world-info-service.js');
+    const { applyChatMemoryToCoreChat } = await import('../app/lib/chat/memory/chat-memory-service.js');
     let release, enter;
     const entered = new Promise(resolve => { enter = resolve; });
     const waiting = new Promise(resolve => { release = resolve; });
@@ -543,7 +542,7 @@ test.each([false, true])('streaming updates React state without writing legacy m
     }
 });
 
-const chatsSource = readFileSync(new URL('../public/scripts/chat-attachments.js', import.meta.url), 'utf8');
+const chatsSource = readFileSync(new URL('../app/lib/chat/runtime/chat-attachments.js', import.meta.url), 'utf8');
 const attachmentSource = chatsSource.slice(chatsSource.indexOf('export async function populateFileAttachment'), chatsSource.indexOf('\n/**\n * Uploads file to the server.'));
 function attachmentHarness() {
     class Input {}

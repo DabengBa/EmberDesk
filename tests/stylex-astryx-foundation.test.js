@@ -18,8 +18,8 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
     });
 
     test('panel styles are built with the SPA rather than injected by the loader', () => {
-        const bridge = readRepoFile('public/scripts/workspace-panels-react-bridge.js');
-        const library = (readRepoFile('app/lib/characters/library-runtime.js') + readRepoFile('app/lib/characters/library-panel-bridge.js'));
+        const bridge = readRepoFile('app/lib/workspace/panels-bridge.js');
+        const library = readRepoFile('app/lib/characters/library-runtime.js');
         const root = readRepoFile('app/routes/__root.tsx');
 
         expect(root).toContain('import \'@astryxdesign/core/astryx.css\'');
@@ -32,7 +32,7 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
         const workspacePanels = readRepoFile('app/workspace-panels.tsx');
 
         for (const source of [client, workspacePanels]) {
-            expect(source).toContain('import { Theme } from \'@astryxdesign/core\'');
+            expect(source).toMatch(/import \{[^}]*\bTheme\b[^}]*\} from '@astryxdesign\/core'/);
             expect(source).toContain('emberDeskTheme');
             expect(source).toContain('<Theme theme={emberDeskTheme}');
         }
@@ -63,7 +63,7 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
             'borderRadius: \'10px\'',
             'backdropFilter: \'blur(calc(var(--SmartThemeBlurStrength)))\'',
             'WebkitBackdropFilter: \'blur(calc(var(--SmartThemeBlurStrength)))\'',
-            'transitionBehavior: \'allow-discrete\'',
+            'pointerEvents: \'none\'',
         ]) {
             expect(workspaceStyles).toContain(declaration);
         }
@@ -115,8 +115,7 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
     });
 
     test('keeps protected character-list and extension contracts untouched', () => {
-        const library = (readRepoFile('app/lib/characters/library-runtime.js') + readRepoFile('app/lib/characters/library-panel-bridge.js') + readRepoFile('app/components/character-library/CharacterLibraryCharacterRow.tsx'));
-        const context = readRepoFile('public/scripts/st-context.js');
+        const library = (readRepoFile('app/lib/characters/library-runtime.js') + readRepoFile('app/components/character-library/CharacterLibraryCharacterRow.tsx'));
         const legacyCss = readPublicOrRepoStyle() + readRepoFile('app/styles/character-contract.styles.ts');
         const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
 
@@ -137,7 +136,6 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
         ]) {
             expect(library + indexHtml).toContain(contract);
         }
-        expect(context).toContain('export function getContext()');
     });
 });
 

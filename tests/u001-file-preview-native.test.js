@@ -2,13 +2,13 @@ import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 test('file preview renders downloaded text as text and enables copying without jQuery', async () => {
-    const source = readFileSync(new URL('../public/scripts/chat-attachments.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/chat/runtime/chat-attachments.js', import.meta.url), 'utf8');
     const previewSource = source.slice(source.indexOf('async function openFilePopup('));
     const createElement = tag => ({ tag, className: '', textContent: '', children: [], append(child) { this.children.push(child); } });
     const popup = vi.fn();
     const addCopy = vi.fn();
     const getText = vi.fn(async () => '<img onerror=alert(1)>');
-    const env = { document: { createElement }, getFileAttachment: getText, addCopyToCodeBlocks: addCopy, callGenericPopup: popup, POPUP_TYPE: { TEXT: 'text' }, $: () => { throw Error('preview must not depend on jQuery'); } };
+    const env = { document: { createElement }, getFileAttachment: getText, addCopyToCodeBlocks: addCopy, callGenericPopup: popup, POPUP_TYPE: { TEXT: 'text' }, getChatMessageUiPorts: () => ({ callGenericPopup: popup, POPUP_TYPE: { TEXT: 'text' } }), $: () => { throw Error('preview must not depend on jQuery'); } };
     const preview = new Function(...Object.keys(env), `${previewSource}; return openFilePopup;`)(...Object.values(env));
     await preview({ url: '/attachment.txt' });
     const root = popup.mock.calls[0][0];

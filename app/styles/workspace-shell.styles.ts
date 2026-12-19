@@ -4,6 +4,8 @@ const narrowScreen = '@media screen and (max-width: 800px)';
 
 const mobileScreen = '@media screen and (max-width: 1000px)';
 
+const desktopScreen = '@media screen and (min-width: 1001px)';
+
 const legacyDynamicViewportFallback = '@supports not (height: 1dvh)';
 
 const shellChromeNarrow = '@container (max-width: 560px)';
@@ -11,19 +13,51 @@ const shellChromeNarrow = '@container (max-width: 560px)';
 const motionOk = '@media (prefers-reduced-motion: no-preference)';
 
 const fillDrawerGeometry = {
-    minWidth: '100px !important',
-    minHeight: '100px !important',
-    width: { default: 'clamp(340px, calc((100dvw - var(--sheldWidth) - 2px) / 2), 420px)', [legacyDynamicViewportFallback]: 'clamp(340px, calc((100vw - var(--sheldWidth) - 2px) / 2), 420px)' },
+    [desktopScreen]: {
+        minWidth: '100px',
+        minHeight: '100px',
+        width: { default: 'clamp(340px, calc((100dvw - var(--sheldWidth) - 2px) / 2), 420px)', [legacyDynamicViewportFallback]: 'clamp(340px, calc((100vw - var(--sheldWidth) - 2px) / 2), 420px)' },
+        top: 0,
+    },
     maxHeight: { default: 'calc(100dvh - var(--topBarBlockSize))', [legacyDynamicViewportFallback]: 'calc(100vh - var(--topBarBlockSize))' },
     height: 0,
-    top: 0,
     margin: 0,
     boxShadow: 'none',
     overflow: 'hidden',
     flexFlow: 'column',
     zIndex: 3000,
-    '@media (max-width: 759px)': {
-        width: { default: 'calc((100dvw - var(--sheldWidth) - 2px) / 2)', [legacyDynamicViewportFallback]: 'calc((100vw - var(--sheldWidth) - 2px) / 2)' },
+};
+
+const mobileFullDrawerOpenGeometry = {
+    ':is(.openDrawer)': {
+        [mobileScreen]: {
+            display: 'flex',
+            position: 'fixed',
+            height: {
+                default: 'calc(100dvh - var(--topBarBlockSize))',
+                [legacyDynamicViewportFallback]: 'calc(100vh - var(--topBarBlockSize))',
+            },
+            maxHeight: {
+                default: 'calc(100dvh - var(--topBarBlockSize))',
+                [legacyDynamicViewportFallback]: 'calc(100vh - var(--topBarBlockSize))',
+            },
+            minWidth: '100dvw',
+            width: '100dvw',
+            maxWidth: '100dvw',
+            overflowY: 'hidden',
+            borderLeftWidth: '1px',
+            borderRightWidth: '1px',
+            borderBottomWidth: '1px',
+            borderStyle: 'solid',
+            borderColor: 'var(--SmartThemeBorderColor)',
+            borderRadius: '0 0 var(--radius-container) var(--radius-container)',
+            top: 'var(--topBarBlockSize)',
+            left: 0,
+            right: 0,
+            margin: 0,
+            backdropFilter: 'blur(calc(var(--SmartThemeBlurStrength) * 2))',
+            WebkitBackdropFilter: 'blur(calc(var(--SmartThemeBlurStrength) * 2))',
+        },
     },
 };
 
@@ -146,12 +180,17 @@ export const workspaceShellStyles = stylex.create({
             right: 0,
             margin: '0 auto',
         },
+        ':not(.openDrawer)': {
+            display: 'none',
+            pointerEvents: 'none',
+        },
         ':is(.closedDrawer)': {
             display: 'none',
             opacity: 0,
             transform: 'translateY(-5px)',
             height: 0,
             overflowY: 'hidden',
+            pointerEvents: 'none',
         },
         ':is(.openDrawer)': {
             display: 'block',
@@ -175,7 +214,10 @@ export const workspaceShellStyles = stylex.create({
         ':is(.fillLeft)': {
             ...fillDrawerGeometry,
             position: 'fixed',
-            left: 0,
+            [desktopScreen]: {
+                ...fillDrawerGeometry[desktopScreen],
+                left: 0,
+            },
             ':is(.openDrawer)': {
                 ...fillDrawerOpenState,
                 overflow: 'clip',
@@ -184,8 +226,11 @@ export const workspaceShellStyles = stylex.create({
         ':is(.fillRight)': {
             ...fillDrawerGeometry,
             position: 'fixed',
-            right: 0,
-            left: 'auto',
+            [desktopScreen]: {
+                ...fillDrawerGeometry[desktopScreen],
+                right: 0,
+                left: 'auto',
+            },
             ':is(.openDrawer)': {
                 ...fillDrawerOpenState,
             },
@@ -200,10 +245,9 @@ export const workspaceShellStyles = stylex.create({
 
         backdropFilter: 'blur(calc(var(--SmartThemeBlurStrength)))',
         WebkitBackdropFilter: 'blur(calc(var(--SmartThemeBlurStrength)))',
-        transitionProperty: 'opacity, transform, display',
+        transitionProperty: 'opacity, transform',
         transitionDuration: 'var(--animation-duration-2x)',
         transitionTimingFunction: 'ease-in-out',
-        transitionBehavior: 'allow-discrete',
         ':is(.dragover)': {
             filter: 'brightness(1.1) saturate(1)',
             outline: '3px dashed var(--SmartThemeBorderColor)',
@@ -227,27 +271,7 @@ export const workspaceShellStyles = stylex.create({
                 margin: 0,
             },
         },
-        [mobileScreen]: {
-            height: 'calc(100dvh - 45px)',
-            [legacyDynamicViewportFallback]: {
-                height: 'calc(100vh - 45px)',
-            },
-
-            minWidth: '100dvw !important',
-            width: '100dvw !important',
-            maxWidth: '100dvw !important',
-            overflowY: 'hidden',
-            borderLeftWidth: '1px',
-            borderRightWidth: '1px',
-            borderBottomWidth: '1px',
-            borderStyle: 'solid',
-            borderColor: 'var(--SmartThemeBorderColor)',
-            borderRadius: '0 0 20px 20px',
-            top: 'var(--topBarBlockSize) !important',
-            left: '0 !important',
-            backdropFilter: 'blur(calc(var(--SmartThemeBlurStrength) * 2))',
-            WebkitBackdropFilter: 'blur(calc(var(--SmartThemeBlurStrength) * 2))',
-        },
+        ...mobileFullDrawerOpenGeometry,
     },
     leftNavGeometry: {
         '@media (min-width: 1001px)': {
@@ -259,6 +283,7 @@ export const workspaceShellStyles = stylex.create({
                 margin: 0,
             },
         },
+        ...mobileFullDrawerOpenGeometry,
     },
     chrome: {
         display: 'grid',
@@ -347,7 +372,7 @@ export const workspaceShellStyles = stylex.create({
         fontSize: 'calc(var(--mainFontSize) * 0.83)',
         lineHeight: 1.2,
         cursor: 'pointer',
-        boxShadow: { ':focus-visible': '0 0 0 2px rgb(200 138 59 / 16%)' },
+        boxShadow: { default: null, ':focus-visible': '0 0 0 2px rgb(200 138 59 / 16%)' },
         [motionOk]: {
             transition: 'transform 150ms cubic-bezier(.2, 0, 0, 1)',
             ':active': { transform: 'scale(.98)' },

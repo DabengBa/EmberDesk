@@ -5,7 +5,7 @@ import {
     hasFallbackProviderSettings,
     isMainChatVisibleGeneration,
     isRecoverableGenerationFailure,
-} from '../public/scripts/chat-generation-auto-recovery.js';
+} from '../app/lib/generation/shared-state.ts';
 
 describe('chat generation auto recovery helpers', () => {
     test('fallback readiness depends only on a non-empty fallback model', () => {

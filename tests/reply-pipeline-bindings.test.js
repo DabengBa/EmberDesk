@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import * as core from '../public/scripts/tool-bindings-core.js';
-import { extractFinalStepText } from '../public/scripts/reply-pipeline-core.js';
+import * as core from '../app/lib/tool-bindings-core.ts';
+import { extractFinalStepText } from '../app/lib/generation/pipeline/reply-pipeline-core.js';
 
 describe('pipeline binding synchronization', () => {
     test.each([undefined, null, 42, true, { text: 'must not become reply' }, '', '  \n'])('rejects malformed content %p even with result_field', async content => {

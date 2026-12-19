@@ -1,5 +1,5 @@
 import { ContractButton } from '../contract/ContractButton';
-import { translate, useTranslated } from '@/compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import type { RegexEditorHandle, RegexScript } from './regex-types';
 import * as stylex from '@stylexjs/stylex';

@@ -4,10 +4,10 @@ import { testSetup } from './frontend/frontent-test-utils.js';
 test('macro help renders registry details safely and preserves autocomplete', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         await context.selectCharacterById(context.characters.findIndex(character => character.name === 'Dev Character 001'));
-        const { MacroRegistry } = await import('/scripts/macros/engine/MacroRegistry.js');
+        const { MacroRegistry } = await window.__emberDeskTest.load('macros/engine/MacroRegistry');
         MacroRegistry.registerMacro('detailproof', {
             category: 'utility',
             aliases: [{ alias: 'detailalias' }, { alias: 'detailold', visible: false }],
@@ -16,7 +16,7 @@ test('macro help renders registry details safely and preserves autocomplete', as
             description: 'Safe <b>description</b>', returns: 'A result', returnType: 'string',
             exampleUsage: '{{detailproof::<script>bad</script>}}', handler: () => '',
         });
-        const { sendSystemMessage, system_message_types } = await import('/scripts/system-messages.js');
+        const { sendSystemMessage, system_message_types } = await window.__emberDeskTest.load('system-messages');
         sendSystemMessage(system_message_types.MACROS);
     });
     const browser = page.locator('#chat .mes[type="macros"][data-main-chat-message-row-owner="react"] .macroBrowser').last();
@@ -35,8 +35,8 @@ test('macro help renders registry details safely and preserves autocomplete', as
     await browser.locator('.macro-item[data-macro-name="detailalias"]').click();
     await expect(details.locator('.macro-alias-of code')).toHaveText('{{detailproof}}');
     const autocomplete = await page.evaluate(async () => {
-        const { MacroRegistry } = await import('/scripts/macros/engine/MacroRegistry.js');
-        const { renderMacroDetails } = await import('/scripts/macros/engine/MacroBrowser.js');
+        const { MacroRegistry } = await window.__emberDeskTest.load('macros/engine/MacroRegistry');
+        const { renderMacroDetails } = await window.__emberDeskTest.load('macros/engine/MacroBrowser');
         const element = renderMacroDetails(MacroRegistry.getAllMacros().find(m => m.name === 'detailproof'), { currentArgIndex: 0 });
         return { current: element.querySelector('.macro-arg-item.current')?.textContent, markup: element.querySelectorAll('img,script').length };
     });

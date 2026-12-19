@@ -39,7 +39,7 @@ async function clickCharacter(page, n) {
 
 async function state(page) {
     return page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const c = getContext();
         const character = c.characters[c.characterId];
         return {
@@ -66,7 +66,7 @@ async function settled(page, n) {
 
 async function api(page, url, body) {
     return page.evaluate(async ({ url, body }) => {
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         const response = await fetch(url, { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify(body) });
         if (!response.ok) throw new Error(`${url}: ${response.status}`);
         return response.text();
@@ -103,7 +103,7 @@ async function hold(page, path, matches = () => true, transform = x => x) {
 }
 
 async function startRefresh(page) {
-    await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); window.u011Refresh = getContext().getCharacters(); });
+    await page.evaluate(async () => { const { getContext } = await window.__emberDeskTest.load('st-context'); window.u011Refresh = getContext().getCharacters(); });
 }
 async function finishRefresh(page) {
     await page.evaluate(() => window.u011Refresh);
@@ -176,8 +176,8 @@ test('a reordered refresh during B chat loading keeps B chat and editor aligned'
 
 test('U013 ordinary detail loading writes the response and reports success', async ({ page }) => {
     const result = await page.evaluate(async target => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const app = await import('/react/login/workspace/character-lifecycle.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const app = await window.__emberDeskTest.load('character-lifecycle');
         const chars = getContext().characters;
         const before = chars.find(c => c.avatar === target);
         const beforeShallow = before?.shallow;
@@ -193,13 +193,13 @@ test('U013 replaced still-shallow target discards old detail and reports failure
     const gate = await hold(page, '/api/characters/get', request => request.postDataJSON().avatar_url === target);
     try {
         await page.evaluate(async target => {
-            const app = await import('/react/login/workspace/character-lifecycle.js');
+            const app = await window.__emberDeskTest.load('character-lifecycle');
             window.u013Detail = app.getOneCharacter(target);
         }, target);
         await gate.wait();
         const published = await page.evaluate(async target => {
-            const { getContext } = await import('/scripts/st-context.js');
-            const app = await import('/react/login/workspace/character-library-runtime.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
+            const app = await window.__emberDeskTest.load('character-library-runtime');
             const chars = getContext().characters;
             const before = chars.find(c => c.avatar === target);
             const snapshot = structuredClone(chars);
@@ -213,7 +213,7 @@ test('U013 replaced still-shallow target discards old detail and reports failure
         expect(published).toEqual({ wasShallow: true, replaced: true, shallow: true });
         gate.release();
         const result = await page.evaluate(async target => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const ok = await window.u013Detail;
             const current = getContext().characters.find(c => c.avatar === target);
             return { ok, same: current === window.u013Published, shallow: current.shallow, description: current.description };
@@ -224,7 +224,7 @@ test('U013 replaced still-shallow target discards old detail and reports failure
 
 test('a captured shallow detail response must not overwrite a newer published detail', async ({ page }, testInfo) => {
     const shallow = await page.evaluate(async a => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         return getContext().characters.find(c => c.avatar === a)?.shallow;
     }, avatar(4));
     expect(shallow, 'The isolated server must serve shallow characters').toBe(true);
@@ -313,8 +313,8 @@ test('U012 standalone publication uses completed B rather than an old A argument
     await selectAThenB(page);
     const before = await completeB(page);
     await page.evaluate(async oldAvatar => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const app = await import('/react/login/workspace/character-library-runtime.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const app = await window.__emberDeskTest.load('character-library-runtime');
         const snapshot = structuredClone(getContext().characters).filter(c => c.avatar !== oldAvatar).reverse();
         window.u012Publish = app.publishCharacterLibrarySnapshot(snapshot, { previousAvatar: oldAvatar });
     }, avatar(1));
@@ -328,8 +328,8 @@ test('U012 missing current B still warns and reloads even when old A remains', a
     await selectAThenB(page);
     await completeB(page);
     await page.evaluate(async ({ a, b }) => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const app = await import('/react/login/workspace/character-library-runtime.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const app = await window.__emberDeskTest.load('character-library-runtime');
         const snapshot = structuredClone(getContext().characters).filter(c => c.avatar !== b).reverse();
         window.u012Missing = app.publishCharacterLibrarySnapshot(snapshot, { previousAvatar: a });
     }, { a: avatar(1), b: avatar(2) });
@@ -343,7 +343,7 @@ test('U012 missing current B still warns and reloads even when old A remains', a
 test('U014 normal shallow selection loads real detail and chat', async ({ page }, testInfo) => {
     const target = avatar(7);
     expect(await page.evaluate(async a => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         return getContext().characters.find(c => c.avatar === a)?.shallow;
     }, target)).toBe(true);
     const detail = page.waitForResponse(r => r.url().endsWith('/api/characters/get') && r.request().postDataJSON()?.avatar_url === target);
@@ -356,7 +356,7 @@ test('U014 normal shallow selection loads real detail and chat', async ({ page }
     await settled(page, 7);
     const actual = await state(page);
     const shallow = await page.evaluate(async a => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         return Boolean(getContext().characters.find(c => c.avatar === a)?.shallow);
     }, target);
     const observation = { detailStatus: detailResponse.status(), chatStatus: chatResponse.status(), chatRequest: chatResponse.request().postDataJSON(), detailDescription: detailData.description, chatMessageCount: chatPayload.length - 1, actual, shallow };
@@ -387,15 +387,15 @@ test('U014 observe selected shallow replacement while detail responses are in fl
     await page.route('**/api/characters/get', handler);
     try {
         expect(await page.evaluate(async a => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().characters.find(c => c.avatar === a)?.shallow;
         }, target)).toBe(true);
         const chat = page.waitForResponse(r => r.url().endsWith('/api/chats/get') && r.request().postDataJSON()?.avatar_url === target, { timeout: 15_000 });
         await clickCharacter(page, 8);
         await expect.poll(() => pending.length).toBe(1);
         const published = await page.evaluate(async ({ target, trigger }) => {
-            const { getContext } = await import('/scripts/st-context.js');
-            const app = await import('/react/login/workspace/character-library-runtime.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
+            const app = await window.__emberDeskTest.load('character-library-runtime');
             const chars = getContext().characters;
             const before = chars.find(c => c.avatar === target);
             const snapshot = structuredClone(chars);
@@ -413,7 +413,7 @@ test('U014 observe selected shallow replacement while detail responses are in fl
         await settled(page, 8);
         const actual = await state(page);
         const targetState = await page.evaluate(async a => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const current = getContext().characters.find(c => c.avatar === a);
             return { sameAsPublished: current === window.u014Published, shallow: current?.shallow, description: current?.description };
         }, target);
@@ -428,7 +428,7 @@ test('U014 observe selected shallow replacement while detail responses are in fl
         pending[1].release();
         await page.evaluate(() => window.u014Publish);
         observation.afterSecondDetail = await page.evaluate(async a => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const current = getContext().characters.find(c => c.avatar === a);
             return { shallow: Boolean(current?.shallow), sameAsPublished: current === window.u014Published };
         }, target);

@@ -14,7 +14,7 @@ function read(relativePath) {
 
 describe('legacy dialogue popup structure', () => {
     test('the bootstrapped typed controller is the only dialogue result owner', () => {
-        const script = read('app/compat/workspace-dialogue.ts');
+        const script = read('app/lib/chat/dialogue-store.ts');
         expect(script).toContain('const controller = createDialogueController()');
         expect(script).not.toContain('dialogueResolve');
         expect(script).toContain('controller,');
@@ -32,7 +32,7 @@ describe('legacy dialogue popup structure', () => {
         const source = read('app/components/dialogue-popups/DialoguePopups.tsx');
         expect(source).toContain('commands?.confirmDialoguePopup');
         expect(source).toContain('commands?.cancelDialoguePopup');
-        expect(read('app/compat/workspace-dialogue.ts')).toContain('runDialoguePopupCommand');
+        expect(read('app/lib/chat/dialogue-store.ts')).toContain('runDialoguePopupCommand');
         expect(read('app/components/workspace/WorkspaceHostDialoguePopup.tsx')).toContain('<DialoguePopupControls commands={panels.dialogue.commands}');
     });
     test('confirmation popup buttons are React-owned contract buttons bound by ID', () => {
@@ -62,9 +62,9 @@ describe('legacy dialogue popup structure', () => {
 
     test('dialogue controls mount after their controller without native click handlers', () => {
         expect(read('app/components/workspace/workspace-entry.ts')).toContain('dialogue: createWorkspaceDialogueProps()');
-        expect(read('app/compat/workspace-dialogue.ts')).toContain('input: { controller }');
+        expect(read('app/lib/chat/dialogue-store.ts')).toContain('input: { controller }');
         expect(read('app/components/workspace/workspace-entry.ts')).toContain('bulkDelete: createWorkspaceBulkDeleteProps(');
-        expect(read('public/scripts/workspace-interaction-commands.js')).not.toContain('runDeleteMessageCommand');
+        expect(read('app/lib/workspace/interaction-commands.js')).not.toContain('runDeleteMessageCommand');
         const host = read('app/components/workspace/WorkspaceHost.tsx');
         const dialogueHost = read('app/components/workspace/WorkspaceHostDialoguePopup.tsx');
         expect(dialogueHost).toContain('<DialoguePopupInput {...panels.dialogue.input} />');

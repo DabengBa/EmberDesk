@@ -1,6 +1,6 @@
-import { name1 } from '/react/login/workspace/prompt-runtime.js';
-import { default_avatar } from '/scripts/constants.js';
-import { is_send_press, stopGeneration } from '/react/login/workspace/generation-compat.js';
+import { name1 } from '../generation/prompt-runtime.js';
+import { default_avatar } from '../constants.ts';
+import { is_send_press, stopGeneration } from '../generation/facade.js';
 import {
     getCharactersOwner,
     characters,
@@ -12,7 +12,7 @@ import {
     getThumbnailUrl,
     getCharacterSource as getCharacterSourceFromCard,
     setRossHotswapPorts,
-} from '/react/login/workspace/characters.js';
+} from './workspace-characters.ts';
 import { settingsOwner, runtimeSettingsConflict, saveSettingsDebounced, settingsLifecycle } from '../settings/runtime.js';
 import {
     authoringOwner,
@@ -30,7 +30,7 @@ import {
     authoringCharacterOperations,
     getCharacterCardTarget,
 } from './authoring-runtime.js';
-import { favsToHotswap, isMobile } from '/scripts/RossAscends-mods.js';
+import { favsToHotswap, isMobile } from '../dom/RossAscends-mods.js';
 import {
     checkEmbeddedWorld,
     charSetAuxWorlds,
@@ -39,10 +39,10 @@ import {
     world_info,
     world_names,
     setWorldInfoButtonClass,
-} from '/scripts/world-info.js';
-import { power_user } from '/scripts/power-user.js';
-import { delay, timestampToMoment, getCharaFilename, ensureImageFormatSupported, cancelDebounce } from '/scripts/utils.js';
-import { feature_settings } from '/scripts/feature-settings.js';
+} from '../world-info/world-info.js';
+import { power_user } from '../settings/power-user.js';
+import { delay, timestampToMoment, getCharaFilename, ensureImageFormatSupported, cancelDebounce } from '../utils/index.ts';
+import { feature_settings } from '../settings/feature-settings.js';
 import {
     tag_map,
     tags,
@@ -52,14 +52,15 @@ import {
     assignTagIdsToAvatar,
     deleteTagKey,
     renameTagKey,
-} from '/scripts/tags.js';
-import { entitiesFilter } from '/scripts/filters.js';
-import { t } from '/scripts/i18n.js';
-import { characterGroupOverlay } from '/scripts/BulkEditOverlay.js';
-import { formatCreatorNotes, renderCreatorNotesFragment } from '/scripts/chats.js';
-import { POPUP_RESULT, POPUP_TYPE, Popup, callGenericPopup } from '/scripts/popup.js';
-import { renderTemplateAsync, renderTemplateFragment } from '/scripts/templates.js';
-import { showWorldInfoCascadeDialog } from '/scripts/world-cascade-dialog.js';
+} from '../tags/index.js';
+import { entitiesFilter } from './filters.js';
+import { t } from '../i18n/runtime.ts';
+import { characterGroupOverlay } from './bulk-edit/BulkEditOverlay.js';
+import { registerImportConfirmPorts } from './import-confirm/shell-context.js';
+import { formatCreatorNotes, renderCreatorNotesFragment } from '../chat/style-tags.ts';
+import { POPUP_RESULT, POPUP_TYPE, Popup, callGenericPopup } from '../dialogs/popup.js';
+import { renderTemplateAsync, renderTemplateFragment } from '../templates.ts';
+import { showWorldInfoCascadeDialog, buildCascadeSectionHtml, captureCascadeChoices } from '../dialogs/world-cascade-dialog.js';
 import {
     chat,
     chat_metadata,
@@ -67,16 +68,16 @@ import {
     setChatMetadata,
     editedMessageId as this_edit_mes_id,
     setEditedMessageId,
-} from '/react/login/workspace/chat-state.js';
-import { accountStorage } from '/scripts/util/AccountStorage.js';
+} from '../../stores/chat-store.ts';
+import { accountStorage } from '../account-storage.ts';
 import {
     deleteCharacter,
     getCharacters,
     getOneCharacter,
     unshallowCharacter,
     selectCharacterById,
-} from '/scripts/character-lifecycle-service.js';
-import { registerCharacterLifecycleShellContext } from '/scripts/character-lifecycle-shell-context.js';
+} from './character-lifecycle-service.js';
+import { registerCharacterLifecycleShellContext } from './lifecycle-shell-context.ts';
 import {
     clearChat,
     closeCurrentChatForDelete,
@@ -88,7 +89,7 @@ import {
     renamePastChats,
     saveChatConditional,
     updateRemoteChatName as updateRemoteChatNameService,
-} from '/scripts/chat-ops-service.js';
+} from '../chat/chat-ops-service.js';
 import { persistMainChatMessageListScrollSnapshotBeforeClear, closeWorkspaceChildSlotHost } from '../../components/main-chat/main-chat-runtime.js';
 import {
     applyCharacterLibrarySearch,
@@ -107,7 +108,7 @@ import {
     syncTemporaryChatStatus,
     getFirstMessage,
 } from '../chat/session-runtime.js';
-import { cancelWorkspaceSpeech } from '/react/login/workspace/startup-native.js';
+import { cancelWorkspaceSpeech } from '../workspace-startup-state.ts';
 
 const charactersOwner = getCharactersOwner();
 
@@ -178,8 +179,16 @@ function createCharacterLifecycleCommands() {
 }
 
 export function installCharacterLifecycle() {
+    registerImportConfirmPorts({
+        callGenericPopup: (...args) => callGenericPopup(...args),
+        POPUP_RESULT,
+        POPUP_TYPE,
+    });
     registerCharacterLifecycleShellContext({
         observeSettingsRevision: runtimeSettingsConflict.observeRevision,
+        favsToHotswap: (...args) => favsToHotswap(...args),
+        buildCascadeSectionHtml: (...args) => buildCascadeSectionHtml(...args),
+        captureCascadeChoices: (...args) => captureCascadeChoices(...args),
         state: createCharacterLifecycleState(),
         ...createCharacterLifecycleCommands(),
         saveCharacterDebounced: () => saveCharacterDebounced(),

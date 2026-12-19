@@ -1,16 +1,17 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { runInNewContext } from 'node:vm';
 
 test('real search-sort update flashes its actual select node and stops the animation', () => {
-    const utils = readFileSync(new URL('../public/scripts/utils.js', import.meta.url), 'utf8');
+    const utils = stripTypeScriptTypes(readFileSync(new URL('../app/lib/utils/dom.ts', import.meta.url), 'utf8'));
     const library = readFileSync(new URL('../app/lib/characters/library-runtime.js', import.meta.url), 'utf8');
     const classes = new Set(), properties = {};
     const select = { nodeType: 1, classList: { add: (...names) => names.forEach(name => classes.add(name)), remove: (...names) => names.forEach(name => classes.delete(name)) },
         style: { setProperty: (name, value) => { properties[name] = value; } }, get offsetWidth() { return 100; } };
     let interval, timeout; const clearInterval = vi.fn();
     const timerContext = { setInterval: fn => { interval = fn; return 1; }, setTimeout: fn => { timeout = fn; }, clearInterval };
-    const utilStart = utils.indexOf('export function flashHighlight('), utilEnd = utils.indexOf('\n/**', utilStart);
+    const utilStart = utils.indexOf('export function flashHighlight('), utilEnd = utils.indexOf('\nexport ', utilStart);
     const flashHighlight = runInNewContext(`(${utils.slice(utilStart, utilEnd).replace('export ', '')})`, timerContext);
     const requestSync = vi.fn(), update = vi.fn(() => true);
     const context = { document: { getElementById: () => select }, entitiesFilter: { getFilterData: () => 'alice' }, FILTER_TYPES: { SEARCH: 'search' },

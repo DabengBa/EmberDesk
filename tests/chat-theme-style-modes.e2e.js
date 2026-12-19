@@ -38,7 +38,7 @@ test('message theme styles follow body chat display classes', async ({ page }) =
     });
 
     await page.evaluate(async ({ character, chat }) => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         const index = context.characters.findIndex(entry => entry?.name === character);
         if (index < 0) throw new Error(`Seeded character not found: ${character}`);

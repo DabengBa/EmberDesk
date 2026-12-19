@@ -12,7 +12,7 @@ test('saved character sort is restored when the workspace reloads', async ({ pag
     const selected = await descending.getAttribute('value');
     try {
         await sort.selectOption(selected);
-        await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).saveSettings());
+        await page.evaluate(async () => (await window.__emberDeskTest.load('settings-runtime')).saveSettings());
         await page.reload();
         await testSetup.awaitST({ page });
         await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' }).first().click();
@@ -21,7 +21,7 @@ test('saved character sort is restored when the workspace reloads', async ({ pag
     } finally {
         if (!page.isClosed()) {
             await sort.selectOption(original);
-            await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).saveSettings());
+            await page.evaluate(async () => (await window.__emberDeskTest.load('settings-runtime')).saveSettings());
         }
     }
 });
@@ -51,9 +51,9 @@ test('real browser character filters and sorting preserve current observable exa
     await testSetup.awaitST({ page });
 
     const observed = await page.evaluate(async () => {
-        const { FilterHelper, FILTER_TYPES, FILTER_STATES } = await import('/scripts/filters.js');
-        const { power_user, sortEntitiesList } = await import('/scripts/power-user.js');
-        const { tag_map } = await import('/scripts/tags.js');
+        const { FilterHelper, FILTER_TYPES, FILTER_STATES } = await window.__emberDeskTest.load('characters');
+        const { power_user, sortEntitiesList } = await window.__emberDeskTest.load('power-user');
+        const { tag_map } = await window.__emberDeskTest.load('tags');
         const keys = ['u005-a.png', 'u005-b.png', 'u005-c.png'];
         const previousTags = keys.map(key => Object.getOwnPropertyDescriptor(tag_map, key));
         const sortSettings = {

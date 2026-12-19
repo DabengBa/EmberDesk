@@ -2,7 +2,7 @@ import { forwardRef, useImperativeHandle, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { ContractButton } from '../contract/ContractButton';
 import { ContractIconButton } from '../contract/ContractIconButton';
-import { translate, useTranslated } from '@/compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import type { RegexScriptType } from './regex-list-types';
 import type { RegexDebugGroup, RegexDebugResult, RegexDebuggerHandle } from './regex-types';
 import { regexDebuggerStyles } from './regex-debugger.styles';

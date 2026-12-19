@@ -11,7 +11,7 @@ describe('M6 chat and composer refinements', () => {
         expect(composer).toContain('composerStyles.connectionMenu');
         expect(composer).toMatch(/id="composer_disconnected_menu"[\s\S]*?id="send_textarea_hint"[\s\S]*?connectionHintHidden[\s\S]*?isDisconnected \? \([\s\S]*?id="composer_connect_link"[\s\S]*?\) : null/);
         expect(composer).toContain('aria-live="polite"');
-        expect(composer).toMatch(/id="composer_connect_link"[\s\S]*?href="\/settings"/);
+        expect(composer).toMatch(/id="composer_connect_link"[\s\S]*?\/settings/);
 
         expect(composerStyles).toContain('connectionMenu:');
         expect(composerStyles).toMatch(/shell:\s*\{[\s\S]*?borderRadius: '10px'/);

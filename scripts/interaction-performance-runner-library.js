@@ -2,7 +2,7 @@ globalThis.measureLibrary = async function measureLibrary(targetScenario) {
     if (targetScenario === 'character_library_filter_response') {
         return await measureFilter('Perf Character 1');
     }
-    const { getContext } = await import('/scripts/st-context.js');
+    const { getContext } = await globalThis.__emberDeskTest.load('st-context');
     const context = getContext();
     const perfHooks = globalThis.__emberDeskPerf;
     if (!context) {
@@ -206,7 +206,7 @@ async function measureScroll({ context, listElement, countRows, waitForCharacter
 }
 
 async function measureFilter(targetQuery) {
-    const { getContext } = await import('/scripts/st-context.js');
+    const { getContext } = await globalThis.__emberDeskTest.load('st-context');
     const context = getContext();
     const perfHooks = globalThis.__emberDeskPerf;
     if (!context) {

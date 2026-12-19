@@ -16,9 +16,6 @@ const ignoredPaths = [
     '**/*.d.ts',
     'app/routeTree.gen.ts',
     '**/*.min.js',
-    'public/scripts/extensions/third-party/**',
-    'public/scripts/extensions/quick-reply/lib/**',
-    'public/scripts/extensions/tts/lib/**',
 ];
 
 const baseRules = {
@@ -26,7 +23,6 @@ const baseRules = {
     'no-unused-vars': ['error', {
         args: 'none',
         caughtErrors: 'none',
-        varsIgnorePattern: '^(SlashCommandAbortController|SlashCommandDebugController|SlashCommandScope)$',
     }],
     'no-control-regex': 'off',
     'no-constant-condition': ['error', { checkLoops: false }],
@@ -121,22 +117,6 @@ export default [
             ...baseLanguageOptions,
             sourceType: 'module',
             globals: globals.node,
-        },
-    },
-    {
-        files: ['public/**/*.js'],
-        languageOptions: {
-            ...baseLanguageOptions,
-            sourceType: 'module',
-            globals: {
-                ...globals.browser,
-                ...globals.jquery,
-                globalThis: 'readonly',
-                ePub: 'readonly',
-                pdfjsLib: 'readonly',
-
-
-            },
         },
     },
 ];

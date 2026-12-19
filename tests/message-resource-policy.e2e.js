@@ -4,7 +4,7 @@ import { testSetup } from './frontend/frontent-test-utils.js';
 test('message styles drop adjacent custom properties without losing ordinary styles', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { sanitizeMessageCssDeclarations } = await import('/scripts/message-css-policy.js');
+        const { sanitizeMessageCssDeclarations } = await window.__emberDeskTest.load('foundation');
         return sanitizeMessageCssDeclarations('--first: 1; --second: 2; color: red');
     });
     expect(result).toBe('color: red;');
@@ -16,7 +16,7 @@ test('unmatched quotes in unquoted style attributes fail closed', async ({ page 
     const requests = [];
     await page.route('https://external.invalid/**', route => { requests.push(route.request().url()); return route.abort(); });
     const result = await page.evaluate(async () => {
-        const { messageFormatting } = await import('/scripts/message-service.js');
+        const { messageFormatting } = await window.__emberDeskTest.load('message-service');
         const outside = document.createElement('div'); document.body.append(outside);
         const before = getComputedStyle(outside).color;
         const host = document.createElement('div'); host.className = 'mes_text';
@@ -35,7 +35,7 @@ test('malformed style tags cannot escape message CSS policy after Markdown', asy
     const requests = [];
     await page.route('https://external.invalid/**', route => { requests.push(route.request().url()); return route.abort(); });
     const result = await page.evaluate(async () => {
-        const { messageFormatting } = await import('/scripts/message-service.js');
+        const { messageFormatting } = await window.__emberDeskTest.load('message-service');
         const variants = [
             ['<style/foo>', '</style>'], ['<style//>', '</style>'],
             ['<style/*>', '</style>'], ['<STYLE/foo bar=baz>', '</STYLE>'],
@@ -63,7 +63,7 @@ test('every HTML style tag variant is filtered before the browser sees it', asyn
     const requests = [];
     await page.route('https://external.invalid/**', route => { requests.push(route.request().url()); return route.abort(); });
     const result = await page.evaluate(async () => {
-        const { messageFormatting } = await import('/scripts/message-service.js');
+        const { messageFormatting } = await window.__emberDeskTest.load('message-service');
         const variants = [
             '<style>.probe{background:url(https://external.invalid/a)}</style>',
             '<style type="text/css">.probe{background:url(https://external.invalid/b)}</style>',
@@ -110,7 +110,7 @@ test('style tags inside code fences stay display-only text', async ({ page }) =>
     const requests = [];
     await page.route('https://external.invalid/**', route => { requests.push(route.request().url()); return route.abort(); });
     const result = await page.evaluate(async () => {
-        const { messageFormatting } = await import('/scripts/message-service.js');
+        const { messageFormatting } = await window.__emberDeskTest.load('message-service');
         const host = document.createElement('div'); host.className = 'mes_text';
         const backtickFence = ['```html', '<style>', '.probe { background: url(https://external.invalid/fence) }', '</style>', '```'].join('\n');
         const tildeFence = ['  ~~~css', '<style >', '.probe { background: url(https://external.invalid/tilde) }', '</style >', '  ~~~'].join('\n');
@@ -139,7 +139,7 @@ test('style tags inside code fences stay display-only text', async ({ page }) =>
 test('creator notes keep their full-page style authorization', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { formatCreatorNotes } = await import('/scripts/chats.js');
+        const { formatCreatorNotes } = await window.__emberDeskTest.load('chats');
         return formatCreatorNotes('<style>.note{background:url(https://creator.invalid/note)}</style><div class="note">text</div>', '');
     });
     expect(result).toContain('https://creator.invalid/note');
@@ -151,8 +151,8 @@ test('ordinary message CSS follows the active character authorization', async ({
     const requests = [];
     await page.route('https://css-role.invalid/**', route => { requests.push(new URL(route.request().url()).pathname); return route.abort(); });
     await page.evaluate(async () => {
-        const { messageFormatting } = await import('/scripts/message-service.js');
-        const { getMessageShellContext, registerMessageShellContext } = await import('/scripts/message-shell-context.js');
+        const { messageFormatting } = await window.__emberDeskTest.load('message-service');
+        const { getMessageShellContext, registerMessageShellContext } = await window.__emberDeskTest.load('foundation');
         const original = getMessageShellContext();
         const render = (avatar, path) => {
             registerMessageShellContext({ ...original, state: { ...original.state, characters: [{ avatar, canonical_id: 'role-id' }], this_chid: 0, power_user: { ...original.state.power_user, external_media_allowed_overrides: ['allowed.png'], external_media_authorization_canonical_ids: { 'allowed.png': 'role-id' } } } });
@@ -175,7 +175,7 @@ test('important CSS and animation declarations remain effective without allowing
     const requests = [];
     await page.route('https://external.invalid/**', route => { requests.push(route.request().url()); return route.abort(); });
     const result = await page.evaluate(async () => {
-        const { messageFormatting } = await import('/scripts/message-service.js');
+        const { messageFormatting } = await window.__emberDeskTest.load('message-service');
         const host = document.createElement('div'); host.className = 'mes_text';
         host.innerHTML = messageFormatting('<style>@keyframes s {from{opacity:.1}to{opacity:.9}} .probe {color: red !important; animation: s 1s linear !important; background-image:url(https://external.invalid/important.png) !important}</style><div class="probe">text</div>', '', true, false, -1);
         document.body.append(host);
@@ -195,7 +195,7 @@ test('SVG presentation resources respect media authorization before insertion', 
     const requests = [];
     await page.route('https://external.invalid/**', route => { requests.push(route.request().url()); return route.abort(); });
     const result = await page.evaluate(async () => {
-        const { filterMessageInlineStyles } = await import('/scripts/message-css-policy.js');
+        const { filterMessageInlineStyles } = await window.__emberDeskTest.load('foundation');
         const names = ['fill', 'stroke', 'filter', 'mask', 'clip-path', 'marker-start', 'marker-mid', 'marker-end', 'cursor'];
         const make = (value, allowed) => {
             const attrs = names.map(name => `${name}="${value}"`).join(' ');
@@ -224,7 +224,7 @@ test('SVG presentation resources respect media authorization before insertion', 
 test('short keyframe names and inline animations retain timing and message isolation', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { messageFormatting } = await import('/scripts/message-service.js');
+        const { messageFormatting } = await window.__emberDeskTest.load('message-service');
         const host = document.createElement('div'); host.className = 'mes_text';
         const input = '<style>@keyframes s {from{opacity:.1}to{opacity:.9}} .probe{animation:s 1s linear}</style><div class="probe">sheet</div><div class="inline" style="animation:s 2s linear">inline</div><div class="longhand" style="animation-name:s;animation-duration:4s">longhand</div><div class="unknown" style="animation:foreign 3s">unknown</div>';
         host.innerHTML = messageFormatting(input, '', true, false, -1);
@@ -249,7 +249,7 @@ test('ordinary message formatting filters CSS before a browser inserts it', asyn
     const requests = [];
     await page.route('https://external.invalid/**', route => { requests.push(route.request().url()); return route.abort(); });
     const html = await page.evaluate(async () => {
-        const { messageFormatting } = await import('/scripts/message-service.js');
+        const { messageFormatting } = await window.__emberDeskTest.load('message-service');
         const host = document.createElement('div'); host.className = 'mes_text';
         const input = '<style>.probe{background:url(https://external.invalid/sheet)}</style><div class="probe" style="background:url(https://external.invalid/inline)">text</div><svg><path d="M0 0L20 20" fill="url(https://external.invalid/svg.svg#x)"></path></svg>';
         host.innerHTML = messageFormatting(input, '', true, false, -1);
@@ -267,7 +267,7 @@ test('CSS network policy permits local and authorized resources only', async ({ 
     await page.route('**/message-policy-local.png', route => { requests.push('local'); return route.fulfill({ status: 200, contentType: 'image/png', body: '' }); });
     await page.route('https://external.invalid/**', route => { requests.push(new URL(route.request().url()).pathname); return route.fulfill({ status: 200, contentType: 'image/png', body: '' }); });
     await page.evaluate(async () => {
-        const { decodeStyleTags } = await import('/scripts/chats.js');
+        const { decodeStyleTags } = await window.__emberDeskTest.load('chats');
         const render = (allowed, css) => {
             const host = document.createElement('div'); host.className = 'mes_text';
             host.innerHTML = decodeStyleTags(`<custom-style>${encodeURIComponent(css)}</custom-style><div class="custom-probe"></div>`, { prefix: '.mes_text ', messagePolicy: true, allowExternalMedia: allowed });
@@ -289,7 +289,7 @@ test('CSS network policy permits local and authorized resources only', async ({ 
 test('invalid message styles are dropped without exposing parser errors as HTML', async ({ page }) => {
     await testSetup.awaitST({ page });
     const output = await page.evaluate(async () => {
-        const { decodeStyleTags } = await import('/scripts/chats.js');
+        const { decodeStyleTags } = await window.__emberDeskTest.load('chats');
         return decodeStyleTags(`<custom-style>${encodeURIComponent('.broken { color: red')}</custom-style>`, { prefix: '.mes_text ', messagePolicy: true });
     });
     expect(output).toBe('');
@@ -298,7 +298,7 @@ test('invalid message styles are dropped without exposing parser errors as HTML'
 test('message animations and selectors are isolated from other messages and the page', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { decodeStyleTags } = await import('/scripts/chats.js');
+        const { decodeStyleTags } = await window.__emberDeskTest.load('chats');
         const render = (scope, color) => {
             const css = `@keyframes pulse { from { opacity: .1 } to { opacity: .9 } } .probe { animation: pulse 10s linear; color: ${color} } + .escape { color: red }`;
             const encoded = `<custom-style>${encodeURIComponent(css)}</custom-style><div class="custom-probe"></div>`;
@@ -326,8 +326,8 @@ test('decoded message styles and inline styles do not fetch unauthorized resourc
     const requests = [];
     await page.route('https://external.invalid/**', route => { requests.push(route.request().url()); return route.abort(); });
     const result = await page.evaluate(async () => {
-        const { decodeStyleTags } = await import('/scripts/chats.js');
-        const { filterMessageInlineStyles } = await import('/scripts/message-css-policy.js');
+        const { decodeStyleTags } = await window.__emberDeskTest.load('chats');
+        const { filterMessageInlineStyles } = await window.__emberDeskTest.load('foundation');
         const css = '.probe{background-image:image-set("https://external.invalid/sheet" 1x)} .probe2{background:u\\72l(https://external.invalid/escaped)} .probe3{--img:url(https://external.invalid/variable);background:var(--img)}';
         const html = `<custom-style>${encodeURIComponent(css)}</custom-style><div class="custom-probe"></div><div class="custom-probe2" style="background-image:url(https://external.invalid/inline)"></div><div class="custom-probe3"></div>`;
         const host = document.createElement('div'); host.className = 'mes_text';
@@ -345,7 +345,7 @@ test('css var() shorthands cannot smuggle resource fallbacks', async ({ page }) 
     const requests = [];
     await page.route('https://external.invalid/**', route => { requests.push(route.request().url()); return route.abort(); });
     const result = await page.evaluate(async () => {
-        const { messageFormatting } = await import('/scripts/message-service.js');
+        const { messageFormatting } = await window.__emberDeskTest.load('message-service');
         const host = document.createElement('div'); host.className = 'mes_text';
         const inlineProperties = ['background', 'border', 'border-image', 'font', 'mask', 'list-style'];
         const markup = inlineProperties.map((property, index) => `<div class="inline-${index}" style="${property}: var(--missing, url(https://external.invalid/inline-${property}))">x</div>`).join('')
@@ -387,7 +387,7 @@ test('css var() shorthands cannot smuggle resource fallbacks', async ({ page }) 
 test('message CSS resource values fail closed and respect character authorization', async ({ page }) => {
     await testSetup.awaitST({ page });
     const facts = await page.evaluate(async () => {
-        const { sanitizeMessageCssDeclarations } = await import('/scripts/message-css-policy.js');
+        const { sanitizeMessageCssDeclarations } = await window.__emberDeskTest.load('foundation');
         const check = (value, allowed = false) => sanitizeMessageCssDeclarations(`background-image: ${value}`, allowed);
         return {
             local: check('url(/local.png)'),

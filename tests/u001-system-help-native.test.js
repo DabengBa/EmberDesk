@@ -2,7 +2,7 @@ import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 test('help link descendants dispatch the selected help type and prevent navigation without jQuery', () => {
-    const source = readFileSync(new URL('../public/scripts/system-messages.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/chat/messages/system-messages.js', import.meta.url), 'utf8');
     const functionStart = source.indexOf('export function sendSystemMessage(');
     const registration = source.slice(source.indexOf('\n}\n', functionStart) + 3);
     const listeners = [];
@@ -23,7 +23,7 @@ test('help link descendants dispatch the selected help type and prevent navigati
 });
 
 test('system messages append to the imported live chat array', () => {
-    const source = readFileSync(new URL('../public/scripts/system-messages.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/chat/messages/system-messages.js', import.meta.url), 'utf8');
     const functionStart = source.indexOf('export function sendSystemMessage(');
     const functionEnd = source.indexOf('\n}\n', functionStart) + 3;
     const functionSource = source.slice(functionStart, functionEnd).replace('export function', 'function');
@@ -48,8 +48,8 @@ test('system messages append to the imported live chat array', () => {
 });
 
 test('system-message source reads chat from the live chat-state entry', () => {
-    const source = readFileSync(new URL('../public/scripts/system-messages.js', import.meta.url), 'utf8');
-    expect(source).toContain('import { chat } from \'/react/login/workspace/chat-state.js\';');
+    const source = readFileSync(new URL('../app/lib/chat/messages/system-messages.js', import.meta.url), 'utf8');
+    expect(source).toContain('import { chat } from \'../../../stores/chat-store.ts\';');
     expect(source).toContain('chat.push(newMessage)');
     expect(source).not.toMatch(/getWorkspaceChat\s*\(/);
 });

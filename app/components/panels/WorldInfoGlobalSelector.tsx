@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import type { CSSProperties } from 'react';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { useState, useSyncExternalStore } from 'react';
-import { translate, useTranslated } from '@/compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { globalSelectorStyles } from '@/styles/world-info-workbench.styles';
 import type { WorldInfoSelectorRuntime } from './world-info-selector-types';
 

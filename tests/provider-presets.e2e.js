@@ -82,7 +82,7 @@ for (const entry of ['page', 'drawer']) {
         const initial = (await post(page, '/api/settings/get')).data;
         const initialSettings = JSON.parse(initial.settings);
         const committed = await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return ({
                 url: getContext().chatCompletionSettings.custom_url,
                 model: getContext().chatCompletionSettings.openai_model,
@@ -120,7 +120,7 @@ for (const entry of ['page', 'drawer']) {
         expect(after.oai_settings.openai_model).toBe(initialSettings.oai_settings.openai_model);
         if (entry === 'drawer') {
             expect(await page.evaluate(async () => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 return ({
                     url: getContext().chatCompletionSettings.custom_url,
                     model: getContext().chatCompletionSettings.openai_model,
@@ -137,7 +137,7 @@ for (const overlapping of [false, true]) {
         await testSetup.awaitST({ page });
         // Startup normalizes the active provider in memory. The deliberate
         // concurrent writer below reads its own canonical SQLite revision.
-        expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().mainApi)).toBe('openai');
+        expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().mainApi)).toBe('openai');
         await openSettings(page);
         const modelField = page.locator('#settings-providers-openaiModel');
         await expect(modelField).toBeVisible();
@@ -186,7 +186,7 @@ for (const overlapping of [false, true]) {
         if (!overlapping) {
             // Apply the locally edited field to the live workspace. The
             // remote preset fields are preserved in the canonical save above.
-            expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.openai_model)).toBe(draftModel);
+            expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatCompletionSettings.openai_model)).toBe(draftModel);
         }
     });
 }
@@ -197,7 +197,7 @@ test('preset sensitive import and export preserve the selected choices', async (
     const name = 'F6 Sensitive Import';
     await deleteFixturePresets(page, [name]);
     const fixture = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const settings = getContext().chatCompletionSettings;
         return { temperature: 0.63, custom_url: 'https://example.invalid/f6', prompts: settings.prompts, prompt_order: settings.prompt_order };
     });
@@ -237,7 +237,7 @@ test('preset switching lets the user cancel, discard, or save unsaved changes', 
     const names = ['F6 Switch First', 'F6 Switch Second'];
     await deleteFixturePresets(page, names);
     const fixture = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const settings = getContext().chatCompletionSettings;
         return { temperature: 0.71, wi_format: '[World setting]\n{0}', openai_max_context: 32000, prompts: settings.prompts, prompt_order: settings.prompt_order };
     });
@@ -279,7 +279,7 @@ test('preset form CRUD, failed writes, settings handoff and reload retain the fu
     await testSetup.awaitST({ page });
     await openPrompt(page);
     const fixture = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const settings = getContext().chatCompletionSettings;
         return { chat_completion_source: 'vertexai', temperature: 0.73, openai_max_context: 32000, openai_max_tokens: 4000,
             prompts: settings.prompts, prompt_order: settings.prompt_order,
@@ -288,7 +288,7 @@ test('preset form CRUD, failed writes, settings handoff and reload retain the fu
     await page.locator('#openai_preset_import_file').setInputFiles({ name: `${source}.json`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(fixture)) });
     await expect(page.locator('#settings_preset_openai')).toHaveValue(source);
     await expect(page.locator('#openai_max_context')).toHaveValue('32');
-    expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.chat_completion_source)).toBe('openai');
+    expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatCompletionSettings.chat_completion_source)).toBe('openai');
 
     await page.locator('#new_oai_preset').click();
     await confirmName(page, created);
@@ -307,9 +307,9 @@ test('preset form CRUD, failed writes, settings handoff and reload retain the fu
     await page.locator('#settings-memory-keepTurns').fill('7');
     await page.locator('#SettingsPanel button[type="submit"]').click();
     await expect(page.locator('#SettingsPanel .settings-status--success')).toBeVisible();
-    expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.chat_memory_keep_turns)).toBe(7);
-    expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.preset_settings_openai)).toBe(created);
-    expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.openai_max_context)).toBe(33000);
+    expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatCompletionSettings.chat_memory_keep_turns)).toBe(7);
+    expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatCompletionSettings.preset_settings_openai)).toBe(created);
+    expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatCompletionSettings.openai_max_context)).toBe(33000);
     await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '设置' }).click();
     await openPrompt(page);
     await page.locator('#update_oai_preset').click();

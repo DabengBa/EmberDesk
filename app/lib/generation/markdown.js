@@ -1,6 +1,6 @@
-import { showdown } from '/lib.js';
-import { markdownUnderscoreExt } from '../../../public/scripts/showdown-underscore.js';
-import { addShowdownPatch } from '../../../public/scripts/util/showdown-patch.js';
+import showdown from 'showdown';
+import { markdownUnderscoreExt } from './showdown-underscore.js';
+import { addShowdownPatch } from './showdown-patch.js';
 
 export let converter;
 

@@ -1,5 +1,5 @@
 import { expect, vi, test } from 'vitest';
-import { createPresetDialogs } from '../public/scripts/preset-dialogs.js';
+import { createPresetDialogs } from '../app/lib/generation/presets/preset-dialogs.js';
 
 const t = (parts, ...values) => parts.reduce((text, part, index) => text + part + (values[index] ?? ''), '');
 

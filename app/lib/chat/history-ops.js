@@ -1,5 +1,5 @@
 import noop from 'lodash/noop.js';
-import { IGNORE_SYMBOL } from '../../../public/scripts/constants.js';
+import { IGNORE_SYMBOL } from '../constants.ts';
 import { createHistoryPanelController } from '../history-panel-service';
 
 let historyPanelRuntime;

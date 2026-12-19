@@ -1,8 +1,8 @@
 import type { GenerationState } from './service';
-import toastr from '../../../public/scripts/notifications.js';
-import { t } from '../../../public/scripts/i18n.js';
-import { getComposerSnapshot, clearComposerValue } from '../../../public/scripts/main-chat-composer-service.js';
-import { resolvePipelineModel, resolvePreviewPipelineModel } from '../../../public/scripts/reply-pipeline.js';
+import toastr from '../notifications.js';
+import { t } from '../i18n/runtime.ts';
+import { getComposerSnapshot, clearComposerValue } from '../../stores/composer-store';
+import { resolvePipelineModel, resolvePreviewPipelineModel } from './pipeline/reply-pipeline.js';
 import {
     shell, getGenerationLifecycleService, getCurrentGenerationContextIdentity, setExtensionPrompt,
     unblockGeneration, setGenerationProgress, unshallowCharacter, pingServer, substituteParams,

@@ -1,8 +1,8 @@
 import { afterEach, expect, vi, test } from 'vitest';
 
-vi.doMock('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../app/lib/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
-vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: text => text }));
 
 const t = (strings, ...values) => strings.reduce((text, part, index) => text + part + (values[index] ?? ''), '');
 const originalFetch = globalThis.fetch;
@@ -16,8 +16,8 @@ afterEach(() => {
 });
 
 async function setup({ bound, deleteResult = true, responseOk = true, runDestructiveOperation }) {
-    const { createWorldInfoBookUi } = await import('../public/scripts/world-info-book-ui.js');
-    const { setWorldInfo } = await import('../public/scripts/world-info-state.js');
+    const { createWorldInfoBookUi } = await import('../app/lib/world-info/world-info-book-ui.js');
+    const { setWorldInfo } = await import('../app/lib/world-info/world-info-state.js');
     const world_info = { charLore: [{ name: 'character', extraBooks: ['A'] }] };
     setWorldInfo(world_info);
     globalThis.toastr = { error: vi.fn() };
@@ -53,7 +53,7 @@ test('cascade checks the shared owner for every selected book before the destruc
 });
 
 test('duplicate cannot overwrite a book while the shared owner rejects the operation', async () => {
-    const { createWorldInfoBookUi } = await import('../public/scripts/world-info-book-ui.js');
+    const { createWorldInfoBookUi } = await import('../app/lib/world-info/world-info-book-ui.js');
     const run = vi.fn(async () => false);
     const save = vi.fn();
     const ui = createWorldInfoBookUi({

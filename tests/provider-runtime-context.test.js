@@ -1,7 +1,7 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { createWorkspaceSettingsOwner } from '/react/login/workspace/settings.js';
+import { createWorkspaceSettingsOwner } from '../app/lib/settings/workspace-settings.ts';
 import { changeMainApi } from '../app/lib/settings/connection.ts';
 import { createGenerationParamsController } from '../app/lib/settings/generation-params.ts';
 
@@ -28,7 +28,7 @@ function providerScope(extra = {}) {
 }
 
 test('provider owns the original defaults and live generation settings', () => {
-    const source = readFileSync(new URL('../public/scripts/openai-context.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/generation/openai/openai-context.js', import.meta.url), 'utf8');
     const root = readFileSync(new URL('../app/lib/settings/runtime.js', import.meta.url), 'utf8');
     const start = source.indexOf('export let amount_gen');
     const end = source.indexOf('export function installOpenAIContext', start);
@@ -41,7 +41,8 @@ test('provider owns the original defaults and live generation settings', () => {
     scope.api.setMainApi('openai');
     expect([scope.api.amount, scope.api.context, scope.api.api]).toEqual([13, 4096, 'openai']);
     expect(owner.getMainApi()).toBe('openai');
-    expect(root).toMatch(/import \{[\s\S]*?amount_gen,[\s\S]*?max_context,[\s\S]*?main_api,[\s\S]*?\} from '\/scripts\/openai\.js';/);
+    expect(root).toMatch(/import \{[\s\S]*?amount_gen,[\s\S]*?max_context,[\s\S]*?\} from '\.\.\/generation\/openai\/openai\.js';/);
+    expect(root).toMatch(/import \{[\s\S]*?main_api,[\s\S]*?\} from '\.\/workspace-settings\.ts';/);
     expect(changeMainApi.toString()).toContain('ports.setMainApi(selectedVal)');
     expect(createGenerationParamsController.toString()).toContain('ports.setAmountGen(preset.genamt)');
     expect(createGenerationParamsController.toString()).toContain('ports.setMaxContext(preset.max_length)');
@@ -49,7 +50,7 @@ test('provider owns the original defaults and live generation settings', () => {
 });
 
 test('provider initialization does not bind retired preset textareas or Azure inputs', () => {
-    const source = readFileSync(new URL('../public/scripts/openai-connection.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/generation/openai/openai-connection.js', import.meta.url), 'utf8');
     const initialization = source.slice(source.indexOf('export function initOpenAI()'));
     expect(/\$\(['"]#azure_(?:base_url|deployment_name|api_version)['"]\)/.test(initialization)).toBe(false);
     expect(initialization).not.toContain('\'#openai_settings .autoSetHeight\'');
@@ -60,7 +61,7 @@ test('provider initialization does not bind retired preset textareas or Azure in
 });
 
 test('retired provider feature flag elements are not written; capability APIs remain exported', () => {
-    const source = readFileSync(new URL('../public/scripts/openai-parameters.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/generation/openai/openai-parameters.js', import.meta.url), 'utf8');
     expect(source.includes('element.dataset.ccToggle')).toBe(false);
     expect(source).toContain('export function isImageInliningSupported()');
     expect(source).toContain('export function isAudioInliningSupported()');
@@ -68,8 +69,8 @@ test('retired provider feature flag elements are not written; capability APIs re
 });
 
 test('the provider runtime uses the currently installed shell state, including a replaced abort controller', async () => {
-    const contextSource = readFileSync(new URL('../public/scripts/openai-context.js', import.meta.url), 'utf8');
-    const connectionSource = readFileSync(new URL('../public/scripts/openai-connection.js', import.meta.url), 'utf8');
+    const contextSource = readFileSync(new URL('../app/lib/generation/openai/openai-context.js', import.meta.url), 'utf8');
+    const connectionSource = readFileSync(new URL('../app/lib/generation/openai/openai-connection.js', import.meta.url), 'utf8');
     expect(/from\s+['"]\.\.\/script\.js['"]/.test(contextSource)).toBe(false);
     const contextStart = contextSource.indexOf('export let openAIContext;');
     const contextEnd = contextSource.indexOf('export const presetDialogs', contextStart);

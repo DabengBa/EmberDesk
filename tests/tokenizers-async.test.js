@@ -2,15 +2,13 @@ import { afterAll, beforeEach, expect, vi, test } from 'vitest';
 
 const characters = [{ chat: '' }];
 const settings = { openai_model: 'gpt-test' };
-vi.doMock('../public/lib.js', () => ({ localforage: { createInstance: () => ({}) }, Popper: {} }));
-vi.doMock('../public/scripts/power-user.js', () => ({ registerDebugFunction: vi.fn() }));
-vi.doMock('../public/scripts/openai.js', () => ({ oai_settings: settings, main_api: 'openai' }));
-vi.doMock('../public/scripts/utils.js', () => ({ getStringHash: value => value }));
+vi.doMock('localforage', () => ({ default: { createInstance: () => ({}) } }));
 
-const { getCharactersOwner } = await import('/react/login/workspace/characters.js');
-const { loadCsrfToken } = await import('../public/scripts/request-context.js');
-const { TOKEN_PADDING } = await import('../public/scripts/constants.js');
-const { countTokensOpenAI, countTokensOpenAIAsync, getTokenCount, getTextTokens, decodeTextTokens, guesstimate, tokenizers } = await import('../public/scripts/tokenizers.js');
+const { getCharactersOwner } = await import('../app/stores/characters-store.ts');
+const { getWorkspaceSettingsOwner } = await import('../app/lib/settings/workspace-settings.ts');
+const { loadCsrfToken } = await import('../app/lib/request-context.ts');
+const { TOKEN_PADDING } = await import('../app/lib/constants.ts');
+const { countTokensOpenAI, countTokensOpenAIAsync, getTokenCount, getTextTokens, decodeTextTokens, guesstimate, tokenizers, setTokenizerModelProvider } = await import('../app/lib/tokenizers/index.ts');
 const fetchMock = vi.fn();
 globalThis.fetch = fetchMock;
 globalThis.jQuery = { ajax: vi.fn(() => { throw new Error('unexpected jQuery.ajax'); }) };
@@ -21,6 +19,8 @@ beforeEach(async () => {
     const owner = getCharactersOwner();
     owner.replaceCharacters(characters);
     owner.setCharacterId('0');
+    getWorkspaceSettingsOwner().setMainApi('openai');
+    setTokenizerModelProvider(() => settings.openai_model);
     characters[0].chat = `async-${++chat}`;
     settings.openai_model = 'gpt-test';
     fetchMock.mockReset().mockResolvedValueOnce(ok({ token: 'csrf-test' }));
@@ -32,6 +32,8 @@ afterAll(() => {
     const owner = getCharactersOwner();
     owner.clearCharacters();
     owner.setCharacterId(undefined);
+    getWorkspaceSettingsOwner().setMainApi(undefined);
+    setTokenizerModelProvider(null);
 });
 
 test.each([

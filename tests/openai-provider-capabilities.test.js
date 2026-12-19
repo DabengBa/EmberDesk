@@ -14,8 +14,8 @@ import {
     resolveReasoningEffort,
     resolveVerbosity,
     isChatCompletionStreaming,
-} from '../public/scripts/openai-provider-capabilities.js';
-import { getFallbackProviderStatus } from '../public/scripts/provider-secret-field-state.js';
+} from '../app/lib/generation/openai/openai-provider-capabilities.js';
+import { getFallbackProviderStatus } from '../app/lib/generation/provider-secret-field-state.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -46,8 +46,8 @@ function settings(overrides = {}) {
 describe('OpenAI provider capability helpers', () => {
     test('keeps the fallback model field persistent under the four-field contract', () => {
         const source = [
-            'public/scripts/openai-context.js',
-            'public/scripts/openai-presets.js',
+            'app/lib/generation/openai/openai-context.js',
+            'app/lib/generation/openai/openai-presets.js',
         ].map(file => fs.readFileSync(path.join(repoRoot, file), 'utf8')).join('\n');
 
         // The field survives in the preset map (NULL_SELECTOR: no drawer input
@@ -81,8 +81,8 @@ describe('OpenAI provider capability helpers', () => {
 
     test('marks fallback ready from the model alone; the primary key covers it', () => {
         const source = [
-            'public/scripts/openai-presets.js',
-            'public/scripts/openai-request.js',
+            'app/lib/generation/openai/openai-presets.js',
+            'app/lib/generation/openai/openai-request.js',
         ].map(file => fs.readFileSync(path.join(repoRoot, file), 'utf8')).join('\n');
 
         expect(getFallbackProviderStatus({
@@ -99,7 +99,7 @@ describe('OpenAI provider capability helpers', () => {
     });
 
     test('builds fallback requests as a model-only override on the primary connection', () => {
-        const source = fs.readFileSync(path.join(repoRoot, 'public/scripts/openai-request.js'), 'utf8');
+        const source = fs.readFileSync(path.join(repoRoot, 'app/lib/generation/openai/openai-request.js'), 'utf8');
 
         expect(source).toContain('requestSettings.openai_model = getFallbackOpenAIModel(oai_settings);');
         expect(source).not.toContain('buildFallbackOpenAIRequestOverrides');

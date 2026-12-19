@@ -48,8 +48,8 @@ for (const width of [1280, 320]) {
         });
         await testSetup.awaitST({ page });
         await page.evaluate(async () => {
-            const { printCharacters } = await import('/react/login/workspace/character-library-runtime.js');
-            const { tags, tag_map: tagMap } = await import('/scripts/tags.js');
+            const { printCharacters } = await window.__emberDeskTest.load('character-library-runtime');
+            const { tags, tag_map: tagMap } = await window.__emberDeskTest.load('tags');
             const layoutTags = Array.from({ length: 10 }, (_, index) => ({
                 id: `layout-proof-${index}`, name: `A long layout tag ${index}`,
             }));

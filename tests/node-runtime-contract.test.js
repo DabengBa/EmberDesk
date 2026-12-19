@@ -25,9 +25,11 @@ test('removes obsolete Hono and Webpack stacks', () => {
     expect(packageJson.dependencies).not.toHaveProperty('hono');
     expect(packageJson.dependencies).not.toHaveProperty('webpack');
     expect(packageJson.scripts).not.toHaveProperty('build:lib:webpack');
+    expect(packageJson.scripts).not.toHaveProperty('build:lib');
     expect(fs.existsSync(path.join(repoRoot, 'webpack.config.js'))).toBe(false);
     expect(fs.existsSync(path.join(repoRoot, 'src', 'middleware', 'webpack-serve.js'))).toBe(false);
-    expect(dockerfile).toContain('pnpm run build:lib');
+    expect(dockerfile).not.toContain('pnpm run build:lib');
+    expect(dockerfile).toContain('pnpm run build:react');
 });
 
 test('keeps generated artifacts out of the Docker build context', () => {

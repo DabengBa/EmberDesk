@@ -6,7 +6,7 @@ test('popup markup keeps form focus and heading without executable markup', asyn
     const opener = page.locator('[data-react-workspace-shell-chrome] nav button').first();
     await opener.focus();
     await page.evaluate(async () => {
-        const { Popup, POPUP_TYPE } = await import('/scripts/popup.js');
+        const { Popup, POPUP_TYPE } = await window.__emberDeskTest.load('popup');
         const popup = new Popup('<h3>Form</h3><input autofocus aria-label="Alias"><script type="text/plain">unused</script>', POPUP_TYPE.CONFIRM);
         void popup.show();
     });
@@ -21,7 +21,7 @@ test('popup markup keeps form focus and heading without executable markup', asyn
 test('localized template fragments retain dynamic labels and selectable options', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { renderTemplateFragment } = await import('/scripts/templates.js');
+        const { renderTemplateFragment } = await window.__emberDeskTest.load('foundation');
         const book = await renderTemplateFragment('chatLorebook');
         book.querySelector('.chat_name').textContent = 'Alice';
         const tags = await renderTemplateFragment('deleteTag', { otherTags: [{ id: 'tag1', name: 'A & B' }] });
@@ -43,7 +43,7 @@ test('localized template fragments retain dynamic labels and selectable options'
 test('popup layout and buttons keep their behavior without popup.css', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { Popup, POPUP_TYPE } = await import('/scripts/popup.js');
+        const { Popup, POPUP_TYPE } = await window.__emberDeskTest.load('popup');
         const popup = new Popup('<h3>Layout proof</h3> content', POPUP_TYPE.CONFIRM, '', {
             okButton: 'Apply',
             cancelButton: 'Cancel',

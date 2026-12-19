@@ -1,5 +1,5 @@
-import { preserveMessageUid } from '../../../public/scripts/message-uid.js';
-import { ensureMessageMediaIsArray } from '../../../public/scripts/message-service.js';
+import { preserveMessageUid } from './messages/message-uid.js';
+import { ensureMessageMediaIsArray } from './messages/message-service.js';
 
 function reconcileEntry(previousEntry, entry) {
     if (!previousEntry || typeof previousEntry !== 'object') return entry;

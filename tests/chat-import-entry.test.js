@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { vi } from 'vitest';
-import { createChatImportOperation } from '../public/scripts/chat-import-protocol.js';
+import { createChatImportOperation } from '../app/lib/chat/runtime/chat-import-protocol.js';
 
 const source = readFileSync(new URL('../app/lib/chat/session-runtime.js', import.meta.url), 'utf8');
 const code = source.match(/export (async function importCharacterChat\([\s\S]*?\n}\n)/)[1];

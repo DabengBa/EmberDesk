@@ -1,20 +1,23 @@
 import { expect, vi, test } from 'vitest';
-import { loadTsModule } from './helpers/load-ts-module.mjs';
 
 // Same minimally-boundary mock set as the other generation-service tests: the
 // module under test is the real one, only the shell/provider edges are stubbed.
 globalThis.localStorage = { getItem: () => null };
-vi.doMock('../public/scripts/world-info-service.js', () => ({ getWorldInfoPrompt: vi.fn() }));
-vi.doMock('../public/scripts/main-chat-composer-service.js', () => ({ getComposerValue: vi.fn(), getComposerSnapshot: vi.fn(() => ({ value: '', contextKey: null, revision: 0 })), clearComposerValue: vi.fn() }));
-vi.doMock('../public/scripts/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
-vi.doMock('../public/scripts/chat-generation-command-service.js', () => ({ executeGenerationAttempts: vi.fn(), createGenerationCommandPlan: vi.fn(), createGenerationRequestEnvelope: vi.fn() }));
-vi.doMock('../public/scripts/notifications.js', () => ({ default: {} }));
-vi.doMock('../public/scripts/i18n.js', () => ({ t: strings => strings[0] }));
-vi.doMock('../public/scripts/openai.js', () => ({ oai_settings: { reply_pipeline: { enabled: true, steps: [{ tool: 'analyze' }] } } }));
-vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [{ name: 'analyze', enabled: true }] } }));
-vi.doMock('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
+vi.doMock('../app/lib/world-info/world-info-service.js', () => ({ getWorldInfoPrompt: vi.fn() }));
+vi.doMock('../app/stores/composer-store.ts', () => ({ getComposerValue: vi.fn(), getComposerSnapshot: vi.fn(() => ({ value: '', contextKey: null, revision: 0 })), clearComposerValue: vi.fn() }));
+vi.doMock('../app/lib/chat/memory/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
+vi.doMock('../app/lib/generation/shared-state.ts', async importOriginal => ({
+    ...(await importOriginal()),
+    executeGenerationAttempts: vi.fn(),
+    createGenerationCommandPlan: vi.fn(),
+    createGenerationRequestEnvelope: vi.fn(),
+}));
+vi.doMock('../app/lib/notifications.js', () => ({ default: {} }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: strings => strings[0] }));
+vi.doMock('../app/lib/generation/openai/openai.js', () => ({ oai_settings: { reply_pipeline: { enabled: true, steps: [{ tool: 'analyze' }] } } }));
+vi.doMock('../app/lib/generation/tools/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
 const { derivePreviewBudget } = await import('../app/lib/generation/service.ts');
-const { createGenerationLifecycleService } = await loadTsModule('app/lib/generation/attempt-executor.ts');
+const { createGenerationLifecycleService } = await import('../app/lib/generation/attempt-executor.ts');
 
 /**
  * The slice of ChatCompletion the preview reads: base assembly consumed
@@ -59,9 +62,8 @@ test('assembly failures keep their own warning and unassembled previews have no 
     expect(derivePreviewBudget({ chatCompletion: null, contextTokens: 5000, responseTokens: 100 })).toEqual({ budget: null, warning: null });
 });
 
-test('the synchronous preview budget facade is the installed typed lifecycle policy', async () => {
-    const { createGenerationLifecycleService: createBrowserLifecycle } = await import('../app/lib/generation/attempt-executor.ts');
-    const lifecycle = createBrowserLifecycle(() => ({ chatId: 'chat', contextRevision: 0 }));
+test('the synchronous preview budget facade is the installed typed lifecycle policy', () => {
+    const lifecycle = createGenerationLifecycleService(() => ({ chatId: 'chat', contextRevision: 0 }));
     expect(lifecycle.derivePreviewBudget).toBe(derivePreviewBudget);
 });
 

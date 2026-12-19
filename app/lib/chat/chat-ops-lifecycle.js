@@ -1,9 +1,9 @@
-import toastr from '../../../public/scripts/notifications.js';
-import { debounce_timeout } from '../../../public/scripts/constants.js';
+import toastr from '../notifications.js';
+import { debounce_timeout } from '../constants.ts';
 import { getRequestHeaders, shell, state, publishChatEvent, getCurrentChatId, humanizedDateTime, select_rm_characters, setActiveCharacter, setCharacterId, setCharacterName, t, waitUntilCondition } from './chat-ops-shell.js';
-import { createOrEditCharacter, acknowledgeLegacyCharacterWrite } from '../../../public/scripts/character-lifecycle-service.js';
-import { getCharacterPatchVersion } from '../../../public/scripts/character-version.js';
-import { runDeleteCharacterClosePreflight } from '../../../public/scripts/delete-character-preflight.js';
+import { createOrEditCharacter, acknowledgeLegacyCharacterWrite } from '../characters/character-lifecycle-service.js';
+import { getCharacterPatchVersion } from '../characters/version.ts';
+import { runDeleteCharacterClosePreflight } from '../characters/delete-preflight.ts';
 import { activeCharacterChatLoad, failedCharacterChatLoad, chatSessionVersion, chatVersions, chatWriteQueues, clearChat, currentChatSaveKey, getChat } from './chat-ops-session.js';
 import { saveChat } from './chat-ops-writes.js';
 import { saveChatConditional } from './chat-ops-history.js';

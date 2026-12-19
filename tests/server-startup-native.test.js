@@ -114,7 +114,9 @@ test('real authenticated multipart uploads stage separately and startup clears s
     const staging = handle => path.join(data, handle, '_uploads');
     const stagedFile = 'stale-upload';
     const base = `http://127.0.0.1:${port}`;
-    const extensionDir = path.join(repo, 'public/scripts/extensions/third-party');
+    const publicScriptsDir = path.join(repo, 'public/scripts');
+    const hadPublicScriptsDir = fs.existsSync(publicScriptsDir);
+    const extensionDir = path.join(publicScriptsDir, 'extensions/third-party');
     const retiredAssetDir = path.join(extensionDir, path.basename(root));
     let child;
     let closed;
@@ -206,7 +208,7 @@ test('real authenticated multipart uploads stage separately and startup clears s
         }
         const characters = await fetch(`${base}/api/characters/all`, { method: 'POST', headers: alice });
         expect(characters.status).toBe(200);
-        expect((await fetch(`${base}/scripts/extensions/regex/index.js`)).status).toBe(200);
+        expect((await fetch(`${base}/manifest.json`)).status).toBe(200);
         expect(await upload({ cookie: alice.cookie }, 'missing-csrf')).toMatchObject({ status: 500 });
         const unexpected = await upload(alice, 'wrong-field', 'other');
         expect(unexpected.status).toBe(500);
@@ -228,6 +230,9 @@ test('real authenticated multipart uploads stage separately and startup clears s
         if (child?.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
         await closed;
         fs.rmSync(retiredAssetDir, { recursive: true, force: true });
+        if (!hadPublicScriptsDir) {
+            fs.rmSync(publicScriptsDir, { recursive: true, force: true });
+        }
         fs.rmSync(root, { recursive: true, force: true });
     }
 }, 30000);

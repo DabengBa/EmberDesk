@@ -1,5 +1,5 @@
 import { useForm } from '@tanstack/react-form';
-import { translate } from '@/compat/i18n.js';
+import { translate } from '../../lib/i18n/index.ts';
 import { buildSettingsFormDefaults, defaultSettingsFormValues } from '@/lib/settings-helpers.js';
 import { getSchemaErrorMessage } from './SettingsSurfaceHelpers';
 import { SettingsRevisionConflictError } from './settings-surface-errors';

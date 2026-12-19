@@ -1,5 +1,5 @@
-import toastr from '/scripts/notifications.js';
-import { publishCharacterLibraryPanelProps, clearCharacterLibraryPanelProps } from '/react/login/workspace/character-library-panel.js';
+import toastr from '../notifications.js';
+import { publishCharacterLibraryPanelProps, clearCharacterLibraryPanelProps } from './library-panel-store.ts';
 import {
     characters,
     this_chid,
@@ -13,13 +13,14 @@ import {
     updateCharacterSearchSort,
     createCharacterQueries,
     createCharacterDeleteReconciliation,
-} from '/react/login/workspace/characters.js';
+} from './workspace-characters.ts';
 import { charactersOwner, selectCharacterById, setMenuType, setCharacterId } from './lifecycle-ports.js';
-import { DOMPurify } from '/lib.js';
-import { humanizedDateTime, favsToHotswap } from '/scripts/RossAscends-mods.js';
-import { power_user, sortEntitiesList, applyCharacterSortSelection } from '/scripts/power-user.js';
-import { debounce, delay, flashHighlight, importFromExternalUrl, cancelDebounce } from '/scripts/utils.js';
-import { debounce_timeout, default_avatar } from '/scripts/constants.js';
+import DOMPurify from 'dompurify';
+import { humanizedDateTime, favsToHotswap } from '../dom/RossAscends-mods.js';
+import { power_user, sortEntitiesList, applyCharacterSortSelection, fuzzySearchWorldInfo } from '../settings/power-user.js';
+import { debounce, delay, flashHighlight, cancelDebounce } from '../utils/index.ts';
+import { importFromExternalUrl, findChar } from '../utils/utils.js';
+import { debounce_timeout, default_avatar } from '../constants.ts';
 import {
     tag_map,
     tags,
@@ -38,25 +39,24 @@ import {
     tag_filter_type,
     compareTagsForSort,
     applyTagsOnCharacterSelect,
-} from '/scripts/tags.js';
-import { FILTER_STATES, FILTER_TYPES, entitiesFilter, initializeEntitiesFilter, isFilterState } from '/scripts/filters.js';
-import { t, translate } from '/scripts/i18n.js';
-import { getCharacterCardTagId } from '/scripts/deferred-panel-replays.js';
-import { characterGroupOverlay, initializeCharacterGroupOverlay } from '/scripts/BulkEditOverlay.js';
-import { preserveNeutralChat, restoreNeutralChat } from '/scripts/chats.js';
-import { Popup } from '/scripts/popup.js';
-import { chat_metadata } from '/react/login/workspace/chat-state.js';
-import { accountStorage } from '/scripts/util/AccountStorage.js';
-import { event_types, eventSource } from '/scripts/events.js';
+} from '../tags/index.js';
+import { FILTER_STATES, FILTER_TYPES, entitiesFilter, initializeEntitiesFilter, isFilterState } from './filters.js';
+import { t, translate } from '../i18n/runtime.ts';
+import { characterGroupOverlay, initializeCharacterGroupOverlay } from './bulk-edit/BulkEditOverlay.js';
+import { preserveNeutralChat, restoreNeutralChat } from '../chat/neutral-state.ts';
+import { Popup, POPUP_TYPE, POPUP_RESULT, callGenericPopup } from '../dialogs/popup.js';
+import { chat_metadata } from '../../stores/chat-store.ts';
+import { accountStorage } from '../account-storage.ts';
+import { event_types, eventSource } from '../events.ts';
 import {
     duplicateCharacter as duplicateCharacterInLifecycle,
     installCharacterReadPorts,
     runCharacterNavigation,
     selectRightMenuWithAnimation,
-} from '/scripts/character-lifecycle-service.js';
-import { registerCharacterTagsShellContext } from '/scripts/character-tags-shell-context.js';
-import { clearChat, shouldPreserveCharacterChatTarget, prepareChatTransition, printMessages } from '/scripts/chat-ops-service.js';
-import { createCharacterListLifecycle } from '/scripts/character-list-state.js';
+} from './character-lifecycle-service.js';
+import { registerCharacterTagsShellContext } from '../tags/shell-context.js';
+import { clearChat, shouldPreserveCharacterChatTarget, prepareChatTransition, printMessages } from '../chat/chat-ops-service.js';
+import { createCharacterListLifecycle } from './list-state.ts';
 import {
     CHARACTER_LIST_PAGE_SIZE_OPTIONS,
     createCharacterBulkDeletePagePlan,
@@ -66,19 +66,19 @@ import {
     getCharacterListPageEntities,
 
     shouldSuppressCharacterDeleteListReprintState,
-} from '/scripts/character-list-render-state.js';
-import { parseCharacterLibraryFetchResponse } from '/scripts/character-library-query-helpers.js';
-import { getRequestHeaders } from '/scripts/request-context.js';
+} from './list-render-state.js';
+import { parseCharacterLibraryFetchResponse } from './query-helpers.ts';
+import { getRequestHeaders } from '../request-context.ts';
 import { markPerfInteractionMetric } from '../workspace-perf-hooks.js';
 import { saveSettingsDebounced } from '../settings/runtime.js';
 import { resetChatStateWithOptions } from '../chat/session-runtime.js';
 import { authoringCharacterOperations, openCharacterFilePicker } from './authoring-runtime.js';
-import { createCharacterLibraryPanelBridge } from './library-panel-bridge.js';
+import { createCharacterLibraryPanelBridge } from './library-toolbar-state.js';
 import { createCharacterLibraryRuntimeDom } from './library-runtime-dom.js';
 import { createCharacterLibraryToolbarState } from './library-toolbar-state.js';
 import { createCharacterLibraryPublicationState } from './library-publication-state.js';
 import { createCharacterListShell } from './library-list-shell.js';
-import { getCurrentUserHandle } from '/scripts/user.js';
+import { getCurrentUserHandle } from '../user.ts';
 import { createCharacterLibrarySearchPerf } from './library-search-perf.js';
 
 export function installCharacterTags() {
@@ -89,7 +89,14 @@ export function installCharacterTags() {
             get menu_type() { return menu_type; },
             get entitiesFilter() { return entitiesFilter; },
             get DEFAULT_PRINT_TIMEOUT() { return DEFAULT_PRINT_TIMEOUT; },
+            get power_user() { return power_user; },
         },
+        fuzzySearchWorldInfo: (...args) => fuzzySearchWorldInfo(...args),
+        findChar: (...args) => findChar(...args),
+        Popup,
+        POPUP_TYPE,
+        POPUP_RESULT,
+        callGenericPopup: (...args) => callGenericPopup(...args),
         saveSettingsDebounced: (...args) => saveSettingsDebounced(...args),
         printCharactersDebounced: (...args) => printCharactersDebounced(...args),
         buildAvatarList: (...args) => buildAvatarList(...args),
@@ -136,7 +143,7 @@ const runtimeDom = createCharacterLibraryRuntimeDom({
     filterStates: FILTER_STATES,
     filterTypes: FILTER_TYPES,
     compareTagsForSort,
-    getCharacterCardTagId,
+    getCharacterCardTagId: String,
     defaultAvatar: default_avatar,
     getThumbnailUrl,
     get overlay() { return characterGroupOverlay; },

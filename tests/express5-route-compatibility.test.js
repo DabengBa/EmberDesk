@@ -17,7 +17,6 @@ import {
     disabledCorsProxyMiddleware,
     oauthCallbackMiddleware,
 } from '../src/express-route-compat.ts';
-import getViteLibServeMiddleware from '../src/middleware/vite-lib-serve.ts';
 import userCssMiddleware from '../src/middleware/userCss.ts';
 import multerMonkeyPatch from '../src/middleware/multerMonkeyPatch.ts';
 
@@ -483,86 +482,50 @@ describe('Express 5 route compatibility', () => {
     });
 
     test('static browser assets keep Express 5 compatible MIME types', async () => {
-        const distLibPath = path.join(repoRoot, 'dist', 'lib');
-        const distLibFile = path.join(distLibPath, 'lib.js');
-        const existingLib = fs.existsSync(distLibFile)
-            ? fs.readFileSync(distLibFile)
-            : null;
-        fs.mkdirSync(distLibPath, { recursive: true });
-        fs.writeFileSync(distLibFile, 'export default {};', 'utf8');
         fs.mkdirSync(path.join(globalThis.DATA_ROOT, '_css'), { recursive: true });
         fs.writeFileSync(path.join(globalThis.DATA_ROOT, '_css', 'user.css'), ':root { --test: 1; }', 'utf8');
 
-        try {
-            const app = express();
-            app.use(getViteLibServeMiddleware());
-            app.use(userCssMiddleware);
-            app.use(express.static(path.join(repoRoot, 'public'), {}));
+        const app = express();
+        app.use(userCssMiddleware);
+        app.use(express.static(path.join(repoRoot, 'public'), {}));
 
-            await usingApp(app, async (url) => {
-                const checks = [
-                    ['/lib.js', 'text/javascript'],
-                    ['/css/solid.min.css', 'text/css'],
-                    ['/perf-harness.html', 'text/html'],
-                    ['/img/times-circle.svg', 'image/svg+xml'],
-                    ['/webfonts/NotoSans/NotoSans-Variable.woff2', 'font/woff2'],
-                    ['/css/user.css', 'text/css'],
-                ];
+        await usingApp(app, async (url) => {
+            const checks = [
+                ['/lib/polyfill.js', 'text/javascript'],
+                ['/css/solid.min.css', 'text/css'],
+                ['/perf-harness.html', 'text/html'],
+                ['/img/times-circle.svg', 'image/svg+xml'],
+                ['/webfonts/NotoSans/NotoSans-Variable.woff2', 'font/woff2'],
+                ['/css/user.css', 'text/css'],
+            ];
 
-                for (const [assetPath, contentType] of checks) {
-                    const response = await fetch(`${url}${assetPath}`);
-                    expect(response.status).toBe(200);
-                    expect(response.headers.get('content-type')).toContain(contentType);
-                    await response.arrayBuffer();
-                }
-
-                const retiredScriptResponse = await fetch(`${url}/script.js`);
-                await retiredScriptResponse.arrayBuffer();
-                expect(retiredScriptResponse.status).toBe(404);
-            });
-        } finally {
-            if (existingLib) {
-                fs.writeFileSync(distLibFile, existingLib);
-            } else {
-                fs.rmSync(distLibFile, { force: true });
+            for (const [assetPath, contentType] of checks) {
+                const response = await fetch(`${url}${assetPath}`);
+                expect(response.status).toBe(200);
+                expect(response.headers.get('content-type')).toContain(contentType);
+                await response.arrayBuffer();
             }
-        }
+
+            const retiredScriptResponse = await fetch(`${url}/script.js`);
+            await retiredScriptResponse.arrayBuffer();
+            expect(retiredScriptResponse.status).toBe(404);
+
+            const retiredLibResponse = await fetch(`${url}/lib.js`);
+            await retiredLibResponse.arrayBuffer();
+            expect(retiredLibResponse.status).toBe(404);
+        });
     });
 
-    test('server startup owns no Webpack fallback or compiler path', () => {
+    test('server startup owns no Webpack fallback or standalone lib middleware path', () => {
         const serverMain = fs.readFileSync(path.join(repoRoot, 'src', 'server-main.ts'), 'utf8');
-        const viteMiddleware = fs.readFileSync(path.join(repoRoot, 'src', 'middleware', 'vite-lib-serve.ts'), 'utf8');
+        const serverMainPages = fs.readFileSync(path.join(repoRoot, 'src', 'server-main-pages.ts'), 'utf8');
 
         expect(serverMain).not.toContain('getWebpackServeMiddleware');
         expect(serverMain).not.toContain('runWebpackCompiler');
-        expect(viteMiddleware).not.toContain('Webpack');
-    });
-
-    test('missing Vite lib output remains unavailable', async () => {
-        const distLibRoot = path.join(repoRoot, 'dist', 'lib');
-        const distLibFile = path.join(distLibRoot, 'lib.js');
-        const distBackupFile = path.join(distLibRoot, `lib.js.backup-${Date.now()}`);
-        const hadDistLib = fs.existsSync(distLibFile);
-
-        fs.mkdirSync(distLibRoot, { recursive: true });
-        if (hadDistLib) {
-            fs.renameSync(distLibFile, distBackupFile);
-        }
-
-        try {
-            const app = express();
-            app.use(getViteLibServeMiddleware());
-
-            await usingApp(app, async (url) => {
-                const response = await fetch(`${url}/lib.js`);
-                expect(response.status).toBe(404);
-            });
-        } finally {
-            fs.rmSync(distLibFile, { force: true });
-            if (hadDistLib) {
-                fs.renameSync(distBackupFile, distLibFile);
-            }
-        }
+        expect(serverMainPages).not.toContain('vite-lib-serve');
+        expect(serverMainPages).toContain('/^\\/lib\\.js\\/?$/');
+        expect(serverMainPages).toContain('/^\\/highlight-chunks(?:\\/|$)/');
+        expect(fs.existsSync(path.join(repoRoot, 'src', 'middleware', 'vite-lib-serve.ts'))).toBe(false);
     });
 
     test('missing user CSS still returns an empty stylesheet response', async () => {

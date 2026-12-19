@@ -43,7 +43,7 @@ test('bulk deletion waits for an in-flight character save', async ({ page }) => 
         await testSetup.awaitST({ page });
         // Delete a disposable copy, not the seed used by other specs in this lane.
         const duplicateAvatar = await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const original = getContext().characters.find(character => character.name === 'Dev Character 002');
             if (!original) throw new Error('Seed character for bulk-delete fixture is missing');
             const { token } = await fetch('/csrf-token').then(response => response.json());
@@ -57,7 +57,7 @@ test('bulk deletion waits for an in-flight character save', async ({ page }) => 
             return result.path;
         });
         await expect.poll(() => page.evaluate(async avatar => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().characters.some(character => character.avatar === avatar);
         }, duplicateAvatar), { timeout: 15_000 }).toBe(true);
         const library = page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' });
@@ -79,7 +79,7 @@ test('bulk deletion waits for an in-flight character save', async ({ page }) => 
         await expect(page.locator('#toast-container').locator('.toast-error')).toHaveCount(0);
         expect(deleteSent).toBe(true);
         await expect.poll(() => page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().characters.some(character => character.name === 'Dev Character 002');
         })).toBe(true);
     } finally {
@@ -111,11 +111,11 @@ test('character authoring keeps management usable without extension notice or gr
     await expect(page.locator('.toast-success')).toContainText(name);
     // The server's import toast precedes asynchronous library publication.
     await expect.poll(() => page.evaluate(async characterName => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         return getContext().characters.some(item => item.name === characterName);
     }, name), { timeout: 15_000 }).toBe(true);
     const avatar = await page.evaluate(async characterName => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const character = getContext().characters.find(item => item.name === characterName);
         if (!character) throw new Error(`Imported character missing: ${characterName}`);
         return character.avatar;

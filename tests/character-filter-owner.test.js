@@ -1,10 +1,9 @@
 import { expect, vi, test } from 'vitest';
 
-vi.doMock('../public/scripts/power-user.js', () => ({ fuzzySearchWorldInfo: vi.fn() }));
-vi.doMock('../public/scripts/tags.js', () => ({ tag_map: {} }));
-vi.doMock('../public/scripts/utils.js', () => ({ includesIgnoreCaseAndAccents: vi.fn() }));
+vi.doMock('../app/lib/tags/core.js', () => ({ tag_map: {} }));
+vi.doMock('../app/lib/utils/index.ts', () => ({ includesIgnoreCaseAndAccents: vi.fn() }));
 
-const filters = await import('../public/scripts/filters.js');
+const filters = await import('../app/lib/characters/filters.js');
 
 test('the domain owner exposes one live filter with the injected refresh callback', () => {
     const refresh = vi.fn();

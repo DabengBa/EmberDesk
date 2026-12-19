@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { ContractButton } from '../contract/ContractButton';
 import { ContractIconButton } from '../contract/ContractIconButton';
-import { translate, useTranslated } from '@/compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { useInlineDrawer } from '../../lib/workspace-drawer-service';
 import { characterEditorStyles, characterShellStyles, characterListStyles } from '@/styles/character-contract.styles';
 import { mobileShellStyles, panelHeaderStyles } from '@/styles/workspace-panels.styles';

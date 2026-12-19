@@ -1,7 +1,7 @@
 import { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from '@astryxdesign/core';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { useCallback, type CSSProperties, type MouseEventHandler, type ReactNode } from 'react';
-import { useTranslated } from '../../compat/i18n.js';
+import { useTranslated } from '../../lib/i18n/index.ts';
 import { i18nSpec } from './contract-i18n';
 
 /**

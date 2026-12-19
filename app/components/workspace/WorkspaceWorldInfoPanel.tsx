@@ -2,12 +2,12 @@ import { lazy, Suspense, useSyncExternalStore } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { worldInfoDrawerGeometryStyles } from '@/styles/world-info-workbench.styles';
 import { WorkspacePanelShell } from '../panels/WorkspacePanelShell';
-import { translate, useTranslated } from '../../compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import {
     getWorldInfoPanelProps,
     getWorldInfoServerProps,
     subscribeWorldInfoPanelProps,
-} from '../../compat/world-info-panel-props';
+} from '../../lib/world-info/panel-store';
 
 const WorldInfoWorkbenchPanel = lazy(() => import('../../world-info-workbench').then(m => ({ default: m.WorldInfoWorkbenchPanel })));
 

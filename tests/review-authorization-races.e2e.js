@@ -8,7 +8,7 @@ test.setTimeout(30000);
 test('browser ignores a failed older grant after a newer revoke', async ({ page }) => {
     await testSetup.awaitST({ page });
     const grants = await page.evaluate(async () => {
-        const { setCharacterExternalMediaAuthorization } = await import('/scripts/character-external-media-authorization.js');
+        const { setCharacterExternalMediaAuthorization } = await window.__emberDeskTest.load('foundation');
         const settings = { external_media_allowed_overrides: [] };
         let reject;
         const pending = new Promise((_, fail) => { reject = fail; });
@@ -30,7 +30,7 @@ async function select(page, name) {
 }
 async function saved(page) {
     return await page.evaluate(async () => {
-        const { getRequestHeaders } = await import('/scripts/request-context.js');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         const res = await fetch('/api/settings/get', { method: 'POST', headers: getRequestHeaders(), body: '{}' });
         const json = await res.json();
         const settings = JSON.parse(json.settings);
@@ -38,7 +38,7 @@ async function saved(page) {
     });
 }
 async function avatar(page) {
-    return await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); const x = getContext(); return x.characters[x.characterId].avatar; });
+    return await page.evaluate(async () => { const { getContext } = await window.__emberDeskTest.load('st-context'); const x = getContext(); return x.characters[x.characterId].avatar; });
 }
 
 test('two tabs: stale unrelated settings save cannot restore a persisted revocation', async ({ page, context }) => {
@@ -53,7 +53,7 @@ test('two tabs: stale unrelated settings save cannot restore a persisted revocat
     const other = await context.newPage();
     await testSetup.awaitST({ page: other });
     await other.waitForTimeout(2500);
-    await expect.poll(() => other.evaluate(async id => (await import('/scripts/st-context.js')).getContext().powerUserSettings.external_media_allowed_overrides.includes(id), id)).toBe(true);
+    await expect.poll(() => other.evaluate(async id => (await window.__emberDeskTest.load('st-context')).getContext().powerUserSettings.external_media_allowed_overrides.includes(id), id)).toBe(true);
     // Simulate a missed realtime refresh so this exercises the 409 retry path,
     // not the happy path where the second tab already fetched the new document.
     let saveStarted = false;
@@ -69,9 +69,9 @@ test('two tabs: stale unrelated settings save cannot restore a persisted revocat
 
     const model = `authorization-merge-${Date.now()}`;
     await other.evaluate(async value => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         getContext().chatCompletionSettings.openai_model = value;
-        const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
+        const { saveSettings } = await window.__emberDeskTest.load('settings-runtime');
         await saveSettings(0, { strict: true });
     }, model);
     expect(statuses).toContain(409);

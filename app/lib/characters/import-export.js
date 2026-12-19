@@ -2,10 +2,8 @@ import { createCharacterImportTagOperations } from './character-import-tags.js';
 import { createCharacterImportOperation } from './character-import-core.js';
 import { createCharacterImportFlowOperations } from './character-import-flows.js';
 
-// Character import / drop / URL / tag-orchestration domain, extracted from the
-// classic composition root (`public/script.js`). Pure orchestration: every
-// dependency on live shell state arrives through the `ports` object so this
-// module stays free of `public/scripts` imports (single module instances).
+// Character import / drop / URL / tag-orchestration domain. Pure orchestration:
+// every dependency on live shell state arrives through the `ports` object.
 
 /**
  * Creates the character import/export operations over injected ports.

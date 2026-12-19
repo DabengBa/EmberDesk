@@ -1,11 +1,25 @@
 import * as stylex from '@stylexjs/stylex';
-import { translate } from '@/compat/i18n.js';
+import { Button } from '@astryxdesign/core';
+import { translate } from '../../lib/i18n/index.ts';
 import { SettingField } from '@/components/settings/SettingField';
 import { SettingsSection } from '@/components/settings/SettingsSection';
 import { settingsStyles } from '@/styles/settings-surface.styles';
-import { setUiLocale, uiLocaleOptions } from '../../../public/scripts/ui-locale.js';
+import { setUiLocale, uiLocaleOptions } from '../../lib/i18n/ui-locale.ts';
+import { buildWorkspaceRoutePath, getWorkspaceSessionStore, parseWorkspaceRoutePath } from '../../stores/workspace-session-store';
 import { settingsSections } from './SettingsSurfaceHelpers';
 import type { RefObject } from 'react';
+
+function resolveWorkspaceReturnHref(): string {
+    if (typeof window !== 'undefined') {
+        const returnTo = new URLSearchParams(window.location.search).get('returnTo');
+        if (returnTo) {
+            const target = parseWorkspaceRoutePath(returnTo);
+            if (target.characterAvatar) return buildWorkspaceRoutePath(target);
+        }
+    }
+    const { characterAvatar, chatId } = getWorkspaceSessionStore().getState();
+    return buildWorkspaceRoutePath({ characterAvatar, chatId });
+}
 
 /** Translates a UI string; the key doubles as the English source text. */
 const t = (key: string) => translate(key, null);
@@ -32,14 +46,14 @@ export function SettingsPageHeader({ showDiagnostics, onToggleDiagnostics }: {
                     >
                         {t('Diagnostics')}
                     </button>
-                    <a
-                        {...stylex.props(settingsStyles.button, settingsStyles.buttonSecondary, settingsStyles.workspaceLink)}
-                        className={`settings-workspace-link ${stylex.props(settingsStyles.button, settingsStyles.buttonSecondary, settingsStyles.workspaceLink).className ?? ''}`}
-                        href="/"
+                    <Button
+                        variant="secondary"
+                        className="settings-workspace-link"
+                        href={resolveWorkspaceReturnHref()}
                         data-doc-id="page.chat_workspace"
-                    >
-                        {t('Back to workspace')}
-                    </a>
+                        label={t('Back to workspace')}
+                        xstyle={settingsStyles.workspaceLink}
+                    />
                 </div>
             </div>
         </header>

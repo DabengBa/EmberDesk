@@ -70,12 +70,8 @@ test('import-export operations import files, unify follow-up, and select the las
 });
 
 test('external character import dispatches through the installed character owner', async () => {
-    const utilsSource = read('../public/scripts/utils.js');
-    const install = loadNamedFunctions('../public/scripts/external-character-import.js', [
-        'installExternalCharacterImportProcessor',
-
-        'requestExternalCharacterImport',
-    ]);
+    const utilsSource = read('../app/lib/utils/utils.js');
+    const install = await import('../app/lib/characters/external-import.ts');
     const ops = loadModule('../app/lib/characters/import-export.js', 'createCharacterImportExportOperations', makeImportExportPorts({
         fetch: vi.fn(async () => ({ ok: true, json: async () => ({ file_name: 'Seraphina' }) })),
     }));
@@ -97,7 +93,6 @@ test('external character import dispatches through the installed character owner
     restore();
     await expect(install.requestExternalCharacterImport(file, extraData)).resolves.toBe('failed');
 
-    expect(utilsSource).not.toContain('from \'/react/login/workspace/runtime.js\'');
     expect(utilsSource).toContain('return await requestExternalCharacterImport(file, extraData);');
     expect(utilsSource).toContain('const { status } = await importWorldInfo(file);');
     expect(utilsSource).toContain('if (showDownloadErrors) toastr.error(request.statusText || `HTTP ${request.status}`, \'Custom content import failed\');');
@@ -154,7 +149,7 @@ test('replacement picker cancellation clears its captured target before any late
 
 test('React and native character controls share the character file owner', () => {
     const lifecycle = read('../app/lib/characters/character-lifecycle-files.js');
-    const startup = read('../app/compat/workspace-startup-native.ts');
+    const startup = read('../app/lib/workspace-startup-orchestrator.ts');
     const entry = read('../app/components/workspace/workspace-entry.ts');
     expect(lifecycle).toContain('const imports = createCharacterImportExportOperations({');
     expect(lifecycle).toContain('const replacement = createCharacterCardOperations({');
@@ -164,7 +159,7 @@ test('React and native character controls share the character file owner', () =>
     expect(startup).toContain('...getCharacterPreparationCommands()');
     expect(entry).toContain('const { importSelectedCharacterFiles, replaceCharacterFromFile } = characterFiles;');
     const authoringSource = read('../app/lib/characters/authoring-runtime.js');
-    const authoringBridge = read('../app/lib/characters/authoring-bridge.js');
+    const authoringBridge = read('../app/lib/characters/authoring-runtime.js');
     const fileSource = read('../app/lib/characters/card-operations.js');
     const librarySource = read('../app/lib/characters/library-runtime.js');
     const lifecyclePorts = read('../app/lib/characters/lifecycle-ports.js');
@@ -190,6 +185,6 @@ test('React and native character controls share the character file owner', () =>
 
 test('workspace startup supplies the export command from the character owner', () => {
     expect(read('../app/components/workspace/workspace-entry.ts')).toContain('exportCharacter: characterExport');
-    expect(read('../app/compat/workspace-startup-native.ts')).toContain('createCharacterExportCommand({');
+    expect(read('../app/lib/workspace-startup-orchestrator.ts')).toContain('createCharacterExportCommand({');
     expect(read('../app/lib/characters/card-operations.js')).toContain('runCharacterExportCommand');
 });

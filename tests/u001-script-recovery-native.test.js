@@ -6,7 +6,7 @@ const mainChatRuntimeSource = readFileSync(new URL('../app/components/main-chat/
 const messageShellSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-message-shell-context.js', import.meta.url), 'utf8');
 const sessionShellStateSource = readFileSync(new URL('../app/lib/chat/session-runtime-shell-state.js', import.meta.url), 'utf8');
 const generationShellContextSource = readFileSync(new URL('../app/lib/generation/runtime-shell-context.js', import.meta.url), 'utf8');
-const messageScrollSource = readFileSync(new URL('../public/scripts/message-service-scroll.js', import.meta.url), 'utf8');
+const messageScrollSource = readFileSync(new URL('../app/lib/chat/messages/message-service-scroll.js', import.meta.url), 'utf8');
 
 function harness(react = false) {
     const events = [];
@@ -123,7 +123,7 @@ test('React recovery and redisplay retain projection ownership', async () => {
 
 test('message, chat ops, and generation shells all receive the native chat root', () => {
     const root = { name: 'root' };
-    const resolveGetter = snippet => ({ chatRoot: root, 'liveState().chatRoot': root, 'getChatElement()': root }[snippet?.match(/get chatElement\(\) \{ return ([\w.()]+); \}/)?.[1] ?? snippet?.match(/get chatElement\(\) \{ return ([\w.()]+); \},/)?.[1]]);
+    const resolveGetter = snippet => ({ chatRoot: root, 'liveState().chatRoot': root, 'getChatElement()': root, 'getChatRoot()': root }[snippet?.match(/get chatElement\(\) \{ return ([\w.()]+); \}/)?.[1] ?? snippet?.match(/get chatElement\(\) \{ return ([\w.()]+); \},/)?.[1]]);
     const messageSnippet = messageShellSource.slice(messageShellSource.indexOf('registerMessageShellContext({'));
     const chatOpsSnippet = sessionShellStateSource.slice(sessionShellStateSource.indexOf('function createShellState(ports)'));
     const generationSnippet = generationShellContextSource.slice(generationShellContextSource.indexOf('function createGenerationShellState()'));
@@ -132,10 +132,10 @@ test('message, chat ops, and generation shells all receive the native chat root'
     expect(resolveGetter(messageSnippet)).toBe(root);
     expect(resolveGetter(chatOpsSnippet)).toBe(root);
     expect(resolveGetter(generationSnippet)).toBe(root);
-    expect(mainChatRuntimeSource).toMatch(/export const chatElement = chatRoot;/);
+    expect(mainChatRuntimeSource).toMatch(/export function getChatRoot\(\)/);
     expect(mainChatRuntimeSource).toContain('createGenerationRecoveryActions({');
-    expect(mainChatRuntimeSource).toMatch(/installMainChatRuntimeMessageShellContext\(\{[\s\S]*?getChatElement: \(\) => chatRoot/);
-    expect(sessionShellStateSource).toContain('get chatElement() { return chatRoot; }');
+    expect(mainChatRuntimeSource).toMatch(/installMainChatRuntimeMessageShellContext\(\{[\s\S]*?getChatElement: \(\) => getChatRoot\(\)/);
+    expect(sessionShellStateSource).toContain('get chatElement() { return getChatRoot(); }');
 });
 
 test('media-load scrolling observes native media and ignores stale generations', () => {

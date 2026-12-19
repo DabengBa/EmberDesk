@@ -11,11 +11,11 @@ const library = read('app/lib/characters/library-runtime.js');
 const librarySearchPerf = read('app/lib/characters/library-search-perf.js');
 const libraryToolbar = read('app/lib/characters/library-toolbar-state.js');
 const libraryDom = read('app/lib/characters/library-runtime-dom.js');
-const bulkOverlay = read('public/scripts/BulkEditOverlay.js');
-const bulkMenu = read('public/scripts/bulk-edit-menu.js');
-const bulkEdit = read('public/scripts/bulk-edit.js');
-const powerUser = read('public/scripts/power-user.js');
-const tags = read('public/scripts/tags.js');
+const bulkOverlay = read('app/lib/characters/bulk-edit/BulkEditOverlay.js');
+const bulkMenu = read('app/lib/characters/bulk-edit/menu.js');
+const bulkEdit = read('app/lib/characters/bulk-edit/bulk-edit.js');
+const powerUser = read('app/lib/settings/power-user.js');
+const tags = read('app/lib/tags/index.js');
 const lifecycle = read('app/lib/characters/character-lifecycle-service.js');
 const importExport = read('app/lib/characters/import-export.js');
 const perfRunner = read('scripts/interaction-performance-runner.mjs');
@@ -57,7 +57,7 @@ test('the visible React toolbar owns search, sort and bulk command hooks', () =>
 test('runtime consumers resolve toolbar controls through current owner hooks', () => {
     const searchInit = read('app/lib/characters/character-library-owner.js');
     expect(searchInit).toContain('export function installCharacterLibrarySearch(');
-    expect(read('app/compat/workspace-startup-native.ts')).toContain('installCharacterLibrarySearch(');
+    expect(read('app/lib/workspace-startup-orchestrator.ts')).toContain('installCharacterLibrarySearch(');
     expect(library).not.toContain('function initCharacterSearch()');
     const perfStart = librarySearchPerf.indexOf('async function measureCharacterSearchForPerf(');
     const perfSearch = librarySearchPerf.slice(perfStart, librarySearchPerf.indexOf('\n    };', perfStart) + 7);
@@ -99,7 +99,7 @@ test('sort helpers read sort metadata from the React owner select', () => {
     };
     const helpers = runInNewContext(`(() => {
 ${libraryToolbar.slice(from, to)}
-${libraryToolbar.slice(to).replace('export function', 'function')}
+${libraryToolbar.slice(to).replaceAll('export function', 'function')}
 const owner = createCharacterLibraryToolbarState({ documentObject: document });
 return { getCharacterLibrarySortOptions: owner.getSortOptions, getSelectedCharacterLibrarySortValue: owner.getSelectedSortValue };
 })()`, context);

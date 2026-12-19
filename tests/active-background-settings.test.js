@@ -95,8 +95,8 @@ describe('active background settings', () => {
     test('wires active settings into startup and the global settings payload without gallery fields', () => {
         const storeSource = fs.readFileSync(storePath, 'utf8');
         const backgroundSource = fs.readFileSync(backgroundPath, 'utf8');
-        const settingsEntry = fs.readFileSync(path.join(repoRoot, 'app/compat/workspace-settings.ts'), 'utf8');
-        const startup = fs.readFileSync(path.join(repoRoot, 'app/compat/workspace-startup-native.ts'), 'utf8');
+        const settingsEntry = fs.readFileSync(path.join(repoRoot, 'app/lib/settings/workspace-settings.ts'), 'utf8');
+        const startup = fs.readFileSync(path.join(repoRoot, 'app/lib/workspace-startup-orchestrator.ts'), 'utf8');
         const runtimeSource = fs.readFileSync(path.join(repoRoot, 'app/lib/settings/runtime.js'), 'utf8');
         expect(storeSource).toContain('export const DEFAULT_BACKGROUND_SETTINGS = Object.freeze({');
         expect(settingsEntry).toContain('export function loadBackgroundSettings(');

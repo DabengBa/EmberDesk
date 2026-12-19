@@ -6,7 +6,7 @@ ARG APP_HOME=/home/node/app
 # Install system dependencies
 RUN apk add --no-cache tini git su-exec shadow
 
-RUN npm install --global --allow-scripts=pnpm pnpm@12.21.0
+RUN npm install --global --allow-scripts=pnpm pnpm@12.23.0
 
 # Create app directory and set ownership
 WORKDIR ${APP_HOME}
@@ -30,10 +30,9 @@ RUN \
   mkdir -p config data plugins backups && \
   chown -R node:node config data plugins backups
 
-# Pre-compile the legacy library and the shared React application.
+# Pre-compile the shared React application.
 RUN \
-  echo "*** Build Vite library and React application ***" && \
-  pnpm run build:lib && \
+  echo "*** Build React application ***" && \
   pnpm run build:react && \
   test -f app/dist/index.html
 

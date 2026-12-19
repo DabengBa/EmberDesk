@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, vi, test } from 'vitest';
 const {
     installWorkspaceRouteDomainOwners,
     resetWorkspaceRouteDomainOwners,
-} = await import('../app/lib/workspace-route-bridge.ts');
+} = await import('../app/lib/workspace-route-sync.ts');
 const {
     getWorkspaceSessionStore,
     installWorkspaceRouteNavigator,
@@ -16,7 +16,7 @@ const {
     completeWorkspaceRouteHydration,
     syncWorkspaceSessionFromRuntime,
     syncWorkspaceSessionOnlineStatus,
-} = await import('../app/lib/workspace-route-bridge.ts');
+} = await import('../app/lib/workspace-route-sync.ts');
 
 let deactivateRouteRuntime;
 let originalWindow;

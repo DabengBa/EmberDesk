@@ -21,20 +21,17 @@ describe('reasoning message owner', () => {
             getChatMessageCommands: () => ({}),
         };
         const mock = (path, factory) => vi.doMock(path, factory);
-        const anchor = { getAttribute: () => '_blank', relList: { add: vi.fn() } };
-        const fragment = { querySelectorAll: () => [anchor] };
-        const sanitize = vi.fn(() => fragment);
-        mock('../public/lib.js', () => ({ lodash: { noop: vi.fn() }, moment: {}, DOMPurify: { sanitize } }));
 
-        mock('../public/scripts/message-service.js', () => ({ messageFormatting: vi.fn(), updateMessageBlock: update }));
+        mock('../app/lib/chat/messages/message-service.js', () => ({ messageFormatting: vi.fn(), updateMessageBlock: update }));
 
-        mock('../public/scripts/events.js', () => ({ eventSource: { on: (name, handler) => events.set(name, handler) }, event_types: { MESSAGE_RECEIVED: 'received', MESSAGE_UPDATED: 'updated', GENERATION_STOPPED: 'stopped', GENERATION_ENDED: 'ended', CHAT_CHANGED: 'changed' } }));
-        mock('../public/scripts/extensions/regex/engine.js', () => ({ getRegexedString: x => `regex:${x}`, regex_placement: { REASONING: 5 } }));
+        mock('../app/lib/events.ts', () => ({ eventSource: { on: (name, handler) => events.set(name, handler) }, event_types: { MESSAGE_RECEIVED: 'received', MESSAGE_UPDATED: 'updated', GENERATION_STOPPED: 'stopped', GENERATION_ENDED: 'ended', CHAT_CHANGED: 'changed' } }));
+        mock('../app/lib/regex/engine.js', () => ({ getRegexedString: x => `regex:${x}`, regex_placement: { REASONING: 5 } }));
         const tag = (strings, ...values) => strings.reduce((s, part, i) => s + part + (values[i] ?? ''), '');
-        mock('../public/scripts/i18n.js', () => ({ getCurrentLocale: vi.fn(), t: tag, translate: x => x }));
-        mock('../public/scripts/macros/macro-system.js', () => ({ macros: { register: vi.fn() }, MacroCategory: {} }));
-        mock('../public/scripts/openai.js', () => ({ chat_completion_sources: { OPENAI: 'openai' }, getChatCompletionModel: () => 'o1', oai_settings: { show_thoughts: true, chat_completion_source: 'openai' } }));
-        mock('../public/scripts/utils.js', () => ({ escapeRegex: x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), setDatasetProperty: vi.fn(), trimSpaces: x => x.trim() }));
+        mock('../app/lib/i18n/runtime.ts', () => ({ getCurrentLocale: vi.fn(), t: tag, translate: x => x }));
+        mock('../app/lib/macros/macro-system.js', () => ({ macros: { register: vi.fn() }, MacroCategory: {} }));
+        mock('../app/lib/generation/runtime.js', () => ({ macros: { register: vi.fn() }, MacroCategory: {} }));
+        mock('../app/lib/generation/openai/openai.js', () => ({ chat_completion_sources: { OPENAI: 'openai' }, getChatCompletionModel: () => 'o1', oai_settings: { show_thoughts: true, chat_completion_source: 'openai' } }));
+        mock('../app/lib/utils/utils.js', () => ({ escapeRegex: x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), setDatasetProperty: vi.fn(), trimSpaces: x => x.trim() }));
         const previousDocument = globalThis.document;
         const previousDollar = globalThis.$;
         const display = {
@@ -49,8 +46,15 @@ describe('reasoning message owner', () => {
         globalThis.document = { querySelector: selector => selector.startsWith('#chat') ? row : {}, getElementById: () => ({ dataset: {} }) };
         globalThis.$ = () => ({ on: vi.fn() });
         try {
-            const reasoning = await import('../public/scripts/reasoning.js');
-            const { registerMessageShellContext, clearMessageShellContext } = await import('../public/scripts/message-shell-context.js');
+            const reasoning = await import('../app/lib/chat/reasoning/reasoning.js');
+            const { registerReasoningShellContext } = await import('../app/lib/chat/reasoning/shell-context.js');
+            const { registerMessageShellContext, clearMessageShellContext } = await import('../app/lib/chat/message-shell-context.ts');
+            registerReasoningShellContext({
+                chat_completion_sources: { OPENAI: 'openai' },
+                getChatCompletionModel: () => 'o1',
+                oai_settings: { show_thoughts: true, chat_completion_source: 'openai' },
+                updateMessageBlock: update,
+            });
             expect(reasoning.extractReasoningFromData({ choices: [{ message: { reasoning: 'explicit' } }] }, { mainApi: 'openai' })).toBe('explicit');
             registerMessageShellContext(context);
             reasoning.initReasoning();

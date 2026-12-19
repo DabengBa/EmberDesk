@@ -4,7 +4,7 @@ import { testSetup } from './frontend/frontent-test-utils.js';
 test('message sanitization does not reparse unknown elements', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { DOMPurify } = await import('/lib.js');
+        const { DOMPurify } = await window.__emberDeskTest.load('foundation');
         const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
         let reparses = 0;
         Object.defineProperty(Element.prototype, 'innerHTML', {
@@ -39,8 +39,8 @@ test('macro completion help strips active markup before rendering', async ({ pag
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
 
-        const { MacroAutoCompleteOption } = await import('/scripts/autocomplete/MacroAutoCompleteOption.js');
-        const { VariableValueContextAutoCompleteOption } = await import('/scripts/autocomplete/EnhancedMacroAutoCompleteOption.js');
+        const { MacroAutoCompleteOption } = await window.__emberDeskTest.load('autocomplete/MacroAutoCompleteOption');
+        const { VariableValueContextAutoCompleteOption } = await window.__emberDeskTest.load('autocomplete/EnhancedMacroAutoCompleteOption');
         const attack = '<img src="data:image/png;base64,AA==" onerror="window.__helpXss=1"><a href="javascript:alert(1)">link</a>';
 
         const macroHost = document.createElement('div');

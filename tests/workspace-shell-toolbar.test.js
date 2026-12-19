@@ -18,7 +18,7 @@ describe('workspace shell toolbar', () => {
         expect(toolbarStyles).toContain('[shellChromeNarrow]');
         expect(workspaceSource).toContain('<nav {...stylex.props(workspaceShellStyles.nav)} aria-label={translate(\'Workspace navigation\')}>');
         expect(workspaceSource).toContain('aria-label={panelActionLabel}');
-        expect(workspaceSource).toContain('aria-pressed={entry.panelKind ? isPanelEntryActive : undefined}');
+        expect(workspaceSource).toMatch(/<ToggleButton\b[^>]*isPressed=\{isNavActive\}/);
         expect(workspaceSource).toContain('<span {...stylex.props(workspaceShellStyles.navButtonLabel)}>{entry.label}</span>');
     });
 });

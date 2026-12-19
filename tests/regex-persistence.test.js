@@ -2,11 +2,11 @@ import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { stripTypeScriptTypes } from 'node:module';
-import { createRegexListBridge } from '../public/scripts/extensions/regex/regex-list-bridge.js';
-import { setValueByPath } from '../public/scripts/util/primitives.js';
-import { createRuntimeSettingsConflictGuard } from '../public/scripts/react-runtime-provider.js';
+import { createRegexListBridge } from '../app/lib/regex/list-controller.js';
+import { deleteValueByPath, setValueByPath } from '../app/lib/utils/primitives.ts';
+import { createRuntimeSettingsConflictGuard } from '../app/lib/settings/react-runtime-provider.js';
 import { createRuntimeSettingsPersistence, withStrictSettingsSaveFailureHandler } from '../app/lib/settings/runtime-settings-persistence.js';
-import { createBackgroundSettingsController, createWorkspaceSettingsOwner } from '/react/login/workspace/settings.js';
+import { createBackgroundSettingsController, createWorkspaceSettingsOwner } from '../app/lib/settings/workspace-settings.ts';
 
 // Unit proof: production functions with controlled browser and persistence boundaries.
 // The lane creates isolated data/tmp roots; the invoking worker owns cleanup. Budget: 10s.
@@ -38,7 +38,7 @@ function setup() {
     };
     context.getCurrentPresetAPI = () => manager.apiId;
     context.getCurrentPresetName = () => manager.getSelectedPresetName();
-    const api = functions('public/scripts/extensions/regex/engine.js', 'export function getRegexScripts(', '\n/**\n * Check if character', context);
+    const api = functions('app/lib/regex/engine.js', 'export function getRegexScripts(', '\n/**\n * Check if character', context);
     return { ...api, context, alice, bob, manager, preset, select: name => { selected = name; } };
 }
 
@@ -190,7 +190,7 @@ test('failed global authorization does not undo a different current value', asyn
 
 test('global toolbar setter mirrors the persisted scope and refresh contract', async () => {
     const s = setup();
-    const source = readFileSync(new URL('../public/scripts/extensions/regex/index.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/regex/index.js', import.meta.url), 'utf8');
     const start = source.indexOf('const regexToolbar = {') + 'const regexToolbar = '.length;
     const end = source.indexOf('\n};', start) + 2;
     const reloadCurrentChat = vi.fn(async () => {});
@@ -312,7 +312,7 @@ test.each([1, 2].flatMap(type => [true, false].map(allowed => ({ type, allowed }
             : payload.feature_settings.preset_allowed_regex.api;
         settings.context.feature_settings = regex.context.feature_settings;
         // Exercise the real strict wrapper's asynchronous forwarding boundary.
-        regex.context.saveSettingsStrict = extract('public/scripts/preset-manager.js', 'export async function saveSettingsStrict(', '\n/**', { saveSettings: settings.save });
+        regex.context.saveSettingsStrict = extract('app/lib/generation/presets/preset-manager.js', 'export async function saveSettingsStrict(', '\n/**', { saveSettings: settings.save });
         const authorization = regex.authorizeRegexTarget(regex.captureRegexTarget(type), allowed);
         const failed = expect(authorization).rejects.toThrow('offline');
         await tick();
@@ -372,14 +372,14 @@ test('character strict non-OK rejects without reverting a later edit', async () 
     let finish;
     const character = { avatar: 'a', data: { extensions: {} } };
     const context = {
-        getContext: () => ({ characters: [character], characterId: 0 }), UNSET_VALUE: '__unset',
+        readFeatureSettingsContext: () => ({ characters: [character], characterId: 0 }), UNSET_VALUE: '__unset',
         extensionFieldWrites: new WeakMap(),
         getCharacterPatchVersion: async () => 'card-version',
         setValueByPath: (object, path, value) => { object.data.extensions.regex_scripts = value; },
         deleteValueByPath: vi.fn(), getRequestHeaders: () => ({}), console,
         fetch: () => new Promise(resolve => { finish = resolve; }),
     };
-    const write = extract('public/scripts/feature-settings.js', 'export async function writeExtensionField(', '\n/**', context);
+    const write = extract('app/lib/settings/feature-settings.js', 'export async function writeExtensionField(', '\n/**', context);
     const first = write(0, 'regex_scripts', [{ id: 'first' }], { strict: true });
     character.data.extensions.regex_scripts = [{ id: 'later' }];
     await tick();
@@ -394,12 +394,12 @@ test('bulk extension write sends roster snapshots and applies only successful ve
     const response = { updated: ['alice.png'], skipped: [], failed: ['bob.png'], conflicts: ['bob.png'], canonical_card_versions: { 'alice.png': 'alice-new' } };
     const fetch = vi.fn(async () => ({ ok: true, json: async () => response }));
     const context = {
-        getContext: () => ({ characters: [alice, bob] }), UNSET_VALUE: '__@@UNSET@@__',
+        readFeatureSettingsContext: () => ({ characters: [alice, bob] }), UNSET_VALUE: '__@@UNSET@@__',
         getCharacterPatchVersion: async character => character.canonical_card_version,
         acknowledgeLegacyCharacterWrite: vi.fn(),
         getRequestHeaders: () => ({}), setValueByPath, deleteValueByPath: vi.fn(), fetch, console,
     };
-    const write = extract('public/scripts/feature-settings.js', 'export async function writeExtensionFieldBulk(', '\nconst coreFeatureInitPromises', context);
+    const write = extract('app/lib/settings/feature-settings.js', 'export async function writeExtensionFieldBulk(', '\nconst coreFeatureInitPromises', context);
     const result = await write([], 'example', 'value', { filterPath: 'data.extensions.example' });
     expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ avatars: [], expected_card_json_by_avatar: { 'alice.png': 'alice-old', 'bob.png': 'bob-old' }, data: { data: { extensions: { example: 'value' } } }, filter: { path: 'data.extensions.example' } });
     expect(result).toBe(response);
@@ -420,7 +420,7 @@ function presetSetup() {
         saveSettings: vi.fn(async () => {}), structuredClone,
         getOpenAIPresetService: () => ({ getSelectionRevision: () => revision }),
     };
-    const source = readFileSync(new URL('../public/scripts/preset-manager.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/generation/presets/preset-manager.js', import.meta.url), 'utf8');
     const start = source.indexOf('    async writePresetExtensionField(');
     const end = source.indexOf('\n    }\n}', start) + 6;
     const method = runInNewContext(`({${source.slice(start, end)}}).writePresetExtensionField`, context);
@@ -554,7 +554,7 @@ test.each([true, false])('preset authorization %s rolls back only the captured n
 
 test('toolbar propagates strict authorization errors and does not undo a committed authorization on refresh failure', async () => {
     const s = setup();
-    const source = readFileSync(new URL('../public/scripts/extensions/regex/index.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/regex/index.js', import.meta.url), 'utf8');
     const start = source.indexOf('const regexToolbar = {') + 'const regexToolbar = '.length;
     const end = source.indexOf('\n};', start) + 2;
     const reloadCurrentChat = vi.fn(async () => { throw new Error('refresh failed'); });
@@ -573,7 +573,7 @@ function presetControllerSetup() {
     const s = setup();
     s.context.feature_settings.regex = [{ id: 'a', disabled: false }, { id: 'b', disabled: true }];
     s.context.feature_settings.regex_presets = [{ id: 'p', name: 'P', isSelected: true, global: [{ id: 'b' }, { id: 'a' }], scoped: [], preset: [] }];
-    const source = readFileSync(new URL('../public/scripts/extensions/regex/regex-preset-controller.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/regex/regex-preset-controller.js', import.meta.url), 'utf8');
     const create = runInNewContext(`(${source.slice(source.indexOf('export function')).replace('export ', '')})`, { t: x => x[0] });
     const controller = create({ getScriptsByType: type => type === 0 ? s.context.feature_settings.regex : [],
         getScriptsForTarget: s.getScriptsForTarget, captureTarget: type => type === 0 ? s.captureRegexTarget(type) : null,
@@ -608,8 +608,8 @@ function debugOrderSetup() {
         captureRegexTarget: s.captureRegexTarget, getScriptsForTarget: s.getScriptsForTarget,
         getScriptsByType: type => type === 0 ? s.context.feature_settings.regex : [], translate: text => text,
         saveScriptsByType: s.saveScriptsByType, regexListBridge: { refresh: vi.fn() } };
-    const save = extract('public/scripts/extensions/regex/index.js', 'async function saveDebugOrder(', '\n/**', context);
-    const getGroups = extract('public/scripts/extensions/regex/index.js', 'function getDebugGroups()', '\n/**', context);
+    const save = extract('app/lib/regex/index.js', 'async function saveDebugOrder(', '\n/**', context);
+    const getGroups = extract('app/lib/regex/index.js', 'function getDebugGroups()', '\n/**', context);
     return { ...s, save, getGroups };
 }
 
@@ -656,7 +656,7 @@ async function integratedPresetSetup() {
     const service = createPresetService(port);
     const context = { ensurePlainObject: x => x, lodash: { set: (o, k, v) => { o[k] = v; }, get: (o, k) => o[k] },
         saveSettings: vi.fn(async () => {}), getOpenAIPresetService: () => service, structuredClone };
-    const sourceManager = readFileSync(new URL('../public/scripts/preset-manager.js', import.meta.url), 'utf8');
+    const sourceManager = readFileSync(new URL('../app/lib/generation/presets/preset-manager.js', import.meta.url), 'utf8');
     const start = sourceManager.indexOf('    async writePresetExtensionField(');
     const end = sourceManager.indexOf('\n    }\n}', start) + 6;
     const write = runInNewContext(`({${sourceManager.slice(start, end)}}).writePresetExtensionField`, context);
@@ -668,7 +668,7 @@ async function integratedPresetSetup() {
         DEFAULT_GET_REGEX_SCRIPTS_OPTIONS: { allowedOnly: false }, feature_settings: { regex: [{ id: 'r' }] },
         characters: [], this_chid: undefined, requestSettingsSave: vi.fn(),
         getPresetManager: () => manager, saveSettingsStrict: vi.fn(async () => {}), withStrictSettingsSaveFailureHandler, console };
-    const engine = functions('public/scripts/extensions/regex/engine.js', 'export function getRegexScripts(', '\n/**\n * Check if character', engineContext);
+    const engine = functions('app/lib/regex/engine.js', 'export function getRegexScripts(', '\n/**\n * Check if character', engineContext);
     return { service, port, settings, presets, names, manager, context, engine, engineContext };
 }
 
@@ -760,11 +760,11 @@ function integratedMoveSetup(sourceType, { noJQuery = false, missingField = fals
     });
     settings.context.fetchWithCsrfRecovery = fetch;
     const characterContext = {
-        getContext: () => ({ characters: [character], characterId: 0 }), UNSET_VALUE: '__@@UNSET@@__',
+        readFeatureSettingsContext: () => ({ characters: [character], characterId: 0 }), UNSET_VALUE: '__@@UNSET@@__',
         extensionFieldWrites: new WeakMap(),
         getCharacterPatchVersion: async () => 'card-version',
         acknowledgeLegacyCharacterWrite: vi.fn(),
-        setValueByPath, deleteValueByPath: extract('public/scripts/utils.js', 'export function deleteValueByPath(', '\n/**', {}),
+        setValueByPath, deleteValueByPath,
         getRequestHeaders: () => ({}), fetch, console: { error: vi.fn(), warn: vi.fn() },
         $: () => ({ val: value => value === undefined ? domValue : (domValue = value) }),
         document: { getElementById: id => !missingField && id === 'character_json_data' ? {
@@ -772,13 +772,13 @@ function integratedMoveSetup(sourceType, { noJQuery = false, missingField = fals
         } : null },
     };
     if (noJQuery) delete characterContext.$;
-    const writeExtensionField = extract('public/scripts/feature-settings.js', 'export async function writeExtensionField(', '\n/**', characterContext);
+    const writeExtensionField = extract('app/lib/settings/feature-settings.js', 'export async function writeExtensionField(', '\n/**', characterContext);
     const engineContext = { SCRIPT_TYPES: { GLOBAL: 0, SCOPED: 1, PRESET: 2 }, SCRIPT_TYPE_UNKNOWN: -1,
         DEFAULT_GET_REGEX_SCRIPTS_OPTIONS: { allowedOnly: false }, characters: [character], this_chid: 0,
         requestSettingsSave: vi.fn(),
         feature_settings: featureSettings, getPresetManager: () => null,
         saveSettingsStrict: () => settings.save(0, { strict: true }), withStrictSettingsSaveFailureHandler, writeExtensionField, console };
-    const engine = functions('public/scripts/extensions/regex/engine.js', 'export function getRegexScripts(', '\n/**\n * Check if character', engineContext);
+    const engine = functions('app/lib/regex/engine.js', 'export function getRegexScripts(', '\n/**\n * Check if character', engineContext);
     const bridge = createRegexListBridge({ capture: engine.captureRegexTarget, read: engine.getScriptsForTarget,
         save: engine.saveScriptsByType, authorize: async () => {}, confirm: async () => true,
         edit: async () => {}, exportScripts: () => {}, afterChange: async () => {} });

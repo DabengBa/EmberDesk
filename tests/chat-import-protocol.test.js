@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { createChatImportOperation } from '../public/scripts/chat-import-protocol.js';
+import { createChatImportOperation } from '../app/lib/chat/runtime/chat-import-protocol.js';
 
 function response(status, body) {
     return { ok: status >= 200 && status < 300, status, json: async () => body };

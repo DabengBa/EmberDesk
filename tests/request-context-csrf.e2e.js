@@ -10,7 +10,7 @@ test('production request context sends session CSRF for JSON and FormData and re
     });
 
     const result = await page.evaluate(async () => {
-        const { loadCsrfToken, getRequestHeaders } = await import('/scripts/request-context.js');
+        const { loadCsrfToken, getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         await loadCsrfToken();
         const jsonHeaders = getRequestHeaders();
         const formHeaders = getRequestHeaders({ omitContentType: true });

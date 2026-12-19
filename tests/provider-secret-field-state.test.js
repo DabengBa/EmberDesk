@@ -1,6 +1,6 @@
 import { describe, expect, vi, test } from 'vitest';
 
-import { hasFallbackProviderSettings } from '../public/scripts/chat-generation-auto-recovery.js';
+import { hasFallbackProviderSettings } from '../app/lib/generation/shared-state.ts';
 import {
     clearProviderSecretField,
     getFallbackProviderStatus,
@@ -8,7 +8,7 @@ import {
     resolveProviderSecretKeyForSettings,
     saveProviderSecretField,
     toggleSecretInputMask,
-} from '../public/scripts/provider-secret-field-state.js';
+} from '../app/lib/generation/provider-secret-field-state.js';
 
 const fallbackSettings = {
     fallback_provider_model: 'fallback-model',

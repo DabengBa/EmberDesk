@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { characterOverlayStyles } from '@/styles/character-contract.styles';
-import { useTranslated } from '@/compat/i18n.js';
+import { useTranslated } from '../../lib/i18n/index.ts';
 /**
  * Character context menu markup (React-owned inside #character_context_menu).
  * The shell keeps its hidden class and is positioned by BulkEditOverlay;

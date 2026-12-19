@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import * as stylex from '@stylexjs/stylex';
-import { translate } from '@/compat/i18n.js';
+import { translate } from '../../lib/i18n/index.ts';
 import { tagStyles, characterListStyles, characterOverlayStyles } from '@/styles/character-contract.styles';
 import { tagSurfaceStyles as s } from '@/styles/tags.styles';
 import type { TagView } from './types';

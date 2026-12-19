@@ -401,6 +401,12 @@ body.noShadows:where(:has(#sheld)) * {
 /* Global viewport contract for the mobile workspace shell and iOS safe-area
    padding (kept here because no per-surface StyleX class covers both #sheld
    and body portals before mount). */
+@media screen and (min-width: 1001px) {
+    :root:not(:has(#left-nav-panel.openDrawer)):not(:has(#right-nav-panel.openDrawer)) {
+        --sheldWidth: min(960px, calc(100vw - 64px));
+    }
+}
+
 @media screen and (max-width: 1000px) {
     :root {
         --sheldWidth: 100vw;
@@ -426,11 +432,6 @@ body.noShadows:where(:has(#sheld)) * {
     }
 }
 
-/* Non-geometry compatibility hooks only. Drawer geometry is owned by
-   StyleX in app/styles/workspace-panels.styles.ts. */
-#SettingsPanel:not(.openDrawer), #RegexPanel:not(.openDrawer) {
-    pointer-events: none;
-}
 /* Native controls in the two workspace tool rails. Keep native select affordances. */
 #left-nav-panel :is(.preset-actions-row, .prompt-panel-title-row) button,
 #right-nav-panel .emberdesk-react-character-library-toolbar :is(button.menu_button, button.tag) {

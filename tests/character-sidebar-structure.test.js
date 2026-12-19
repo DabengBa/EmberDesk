@@ -37,9 +37,9 @@ describe('character detail sidebar structure', () => {
     });
 
     test('more menu delegates compact actions to existing character controls', () => {
-        const domHandlersSource = read('app/lib/characters/compatibility-bindings.js');
+        const domHandlersSource = read('app/lib/characters/authoring-ops.js');
 
-        expect(read('app/compat/workspace-characters.ts')).toContain('export { createCharacterExportPopupAdapter } from \'../lib/characters/export-popup-adapter.js\';');
+        expect(read('app/lib/characters/workspace-characters.ts')).toContain('export { createCharacterExportPopupAdapter } from \'./export-popup-adapter.js\';');
         expect(read('app/lib/characters/export-popup-adapter.js')).toContain('function toggleCharacterExportPopup(referenceElement = getDefaultTrigger(), nextTarget = { avatar: ports.getCharacters?.()[ports.getThisChid?.()]?.avatar, presaved: false })');
         expect(domHandlersSource).toContain('case \'character_action_export\':');
         expect(domHandlersSource).toContain('case \'character_action_duplicate\':');
@@ -48,7 +48,7 @@ describe('character detail sidebar structure', () => {
 
     test('export format options are real buttons for keyboard and assistive tech', () => {
         const exportFormatPopup = read('app/components/export-format/ExportFormatPopup.tsx');
-        const accessibilitySource = read('public/scripts/a11y.js');
+        const accessibilitySource = read('app/lib/dom/a11y.js');
 
         expect(exportFormatPopup).toMatch(/const itemClassName = `export_format list-group-item /);
         expect(exportFormatPopup).toMatch(/<ContractButton[^>]*className=\{itemClassName\}[^>]*data-format="png"[^>]*label="PNG"[^>]*onClick=/);

@@ -1,4 +1,5 @@
 import { useForm } from '@tanstack/react-form';
+import { useHotkey } from '@tanstack/react-hotkeys';
 import * as stylex from '@stylexjs/stylex';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -12,7 +13,7 @@ import {
 } from '@/lib/character-library-helpers';
 import { characterLibraryStyles } from '@/styles/workspace-panels.styles';
 import { characterShellStyles } from '@/styles/character-contract.styles';
-import { translate, useTranslated } from '../../compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { HostedDomSlot } from './HostedDomSlot';
 import { libraryRefinementStyles } from './character-library.styles';
 
@@ -213,6 +214,8 @@ function CharacterTagFilterPopover({
         };
     }, [measureAnchor]);
 
+    useHotkey('Escape', onClose, { ignoreInputs: false });
+
     useEffect(() => {
         const onPointerDown = (event: MouseEvent) => {
             const target = event.target instanceof Node ? event.target : null;
@@ -221,16 +224,9 @@ function CharacterTagFilterPopover({
             }
             onClose();
         };
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                onClose();
-            }
-        };
         document.addEventListener('mousedown', onPointerDown);
-        document.addEventListener('keydown', onKeyDown);
         return () => {
             document.removeEventListener('mousedown', onPointerDown);
-            document.removeEventListener('keydown', onKeyDown);
         };
     }, [anchorRef, onClose]);
 

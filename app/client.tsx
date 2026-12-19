@@ -7,13 +7,36 @@ import { RouterProvider } from '@tanstack/react-router';
 import { Theme } from '@astryxdesign/core';
 import { createRouter } from './router';
 import { emberDeskTheme } from './lib/theme-tokens';
-import { readStoredUiLocale } from '../public/scripts/ui-locale.js';
-import { initializeUiLocale } from './compat/i18n.js';
-import { WorkspacePortalOutlet } from './compat/workspace-portals';
+import { readStoredUiLocale } from './lib/i18n/ui-locale.ts';
+import { initializeUiLocale } from './lib/i18n/index.ts';
+import { WorkspacePortalOutlet } from './components/workspace/workspace-portals';
+import { AppHotkeysRoot } from './components/hotkeys/AppHotkeysRoot';
 import './styles/workspace-effects.css';
 
 const router = createRouter();
 const queryClient = new QueryClient();
+
+type WorkspaceTestBridge = {
+    load: (key: string) => Promise<Record<string, unknown>>;
+    getContext: () => Promise<Record<string, unknown>>;
+};
+
+const shouldInstallTestBridge =
+    globalThis.navigator?.webdriver === true
+    || /[?&]emberdesk_(?:test|perf)_hooks=1(?:&|$)/.test(globalThis.location?.search ?? '');
+
+if (shouldInstallTestBridge) {
+    (globalThis as typeof globalThis & { __emberDeskTest?: WorkspaceTestBridge }).__emberDeskTest = {
+        load: async (key: string) => {
+            const { loadWorkspaceTestModule } = await import('./lib/workspace-test-bridge');
+            return loadWorkspaceTestModule(key);
+        },
+        getContext: async () => {
+            const { getWorkspaceTestContext } = await import('./lib/workspace-test-bridge');
+            return getWorkspaceTestContext();
+        },
+    };
+}
 
 /**
  * Standalone React pages (/login, /setup, /settings) never load the legacy
@@ -34,10 +57,12 @@ async function start() {
     createRoot(rootElement).render(
         <Theme theme={emberDeskTheme} mode="dark">
             <QueryClientProvider client={queryClient}>
-                <WorkspacePortalOutlet />
-                <StrictMode>
-                    <RouterProvider router={router} />
-                </StrictMode>
+                <AppHotkeysRoot>
+                    <WorkspacePortalOutlet />
+                    <StrictMode>
+                        <RouterProvider router={router} />
+                    </StrictMode>
+                </AppHotkeysRoot>
             </QueryClientProvider>
         </Theme>,
     );

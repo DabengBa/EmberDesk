@@ -1,34 +1,40 @@
 import { beforeEach, expect, vi, test } from 'vitest';
 
-vi.doMock('../public/scripts/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
+vi.doMock('../app/lib/notifications.js', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
 
-vi.doMock('../public/lib.js', () => ({ DOMPurify: {} }));
 const emit = vi.fn(async () => {});
 
-vi.doMock('../public/scripts/events.js', () => ({ eventSource: { emit }, event_types: { TOOL_CALLS_PERFORMED: 'performed', TOOL_CALLS_RENDERED: 'rendered' } }));
-vi.doMock('../public/scripts/feature-settings.js', () => ({ feature_settings: { tool_bindings: [{ name: 'analyze', enabled: true }, { name: 'later', enabled: true }] } }));
-vi.doMock('../public/scripts/extensions/regex/engine.js', () => ({ getRegexedString: vi.fn(), regex_placement: {} }));
-vi.doMock('../public/scripts/message-service.js', () => ({ updateMessageBlock: vi.fn(), addOneMessage: vi.fn() }));
-vi.doMock('../public/scripts/openai.js', () => ({ chat_completion_sources: { OPENAI: 'openai' }, getChatCompletionModel: () => 'model', model_list: [], oai_settings: { chat_completion_source: 'openai', reply_pipeline: { enabled: true, steps: [{ tool: 'analyze' }, { tool: 'later' }] } } }));
-vi.doMock('../public/scripts/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
-vi.doMock('../public/scripts/popup.js', () => ({ Popup: {} }));
+vi.doMock('../app/lib/events.ts', () => ({ eventSource: { emit }, event_types: { TOOL_CALLS_PERFORMED: 'performed', TOOL_CALLS_RENDERED: 'rendered' } }));
+vi.doMock('../app/lib/generation/ui-ports.js', () => ({
+    feature_settings: { tool_bindings: [{ name: 'analyze', enabled: true }, { name: 'later', enabled: true }] },
+    Popup: {},
+}));
+vi.doMock('../app/lib/regex/engine.js', () => ({ getRegexedString: vi.fn(), regex_placement: {} }));
+const messageServiceMock = { updateMessageBlock: vi.fn(), addOneMessage: vi.fn() };
+vi.doMock('../app/lib/chat/messages/message-service.js', () => messageServiceMock);
+const openaiContextMock = { chat_completion_sources: { OPENAI: 'openai' }, oai_settings: { chat_completion_source: 'openai', reply_pipeline: { enabled: true, steps: [{ tool: 'analyze' }, { tool: 'later' }] } } };
+vi.doMock('../app/lib/generation/openai/openai-context.js', () => openaiContextMock);
+vi.doMock('../app/lib/generation/openai/openai-connection.js', () => ({ model_list: [] }));
+vi.doMock('../app/lib/generation/openai/openai-parameters.js', () => ({ getChatCompletionModel: () => 'model' }));
+vi.doMock('../app/lib/generation/openai/openai.js', () => ({ ...openaiContextMock, getChatCompletionModel: () => 'model', model_list: [] }));
+vi.doMock('../app/lib/generation/tools/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
 
 // Native tool-calling imports these classic aliases directly; mock the exact
 // module boundaries instead of depending on their app-side implementations.
 const actualChatStore = await import(new URL('../app/stores/chat-store.ts', import.meta.url).href);
-vi.doMock('/react/login/workspace/chat-state.js', () => ({ ...actualChatStore, chat: [] }));
-vi.doMock('/react/login/workspace/font-icon-picker-presentation.js', () => ({ applyFontIconPickerPresentation: vi.fn() }), { virtual: true });
-vi.doMock('/react/login/workspace/generation-compat.js', () => ({ getGeneratingApi: () => '', getGeneratingModel: () => '' }));
+vi.doMock('../app/stores/chat-store.ts', () => ({ ...actualChatStore, chat: [] }));
+vi.doMock('../app/lib/dom/font-icon-picker-presentation.ts', () => ({ applyFontIconPickerPresentation: vi.fn() }));
+vi.doMock('../app/lib/generation/runtime.js', () => ({ getGeneratingApi: () => '', getGeneratingModel: () => '' }));
 const saveChatConditional = vi.fn(async predicate => { if (!predicate || predicate()) return true; });
-vi.doMock('/react/login/workspace/chat-ops.js', () => ({ saveChatConditional }));
+vi.doMock('../app/lib/chat/chat-ops-service.js', () => ({ saveChatConditional }));
 
-const { chat } = await import('/react/login/workspace/chat-state.js');
-const { setMainApi } = await import('/react/login/workspace/settings.js');
+const { chat } = await import('../app/stores/chat-store.ts');
+const { setMainApi } = await import('../app/lib/settings/workspace-settings.ts');
 
-const { ToolManager } = await import('../public/scripts/tool-calling.js');
-const { oai_settings } = await import('../public/scripts/openai.js');
-const { setPipelineRunStateProvider } = await import('../public/scripts/reply-pipeline-core.js');
-const runtime = await import('../public/scripts/reply-pipeline.js');
+const { ToolManager } = await import('../app/lib/generation/tools/tool-calling.js');
+const { oai_settings } = await import('../app/lib/generation/openai/openai.js');
+const { setPipelineRunStateProvider } = await import('../app/lib/generation/pipeline/reply-pipeline-core.js');
+const runtime = await import('../app/lib/generation/pipeline/reply-pipeline.js');
 let run;
 const action = vi.fn(async () => 'raw text');
 const formatter = vi.fn(() => 'toast');

@@ -1,6 +1,6 @@
 import { describe, expect, vi, test } from 'vitest';
 
-vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: text => text }));
 
 function deferred() {
     let resolve;
@@ -10,7 +10,7 @@ function deferred() {
 
 describe('world info confirmed persistence', () => {
     test('new same-name books conflict instead of overwriting another session', async () => {
-        const { createWorldInfoRepository } = await import('../public/scripts/world-info-repository.js');
+        const { createWorldInfoRepository } = await import('../app/lib/world-info/world-info-repository.js');
         let stored;
         const requests = [];
         const fetch = async (_url, options) => {
@@ -29,7 +29,7 @@ describe('world info confirmed persistence', () => {
     });
 
     test('a committed projection failure advances the revision for retry without publishing an unconfirmed projection', async () => {
-        const { createWorldInfoRepository } = await import('../public/scripts/world-info-repository.js');
+        const { createWorldInfoRepository } = await import('../app/lib/world-info/world-info-repository.js');
         const sent = [], events = [], cache = new Map();
         const repository = createWorldInfoRepository({ cache, headers: () => ({}), emitUpdated: (...args) => events.push(args), fetch: async (url, options) => {
             if (url.endsWith('/get')) return { ok: true, headers: new Headers({ 'X-World-Info-Revision': '4' }), json: async () => ({ entries: {} }) };
@@ -48,7 +48,7 @@ describe('world info confirmed persistence', () => {
     });
 
     test('a newly created book retries using its committed revision after projection fails', async () => {
-        const { createWorldInfoRepository } = await import('../public/scripts/world-info-repository.js');
+        const { createWorldInfoRepository } = await import('../app/lib/world-info/world-info-repository.js');
         const sent = [], cache = new Map();
         const repository = createWorldInfoRepository({ cache, headers: () => ({}), emitUpdated: () => {}, fetch: async (_url, options) => {
             sent.push(JSON.parse(options.body));
@@ -63,7 +63,7 @@ describe('world info confirmed persistence', () => {
     });
 
     test('an existing cached book without a known revision keeps the legacy omission', async () => {
-        const { createWorldInfoRepository } = await import('../public/scripts/world-info-repository.js');
+        const { createWorldInfoRepository } = await import('../app/lib/world-info/world-info-repository.js');
         let sent;
         const repository = createWorldInfoRepository({ cache: new Map([['A', { entries: {} }]]), headers: () => ({}), emitUpdated: () => {}, fetch: async (_url, options) => {
             sent = JSON.parse(options.body);
@@ -74,7 +74,7 @@ describe('world info confirmed persistence', () => {
     });
 
     test('sends the loaded revision, advances it after success, and preserves a conflicting draft', async () => {
-        const { createWorldInfoRepository } = await import('../public/scripts/world-info-repository.js');
+        const { createWorldInfoRepository } = await import('../app/lib/world-info/world-info-repository.js');
         const sent = [];
         const cache = new Map();
         const repository = createWorldInfoRepository({ cache, headers: () => ({}), emitUpdated: () => {}, fetch: async (url, options) => {
@@ -92,8 +92,8 @@ describe('world info confirmed persistence', () => {
         expect(cache.get('A').entries[1].comment).toBe('first');
     });
     test('same-book field and bulk mutations read the preceding confirmed write', async () => {
-        const { createWorldInfoRepository } = await import('../public/scripts/world-info-repository.js');
-        const { createWorldInfoWorkbenchSession } = await import('../public/scripts/world-info-workbench-service.js');
+        const { createWorldInfoRepository } = await import('../app/lib/world-info/world-info-repository.js');
+        const { createWorldInfoWorkbenchSession } = await import('../app/lib/world-info/world-info-workbench-service.js');
         let stored = { entries: { 1: { uid: 1, comment: 'old', disable: false, key: [] } } };
         const gate = deferred();
         let writes = 0;
@@ -116,7 +116,7 @@ describe('world info confirmed persistence', () => {
     });
 
     test('different books do not cancel each other and failed writes do not publish or block retry', async () => {
-        const { createWorldInfoRepository } = await import('../public/scripts/world-info-repository.js');
+        const { createWorldInfoRepository } = await import('../app/lib/world-info/world-info-repository.js');
         const gate = deferred();
         const events = [];
         const cache = new Map();
@@ -142,8 +142,8 @@ describe('world info confirmed persistence', () => {
     });
 
     test('a failed field save rejects and a later retry writes the still-pending fields', async () => {
-        const { createWorldInfoRepository } = await import('../public/scripts/world-info-repository.js');
-        const { createWorldInfoWorkbenchSession } = await import('../public/scripts/world-info-workbench-service.js');
+        const { createWorldInfoRepository } = await import('../app/lib/world-info/world-info-repository.js');
+        const { createWorldInfoWorkbenchSession } = await import('../app/lib/world-info/world-info-workbench-service.js');
         let stored = { entries: { 1: { uid: 1, comment: 'old', key: [] } } };
         let fail = true;
         const events = [];
@@ -165,8 +165,8 @@ describe('world info confirmed persistence', () => {
     });
 
     test('queued commands snapshot mutable field input and UID lists', async () => {
-        const { createWorldInfoRepository } = await import('../public/scripts/world-info-repository.js');
-        const { createWorldInfoWorkbenchSession } = await import('../public/scripts/world-info-workbench-service.js');
+        const { createWorldInfoRepository } = await import('../app/lib/world-info/world-info-repository.js');
+        const { createWorldInfoWorkbenchSession } = await import('../app/lib/world-info/world-info-workbench-service.js');
         let stored = { entries: { 1: { uid: 1, key: ['old'], disable: false }, 2: { uid: 2, key: [], disable: false } } };
         const gate = deferred();
         const repo = createWorldInfoRepository({ cache: new Map(), headers: () => ({}), emitUpdated: () => {}, fetch: async (url, options) => {

@@ -19,7 +19,7 @@ import {
     getAllExtensionPrompts,
     extractTitleFromData,
     extractImagesFromData,
-} from '/react/login/workspace/prompt-runtime.js';
+} from './prompt-runtime.js';
 import {
     generation_started,
     generatingAttemptModel,
@@ -37,19 +37,19 @@ import {
     Generate,
     sendGenerationRequest,
     sendStreamingRequest,
-} from '/react/login/workspace/generation-compat.js';
-import { characters, this_chid, name2 } from '/react/login/workspace/characters.js';
+} from './facade.js';
+import { characters, this_chid, name2 } from '../characters/workspace-characters.ts';
 import { chatPublicationAccessors, cancelDebouncedChatSave, reloadCurrentChat, sendMessageAsUser, addChatsSeparator } from '../chat/session-runtime.js';
 import { settingsOwner, pingServer } from '../settings/runtime.js';
-import { collapseNewlines, power_user, renderStoryString } from '/scripts/power-user.js';
+import { collapseNewlines, power_user, renderStoryString } from '../settings/power-user.js';
 import {
     setOpenAIMessages,
     prepareOpenAIMessages,
     buildChatCompletionRequest,
     oai_settings,
     openai_messages_count,
-    main_api,
-} from '/scripts/openai.js';
+} from './openai/openai.js';
+import { main_api } from '../settings/workspace-settings.ts';
 import {
     delay,
     countOccurrences,
@@ -60,27 +60,28 @@ import {
     clamp,
     shakeElement,
     createTimeout,
-} from '/scripts/utils.js';
-import { feature_settings } from '/scripts/feature-settings.js';
-import { secret_state, SECRET_KEYS } from '/scripts/secrets.js';
-import { getRegexedString, regex_placement } from '/scripts/extensions/regex/engine.js';
-import { t } from '/scripts/i18n.js';
-import { getFriendlyTokenizerName, getTokenCountAsync } from '/scripts/tokenizers.js';
-import { appendFileContent, hasPendingFileAttachment } from '/scripts/chats.js';
-import { getPresetManager } from '/scripts/preset-manager.js';
-import { Popup } from '/scripts/popup.js';
-import { INTERACTABLE_CONTROL_CLASS } from '/scripts/keyboard.js';
-import { chat, chat_metadata, editedMessageId as this_edit_mes_id } from '/react/login/workspace/chat-state.js';
-import { ToolManager } from '/scripts/tool-calling.js';
+} from '../utils/index.ts';
+import { feature_settings } from '../settings/feature-settings.js';
+import { secret_state, SECRET_KEYS } from './secrets.js';
+import { getRegexedString, regex_placement } from '../regex/engine.js';
+import { t } from '../i18n/runtime.ts';
+import { getFriendlyTokenizerName, getTokenCountAsync } from '../tokenizers/index.ts';
+import { appendFileContent } from '../chat/runtime/chats.js';
+import { hasPendingFileAttachment } from '../chat/pending-attachment.ts';
+import { getPresetManager } from './presets/preset-manager.js';
+import { Popup } from '../dialogs/popup.js';
+import { INTERACTABLE_CONTROL_CLASS } from '../keyboard.ts';
+import { chat, chat_metadata, editedMessageId as this_edit_mes_id } from '../../stores/chat-store.ts';
+import { ToolManager } from './tools/tool-calling.js';
 import {
     extractReasoningFromData,
     extractReasoningSignatureFromData,
     PromptReasoning,
     ReasoningHandler,
     updateReasoningUI,
-} from '/scripts/reasoning.js';
-import { sendSystemMessage, system_message_types } from '/scripts/system-messages.js';
-import { animation_duration } from '/react/login/workspace/motion.js';
+} from '../chat/reasoning/reasoning.js';
+import { sendSystemMessage, system_message_types } from '../chat/messages/system-messages.js';
+import { animation_duration } from '../workspace-motion.ts';
 import {
     addCopyToCodeBlocks,
     addOneMessage,
@@ -91,15 +92,15 @@ import {
     processImageAttachment,
     saveReply,
     scrollChatToBottom,
-} from '/scripts/message-service.js';
-import { saveChatConditional, saveChatDebounced } from '/scripts/chat-ops-service.js';
+} from '../chat/messages/message-service.js';
+import { saveChatConditional, saveChatDebounced } from '../chat/chat-ops-service.js';
 import {
     redisplayChat,
     deleteLastMessage,
     removeLastMessage,
     setInContextMessages,
     closeMessageEditor,
-    chatRoot,
+    getChatRoot,
     clearGenerationAutoRecoveryStatus,
     showGenerationAutoRecoveryStatus,
     clearGenerationAttemptMessage,
@@ -111,15 +112,15 @@ import {
     mountReactMainChatMessageListPanel,
     setMainChatMessageUiFlag,
 } from '../../components/main-chat/main-chat-runtime.js';
-import { scheduleMainChatMessageListPanelRefresh } from '/react/login/workspace/main-chat.js';
-import { unshallowCharacter } from '/scripts/character-lifecycle-service.js';
+import { scheduleMainChatMessageListPanelRefresh } from '../chat/main-chat-store.ts';
+import { unshallowCharacter } from '../characters/character-lifecycle-service.js';
 import { depth_prompt_depth_default, depth_prompt_role_default } from '../characters/lifecycle-ports.js';
 
-function createLiveState(chatRoot) {
+function createLiveState(resolveChatRoot) {
     return {
         get generatingAttemptModel() { return generatingAttemptModel; },
         setGeneratingAttemptModel, get chat() { return chat; }, get chat_metadata() { return chat_metadata; },
-        get characters() { return characters; }, get chatRoot() { return chatRoot; }, get this_chid() { return this_chid; },
+        get characters() { return characters; }, get chatRoot() { return resolveChatRoot(); }, get this_chid() { return this_chid; },
         get main_api() { return main_api; }, get name1() { return name1; }, get name2() { return name2; },
         get extension_prompt_roles() { return extension_prompt_roles; }, get extension_prompt_types() { return extension_prompt_types; },
         get extension_prompts() { return extension_prompts; }, get abortController() { return abortController; },
@@ -145,7 +146,7 @@ function createGenerationShellPorts(dependencies) {
         showStopButton, unshallowCharacter, setMainChatMessageUiFlag,
     } = dependencies;
     const shellPorts = {
-        getLiveState: () => createLiveState(dependencies.chatRoot),
+        getLiveState: () => createLiveState(dependencies.getChatRoot),
         INTERACTABLE_CONTROL_CLASS, settingsOwner, depth_prompt_depth_default, depth_prompt_role_default,
         itemizedPrompts, regex_placement, system_message_types, SECRET_KEYS, ToolManager, PromptReasoning,
         ReasoningHandler, Stopwatch, setAbortController, Popup, addChatsSeparator, baseChatReplace,
@@ -191,7 +192,7 @@ export function createGenerationShellRuntimePorts(runtime) {
         removeRegenerateTurnTail, restoreRegenerateTurnTail, setGenerationProgress, isGenerating,
     } = runtime;
     return createGenerationShellPorts({
-        chatRoot,
+        getChatRoot,
         itemizedPrompts,
         generationRuntimeControls,
         activateSendButtons: controls.activateSendButtons,

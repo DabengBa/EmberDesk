@@ -1,7 +1,7 @@
 let sharedSettingsSave: ((loopCounter?: number) => unknown) | undefined;
 
 /**
- * Publishes the lifecycle-owned debounced writer to `/react/login/workspace/settings.js`.
+ * Publishes the lifecycle-owned debounced writer for workspace settings.
  * This is wiring only: the lifecycle remains the sole debounce/write owner.
  */
 export function installSharedSettingsSave(save: (loopCounter?: number) => unknown): () => void {

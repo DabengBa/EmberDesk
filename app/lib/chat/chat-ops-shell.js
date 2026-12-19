@@ -1,5 +1,5 @@
-import * as requestContext from '../../../public/scripts/request-context.js';
-import { requireChatOpsShellContext } from '../../../public/scripts/chat-ops-shell-context.js';
+import * as requestContext from '../request-context.ts';
+import { requireChatOpsShellContext } from './ops-shell-context.ts';
 
 export const getRequestHeaders = (...args) => requestContext.getRequestHeaders(...args);
 

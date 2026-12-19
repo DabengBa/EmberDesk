@@ -6,7 +6,7 @@ test.describe('chat message layout', () => {
     async function openSeededChat(page, chatName = 'Dev Character 001 Session 01') {
         await testSetup.awaitST({ page });
         await page.evaluate(async name => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             context.chatCompletionSettings.chat_memory_enabled = false;
             await context.selectCharacterById(context.characters.findIndex(character => character.name === 'Dev Character 001'));
@@ -131,7 +131,7 @@ test.describe('chat message layout', () => {
     test('live workspace composer preserves mobile and compact control layouts', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await openSeededChat(page);
-        await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).setOnlineStatus('Valid'));
+        await page.evaluate(async () => (await window.__emberDeskTest.load('settings-runtime')).setOnlineStatus('Valid'));
         const form = page.locator('#send_form');
         const input = page.locator('#send_textarea');
         await expect(input).toBeVisible();
@@ -185,7 +185,7 @@ test.describe('chat message layout', () => {
         test(`keeps the composer as one spacious surface at ${viewport.width}px`, async ({ page }) => {
             await page.setViewportSize(viewport);
             await openSeededChat(page);
-            await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).setOnlineStatus('Valid'));
+            await page.evaluate(async () => (await window.__emberDeskTest.load('settings-runtime')).setOnlineStatus('Valid'));
             const input = page.locator('#send_textarea');
             await expect(input).toBeVisible();
             const layout = await input.evaluate(element => {
@@ -227,7 +227,7 @@ test.describe('chat message layout', () => {
             await expect.poll(() => send.evaluate(element => getComputedStyle(element).color)).not.toBe(idleColor);
 
             // Disconnected: the textarea gives way to one status row that keeps the surface width.
-            await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).setOnlineStatus('no_connection'));
+            await page.evaluate(async () => (await window.__emberDeskTest.load('settings-runtime')).setOnlineStatus('no_connection'));
             await expect(input).toBeHidden();
             await expect(page.locator('#send_textarea_hint')).toBeVisible();
             await expect(page.locator('#composer_connect_link')).toBeVisible();
@@ -300,7 +300,7 @@ test.describe('chat message layout', () => {
         test(`keeps core chat controls reachable on a ${viewport.name} viewport`, async ({ page }) => {
             await page.setViewportSize({ width: viewport.width, height: viewport.height });
             await openSeededChat(page);
-            await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).setOnlineStatus('Valid'));
+            await page.evaluate(async () => (await window.__emberDeskTest.load('settings-runtime')).setOnlineStatus('Valid'));
 
             const input = page.getByRole('textbox', { name: /Message|消息/ });
             const send = page.locator('#send_but');
@@ -431,18 +431,18 @@ test.describe('chat message layout', () => {
         await page.setViewportSize({ width: 390, height: 844 });
         await openSeededChat(page);
         await page.evaluate(async () => {
-            const script1 = await import('/react/login/workspace/chat-session-runtime.js');
-            const script2 = await import('/scripts/events.js');
+            const script1 = await window.__emberDeskTest.load('chat-session-runtime');
+            const script2 = await window.__emberDeskTest.load('foundation');
             await script1.doNewChat({ deleteCurrentChat: false });
             await script2.eventSource.emit(script2.event_types.CHAT_LOADED, { detail: { source: 'e2e-fresh-chat' } });
         });
         await page.getByTestId('main-chat-greeting-picker').getByRole('button', { name: '取消并关闭' }).click();
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const settings = getContext().chatCompletionSettings;
             Object.assign(settings, { chat_completion_source: 'openai', openai_model: 'gpt-4o-mini', stream_openai: true, fallback_provider_model: '', n: 1, send_if_empty: '' });
-            const script1 = await import('/react/login/workspace/settings-runtime.js');
-            const script2 = await import('/react/login/workspace/generation-runtime.js');
+            const script1 = await window.__emberDeskTest.load('settings-runtime');
+            const script2 = await window.__emberDeskTest.load('generation-runtime');
             script1.changeMainAPI('openai');
             script1.setOnlineStatus('Valid');
             script2.activateSendButtons();
@@ -457,7 +457,7 @@ test.describe('chat message layout', () => {
         const input = page.locator('#send_textarea');
         await input.fill('Trigger a provider failure');
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             void getContext().generate('normal', { automatic_trigger: false }).catch(() => {});
         });
         const notice = page.locator('#chat .generation_failure_notice').last();
@@ -486,7 +486,7 @@ test.describe('chat message layout', () => {
         await selectedRow.scrollIntoViewIfNeeded();
 
         await page.evaluate(async () => {
-            const { loadWorkspacePanelsModule } = await import('/scripts/workspace-panels-react-bridge.js');
+            const { loadWorkspacePanelsModule } = await window.__emberDeskTest.load('workspace-panels-react-bridge');
             (await loadWorkspacePanelsModule()).getWorkspaceBulkDeleteController().open('Select messages');
         });
 

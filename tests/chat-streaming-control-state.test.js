@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 async function importFreshControlStateModule() {
     vi.resetModules();
-    return import('../public/scripts/chat-streaming-control-state.js');
+    return import('../app/lib/chat/runtime/chat-streaming-control-state.js');
 }
 
 describe('chat streaming control state', () => {
@@ -153,7 +153,7 @@ describe('chat streaming control state', () => {
 
 async function importFreshTransportStateModule() {
     vi.resetModules();
-    return import('../public/scripts/main-chat-streaming-transport-state.js');
+    return import('../app/lib/chat/runtime/main-chat-streaming-transport-state.js');
 }
 
 describe('main chat streaming transport bridge state', () => {

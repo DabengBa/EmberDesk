@@ -1,4 +1,4 @@
-import { resolveUiLocale } from '../../public/scripts/ui-locale.js';
+import { resolveUiLocale } from '../../app/lib/i18n/ui-locale.ts';
 import { withCanonicalTransaction } from '../canonical-sqlite.ts';
 import { prepareChatMemorySummary } from '../server-chat-memory.ts';
 import { streamServerModel } from '../server-generation-model-transport.ts';

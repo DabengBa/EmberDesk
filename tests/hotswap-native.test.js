@@ -59,7 +59,7 @@ function setup(entities) {
         context.setActiveCharacter(String(entityOrKey));
         context.requestSettingsSave();
     };
-    const refresh = extract('public/scripts/RossAscends-mods.js', 'export async function favsToHotswap()', '\n//changes input bar', context);
+    const refresh = extract('app/lib/dom/RossAscends-mods.js', 'export async function favsToHotswap()', '\n//changes input bar', context);
     return { refresh, context, container, avatar };
 }
 
@@ -83,9 +83,9 @@ test('actual tag folder consumer passes native targets to the shared avatar rend
     for (const name of ['avatar', 'ch_name', 'bogus_folder_hidden_counter', 'bogus_folder_counter', 'bogus_folder_icon', 'bogus_folder_avatars_block']) {
         const node = new Node(); node.classes.add(name); template.append(node);
     }
-    const tagContext = { $: () => { throw Error('folder must not use jQuery'); }, FOLDER_TEMPLATE: template, TAG_FOLDER_TYPES: { open: { class: 'open', fa_icon: 'icon' } },
+    const tagContext = { $: () => { throw Error('folder must not use jQuery'); }, getFolderTemplate: () => template, TAG_FOLDER_TYPES: { open: { class: 'open', fa_icon: 'icon' } },
         requireCharacterTagsShellContext: () => ({ buildAvatarList: s.context.buildAvatarList }), applyTagColors: () => {}, t: parts => parts.join('') };
-    const getTagBlock = extract('public/scripts/character-tags-render.js', 'function getTagBlock(', '\n/**', tagContext);
+    const getTagBlock = extract('app/lib/tags/render.js', 'function getTagBlock(', '\n/**', tagContext);
     const result = getTagBlock({ folder_type: 'open', name: 'Folder', id: 'f' }, [{ id: 2, type: 'character', item: { name: 'Two', fav: true } }]);
     const folder = result.querySelector('.bogus_folder_avatars_block');
     expect(result).not.toBe(template);

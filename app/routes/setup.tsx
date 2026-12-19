@@ -3,7 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 import { useEffect, useState } from 'react';
 import { SetupForm } from '@/components/setup/SetupForm';
 import { loginStyles } from '@/styles/login.styles';
-import { translate, useTranslated } from '@/compat/i18n.js';
+import { translate, useTranslated } from '../lib/i18n/index.ts';
 import { freshSchema, setPasswordSchema, useSetupCsrfToken, useSetupForm, useSetupModeQuery, useSetupMutation } from './-setup-page-parts';
 
 export const Route = createFileRoute('/setup')({

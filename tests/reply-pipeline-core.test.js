@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 async function importFreshCore() {
     vi.resetModules();
-    return import('../public/scripts/reply-pipeline-core.js');
+    return import('../app/lib/generation/pipeline/reply-pipeline-core.js');
 }
 
 test('an edited pipeline reply does not hide a continued suffix using an old step name', async () => {
@@ -95,7 +95,7 @@ describe('normalizeReplyPipeline', () => {
     });
 
     test('clamps the plan to the recursion-bound step budget', async () => {
-        const { MAX_PIPELINE_STEPS, normalizeReplyPipeline } = await import('../public/scripts/reply-pipeline-core.js');
+        const { MAX_PIPELINE_STEPS, normalizeReplyPipeline } = await import('../app/lib/generation/pipeline/reply-pipeline-core.js');
 
         const pipeline = normalizeReplyPipeline({
             enabled: true,
@@ -232,7 +232,7 @@ describe('findStepCompletion', () => {
     const steps = [{ id: 's1', tool: 'analyze' }, { id: 's2', tool: 'review' }, { id: 's3', tool: 'respond' }];
 
     test('matches invocations to steps by tool name', async () => {
-        const { findStepCompletion } = await import('../public/scripts/reply-pipeline-core.js');
+        const { findStepCompletion } = await import('../app/lib/generation/pipeline/reply-pipeline-core.js');
 
         const completion = findStepCompletion(steps, [{ name: 'analyze', error: false }]);
         expect(completion).toMatchObject({ step: steps[0], index: 0, isFinal: false, errored: false });
@@ -242,7 +242,7 @@ describe('findStepCompletion', () => {
     });
 
     test('advances to the furthest matched step when the model batches or jumps ahead', async () => {
-        const { findStepCompletion } = await import('../public/scripts/reply-pipeline-core.js');
+        const { findStepCompletion } = await import('../app/lib/generation/pipeline/reply-pipeline-core.js');
 
         // Parallel calls in one round: plan advances past both.
         const batched = findStepCompletion(steps, [{ name: 'analyze' }, { name: 'review' }]);
@@ -255,7 +255,7 @@ describe('findStepCompletion', () => {
     });
 
     test('returns null when nothing matches and flags errored matches', async () => {
-        const { findStepCompletion } = await import('../public/scripts/reply-pipeline-core.js');
+        const { findStepCompletion } = await import('../app/lib/generation/pipeline/reply-pipeline-core.js');
 
         expect(findStepCompletion(steps, [{ name: 'unknown', error: false }])).toBeNull();
         expect(findStepCompletion(steps, [{ name: 'analyze', error: true }])).toMatchObject({ errored: true, isFinal: false });

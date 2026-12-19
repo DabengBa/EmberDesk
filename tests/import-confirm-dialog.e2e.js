@@ -5,7 +5,7 @@ import { testSetup } from './frontend/frontent-test-utils.js';
 test('character import confirmation styles options and applies the selected choices', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { showUnifiedImportConfirm } = await import('/scripts/import-confirm-dialog.js');
+        const { showUnifiedImportConfirm } = await window.__emberDeskTest.load('characters');
         window.importChoices = showUnifiedImportConfirm([{
             name: 'Character <one>', hasTags: true, tagNames: ['Example'],
             hasRegexScripts: true, regexScriptCount: 1,

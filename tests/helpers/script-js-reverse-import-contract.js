@@ -14,6 +14,7 @@ export const FIRST_PARTY_SCRIPT_JS_IMPORT_ALLOWLIST = Object.freeze(
 );
 
 function collectJavaScriptFiles(directory) {
+    if (!fs.existsSync(directory)) return [];
     return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
         const absolutePath = path.join(directory, entry.name);
         if (entry.isDirectory()) {

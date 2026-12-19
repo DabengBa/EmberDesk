@@ -31,13 +31,13 @@ import { getCanonicalSettingsDocument, upsertCanonicalSettingsDocument } from '.
 import { buildCharacterFileSnapshotRow } from '../src/endpoints/character-file-snapshot.ts';
 // These state helpers are exercised in Node; loading the browser i18n shell
 // would initialize window-dependent UI dependencies before the tests run.
-vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: text => text }));
 const {
     getCharacterDeleteCandidates,
     shouldRefreshCharacterAfterEdit,
     removeCharactersFromState,
     resolveCharacterAvatarsByIds,
-} = await import('../public/scripts/character-list-state.js');
+} = await import('../app/lib/characters/list-state.ts');
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 
@@ -274,7 +274,7 @@ vi.setConfig({ testTimeout: 20000 });
 
 test('frontend getCharacters refresh owner uses /api/characters/all to preserve eager payload mode', () => {
     const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'characters', 'library-runtime.js'), 'utf8');
-    const listSource = fs.readFileSync(path.join(repoRoot, 'public', 'scripts', 'character-list-state.js'), 'utf8');
+    const listSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'characters', 'list-state.ts'), 'utf8');
     const querySource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'characters', 'character-queries.js'), 'utf8');
     const fetchAllCharactersDataOnlyStart = querySource.indexOf('async function fetchAllCharactersDataOnly()');
 

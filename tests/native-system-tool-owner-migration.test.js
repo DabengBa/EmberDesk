@@ -1,14 +1,14 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
-const systemSource = readFileSync(new URL('../public/scripts/system-messages.js', import.meta.url), 'utf8');
-const toolSource = readFileSync(new URL('../public/scripts/tool-calling.js', import.meta.url), 'utf8');
+const systemSource = readFileSync(new URL('../app/lib/chat/messages/system-messages.js', import.meta.url), 'utf8');
+const toolSource = readFileSync(new URL('../app/lib/generation/tools/tool-calling.js', import.meta.url), 'utf8');
 
 test('native modules import message, generation and chat-ops owners without the runtime command bridge', () => {
     expect(systemSource).toContain('import { addOneMessage } from \'./message-service.js\';');
-    expect(systemSource).toContain('import { setSending } from \'/react/login/workspace/generation-compat.js\';');
-    expect(toolSource).toContain('import { addOneMessage, updateMessageBlock } from \'./message-service.js\';');
-    expect(toolSource).toContain('import { saveChatConditional } from \'/react/login/workspace/chat-ops.js\';');
+    expect(systemSource).toContain('import { setSending } from \'../../generation/shared-state-runtime.ts\';');
+    expect(toolSource).toContain('import { addOneMessage, updateMessageBlock } from \'../../chat/messages/message-service.js\';');
+    expect(toolSource).toContain('import { saveChatConditional } from \'../../chat/chat-ops-service.js\';');
     expect(systemSource).not.toMatch(/requestAddOneMessage|requestSetSendButtonState/);
     expect(toolSource).not.toMatch(/requestAddOneMessage|requestSaveChatConditional/);
 });

@@ -1,7 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
+import { HotkeysProvider, useHotkeys } from '@tanstack/react-hotkeys';
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { translate } from '../../compat/i18n.js';
+import { appHotkeys } from '../../lib/hotkeys/app-hotkeys';
+import { translate } from '../../lib/i18n/index.ts';
 import { ContractButton } from '../contract/ContractButton';
 import { externalImportDialogStyles as styles } from './external-import-dialog.styles';
 
@@ -23,11 +25,21 @@ const resultLabels = {
 type ImportResult = keyof typeof resultLabels;
 type ResultRow = { input: string; result: ImportResult };
 
-export function ExternalImportDialog({ importLink, close, openFilePicker }: {
+type ExternalImportDialogProps = {
     importLink: (input: string) => Promise<ImportResult>;
     close: () => void;
     openFilePicker: () => void;
-}) {
+};
+
+export function ExternalImportDialog(props: ExternalImportDialogProps) {
+    return (
+        <HotkeysProvider scope="external-import" exclusive>
+            <ExternalImportDialogBody {...props} />
+        </HotkeysProvider>
+    );
+}
+
+function ExternalImportDialogBody({ importLink, close, openFilePicker }: ExternalImportDialogProps) {
     const dialog = useRef<HTMLDialogElement>(null);
     const textarea = useRef<HTMLTextAreaElement>(null);
     const status = useRef<HTMLOutputElement>(null);
@@ -74,6 +86,19 @@ export function ExternalImportDialog({ importLink, close, openFilePicker }: {
         else close();
     }
 
+    useHotkeys([
+        {
+            hotkey: appHotkeys['import.submit'],
+            callback: () => { void submit(); },
+            options: { target: dialog, enabled: phase === 'edit', ignoreInputs: false, conflictBehavior: 'allow' },
+        },
+        {
+            hotkey: 'Meta+Enter',
+            callback: () => { void submit(); },
+            options: { target: dialog, enabled: phase === 'edit', ignoreInputs: false, conflictBehavior: 'allow' },
+        },
+    ]);
+
     return <dialog ref={dialog} {...mergeSx('external-import-dialog', styles.dialog)} aria-labelledby={titleId}
         onCancel={event => { event.preventDefault(); dismiss(); }}
         onClose={event => {
@@ -85,12 +110,7 @@ export function ExternalImportDialog({ importLink, close, openFilePicker }: {
             <h2 id={titleId} {...stylex.props(styles.title)}>{translate('Import by link')}</h2>
             {phase === 'edit' ? <textarea ref={textarea} {...mergeSx('text_pole', styles.textarea)} rows={4}
                 aria-label={translate('Link or ID')} placeholder={translate('Link or ID, one per line')}
-                spellCheck={false} value={input} onChange={event => setInput(event.target.value)}
-                onKeyDown={event => {
-                    if (event.key !== 'Enter' || (!event.ctrlKey && !event.metaKey) || event.nativeEvent.isComposing) return;
-                    event.preventDefault();
-                    void submit();
-                }} /> : <>
+                spellCheck={false} value={input} onChange={event => setInput(event.target.value)} /> : <>
                 <output ref={status} tabIndex={-1} className={phase === 'importing' ? undefined : 'sr-only'}>
                     {phase === 'importing' ? translate('Importing…') : translate('Import complete')}
                 </output>

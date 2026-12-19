@@ -10,8 +10,8 @@ test('workspace route exit closes owned popups and leaves unrelated dialogs alon
     expect(typeof bootAt).toBe('number');
 
     await page.evaluate(async () => {
-        const { POPUP_TYPE, Popup } = await import('/scripts/popup.js');
-        const { getWorkspacePopupPanels, openWorkspacePopupPanel } = await import('/react/login/workspace/popup-panels.js');
+        const { POPUP_TYPE, Popup } = await window.__emberDeskTest.load('popup');
+        const { getWorkspacePopupPanels, openWorkspacePopupPanel } = await window.__emberDeskTest.load('popup-panels');
         const state = {
             closeCalls: [],
             releases: [],
@@ -69,7 +69,7 @@ test('late tag-manager open after leaving and re-entering the workspace does not
     let requestStarted;
     const started = new Promise(resolve => { requestStarted = resolve; });
     const gate = new Promise(resolve => { releaseRequest = resolve; });
-    await page.route('**/scripts/tag-color-picker.js', async route => {
+    await page.route('**/*tag-color-picker*.js', async route => {
         requestStarted();
         await gate;
         await route.continue();
@@ -77,11 +77,11 @@ test('late tag-manager open after leaving and re-entering the workspace does not
     await testSetup.awaitST({ page });
     await page.evaluate(() => { history.pushState({}, '', '/'); window.dispatchEvent(new PopStateEvent('popstate')); });
     await expect.poll(() => page.evaluate(async () => {
-        const runtime = await import('/react/login/workspace/popup-panels.js');
+        const runtime = await window.__emberDeskTest.load('popup-panels');
         return runtime.isDeclarativePopupPanelsActivationCurrent(runtime.getDeclarativePopupPanelsActivation());
     })).toBe(true);
     await page.evaluate(async () => {
-        const { openCharacterTagManager } = await import('/scripts/tags.js');
+        const { openCharacterTagManager } = await window.__emberDeskTest.load('characters');
         window.__lateTagOpen = openCharacterTagManager();
     });
     await started;
@@ -95,14 +95,14 @@ test('late tag-manager open after leaving and re-entering the workspace does not
         window.dispatchEvent(new PopStateEvent('popstate'));
     }, '/');
     await expect.poll(() => page.evaluate(async () => {
-        const runtime = await import('/react/login/workspace/popup-panels.js');
+        const runtime = await window.__emberDeskTest.load('popup-panels');
         return runtime.isDeclarativePopupPanelsActivationCurrent(runtime.getDeclarativePopupPanelsActivation());
     })).toBe(true);
     releaseRequest();
     await page.evaluate(() => window.__lateTagOpen);
     await expect(page.locator('#tag_view_list')).toHaveCount(0);
     await page.evaluate(async () => {
-        const { openCharacterTagManager } = await import('/scripts/tags.js');
+        const { openCharacterTagManager } = await window.__emberDeskTest.load('characters');
         window.__freshTagOpen = openCharacterTagManager();
     });
     await expect(page.locator('#tag_view_list')).toBeVisible();

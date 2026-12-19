@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { getWorkspaceSettingsStore } from '../../stores/workspace-settings-store';
 
-import { translate, useTranslated } from '@/compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { ChatComposerFields } from './ChatComposerFields';
 
 const settingsStore = getWorkspaceSettingsStore();
@@ -11,7 +11,7 @@ const getOnlineStatus = () => settingsStore.getState().onlineStatus;
  * The shell passes its service instance across the bundle boundary. Existing
  * generation controls still set button visibility through the preserved IDs.
  */
-type ComposerService = typeof import('../../../public/scripts/main-chat-composer-service.js');
+type ComposerService = typeof import('../../stores/composer-store');
 type ComposerSnapshot = ReturnType<ComposerService['getComposerSnapshot']>;
 
 export interface ChatComposerProps {

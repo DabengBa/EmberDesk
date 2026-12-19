@@ -8,9 +8,11 @@ import type { WorkspacePromptPanel } from './WorkspacePromptPanel';
 import type { SelectChatPopup } from '../select-chat/SelectChatPopup';
 import type { ReactWorkspaceShellChromeProps, WorkspaceOptionsMenu } from '../../workspace-panels';
 import type { DialogueDelMesRuntime, DialoguePopupContent, DialoguePopupControls, DialoguePopupInput } from '../dialogue-popups/DialoguePopups';
-import { installWorkspaceI18n } from '../../compat/i18n.js';
-import { installFrontendFrameRuntime } from '../../compat/frontend-frames';
-import { getInstalledWorkspaceSettingsLifecycle, openWorkspaceSettingsDrawer } from '../../compat/workspace-settings';
+import { getRequestHeaders, loadCsrfToken } from '../../lib/request-context';
+import { accountStorage } from '../../lib/account-storage';
+import { initLocales } from '../../lib/i18n/index';
+import { installFrontendFrameRuntime } from '../../lib/frontend-frames/index';
+import { getInstalledWorkspaceSettingsLifecycle, openWorkspaceSettingsDrawer } from '../../lib/settings/workspace-settings';
 
 
 import {
@@ -19,7 +21,7 @@ import {
     captureWorkspaceInitialRouteTarget,
     completeWorkspaceRouteHydration,
     syncWorkspaceSessionFromRuntime,
-} from '../../lib/workspace-route-bridge';
+} from '../../lib/workspace-route-sync';
 import { installWorkspaceRouteTargetHandler } from '../../stores/workspace-session-store';
 import { completeWorkspaceStartup, initializeWorkspace, initializeWorkspaceUi, initStandaloneMode, prepareWorkspaceRuntime, startWorkspaceRuntime } from '../../lib/workspace-startup';
 import { patchMarkdownProcessor, reloadMarkdownProcessor } from '../../lib/generation/markdown.js';
@@ -27,16 +29,16 @@ import { createPopupRuntime } from '../local-dialogs/PopupRuntime';
 import { createWorkspaceStartupProfile, getWorkspaceStartupProfile, roundStartupTime } from '../../lib/workspace-startup-profile.js';
 import { getWorkspaceSettingsOwner } from '../../stores/workspace-settings-store';
 import { editedMessageId, isChatSaving } from '../../stores/chat-store';
-import { characters, getCharacterExportPopup, getWorkspaceShellChromeStateSnapshot, this_chid } from '../../compat/workspace-characters';
+import { characters, getCharacterExportPopup, getWorkspaceShellChromeStateSnapshot, this_chid } from '../../lib/characters/workspace-characters';
 import { bindWorkspacePanelDismissal, createWorkspaceChildSlotOwner, createWorkspaceDrawerService, deactivateWorkspaceShellSlot, getInstalledWorkspaceDrawerService, installWorkspaceChildSlotOwner, installWorkspaceDrawerPorts, openWorkspaceShellPromptManager, openWorkspaceShellRegex, setWorkspaceShellSlotPinned } from '../../lib/workspace-drawer-domain';
-import type { WorkspaceShellCommands, WorkspaceShellSlotKey } from '../../compat/workspace-commands';
-import { clearWorldInfoPanelProps } from '../../compat/world-info-panel-props';
-import { clearCharacterAuthoringPanelProps } from '../../compat/character-authoring-panel-props';
+import type { WorkspaceShellCommands, WorkspaceShellSlotKey } from '../../lib/workspace/commands';
+import { clearWorldInfoPanelProps } from '../../lib/world-info/panel-store';
+import { clearCharacterAuthoringPanelProps } from '../../lib/characters/authoring-panel-store';
 import { createExportPopupDismissal } from '../../lib/history-panel-service';
 import { createWorkspaceShellChromeSync } from '../../lib/workspace-shell-chrome';
-import { createWorkspaceBulkDeleteProps, createWorkspaceDialogueProps } from '../../compat/workspace-dialogue';
+import { createWorkspaceBulkDeleteProps, createWorkspaceDialogueProps } from '../../lib/chat/dialogue-store';
 import { installSettingsDrawerCloseGuard } from './WorkspaceSettingsPanel';
-import { getWorkspaceMainChat, refreshMainChatPresentation, scheduleMainChatMessageListPanelRefresh } from '../../compat/workspace-main-chat';
+import { getWorkspaceMainChat, refreshMainChatPresentation, scheduleMainChatMessageListPanelRefresh } from '../../lib/chat/main-chat-store';
 import { animation_duration, animation_easing } from '../../lib/workspace-motion';
 import { updateOptionsMenuState } from '../options-menu/options-menu-state';
 import { getWorkspaceHistoryProps } from '../../lib/chat/history-ops.js';
@@ -123,20 +125,13 @@ async function prepareWorkspaceBootstrap() {
 captureWorkspaceInitialRouteTarget();
 activateWorkspaceRouteRuntime();
 installWorkspaceRouteTargetHandler(applyWorkspaceRouteTargetFromRuntime);
-const { prepareWorkspacePanels } = await import('../../compat/workspace-panels-entry');
-await prepareWorkspacePanels();
+const [{ installWorkspacePanelsModule }, workspacePanels] = await Promise.all([
+    import('../../lib/workspace/panels-bridge.js'),
+    import('../../workspace-panels'),
+]);
+installWorkspacePanelsModule({ ...workspacePanels });
 
 await loadClassicScript('/lib/polyfill.js');
-// Use original URLs so dependencies and the browser entry share module state.
-// The native graph must initialize i18n before loading any domain ports.
-// Absolute URLs also prevent Vite dev from appending ?import to native module identities.
-const eventsPath = new URL('/lib/eventemitter.js', location.href).href;
-await import(/* @vite-ignore */ eventsPath);
-const i18nPath = new URL('/scripts/i18n.js', location.href).href;
-const i18n = await import(/* @vite-ignore */ i18nPath);
-installWorkspaceI18n(i18n);
-const storagePath = new URL('/scripts/util/AccountStorage.js', location.href).href;
-const { accountStorage } = await import(/* @vite-ignore */ storagePath);
 installWorkspaceDrawerPorts({ storage: accountStorage, factory: createWorkspaceDrawerService });
 const drawer = getInstalledWorkspaceDrawerService();
 if (!drawer) throw new Error('Workspace drawer service is not installed');
@@ -147,39 +142,37 @@ installWorkspaceChildSlotOwner(createWorkspaceChildSlotOwner({
     clearCharacterAuthoringProps: clearCharacterAuthoringPanelProps,
 }));
 installSettingsDrawerCloseGuard();
-    return i18n;
 }
 async function loadWorkspaceRuntimeModules() {
-const domainUrl = (name: string) => new URL(`/react/login/workspace/${name}.js`, location.href).href;
-const settings = await import(/* @vite-ignore */ domainUrl('settings-runtime'));
+const settings = await import('../../lib/settings/runtime.js');
 settings.installSettingsDrawer();
-const perf = await import(/* @vite-ignore */ domainUrl('perf-hooks'));
+const perf = await import('../../lib/workspace-perf-hooks.js');
 perf.installWorkspacePerfHooks();
-const worldInfo = await import(/* @vite-ignore */ domainUrl('world-info-owner'));
+const worldInfo = await import('../../lib/characters/world-info-runtime.js');
 worldInfo.installWorldInfoRuntime();
-const generation = await import(/* @vite-ignore */ domainUrl('generation-runtime'));
+const generation = await import('../../lib/generation/runtime.js');
 generation.installGenerationContext();
-const history = await import(/* @vite-ignore */ domainUrl('chat-history-runtime'));
+const history = await import('../../lib/chat/history-runtime.js');
 history.installHistoryCommands();
-const chat = await import(/* @vite-ignore */ domainUrl('chat-session-runtime'));
+const chat = await import('../../lib/chat/session-runtime.js');
 chat.installChatSessionRuntime();
-const library = await import(/* @vite-ignore */ domainUrl('character-library-runtime'));
+const library = await import('../../lib/characters/library-runtime.js');
 library.installCharacterTags();
-const character = await import(/* @vite-ignore */ domainUrl('character-lifecycle-ports'));
+const character = await import('../../lib/characters/lifecycle-ports.js');
 character.installCharacterLifecycle();
-const mainChat = await import(/* @vite-ignore */ domainUrl('main-chat-runtime'));
+const mainChat = await import('../main-chat/main-chat-runtime.js');
 mainChat.installMessageRuntime();
 mainChat.installMainChatPresentation();
-const authoring = await import(/* @vite-ignore */ domainUrl('character-authoring-runtime'));
+const authoring = await import('../../lib/characters/authoring-runtime.js');
 authoring.installCharacterAuthoringEvents();
 perf.markWorkspaceDomainStartup();
-const notifications = await import(/* @vite-ignore */ domainUrl('toast-lifecycle'));
+const notifications = await import('../../lib/workspace-toast-lifecycle.js');
 notifications.configureWorkspaceToasts();
 library.installCharacterGroupOverlay();
 history.installChatMemoryEvents();
 library.installCharacterLibraryFilter();
 library.installCharacterReadRuntime();
-const connectivity = await import(/* @vite-ignore */ domainUrl('connectivity-runtime'));
+const connectivity = await import('../../lib/workspace-connectivity-runtime.js');
 connectivity.startWorkspaceConnectivity();
 generation.installGenerationEvents();
 generation.installGenerationFacade();
@@ -187,18 +180,14 @@ settings.installSettingsLifecycle();
 connectivity.installWorkspaceRealtime();
 character.installCharacterHotswapRuntime();
 history.installChatHistoryRuntime();
-const routes = await import(/* @vite-ignore */ domainUrl('route-owners'));
+const routes = await import('../../lib/workspace-route-owners.js');
 routes.installWorkspaceRoutes();
-const chatOpsPath = new URL('/react/login/workspace/chat-ops.js', location.href).href;
-const { deleteMessagesFrom } = await import(/* @vite-ignore */ chatOpsPath);
-const characterLifecyclePath = new URL('/react/login/workspace/character-lifecycle.js', location.href).href;
-const { createOrEditCharacter, getCharacters, startCharacterRealtime, openWorkspaceShellCharacterLibrary, openWorkspaceShellCharacterAuthoring, getCharacterAuthoringMirror, runCharacterNavigation, toggleCharacterFormFavorite } = await import(/* @vite-ignore */ characterLifecyclePath);
+const { deleteMessagesFrom } = await import('../../lib/chat/chat-ops-service.js');
+const { createOrEditCharacter, getCharacters, startCharacterRealtime, openWorkspaceShellCharacterLibrary, openWorkspaceShellCharacterAuthoring, getCharacterAuthoringMirror, runCharacterNavigation, toggleCharacterFormFavorite } = await import('../../lib/characters/character-lifecycle-service.js');
 await installFrontendFrameRuntime();
-const requestContextPath = new URL('/scripts/request-context.js', location.href).href;
-const { getRequestHeaders, loadCsrfToken } = await import(/* @vite-ignore */ requestContextPath);
-const { cancelWorkspaceSpeech, deferredStartup, loadWorkspaceNativeStartupTasks } = await import('../../compat/workspace-startup-native');
+const { cancelWorkspaceSpeech, deferredStartup, loadWorkspaceNativeStartupTasks } = await import('../../lib/workspace-startup-orchestrator');
 const { stopStreamingOnWorkspaceUnload } = await import('../../lib/generation/shared-state');
-const { canContinueLastReply, canRegenerateLastReply, sendTextareaMessage, stopGeneration } = await import('../../compat/workspace-generation-compat.js');
+const { canContinueLastReply, canRegenerateLastReply, sendTextareaMessage, stopGeneration } = await import('../../lib/generation/facade.js');
 const { composer, characterFiles, createCharacterExport, openWorldInfo, showBranchChatButtons, emitAppReady, initLateNativeFeatures, initMessageActions, getChatPreparationTasks, getCharacterPreparationTasks, preparationTasks, uiTasks, installUiContexts, installOpenAIServices, installAuxiliaryPanels, hydrateFeatures, requestComposerFocus, createPromptPanelProps, runOptionsMenuCommand, ...nativeInitializationTasks } = await loadWorkspaceNativeStartupTasks();
     return { deleteMessagesFrom, createOrEditCharacter, getCharacters, startCharacterRealtime, openWorkspaceShellCharacterLibrary, openWorkspaceShellCharacterAuthoring, getCharacterAuthoringMirror, runCharacterNavigation, toggleCharacterFormFavorite, getRequestHeaders, loadCsrfToken, cancelWorkspaceSpeech, deferredStartup, stopStreamingOnWorkspaceUnload, canContinueLastReply, canRegenerateLastReply, sendTextareaMessage, stopGeneration, composer, characterFiles, createCharacterExport, openWorldInfo, showBranchChatButtons, emitAppReady, initLateNativeFeatures, initMessageActions, getChatPreparationTasks, getCharacterPreparationTasks, preparationTasks, uiTasks, installUiContexts, installOpenAIServices, installAuxiliaryPanels, hydrateFeatures, requestComposerFocus, createPromptPanelProps, runOptionsMenuCommand, ...nativeInitializationTasks };
 }
@@ -275,8 +264,9 @@ function createWorkspaceCompletionPorts(deps: any) {
 }
 export function startWorkspace(commitPanels: (panels: WorkspacePanelProps) => void, revealWorkspace: () => void): Promise<void> {
     // StrictMode can run mount effects twice. The native workspace has one runtime per document.
-    return startup ??= (async () => {
-        const i18n = await prepareWorkspaceBootstrap();
+    if (startup) return startup;
+    const run = (async () => {
+        await prepareWorkspaceBootstrap();
     const { deleteMessagesFrom, createOrEditCharacter, getCharacters, startCharacterRealtime, openWorkspaceShellCharacterLibrary, openWorkspaceShellCharacterAuthoring, getCharacterAuthoringMirror, runCharacterNavigation, toggleCharacterFormFavorite, getRequestHeaders, loadCsrfToken, cancelWorkspaceSpeech, deferredStartup, stopStreamingOnWorkspaceUnload, canContinueLastReply, canRegenerateLastReply, sendTextareaMessage, stopGeneration, composer, characterFiles, createCharacterExport, openWorldInfo, showBranchChatButtons, emitAppReady, initLateNativeFeatures, initMessageActions, getChatPreparationTasks, getCharacterPreparationTasks, preparationTasks, uiTasks, installUiContexts, installOpenAIServices, installAuxiliaryPanels, hydrateFeatures, requestComposerFocus, createPromptPanelProps, runOptionsMenuCommand, ...nativeInitializationTasks } = await loadWorkspaceRuntimeModules();
 
         const characterExport = createCharacterExport({ createOrEditCharacter, getRequestHeaders });
@@ -322,7 +312,7 @@ export function startWorkspace(commitPanels: (panels: WorkspacePanelProps) => vo
                     refreshMainChatPresentation,
                 ),
 
-                initLocales: i18n.initLocales,
+                initLocales,
                 measure: measureStartupStage,
                 currentAvatar: () => this_chid === undefined ? null : characters[Number(this_chid)]?.avatar ?? null,
                 syncSession: replace => syncWorkspaceSessionFromRuntime({ replace }),
@@ -342,4 +332,11 @@ export function startWorkspace(commitPanels: (panels: WorkspacePanelProps) => vo
             }),
         });
     })();
+    startup = run;
+    return run.catch((error) => {
+        if (startup === run) {
+            startup = undefined;
+        }
+        throw error;
+    });
 }

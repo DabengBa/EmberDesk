@@ -41,7 +41,7 @@ function withScriptContractFixture(files, callback) {
 
 async function importRequestContextModule() {
     vi.resetModules();
-    return import('../public/scripts/request-context.js');
+    return import('../app/lib/request-context.ts');
 }
 
 const originalGlobals = {
@@ -60,6 +60,7 @@ afterEach(() => {
 describe('script.js composition-root reverse-import contract', () => {
     test('retired singleton and runtime entry are absent', () => {
         expect(fs.existsSync(path.join(repoRoot, 'public/script.js'))).toBe(false);
+        expect(fs.existsSync(path.join(repoRoot, 'public/scripts'))).toBe(false);
         expect(fs.existsSync(path.join(repoRoot, 'app/compat/workspace-runtime.ts'))).toBe(false);
         expect(read('app/components/workspace/workspace-entry.ts')).not.toMatch(/(?:from\s*|import\s*\()['"](?:[^'"]*\/)?script\.js(?:[?#][^'"]*)?['"]/);
     });
@@ -211,7 +212,7 @@ describe('native-ready entry DOM contracts', () => {
     });
 
     test.each(['confirm', 'cancel'])('dialogue hide %s retains its class and display contract', kind => {
-        const source = read('app/compat/workspace-dialogue.ts');
+        const source = read('app/lib/chat/dialogue-store.ts');
         const start = source.indexOf('hide: kind => {');
         const end = source.indexOf('schedule: callback =>', start);
         expect(start).toBeGreaterThanOrEqual(0);
@@ -237,11 +238,11 @@ describe('workspace bootstrap contract', () => {
         expect(entry).toContain('dialogue: createWorkspaceDialogueProps()');
         expect(entry).toContain('return initializeWorkspace({');
         expect(entry).toContain('...nativeInitializationTasks, loadCsrfToken');
-        const native = read('app/compat/workspace-startup-native.ts');
+        const native = read('app/lib/workspace-startup-orchestrator.ts');
         expect(entry).toContain('installAuxiliaryPanels();');
         expect(native).toContain('!getChatMemoryView()');
 
-        expect(native).toContain('import(\'/scripts/secrets.js\')');
+        expect(native).toContain('import(\'./generation/secrets.js\')');
         expect(native).toContain('initSecrets, readSecretState, initSystemMessages, initTokenizers, initPresetManager,');
         expect(native).toContain('initChatUtilities(mergeAttachmentFiles)');
         expect(native).toContain('initOpenAI()');
@@ -252,12 +253,12 @@ describe('workspace bootstrap contract', () => {
 });
 test('React initialization installs native UI contexts through the app startup owner', () => {
     const entry = fs.readFileSync(new URL('../app/components/workspace/workspace-entry.ts', import.meta.url), 'utf8');
-    const nativeStartup = fs.readFileSync(new URL('../app/compat/workspace-startup-native.ts', import.meta.url), 'utf8');
+    const nativeStartup = fs.readFileSync(new URL('../app/lib/workspace-startup-orchestrator.ts', import.meta.url), 'utf8');
     expect(entry).toContain('loadSettings: () => getInstalledWorkspaceSettingsLifecycle().getSettings()');
     expect(entry).toContain('installContexts: () => deps.installUiContexts(refreshMainChatPresentation)');
     expect(entry).toContain('mountChat: refreshMainChatPresentation');
     expect(entry).toContain('scheduleChatPresentation: scheduleMainChatMessageListPanelRefresh');
-    expect(entry).toMatch(/import \{[^}]*scheduleMainChatMessageListPanelRefresh[^}]*\} from '\.\.\/\.\.\/compat\/workspace-main-chat';/);
+    expect(entry).toMatch(/import \{[^}]*scheduleMainChatMessageListPanelRefresh[^}]*\} from '\.\.\/\.\.\/lib\/chat\/main-chat-store';/);
     expect(entry).not.toContain('createWorkspaceInitializationBindings');
     expect(nativeStartup).toContain('saveSettings: (loopCounter?: number, options?: unknown) => getInstalledWorkspaceSettingsLifecycle().saveSettings(loopCounter, options)');
     expect(nativeStartup).toContain('installWorkspaceUiContexts({');

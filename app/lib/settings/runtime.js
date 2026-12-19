@@ -1,5 +1,5 @@
-import toastr from '/scripts/notifications.js';
-import { stopGeneration, sendTextareaMessage } from '/react/login/workspace/generation-compat.js';
+import toastr from '../notifications.js';
+import { stopGeneration, sendTextareaMessage } from '../generation/facade.js';
 import {
     getBackgroundSettings,
     installWorkspaceSettingsDrawerRuntime,
@@ -12,9 +12,9 @@ import {
     publishOnlineStatus,
     settings,
     settingsReady,
-} from '/react/login/workspace/settings.js';
-import { getWorldInfoSettings, setWorldInfoSettings, world_names } from '/scripts/world-info.js';
-import { loadPowerUserSettings, power_user, forceCharacterEditorTokenize, applyPowerUserSettings } from '/scripts/power-user.js';
+} from './workspace-settings.ts';
+import { getWorldInfoSettings, setWorldInfoSettings, world_names } from '../world-info/world-info.js';
+import { loadPowerUserSettings, power_user, forceCharacterEditorTokenize, applyPowerUserSettings, DEFAULT_CONTEXT, INERT_INSTRUCT } from './power-user.js';
 import {
     setupChatCompletionPromptManager,
     loadOpenAISettings,
@@ -24,44 +24,83 @@ import {
     refreshOpenAIPresetService,
     amount_gen,
     max_context,
-    main_api,
     setAmountGen,
     setMaxContext,
-    setMainApi,
-} from '/scripts/openai.js';
-import { debounce, download, cancelDebounce } from '/scripts/utils.js';
-import { DEFAULT_SAVE_EDIT_TIMEOUT } from '/scripts/constants.js';
-import { feature_settings } from '/scripts/feature-settings.js';
-import { tag_map, tags, loadTagsSettings, getTagKeyForEntity } from '/scripts/tags.js';
-import { t } from '/scripts/i18n.js';
-import { resolvePersistedCurrentVersion, resolveStartupSettingsPlan } from '/scripts/startup-helpers.js';
-import { setSelectedWorldInfo } from '/scripts/world-info-state.js';
-import { beginSettingsSaveSnapshot, finishSettingsSaveSnapshot } from '/scripts/character-sort-save-guard.js';
-import { initMacros } from '/scripts/macros.js';
-import { setUserControls } from '/scripts/user.js';
-import { validateDisabledSamplers } from '/scripts/samplerSelect.js';
-import { AbortReason } from '/scripts/util/AbortReason.js';
-import { getComposerSnapshot } from '/scripts/main-chat-composer-service.js';
-import { getContext } from '/scripts/st-context.js';
-import { accountStorage } from '/scripts/util/AccountStorage.js';
-import { event_types, eventSource } from '/scripts/events.js';
-import { compressRequest, setRequestCompressionConfig } from '/scripts/request-compression.js';
-import { loadEarlierChatMessages } from '/scripts/chat-ops-service.js';
-import { withWorkspaceTabHeader } from '/scripts/workspace-realtime.js';
-import { fetchWithCsrfRecovery, getRequestHeaders } from '/scripts/request-context.js';
-import { createReactRuntimeProvider } from '/scripts/react-runtime-provider.js';
+} from '../generation/openai/openai.js';
+import { main_api, setMainApi } from './workspace-settings.ts';
+import { debounce, download, cancelDebounce } from '../utils/index.ts';
+import { DEFAULT_SAVE_EDIT_TIMEOUT } from '../constants.ts';
+import { feature_settings } from './feature-settings.js';
+import { tag_map, tags, loadTagsSettings, getTagKeyForEntity } from '../tags/index.js';
+import { t } from '../i18n/runtime.ts';
+import { resolvePersistedCurrentVersion, resolveStartupSettingsPlan } from '../startup-helpers.ts';
+import { setSelectedWorldInfo } from '../world-info/world-info-state.js';
+import { beginSettingsSaveSnapshot, finishSettingsSaveSnapshot } from '../characters/sort-save-guard.ts';
+import { initMacros } from '../macros/legacy-macros.js';
+import { registerMacrosShellContext } from '../macros/shell-context.js';
+import { setUserControls } from '../user.ts';
+import { validateDisabledSamplers } from '../generation/presets/samplerSelect.js';
+import { AbortReason } from '../utils/AbortReason.js';
+import { getComposerSnapshot } from '../../stores/composer-store.ts';
+import { characters, name2, this_chid } from '../characters/workspace-characters.ts';
+import { streamingProcessor } from '../generation/shared-state-runtime.ts';
+import {
+    addGlobalVariable, addLocalVariable, decrementGlobalVariable, decrementLocalVariable,
+    deleteGlobalVariable, deleteLocalVariable, existsGlobalVariable, existsLocalVariable,
+    getGlobalVariable, getLocalVariable, incrementGlobalVariable, incrementLocalVariable,
+    setGlobalVariable, setLocalVariable,
+} from '../generation/variables.js';
+import { accountStorage } from '../account-storage.ts';
+import { event_types, eventSource } from '../events.ts';
+import { compressRequest, setRequestCompressionConfig } from '../generation/request-compression.js';
+import { loadEarlierChatMessages } from '../chat/chat-ops-service.js';
+import { withWorkspaceTabHeader } from '../realtime/workspace-realtime.js';
+import { fetchWithCsrfRecovery, getRequestHeaders } from '../request-context.ts';
+import { createReactRuntimeProvider } from './react-runtime-provider.js';
 import { mountReactMainChatMessageListPanel } from '../../components/main-chat/main-chat-runtime.js';
 import { measureStartupStage } from '../workspace-perf-hooks.js';
-import { deferredStartup } from '/react/login/workspace/startup-native.js';
+import { deferredStartup } from '../workspace-startup-state.ts';
 import { writeSelectedButton, active_character, writeActiveCharacter } from '../characters/lifecycle-ports.js';
 import { generationCaller } from '../generation/runtime.js';
+
+const macroVariables = {
+    local: {
+        get: getLocalVariable,
+        set: setLocalVariable,
+        del: deleteLocalVariable,
+        add: addLocalVariable,
+        inc: incrementLocalVariable,
+        dec: decrementLocalVariable,
+        has: existsLocalVariable,
+    },
+    global: {
+        get: getGlobalVariable,
+        set: setGlobalVariable,
+        del: deleteGlobalVariable,
+        add: addGlobalVariable,
+        inc: incrementGlobalVariable,
+        dec: decrementGlobalVariable,
+        has: existsGlobalVariable,
+    },
+};
+
+registerMacrosShellContext({ DEFAULT_CONTEXT, INERT_INSTRUCT, getContext: () => ({ variables: macroVariables }), feature_settings });
 
 const settingsOwner = getWorkspaceSettingsOwner();
 
 const runtimeSettingsConflict = createSettingsWriteOwner();
 
 const reactRuntimePort = createReactRuntimeProvider({
-    getContext: () => ({ ...getContext(), providerStatus: settingsOwner.getOnlineStatus() }),
+    getContext: () => ({
+        chatId: characters[this_chid]?.chat,
+        characterId: this_chid,
+        name2,
+        streamingProcessor,
+        providerStatus: settingsOwner.getOnlineStatus(),
+        chatCompletionSettings: oai_settings,
+        powerUserSettings: power_user,
+        featureSettings: feature_settings,
+    }),
     eventSource,
     eventTypes: event_types,
     commands: {
@@ -78,7 +117,11 @@ const reactRuntimePort = createReactRuntimeProvider({
             // A response already in flight may arrive after a runtime conflict.
             // Do not let it replace any of the still-unreconciled local values.
             if (runtimeSettingsConflict.hasConflict()) return;
-            const context = getContext();
+            const runtimeTargets = {
+                chatCompletionSettings: oai_settings,
+                powerUserSettings: power_user,
+                featureSettings: feature_settings,
+            };
             const mappings = [
                 ['chatCompletionSettings', 'oai_settings'],
                 ['powerUserSettings', 'power_user'],
@@ -86,7 +129,7 @@ const reactRuntimePort = createReactRuntimeProvider({
             ];
 
             for (const [runtimeKey, settingsKey] of mappings) {
-                const runtimeSettings = context?.[runtimeKey];
+                const runtimeSettings = runtimeTargets[runtimeKey];
                 const savedSettings = settings?.[settingsKey];
                 if (
                     runtimeSettings
@@ -147,7 +190,7 @@ export function installSettingsDrawer() {
     installWorkspaceSettingsDrawerRuntime(reactRuntimePort);
 }
 
-export { DEFAULT_SAVE_EDIT_TIMEOUT } from '/scripts/constants.js';
+export { DEFAULT_SAVE_EDIT_TIMEOUT } from '../constants.ts';
 
 export let saveSettingsDebounced;
 
@@ -353,3 +396,17 @@ export {
     reactRuntimePort,
     settingsLifecycle,
 };
+
+// Shared runtime re-exports consumed by workspace bootstrap.
+export {
+    feature_settings,
+    saveMetadataDebounced,
+    UNSET_VALUE,
+    writeExtensionField,
+    writeExtensionFieldBulk,
+} from './feature-settings.js';
+export { power_user, registerDebugFunction, forceCharacterEditorTokenize } from './power-user.js';
+export { hideLoader, showLoader } from '../dom/loader.js';
+export { callGenericPopup, Popup, POPUP_RESULT, POPUP_TYPE } from '../dialogs/popup.js';
+export { humanizedDateTime, isMobile, shouldSendOnEnter } from '../dom/RossAscends-mods.js';
+export { importFromExternalUrl } from '../utils/utils.js';

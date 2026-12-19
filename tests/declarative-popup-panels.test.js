@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const read = relative => readFileSync(new URL(`../${relative}`, import.meta.url), 'utf8');
 
 test('popup panel stores publish owner state with independent session cleanup', async () => {
-    const store = await import('../app/compat/declarative-popup-panels.ts');
+    const store = await import('../app/lib/workspace/declarative-popup-panels.ts');
     const notify = vi.fn();
     const previousDocument = globalThis.document;
     globalThis.document = {
@@ -66,8 +66,8 @@ test('popup panel stores publish owner state with independent session cleanup', 
 
 test('the three popup surfaces are published declaratively, not mounted imperatively', () => {
     const panels = read('app/workspace-panels.tsx');
-    const tags = read('public/scripts/tags.js') + read('public/scripts/character-tags-popup.js');
-    const bulk = read('public/scripts/BulkEditOverlay.js') + read('public/scripts/bulk-edit-tag-popup.js');
+    const tags = read('app/lib/tags/index.js') + read('app/lib/tags/popup.js');
+    const bulk = read('app/lib/characters/bulk-edit/BulkEditOverlay.js') + read('app/lib/characters/bulk-edit/tag-popup.js');
     const lifecycle = read('app/lib/characters/character-lifecycle-service.js') + read('app/lib/characters/character-lifecycle-world-popup.js');
     const host = read('app/components/workspace/WorkspaceDeclarativePopupPanels.tsx');
 

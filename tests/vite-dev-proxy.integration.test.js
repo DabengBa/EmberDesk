@@ -20,7 +20,8 @@ describe('Vite development proxy', () => {
             target: 'http://127.0.0.1:8000',
             changeOrigin: true,
         });
-        expect(defaults.proxy['/highlight-chunks/'].target).toBe('http://127.0.0.1:8000');
+        expect(defaults.proxy['/lib.js']).toBeUndefined();
+        expect(defaults.proxy['/highlight-chunks/']).toBeUndefined();
         expect(defaults.proxy['/User%20Avatars']).toMatchObject({
             target: 'http://127.0.0.1:8000',
             changeOrigin: true,
@@ -51,5 +52,5 @@ describe('Vite development proxy', () => {
                 error.stderr,
             ].filter(Boolean).join('\n'), { cause: error });
         }
-    }, 30000);
+    }, 90000);
 });

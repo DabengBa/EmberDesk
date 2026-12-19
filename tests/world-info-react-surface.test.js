@@ -19,7 +19,7 @@ describe('World Info drawer React surface', () => {
     const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
     const panel = readRepoFile('app/components/panels/WorldInfoPanel.tsx');
     const workspace = readRepoFile('app/workspace-panels.tsx');
-    const worldInfoJs = readRepoFile('public/scripts/world-info.js');
+    const worldInfoJs = readRepoFile('app/lib/world-info/world-info.js');
 
     test('drawer shell is preserved while owned inner markup is replaced by React host', () => {
         expect(indexHtml).toContain('id="WorldInfo"');
@@ -70,7 +70,7 @@ describe('World Info drawer React surface', () => {
         expect(indexHtml).toContain('<WorldInfoPanel />');
         expect(panel).not.toContain('WorldInfoEditorMirror');
         const entry = readRepoFile('app/components/workspace/workspace-entry.ts');
-        const native = readRepoFile('app/compat/workspace-startup-native.ts');
+        const native = readRepoFile('app/lib/workspace-startup-orchestrator.ts');
         expect(entry).not.toContain('worldInfoSelector');
         expect(native).not.toContain('worldInfoSelectorRuntime');
         expect(worldInfoJs).not.toContain('loadWorkspacePanelsModule');

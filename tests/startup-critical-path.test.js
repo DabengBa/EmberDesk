@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { resolvePersistedCurrentVersion, resolveStartupSettingsPlan } from '../public/scripts/startup-helpers.js';
+import { resolvePersistedCurrentVersion, resolveStartupSettingsPlan } from '../app/lib/startup-helpers.ts';
 
 describe('resolveStartupSettingsPlan', () => {
     test('preserves startup flags without an extension loading plan', () => {

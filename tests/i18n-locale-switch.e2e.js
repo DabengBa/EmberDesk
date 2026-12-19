@@ -70,7 +70,7 @@ test.describe('UI locale switching', () => {
             await page.reload();
             await testSetup.awaitST({ page });
             await page.evaluate(async () => {
-                const { setOnlineStatus } = await import('/react/login/workspace/settings-runtime.js');
+                const { setOnlineStatus } = await window.__emberDeskTest.load('settings-runtime');
                 setOnlineStatus('locale-test');
             });
             await page.locator('#options_button').click();
@@ -81,7 +81,7 @@ test.describe('UI locale switching', () => {
             await expect(page.locator('#option_wire_log')).toHaveAccessibleName(wireLog);
             await expect(page.locator('#send_textarea_hint')).toHaveText('');
             await page.evaluate(async () => {
-                const { setOnlineStatus } = await import('/react/login/workspace/settings-runtime.js');
+                const { setOnlineStatus } = await window.__emberDeskTest.load('settings-runtime');
                 setOnlineStatus('no_connection');
             });
             await expect(page.locator('#send_textarea_hint')).toHaveText(offlineHint);
@@ -159,7 +159,7 @@ test.describe('UI locale switching', () => {
             await route.fulfill({ json: data });
         });
         await page.evaluate(async () => {
-            const { initLocales } = await import('/scripts/i18n.js');
+            const { initLocales } = await window.__emberDeskTest.load('foundation');
             await initLocales();
         });
 
@@ -241,7 +241,7 @@ test.describe('UI locale switching', () => {
 
         // 4. A delayed string resolves under the active locale, not the boot locale.
         const delayed = await page.evaluate(async () => {
-            const { translate } = await import('/scripts/i18n.js');
+            const { translate } = await window.__emberDeskTest.load('foundation');
             await new Promise(resolve => setTimeout(resolve, 50));
             return translate('Save');
         });

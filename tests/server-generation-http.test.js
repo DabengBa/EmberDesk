@@ -11,7 +11,7 @@ import { upsertCanonicalCharacter } from '../src/endpoints/character-store.ts';
 import { getCanonicalSettingsDocument, upsertCanonicalSettingsDocument } from '../src/endpoints/settings-store.ts';
 import { upsertCanonicalWorldInfoBook } from '../src/endpoints/world-info-store.ts';
 import { router as filesRouter } from '../src/endpoints/files.ts';
-import { createChatMemoryCore } from '../public/scripts/chat-memory-shared.js';
+import { createChatMemoryCore } from '../app/lib/chat/memory/chat-memory-shared.js';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ed-generation-http-'));
 const config = path.join(root, 'config.jsonc');

@@ -1,5 +1,5 @@
 import { describe, expect, vi, test } from 'vitest';
-import { createSortSaveGuard } from '../public/scripts/character-sort-save-guard.js';
+import { createSortSaveGuard } from '../app/lib/characters/sort-save-guard.ts';
 
 function setup() {
     const listeners = new Set();

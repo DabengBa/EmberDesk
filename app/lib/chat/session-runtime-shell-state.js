@@ -1,8 +1,8 @@
-import { getWorkspaceBulkDeleteController } from '/react/login/workspace/dialogue.js';
-import { is_send_press, extension_prompts, setExtensionPrompts } from '/react/login/workspace/generation-compat.js';
-import { characters, this_chid, name2, menu_type, getCurrentChatId } from '/react/login/workspace/characters.js';
+import { getWorkspaceBulkDeleteController } from './dialogue-store.ts';
+import { is_send_press, extension_prompts, setExtensionPrompts } from '../generation/facade.js';
+import { characters, this_chid, name2, menu_type, getCurrentChatId } from '../characters/workspace-characters.ts';
 import { selected_button, writeSelectedButton, setCharacterId, setCharacterName } from '../characters/lifecycle-ports.js';
-import { power_user, applyStylePins } from '/scripts/power-user.js';
+import { power_user, applyStylePins } from '../settings/power-user.js';
 import {
     delay,
     sortMoments,
@@ -13,12 +13,12 @@ import {
     uuidv4,
     equalsIgnoreCaseAndAccents,
     clamp,
-} from '/scripts/utils.js';
-import { DEFAULT_SAVE_EDIT_TIMEOUT } from '/scripts/constants.js';
-import { cancelDebouncedMetadataSave } from '/scripts/feature-settings.js';
-import { t } from '/scripts/i18n.js';
-import { saveTokenCache } from '/scripts/tokenizers.js';
-import { loader } from '/scripts/action-loader.js';
+} from '../utils/index.ts';
+import { DEFAULT_SAVE_EDIT_TIMEOUT } from '../constants.ts';
+import { cancelDebouncedMetadataSave } from '../settings/feature-settings.js';
+import { t } from '../i18n/runtime.ts';
+import { saveTokenCache } from '../tokenizers/index.ts';
+import { loader } from '../dom/action-loader.js';
 import {
     chat,
     chat_metadata,
@@ -27,12 +27,12 @@ import {
     setChatSaving,
     editedMessageId as this_edit_mes_id,
     setEditedMessageId,
-} from '/react/login/workspace/chat-state.js';
-import { POPUP_TYPE, Popup, callGenericPopup } from '/scripts/popup.js';
-import { event_types, eventSource } from '/scripts/events.js';
-import { compressRequest } from '/scripts/request-compression.js';
-import { unshallowCharacter } from '/scripts/character-lifecycle-service.js';
-import { openCharacterChatLegacy } from '/scripts/chat-ops-service.js';
+} from '../../stores/chat-store.ts';
+import { POPUP_TYPE, Popup, callGenericPopup } from '../dialogs/popup.js';
+import { event_types, eventSource } from '../events.ts';
+import { compressRequest } from '../generation/request-compression.js';
+import { unshallowCharacter } from '../characters/character-lifecycle-service.js';
+import { openCharacterChatLegacy } from './chat-ops-service.js';
 import {
     mainChatVisibleStartIndices,
     deleteMainChatMessageListScrollSnapshot,
@@ -44,7 +44,7 @@ import {
     writeReactMainChatProjectionCleared,
     mainChatMessageUiState,
     mountReactMainChatMessageListPanel,
-    chatRoot,
+    getChatRoot,
     redisplayChat,
     getChatMessageCommands,
     closeMessageEditor,
@@ -52,10 +52,10 @@ import {
 import { itemizedPrompts, generationCaller } from '../generation/runtime.js';
 import { setActiveCharacter } from '../settings/runtime.js';
 import { select_rm_characters } from '../characters/library-runtime.js';
-import { syncWorkspaceSessionFromRuntime } from '/react/login/workspace/route-bridge.js';
-import { getLastMessageId } from '/scripts/macros.js';
-import { humanizedDateTime } from '/scripts/RossAscends-mods.js';
-import { system_message_types } from '/scripts/system-messages.js';
+import { syncWorkspaceSessionFromRuntime } from '../workspace-route-sync.ts';
+import { getLastMessageId } from '../macros/legacy-macros.js';
+import { humanizedDateTime } from '../dom/RossAscends-mods.js';
+import { system_message_types } from './messages/system-messages.js';
 
 function createShellState(ports) {
     const { neutralCharacterName, getChatSaveTimeout, setChatSaveTimeout } = ports;
@@ -66,7 +66,7 @@ function createShellState(ports) {
         set this_edit_mes_id(value) { setEditedMessageId(value); },
         get characters() { return characters; },
         get chat() { return chat; },
-        get chatElement() { return chatRoot; },
+        get chatElement() { return getChatRoot(); },
         get chat_metadata() { return chat_metadata; },
         get extension_prompts() { return extension_prompts; },
         get is_delete_mode() { return getWorkspaceBulkDeleteController().getSnapshot().active; },

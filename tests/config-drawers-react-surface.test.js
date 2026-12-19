@@ -4,7 +4,7 @@ import { readRepoFile } from './helpers/frontend-compatibility-contract.js';
 describe('retired Advanced Formatting drawer', () => {
     test('drawer host, mount adapter, and panel component are gone', () => {
         const indexHtml = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
-        const adapter = readRepoFile('public/scripts/power-user.js');
+        const adapter = readRepoFile('app/lib/settings/power-user.js');
         const workspacePanels = readRepoFile('app/workspace-panels.tsx');
 
         expect(indexHtml).not.toContain('id="AdvancedFormatting"');
@@ -14,8 +14,8 @@ describe('retired Advanced Formatting drawer', () => {
     });
 
     test('retired drawer element ids are not rebound by legacy modules', () => {
-        const powerUser = readRepoFile('public/scripts/power-user.js');
-        const reasoning = readRepoFile('public/scripts/reasoning.js');
+        const powerUser = readRepoFile('app/lib/settings/power-user.js');
+        const reasoning = readRepoFile('app/lib/chat/reasoning/reasoning.js');
 
         for (const source of [powerUser, reasoning]) {
             expect(source).not.toContain('#sysprompt_select');
@@ -27,7 +27,7 @@ describe('retired Advanced Formatting drawer', () => {
     });
 
     test('tokenizer options are data-driven, not DOM-discovered', () => {
-        const tokenizers = readRepoFile('public/scripts/tokenizers.js');
+        const tokenizers = readRepoFile('app/lib/tokenizers/index.ts');
         expect(tokenizers).toContain('TOKENIZER_OPTIONS');
         expect(tokenizers).not.toContain('$(\'#tokenizer\')');
         expect(tokenizers).not.toContain('$(\'#tokenizer\').find(\'option\')');
@@ -46,7 +46,7 @@ describe('retired formatting preset managers', () => {
     });
 
     test('legacy preset-manager keeps openai delegation only', () => {
-        const presetManager = readRepoFile('public/scripts/preset-manager.js');
+        const presetManager = readRepoFile('app/lib/generation/presets/preset-manager.js');
 
         for (const helper of [
             'getFormattingPresetList',
@@ -66,8 +66,8 @@ describe('retired formatting preset managers', () => {
     });
 
     test('runtime command contract has no formattingPreset bridge', () => {
-        const provider = readRepoFile('public/scripts/react-runtime-provider.js');
-        const port = readRepoFile('app/compat/runtime-port.ts');
+        const provider = readRepoFile('app/lib/settings/react-runtime-provider.js');
+        const port = readRepoFile('app/lib/settings/runtime-port.ts');
 
         expect(provider).not.toContain('formattingPreset');
         expect(port).not.toContain('formattingPreset');

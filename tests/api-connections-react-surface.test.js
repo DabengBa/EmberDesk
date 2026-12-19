@@ -52,8 +52,8 @@ describe('API connections drawer retirement', () => {
     });
 
     test('provider actions route through the runtime command port', () => {
-        const providerSource = readRepoFile('public/scripts/react-runtime-provider.js');
-        const portSource = readRepoFile('app/compat/runtime-port.ts');
+        const providerSource = readRepoFile('app/lib/settings/react-runtime-provider.js');
+        const portSource = readRepoFile('app/lib/settings/runtime-port.ts');
         const runtimeSource = readRepoFile('app/lib/settings/runtime.js');
 
         expect(runtimeSource).toContain('connectProvider: input => connectProviderConnection(input)');
@@ -64,7 +64,7 @@ describe('API connections drawer retirement', () => {
         expect(portSource).toContain('connectProvider(input: ProviderConnectionInput): Promise<ProviderConnectionResult>');
         expect(portSource).toContain('testProviderConnection(input: ProviderConnectionInput): Promise<ProviderConnectionResult>');
 
-        const openaiSource = readRepoFile('public/scripts/openai-connection.js');
+        const openaiSource = readRepoFile('app/lib/generation/openai/openai-connection.js');
         expect(openaiSource).toContain('export function connectProviderConnection(input)');
         expect(openaiSource).toContain('export function testProviderConnection(input)');
         // No DOM-coupled drawer triggers remain in the provider module.

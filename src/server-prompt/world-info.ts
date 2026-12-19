@@ -1,5 +1,5 @@
-import { parseRegexFromString } from '../../public/scripts/world-info-keywords.js';
-import { escapeRegex } from '../../public/scripts/util/primitives.js';
+import { parseRegexFromString } from '../../app/lib/world-info/world-info-keywords.js';
+import { escapeRegex } from '../../app/lib/utils/primitives.ts';
 
 import { array, record, string, worldInfoSettings, type RecordView, type ServerPromptSnapshot } from './snapshot.ts';
 

@@ -5,7 +5,7 @@ test('pinned side drawers stay outside the workspace and do not intercept its co
     await page.setViewportSize({ width: 1440, height: 900 });
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { setWorkspaceDrawer } = await import('/react/login/workspace/drawer-state.js');
+        const { setWorkspaceDrawer } = await window.__emberDeskTest.load('drawer-state');
         for (const id of ['left-nav-panel', 'right-nav-panel']) {
             setWorkspaceDrawer(id, { open: true, pinned: true });
         }

@@ -3,15 +3,14 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { installCharacterLibrarySearch } from '../app/lib/characters/character-library-owner.js';
 
-vi.doMock('../public/scripts/notifications.js', () => ({ default: {} }));
-vi.doMock('../public/scripts/events.js', () => ({ eventSource: {}, event_types: {} }));
-vi.doMock('../public/scripts/character-authoring.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
-vi.doMock('../public/scripts/character-list-state.js', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: vi.fn() }));
-vi.doMock('../public/scripts/request-context.js', () => ({ getRequestHeaders: vi.fn() }));
-vi.doMock('../public/scripts/workspace-panels-react-bridge.js', () => ({ loadWorkspacePanelsModule: vi.fn() }));
-vi.doMock('../public/scripts/utils.js', () => ({ escapeHtml: value => value, waitUntilCondition: vi.fn() }));
-vi.doMock('../public/scripts/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
-const lifecycle = await import('../public/scripts/character-lifecycle-service.js');
+vi.doMock('../app/lib/notifications.js', () => ({ default: {} }));
+vi.doMock('../app/lib/events.ts', () => ({ eventSource: {}, event_types: {} }));
+vi.doMock('../app/lib/characters/authoring-model.js', () => ({ buildCharacterAuthoringFormData: vi.fn(), getCharacterAuthoringWriteUrl: vi.fn() }));
+vi.doMock('../app/lib/characters/list-state.ts', () => ({ getCharacterDeleteCandidates: vi.fn(), shouldRefreshCharacterAfterEdit: vi.fn() }));
+vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: vi.fn() }));
+vi.doMock('../app/lib/workspace/panels-bridge.js', () => ({ loadWorkspacePanelsModule: vi.fn() }));
+vi.doMock('../app/lib/dialogs/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
+const lifecycle = await import('../app/lib/characters/character-lifecycle-service.js');
 
 test('real create-mode hide and selection visibility preserve inline and stylesheet display across repeated switches', () => {
     const option = { nodeName: 'OPTION', style: { display: '' }, cssHidden: true, isConnected: true };

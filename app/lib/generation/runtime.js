@@ -4,7 +4,7 @@ import {
     extractMessageFromData,
     extractJsonFromData,
     flushWIInjections,
-} from '/react/login/workspace/prompt-runtime.js';
+} from './prompt-runtime.js';
 import {
     createGenerationCallerService,
     createGenerationDispatch,
@@ -17,52 +17,52 @@ import {
     createGenerationControls,
     buildRawGenerationPrompt,
     installGenerationCompatFacade,
-} from '/react/login/workspace/generation-compat.js';
-import toastr from '/scripts/notifications.js';
-import { updateOptionsMenuState } from '/react/login/workspace/options-menu-state.js';
-import { scheduleMainChatMessageListPanelRefresh } from '/react/login/workspace/main-chat.js';
-import { this_chid, name2, getCurrentChatId } from '/react/login/workspace/characters.js';
+} from './facade.js';
+import toastr from '../notifications.js';
+import { updateOptionsMenuState } from '../../components/options-menu/options-menu-state.ts';
+import { scheduleMainChatMessageListPanelRefresh } from '../chat/main-chat-store.ts';
+import { this_chid, name2, getCurrentChatId } from '../characters/workspace-characters.ts';
 
 import { neutralCharacterName, newAssistantChat } from '../chat/session-runtime.js';
 import { settingsOwner } from '../settings/runtime.js';
-import { flushEphemeralStoppingStrings } from '/scripts/power-user.js';
+import { flushEphemeralStoppingStrings } from '../settings/power-user.js';
 import {
     sendOpenAIRequest,
     oai_settings,
     chat_completion_sources,
     getChatCompletionModel,
     amount_gen,
-    main_api,
     setAmountGen,
-} from '/scripts/openai.js';
-import { trimToEndSentence } from '/scripts/utils.js';
+} from './openai/openai.js';
+import { main_api } from '../settings/workspace-settings.ts';
+import { trimToEndSentence } from '../utils/index.ts';
 
 
-import { createQuietGenerationLifecycleContract } from '/scripts/chat-generation-lifecycle.js';
-import { createGenerationCommand, createGenerationRequestEnvelope, installGenerationAttemptExecutor } from '/scripts/chat-generation-command-service.js';
-import { endPipelineRun } from '/scripts/reply-pipeline.js';
+import { createQuietGenerationLifecycleContract } from './shared-state.ts';
+import { createGenerationCommand, createGenerationRequestEnvelope, installGenerationAttemptExecutor } from './shared-state.ts';
+import { endPipelineRun } from './pipeline/reply-pipeline.js';
 
 
-import { t } from '/scripts/i18n.js';
+import { t } from '../i18n/runtime.ts';
 
-import { hasPendingFileAttachment } from '/scripts/chats.js';
+import { hasPendingFileAttachment } from '../chat/pending-attachment.ts';
 import {
     chat,
     chat_metadata,
     getChatMetadataSession,
     editedMessageId as this_edit_mes_id,
     setEditedMessageId,
-} from '/react/login/workspace/chat-state.js';
-import { setComposerValue, getComposerSnapshot } from '/scripts/main-chat-composer-service.js';
+} from '../../stores/chat-store.ts';
+import { setComposerValue, getComposerSnapshot } from '../../stores/composer-store.ts';
 
-import { removeReasoningFromString } from '/scripts/reasoning.js';
-import { system_message_types } from '/scripts/system-messages.js';
-import { event_types, eventSource } from '/scripts/events.js';
+import { removeReasoningFromString } from '../chat/reasoning/reasoning.js';
+import { system_message_types } from '../chat/messages/system-messages.js';
+import { event_types, eventSource } from '../events.ts';
 
-import { executeGenerationRequestInShell, getCurrentGenerationContextIdentity, isUserStoppedGeneration } from '/react/login/workspace/generation-service.js';
-import { cleanUpMessage, scrollChatToBottom } from '/scripts/message-service.js';
-import { createGenerationRuntimeControls, getGenerationLifecycleService, registerGenerationShellContext } from '/scripts/generation-shell-context.js';
-import { saveChatConditional, saveChatDebounced } from '/scripts/chat-ops-service.js';
+import { executeGenerationRequestInShell, getCurrentGenerationContextIdentity, isUserStoppedGeneration } from './service.ts';
+import { cleanUpMessage, scrollChatToBottom } from '../chat/messages/message-service.js';
+import { createGenerationRuntimeControls, getGenerationLifecycleService, registerGenerationShellContext } from './generation-shell-context.js';
+import { saveChatConditional, saveChatDebounced } from '../chat/chat-ops-service.js';
 
 
 import {
@@ -80,7 +80,7 @@ import {
 } from '../../components/main-chat/main-chat-runtime.js';
 import { createGenerationShellContextFromPorts } from './runtime-shell-context.js';
 import { createGenerationShellRuntimePorts } from './runtime-shell-ports.js';
-import { createRuntimeWorkspaceBridge } from './runtime-workspace-bridge.js';
+import { createRuntimeWorkspaceBridge } from './runtime-workspace.js';
 import { createBiasStringReader } from './runtime-bias.js';
 import { createGenerationUnblocker } from './runtime-unblock.js';
 
@@ -164,7 +164,7 @@ const {
 export { installGenerationEvents };
 
 const generationRuntimeControls = createGenerationRuntimeControls({
-    load: () => import('/react/login/workspace/generation-attempt.js'),
+    load: () => import('./attempt-executor.ts'),
     readIdentity: getCurrentGenerationContextIdentity,
 
     installAttempt: installGenerationAttemptExecutor,
@@ -430,3 +430,34 @@ export {
     activateSendButtons,
     deactivateSendButtons,
 };
+
+// Re-exports for generation facade and runtime consumers
+export * from './facade.js';
+export * from './prompt-runtime.js';
+export { main_api } from '../settings/workspace-settings.ts';
+export { registerGenerationUiPorts } from './ui-ports.js';
+export { ensureMessageMediaIsArray, getCharacterAvatar, scrollOnMediaLoad } from '../chat/messages/message-service.js';
+export {
+    oai_settings,
+    chat_completion_sources,
+    connectProviderConnection,
+    getChatCompletionModel,
+    amount_gen,
+    max_context,
+    sendOpenAIRequest,
+    promptManager,
+    setupChatCompletionPromptManager,
+    buildChatCompletionRequest,
+    saveOpenAIPreset,
+    applyOpenAIPreset,
+} from './openai/openai.js';
+export { getPresetManager, saveSettingsStrict } from './presets/preset-manager.js';
+export { validateDisabledSamplers } from './presets/samplerSelect.js';
+export { init as initToolBindings, getToolBindings, getToolBindingsBridge, reloadUserToolBindings, syncPipelineToolBindings } from './tools/tool-bindings.js';
+export { ToolManager } from './tools/tool-calling.js';
+export { initReplyPipeline, beginPipelineRun, endPipelineRun } from './pipeline/reply-pipeline.js';
+export { getPipelineRunState, normalizeReplyPipeline, pipelineTriggerTag, stripPipelineMarkup } from './pipeline/reply-pipeline-core.js';
+export * from './secrets.js';
+export * from './variables.js';
+export * from './custom-request.js';
+export { getGenerationLifecycleService, getGenerationShellContext, registerGenerationShellContext } from './generation-shell-context.js';

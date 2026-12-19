@@ -7,7 +7,7 @@ const { createGenerationLifecycleService } = await loadTsModule('app/lib/generat
 const lifecycle = createGenerationLifecycleService(() => ({}));
 
 // Exercise the actual send boundary with controlled transport and assembly.
-const source = await readFile(new URL('../public/scripts/openai-request.js', import.meta.url), 'utf8');
+const source = await readFile(new URL('../app/lib/generation/openai/openai-request.js', import.meta.url), 'utf8');
 const start = source.indexOf('async function sendOpenAIRequest(');
 const end = source.indexOf('    if (!response.ok)', start);
 const send = new Function('oai_settings', 'getFallbackOpenAIModel', 'getChatCompletionModel', 'buildChatCompletionRequest', 'fetch', 'getRequestHeaders',

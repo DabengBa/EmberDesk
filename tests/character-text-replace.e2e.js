@@ -13,7 +13,7 @@ const markerAfter = 'BetaMarker';
 
 async function openCharacterLibrary(page) {
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         getContext().chatCompletionSettings.chat_memory_enabled = false;
     });
     const panelButton = page.locator('[data-react-workspace-shell-chrome] nav button[data-workspace-shell-panel-entry="characterLibrary"]');
@@ -182,7 +182,7 @@ test.describe('character text replace', () => {
             await route.fulfill({ status: 500 });
         });
         await page.evaluate(async () => {
-            const { saveMetadataDebounced } = await import('/scripts/feature-settings.js');
+            const { saveMetadataDebounced } = await window.__emberDeskTest.load('feature-settings');
             saveMetadataDebounced();
         });
         await dialog.getByRole('button', { name: '完成', exact: true }).click();
@@ -524,11 +524,11 @@ test('pending chat and metadata are saved before the replacement request', async
     await page.clock.install({ time: clockStart });
     await page.clock.pauseAt(clockStart + 1000);
     const currentChatFile = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         context.chat[0].mes = 'Pending chat marker';
         context.chatMetadata.pendingTestMarker = 'Pending metadata marker';
-        const { saveMetadataDebounced } = await import('/scripts/feature-settings.js');
+        const { saveMetadataDebounced } = await window.__emberDeskTest.load('feature-settings');
         saveMetadataDebounced();
         return context.getCurrentChatId();
     });

@@ -3,15 +3,14 @@ import { readFile } from 'node:fs/promises';
 
 // The i18n engine imports power-user's browser-wide dependency graph only to
 // register debug actions. Keep the real locale engine and data in this test.
-vi.doMock('../public/scripts/power-user.js', () => ({ registerDebugFunction: vi.fn() }));
-vi.doMock('../public/scripts/notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn() } }));
+vi.doMock('../app/lib/notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn() } }));
 const originalMutationObserver = globalThis.MutationObserver;
 globalThis.MutationObserver = class { observe() {} };
 const {
     createCharacterListLifecycle,
     syncBulkSelectionDomState,
     updateBulkDeleteButtonState,
-} = await import('../public/scripts/character-list-state.js');
+} = await import('../app/lib/characters/list-state.ts');
 if (originalMutationObserver === undefined) delete globalThis.MutationObserver;
 else globalThis.MutationObserver = originalMutationObserver;
 
@@ -208,8 +207,8 @@ async function withDocumentLanguage(language, callback) {
         };
         globalThis.$ = () => ({ find: () => ({ each() {} }) });
         await (async fn => { vi.resetModules(); try { return await fn(); } finally { vi.resetModules(); } })(async () => {
-            const engine = await import('../public/scripts/i18n.js');
-            const state = await import('../public/scripts/character-list-state.js');
+            const engine = await import('../app/lib/i18n/runtime.ts');
+            const state = await import('../app/lib/characters/list-state.ts');
             await engine.initLocales();
             callback(state);
         });

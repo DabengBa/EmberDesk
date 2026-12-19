@@ -1,5 +1,5 @@
-import { loadWorkspacePanelsModule } from '../../../public/scripts/workspace-panels-react-bridge.js';
-import toastr from '../../../public/scripts/notifications.js';
+import { loadWorkspacePanelsModule } from '../workspace/panels-bridge.js';
+import toastr from '../notifications.js';
 import {
     Popup,
     POPUP_TYPE,

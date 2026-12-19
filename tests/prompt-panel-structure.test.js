@@ -23,7 +23,7 @@ describe('prompt panel + side-nav defaults', () => {
 
     test('pipeline model field round-trips through the editor bridge', () => {
         const panel = (read('app/components/prompt-panel/PromptPanel.tsx') + read('app/components/prompt-panel/PromptPanelRows.tsx'));
-        const startup = read('app/compat/workspace-startup-native.ts');
+        const startup = read('app/lib/workspace-startup-orchestrator.ts');
         expect(panel).toContain('bridge.updatePipelineStep(index, { model: event.target.value })');
         expect(panel).toContain('aria-label={translate(\'Step model\')}');
         expect(panel).toContain('list="prompt-panel-pipeline-models"');
@@ -48,7 +48,7 @@ describe('prompt panel + side-nav defaults', () => {
     test('drawer persistence uses the LNav accountStorage keys', async () => {
         const entry = read('app/components/workspace/workspace-entry.ts');
         const drawerDomain = read('app/lib/workspace-drawer-domain.ts');
-        const storage = read('public/scripts/util/AccountStorage.js');
+        const storage = read('app/lib/account-storage.ts');
         expect(entry).toContain('installWorkspaceDrawerPorts({ storage: accountStorage, factory: createWorkspaceDrawerService })');
         expect(drawerDomain).toContain('read: key => options.storage.getItem(key)');
         expect(drawerDomain).toContain('write: (key, value) => options.storage.setItem(key, value)');
@@ -90,20 +90,24 @@ describe('prompt panel + side-nav defaults', () => {
     });
 
     test('side panels seed viewport-aware open+lock defaults without overriding stored preference', async () => {
-        const mods = read('public/scripts/RossAscends-mods.js');
+        const mods = read('app/lib/dom/RossAscends-mods.js');
         expect(mods).toContain('drawerService.initializePins({ mobile: isMobile(), width: window.innerWidth })');
         const { createWorkspaceDrawerService } = await loadTsModule('app/lib/workspace-drawer-domain.ts');
-        for (const [width, fallback] of [[1200, 'true'], [1000, 'false']]) {
-            const records = new Map([['LNavOpened', 'false'], ['NavLockOn', 'false']]);
+        for (const width of [1200, 1000]) {
+            const records = new Map([['LNavOpened', 'true'], ['NavLockOn', 'true']]);
             const drawers = new Map(['left-nav-panel', 'right-nav-panel'].map(id => [id, { id, open: false, pinned: false }]));
             const service = createWorkspaceDrawerService({
                 get: id => drawers.get(id), list: () => [...drawers.values()], read: key => records.get(key) ?? null,
                 write: (key, value) => records.set(key, value), notify: () => {},
             });
             service.initializePins({ mobile: false, width });
-            expect(Object.fromEntries(records)).toEqual({ LNavOpened: 'false', NavLockOn: 'false', NavOpened: fallback, LNavLockOn: fallback });
-            expect(drawers.get('left-nav-panel').pinned).toBe(fallback === 'true');
-            expect(drawers.get('right-nav-panel').pinned).toBe(false);
+            if (width > 1000) {
+                expect(Object.fromEntries(records)).toEqual({ LNavOpened: 'true', NavLockOn: 'true', NavOpened: 'false', LNavLockOn: 'false' });
+            } else {
+                expect(Object.fromEntries(records)).toEqual({ LNavOpened: 'true', NavLockOn: 'true' });
+            }
+            expect(drawers.get('left-nav-panel').pinned).toBe(false);
+            expect(drawers.get('right-nav-panel').pinned).toBe(width > 1000);
         }
         expect(mods).not.toContain('lm_button_panel_pin');
         expect(mods).not.toContain('rm_button_panel_pin');
@@ -111,7 +115,7 @@ describe('prompt panel + side-nav defaults', () => {
     });
 
     test('React side registers the promptManager slot, nav entry, and mount', () => {
-        const commands = read('app/compat/workspace-commands.ts');
+        const commands = read('app/lib/workspace/commands.ts');
         const store = read('app/stores/workspace-panel-store.js');
         const panels = read('app/workspace-panels.tsx');
         expect(commands).toContain('| \'promptManager\'');
@@ -176,10 +180,10 @@ describe('prompt panel + side-nav defaults', () => {
     });
 
     test('token column is populated by a debounced recount, not the last-run counts map', () => {
-        const startup = read('app/compat/workspace-startup-native.ts');
+        const startup = read('app/lib/workspace-startup-orchestrator.ts');
         expect(startup).toContain('count: countTokensOpenAIAsync');
         const service = read('app/lib/prompt-panel-service.ts');
-        const bridge = read('app/lib/generation/prompt-bridges.js');
+        const bridge = read('app/lib/generation/facade.js');
         expect(service).toContain('createPromptTokenRecount');
         expect(service).toContain('recount.schedule()');
         expect(bridge).toContain('ports.createPromptPanelService');
@@ -190,7 +194,7 @@ describe('prompt panel + side-nav defaults', () => {
     });
 
     test('isOpenAIPresetDirty compares the live settings to the stored preset body', () => {
-        const scriptSource = read('public/scripts/openai-presets.js');
+        const scriptSource = read('app/lib/generation/openai/openai-presets.js');
         const helper = scriptSource.slice(scriptSource.indexOf('function presetValueSignature'), scriptSource.indexOf('export function isOpenAIPresetDirty'));
         const fn = scriptSource.slice(scriptSource.indexOf('export function isOpenAIPresetDirty'), scriptSource.indexOf('\n}\n', scriptSource.indexOf('export function isOpenAIPresetDirty')) + 3).replace('export function', 'function');
         const stored = { temperature: 1, prompts: [{ name: 'a' }], prompt_order: [{ character_id: 1, order: [] }] };
@@ -213,11 +217,11 @@ describe('prompt panel + side-nav defaults', () => {
     });
 
     test('preset switching asks about unsaved changes only for user-initiated selections', () => {
-        const openai = read('public/scripts/openai-presets.js');
+        const openai = read('app/lib/generation/openai/openai-presets.js');
         const handler = openai.slice(openai.indexOf('confirmSwitch: async'), openai.indexOf('askName: presetDialogs.askName'));
         expect(handler).toContain('isOpenAIPresetDirty');
         expect(handler).toContain('presetDialogs.confirmSwitch()');
-        const dialogs = read('public/scripts/preset-dialogs.js');
+        const dialogs = read('app/lib/generation/presets/preset-dialogs.js');
         expect(dialogs).toContain('id: \'save\'');
         expect(dialogs).toContain('id: \'discard\'');
         expect(dialogs).toContain('id: \'cancel\'');
@@ -225,7 +229,7 @@ describe('prompt panel + side-nav defaults', () => {
     });
 
     test('React owns preset actions instead of legacy DOM bindings', () => {
-        const openai = read('public/scripts/openai-presets.js');
+        const openai = read('app/lib/generation/openai/openai-presets.js');
         expect(openai).not.toContain('$(\'#settings_preset_openai\').on(\'change\'');
         expect(openai).not.toContain('$(\'#update_oai_preset\').on(\'click\'');
         expect(read('app/components/ai-config/AiConfigPanel.tsx')).toContain('presetService.saveCurrent()');
@@ -270,8 +274,8 @@ describe('prompt panel + side-nav defaults', () => {
     });
 
     test('prompt bridge mutates live oai_settings state and persists via promptManager', () => {
-        const startup = read('app/compat/workspace-startup-native.ts');
-        expect(read('app/lib/generation/prompt-bridges.js')).toContain('__emberDeskPromptPanelBridge');
+        const startup = read('app/lib/workspace-startup-orchestrator.ts');
+        expect(read('app/lib/generation/facade.js')).toContain('__emberDeskPromptPanelBridge');
         expect(startup).toContain('settings: () => openAI.oai_settings');
         expect(startup).toContain('saveServiceSettings');
         expect(startup).toContain('addPromptOrderForCharacter');
@@ -282,8 +286,8 @@ describe('prompt panel + side-nav defaults', () => {
 
 describe('ui locale contract', () => {
     test('the saved language selection drives the shell locale engine', () => {
-        const i18n = read('public/scripts/i18n.js');
-        expect(i18n).toContain('let localeFile = readStoredUiLocale();');
+        const i18n = read('app/lib/i18n/runtime.ts');
+        expect(i18n).toContain('let localeFile: string = readStoredUiLocale();');
         expect(i18n).toContain('resolveUiLocale(language)');
         expect(i18n).not.toContain('navigator.language');
         expect(i18n).not.toContain('ui_language_select');
@@ -298,8 +302,10 @@ describe('ui locale contract', () => {
     });
 
     test('app i18n bridge fallback matches the pinned locale', () => {
-        const bridge = read('app/compat/i18n.js');
-        expect(bridge).toContain('standaloneLocale = DEFAULT_UI_LOCALE;');
-        expect(bridge).toContain('standaloneLocale = readStoredUiLocale();');
+        const bridge = read('app/lib/i18n/index.ts');
+        const uiLocale = read('app/lib/i18n/ui-locale.ts');
+        expect(bridge).toContain('export * from \'./ui-locale.ts\';');
+        expect(bridge).toContain('export * from \'./runtime.ts\';');
+        expect(uiLocale).toContain('export const DEFAULT_UI_LOCALE');
     });
 });

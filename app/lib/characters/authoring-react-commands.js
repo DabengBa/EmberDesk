@@ -1,7 +1,7 @@
-import toastr from '/scripts/notifications.js';
-import { scheduleMainChatMessageListPanelRefresh } from '/react/login/workspace/main-chat.js';
-import { is_send_press } from '/react/login/workspace/generation-compat.js';
-import { characters, this_chid, getCurrentChatId } from '/react/login/workspace/characters.js';
+import toastr from '../notifications.js';
+import { scheduleMainChatMessageListPanelRefresh } from '../chat/main-chat-store.ts';
+import { is_send_press } from '../generation/facade.js';
+import { characters, this_chid, getCurrentChatId } from './workspace-characters.ts';
 import { chatPublicationAccessors, cancelDebouncedChatSave } from '../chat/session-runtime.js';
 import {
     charSetAuxWorlds,
@@ -11,15 +11,17 @@ import {
     publishReactWorldInfoPanelSnapshot,
     loadWorldInfo,
     worldInfoCache,
-} from '/scripts/world-info.js';
-import { openBoundWorldInfoBook } from '/scripts/world-info-bound-book.js';
-import { power_user } from '/scripts/power-user.js';
-import { delay, getCharaFilename } from '/scripts/utils.js';
-import { cancelDebouncedMetadataSave } from '/scripts/feature-settings.js';
-import { t } from '/scripts/i18n.js';
-import { invalidateMainChatRenderProjection } from '/react/login/workspace/chat-render-model.js';
-import { createCharacterAuthoringDraft } from '/scripts/character-authoring.js';
-import { createWorkspacePanelCommandPort } from '/scripts/workspace-panel-host-controller.js';
+} from '../world-info/world-info.js';
+import { openBoundWorldInfoBook } from '../world-info/world-info-bound-book.js';
+import { registerWorldInfoUiPorts } from '../world-info/ui-ports.js';
+import { power_user } from '../settings/power-user.js';
+import { delay, getCharaFilename } from '../utils/index.ts';
+import { cancelDebouncedMetadataSave } from '../settings/feature-settings.js';
+import { t } from '../i18n/runtime.ts';
+import { invalidateMainChatRenderProjection } from '../chat/chat-render-model.js';
+import { createCharacterAuthoringDraft } from './authoring-model.js';
+import { createWorkspacePanelCommandPort } from '../workspace/panel-host.js';
+registerWorldInfoUiPorts({ createWorkspacePanelCommandPort });
 import {
     saveCharacterAuthoringFromPayload,
     getOneCharacter,
@@ -27,10 +29,10 @@ import {
     openCharacterWorldPopup,
     confirmCharacterDeletion,
     select_selected_character,
-} from '/scripts/character-lifecycle-service.js';
-import { setCharacterExternalMediaAuthorization } from '/scripts/character-external-media-authorization.js';
-import { saveChatConditional } from '/scripts/chat-ops-service.js';
-import { getRequestHeaders } from '/scripts/request-context.js';
+} from './character-lifecycle-service.js';
+import { setCharacterExternalMediaAuthorization } from './external-media-authorization.ts';
+import { saveChatConditional } from '../chat/chat-ops-service.js';
+import { getRequestHeaders } from '../request-context.ts';
 import { runtimeSettingsConflict } from '../settings/runtime.js';
 import { duplicateCharacter } from './library-runtime.js';
 import { getCharacterSource } from './lifecycle-ports.js';
@@ -38,7 +40,7 @@ import {
     getCurrentCharacterAuthoringMode,
     getCharacterCardTarget,
     chooseCharacterReplacement,
-} from './authoring-bridge.js';
+} from './authoring-runtime.js';
 import { select_rm_create } from './authoring-selection.js';
 
 function createExternalMediaCommand() {

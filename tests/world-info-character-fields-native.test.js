@@ -1,11 +1,11 @@
 import { afterEach, expect, vi, test } from 'vitest';
 
-vi.doMock('../public/scripts/notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn() } }));
-vi.doMock('../public/scripts/i18n.js', () => ({ translate: text => text }));
-const { createWorldInfoBookCommands } = await import('../public/scripts/world-info-book-commands.js');
-const { createWorldInfoBookSync } = await import('../public/scripts/world-info-book-sync.js');
-const { createWorldInfoReferenceUi } = await import('../public/scripts/world-info-reference-ui.js');
-const state = await import('../public/scripts/world-info-state.js');
+vi.doMock('../app/lib/notifications.js', () => ({ default: { info: vi.fn(), success: vi.fn() } }));
+vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: text => text }));
+const { createWorldInfoBookCommands } = await import('../app/lib/world-info/world-info-book-commands.js');
+const { createWorldInfoBookSync } = await import('../app/lib/world-info/world-info-book-sync.js');
+const { createWorldInfoReferenceUi } = await import('../app/lib/world-info/world-info-reference-ui.js');
+const state = await import('../app/lib/world-info/world-info-state.js');
 const original = { document: globalThis.document, $: globalThis.$, fetch: globalThis.fetch };
 afterEach(() => { Object.assign(globalThis, original); state.setWorldNames([]); state.setSelectedWorldInfo([]); });
 

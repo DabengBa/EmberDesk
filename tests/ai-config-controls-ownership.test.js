@@ -119,7 +119,8 @@ describe('AI config control ownership', () => {
             'aria-expanded={open}',
             '.querySelector<HTMLElement>(\'.preset-menu-trigger\')?.focus()',
             '.querySelector<HTMLElement>(\'.preset-popup-menu-item\')?.focus()',
-            'event.stopPropagation();',
+            'useHotkey(',
+            '\'Escape\'',
         ]) {
             expect(menu).toContain(marker);
         }

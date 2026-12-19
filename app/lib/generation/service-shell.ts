@@ -1,7 +1,8 @@
-import { getGenerationLifecycleService as getLegacyGenerationLifecycleService, requireGenerationShellContext } from '../../../public/scripts/generation-shell-context.js';
+import { getGenerationLifecycleService as getLegacyGenerationLifecycleService, requireGenerationShellContext } from './generation-shell-context.js';
+export { requireGenerationShellContext };
 import type { createGenerationLifecycleService } from './attempt-executor';
 import { formatMessageHistoryItem as formatHistoryItem } from '../chat/history-ops.js';
-import { getComposerSnapshot } from '../../../public/scripts/main-chat-composer-service.js';
+import { getComposerSnapshot } from '../../stores/composer-store';
 import { isUserStoppedGenerationError } from './shared-state';
 
 export function shell() {

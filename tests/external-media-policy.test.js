@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { isCharacterExternalMediaAllowed, isMediaUrlAllowed } from '../public/scripts/external-media-policy.js';
+import { isCharacterExternalMediaAllowed, isMediaUrlAllowed } from '../app/lib/chat/external-media-policy.ts';
 
 describe('external media policy', () => {
     const base = 'https://app.example:8443/chat';

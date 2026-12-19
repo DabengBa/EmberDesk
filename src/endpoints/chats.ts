@@ -14,7 +14,7 @@ import { registerChatSaveRoute, registerChatRenameRoute, registerChatDeleteRoute
 import { registerChatGenerationRoutes } from './chat-generation-routes.ts';
 import { registerChatMemoryRoutes } from './chat-memory-routes.ts';
 import { registerChatImportRoute } from './chat-import-routes.ts';
-import { registerChatExportRoute } from './chat-compatibility.ts';
+import { registerChatExportRoute } from './chat-export.ts';
 import { getCanonicalStorageSlice } from '../canonical-storage-slice-registry.ts';
 import { invalidateCanonicalAuditStatus } from '../canonical-sqlite-shadow-import.ts';
 import { readCanonicalChatPayload } from './canonical-chat-read-service.ts';

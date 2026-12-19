@@ -1,7 +1,15 @@
 import { afterEach, beforeEach, expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
-const read = name => readFileSync(new URL(`../public/scripts/${name}.js`, import.meta.url), 'utf8');
+const read = name => {
+    const map = {
+        utils: '../app/lib/utils/utils.js',
+        'chat-interactions': '../app/lib/chat/runtime/chat-interactions.js',
+    };
+    const target = map[name];
+    if (!target) throw new Error(`Unmapped native module key: ${name}`);
+    return readFileSync(new URL(target, import.meta.url), 'utf8');
+};
 const extract = (source, start, end, env = {}) => new Function(...Object.keys(env), `${source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start))).replace('export ', '')}; return ${start.match(/function\s+(\w+)/)[1]};`)(...Object.values(env));
 
 test('native height and CSS order utilities require no jQuery', async () => {
@@ -21,11 +29,11 @@ test('native height and CSS order utilities require no jQuery', async () => {
     expect(sort(a, b)).toBe(-3);
 });
 
-test('native shake does not reference a jQuery global', () => {
-    const shake = extract(read('utils'), 'export function shakeElement(', '\n/**');
+test('native shake does not reference a jQuery global', async () => {
+    const { shakeElement } = await import('../app/lib/utils/dom.ts');
     const animation = {};
     const element = { animate: vi.fn(() => animation) };
-    expect(shake(element, 12, 150, 'linear')).toBe(animation);
+    expect(shakeElement(element, 12, 150, 'linear')).toBe(animation);
     expect(element.animate).toHaveBeenCalledWith([{ transform: 'translateX(0)' }, { transform: 'translateX(12px)' }, { transform: 'translateX(0)' }], { duration: 150, easing: 'linear' });
 });
 
@@ -66,19 +74,19 @@ test('image swipe emits the native row before save and media refresh even if $ e
 });
 
 test('message adapters no longer use jQuery or collection-specific shell contracts', () => {
-    for (const file of ['public/scripts/message-service.js', 'public/scripts/chats.js', 'app/lib/chat/chat-ops-service.js', 'app/lib/generation/service.ts']) {
+    for (const file of ['app/lib/chat/messages/message-service.js', 'app/lib/chat/runtime/chats.js', 'app/lib/chat/chat-ops-service.js', 'app/lib/generation/service.ts']) {
         const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
         expect(source).not.toMatch(/\.jquery\b|\.pushStack\(|typeof \$ === 'function'|chatElement\?\.\[0\]|chatElement\[0\]/);
     }
 });
 
 // Exercise the actual media module with native DOM-shaped fixtures.
-vi.doMock('../public/scripts/notifications.js', () => ({ default: {} }));
-vi.doMock('../public/scripts/events.js', () => ({ eventSource: {}, event_types: {} }));
-vi.doMock('../public/scripts/frontend-frame.js', () => ({ isFrontendContent: () => false }));
-vi.doMock('../public/scripts/utils.js', () => ({ uuidv4: () => 'id', formatTime: value => String(value) }));
-const { registerMessageShellContext } = await import('../public/scripts/message-shell-context.js');
-const { appendMediaToMessage, updateMessageBlock } = await import('../public/scripts/message-service.js');
+vi.doMock('../app/lib/notifications.js', () => ({ default: {} }));
+vi.doMock('../app/lib/events.ts', () => ({ eventSource: {}, event_types: {} }));
+vi.doMock('../app/lib/frontend-frames/frontend-frame.js', () => ({ isFrontendContent: () => false }));
+vi.doMock('../app/lib/utils/utils.js', () => ({ uuidv4: () => 'id', formatTime: value => String(value) }));
+const { registerMessageShellContext } = await import('../app/lib/chat/message-shell-context.ts');
+const { appendMediaToMessage, updateMessageBlock } = await import('../app/lib/chat/messages/message-service.js');
 
 // Small DOM fixture; calls the actual module export and registered shell.
 class Element {

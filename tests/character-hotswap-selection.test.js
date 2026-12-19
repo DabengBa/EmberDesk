@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 test('hotswap selection reads native identity and ignores disabled or non-primary clicks', async () => {
-    const source = readFileSync(new URL('../public/scripts/RossAscends-mods.js', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../app/lib/dom/RossAscends-mods.js', import.meta.url), 'utf8');
     const start = source.indexOf('export async function favsToHotswap()');
     const end = source.indexOf('\n//changes input bar', start);
     const listeners = [];

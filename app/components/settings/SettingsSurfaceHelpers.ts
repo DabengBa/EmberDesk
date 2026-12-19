@@ -1,4 +1,4 @@
-import { translate } from '@/compat/i18n.js';
+import { translate } from '../../lib/i18n/index.ts';
 import { createSettingsWriteOwner } from '@/lib/settings-write-owner';
 import { settingsTabDefinitions } from '@/lib/settings-helpers.js';
 import { useQuery } from '@tanstack/react-query';

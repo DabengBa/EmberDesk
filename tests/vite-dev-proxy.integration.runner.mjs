@@ -92,41 +92,12 @@ try {
     await vite.listen();
     const origin = `http://127.0.0.1:${vite.httpServer.address().port}`;
 
-    async function fetchWorkspaceEntry(name, source, { hasDefault = false } = {}) {
-        const entry = await fetch(`${origin}/react/login/workspace/${name}.js`);
-        assert.match(entry.headers.get('content-type'), /javascript/);
-        const defaultExport = hasDefault ? `export { default } from ${JSON.stringify(source)};\n` : '';
-        assert.equal(await entry.text(), `export * from ${JSON.stringify(source)};\n${defaultExport}`);
-        const canonical = await fetch(`${origin}${source}`);
-        assert.equal(canonical.status, 200);
-        assert.match(canonical.headers.get('content-type'), /javascript/);
-        return canonical.text();
-    }
-
-    assert.match(await fetchWorkspaceEntry('drawer-domain', '/app/lib/workspace-drawer-domain.ts'), /createWorkspaceDrawerService/);
-    assert.match(await fetchWorkspaceEntry('generation-compat', '/app/compat/workspace-generation-compat.js'), /\/app\/lib\/generation\/shared-state\.ts/);
-    const generationSource = await fetchWorkspaceEntry('generation-service', '/app/lib/generation/service.ts');
+    const generationSource = await (await fetch(`${origin}/app/lib/generation/service.ts`)).text();
     assert.match(generationSource, /\/app\/lib\/generation\/service-shell\.ts/);
     const generationShell = await fetch(`${origin}/app/lib/generation/service-shell.ts`);
     assert.equal(generationShell.status, 200);
-    assert.match(await generationShell.text(), /from ["']\/scripts\/generation-shell-context\.js["']/);
+    assert.match(await generationShell.text(), /from ["']\/app\/lib\/generation\/generation-shell-context\.js["']/);
     assert.match(generationSource, /\/app\/lib\/generation\/shared-state\.ts/);
-    assert.match(await fetchWorkspaceEntry('generation-attempt', '/app/lib/generation/attempt-executor.ts'), /createGenerationLifecycleService/);
-    const actionLoaderSource = await fetchWorkspaceEntry('action-loader', '/app/compat/workspace-action-loader.js');
-    assert.match(actionLoaderSource, /from ["']\/scripts\/notifications\.js["']/);
-    assert.match(actionLoaderSource, /export function showActionLoader/);
-    assert.match(await fetchWorkspaceEntry('settings-runtime', '/app/lib/settings/runtime.js'), /saveSettingsDebounced/);
-    assert.match(await fetchWorkspaceEntry('notifications', '/app/compat/workspace-notifications.js', { hasDefault: true }), /export default notifications/);
-
-    const settingsRuntime = '/app/lib/settings/runtime.js';
-    const settingsModule = await vite.environments.client.moduleGraph.getModuleByUrl(settingsRuntime);
-    // Simulate Vite cache-busting this module after an edit in the dev server.
-    settingsModule.lastHMRTimestamp = Date.now();
-    const currentSettingsUrl = `${settingsRuntime}?t=${settingsModule.lastHMRTimestamp}`;
-    const lifecycle = await (await fetch(`${origin}/app/lib/characters/lifecycle-ports.js`)).text();
-    assert.ok(lifecycle.includes(`"${currentSettingsUrl}"`), 'Vite imports the current settings module');
-    const settingsEntry = await (await fetch(`${origin}/react/login/workspace/settings-runtime.js`)).text();
-    assert.equal(settingsEntry, `export * from ${JSON.stringify(currentSettingsUrl)};\n`);
 
     const csrf = await fetch(`${origin}/csrf-token`);
     assert.deepEqual(await csrf.json(), { token: 'fixture-token' });
@@ -143,8 +114,6 @@ try {
     assert.equal(protectedResponse.status, 204);
 
     for (const requestPath of [
-        '/lib.js',
-        '/highlight-chunks/example-Abc_123.js',
         '/style.css',
         '/css/user.css',
         '/scripts/example.js',
@@ -214,14 +183,17 @@ try {
     const stylex = await fetch(`${origin}/virtual:stylex.css`);
     assert.equal(stylex.status, 200);
     assert.match(stylex.headers.get('content-type'), /^text\/css/);
-    const sourceModule = await fetch(`${origin}/public/scripts/ui-locale.js`);
+    const sourceModule = await fetch(`${origin}/app/lib/i18n/ui-locale.ts`);
     assert.equal(sourceModule.status, 200);
-    assert.notEqual(await sourceModule.text(), 'backend:/public/scripts/ui-locale.js');
+    assert.notEqual(await sourceModule.text(), 'backend:/app/lib/i18n/ui-locale.ts');
     assert.equal((await fetch(`${origin}/not-a-page`, { headers: { accept: 'text/html' } })).status, 404);
     console.log('vite-dev-proxy: ok');
 } finally {
     await vite?.close();
-    if (backend.listening) await new Promise(resolve => backend.close(resolve));
+    if (backend.listening) {
+        backend.closeAllConnections?.();
+        await new Promise(resolve => backend.close(resolve));
+    }
     if (previousBackendOrigin === undefined) delete process.env.VITE_BACKEND_ORIGIN;
     else process.env.VITE_BACKEND_ORIGIN = previousBackendOrigin;
     if (previousDevPort === undefined) delete process.env.VITE_DEV_PORT;

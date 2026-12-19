@@ -3,18 +3,17 @@ import { readRepoFile } from './helpers/frontend-compatibility-contract.js';
 
 test('regex and tool-binding popup surfaces have one declarative React owner', () => {
     const panels = readRepoFile('app/workspace-panels.tsx');
-    const regex = readRepoFile('public/scripts/extensions/regex/index.js');
-    const bindings = readRepoFile('public/scripts/tool-bindings.js');
+    const regex = readRepoFile('app/lib/regex/index.js');
+    const bindings = readRepoFile('app/lib/generation/tools/tool-bindings.js');
     const owner = readRepoFile('app/components/workspace/WorkspaceWorkspacePopupPanels.tsx');
-    const store = readRepoFile('app/compat/workspace-popup-panels.ts');
+    const store = readRepoFile('app/lib/workspace/popup-panels.ts');
     const host = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
-    const bulk = readRepoFile('public/scripts/BulkEditOverlay.js');
+    const bulk = readRepoFile('app/lib/characters/bulk-edit/BulkEditOverlay.js');
     const bulkEditor = readRepoFile('app/components/tags/BulkTagEditor.tsx');
 
     // Native adapters publish snapshot data only; React owns popup content.
-    for (const adapter of [regex, bindings]) {
-        expect(adapter).toContain('import { openWorkspacePopupPanel } from \'/react/login/workspace/popup-panels.js\';');
-    }
+    expect(regex).toContain('import { openWorkspacePopupPanel } from \'../workspace/popup-panels.ts\';');
+    expect(bindings).toContain('import { openWorkspacePopupPanel } from \'../../workspace/popup-panels.ts\';');
     expect(readRepoFile('vite.config.ts')).not.toContain('\'workspace/runtime\':');
     expect(regex).not.toMatch(/workspacePanels\.mountRegex(Editor|Debugger|ImportTarget)\(/);
     expect(bindings).not.toContain('workspace.mountToolBindingEditor(');
@@ -57,7 +56,7 @@ test('regex and tool-binding popup surfaces have one declarative React owner', (
 });
 
 test('native regex popup commands and popup options are preserved', () => {
-    const source = readRepoFile('public/scripts/extensions/regex/index.js');
+    const source = readRepoFile('app/lib/regex/index.js');
     for (const token of [
         'callGenericPopup(html, POPUP_TYPE.TEXT, t`Step-by-step Transformation`, { wide: true })',
         'callGenericPopup(content, POPUP_TYPE.TEXT, t`Final Output`, { wide: true, large: true })',
@@ -72,8 +71,8 @@ test('native regex popup commands and popup options are preserved', () => {
 });
 
 test('popup panel stores support independent same-kind instances and workspace teardown', async () => {
-    const declarative = await import('../app/compat/declarative-popup-panels.ts');
-    const workspace = await import('../app/compat/workspace-popup-panels.ts');
+    const declarative = await import('../app/lib/workspace/declarative-popup-panels.ts');
+    const workspace = await import('../app/lib/workspace/popup-panels.ts');
     const previousDocument = globalThis.document;
     const listeners = new Map();
     const addListener = (event, listener) => {

@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 
 async function importFreshRenderService() {
-    return import('../public/scripts/chat-message-render-service.js');
+    return import('../app/lib/chat/messages/chat-message-render-service.js');
 }
 
 function createMessage(overrides = {}) {

@@ -1,4 +1,4 @@
-import { characters, this_chid } from '../../compat/workspace-characters';
+import { characters, this_chid } from '../characters/workspace-characters';
 import { chat_metadata } from '../../stores/chat-store';
 import { substituteParams } from '../macros/substitute.js';
 

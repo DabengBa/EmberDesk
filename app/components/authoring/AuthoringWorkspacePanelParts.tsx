@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type TextareaHTMLAttributes } from 'react';
+import { useHotkey } from '@tanstack/react-hotkeys';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
-import { translate, useTranslated } from '../../compat/i18n.js';
+import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { useAutosizeTextareaRef } from '../../lib/autosize-textarea';
 import { authoringStyles } from '../../styles/workspace-panels.styles.js';
 
@@ -38,6 +39,7 @@ export function AuthoringActionsMenu({ actions, disabled, onRun, onOpen }: {
     onOpen?: () => void;
 }) {
     const [open, setOpen] = useState(false);
+    const [menuElement, setMenuElement] = useState<HTMLDivElement | null>(null);
     const wrapRef = useRef<HTMLDivElement>(null);
     const menuRef = useRef<HTMLDivElement>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
@@ -45,6 +47,21 @@ export function AuthoringActionsMenu({ actions, disabled, onRun, onOpen }: {
         () => [...actions.filter(action => !action.danger), ...actions.filter(action => action.danger)],
         [actions],
     );
+    useHotkey(
+        'Escape',
+        () => {
+            setOpen(false);
+            triggerRef.current?.focus({ preventScroll: true });
+        },
+        {
+            target: menuElement,
+            enabled: open && Boolean(menuElement),
+            capture: true,
+            ignoreInputs: false,
+            stopPropagation: true,
+        },
+    );
+
     useEffect(() => {
         if (!open) return;
         const firstItem = menuRef.current?.querySelector('button');
@@ -52,18 +69,9 @@ export function AuthoringActionsMenu({ actions, disabled, onRun, onOpen }: {
         const onPointerDown = (event: PointerEvent) => {
             if (!wrapRef.current?.contains(event.target as Node)) setOpen(false);
         };
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                event.stopPropagation();
-                setOpen(false);
-                triggerRef.current?.focus({ preventScroll: true });
-            }
-        };
         document.addEventListener('pointerdown', onPointerDown, true);
-        document.addEventListener('keydown', onKeyDown, true);
         return () => {
             document.removeEventListener('pointerdown', onPointerDown, true);
-            document.removeEventListener('keydown', onKeyDown, true);
         };
     }, [open]);
     if (orderedActions.length === 0) return null;
@@ -88,7 +96,14 @@ export function AuthoringActionsMenu({ actions, disabled, onRun, onOpen }: {
                 <i className="fa-solid fa-ellipsis" aria-hidden="true" />
             </button>
             {open ? (
-                <div ref={menuRef} role="menu" {...stylex.props(authoringStyles.actionMenu)}>
+                <div
+                    ref={(node) => {
+                        menuRef.current = node;
+                        setMenuElement(node);
+                    }}
+                    role="menu"
+                    {...stylex.props(authoringStyles.actionMenu)}
+                >
                     {orderedActions.map(action => (
                         <button
                             key={action.id}

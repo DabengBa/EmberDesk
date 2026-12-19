@@ -1,6 +1,6 @@
-import toastr from '../../../public/scripts/notifications.js';
-import { beginWorkspaceSessionScope, isWorkspaceAbortError } from '../../../public/scripts/workspace-session-scope.js';
-import { getRequestHeaders } from '../../../public/scripts/request-context.js';
+import toastr from '../notifications.js';
+import { beginWorkspaceSessionScope, isWorkspaceAbortError } from '../workspace-session-scope.ts';
+import { getRequestHeaders } from '../request-context.ts';
 import {
     POPUP_TYPE,
     animation_duration,
@@ -30,7 +30,7 @@ import {
     t,
     unshallowCharacter,
 } from './character-lifecycle-context.js';
-import { setLegacyFormVersion } from './character-lifecycle-legacy-write.js';
+import { setLegacyFormVersion } from './character-lifecycle-form.js';
 import { setCharacterSelectionVisibility, syncCharacterForm } from './character-lifecycle-shell-state.js';
 
 export function setLegacyCharacterShellVisibility(selector, visible) {
@@ -72,6 +72,7 @@ export async function selectCharacterById(id, { switchMenu = true } = {}) {
         return;
     }
 
+    const isNarrowViewport = typeof window !== 'undefined' && window.matchMedia('(max-width: 1000px)').matches;
     if (String(state.this_chid) !== String(id)) {
         if (!state.is_send_press) {
             const scope = beginWorkspaceSessionScope({ kind: 'character', id: String(id) });
@@ -82,7 +83,9 @@ export async function selectCharacterById(id, { switchMenu = true } = {}) {
             setCharacterName('');
             cancelTtsPlay();
             state.this_edit_mes_id = undefined;
-            state.selected_button = 'character_edit';
+            if (!isNarrowViewport) {
+                state.selected_button = 'character_edit';
+            }
             setCharacterId(id);
             state.chat_metadata = {};
             try {
@@ -94,11 +97,15 @@ export async function selectCharacterById(id, { switchMenu = true } = {}) {
                 throw error;
             }
             if (!scope.isCurrent()) return;
-            if (window.matchMedia('(max-width: 640px)').matches) {
-                closeWorkspaceChildSlotHost('right-nav-panel');
+            if (isNarrowViewport) {
+                closeWorkspaceChildSlotHost('right-nav-panel', { force: true });
             }
         }
     } else {
+        if (isNarrowViewport) {
+            closeWorkspaceChildSlotHost('right-nav-panel', { force: true });
+            return;
+        }
         if (switchMenu) {
             state.selected_button = 'character_edit';
         }

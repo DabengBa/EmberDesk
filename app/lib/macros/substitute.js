@@ -1,6 +1,7 @@
-import { MacroEnvBuilder } from '../../../public/scripts/macros/engine/MacroEnvBuilder.js';
-import { MacroEngine } from '../../../public/scripts/macros/engine/MacroEngine.js';
-import { Handlebars } from '/lib.js';
+import { MacroEnvBuilder } from './engine/MacroEnvBuilder.js';
+import { MacroEngine } from './engine/MacroEngine.js';
+import { registerRegexShellContext } from '../regex/shell-context.js';
+import Handlebars from 'handlebars';
 
 /**
  * @deprecated Function is not needed anymore, as the new signature of substituteParams is more flexible.
@@ -49,7 +50,7 @@ function buildLegacyOptions(args) {
     };
 }
 
-/** @typedef {import('../../../public/scripts/macros/engine/MacroRegistry.js').MacroHandler} MacroHandler */
+/** @typedef {import('./engine/MacroRegistry.js').MacroHandler} MacroHandler */
 
 /**
  * Substitutes {{macros}} in a string using the new macro engine.
@@ -63,7 +64,7 @@ function buildLegacyOptions(args) {
  * @param {string} [options.original] - The original message for {{original}} substitution.
  * @param {string} [options.groupOverride] - The group members list for {{group}} substitution.
  * @param {boolean} [options.replaceCharacterCard=true] - Whether to replace character card macros.
- * @param {Record<string, import('../../../public/scripts/macros/engine/MacroEnv.types.js').DynamicMacroValue>} [options.dynamicMacros={}] - Additional environment variables as dynamic macros for substitution. Registered as macro functions.
+ * @param {Record<string, import('./engine/MacroEnv.types.js').DynamicMacroValue>} [options.dynamicMacros={}] - Additional environment variables as dynamic macros for substitution. Registered as macro functions.
  * @param {(x: string) => string} [options.postProcessFn=(x) => x] - Post-processing function for each substituted macro.
  * @param {Record<string, any>} [options.promptMap] - Request-scoped extension prompts for macro evaluation.
  * @returns {string} The string with substituted parameters.
@@ -83,7 +84,7 @@ export function substituteParams(content, options = {}) {
         return substituteParamsLegacy.call(this, content, ...Array.prototype.slice.call(arguments, 1));
     }
 
-    const ctx = /** @type {import('../../../public/scripts/macros/engine/MacroEnvBuilder.js').MacroEnvRawContext} */ ({
+    const ctx = /** @type {import('./engine/MacroEnvBuilder.js').MacroEnvRawContext} */ ({
         content,
         name1Override: options.name1Override,
         name2Override: options.name2Override,
@@ -99,6 +100,8 @@ export function substituteParams(content, options = {}) {
     const result = MacroEngine.evaluate(content, env);
     return result;
 }
+
+registerRegexShellContext({ substituteParams, substituteParamsExtended });
 
 /**
  * Extracts the contents of bias macros from a message.

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { formatMessageHistoryItem } from '../app/lib/chat/history-ops.js';
-import { IGNORE_SYMBOL } from '../public/scripts/constants.js';
+import { IGNORE_SYMBOL } from '../app/lib/constants.ts';
 
 test('history formatter preserves names, narrator text, and ignored messages', () => {
     expect(formatMessageHistoryItem({ name: 'Alice', mes: '<b>Hello</b>' }, 'narrator')).toBe('Alice: <b>Hello</b>\n');
