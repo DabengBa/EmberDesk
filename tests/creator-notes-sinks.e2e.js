@@ -5,8 +5,8 @@ import { testSetup } from './frontend/frontent-test-utils.js';
 test('editing creator notes replaces formatted contents and clears an empty draft', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { getCharacterAuthoringMirror } = await import('/react/login/workspace/character-lifecycle.js');
-        const shell = (await import('/react/login/workspace/foundation.js')).requireCharacterLifecycleShellContext();
+        const { getCharacterAuthoringMirror } = await window.__emberDeskTest.load('character-lifecycle');
+        const shell = (await window.__emberDeskTest.load('foundation')).requireCharacterLifecycleShellContext();
         shell.select_rm_create();
         const host = document.getElementById('creator_notes_spoiler');
         const mirror = getCharacterAuthoringMirror();
@@ -23,8 +23,8 @@ test('editing creator notes replaces formatted contents and clears an empty draf
 test('create notes sink removes post-sanitization HTML while preserving isolated styles', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { DOMPurify } = await import('/react/login/workspace/foundation.js');
-        const shell = (await import('/react/login/workspace/foundation.js')).requireCharacterLifecycleShellContext();
+        const { DOMPurify } = await window.__emberDeskTest.load('foundation');
+        const shell = (await window.__emberDeskTest.load('foundation')).requireCharacterLifecycleShellContext();
         const original = DOMPurify.sanitize;
         const sheet = document.createElement('style');
         sheet.textContent = '@keyframes sinkProbe { from { opacity: .2 } to { opacity: .2 } }';
@@ -68,19 +68,19 @@ test('create notes sink removes post-sanitization HTML while preserving isolated
 async function openContaminatedStylesDialog(page, kind) {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         await context.selectCharacterById(context.characters.findIndex(character => character.name === 'Dev Character 001'));
     });
     await expect(page.locator('#chat .mes').first()).toBeVisible();
     await page.evaluate(async kind => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const selected = getContext();
         const character = selected.characters[selected.characterId];
         character.data.creator_notes = '<style>.sink-fixture { color: inherit; }</style>';
-        const { accountStorage } = await import('/react/login/workspace/settings.js');
+        const { accountStorage } = await window.__emberDeskTest.load('settings');
         accountStorage.removeItem(`AllowGlobalStyles-${character.avatar}`);
-        const { DOMPurify } = await import('/react/login/workspace/foundation.js');
+        const { DOMPurify } = await window.__emberDeskTest.load('foundation');
         const original = DOMPurify.sanitize;
         let injected = false;
         DOMPurify.sanitize = function (html, config) {
@@ -96,7 +96,7 @@ async function openContaminatedStylesDialog(page, kind) {
         if (kind === 'preference') {
             document.getElementById('creators_note_styles_button').click();
         } else {
-            const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
+            const { eventSource, event_types } = await window.__emberDeskTest.load('foundation');
             setTimeout(() => eventSource.emit(event_types.CHAT_CHANGED), 0);
         }
     }, kind);
@@ -121,9 +121,9 @@ test('initial styles dialog sanitizes its localized template at the sink', async
     await dialog.getByRole('button', { name: '应用到整个页面', exact: true }).click();
     await expect(dialog).toHaveCount(0);
     expect(await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
-        const { accountStorage } = await import('/react/login/workspace/settings.js');
+        const { accountStorage } = await window.__emberDeskTest.load('settings');
         return accountStorage.getItem(`AllowGlobalStyles-${context.characters[context.characterId].avatar}`);
     })).toBe('true');
 });

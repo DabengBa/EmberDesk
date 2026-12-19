@@ -4,7 +4,7 @@ import { testSetup } from './frontend/frontent-test-utils.js';
 import { readFile } from 'node:fs/promises';
 
 async function fillConnectedComposer(page, text) {
-    await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).setOnlineStatus('Valid'));
+    await page.evaluate(async () => (await window.__emberDeskTest.load('settings-runtime')).setOnlineStatus('Valid'));
     await page.locator('#send_textarea').fill(text);
 }
 
@@ -21,7 +21,7 @@ test('a stale ordinary save preserves local edits for recovery after reload', as
         await second.goto('/');
         await testSetup.awaitST({ page: second });
         const select = tab => tab.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const state = getContext();
             state.chatCompletionSettings.chat_memory_enabled = false;
             const index = state.characters.findIndex(character => character.name === 'Dev Character 045');
@@ -31,10 +31,10 @@ test('a stale ordinary save preserves local edits for recovery after reload', as
         const target = await select(page);
         expect(await select(second)).toEqual(target);
         const save = (tab, text) => tab.evaluate(async message => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const state = getContext();
             state.chat.push({ name: 'You', is_user: true, is_system: false, mes: message, send_date: Date.now() });
-            return await (await import('/react/login/workspace/chat-ops.js')).saveChat();
+            return await (await window.__emberDeskTest.load('chat-ops')).saveChat();
         }, text);
         // Capture the stale write before the winner publishes its realtime update.
         // Delay only delivery of that write; SQLite still decides the conflict.
@@ -45,10 +45,10 @@ test('a stale ordinary save preserves local edits for recovery after reload', as
 
         expect(await save(second, 'local conflict recovery 4836')).toBe(false);
         await expect(second.locator('#toast-container')).toContainText(/recovery drafts/i);
-        await second.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.push({ name: 'You', is_user: true, mes: 'later local edit 4836' }));
+        await second.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat.push({ name: 'You', is_user: true, mes: 'later local edit 4836' }));
         await fillConnectedComposer(second, 'later composer text 4836');
         await expect.poll(() => second.evaluate(async () => {
-            const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+            const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
             return JSON.stringify(await Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key))));
         }), { timeout: 7000 }).toContain('later composer text 4836');
         await second.reload();
@@ -70,14 +70,14 @@ test('a stale ordinary save preserves local edits for recovery after reload', as
         expect(restored.status()).toBe(200);
         expect(JSON.stringify(restored.request().postDataJSON().chat)).toContain('local conflict recovery 4836');
         const restoredChat = await second.evaluate(async ({ avatar, file }) => {
-            const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
+            const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
             const response = await fetch('/api/chats/get', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ avatar_url: avatar, file_name: file }) });
             return await response.json();
         }, { avatar: target.avatar, file: `Recovered-${exported.id}` });
         expect(JSON.stringify(restoredChat)).toContain('local conflict recovery 4836');
         expect(JSON.stringify(restoredChat)).toContain('later local edit 4836');
         const remote = await page.evaluate(async identity => {
-            const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
+            const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
             const response = await fetch('/api/chats/get', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ avatar_url: identity.avatar, file_name: identity.file }) });
             return await response.json();
         }, target);
@@ -93,7 +93,7 @@ test('a delayed ordinary save conflict checkpoints edits before allowing a chat 
         await second.goto('/');
         await testSetup.awaitST({ page: second });
         const select = (tab, characterName) => tab.evaluate(async name => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const state = getContext();
             state.chatCompletionSettings.chat_memory_enabled = false;
             const index = state.characters.findIndex(character => character.name === name);
@@ -107,9 +107,9 @@ test('a delayed ordinary save conflict checkpoints edits before allowing a chat 
         const ready = new Promise(resolve => { responseReady = resolve; });
         await second.route('**/api/chats/save', async route => {
             await page.evaluate(async () => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 getContext().chat.push({ name: 'You', is_user: true, mes: 'remote winner 8264' });
-                return (await import('/react/login/workspace/chat-ops.js')).saveChat();
+                return (await window.__emberDeskTest.load('chat-ops')).saveChat();
             }).then(saved => expect(saved).toBe(true));
             const response = await route.fetch();
             if (response.status() === 409) {
@@ -120,19 +120,19 @@ test('a delayed ordinary save conflict checkpoints edits before allowing a chat 
         }, { times: 1 });
 
         await second.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const state = getContext();
             state.chat.push({ name: 'You', is_user: true, mes: 'edit before conflict response 8264' });
-            window.saveOutcome = (await import('/react/login/workspace/chat-ops.js')).saveChat();
+            window.saveOutcome = (await window.__emberDeskTest.load('chat-ops')).saveChat();
         });
         await ready;
         await second.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             getContext().chat.push({ name: 'You', is_user: true, mes: 'edit during delayed conflict 8264' });
         });
         await fillConnectedComposer(second, 'composer during delayed conflict 8264');
         await second.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const state = getContext();
             const next = state.characters.findIndex(character => character.name === 'Dev Character 042');
             window.switchFinished = false;
@@ -141,7 +141,7 @@ test('a delayed ordinary save conflict checkpoints edits before allowing a chat 
         try {
             expect(await second.evaluate(() => window.switchOutcome)).toBe('blocked');
             expect(await second.evaluate(async () => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 const state = getContext();
                 return state.characters[state.characterId]?.avatar;
             })).toBe(target.avatar);
@@ -150,12 +150,12 @@ test('a delayed ordinary save conflict checkpoints edits before allowing a chat 
         expect(await second.evaluate(() => window.saveOutcome)).toBe(false);
         await select(second, 'Dev Character 042');
         expect(await second.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const state = getContext();
             return state.characters[state.characterId].name;
         })).toBe('Dev Character 042');
         const drafts = await second.evaluate(async () => {
-            const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+            const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
             return Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key)));
         });
         const draft = drafts.find(item => item.identity.avatar === target.avatar && item.identity.chat === target.file
@@ -174,7 +174,7 @@ test('character library publication cannot discard edits while a save conflict i
         await other.goto('/');
         await testSetup.awaitST({ page: other });
         const select = tab => tab.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const state = getContext();
             state.chatCompletionSettings.chat_memory_enabled = false;
             const index = state.characters.findIndex(character => character.name === 'Dev Character 040');
@@ -188,33 +188,33 @@ test('character library publication cannot discard edits while a save conflict i
         const responseReady = new Promise(resolve => { ready = resolve; });
         await page.route('**/api/chats/save', async route => {
             await other.evaluate(async () => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 getContext().chat.push({ name: 'You', is_user: true, mes: 'library remote winner 1493' });
-                return (await import('/react/login/workspace/chat-ops.js')).saveChat();
+                return (await window.__emberDeskTest.load('chat-ops')).saveChat();
             }).then(saved => expect(saved).toBe(true));
             const response = await route.fetch();
             if (response.status() === 409) { ready(); await gate; }
             await route.fulfill({ response });
         }, { times: 1 });
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const state = getContext();
             state.chat.push({ name: 'You', is_user: true, mes: 'library edit before 1493' });
-            window.librarySave = (await import('/react/login/workspace/chat-ops.js')).saveChat();
+            window.librarySave = (await window.__emberDeskTest.load('chat-ops')).saveChat();
         });
         await responseReady;
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const state = getContext();
             state.chat.push({ name: 'You', is_user: true, mes: 'library late edit 1493' });
             const snapshot = structuredClone(state.characters);
             snapshot.find(character => character.name === 'Dev Character 039').name += ' changed';
-            window.libraryPublication = (await import('/react/login/workspace/character-library-runtime.js')).publishCharacterLibrarySnapshot(snapshot);
+            window.libraryPublication = (await window.__emberDeskTest.load('character-library-runtime')).publishCharacterLibrarySnapshot(snapshot);
         });
         release();
         await page.evaluate(async () => { await window.librarySave; await window.libraryPublication; });
         const drafts = await page.evaluate(async () => {
-            const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+            const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
             return Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key)));
         });
         expect(drafts.some(draft => draft.identity.avatar === identity.avatar && draft.identity.chat === identity.chat
@@ -228,7 +228,7 @@ test('character library publication cannot discard edits while a save conflict i
 test('an in-flight save blocks character creation, rename, and missing-library reload', async ({ page }) => {
     await testSetup.awaitST({ page });
     const identity = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const state = getContext();
         state.chatCompletionSettings.chat_memory_enabled = false;
         const index = state.characters.findIndex(character => character.name === 'Dev Character 035');
@@ -248,22 +248,22 @@ test('an in-flight save blocks character creation, rename, and missing-library r
     });
     try {
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             getContext().chat.push({ name: 'You', is_user: true, mes: 'pending transition edit 7284' });
-            window.transitionSave = (await import('/react/login/workspace/chat-ops.js')).saveChat();
+            window.transitionSave = (await window.__emberDeskTest.load('chat-ops')).saveChat();
         });
         await started;
         const result = await page.evaluate(async avatar => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const state = getContext();
-            const lifecycle = await import('/react/login/workspace/character-lifecycle.js');
+            const lifecycle = await window.__emberDeskTest.load('character-lifecycle');
             const rename = await lifecycle.renameCharacter('Blocked rename 035', { silent: true, renameChats: false });
             const form = document.querySelector('#form_create');
             const originalMode = form.getAttribute('actiontype');
             form.setAttribute('actiontype', 'create');
             const create = await lifecycle.saveCharacterAuthoringFromPayload({ fields: { name: 'Blocked create 035' } });
             form.setAttribute('actiontype', originalMode);
-            const library = await (await import('/react/login/workspace/character-library-runtime.js')).publishCharacterLibrarySnapshot(structuredClone(state.characters).filter(character => character.avatar !== avatar));
+            const library = await (await window.__emberDeskTest.load('character-library-runtime')).publishCharacterLibrarySnapshot(structuredClone(state.characters).filter(character => character.avatar !== avatar));
             return { rename, create: create.ok, library, current: state.characters[state.characterId]?.avatar, messages: state.chat.map(message => message.mes) };
         }, identity);
         expect(result.rename).toBe(false);
@@ -283,7 +283,7 @@ test('an in-flight save blocks character creation, rename, and missing-library r
 test('a missing character library entry preserves an unconfirmed chat before reload', async ({ page }) => {
     await testSetup.awaitST({ page });
     const identity = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const state = getContext();
         state.chatCompletionSettings.chat_memory_enabled = false;
         const index = state.characters.findIndex(character => character.name === 'Dev Character 036');
@@ -291,14 +291,14 @@ test('a missing character library entry preserves an unconfirmed chat before rel
         return { avatar: state.characters[index].avatar, chat: state.characters[index].chat };
     });
     await page.route('**/api/chats/save', route => route.abort('failed'));
-    await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.push({ name: 'You', is_user: true, mes: 'missing character edit 7283' }));
+    await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat.push({ name: 'You', is_user: true, mes: 'missing character edit 7283' }));
     await fillConnectedComposer(page, 'missing character composer 7283');
-    expect(await page.evaluate(async () => (await import('/react/login/workspace/chat-ops.js')).saveChat())).toBe(false);
+    expect(await page.evaluate(async () => (await window.__emberDeskTest.load('chat-ops')).saveChat())).toBe(false);
     await page.unroute('**/api/chats/save');
     await page.evaluate(async avatar => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const state = getContext();
-        window.missingLibrary = (await import('/react/login/workspace/character-library-runtime.js')).publishCharacterLibrarySnapshot(structuredClone(state.characters).filter(character => character.avatar !== avatar));
+        window.missingLibrary = (await window.__emberDeskTest.load('character-library-runtime')).publishCharacterLibrarySnapshot(structuredClone(state.characters).filter(character => character.avatar !== avatar));
     }, identity.avatar);
     const dialog = page.locator('dialog[open]');
     await expect(dialog).toBeVisible();
@@ -307,7 +307,7 @@ test('a missing character library entry preserves an unconfirmed chat before rel
     await navigation;
     await testSetup.awaitST({ page });
     const drafts = await page.evaluate(async () => {
-        const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
         return Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key)));
     });
     const draft = drafts.find(item => item.identity.avatar === identity.avatar && item.identity.chat === identity.chat);
@@ -319,7 +319,7 @@ for (const action of ['create', 'rename']) {
     test(`${action} preserves edits made after a confirmed save while the character request waits`, async ({ page }) => {
         await testSetup.awaitST({ page });
         const identity = await page.evaluate(async action => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const state = getContext();
             state.chatCompletionSettings.chat_memory_enabled = false;
             const index = state.characters.findIndex(character => character.name === (action === 'create' ? 'Dev Character 032' : 'Dev Character 033'));
@@ -333,7 +333,7 @@ for (const action of ['create', 'rename']) {
         await page.route(endpoint, async route => { entered(); await gate; await route.continue(); });
         try {
             await page.evaluate(async action => {
-                const lifecycle = await import('/react/login/workspace/character-lifecycle.js');
+                const lifecycle = await window.__emberDeskTest.load('character-lifecycle');
                 if (action === 'create') {
                     document.querySelector('#form_create').setAttribute('actiontype', 'create');
                     window.pendingCharacterTransition = lifecycle.saveCharacterAuthoringFromPayload({ fields: { name: 'Late create proof 032' } });
@@ -342,15 +342,15 @@ for (const action of ['create', 'rename']) {
                 }
             }, action);
             await started;
-            expect(await page.evaluate(async () => (await import('/react/login/workspace/chat-ops.js')).saveChat())).toBe(true);
-            await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.push({ name: 'You', is_user: true, mes: 'late confirmed transition edit 8142' }));
+            expect(await page.evaluate(async () => (await window.__emberDeskTest.load('chat-ops')).saveChat())).toBe(true);
+            await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat.push({ name: 'You', is_user: true, mes: 'late confirmed transition edit 8142' }));
             await fillConnectedComposer(page, 'late transition composer 8142');
             release();
             await page.evaluate(() => window.pendingCharacterTransition);
             const result = await page.evaluate(async identity => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 const state = getContext();
-                const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+                const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
                 const drafts = await Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key)));
                 return { current: state.characters[state.characterId]?.avatar, messages: state.chat.map(item => item.mes), drafts: drafts.filter(item => item.identity.avatar === identity.avatar && item.identity.chat === identity.chat) };
             }, identity);
@@ -366,7 +366,7 @@ for (const action of ['create', 'rename']) {
     test(`${action} keeps the current session when a new save starts after server commit`, async ({ page }) => {
         await testSetup.awaitST({ page });
         const avatar = await page.evaluate(async action => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const state = getContext();
             state.chatCompletionSettings.chat_memory_enabled = false;
             const index = state.characters.findIndex(character => character.name === (action === 'create' ? 'Dev Character 030' : 'Dev Character 031'));
@@ -383,7 +383,7 @@ for (const action of ['create', 'rename']) {
         await page.route('**/api/chats/save', async route => { saveStarted(); await saveGate; await route.continue(); });
         try {
             await page.evaluate(async action => {
-                const lifecycle = await import('/react/login/workspace/character-lifecycle.js');
+                const lifecycle = await window.__emberDeskTest.load('character-lifecycle');
                 if (action === 'create') {
                     document.querySelector('#form_create').setAttribute('actiontype', 'create');
                     window.pendingCharacterTransition = lifecycle.saveCharacterAuthoringFromPayload({ fields: { name: 'Committed create proof 030' } });
@@ -391,15 +391,15 @@ for (const action of ['create', 'rename']) {
             }, action);
             await committed;
             await page.evaluate(async () => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 getContext().chat.push({ name: 'You', is_user: true, mes: 'post commit pending save 8143' });
-                window.transitionSave = (await import('/react/login/workspace/chat-ops.js')).saveChat();
+                window.transitionSave = (await window.__emberDeskTest.load('chat-ops')).saveChat();
             });
             await saving;
             releaseCharacter();
             await page.evaluate(() => window.pendingCharacterTransition);
             const current = await page.evaluate(async () => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 const state = getContext();
                 return { avatar: state.characters[state.characterId]?.avatar, messages: state.chat.map(item => item.mes) };
             });
@@ -417,7 +417,7 @@ for (const action of ['create', 'rename']) {
 test('creating a character preserves an unconfirmed chat save', async ({ page }) => {
     await testSetup.awaitST({ page });
     const identity = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const state = getContext();
         state.chatCompletionSettings.chat_memory_enabled = false;
         const index = state.characters.findIndex(character => character.name === 'Dev Character 037');
@@ -425,22 +425,22 @@ test('creating a character preserves an unconfirmed chat save', async ({ page })
         return { avatar: state.characters[index].avatar, chat: state.characters[index].chat };
     });
     await page.route('**/api/chats/save', route => route.abort('failed'));
-    await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.push({ name: 'You', is_user: true, mes: 'create unconfirmed edit 7282' }));
+    await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat.push({ name: 'You', is_user: true, mes: 'create unconfirmed edit 7282' }));
     await fillConnectedComposer(page, 'create unconfirmed composer 7282');
-    expect(await page.evaluate(async () => (await import('/react/login/workspace/chat-ops.js')).saveChat())).toBe(false);
+    expect(await page.evaluate(async () => (await window.__emberDeskTest.load('chat-ops')).saveChat())).toBe(false);
     await page.unroute('**/api/chats/save');
     const created = await page.evaluate(async () => {
         document.querySelector('#form_create').setAttribute('actiontype', 'create');
-        return (await import('/react/login/workspace/character-lifecycle.js')).saveCharacterAuthoringFromPayload({ fields: { name: 'Create recovery proof 037' } });
+        return (await window.__emberDeskTest.load('character-lifecycle')).saveCharacterAuthoringFromPayload({ fields: { name: 'Create recovery proof 037' } });
     });
     expect(created.ok).toBe(true);
     expect(await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const state = getContext();
         return state.characters[state.characterId]?.avatar;
     })).toBe(created.avatar);
     const drafts = await page.evaluate(async () => {
-        const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
         return Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key)));
     });
     const draft = drafts.find(item => item.identity.avatar === identity.avatar && item.identity.chat === identity.chat);
@@ -452,7 +452,7 @@ test('renaming a character preserves an unconfirmed chat save', async ({ page })
     await testSetup.awaitST({ page });
     // Rename a disposable card: later tests in this lane need the original seed.
     const duplicateAvatar = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const original = getContext().characters.find(character => character.name === 'Dev Character 038');
         if (!original) throw new Error('Seed character for rename fixture is missing');
         const { token } = await fetch('/csrf-token').then(response => response.json());
@@ -466,11 +466,11 @@ test('renaming a character preserves an unconfirmed chat save', async ({ page })
         return result.path;
     });
     await expect.poll(() => page.evaluate(async avatar => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         return getContext().characters.some(character => character.avatar === avatar);
     }, duplicateAvatar), { timeout: 15_000 }).toBe(true);
     const identity = await page.evaluate(async avatar => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const state = getContext();
         state.chatCompletionSettings.chat_memory_enabled = false;
         const index = state.characters.findIndex(character => character.avatar === avatar);
@@ -478,13 +478,13 @@ test('renaming a character preserves an unconfirmed chat save', async ({ page })
         return { avatar: state.characters[index].avatar, chat: state.characters[index].chat };
     }, duplicateAvatar);
     await page.route('**/api/chats/save', route => route.abort('failed'));
-    await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.push({ name: 'You', is_user: true, mes: 'rename unconfirmed edit 7281' }));
+    await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat.push({ name: 'You', is_user: true, mes: 'rename unconfirmed edit 7281' }));
     await fillConnectedComposer(page, 'rename unconfirmed composer 7281');
-    expect(await page.evaluate(async () => (await import('/react/login/workspace/chat-ops.js')).saveChat())).toBe(false);
+    expect(await page.evaluate(async () => (await window.__emberDeskTest.load('chat-ops')).saveChat())).toBe(false);
     await page.unroute('**/api/chats/save');
-    expect(await page.evaluate(async () => (await import('/react/login/workspace/character-lifecycle.js')).renameCharacter('Rename recovery proof 038', { silent: true, renameChats: false }))).toBe(true);
+    expect(await page.evaluate(async () => (await window.__emberDeskTest.load('character-lifecycle')).renameCharacter('Rename recovery proof 038', { silent: true, renameChats: false }))).toBe(true);
     const drafts = await page.evaluate(async () => {
-        const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
         return Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key)));
     });
     const draft = drafts.find(item => item.identity.avatar === identity.avatar && item.identity.chat === identity.chat);
@@ -495,7 +495,7 @@ test('renaming a character preserves an unconfirmed chat save', async ({ page })
 test('an ambiguous ordinary save retains edits before switching chats', async ({ page }) => {
     await testSetup.awaitST({ page });
     const target = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const state = getContext();
         state.chatCompletionSettings.chat_memory_enabled = false;
         const index = state.characters.findIndex(character => character.name === 'Dev Character 041');
@@ -503,17 +503,17 @@ test('an ambiguous ordinary save retains edits before switching chats', async ({
         return { avatar: state.characters[index].avatar, chat: state.characters[index].chat };
     });
     await page.route('**/api/chats/save', route => route.abort('failed'));
-    await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.push({ name: 'You', is_user: true, mes: 'unconfirmed save edit 7912' }));
+    await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat.push({ name: 'You', is_user: true, mes: 'unconfirmed save edit 7912' }));
     await fillConnectedComposer(page, 'unconfirmed composer 7912');
-    expect(await page.evaluate(async () => (await import('/react/login/workspace/chat-ops.js')).saveChat())).toBe(false);
+    expect(await page.evaluate(async () => (await window.__emberDeskTest.load('chat-ops')).saveChat())).toBe(false);
     await page.unroute('**/api/chats/save');
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const state = getContext();
         await state.selectCharacterById(state.characters.findIndex(character => character.name === 'Dev Character 042'));
     });
     const drafts = await page.evaluate(async () => {
-        const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
         return Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key)));
     });
     const draft = drafts.find(item => item.identity.avatar === target.avatar && item.identity.chat === target.chat);
@@ -524,7 +524,7 @@ test('an ambiguous ordinary save retains edits before switching chats', async ({
 test('an injected integrity response preserves edits before the legacy reload dialog', async ({ page }) => {
     await testSetup.awaitST({ page });
     const identity = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const state = getContext();
         state.chatCompletionSettings.chat_memory_enabled = false;
         const index = state.characters.findIndex(character => character.name === 'Dev Character 040');
@@ -534,24 +534,24 @@ test('an injected integrity response preserves edits before the legacy reload di
     });
     await fillConnectedComposer(page, 'integrity recovery composer 3104');
     await page.route('**/api/chats/save', route => route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'integrity' }) }));
-    await page.evaluate(async () => { void (await import('/react/login/workspace/chat-ops.js')).saveChat(); });
+    await page.evaluate(async () => { void (await window.__emberDeskTest.load('chat-ops')).saveChat(); });
     const dialog = page.locator('dialog[open]').filter({ hasText: /integrity|完整性/i });
     await expect(dialog).toBeVisible();
     const stored = await page.evaluate(async identity => {
-        const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
         const drafts = await Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key)));
         return drafts.find(draft => draft.identity.avatar === identity.avatar && draft.identity.chat === identity.chat);
     }, identity);
     expect(JSON.stringify(stored?.snapshot.messages)).toContain('integrity recovery message 3104');
     expect(stored?.snapshot.composer.value).toBe('integrity recovery composer 3104');
-    await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.push({ name: 'You', is_user: true, mes: 'integrity dialog late edit 3104' }));
+    await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat.push({ name: 'You', is_user: true, mes: 'integrity dialog late edit 3104' }));
     await page.unroute('**/api/chats/save');
     const reload = page.waitForEvent('load');
     await dialog.locator('.popup-button-ok').click();
     await reload;
     await testSetup.awaitST({ page });
     const afterReload = await page.evaluate(async id => {
-        const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
         const drafts = await Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key)));
         return drafts.find(draft => draft.id === id);
     }, stored.id);
@@ -559,7 +559,7 @@ test('an injected integrity response preserves edits before the legacy reload di
     expect(JSON.stringify(afterReload?.snapshot.messages)).toContain('integrity dialog late edit 3104');
     expect(afterReload?.snapshot.composer.value).toBe('integrity recovery composer 3104');
     await page.evaluate(async identity => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const state = getContext();
         await state.selectCharacterById(state.characters.findIndex(character => character.avatar === identity.avatar));
     }, identity);
@@ -577,18 +577,18 @@ test('an injected integrity response preserves edits before the legacy reload di
 test('an injected integrity response does not reload when the final checkpoint fails', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const state = getContext();
         state.chatCompletionSettings.chat_memory_enabled = false;
         await state.selectCharacterById(state.characters.findIndex(character => character.name === 'Dev Character 042'));
         state.chat.push({ name: 'You', is_user: true, mes: 'integrity before dialog 3106' });
     });
     await page.route('**/api/chats/save', route => route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'integrity' }) }));
-    await page.evaluate(async () => { void (await import('/react/login/workspace/chat-ops.js')).saveChat(); });
+    await page.evaluate(async () => { void (await window.__emberDeskTest.load('chat-ops')).saveChat(); });
     const dialog = page.locator('dialog[open]').filter({ hasText: /integrity|完整性/i });
     await expect(dialog).toBeVisible();
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         getContext().chat.push({ name: 'You', is_user: true, mes: 'integrity final checkpoint failure 3106' });
         window.originalIntegrityRecoveryPut = IDBObjectStore.prototype.put;
         IDBObjectStore.prototype.put = function (value, key) {
@@ -599,11 +599,11 @@ test('an injected integrity response does not reload when the final checkpoint f
     await dialog.locator('.popup-button-ok').click();
     await expect(page.locator('#toast-container')).toContainText(/do not refresh/i);
     expect(await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         return getContext().chat.some(message => message.mes === 'integrity final checkpoint failure 3106');
     })).toBe(true);
     expect(await page.evaluate(async () => {
-        try { await (await import('/react/login/workspace/chat-ops.js')).clearChat({ clearData: true }); return false; }
+        try { await (await window.__emberDeskTest.load('chat-ops')).clearChat({ clearData: true }); return false; }
         catch { return true; }
     })).toBe(true);
 });
@@ -611,7 +611,7 @@ test('an injected integrity response does not reload when the final checkpoint f
 test('an injected integrity response retains the explicit overwrite command', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const state = getContext();
         state.chatCompletionSettings.chat_memory_enabled = false;
         await state.selectCharacterById(state.characters.findIndex(character => character.name === 'Dev Character 041'));
@@ -622,7 +622,7 @@ test('an injected integrity response retains the explicit overwrite command', as
         requests++;
         return requests === 1 ? route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'integrity' }) }) : route.continue();
     });
-    await page.evaluate(async () => { void (await import('/react/login/workspace/chat-ops.js')).saveChat(); });
+    await page.evaluate(async () => { void (await window.__emberDeskTest.load('chat-ops')).saveChat(); });
     const dialog = page.locator('dialog[open]').filter({ hasText: /integrity|完整性/i });
     await expect(dialog).toBeVisible();
     await dialog.locator('textarea, input').first().fill('OVERWRITE');
@@ -636,7 +636,7 @@ test('an injected integrity response retains the explicit overwrite command', as
 test('an injected integrity response never reloads when recovery storage fails', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const state = getContext();
         state.chatCompletionSettings.chat_memory_enabled = false;
         await state.selectCharacterById(state.characters.findIndex(character => character.name === 'Dev Character 043'));
@@ -649,17 +649,17 @@ test('an injected integrity response never reloads when recovery storage fails',
     });
     await fillConnectedComposer(page, 'integrity storage failure composer 3105');
     await page.route('**/api/chats/save', route => route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'integrity' }) }));
-    expect(await page.evaluate(async () => (await import('/react/login/workspace/chat-ops.js')).saveChat())).toBe(false);
+    expect(await page.evaluate(async () => (await window.__emberDeskTest.load('chat-ops')).saveChat())).toBe(false);
     await expect(page.locator('#toast-container')).toContainText(/do not refresh/i);
     await expect(page.locator('dialog[open]').filter({ hasText: /integrity|完整性/i })).toHaveCount(0);
     expect(await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         return getContext().chat.some(message => message.mes === 'integrity recovery storage failure 3105');
     })).toBe(true);
     await expect(page.locator('#send_textarea')).toHaveValue('integrity storage failure composer 3105');
     expect(await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
-        try { await (await import('/react/login/workspace/chat-ops.js')).clearChat({ clearData: true }); return false; }
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        try { await (await window.__emberDeskTest.load('chat-ops')).clearChat({ clearData: true }); return false; }
         catch { return getContext().chat.some(message => message.mes === 'integrity recovery storage failure 3105'); }
     })).toBe(true);
 });
@@ -667,7 +667,7 @@ test('an injected integrity response never reloads when recovery storage fails',
 test('an unknown save outcome persists a recovery draft before it recommends reloading', async ({ page }) => {
     await testSetup.awaitST({ page });
     const identity = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const state = getContext();
         state.chatCompletionSettings.chat_memory_enabled = false;
         const index = state.characters.findIndex(character => character.name === 'Dev Character 040');
@@ -676,13 +676,13 @@ test('an unknown save outcome persists a recovery draft before it recommends rel
     });
     let attempts = 0;
     await page.route('**/api/chats/save', route => { attempts++; return route.abort('failed'); });
-    await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.push({ name: 'You', is_user: true, mes: 'unknown outcome durable edit 6401' }));
+    await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat.push({ name: 'You', is_user: true, mes: 'unknown outcome durable edit 6401' }));
     await fillConnectedComposer(page, 'unknown outcome durable composer 6401');
-    expect(await page.evaluate(async () => (await import('/react/login/workspace/chat-ops.js')).saveChat())).toBe(false);
+    expect(await page.evaluate(async () => (await window.__emberDeskTest.load('chat-ops')).saveChat())).toBe(false);
     expect(attempts).toBe(2);
     await expect(page.locator('#toast-container')).toContainText(/saved.*recovery drafts/i);
     const stored = await page.evaluate(async identity => {
-        const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
         const drafts = await Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key)));
         return drafts.find(draft => draft.identity.avatar === identity.avatar && draft.identity.chat === identity.chat);
     }, identity);
@@ -693,7 +693,7 @@ test('an unknown save outcome persists a recovery draft before it recommends rel
     await page.reload();
     await testSetup.awaitST({ page });
     await page.evaluate(async identity => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const state = getContext();
         await state.selectCharacterById(state.characters.findIndex(character => character.avatar === identity.avatar));
     }, identity);
@@ -710,7 +710,7 @@ test('an unknown save outcome persists a recovery draft before it recommends rel
     const restoreRequest = restored.request().postDataJSON();
     expect(JSON.stringify(restoreRequest.chat)).toContain('unknown outcome durable edit 6401');
     const restoredChat = await page.evaluate(async ({ avatar, file }) => {
-        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         const response = await fetch('/api/chats/get', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ avatar_url: avatar, file_name: file }) });
         return await response.json();
     }, { avatar: identity.avatar, file: restoreRequest.file_name });
@@ -720,7 +720,7 @@ test('an unknown save outcome persists a recovery draft before it recommends rel
 test('an unknown save outcome does not advise reload when recovery storage fails', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const state = getContext();
         state.chatCompletionSettings.chat_memory_enabled = false;
         await state.selectCharacterById(state.characters.findIndex(character => character.name === 'Dev Character 043'));
@@ -731,26 +731,26 @@ test('an unknown save outcome does not advise reload when recovery storage fails
         };
     });
     await page.route('**/api/chats/save', route => route.abort('failed'));
-    await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.push({ name: 'You', is_user: true, mes: 'unknown storage failure memory edit 6402' }));
+    await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat.push({ name: 'You', is_user: true, mes: 'unknown storage failure memory edit 6402' }));
     await fillConnectedComposer(page, 'unknown storage failure memory composer 6402');
-    expect(await page.evaluate(async () => (await import('/react/login/workspace/chat-ops.js')).saveChat())).toBe(false);
+    expect(await page.evaluate(async () => (await window.__emberDeskTest.load('chat-ops')).saveChat())).toBe(false);
     await expect(page.locator('#toast-container')).toContainText(/do not refresh/i);
     await expect(page.locator('#toast-container')).not.toContainText(/reload the page to prevent data loss/i);
     expect(await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         return getContext().chat.some(message => message.mes === 'unknown storage failure memory edit 6402');
     })).toBe(true);
     await expect(page.locator('#send_textarea')).toHaveValue('unknown storage failure memory composer 6402');
     expect(await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
-        try { await (await import('/react/login/workspace/chat-ops.js')).clearChat({ clearData: true }); return false; }
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        try { await (await window.__emberDeskTest.load('chat-ops')).clearChat({ clearData: true }); return false; }
         catch { return getContext().chat.some(message => message.mes === 'unknown storage failure memory edit 6402'); }
     })).toBe(true);
     await page.evaluate(() => { IDBObjectStore.prototype.put = window.originalRecoveryPut; });
     await page.unroute('**/api/chats/save');
-    expect(await page.evaluate(async () => (await import('/react/login/workspace/chat-ops.js')).saveChat())).toBe(true);
+    expect(await page.evaluate(async () => (await window.__emberDeskTest.load('chat-ops')).saveChat())).toBe(true);
     expect(await page.evaluate(async () => {
-        const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
         return JSON.stringify(await Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key))));
     })).toContain('unknown storage failure memory edit 6402');
 });
@@ -762,7 +762,7 @@ test('a save conflict reports failed recovery storage and can retry after storag
         await second.goto('/');
         await testSetup.awaitST({ page: second });
         const select = tab => tab.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const state = getContext();
             state.chatCompletionSettings.chat_memory_enabled = false;
             const index = state.characters.findIndex(character => character.name === 'Dev Character 044');
@@ -772,14 +772,14 @@ test('a save conflict reports failed recovery storage and can retry after storag
         await select(second);
         await second.route('**/api/chats/save', async route => {
             await page.evaluate(async () => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 getContext().chat.push({ name: 'You', is_user: true, mes: 'remote winner 7741' });
-                return (await import('/react/login/workspace/chat-ops.js')).saveChat();
+                return (await window.__emberDeskTest.load('chat-ops')).saveChat();
             }).then(saved => expect(saved).toBe(true));
             await route.continue();
         }, { times: 1 });
         await second.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             getContext().chat.push({ name: 'You', is_user: true, mes: 'quota recovery 7741' });
             window.originalRecoveryPut = IDBObjectStore.prototype.put;
             IDBObjectStore.prototype.put = function (value, key) {
@@ -787,18 +787,18 @@ test('a save conflict reports failed recovery storage and can retry after storag
                 return window.originalRecoveryPut.call(this, value, key);
             };
         });
-        expect(await second.evaluate(async () => (await import('/react/login/workspace/chat-ops.js')).saveChat())).toBe(false);
+        expect(await second.evaluate(async () => (await window.__emberDeskTest.load('chat-ops')).saveChat())).toBe(false);
         await expect(second.locator('#toast-container')).toContainText(/could not be saved to a recovery draft/i);
         expect(await second.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
-            try { await (await import('/react/login/workspace/chat-ops.js')).clearChat({ clearData: true }); return false; }
+            const { getContext } = await window.__emberDeskTest.load('st-context');
+            try { await (await window.__emberDeskTest.load('chat-ops')).clearChat({ clearData: true }); return false; }
             catch { return getContext().chat.some(message => message.mes === 'quota recovery 7741'); }
         })).toBe(true);
         await second.evaluate(() => { IDBObjectStore.prototype.put = window.originalRecoveryPut; });
-        expect(await second.evaluate(async () => (await import('/react/login/workspace/chat-ops.js')).saveChat())).toBe(false);
+        expect(await second.evaluate(async () => (await window.__emberDeskTest.load('chat-ops')).saveChat())).toBe(false);
         await expect(second.locator('#toast-container')).toContainText(/recovery drafts/i);
         await expect.poll(() => second.evaluate(async () => {
-            const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+            const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
             return JSON.stringify(await Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key))));
         })).toContain('quota recovery 7741');
     } finally { await second.close(); }
@@ -810,7 +810,7 @@ test('one tab confirming deletion does not discard another tab when its checkpoi
         await second.goto('/');
         await testSetup.awaitST({ page: second });
         const select = tab => tab.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined });
             const state = getContext();
             state.chatCompletionSettings.chat_memory_enabled = false;
@@ -837,7 +837,7 @@ test('one tab confirming deletion does not discard another tab when its checkpoi
         });
         const start = async tab => {
             await tab.evaluate(name => {
-                window.pendingDeleteTest = import('/scripts/workspace-interaction-commands.js').then(module => module.runHistoryRowCommand('deleteChat', name)).then(() => true, () => false);
+                window.pendingDeleteTest = window.__emberDeskTest.load('workspace-interaction-commands').then(module => module.runHistoryRowCommand('deleteChat', name)).then(() => true, () => false);
             }, file);
             await confirmHistoryDeletion(tab, file);
         };
@@ -850,7 +850,7 @@ test('one tab confirming deletion does not discard another tab when its checkpoi
             releaseFirst();
             expect(await page.evaluate(() => window.pendingDeleteTest)).toBe(true);
             await second.evaluate(async () => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 getContext().chat[0].mes = 'second-tab late checkpoint 9256';
                 window.originalRecoveryPut = IDBObjectStore.prototype.put;
                 IDBObjectStore.prototype.put = function (value, key) {
@@ -860,15 +860,15 @@ test('one tab confirming deletion does not discard another tab when its checkpoi
             });
             releaseSecond();
             expect(await second.evaluate(() => window.pendingDeleteTest)).toBe(false);
-            expect(await second.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat[0].mes)).toBe('second-tab late checkpoint 9256');
+            expect(await second.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat[0].mes)).toBe('second-tab late checkpoint 9256');
             await second.evaluate(async () => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 IDBObjectStore.prototype.put = window.originalRecoveryPut;
                 const state = getContext();
                 await state.selectCharacterById(state.characters.findIndex(character => character.name === 'Dev Character 047'));
             });
             const saved = await second.evaluate(async () => {
-                const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+                const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
                 return Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:playwright-e2e:')).map(key => storage.getItem(key)));
             });
             const copies = saved.filter(draft => draft.identity.chat === file);
@@ -885,7 +885,7 @@ test('two tabs without Web Locks replay one durable operation after a concurrent
         await second.goto('/');
         await testSetup.awaitST({ page: second });
         const select = tab => tab.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined });
             const state = getContext();
             state.chatCompletionSettings.chat_memory_enabled = false;
@@ -912,7 +912,7 @@ test('two tabs without Web Locks replay one durable operation after a concurrent
         });
         const start = async tab => {
             await tab.evaluate(name => {
-                window.pendingDeleteTest = import('/scripts/workspace-interaction-commands.js').then(module => module.runHistoryRowCommand('deleteChat', name)).then(() => true, () => false);
+                window.pendingDeleteTest = window.__emberDeskTest.load('workspace-interaction-commands').then(module => module.runHistoryRowCommand('deleteChat', name)).then(() => true, () => false);
             }, file);
             await confirmHistoryDeletion(tab, file);
         };
@@ -939,7 +939,7 @@ test('two tabs protect a newer saved version from an older current-chat delete a
         await second.goto('/');
         await testSetup.awaitST({ page: second });
         const select = async tab => tab.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined });
             const state = getContext();
             state.chatCompletionSettings.chat_memory_enabled = false;
@@ -955,9 +955,9 @@ test('two tabs protect a newer saved version from an older current-chat delete a
             requests.push(route.request().postDataJSON());
             if (requests.length === 1) {
                 const saved = await page.evaluate(async () => {
-                    const { getContext } = await import('/scripts/st-context.js');
+                    const { getContext } = await window.__emberDeskTest.load('st-context');
                     getContext().chat.push({ name: 'You', is_user: true, is_system: false, mes: 'newer-tab-saved-value', send_date: Date.now() });
-                    return (await import('/react/login/workspace/chat-ops.js')).saveChat();
+                    return (await window.__emberDeskTest.load('chat-ops')).saveChat();
                 });
                 expect(saved).toBe(true);
             }
@@ -967,7 +967,7 @@ test('two tabs protect a newer saved version from an older current-chat delete a
         });
         const remove = async () => {
             const deletion = second.evaluate(async file => {
-                try { await (await import('/scripts/workspace-interaction-commands.js')).runHistoryRowCommand('deleteChat', file); return true; }
+                try { await (await window.__emberDeskTest.load('workspace-interaction-commands')).runHistoryRowCommand('deleteChat', file); return true; }
                 catch { return false; }
             }, first.file);
             await confirmHistoryDeletion(second, first.file);
@@ -981,7 +981,7 @@ test('two tabs protect a newer saved version from an older current-chat delete a
         expect(requests[1]).toEqual(requests[0]);
         await second.locator('#select_chat_cross').click();
         const remote = await page.evaluate(async target => {
-            const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
+            const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
             const response = await fetch('/api/chats/get', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ avatar_url: target.avatar, file_name: target.file }) });
             return { status: response.status, body: await response.json() };
         }, first);
@@ -989,15 +989,15 @@ test('two tabs protect a newer saved version from an older current-chat delete a
         expect(JSON.stringify(remote.body)).toContain('newer-tab-saved-value');
         // The user continues editing after the conflict, without switching or
         // retrying. A reload must not be needed to trigger durable protection.
-        await second.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.push({ name: 'You', is_user: true, mes: 'conflict late local 5349' }));
+        await second.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat.push({ name: 'You', is_user: true, mes: 'conflict late local 5349' }));
         await fillConnectedComposer(second, 'conflict composer 5349');
         await expect.poll(() => second.evaluate(async () => {
-            const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+            const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
             const keys = (await storage.keys()).filter(key => key.startsWith('recovery-v1:'));
             return JSON.stringify(await Promise.all(keys.map(key => storage.getItem(key))));
         }), { timeout: 7000 }).toContain('conflict late local 5349');
         await expect.poll(() => second.evaluate(async () => {
-            const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+            const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
             const keys = (await storage.keys()).filter(key => key.startsWith('recovery-v1:'));
             return JSON.stringify(await Promise.all(keys.map(key => storage.getItem(key))));
         })).toContain('conflict composer 5349');
@@ -1023,7 +1023,7 @@ test('active chat deletion uses its loaded version and retains a recovery draft'
     const deletes = [];
     await page.route('**/api/chats/delete', route => { deletes.push(route.request().postDataJSON()); return route.continue(); });
     const outcome = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         const index = context.characters.findIndex(character => character.name === 'Dev Character 046');
         await context.selectCharacterById(index);
@@ -1032,7 +1032,7 @@ test('active chat deletion uses its loaded version and retains a recovery draft'
         return name;
     });
     const deletion = page.evaluate(async name => {
-        await (await import('/scripts/workspace-interaction-commands.js')).runHistoryRowCommand('deleteChat', name);
+        await (await window.__emberDeskTest.load('workspace-interaction-commands')).runHistoryRowCommand('deleteChat', name);
     }, outcome);
     const confirm = page.locator('dialog[open]').filter({ has: page.locator('.chat-file-name') });
     await expect(confirm.locator('.chat-file-name')).toHaveText(outcome);
@@ -1041,7 +1041,7 @@ test('active chat deletion uses its loaded version and retains a recovery draft'
     expect(deletes).toHaveLength(1);
     expect(deletes[0]).toMatchObject({ chatfile: `${outcome}.jsonl`, version: expect.stringMatching(/^[0-9a-f]{32}$/), operationId: expect.any(String) });
     const drafts = await page.evaluate(async () => {
-        const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
         const keys = (await storage.keys()).filter(key => key.startsWith('recovery-v1:'));
         return Promise.all(keys.map(key => storage.getItem(key)));
     });
@@ -1051,7 +1051,7 @@ test('active chat deletion uses its loaded version and retains a recovery draft'
 test('current chat retries a committed lost response without reading a new version and checkpoints late edits', async ({ page }) => {
     await testSetup.awaitST({ page });
     const file = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         context.chatCompletionSettings.chat_memory_enabled = false;
         const index = context.characters.findIndex(character => character.name === 'Dev Character 046');
@@ -1067,13 +1067,13 @@ test('current chat retries a committed lost response without reading a new versi
         else await route.continue();
     });
     const deletion = page.evaluate(async name => {
-        try { await (await import('/scripts/workspace-interaction-commands.js')).runHistoryRowCommand('deleteChat', name); return true; }
+        try { await (await window.__emberDeskTest.load('workspace-interaction-commands')).runHistoryRowCommand('deleteChat', name); return true; }
         catch { return false; }
     }, file);
     await confirmHistoryDeletion(page, file);
     expect(await deletion).toBe(false);
     expect(gets).toBe(0);
-    await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); getContext().chat[0].mes = 'late edit before same-session retry'; });
+    await page.evaluate(async () => { const { getContext } = await window.__emberDeskTest.load('st-context'); getContext().chat[0].mes = 'late edit before same-session retry'; });
     const pending = page.getByTestId('pending-history-deletions');
     await expect(pending).toContainText(file);
     await pending.getByRole('button', { name: /retry deletion|重试删除/i }).click();
@@ -1081,7 +1081,7 @@ test('current chat retries a committed lost response without reading a new versi
     expect(requests).toHaveLength(2);
     expect(requests[1]).toEqual(requests[0]);
     const saved = await page.evaluate(async () => {
-        const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
         const keys = (await storage.keys()).filter(key => key.startsWith('recovery-v1:playwright-e2e:'));
         return Promise.all(keys.map(key => storage.getItem(key)));
     });
@@ -1091,7 +1091,7 @@ test('current chat retries a committed lost response without reading a new versi
 test('an old delete replay does not clear a newly loaded chat at the same name', async ({ page }) => {
     await testSetup.awaitST({ page });
     const target = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         const index = context.characters.findIndex(character => character.name === 'Dev Character 046');
         await context.selectCharacterById(index);
@@ -1104,12 +1104,12 @@ test('an old delete replay does not clear a newly loaded chat at the same name',
         else await route.continue();
     });
     const deletion = page.evaluate(async file => {
-        try { await (await import('/scripts/workspace-interaction-commands.js')).runHistoryRowCommand('deleteChat', file); } catch { /* response lost */ }
+        try { await (await window.__emberDeskTest.load('workspace-interaction-commands')).runHistoryRowCommand('deleteChat', file); } catch { /* response lost */ }
     }, target.file);
     await confirmHistoryDeletion(page, target.file);
     await deletion;
     const status = await page.evaluate(async ({ avatar, file }) => {
-        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         const response = await fetch('/api/chats/save', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({
             avatar_url: avatar, file_name: file, create: true, operationId: 'new-incarnation-test',
             chat: [{ user_name: 'unused', character_name: 'unused', chat_metadata: {} }, { name: 'You', is_user: true, is_system: false, mes: 'new incarnation', send_date: Date.now() }],
@@ -1120,12 +1120,12 @@ test('an old delete replay does not clear a newly loaded chat at the same name',
     await page.reload();
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         await context.selectCharacterById(context.characters.findIndex(character => character.name === 'Dev Character 046'));
     });
     expect(await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         return getContext().chat.some(message => message.mes === 'new incarnation');
     })).toBe(true);
     await page.locator('#options_button').click();
@@ -1137,11 +1137,11 @@ test('an old delete replay does not clear a newly loaded chat at the same name',
     expect(requests).toHaveLength(2);
     expect(requests[1]).toEqual(requests[0]);
     expect(await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         return getContext().chat.some(message => message.mes === 'new incarnation');
     })).toBe(true);
     const readStatus = await page.evaluate(async ({ avatar, file }) => {
-        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         return (await fetch('/api/chats/get', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ avatar_url: avatar, file_name: file }) })).status;
     }, target);
     expect(readStatus).toBe(200);
@@ -1150,7 +1150,7 @@ test('an old delete replay does not clear a newly loaded chat at the same name',
 test('confirmed current deletion stays retryable if its final recovery checkpoint fails', async ({ page }) => {
     await testSetup.awaitST({ page });
     const file = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         const index = context.characters.findIndex(character => character.name === 'Dev Character 046');
         await context.selectCharacterById(index);
@@ -1163,7 +1163,7 @@ test('confirmed current deletion stays retryable if its final recovery checkpoin
             const response = await route.fetch();
             expect(response.status()).toBe(200);
             await page.evaluate(async () => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 getContext().chat[0].mes = 'late edit after deletion committed';
                 window.originalRecoveryPut = IDBObjectStore.prototype.put;
                 IDBObjectStore.prototype.put = function () { throw new DOMException('Storage full', 'QuotaExceededError'); };
@@ -1172,13 +1172,13 @@ test('confirmed current deletion stays retryable if its final recovery checkpoin
         } else await route.continue();
     });
     const deletion = page.evaluate(async name => {
-        try { await (await import('/scripts/workspace-interaction-commands.js')).runHistoryRowCommand('deleteChat', name); return 'unexpected success'; }
+        try { await (await window.__emberDeskTest.load('workspace-interaction-commands')).runHistoryRowCommand('deleteChat', name); return 'unexpected success'; }
         catch (reason) { return reason.name; }
     }, file);
     await confirmHistoryDeletion(page, file);
     const error = await deletion;
     expect(error).toBe('QuotaExceededError');
-    expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat[0].mes)).toBe('late edit after deletion committed');
+    expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat[0].mes)).toBe('late edit after deletion committed');
     await page.evaluate(() => { IDBObjectStore.prototype.put = window.originalRecoveryPut; });
     const pending = page.getByTestId('pending-history-deletions');
     await expect(pending).toContainText(file);
@@ -1187,7 +1187,7 @@ test('confirmed current deletion stays retryable if its final recovery checkpoin
     expect(requests).toHaveLength(2);
     expect(requests[1]).toEqual(requests[0]);
     const saved = await page.evaluate(async () => {
-        const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
         return Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:playwright-e2e:')).map(key => storage.getItem(key)));
     });
     expect(saved.some(draft => draft.identity.chat === file && draft.snapshot.messages.some(message => message.mes === 'late edit after deletion committed'))).toBe(true);
@@ -1196,11 +1196,11 @@ test('confirmed current deletion stays retryable if its final recovery checkpoin
 test('history UI delete command can retry a lost response after loader cleanup', async ({ page }) => {
     await testSetup.awaitST({ page });
     const file = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         const index = context.characters.findIndex(character => character.name === 'Dev Character 048');
         await context.selectCharacterById(index);
-        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         const response = await fetch('/api/characters/chats', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ avatar_url: context.characters[index].avatar }) });
         const other = Object.values(await response.json()).find(chat => chat.file_name.replace(/\.jsonl$/, '') !== context.characters[index].chat);
         if (!other) throw new Error('A non-current chat is required');
@@ -1214,7 +1214,7 @@ test('history UI delete command can retry a lost response after loader cleanup',
         else await route.continue();
     });
     const remove = page.evaluate(async name => {
-        try { await (await import('/scripts/workspace-interaction-commands.js')).runHistoryRowCommand('deleteChat', name); return true; }
+        try { await (await window.__emberDeskTest.load('workspace-interaction-commands')).runHistoryRowCommand('deleteChat', name); return true; }
         catch { return false; }
     }, file);
     const confirm = page.locator('dialog[open]').filter({ has: page.locator('.chat-file-name') });
@@ -1236,11 +1236,11 @@ test('history UI delete command can retry a lost response after loader cleanup',
 test('non-current history delete retries a lost response with the same condition', async ({ page }) => {
     await testSetup.awaitST({ page });
     const file = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         const index = context.characters.findIndex(character => character.name === 'Dev Character 048');
         await context.selectCharacterById(index);
-        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         const response = await fetch('/api/characters/chats', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ avatar_url: context.characters[index].avatar }) });
         const chats = Object.values(await response.json());
         const other = chats.find(chat => chat.file_name.replace(/\.jsonl$/, '') !== context.characters[index].chat);
@@ -1254,10 +1254,10 @@ test('non-current history delete retries a lost response with the same condition
         else await route.continue();
     });
     const remove = () => page.evaluate(async name => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         try {
             const context = getContext();
-            await (await import('/react/login/workspace/chat-ops.js')).deleteCharacterChatByName(context.characterId, name);
+            await (await window.__emberDeskTest.load('chat-ops')).deleteCharacterChatByName(context.characterId, name);
             return true;
         }
         catch { return false; }
@@ -1273,11 +1273,11 @@ test('non-current history delete retries a lost response with the same condition
 test('recovery UI hides another account and retries an ambiguous restore unchanged', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         const index = context.characters.findIndex(character => character.name === 'Dev Character 047');
         await context.selectCharacterById(index);
-        const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
         const draft = { version: 1, id: 'ui-retry-draft', identity: { avatar: context.characters[index].avatar, chat: 'visible-draft' }, updatedAt: Date.now(), snapshot: { metadata: {}, messages: [{ name: 'Test', mes: 'recover me', is_user: true, is_system: false, send_date: Date.now() }] } };
         await storage.setItem('recovery-v1:playwright-e2e:ui-retry-draft', draft);
         await storage.setItem('recovery-v1:other-account:other-id', { ...draft, id: 'other-id', identity: { ...draft.identity, chat: 'private-other-account' } });
@@ -1311,12 +1311,12 @@ test('recovery UI hides another account and retries an ambiguous restore unchang
 test('recovery creates a separate chat and retains the local export', async ({ page }) => {
     await testSetup.awaitST({ page });
     const avatar = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         const index = context.characters.findIndex(character => character.name === 'Dev Character 047');
         await context.selectCharacterById(index);
         const avatar = context.characters[index].avatar;
-        const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
         await storage.setItem('recovery-v1:playwright-e2e:browser-restore-test', {
             version: 1, id: 'browser-restore-test', identity: { avatar, chat: 'original' }, updatedAt: Date.now(),
             snapshot: { metadata: {}, messages: [{ name: 'Test', mes: 'Recovered exact text', is_user: true, is_system: false, send_date: Date.now() }] },
@@ -1344,7 +1344,7 @@ test('a deletion with a lost response leaves the late edit discoverable after sw
 
 
     const chat = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         context.chatCompletionSettings.chat_memory_enabled = false;
         const index = context.characters.findIndex(character => character.name === 'Dev Character 048');
@@ -1362,13 +1362,13 @@ test('a deletion with a lost response leaves the late edit discoverable after sw
         await route.abort('failed');
     });
     const deletion = page.evaluate(async file => {
-        try { await (await import('/scripts/workspace-interaction-commands.js')).runHistoryRowCommand('deleteChat', file); }
+        try { await (await window.__emberDeskTest.load('workspace-interaction-commands')).runHistoryRowCommand('deleteChat', file); }
         catch { /* a lost response is expected */ }
     }, chat);
     try {
         await confirmHistoryDeletion(page, chat);
         await deleted;
-        await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); getContext().chat[0].mes = 'late recovery edit 82731'; });
+        await page.evaluate(async () => { const { getContext } = await window.__emberDeskTest.load('st-context'); getContext().chat[0].mes = 'late recovery edit 82731'; });
     } finally {
         release();
         await deletion;
@@ -1377,10 +1377,10 @@ test('a deletion with a lost response leaves the late edit discoverable after sw
     const row = page.locator('#chat .mes').first();
     await row.locator('.mes_edit').evaluate(element => element.click());
     await row.locator('.edit_textarea').fill('unsubmitted message editor 82731');
-    await expect.poll(() => page.evaluate(async () => JSON.stringify([...(await import('/react/login/workspace/foundation.js')).getChatOpsShellContext().state.mainChatMessageUiState]))).toContain('unsubmitted message editor 82731');
+    await expect.poll(() => page.evaluate(async () => JSON.stringify([...(await window.__emberDeskTest.load('foundation')).getChatOpsShellContext().state.mainChatMessageUiState]))).toContain('unsubmitted message editor 82731');
     await fillConnectedComposer(page, 'unsubmitted composer 82731');
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         const index = context.characters.findIndex(character => character.name === 'Dev Character 047');
         if (index < 0) throw new Error('Switch target missing');
@@ -1391,7 +1391,7 @@ test('a deletion with a lost response leaves the late edit discoverable after sw
     await testSetup.awaitST({ page });
 
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         await context.selectCharacterById(context.characters.findIndex(character => character.name === 'Dev Character 048'));
     });
@@ -1424,7 +1424,7 @@ test('a deletion with a lost response leaves the late edit discoverable after sw
 test('storage failure prevents deleting the current chat', async ({ page }) => {
     await testSetup.awaitST({ page });
     const chat = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         const index = context.characters.findIndex(character => character.name === 'Dev Character 047');
         await context.selectCharacterById(index);
@@ -1434,20 +1434,20 @@ test('storage failure prevents deleting the current chat', async ({ page }) => {
     let requests = 0;
     await page.route('**/api/chats/delete', route => { requests++; return route.continue(); });
     const deletion = page.evaluate(async file => {
-        try { await (await import('/scripts/workspace-interaction-commands.js')).runHistoryRowCommand('deleteChat', file); return 'resolved'; }
+        try { await (await window.__emberDeskTest.load('workspace-interaction-commands')).runHistoryRowCommand('deleteChat', file); return 'resolved'; }
         catch (error) { return error.name; }
     }, chat);
     await confirmHistoryDeletion(page, chat);
     const outcome = await deletion;
     expect(outcome).toBe('QuotaExceededError');
     expect(requests).toBe(0);
-    expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.length)).toBeGreaterThan(0);
+    expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat.length)).toBeGreaterThan(0);
 });
 
 test('an IndexedDB deletion transaction failure leaves the recovery draft and sends nothing', async ({ page }) => {
     await testSetup.awaitST({ page });
     const file = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const state = getContext();
         const index = state.characters.findIndex(character => character.name === 'Dev Character 047');
         await state.selectCharacterById(index);
@@ -1462,7 +1462,7 @@ test('an IndexedDB deletion transaction failure leaves the recovery draft and se
     let requests = 0;
     await page.route('**/api/chats/delete', route => { requests++; return route.continue(); });
     const deletion = page.evaluate(async name => {
-        try { await (await import('/scripts/workspace-interaction-commands.js')).runHistoryRowCommand('deleteChat', name); return ''; }
+        try { await (await window.__emberDeskTest.load('workspace-interaction-commands')).runHistoryRowCommand('deleteChat', name); return ''; }
         catch (reason) { return reason.name; }
     }, file);
     await confirmHistoryDeletion(page, file);
@@ -1470,16 +1470,16 @@ test('an IndexedDB deletion transaction failure leaves the recovery draft and se
     expect(error).toBe('QuotaExceededError');
     expect(requests).toBe(0);
     expect(await page.evaluate(async () => {
-        const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
         return (await storage.keys()).filter(key => key.startsWith('recovery-v1:')).length;
     })).toBeGreaterThan(0);
-    expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.length)).toBeGreaterThan(0);
+    expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat.length)).toBeGreaterThan(0);
 });
 
 test('current deletion remains available without Web Locks', async ({ page }) => {
     await testSetup.awaitST({ page });
     const file = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const state = getContext();
         const index = state.characters.findIndex(character => character.name === 'Dev Character 047');
         await state.selectCharacterById(index);
@@ -1489,7 +1489,7 @@ test('current deletion remains available without Web Locks', async ({ page }) =>
     let requests = 0;
     await page.route('**/api/chats/delete', route => { requests++; return route.continue(); });
     const deletion = page.evaluate(async name => {
-        try { await (await import('/scripts/workspace-interaction-commands.js')).runHistoryRowCommand('deleteChat', name); return 'ok'; }
+        try { await (await window.__emberDeskTest.load('workspace-interaction-commands')).runHistoryRowCommand('deleteChat', name); return 'ok'; }
         catch (reason) { return reason.message; }
     }, file);
     await confirmHistoryDeletion(page, file);
@@ -1501,7 +1501,7 @@ test('current deletion remains available without Web Locks', async ({ page }) =>
 test('a failed checkpoint leaves the selected session and late edit in memory', async ({ page }) => {
     await testSetup.awaitST({ page });
     const chat = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         const index = context.characters.findIndex(character => character.name === 'Dev Character 048');
         await context.selectCharacterById(index);
@@ -1509,16 +1509,16 @@ test('a failed checkpoint leaves the selected session and late edit in memory', 
     });
     await page.route('**/api/chats/delete', route => route.abort('failed'));
     const deletion = page.evaluate(async file => {
-        const { getContext } = await import('/scripts/st-context.js');
-        try { await (await import('/scripts/workspace-interaction-commands.js')).runHistoryRowCommand('deleteChat', file); } catch { /* expected network abort */ }
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        try { await (await window.__emberDeskTest.load('workspace-interaction-commands')).runHistoryRowCommand('deleteChat', file); } catch { /* expected network abort */ }
         getContext().chat[0].mes = 'unsaved late edit';
         IDBObjectStore.prototype.put = function () { throw new DOMException('Storage full', 'QuotaExceededError'); };
     }, chat);
     await confirmHistoryDeletion(page, chat);
     await deletion;
-    await expect.poll(() => page.evaluate(async () => (await import('/react/login/workspace/chat-state.js')).isChatSaving)).toBe(false);
+    await expect.poll(() => page.evaluate(async () => (await window.__emberDeskTest.load('chat-state')).isChatSaving)).toBe(false);
     const result = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         const original = context.characterId;
         let error = '';

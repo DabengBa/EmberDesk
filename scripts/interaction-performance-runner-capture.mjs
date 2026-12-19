@@ -188,7 +188,7 @@ async function waitForAppReady(page, targetAvatar) {
         { timeout: 120000 },
     );
     await page.waitForFunction(
-        async avatar => (await import('/scripts/st-context.js')).getContext().characters.some(item => item?.avatar === avatar),
+        async avatar => (await globalThis.__emberDeskTest.getContext()).characters.some(item => item?.avatar === avatar),
         targetAvatar,
         { timeout: 120000 },
     );

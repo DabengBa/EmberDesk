@@ -8,7 +8,7 @@ test('notifications use the compiled owner and keep real DOM behavior without th
     const result = await page.evaluate(async () => {
         const requestNames = performance.getEntriesByType('resource').map(entry => entry.name);
         const retiredShimStatus = (await fetch('/scripts/notifications.js')).status;
-        const compiled = (await import('/react/login/workspace/notifications.js')).default;
+        const compiled = (await window.__emberDeskTest.load('notifications')).default;
         compiled.clear();
         const toast = compiled.info('compiled owner', '', {
             timeOut: 0,
@@ -65,7 +65,7 @@ test('compiled notification styles use one stylesheet in narrow and modal viewpo
     await testSetup.awaitST({ page });
     await page.setViewportSize({ width: 400, height: 800 });
     const result = await page.evaluate(async () => {
-        const notifications = (await import('/react/login/workspace/notifications.js')).default;
+        const notifications = (await window.__emberDeskTest.load('notifications')).default;
         notifications.clear();
         const dialog = document.createElement('dialog');
         dialog.id = 'notification-modal-probe';

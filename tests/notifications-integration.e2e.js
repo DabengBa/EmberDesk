@@ -19,7 +19,7 @@ test('startup uses the native singleton without requesting the legacy toastr scr
     const singleton = await page.evaluate(async () => {
         const initialToastr = window.toastr;
         const initialBridge = window.emberDeskNotifications;
-        const notifications = (await import('/react/login/workspace/notifications.js')).default;
+        const notifications = (await window.__emberDeskTest.load('notifications')).default;
         return initialToastr === undefined && initialBridge === notifications
             && typeof notifications.info === 'function';
     });
@@ -31,8 +31,8 @@ test('startup uses the native singleton without requesting the legacy toastr scr
 test('batch progress updates sanitize translated HTML and keep the cancel action', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { createWorldInfoImportUi } = await import('/scripts/world-info-import-ui.js');
-        const notifications = (await import('/react/login/workspace/notifications.js')).default;
+        const { createWorldInfoImportUi } = await window.__emberDeskTest.load('world-info-import-ui');
+        const notifications = (await window.__emberDeskTest.load('notifications')).default;
         notifications.remove();
         window.progressAttack = 0;
         let release;
@@ -69,7 +69,7 @@ test('batch progress updates sanitize translated HTML and keep the cancel action
 test('HTML notifications sanitize attacker markup in message and title while retaining safe UI', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const notifications = (await import('/react/login/workspace/notifications.js')).default;
+        const notifications = (await window.__emberDeskTest.load('notifications')).default;
         notifications.remove();
         window.notificationAttack = 0;
         const toast = notifications.info(
@@ -98,7 +98,7 @@ test('HTML notifications sanitize attacker markup in message and title while ret
 test('the application uses the native notification singleton and preserves content and handles', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const notifications = (await import('/react/login/workspace/notifications.js')).default;
+        const notifications = (await window.__emberDeskTest.load('notifications')).default;
         const shared = window.emberDeskNotifications === notifications && window.toastr === undefined;
         notifications.clear();
         const safe = notifications.info('<img src=x onerror="window.toastXss=1">', '<b>title</b>', { timeOut: 0 });
@@ -129,7 +129,7 @@ test('the application uses the native notification singleton and preserves conte
 test('a notification made focusable by the application subscriber and keyboard observer dismisses on mouse click', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const notifications = (await import('/react/login/workspace/notifications.js')).default;
+        const notifications = (await window.__emberDeskTest.load('notifications')).default;
         notifications.clear();
         window.toastHadFocusOnClick = false;
         notifications.info('focusable click dismissal', '', {
@@ -148,7 +148,7 @@ test('a notification made focusable by the application subscriber and keyboard o
 test('the real action loader stop button uses its DOM listener and clears the persistent notification', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { showActionLoader } = await import('/react/login/workspace/action-loader.js');
+        const { showActionLoader } = await window.__emberDeskTest.load('action-loader');
         window.loaderStopped = 0;
         window.loader = showActionLoader({ blocking: false, message: 'real loader', onStop: () => window.loaderStopped++ });
     });
@@ -162,7 +162,7 @@ test('the real action loader stop button uses its DOM listener and clears the pe
 test('persistent notifications expose the shared container and publish click lifecycle events', async ({ page }) => {
     await testSetup.awaitST({ page });
     const initial = await page.evaluate(async () => {
-        const notifications = (await import('/react/login/workspace/notifications.js')).default;
+        const notifications = (await window.__emberDeskTest.load('notifications')).default;
         notifications.clear();
         window.notificationEvents = [];
         window.notificationClicks = 0;
@@ -194,8 +194,8 @@ test('persistent notifications expose the shared container and publish click lif
 test('notifications remain in the real modal after clearing the last toast', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { fixToastrForDialogs } = await import('/scripts/popup.js');
-        const notifications = (await import('/react/login/workspace/notifications.js')).default;
+        const { fixToastrForDialogs } = await window.__emberDeskTest.load('popup');
+        const notifications = (await window.__emberDeskTest.load('notifications')).default;
         notifications.clear();
         const dialog = document.createElement('dialog');
         dialog.id = 'notification-test-dialog';
@@ -217,7 +217,7 @@ test('notifications remain in the real modal after clearing the last toast', asy
 test('the configured fades visibly animate and lifecycle callbacks follow the animations', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const notifications = (await import('/react/login/workspace/notifications.js')).default;
+        const notifications = (await window.__emberDeskTest.load('notifications')).default;
         notifications.remove();
         const events = [];
         notifications.subscribe(event => events.push(event.state));

@@ -59,7 +59,7 @@ test('loaded character chat previews greetings without writes, persists a select
     await expect(page.locator('.toast-success')).toContainText(name);
     await selectCharacterFromLibrary(page, name);
     const avatar = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         return context.characters[context.characterId].avatar;
     });
@@ -70,7 +70,7 @@ test('loaded character chat previews greetings without writes, persists a select
             { name, is_user: false, is_system: false, send_date: '2026-01-01', mes: main },
         ],
     });
-    await page.evaluate(async fileName => (await import('/scripts/st-context.js')).getContext().openCharacterChat(fileName), chatName);
+    await page.evaluate(async fileName => (await window.__emberDeskTest.load('st-context')).getContext().openCharacterChat(fileName), chatName);
     const picker = page.getByTestId('main-chat-greeting-picker');
     const trigger = picker.locator('[data-greeting-picker-trigger]');
     const nextGreeting = picker.getByRole('button', { name: /下一个开场白|Next greeting/ });
@@ -142,9 +142,9 @@ test('loaded character chat previews greetings without writes, persists a select
     // Make generation otherwise eligible so an offline provider cannot hide a
     // missing pending-selection guard. Never let a regression contact a provider.
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const script1 = await import('/react/login/workspace/settings-runtime.js');
-        const script2 = await import('/react/login/workspace/generation-runtime.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const script1 = await window.__emberDeskTest.load('settings-runtime');
+        const script2 = await window.__emberDeskTest.load('generation-runtime');
         const context = getContext();
         context.chatCompletionSettings.chat_completion_source = 'openai';
         context.chatCompletionSettings.openai_model = 'gpt-4o-mini';
@@ -179,7 +179,7 @@ test('loaded character chat previews greetings without writes, persists a select
         const submitted = await saveStarted;
 
         expect(submitted.chat[0].chat_metadata.greeting).toEqual({ index: 2, text: alternates[1] });
-        const pendingMessages = await page.evaluate(async () => structuredClone((await import('/scripts/st-context.js')).getContext().chat));
+        const pendingMessages = await page.evaluate(async () => structuredClone((await window.__emberDeskTest.load('st-context')).getContext().chat));
         await page.locator('#send_textarea').evaluate(element => {
             element.value = 'MUST_NOT_SEND_WHILE_GREETING_SAVES';
             element.dispatchEvent(new Event('input', { bubbles: true }));
@@ -189,11 +189,11 @@ test('loaded character chat previews greetings without writes, persists a select
         await page.locator('#chat .mes[mesid="0"] .mes_edit').evaluate(element => element.click());
         await page.locator('#send_but').evaluate(element => element.click());
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             await getContext().generate('continue');
         });
         await expect(page.locator('#chat .edit_textarea')).toHaveCount(0);
-        expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat)).toEqual(pendingMessages);
+        expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat)).toEqual(pendingMessages);
         await expect(page.locator('#send_textarea')).toHaveValue('MUST_NOT_SEND_WHILE_GREETING_SAVES');
         expect(generationRequests).toEqual([]);
         expect(await readStoredState(page, avatar, chatName)).toEqual(before);
@@ -215,7 +215,7 @@ test('loaded character chat previews greetings without writes, persists a select
     await testSetup.awaitST({ page });
     await selectCharacterFromLibrary(page, name);
     await page.evaluate(async fileName => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         await getContext().openCharacterChat(fileName);
     }, chatName);
     await expect(message).toContainText(alternates[1]);
@@ -228,7 +228,7 @@ test('loaded character chat previews greetings without writes, persists a select
     // Character selection opens its drawer. On mobile it covers the entire
     // chat, so close it before testing pointer interaction with the picker.
     await page.evaluate(async () => {
-        const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
+        const { closeWorkspaceChildSlotHost } = await window.__emberDeskTest.load('main-chat-runtime');
         closeWorkspaceChildSlotHost('right-nav-panel', { force: true });
         closeWorkspaceChildSlotHost('left-nav-panel', { force: true });
     });
@@ -298,7 +298,7 @@ test('loaded character chat previews greetings without writes, persists a select
         // A normal snapshot refresh while the save is pending must not unmount
         // the native dialog or lose its top-layer/focus containment state.
         await page.evaluate(async () => {
-            const script = await import('/react/login/workspace/settings-runtime.js');
+            const script = await window.__emberDeskTest.load('settings-runtime');
             script.setOnlineStatus('Valid');
         });
     } finally {
@@ -345,8 +345,8 @@ test('loaded character chat previews greetings without writes, persists a select
     // A user turn starts the conversation permanently: saving and reloading
     // must not offer to replace its opening message again.
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const script = await import('/react/login/workspace/chat-session-runtime.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const script = await window.__emberDeskTest.load('chat-session-runtime');
         await script.sendMessageAsUser('STARTED_CONVERSATION');
         await getContext().saveChat();
         await getContext().reloadCurrentChat();
@@ -359,7 +359,7 @@ test('loaded character chat previews greetings without writes, persists a select
     await page.screenshot({ path: testInfo.outputPath('greeting-mobile-started.png') });
 
     // The legacy new-chat action must still find the separate dropdown trigger.
-    await page.evaluate(async () => (await import('/react/login/workspace/chat-session-runtime.js')).doNewChat());
+    await page.evaluate(async () => (await window.__emberDeskTest.load('chat-session-runtime')).doNewChat());
     await expect(dialog).toBeVisible();
     await expect(picker).toContainText('1 / 3');
     await page.keyboard.press('Escape');

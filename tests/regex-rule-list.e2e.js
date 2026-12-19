@@ -8,7 +8,7 @@ test.describe.configure({ mode: 'serial' });
 async function openRegex(page) {
     await testSetup.awaitST({ page });
     const wiRestorePending = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         return (
             window.innerWidth > 1000
         && getContext()?.accountStorage?.getItem('WINavOpened') === 'true'
@@ -173,7 +173,7 @@ test.describe('regex rule list', () => {
         await expect(globalRows(page).locator('.regex_script_name')).toHaveText(['React list alpha', 'React list beta']);
         await expect(row(page, 'React list alpha')).toHaveClass(/regex-react-disabled/);
         const stored = await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().featureSettings.regex.map(script => [script.scriptName, script.disabled]);
         });
         expect(stored).toContainEqual(['React list alpha', true]);
@@ -223,7 +223,7 @@ test.describe('regex rule list', () => {
         await action(row(page, 'React list beta'), 'arrow-up').click();
         await expect(globalRows(page).first().locator('.regex_script_name')).toHaveText('React list beta');
         await expect.poll(async () => page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return (
                 getContext().featureSettings.regex.map(script => script.scriptName).filter(name => name.startsWith('React list'))
             );
@@ -241,7 +241,7 @@ test.describe('regex rule list', () => {
         });
         // The scoped target is only bound while a character is selected.
         const memoryEnabled = await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             // The seeded chat otherwise starts unrelated background summary
             // writes without an API key, racing this test's chat reload.
@@ -259,11 +259,11 @@ test.describe('regex rule list', () => {
             // its identity and scoped rules are unchanged. Exercise that real
             // publication boundary before invoking the visible row action.
             await page.evaluate(async () => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 const context = getContext();
                 const next = structuredClone(context.characters);
                 next[context.characterId].description += ' [refresh fixture]';
-                const { publishCharacterLibrarySnapshot } = await import('/react/login/workspace/character-library-runtime.js');
+                const { publishCharacterLibrarySnapshot } = await window.__emberDeskTest.load('character-library-runtime');
                 await publishCharacterLibrarySnapshot(next);
             });
             await action(scopedRow, 'toggle-off').click();
@@ -276,7 +276,7 @@ test.describe('regex rule list', () => {
             // verify the enabled flag was persisted to that character's data.
             await testSetup.awaitST({ page });
             await page.evaluate(async () => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 const context = getContext();
                 await context.selectCharacterById(context.characters.findIndex(character => character.name === 'Dev Character 001'));
             });
@@ -286,9 +286,9 @@ test.describe('regex rule list', () => {
             // Scoped authorization saves settings, so restore the original
             // value even when an assertion fails in this serial suite.
             await page.evaluate(async previous => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 getContext().chatCompletionSettings.chat_memory_enabled = previous;
-                const { saveSettingsStrict } = await import('/react/login/workspace/generation-runtime.js');
+                const { saveSettingsStrict } = await window.__emberDeskTest.load('generation-runtime');
                 await saveSettingsStrict();
             }, memoryEnabled);
         }
@@ -300,7 +300,7 @@ test.describe('regex rule list', () => {
         await page.locator('#bulk_enable_regex').click();
         await expect(row(page, 'React list beta')).not.toHaveClass(/regex-react-disabled/);
         const stored = await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().featureSettings.regex.map(script => [script.scriptName, script.disabled]);
         });
         expect(stored).toContainEqual(['React list beta', false]);

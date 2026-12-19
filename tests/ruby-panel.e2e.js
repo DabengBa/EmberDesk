@@ -9,7 +9,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 800 }], ['mo
         await page.setViewportSize(viewport);
         await testSetup.awaitST({ page });
         const avatar = await page.evaluate(async () => {
-            const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
+            const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
             const card = { spec: 'chara_card_v2', spec_version: '2.0', data: {
                 name: 'Ruby UI proof', description: '', personality: '', scenario: '', first_mes: 'Hello', mes_example: '',
                 creator_notes: '', system_prompt: '', post_history_instructions: '', alternate_greetings: [], tags: [], creator: '', character_version: '',
@@ -23,9 +23,9 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 800 }], ['mo
             return (await response.json()).file_name;
         });
         await page.evaluate(async avatar => {
-            const lifecycle = await import('/react/login/workspace/character-lifecycle.js');
-            const ports = await import('/react/login/workspace/character-lifecycle-ports.js');
-            const state = await import('/react/login/workspace/characters.js');
+            const lifecycle = await window.__emberDeskTest.load('character-lifecycle');
+            const ports = await window.__emberDeskTest.load('character-lifecycle-ports');
+            const state = await window.__emberDeskTest.load('characters');
             await lifecycle.getCharacters();
             const index = state.characters.findIndex(c => c.avatar === avatar || c.avatar === `${avatar}.png`);
             if (index < 0) throw new Error(`Imported avatar not found: ${avatar}`);

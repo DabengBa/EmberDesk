@@ -61,7 +61,7 @@ test('prompt edited in the drawer is saved to the preset and survives reload', a
     await page.route('**/api/backends/chat-completions/status', route => route.fulfill({ json: { data: [] } }));
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         await context.selectCharacterById(context.characters.findIndex(character => character.name === 'Dev Character 001'));
     });
@@ -74,7 +74,7 @@ test('prompt edited in the drawer is saved to the preset and survives reload', a
     }
     async function readStored() {
         return page.evaluate(async () => {
-            const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
+            const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
             const response = await fetch('/api/settings/get', { method: 'POST', headers: getRequestHeaders(), body: '{}' });
             if (!response.ok) throw new Error(`settings read failed: ${response.status}`);
             const data = await response.json();

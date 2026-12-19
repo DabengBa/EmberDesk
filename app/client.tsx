@@ -15,6 +15,28 @@ import './styles/workspace-effects.css';
 const router = createRouter();
 const queryClient = new QueryClient();
 
+type WorkspaceTestBridge = {
+    load: (key: string) => Promise<Record<string, unknown>>;
+    getContext: () => Promise<Record<string, unknown>>;
+};
+
+const shouldInstallTestBridge =
+    globalThis.navigator?.webdriver === true
+    || /[?&]emberdesk_(?:test|perf)_hooks=1(?:&|$)/.test(globalThis.location?.search ?? '');
+
+if (shouldInstallTestBridge) {
+    (globalThis as typeof globalThis & { __emberDeskTest?: WorkspaceTestBridge }).__emberDeskTest = {
+        async load(key: string) {
+            const { loadWorkspaceTestModule } = await import('./lib/workspace-test-bridge');
+            return loadWorkspaceTestModule(key);
+        },
+        async getContext() {
+            const { getWorkspaceTestContext } = await import('./lib/workspace-test-bridge');
+            return getWorkspaceTestContext();
+        },
+    };
+}
+
 /**
  * Standalone React pages (/login, /setup, /settings) never load the legacy
  * shell, so this bundle owns the locale: it sets the document language from the

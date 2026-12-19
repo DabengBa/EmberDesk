@@ -9,8 +9,8 @@ test('external attachments and message HTML media retain direct loading without 
         return route.fulfill({ status: 200, contentType: 'application/octet-stream', body: '' });
     });
     const result = await page.evaluate(async () => {
-        const { buildMainChatMessageRecord } = await import('/react/login/workspace/chat-render-model.js');
-        const { messageFormatting } = await import('/scripts/message-service.js');
+        const { buildMainChatMessageRecord } = await window.__emberDeskTest.load('chat-render-model');
+        const { messageFormatting } = await window.__emberDeskTest.load('message-service');
         const message = { mes: 'body', extra: { inline_image: false, media_display: 'list', media: [
             { type: 'image', url: 'https://direct-media.invalid/attachment.png' },
             { type: 'video', url: 'https://direct-media.invalid/attachment.mp4' },

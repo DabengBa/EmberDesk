@@ -23,7 +23,7 @@ const toolBinding = {
 
 async function prepareOpenAiProvider(page) {
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         context.chatCompletionSettings.chat_completion_source = 'openai';
         context.chatCompletionSettings.openai_model = 'gpt-4o-mini';
@@ -32,8 +32,8 @@ async function prepareOpenAiProvider(page) {
         context.chatCompletionSettings.n = 1;
     });
     await page.evaluate(async () => {
-        const script1 = await import('/react/login/workspace/settings-runtime.js');
-        const script2 = await import('/react/login/workspace/generation-runtime.js');
+        const script1 = await window.__emberDeskTest.load('settings-runtime');
+        const script2 = await window.__emberDeskTest.load('generation-runtime');
         script1.changeMainAPI('openai');
         script1.setOnlineStatus('Valid');
         script2.activateSendButtons();
@@ -168,9 +168,9 @@ test.describe('tool bindings', () => {
         await testSetup.awaitST({ page });
         await expect(page.locator('#RegexPanel')).toHaveAttribute('data-tool-bindings-init', 'true');
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             await getContext().selectCharacterById(0);
-            const { initToolBindings: init, messageFormatting } = await import('/react/login/workspace/generation-runtime.js');
+            const { initToolBindings: init, messageFormatting } = await window.__emberDeskTest.load('generation-runtime');
             await init();
             await init();
             window.__toolChipCopies = [];
@@ -190,7 +190,7 @@ test.describe('tool bindings', () => {
         await expect(copy).toHaveCount(1);
         await respond.click();
         await expect(page.locator('#send_textarea')).toHaveValue('Pick the path');
-        await page.evaluate(async () => (await import('/react/login/workspace/foundation.js')).setComposerValue(''));
+        await page.evaluate(async () => (await window.__emberDeskTest.load('foundation')).setComposerValue(''));
         await expect(page.locator('#send_textarea')).toHaveValue('');
         await page.evaluate(() => document.querySelector('#tool-chip-test-host [data-respond-option]').click());
         await expect(page.locator('#send_textarea')).toHaveValue('Pick the path');
@@ -296,12 +296,12 @@ test.describe('tool bindings', () => {
         await expect(page.locator('#saved_tool_bindings')).toContainText('e2e_ui_tool');
         await expect(emptySlot).toHaveCount(0);
         const stored = await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().featureSettings.tool_bindings.map(binding => binding.name);
         });
         expect(stored).toContain('e2e_ui_tool');
         const registered = await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().ToolManager.tools.map(tool => tool.toFunctionOpenAI().function.name);
         });
         expect(registered).toContain('e2e_ui_tool');
@@ -354,32 +354,32 @@ test.describe('tool bindings', () => {
         await enabled.click();
         await expect(enabled).not.toBeChecked();
         await expect.poll(() => page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().featureSettings.tool_bindings.find(binding => binding.name === 'e2e_ui_tool')?.enabled;
         })).toBe(false);
         await expect.poll(() => page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().ToolManager.tools.map(tool => tool.toFunctionOpenAI().function.name);
         })).not.toContain('e2e_ui_tool');
         await enabled.click();
         await expect(enabled).toBeChecked();
         await expect.poll(() => page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().featureSettings.tool_bindings.find(binding => binding.name === 'e2e_ui_tool')?.enabled;
         })).toBe(true);
         await expect.poll(() => page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().ToolManager.tools.map(tool => tool.toFunctionOpenAI().function.name);
         })).toContain('e2e_ui_tool');
 
         // Verify the UI edit survives a real settings write and boot registration.
-        await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).saveSettings());
+        await page.evaluate(async () => (await window.__emberDeskTest.load('settings-runtime')).saveSettings());
         await page.reload();
         await openToolsTab();
         await expect(row).toContainText('Edited tool');
         await expect(enabled).toBeChecked();
         await expect.poll(() => page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().ToolManager.tools.map(tool => tool.toFunctionOpenAI().function.name);
         })).toContain('e2e_ui_tool');
         await remove.click();
@@ -389,7 +389,7 @@ test.describe('tool bindings', () => {
         await page.locator('.popup-button-ok').click();
         await expect(row).toHaveCount(0);
         await expect.poll(() => page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().ToolManager.tools.map(tool => tool.toFunctionOpenAI().function.name);
         })).not.toContain('e2e_ui_tool');
 
@@ -404,8 +404,8 @@ test.describe('tool bindings', () => {
         // Persist through the real settings save path, then reload so the
         // SETTINGS_LOADED wiring performs registration exactly as at boot.
         await page.evaluate(async (binding) => {
-            const { getContext } = await import('/scripts/st-context.js');
-            const script = await import('/react/login/workspace/settings-runtime.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
+            const script = await window.__emberDeskTest.load('settings-runtime');
             const context = getContext();
             context.featureSettings.tool_bindings = [binding];
             context.chatCompletionSettings.reply_pipeline = { enabled: true, steps: [] };
@@ -415,7 +415,7 @@ test.describe('tool bindings', () => {
         await testSetup.awaitST({ page });
 
         await expect.poll(async () => page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().ToolManager.tools.map(tool => tool.toFunctionOpenAI().function.name);
         }), { timeout: 30_000 }).toContain('game_content');
 
@@ -424,7 +424,7 @@ test.describe('tool bindings', () => {
 
         await page.locator('#send_textarea').fill('tool binding e2e message');
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             window.__emberdeskToolGeneration = getContext()
                 .generate('normal', { automatic_trigger: false })
                 .catch(error => {
@@ -535,7 +535,7 @@ test.describe('tool bindings', () => {
         await expect(replyRow).toHaveAttribute('mesid', /^\d+$/);
         const replyId = await replyRow.getAttribute('mesid');
         await page.evaluate(async (id) => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             context.powerUserSettings.confirm_message_delete = false;
             await context.deleteMessage(Number(id));
@@ -553,14 +553,14 @@ test.describe('tool bindings', () => {
 
         // Flip the required flag — the next request must force a tool call.
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
-            const script = await import('/react/login/workspace/settings-runtime.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
+            const script = await window.__emberDeskTest.load('settings-runtime');
             getContext().featureSettings.tool_choice_required = true;
             await script.saveSettings();
         });
         await page.locator('#send_textarea').fill('required e2e message');
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             getContext()
                 .generate('normal', { automatic_trigger: false })
                 .catch(() => { });
@@ -574,11 +574,11 @@ test.describe('tool bindings', () => {
     test('pipeline toggle persists and controls the next request tool list', async ({ page }) => {
         await testSetup.awaitST({ page });
         await page.evaluate(async binding => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             context.featureSettings.tool_bindings = [binding];
             context.chatCompletionSettings.reply_pipeline = { enabled: true, steps: [{ tool: binding.name }] };
-            await (await import('/react/login/workspace/settings-runtime.js')).saveSettings();
+            await (await window.__emberDeskTest.load('settings-runtime')).saveSettings();
         }, toolBinding);
         await page.reload();
         await testSetup.awaitST({ page });
@@ -586,13 +586,13 @@ test.describe('tool bindings', () => {
         const toggle = page.locator('#completion_prompt_manager .prompt-panel-pipeline-head input[type="checkbox"]');
         await expect(toggle).toBeChecked();
         await toggle.uncheck();
-        await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).saveSettings());
+        await page.evaluate(async () => (await window.__emberDeskTest.load('settings-runtime')).saveSettings());
         await page.reload();
         await testSetup.awaitST({ page });
         await prepareOpenAiProvider(page);
         await expect(toggle).not.toBeChecked();
         const buildRequest = () => page.evaluate(async () => {
-            const { buildChatCompletionRequest } = await import('/react/login/workspace/generation-runtime.js');
+            const { buildChatCompletionRequest } = await window.__emberDeskTest.load('generation-runtime');
             return (await buildChatCompletionRequest({ type: 'normal', messages: [], model: 'gpt-4o-mini' })).generate_data;
         });
         const disabled = await buildRequest();
@@ -607,8 +607,8 @@ test.describe('tool bindings', () => {
         await testSetup.awaitST({ page });
 
         await page.evaluate(async (binding) => {
-            const { getContext } = await import('/scripts/st-context.js');
-            const script = await import('/react/login/workspace/settings-runtime.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
+            const script = await window.__emberDeskTest.load('settings-runtime');
             const context = getContext();
             context.featureSettings.tool_bindings = [{ ...binding, enabled: false }];
             await script.saveSettings();
@@ -618,7 +618,7 @@ test.describe('tool bindings', () => {
         await expect(page.locator('#RegexPanel')).toHaveAttribute('data-tool-bindings-init', 'true', { timeout: 30_000 });
 
         const names = await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().ToolManager.tools.map(tool => tool.toFunctionOpenAI().function.name);
         });
         expect(names).not.toContain('game_content');
@@ -627,7 +627,7 @@ test.describe('tool bindings', () => {
         await prepareOpenAiProvider(page);
         await page.locator('#send_textarea').fill('no tools expected');
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             window.__emberdeskToolGeneration = getContext()
                 .generate('normal', { automatic_trigger: false })
                 .catch(error => {
@@ -666,9 +666,9 @@ test.describe('tool bindings', () => {
         }));
 
         await page.evaluate(async (bindings) => {
-            const { getContext } = await import('/scripts/st-context.js');
-            const script = await import('/react/login/workspace/settings-runtime.js');
-            const { promptManager } = await import('/react/login/workspace/generation-runtime.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
+            const script = await window.__emberDeskTest.load('settings-runtime');
+            const { promptManager } = await window.__emberDeskTest.load('generation-runtime');
             const context = getContext();
             context.featureSettings.tool_bindings = bindings;
             context.chatCompletionSettings.reply_pipeline = {
@@ -738,7 +738,7 @@ test.describe('tool bindings', () => {
         await prepareOpenAiProvider(page);
 
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             context.chatCompletionSettings.media_inlining = true;
             context.chat.push({ name: 'User', is_user: true, is_system: false, mes: 'media history proof',
@@ -746,9 +746,9 @@ test.describe('tool bindings', () => {
         });
         await page.locator('#send_textarea').fill('reply pipeline e2e message');
         const previews = await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
-            const { previewNextGenerationRequest } = await import('/react/login/workspace/generation-service.js');
-            const { getPipelineRunState } = await import('/react/login/workspace/generation-runtime.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
+            const { previewNextGenerationRequest } = await window.__emberDeskTest.load('generation-service');
+            const { getPipelineRunState } = await window.__emberDeskTest.load('generation-runtime');
             const first = getContext().chatCompletionSettings.reply_pipeline.steps[0];
             const model = first.model;
             first.model = 'gpt-3.5-turbo';
@@ -775,7 +775,7 @@ test.describe('tool bindings', () => {
 
         await page.locator('#send_textarea').fill('reply pipeline e2e message');
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             window.__emberdeskToolGeneration = getContext()
                 .generate('normal', { automatic_trigger: false })
                 .catch(error => {
@@ -787,7 +787,7 @@ test.describe('tool bindings', () => {
             window.__emberdeskToolRequests?.some(request => request.messages?.some(message => message?.role === 'tool')) ?? false,
         ), { timeout: 30_000 }).toBe(true);
         await expect.poll(() => page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().chat.some(message => String(message?.mes ?? '').includes('RESPOND_TEXT'));
         },
         ), { timeout: 30_000 }).toBe(true);
@@ -828,7 +828,7 @@ test.describe('tool bindings', () => {
         expect(turnRequests[1].reasoning_effort).not.toBe('low');
 
         const chatState = await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const chat = getContext().chat;
             const reply = chat.at(-1);
             return {
@@ -886,7 +886,7 @@ test.describe('tool bindings', () => {
         // While still enabled, a later turn uses the current effective reply,
         // not the stale content captured in its real tool invocation.
         const storedInvocations = await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             context.chatCompletionSettings.chat_memory_enabled = false;
             const reply = context.chat.at(-1);
@@ -895,11 +895,11 @@ test.describe('tool bindings', () => {
         });
         await page.locator('#send_textarea').fill('enabled follow-up message');
         const enabledPreview = await page.evaluate(async () => {
-            const { previewNextGenerationRequest } = await import('/react/login/workspace/generation-service.js');
+            const { previewNextGenerationRequest } = await window.__emberDeskTest.load('generation-service');
             return await previewNextGenerationRequest();
         });
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             window.__emberdeskToolRequests = [];
             window.__emberdeskToolGeneration = getContext().generate('normal', { automatic_trigger: false });
         });
@@ -917,7 +917,7 @@ test.describe('tool bindings', () => {
         const enabledWire = JSON.stringify(enabledRequests[0].messages);
         for (const text of ['ANALYZE_TEXT', 'REVIEW_TEXT', 'RESPOND_TEXT', 'data-respond-option']) expect(enabledWire).not.toContain(text);
         expect(await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().chat.find(message => message.mes.includes('EDITED_PIPELINE_REPLY')).extra.tool_invocations;
         })).toEqual(storedInvocations);
         await expect(page.locator('#chat .mes').last()).toContainText('RESPOND_TEXT');
@@ -926,7 +926,7 @@ test.describe('tool bindings', () => {
         // step prompts from the finished run.
         await page.locator('#send_textarea').fill('plain follow-up message');
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             window.__emberdeskToolRequests = [];
             getContext().chatCompletionSettings.reply_pipeline.enabled = false;
             getContext()
@@ -977,8 +977,8 @@ test.describe('tool bindings', () => {
         }));
 
         await page.evaluate(async (bindings) => {
-            const { getContext } = await import('/scripts/st-context.js');
-            const script = await import('/react/login/workspace/settings-runtime.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
+            const script = await window.__emberDeskTest.load('settings-runtime');
             const context = getContext();
             context.featureSettings.tool_bindings = bindings;
             context.chatCompletionSettings.reply_pipeline = {
@@ -1001,7 +1001,7 @@ test.describe('tool bindings', () => {
 
         await page.locator('#send_textarea').fill('reply pipeline e2e message');
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             window.__emberdeskToolGeneration = getContext()
                 .generate('normal', { automatic_trigger: false })
                 .catch(error => {
@@ -1010,7 +1010,7 @@ test.describe('tool bindings', () => {
         });
 
         await expect.poll(() => page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().chat.some(message => message?.mes === 'FALLBACK_REPLY_TEXT');
         },
         ), { timeout: 30_000 }).toBe(true);
@@ -1020,7 +1020,7 @@ test.describe('tool bindings', () => {
         expect(turnRequests).toHaveLength(3);
         expect(turnRequests.map(request => request.model)).toEqual(['gpt-4.1-mini', 'gpt-4.1', 'gpt-4o-mini']);
         expect(await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().chat.findLast(message => message.mes === 'FALLBACK_REPLY_TEXT')?.extra?.model;
         })).toBe('gpt-4o-mini');
         const fallbackRequest = turnRequests[2];
@@ -1039,7 +1039,7 @@ test.describe('tool bindings', () => {
         // not swallowed. The merged card reports summary and keeps both step
         // blocks visible.
         const lastRunCard = await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().chat
                 .filter(message => Array.isArray(message?.extra?.tool_invocations)
                 && typeof message?.extra?.reply_pipeline_run === 'string')
@@ -1059,7 +1059,7 @@ test.describe('reply pipeline step editor', () => {
         await testSetup.awaitST({ page });
         await expect(page.locator('html')).toHaveAttribute('data-reply-pipeline-init', 'true', { timeout: 15_000 });
         await page.evaluate(async () => {
-            const { saveOpenAIPreset, applyOpenAIPreset, oai_settings } = await import('/react/login/workspace/generation-runtime.js');
+            const { saveOpenAIPreset, applyOpenAIPreset, oai_settings } = await window.__emberDeskTest.load('generation-runtime');
             for (const [name, tool, model] of [['AutoBind A', 'preset_alpha', 'model-alpha'], ['AutoBind B', 'preset_beta', 'model-beta']]) {
                 await saveOpenAIPreset(name, { ...oai_settings, reply_pipeline: {
                     enabled: true, steps: [{ tool, prompt: 'Reply', model }], final: tool,
@@ -1082,10 +1082,10 @@ test.describe('reply pipeline step editor', () => {
         if (await page.locator('.popup-button-cancel').isVisible()) await page.locator('.popup-button-cancel').click();
         await expect(title).toHaveText(/· preset_beta$/);
         await expect(input).toHaveValue('preset_beta');
-        expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.reply_pipeline.steps[0].model)).toBe('model-beta');
+        expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatCompletionSettings.reply_pipeline.steps[0].model)).toBe('model-beta');
         await chooser.selectOption({ label: 'AutoBind A' }, { force: true });
         await expect(title).toHaveText(/· preset_alpha$/);
-        expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.reply_pipeline.steps[0].model)).toBe('model-alpha');
+        expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatCompletionSettings.reply_pipeline.steps[0].model)).toBe('model-alpha');
         await chooser.selectOption({ label: 'AutoBind B' }, { force: true });
         await expect(title).toHaveText(/· preset_beta$/);
         await page.evaluate(previous => {
@@ -1101,11 +1101,11 @@ test.describe('reply pipeline step editor', () => {
         await expect(input).toHaveValue('preset_beta');
         await input.focus();
         await input.press('Tab');
-        expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.reply_pipeline.steps[0].tool)).toBe('preset_beta');
+        expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatCompletionSettings.reply_pipeline.steps[0].tool)).toBe('preset_beta');
         await input.fill('');
         await input.pressSequentially('beta_edited');
         expect(await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().featureSettings.tool_bindings.some(binding => binding.name.startsWith('beta_'));
         })).toBe(false);
         await input.press('Enter');
@@ -1117,7 +1117,7 @@ test.describe('reply pipeline step editor', () => {
         await testSetup.awaitST({ page });
         await expect(page.locator('html')).toHaveAttribute('data-reply-pipeline-init', 'true', { timeout: 15_000 });
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             context.featureSettings.tool_bindings = [];
             context.chatCompletionSettings.reply_pipeline = { enabled: true, steps: [] };
@@ -1125,41 +1125,41 @@ test.describe('reply pipeline step editor', () => {
         });
         const input = page.locator('.prompt-panel-pipeline-tool');
         await input.pressSequentially('auto_reply');
-        expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().featureSettings.tool_bindings)).toEqual([]);
+        expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().featureSettings.tool_bindings)).toEqual([]);
         await input.press('Enter');
         const inspect = () => page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             return { names: context.featureSettings.tool_bindings.map(binding => binding.name),
                 registry: context.ToolManager.tools.map(tool => tool.toFunctionOpenAI().function.name) };
         });
         expect(await inspect()).toMatchObject({ names: ['auto_reply'], registry: expect.arrayContaining(['auto_reply']) });
         const collision = await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             context.ToolManager.registerFunctionTool({ name: 'code_only', description: 'original code tool',
                 parameters: { type: 'object', properties: {} }, action: async () => 'original' });
             const original = context.ToolManager.tools.find(tool => tool.toFunctionOpenAI().function.name === 'code_only');
-            const { syncPipelineToolBindings } = await import('/react/login/workspace/generation-runtime.js');
+            const { syncPipelineToolBindings } = await window.__emberDeskTest.load('generation-runtime');
             syncPipelineToolBindings(['code_only'], { activate: true });
             return { preserved: context.ToolManager.tools.includes(original),
                 placeholder: context.featureSettings.tool_bindings.some(binding => binding.name === 'code_only') };
         });
         expect(collision).toEqual({ preserved: true, placeholder: false });
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             context.featureSettings.tool_bindings = [];
-            const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
+            const { eventSource, event_types } = await window.__emberDeskTest.load('foundation');
             await eventSource.emit(event_types.OAI_PRESET_CHANGED_AFTER);
-            const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
+            const { saveSettings } = await window.__emberDeskTest.load('settings-runtime');
             await saveSettings();
         });
         expect((await inspect()).names).toEqual(['auto_reply']);
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             getContext().featureSettings.tool_bindings = [];
-            const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
+            const { saveSettings } = await window.__emberDeskTest.load('settings-runtime');
             await saveSettings();
         });
         await page.reload();
@@ -1172,7 +1172,7 @@ test.describe('reply pipeline step editor', () => {
         await testSetup.awaitST({ page });
 
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             context.chatCompletionSettings.reply_pipeline = {
                 enabled: true,
@@ -1206,7 +1206,7 @@ test.describe('reply pipeline step editor', () => {
         await rows.nth(2).locator('.prompt-panel-pipeline-tool').fill('temp');
         await rows.nth(2).locator('.prompt-panel-pipeline-instruction').fill('TEMP_PROMPT');
 
-        let stored = await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.reply_pipeline);
+        let stored = await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatCompletionSettings.reply_pipeline);
         expect(stored.steps.map(step => step.tool)).toEqual(['analyze', 'respond', 'temp']);
         expect(stored.steps[2].prompt).toBe('TEMP_PROMPT');
         // The last row owns `final` (it produces the reply); advanced step
@@ -1218,26 +1218,26 @@ test.describe('reply pipeline step editor', () => {
         // Reorder via the drag handle's keyboard path → execution order
         // changes; `final` follows the last row.
         await rows.nth(0).locator('.prompt-panel-drag-handle').press('ArrowDown');
-        stored = await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.reply_pipeline);
+        stored = await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatCompletionSettings.reply_pipeline);
         expect(stored.steps.map(step => step.tool)).toEqual(['respond', 'analyze', 'temp']);
         expect(stored.steps.map(step => step.model ?? '')).toEqual(['model-respond', 'model-analyze', '']);
-        await page.evaluate(async () => { const { saveSettings } = await import('/react/login/workspace/settings-runtime.js'); await saveSettings(); });
+        await page.evaluate(async () => { const { saveSettings } = await window.__emberDeskTest.load('settings-runtime'); await saveSettings(); });
         await page.reload();
         await testSetup.awaitST({ page });
         await expect(rows).toHaveCount(3);
-        stored = await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.reply_pipeline);
+        stored = await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatCompletionSettings.reply_pipeline);
         expect(stored.steps.map(step => [step.tool, step.model ?? ''])).toEqual([['respond', 'model-respond'], ['analyze', 'model-analyze'], ['temp', '']]);
 
         // Delete a row via its expanded editor → the plan shrinks.
         await rows.nth(1).locator('.prompt-panel-item-name').click();
         await rows.nth(1).locator('.prompt-panel-item-editor .red_button').click();
-        stored = await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.reply_pipeline);
+        stored = await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatCompletionSettings.reply_pipeline);
         expect(stored.steps.map(step => step.tool)).toEqual(['respond', 'temp']);
         expect(stored.final).toBe('temp');
 
         // Disabling the pipeline hides the per-step trigger checkboxes.
         await page.locator('#completion_prompt_manager .prompt-panel-pipeline-head input[type="checkbox"]').uncheck();
-        stored = await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.reply_pipeline);
+        stored = await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatCompletionSettings.reply_pipeline);
         expect(stored.enabled).toBe(false);
         const tags = await page.evaluate(() => window.__emberDeskPromptPanelBridge.getState().pipelineTriggerTags);
         expect(tags).toEqual([]);
@@ -1251,7 +1251,7 @@ test.describe('reply pipeline step editor', () => {
     test('step model editor persists a free-form model through settings reload', async ({ page }) => {
         await testSetup.awaitST({ page });
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             getContext().chatCompletionSettings.reply_pipeline = {
                 enabled: true, steps: [{ tool: 'analyze', prompt: 'keep prompt', reasoning_effort: 'low' }],
             };
@@ -1261,10 +1261,10 @@ test.describe('reply pipeline step editor', () => {
         await row.locator('.prompt-panel-item-name').click();
         const model = row.getByRole('combobox', { name: 'Step model' });
         await model.fill('custom/model-v1');
-        await page.evaluate(async () => { const { saveSettings } = await import('/react/login/workspace/settings-runtime.js'); await saveSettings(); });
+        await page.evaluate(async () => { const { saveSettings } = await window.__emberDeskTest.load('settings-runtime'); await saveSettings(); });
         await page.reload();
         await testSetup.awaitST({ page });
-        const step = await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.reply_pipeline.steps[0]);
+        const step = await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatCompletionSettings.reply_pipeline.steps[0]);
         expect(step).toMatchObject({ tool: 'analyze', prompt: 'keep prompt', reasoning_effort: 'low', model: 'custom/model-v1' });
         if (!(await model.isVisible())) await row.locator('.prompt-panel-item-name').click();
         await expect(model).toHaveValue('custom/model-v1');

@@ -6,7 +6,7 @@ const test = isolatedCharacterLibraryTest({ lazy: false });
 async function edit(page, number, field, value) {
     const padded = String(number).padStart(3, '0');
     await page.evaluate(async ({ padded, field, value }) => {
-        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         const avatar_url = `dev-character-${padded}.png`;
         const card = await fetch('/api/characters/get', {
             method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ avatar_url }),
@@ -44,11 +44,11 @@ test('U016 remote deletion cannot change a bulk target or reset folder filtering
         await testSetup.awaitST({ page: other });
         await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' }).first().click();
         await page.evaluate(async () => {
-            const { tags, tag_map } = await import('/scripts/tags.js');
-            const { FILTER_TYPES } = await import('/react/login/workspace/characters.js');
-            const { entitiesFilter } = await import('/react/login/workspace/characters.js');
-            const { power_user } = await import('/scripts/power-user.js');
-            const { printCharacters } = await import('/react/login/workspace/character-library-runtime.js');
+            const { tags, tag_map } = await window.__emberDeskTest.load('tags');
+            const { FILTER_TYPES } = await window.__emberDeskTest.load('characters');
+            const { entitiesFilter } = await window.__emberDeskTest.load('characters');
+            const { power_user } = await window.__emberDeskTest.load('power-user');
+            const { printCharacters } = await window.__emberDeskTest.load('character-library-runtime');
             tags.push({ id: 'u016-folder', name: 'U016 Folder', folder_type: 'CLOSED' });
             for (let number = 1; number <= 48; number++) {
                 tag_map[`dev-character-${String(number).padStart(3, '0')}.png`] = ['u016-folder'];
@@ -65,15 +65,15 @@ test('U016 remote deletion cannot change a bulk target or reset folder filtering
         await row.click();
         await expect(row.locator('.bulk_select_checkbox')).toBeChecked();
         const selected = () => page.evaluate(async () => {
-            const { characterGroupOverlay } = await import('/react/login/workspace/characters.js');
-            const { characters } = await import('/react/login/workspace/characters.js');
+            const { characterGroupOverlay } = await window.__emberDeskTest.load('characters');
+            const { characters } = await window.__emberDeskTest.load('characters');
             return characterGroupOverlay.selectedCharacters.map(id => characters[id]?.avatar);
         });
         expect(await selected()).toEqual(['dev-character-047.png']);
         const readsBeforeRemoteChanges = characterReads;
         const before = await page.evaluate(() => window.u016Invalidations);
         await other.evaluate(async () => {
-            const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
+            const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
             const response = await fetch('/api/characters/delete', {
                 method: 'POST', headers: getRequestHeaders(),
                 body: JSON.stringify({ avatar_url: 'dev-character-046.png', delete_chats: false }),
@@ -92,19 +92,19 @@ test('U016 remote deletion cannot change a bulk target or reset folder filtering
         await expect(dialog).not.toContainText('Dev Character 048');
         await dialog.locator('.popup-button-ok').click();
         await expect.poll(() => page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().characters.some(c => c.avatar === 'dev-character-047.png');
         }), { timeout: 15_000 }).toBe(false);
         expect(await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().characters.some(c => c.avatar === 'dev-character-045.png');
         })).toBe(true);
         await expect.poll(() => page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().characters.some(c => c.avatar === 'dev-character-046.png');
         }), { timeout: 15_000 }).toBe(false);
         await expect.poll(() => page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().characters.find(c => c.avatar === 'dev-character-045.png')?.name;
         }), { timeout: 15_000 }).toBe('ZZZ U016');
         const names = list.locator('.character_select .ch_name');
@@ -114,8 +114,8 @@ test('U016 remote deletion cannot change a bulk target or reset folder filtering
         await expect(names.last()).toHaveText('ZZZ U016');
         await expect(list.locator('.character-library-react-panel__row').last()).toHaveAttribute('data-index', '45');
         const selectedFolders = await page.evaluate(async () => {
-            const { entitiesFilter } = await import('/react/login/workspace/characters.js');
-            const { FILTER_TYPES } = await import('/react/login/workspace/characters.js');
+            const { entitiesFilter } = await window.__emberDeskTest.load('characters');
+            const { FILTER_TYPES } = await window.__emberDeskTest.load('characters');
             return entitiesFilter.getFilterData(FILTER_TYPES.TAG).selected;
         });
         expect(selectedFolders).toEqual(['u016-folder']);
@@ -144,7 +144,7 @@ test('U016 tag confirmation keeps its target after the tag popup closes', async 
         await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' }).first().click();
         await page.locator('#emberdesk-react-character-search').fill('Dev Character 00');
         await page.evaluate(async () => {
-            const { tags, tag_map } = await import('/scripts/tags.js');
+            const { tags, tag_map } = await window.__emberDeskTest.load('tags');
             tags.push({ id: 'u016-tag', name: 'U016 Tag' });
             tag_map['dev-character-005.png'] = ['u016-tag'];
             tag_map['dev-character-006.png'] = ['u016-tag'];
@@ -161,7 +161,7 @@ test('U016 tag confirmation keeps its target after the tag popup closes', async 
         await expect(confirm).toBeVisible();
         const before = await page.evaluate(() => window.u016TagInvalidations);
         await other.evaluate(async () => {
-            const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
+            const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
             const response = await fetch('/api/characters/delete', {
                 method: 'POST', headers: getRequestHeaders(),
                 body: JSON.stringify({ avatar_url: 'dev-character-044.png', delete_chats: false }),
@@ -170,21 +170,21 @@ test('U016 tag confirmation keeps its target after the tag popup closes', async 
         });
         await expect.poll(() => page.evaluate(() => window.u016TagInvalidations), { timeout: 12_000 }).toBeGreaterThan(before);
         // Exercise the real close handler even while the native confirmation is open.
-        await page.evaluate(async () => (await import('/react/login/workspace/characters.js')).characterGroupOverlay.bulkTagPopupHandler.hide());
+        await page.evaluate(async () => (await window.__emberDeskTest.load('characters')).characterGroupOverlay.bulkTagPopupHandler.hide());
         await expect(page.locator('#bulk_tag_shadow_popup')).toHaveCount(0);
         await page.waitForTimeout(2500);
         expect(await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().characters.some(c => c.avatar === 'dev-character-044.png');
         })).toBe(true);
         await confirm.locator('.popup-button-ok').click();
         await expect.poll(() => page.evaluate(async () => {
-            const { tag_map } = await import('/scripts/tags.js');
+            const { tag_map } = await window.__emberDeskTest.load('tags');
             return tag_map['dev-character-005.png'];
         }), { timeout: 10_000 }).toEqual([]);
-        expect(await page.evaluate(async () => (await import('/scripts/tags.js')).tag_map['dev-character-006.png'])).toEqual(['u016-tag']);
+        expect(await page.evaluate(async () => (await window.__emberDeskTest.load('tags')).tag_map['dev-character-006.png'])).toEqual(['u016-tag']);
         await expect.poll(() => page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().characters.some(c => c.avatar === 'dev-character-044.png');
         }), { timeout: 15_000 }).toBe(false);
     } finally {
@@ -227,7 +227,7 @@ test('real reconnect, trailing invalidation, failed read recovery and quiet poll
         await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
         await expect.poll(() => page.evaluate(() => window.u015Events.filter(x => x === 'ready').length), { timeout: 15_000 }).toBeGreaterThan(readies);
         const description = n => page.evaluate(async n => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().characters.find(c => c.avatar === `dev-character-${String(n).padStart(3, '0')}.png`)?.description;
         }, n);
         await expect.poll(() => description(2), { timeout: 15_000 }).toBe('U015 disconnected update');
@@ -287,11 +287,11 @@ test('automatic updates preserve tag and folder selection and re-sort matching r
         await testSetup.awaitST({ page: other });
         await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' }).first().click();
         await page.evaluate(async () => {
-            const app1 = await import('/react/login/workspace/characters.js');
-            const app2 = await import('/react/login/workspace/character-library-runtime.js');
-            const { tags, tag_map } = await import('/scripts/tags.js');
-            const { FILTER_TYPES } = await import('/react/login/workspace/characters.js');
-            const { power_user } = await import('/scripts/power-user.js');
+            const app1 = await window.__emberDeskTest.load('characters');
+            const app2 = await window.__emberDeskTest.load('character-library-runtime');
+            const { tags, tag_map } = await window.__emberDeskTest.load('tags');
+            const { FILTER_TYPES } = await window.__emberDeskTest.load('characters');
+            const { power_user } = await window.__emberDeskTest.load('power-user');
             tags.push({ id: 'u015-folder', name: 'U015 Folder', folder_type: 'CLOSED' });
             tag_map['dev-character-005.png'] = ['u015-folder'];
             tag_map['dev-character-006.png'] = ['u015-folder'];
@@ -308,8 +308,8 @@ test('automatic updates preserve tag and folder selection and re-sort matching r
         await expect(rows.nth(1)).toContainText('Dev Character 005');
         await expect(rows).toHaveCount(2);
         const selected = await page.evaluate(async () => {
-            const { entitiesFilter } = await import('/react/login/workspace/characters.js');
-            const { FILTER_TYPES } = await import('/react/login/workspace/characters.js');
+            const { entitiesFilter } = await window.__emberDeskTest.load('characters');
+            const { FILTER_TYPES } = await window.__emberDeskTest.load('characters');
             return entitiesFilter.getFilterData(FILTER_TYPES.TAG).selected;
         });
         expect(selected).toEqual(['u015-folder']);
@@ -368,7 +368,7 @@ test('terminal SSE response reconnects and catches up after a write', async ({ p
         release();
         await expect.poll(() => page.evaluate(() => window.u015Terminal.readies), { timeout: 12_000 }).toBeGreaterThan(0);
         await expect.poll(() => page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().characters.find(c => c.avatar === 'dev-character-009.png')?.description;
         }), { timeout: 12_000 }).toBe('U015 terminal catchup');
         expect(await page.evaluate(() => window.u015Terminal.instances)).toBe(2);
@@ -394,7 +394,7 @@ test('background overflow stays silent while explicit refresh warns and waits', 
         await expect.poll(() => requests, { timeout: 12_000 }).toBeGreaterThanOrEqual(2);
         await expect(page.locator('dialog[open]')).toHaveCount(0);
         await page.evaluate(async () => {
-            const { getCharacters } = await import('/react/login/workspace/character-lifecycle.js');
+            const { getCharacters } = await window.__emberDeskTest.load('character-lifecycle');
             window.u015ExplicitDone = false;
             window.u015Explicit = getCharacters().then(() => { window.u015ExplicitDone = true; });
         });
@@ -405,7 +405,7 @@ test('background overflow stays silent while explicit refresh warns and waits', 
         await page.evaluate(() => window.u015Explicit);
         await page.unroute('**/api/characters/all', handler);
         await expect.poll(() => page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().characters.find(c => c.avatar === 'dev-character-010.png')?.description;
         }), { timeout: 12_000 }).toBe('U015 overflow recovery');
     } finally {
@@ -420,13 +420,13 @@ test('unfiltered role changes are re-sorted by the current name order', async ({
         await testSetup.awaitST({ page: other });
         await page.locator('[data-react-workspace-shell-chrome] nav button').filter({ hasText: '角色库' }).first().click();
         await page.evaluate(async () => {
-            const { power_user } = await import('/scripts/power-user.js');
-            const app = await import('/react/login/workspace/character-library-runtime.js');
+            const { power_user } = await window.__emberDeskTest.load('power-user');
+            const app = await window.__emberDeskTest.load('character-library-runtime');
             Object.assign(power_user, { sort_field: 'name', sort_order: 'asc', sort_rule: 'string' });
             await app.printCharacters(false);
         });
         const order = () => page.evaluate(async () => {
-            const { getEntitiesList } = await import('/react/login/workspace/character-library-runtime.js');
+            const { getEntitiesList } = await window.__emberDeskTest.load('character-library-runtime');
             return getEntitiesList({ doFilter: true, doSort: true })
                 .filter(row => row.type === 'character' && ['dev-character-007.png', 'dev-character-008.png'].includes(row.item.avatar))
                 .map(row => row.item.avatar);

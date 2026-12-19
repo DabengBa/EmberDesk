@@ -10,14 +10,14 @@ const avatar = 'dev-character-001.png';
 const name = 'Dev Character 001';
 const session = n => `${name} Session ${n}`;
 const state = page => page.evaluate(async () => {
-    const { getContext } = await import('/scripts/st-context.js');
+    const { getContext } = await window.__emberDeskTest.load('st-context');
     const c = getContext();
     return { avatar: c.characters[c.characterId]?.avatar, target: c.characters[c.characterId]?.chat, messages: c.chat.map(m => m.mes) };
 });
 const open = (page, file) => page.evaluate(async file => {
-    const app1 = await import('/react/login/workspace/character-lifecycle-ports.js');
-    const app2 = await import('/react/login/workspace/characters.js');
-    const app3 = await import('/react/login/workspace/chat-ops.js');
+    const app1 = await window.__emberDeskTest.load('character-lifecycle-ports');
+    const app2 = await window.__emberDeskTest.load('characters');
+    const app3 = await window.__emberDeskTest.load('chat-ops');
     await app1.selectCharacterById(app2.characters.findIndex(c => c.avatar === 'dev-character-001.png'));
     await app3.openCharacterChat(file);
 }, file);
@@ -43,31 +43,31 @@ for (const scenario of ['newer chat', 'different character', 'failed read']) {
             await page.route('**/api/chats/get', handler);
             const saves = [];
             page.on('request', r => { if (r.url().endsWith('/api/chats/save')) saves.push(r.postDataJSON()); });
-            await page.evaluate(file => { window.__oldSwitch = import('/react/login/workspace/chat-ops.js').then(app => app.openCharacterChat(file)); }, session('01'));
+            await page.evaluate(file => { window.__oldSwitch = window.__emberDeskTest.load('chat-ops').then(app => app.openCharacterChat(file)); }, session('01'));
             await Promise.race([held, new Promise((_, reject) => setTimeout(() => reject(new Error('chat read was not held')), 12_000))]);
             if (scenario === 'failed read') {
-                expect(await page.evaluate(async () => (await import('/react/login/workspace/chat-ops.js')).saveChat())).toBe(false);
+                expect(await page.evaluate(async () => (await window.__emberDeskTest.load('chat-ops')).saveChat())).toBe(false);
                 release();
                 await page.evaluate(() => window.__oldSwitch);
                 expect(saves.filter(save => save.file_name === session('01'))).toEqual([]);
-                await page.evaluate(async () => (await import('/react/login/workspace/character-lifecycle.js')).getCharacters());
+                await page.evaluate(async () => (await window.__emberDeskTest.load('character-lifecycle')).getCharacters());
                 expect((await state(page)).target).toBe(session('01'));
                 const attemptedSave = page.waitForRequest(r => r.url().endsWith('/api/chats/save'), { timeout: 1000 }).then(() => true, () => false);
-                await page.evaluate(async () => { void (await import('/react/login/workspace/chat-ops.js')).saveChat(); });
+                await page.evaluate(async () => { void (await window.__emberDeskTest.load('chat-ops')).saveChat(); });
                 expect(await attemptedSave).toBe(false);
                 await page.unroute('**/api/chats/get', handler);
                 handler = undefined;
                 await open(page, session('01'));
                 expect((await state(page)).target).toBe(session('01'));
                 expect((await state(page)).messages.length).toBeGreaterThan(0);
-                expect(await page.evaluate(async () => (await import('/react/login/workspace/chat-ops.js')).saveChat())).toBe(true);
+                expect(await page.evaluate(async () => (await window.__emberDeskTest.load('chat-ops')).saveChat())).toBe(true);
             } else {
                 if (scenario === 'newer chat') {
-                    await page.evaluate(file => import('/react/login/workspace/chat-ops.js').then(app => app.openCharacterChat(file)), session('02'));
+                    await page.evaluate(file => window.__emberDeskTest.load('chat-ops').then(app => app.openCharacterChat(file)), session('02'));
                 } else {
                     await page.evaluate(async () => {
-                        const app1 = await import('/react/login/workspace/character-lifecycle-ports.js');
-                        const app2 = await import('/react/login/workspace/characters.js');
+                        const app1 = await window.__emberDeskTest.load('character-lifecycle-ports');
+                        const app2 = await window.__emberDeskTest.load('characters');
                         await app1.selectCharacterById(app2.characters.findIndex(c => c.avatar === 'dev-character-002.png'));
                     });
                 }
@@ -105,12 +105,12 @@ test('refresh during an in-flight chat switch keeps the requested save destinati
         });
         await page.route('**/api/chats/get', handler);
         await page.evaluate(file => {
-            window.__switchResult = import('/react/login/workspace/chat-ops.js').then(app => app.openCharacterChat(file));
+            window.__switchResult = window.__emberDeskTest.load('chat-ops').then(app => app.openCharacterChat(file));
         }, session('01'));
         await Promise.race([held, new Promise((_, reject) => setTimeout(() => reject(new Error('chat read was not held')), 12_000))]);
         const description = 'chat switch realtime race proof';
         await other.evaluate(async ({ avatar, description }) => {
-            const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
+            const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
             const card = await fetch('/api/characters/get', {
                 method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ avatar_url: avatar }),
             });
@@ -123,7 +123,7 @@ test('refresh during an in-flight chat switch keeps the requested save destinati
             if (!response.ok) throw new Error(`character update failed: ${response.status}`);
         }, { avatar, description });
         await expect.poll(() => page.evaluate(async avatar => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const c = getContext();
             return c.characters.find(character => character.avatar === avatar)?.description;
         }, avatar), { timeout: 15_000 }).toBe(description);
@@ -136,8 +136,8 @@ test('refresh during an in-flight chat switch keeps the requested save destinati
         const marker = 'switch race save proof';
         const saved = page.waitForResponse(r => r.url().endsWith('/api/chats/save') && r.request().postData()?.includes(marker));
         await page.evaluate(async marker => {
-            const app1 = await import('/react/login/workspace/chat-state.js');
-            const app2 = await import('/react/login/workspace/chat-ops.js');
+            const app1 = await window.__emberDeskTest.load('chat-state');
+            const app2 = await window.__emberDeskTest.load('chat-ops');
             app1.chat[app1.chat.length - 1].mes += `\n${marker}`;
             void app2.saveChat();
         }, marker);
@@ -167,7 +167,7 @@ for (const mode of ['automatic refresh', 'detail completion']) {
             const reads = [];
             page.on('response', r => { if (r.url().endsWith('/api/characters/all') && r.ok()) reads.push(r); });
             await page.evaluate(async () => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 window.__chatTargetPublished = false;
                 const c = getContext();
                 c.eventSource.on(c.event_types.CHARACTER_PAGE_LOADED, () => { window.__chatTargetPublished = true; });
@@ -186,7 +186,7 @@ for (const mode of ['automatic refresh', 'detail completion']) {
                 }, { timeout: 12_000 }).toBe(true);
                 await expect.poll(() => page.evaluate(() => window.__chatTargetPublished)).toBe(true);
             } else {
-                await page.evaluate(async avatar => (await import('/react/login/workspace/character-lifecycle.js')).getOneCharacter(avatar), avatar);
+                await page.evaluate(async avatar => (await window.__emberDeskTest.load('character-lifecycle')).getOneCharacter(avatar), avatar);
             }
             const after = await state(page);
             const saves = [];
@@ -194,8 +194,8 @@ for (const mode of ['automatic refresh', 'detail completion']) {
             const marker = `local save ${mode}`;
             const saveResponse = page.waitForResponse(r => r.url().endsWith('/api/chats/save') && r.request().postData()?.includes(marker));
             await page.evaluate(async marker => {
-                const app1 = await import('/react/login/workspace/chat-state.js');
-                const app2 = await import('/react/login/workspace/chat-ops.js');
+                const app1 = await window.__emberDeskTest.load('chat-state');
+                const app2 = await window.__emberDeskTest.load('chat-ops');
                 app1.chat[app1.chat.length - 1].mes += `\n${marker}`;
                 void app2.saveChat();
             }, marker);

@@ -72,7 +72,9 @@ export function formatGenerationTimer(gen_started, gen_finished, tokenCount, rea
 export function scrollChatToBottom({ waitForFrame } = {}) {
     const doScroll = () => {
         const element = state.chatElement;
-        element.scrollTop = element.scrollHeight;
+        if (element) {
+            element.scrollTop = element.scrollHeight;
+        }
         requestId = null;
     };
     // Do not check truthiness. requestId can loop to zero.
@@ -95,7 +97,11 @@ export function scrollOnMediaLoad(renderGeneration = mainChatMessageRenderGenera
         return;
     }
     const started = Date.now();
-    const media = Array.from(state.chatElement.querySelectorAll('.mes_block img, .mes_block video, .mes_block audio'));
+    const element = state.chatElement;
+    if (!element) {
+        return;
+    }
+    const media = Array.from(element.querySelectorAll('.mes_block img, .mes_block video, .mes_block audio'));
     let mediaLoaded = 0;
     for (const currentElement of media) {
         if (currentElement instanceof HTMLImageElement) {

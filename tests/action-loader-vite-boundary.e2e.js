@@ -6,7 +6,7 @@ test('the workspace loads the compiled action loader and styles its real toast',
     await testSetup.awaitST({ page });
     const probe = await page.evaluate(async () => {
         const retiredShimStatus = (await fetch('/scripts/action-loader.js')).status;
-        const compiled = await import('/react/login/workspace/action-loader.js');
+        const compiled = await window.__emberDeskTest.load('action-loader');
         window.loaderUnderTest = compiled.showActionLoader({ message: 'Checking loader', overlayHideMode: 'immediate' });
         return {
             retiredShimStatus,

@@ -1,10 +1,9 @@
 import { test, expect } from '@playwright/test';
 
 import { testSetup } from './frontend/frontent-test-utils.js';
-import { workspaceModuleUrls } from './helpers/workspace-module-urls.js';
 
-const workspacePanelEntry = '**/react/login/assets/workspace-panels-entry-*.js';
-const generationAttemptEntry = '**/react/login/workspace/generation-attempt.js';
+const workspacePanelEntry = '**/react/login/assets/workspace-startup-orchestrator-*.js';
+const generationAttemptEntry = '**/react/login/assets/attempt-executor-*.js';
 
 test('synchronous stop is available while SPA panel preparation is waiting for its entry', async ({ page }) => {
     await testSetup.awaitST({ page });
@@ -23,17 +22,17 @@ test('synchronous stop is available while SPA panel preparation is waiting for i
         await page.reload({ waitUntil: 'commit' });
         await bundleStarted;
         await expect(page.locator('#workspace-startup').getByRole('status')).toBeVisible();
-        const result = await page.evaluate(async urls => {
+        const result = await page.evaluate(async () => {
             // Exercise the native runtime independently, keeping its normal module-graph entry order.
-            await import('/react/login/workspace/foundation.js');
-            const runtime = await import(urls.generationRuntime);
-            const state = await import(urls.generation);
-            const characterLifecycle = await import(urls.characterLifecyclePorts);
+            await window.__emberDeskTest.load('foundation');
+            const runtime = await window.__emberDeskTest.load('generation-runtime');
+            const state = await window.__emberDeskTest.load('generation-runtime');
+            const characterLifecycle = await window.__emberDeskTest.load('character-lifecycle-ports');
             characterLifecycle.installCharacterLifecycle();
             runtime.installGenerationContext();
             runtime.installGenerationFacade();
-            const context = await import('/react/login/workspace/generation-runtime.js');
-            const extension = await import('/scripts/st-context.js');
+            const context = await window.__emberDeskTest.load('generation-runtime');
+            const extension = await window.__emberDeskTest.load('st-context');
             const typedPolicies = typeof state.createGenerationCommandPlan === 'function'
                 && typeof state.getGenerationFailureDecision === 'function'
                 && typeof state.isRecoverableGenerationFailure === 'function'
@@ -47,7 +46,7 @@ test('synchronous stop is available while SPA panel preparation is waiting for i
             runtime.setExternalAbortController(controller);
             const stopped = state.stopGeneration();
             return { stopped, aborted: controller.signal.aborted, shared, typedPolicies };
-        }, workspaceModuleUrls);
+        });
         expect(result).toEqual({ stopped: true, aborted: true, shared: true, typedPolicies: true });
     } finally {
         releaseBundle();
@@ -57,7 +56,7 @@ test('synchronous stop is available while SPA panel preparation is waiting for i
     await page.reload();
     await testSetup.awaitST({ page });
     const singleton = await page.evaluate(async () => {
-        const context = await import('/react/login/workspace/generation-runtime.js');
+        const context = await window.__emberDeskTest.load('generation-runtime');
         await context.getGenerationShellContext().ensureGenerationRuntime();
         const first = context.getGenerationLifecycleService();
         await context.getGenerationShellContext().ensureGenerationRuntime();
@@ -76,16 +75,16 @@ test('generation runtime remains usable independently when SPA panel preparation
     });
     await page.reload({ waitUntil: 'commit' });
     await expect(page.locator('#workspace-startup').getByRole('alert')).toBeVisible();
-    await page.evaluate(async urls => {
-        await import('/react/login/workspace/foundation.js');
-        await import(urls.generation);
-    }, workspaceModuleUrls);
+    await page.evaluate(async () => {
+        await window.__emberDeskTest.load('foundation');
+        await window.__emberDeskTest.load('generation-runtime');
+    });
     expect(attemptRequests).toBe(0);
-    const result = await page.evaluate(async urls => {
-        await import('/react/login/workspace/foundation.js');
-        const runtime = await import(urls.generationRuntime);
-        const context = await import('/react/login/workspace/generation-runtime.js');
-        const state = await import(urls.generation);
+    const result = await page.evaluate(async () => {
+        await window.__emberDeskTest.load('foundation');
+        const runtime = await window.__emberDeskTest.load('generation-runtime');
+        const context = await window.__emberDeskTest.load('generation-runtime');
+        const state = await window.__emberDeskTest.load('generation-runtime');
         runtime.installGenerationContext();
         runtime.installGenerationFacade();
         await context.getGenerationShellContext().ensureGenerationRuntime();
@@ -96,17 +95,17 @@ test('generation runtime remains usable independently when SPA panel preparation
         const completed = await service.run({ foreground: true, execute: async lease => lease.owns() });
         const stopped = state.stopGeneration();
         return { signalMatches, completed, stopped, aborted: controller.signal.aborted };
-    }, workspaceModuleUrls);
+    });
     expect(result).toEqual({ signalMatches: true, completed: true, stopped: true, aborted: true });
     expect(attemptRequests).toBe(1);
 });
 
 test('request-scoped prompt injection resolves outlet macros without changing the shared map', async ({ page }) => {
     await testSetup.awaitST({ page });
-    const result = await page.evaluate(async urls => {
-        const state = await import(urls.generation);
-        const prompt = await import(urls.prompt);
-        const { inject_ids } = await import('/react/login/workspace/foundation.js');
+    const result = await page.evaluate(async () => {
+        const state = await window.__emberDeskTest.load('generation-runtime');
+        const prompt = await window.__emberDeskTest.load('generation-runtime');
+        const { inject_ids } = await window.__emberDeskTest.load('foundation');
         const key = inject_ids.CUSTOM_WI_OUTLET('attempt43');
         const previous = state.extension_prompts[key];
         state.extension_prompts[key] = { value: 'global outlet' };
@@ -126,6 +125,6 @@ test('request-scoped prompt injection resolves outlet macros without changing th
             if (previous === undefined) delete state.extension_prompts[key];
             else state.extension_prompts[key] = previous;
         }
-    }, workspaceModuleUrls);
+    });
     expect(result).toEqual({ scopedMacro: 'preview outlet', globalMacro: 'global outlet', injection: 'preview outlet', globalValue: 'global outlet' });
 });

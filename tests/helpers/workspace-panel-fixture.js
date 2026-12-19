@@ -8,7 +8,8 @@ export async function openWorkspacePanelFixture(page, markup = '') {
     });
     await page.goto('/');
     await expect.poll(() => page.evaluate(async () => {
-        const { loadWorkspacePanelsModule } = await import('/scripts/workspace-panels-react-bridge.js');
+        if (!window.__emberDeskTest) return false;
+        const { loadWorkspacePanelsModule } = await window.__emberDeskTest.load('workspace-panels-react-bridge');
         return loadWorkspacePanelsModule().then(() => true, () => false);
     }), { timeout: 20_000 }).toBe(true);
 

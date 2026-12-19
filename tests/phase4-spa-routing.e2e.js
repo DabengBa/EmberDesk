@@ -30,7 +30,7 @@ function makeSeedChat(characterName, marker) {
 
 async function selectByAvatarAndOpenChat(page, avatarUrl, chatName) {
     await page.evaluate(async ({ avatar, chat }) => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         const chid = context.characters.findIndex(character => character?.avatar === avatar);
         if (chid < 0) {
@@ -158,7 +158,7 @@ test.describe('phase 4 semantic SPA workspace routing', () => {
 
             // Switch Tab 1 to Chat B and test browser Back / Forward history.
             await page.evaluate(async targetChat => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 await getContext().openCharacterChat(targetChat);
             }, chatB);
             await expect.poll(() => new URL(page.url()).pathname).toBe(pathB);

@@ -51,26 +51,26 @@ test('numeric preset inputs permit sequential decimal and cleared editing', asyn
     await context.press('ControlOrMeta+A');
     await context.pressSequentially('32.5');
     await expect(context).toHaveValue('32.5');
-    await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.openai_max_context)).toBe(32500);
+    await expect.poll(() => page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatCompletionSettings.openai_max_context)).toBe(32500);
     await context.press('ControlOrMeta+A');
     await context.press('Backspace');
     await context.blur();
     await expect(context).toHaveValue('');
     await expect(context).toHaveAttribute('aria-invalid', 'true');
-    await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.openai_max_context)).toBe(32500);
+    await expect.poll(() => page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatCompletionSettings.openai_max_context)).toBe(32500);
     await context.click();
     await context.press('ControlOrMeta+A');
     await context.pressSequentially('0.5');
     await expect(context).toHaveValue('0.5');
-    await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.openai_max_context)).toBe(500);
+    await expect.poll(() => page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatCompletionSettings.openai_max_context)).toBe(500);
     await page.evaluate(async () => {
-        const { getOpenAIPresetService } = await import('/react/login/workspace/generation-runtime.js');
+        const { getOpenAIPresetService } = await window.__emberDeskTest.load('generation-runtime');
         const service = getOpenAIPresetService();
         await service.save('Numeric typing fixture', { temperature: 0.91 });
         await service.select('Numeric typing fixture');
     });
     await expect(context).toHaveValue('0.5');
-    expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.temp_openai)).toBe(0.91);
+    expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatCompletionSettings.temp_openai)).toBe(0.91);
 });
 
 test('numeric controls expose native bounds and keyboard stepping', async ({ page }) => {
@@ -111,7 +111,7 @@ test('focused numeric wheel emits once and clears a corrected invalid draft', as
     await expect(tokens).toHaveValue('128');
     await expect(tokens).not.toHaveAttribute('aria-invalid', 'true');
     await expect(page.locator('#openai_max_tokens-error')).toHaveCount(0);
-    await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.openai_max_tokens)).toBe(128000);
+    await expect.poll(() => page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatCompletionSettings.openai_max_tokens)).toBe(128000);
     expect(await page.evaluate(() => window.wheelInputEvents)).toBe(1);
 });
 
@@ -124,7 +124,7 @@ test('invalid numeric draft remains visible and reports an error without changin
     await expect(context).toHaveValue('0.25');
     await expect(context).toHaveAttribute('aria-invalid', 'true');
     await expect(page.locator(`#${await context.getAttribute('aria-describedby')}`)).toBeVisible();
-    await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.openai_max_context)).toBe(32000);
+    await expect.poll(() => page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatCompletionSettings.openai_max_context)).toBe(32000);
     await context.fill('0.5');
     await expect(context).not.toHaveAttribute('aria-invalid', 'true');
     await context.press('ControlOrMeta+A');
@@ -132,7 +132,7 @@ test('invalid numeric draft remains visible and reports an error without changin
     await context.blur();
     await expect(context).toHaveAttribute('aria-invalid', 'true');
     await expect(page.locator(`#${await context.getAttribute('aria-describedby')}`)).toBeVisible();
-    await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.openai_max_context)).toBe(500);
+    await expect.poll(() => page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatCompletionSettings.openai_max_context)).toBe(500);
     await page.locator('#update_oai_preset').click();
     await expect(context).toHaveAttribute('aria-invalid', 'true');
     await expect(page.locator(`#${await context.getAttribute('aria-describedby')}`)).toBeVisible();

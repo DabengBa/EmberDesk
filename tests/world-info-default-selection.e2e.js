@@ -4,7 +4,7 @@ import { testSetup } from './frontend/frontent-test-utils.js';
 
 async function openWorldInfo(page) {
     const wiRestoring = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         return window.innerWidth > 1000
             && getContext()?.accountStorage?.getItem('WINavOpened') === 'true';
     });

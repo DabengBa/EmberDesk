@@ -35,7 +35,7 @@ async function createTag(page, name) {
 
 async function persistedTags(page) {
     return page.evaluate(async () => {
-        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         const response = await fetch('/api/settings/get', { method: 'POST', headers: getRequestHeaders(), body: '{}' });
         if (!response.ok) throw new Error(`Settings read failed: ${response.status}`);
         return JSON.parse((await response.json()).settings);
@@ -114,7 +114,7 @@ test('manages global tags, assigns them to characters, filters and persists a me
     await expect(second).toBeVisible();
     const ids = [await first.getAttribute('data-chid'), await second.getAttribute('data-chid')];
     const avatars = await page.evaluate(async characterIds => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         return characterIds.map(id => getContext().characters[Number(id)].avatar);
     }, ids);
     await page.getByRole('button', { name: /^(Bulk edit characters|批量编辑角色)$/ }).click();
@@ -227,7 +227,7 @@ test('updates current chat message tag attributes after bulk add and remove', as
     const name = `chat${crypto.randomUUID().slice(0, 8)}`;
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         const id = context.characters.findIndex(character => character?.name === 'Dev Character 001');
         if (id < 0) throw new Error('Seeded character not found');

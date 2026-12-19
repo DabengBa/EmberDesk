@@ -45,15 +45,15 @@ test('overlapping runtime fields are resolved in Settings against the values sho
     await expect(recovery).toHaveCount(0);
     await expect(notice).toHaveCount(0);
     expect(await readStoredSettings(other)).toMatchObject({ openai_model: 'my-model', fallback_provider_model: 'first-fallback' });
-    expect(await other.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.fallback_provider_model)).toBe('first-fallback');
+    expect(await other.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatCompletionSettings.fallback_provider_model)).toBe('first-fallback');
     await startRuntimeSave(other, 'after-resolution');
     expect(await other.evaluate(() => window.__settingsSave)).toBe('saved');
 });
 
 function saveModels(page, model, fallback, maxResponse) {
     return page.evaluate(async ({ model, fallback, maxResponse }) => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const { saveSettings } = await window.__emberDeskTest.load('settings-runtime');
         const settings = getContext().chatCompletionSettings;
         settings.openai_model = model;
         settings.fallback_provider_model = fallback;
@@ -70,8 +70,8 @@ test('two open workspaces save different settings without overwriting each other
     expect(await page.evaluate(() => window.__settingsSave)).toBe('saved');
 
     await other.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const { saveSettings } = await window.__emberDeskTest.load('settings-runtime');
         const settings = getContext().chatCompletionSettings;
         settings.fallback_provider_model = 'model-from-second-window';
         await saveSettings(0, { strict: true });
@@ -161,8 +161,8 @@ async function holdFirstSettingsResponse(page) {
 
 async function startRuntimeSave(page, model, key = '__settingsSave') {
     await page.evaluate(async ({ model, key }) => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const script = await import('/react/login/workspace/settings-runtime.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const script = await window.__emberDeskTest.load('settings-runtime');
         getContext().chatCompletionSettings.openai_model = model;
         window[key] = script.saveSettings(0, { strict: true }).then(() => 'saved', error => error.message);
     }, { model, key });
@@ -170,7 +170,7 @@ async function startRuntimeSave(page, model, key = '__settingsSave') {
 
 async function readStoredSettings(page) {
     return page.evaluate(async () => {
-        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         const response = await fetch('/api/settings/get', { method: 'POST', headers: getRequestHeaders(), body: '{}' });
         return JSON.parse((await response.json()).settings).oai_settings;
     });
@@ -183,12 +183,12 @@ test('a Settings form save preserves an already pending runtime edit', async ({ 
     const field = panel.locator('#settings-providers-fallbackProviderModel');
     await field.fill('from-form');
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         getContext().chatCompletionSettings.openai_model = 'pending-runtime';
     });
     await panel.locator('button[type="submit"]').click();
     await expect(panel.locator('.settings-status--success')).toBeVisible();
-    await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).saveSettings(0, { strict: true }));
+    await page.evaluate(async () => (await window.__emberDeskTest.load('settings-runtime')).saveSettings(0, { strict: true }));
     expect(await readStoredSettings(page)).toMatchObject({ openai_model: 'pending-runtime', fallback_provider_model: 'from-form' });
 });
 
@@ -219,17 +219,17 @@ test('a delayed runtime change is not overwritten by an earlier Settings respons
     expect(await held).toBe(200);
     const changed = `late-runtime-model-${Date.now()}`;
     await page.evaluate(async value => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         context.chatCompletionSettings.openai_model = value;
-        const script = await import('/react/login/workspace/settings-runtime.js');
+        const script = await window.__emberDeskTest.load('settings-runtime');
         script.saveSettingsDebounced();
     }, changed);
     release();
     await expect(panel.locator('.settings-status--success')).toBeVisible();
-    await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chatCompletionSettings.openai_model)).toBe(changed);
+    await expect.poll(() => page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatCompletionSettings.openai_model)).toBe(changed);
     await expect.poll(async () => page.evaluate(async () => {
-        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         const response = await fetch('/api/settings/get', { method: 'POST', headers: getRequestHeaders(), body: '{}' });
         const data = await response.json();
         return JSON.parse(data.settings).oai_settings.openai_model;

@@ -60,7 +60,7 @@ import {
 } from '../../lib/generation/runtime.js';
 
 const viewCommandsContext = {
-    getChatElement: () => chatRoot,
+    getChatElement: () => getChatRoot(),
     getChatMessageCommands: () => getChatMessageCommands(),
     getMainChatMessageUiState: () => mainChatMessageUiState,
     mountMessageList: (...args) => mountReactMainChatMessageListPanel(...args),
@@ -86,7 +86,7 @@ export function installMessageRuntime() {
     installMainChatRuntimeMessageShellContext({
         getChatMessageCommands: () => getChatMessageCommands(),
         addOneMessage: (...args) => messageOperations.addOneMessage(...args),
-        getChatElement: () => chatRoot,
+        getChatElement: () => getChatRoot(),
         getGenerationStarted: () => generation_started,
         getMesForShowdownParse: () => mesForShowdownParse,
         setMesForShowdownParse: value => { mesForShowdownParse = value; },
@@ -254,9 +254,9 @@ async function mountReactMainChatMessageListPanel() {
 
 export let mesForShowdownParse;
 
-const chatRoot = document.getElementById('chat');
-
-export const chatElement = chatRoot;
+export function getChatRoot() {
+    return document.getElementById('chat');
+}
 
 // Compatibility alias: callers that still name load-earlier as showMoreMessages
 // resolve to the same implementation and default-argument semantics.
@@ -346,7 +346,7 @@ const {
 } = messageCommands;
 
 const messageUi = createMainChatRuntimeMessageUi({
-    getChatElement: () => chatElement,
+    getChatElement: () => getChatRoot(),
     setMainChatMessageUiFlag: (...args) => setMainChatMessageUiFlag(...args),
     setMainChatMessageUiState: (...args) => setMainChatMessageUiState(...args),
 });
@@ -402,7 +402,6 @@ export {
     rememberMainChatStreamingTransportProcessorTerminal,
     rememberMainChatStreamingTransportVisibleTerminal,
     mountReactMainChatMessageListPanel,
-    chatRoot,
     clearGenerationAutoRecoveryStatus,
     showGenerationAutoRecoveryStatus,
     clearGenerationAttemptMessage,

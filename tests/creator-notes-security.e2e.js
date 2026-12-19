@@ -4,7 +4,7 @@ import { testSetup } from './frontend/frontent-test-utils.js';
 test('restricted creator notes retain custom properties and @supports locally', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { formatCreatorNotes } = await import('/scripts/chats.js');
+        const { formatCreatorNotes } = await window.__emberDeskTest.load('chats');
         document.getElementById('creator_notes_spoiler')?.removeAttribute('id');
         const outer = document.createElement('div'); outer.className = 'custom-note';
         const host = document.createElement('div'); host.id = 'creator_notes_spoiler';
@@ -20,7 +20,7 @@ test('restricted creator notes retain custom properties and @supports locally', 
 test('CSS variables cannot reference page animations in restricted notes', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { formatCreatorNotes } = await import('/scripts/chats.js');
+        const { formatCreatorNotes } = await window.__emberDeskTest.load('chats');
         document.getElementById('creator_notes_spoiler')?.removeAttribute('id');
         const sheet = document.createElement('style');
         sheet.textContent = '@keyframes pageSecret { from { opacity: .13 } to { opacity: .13 } }';
@@ -35,7 +35,7 @@ test('CSS variables cannot reference page animations in restricted notes', async
 test('escaped animation properties cannot reference page keyframes in restricted notes', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { formatCreatorNotes } = await import('/scripts/chats.js');
+        const { formatCreatorNotes } = await window.__emberDeskTest.load('chats');
         document.getElementById('creator_notes_spoiler')?.removeAttribute('id');
         const sheet = document.createElement('style');
         sheet.textContent = '@keyframes pageSecret { from { opacity: .13 } to { opacity: .13 } }';
@@ -56,7 +56,7 @@ test('escaped animation properties cannot reference page keyframes in restricted
 test('CSS comments cannot disguise a selector escaping the notes host', async ({ page }) => {
     await testSetup.awaitST({ page });
     const color = await page.evaluate(async () => {
-        const { formatCreatorNotes } = await import('/scripts/chats.js');
+        const { formatCreatorNotes } = await window.__emberDeskTest.load('chats');
         document.getElementById('creator_notes_spoiler')?.removeAttribute('id');
         const host = document.createElement('div'); host.id = 'creator_notes_spoiler';
         const outer = document.createElement('div'); outer.className = 'custom-probe';
@@ -70,7 +70,7 @@ test('CSS comments cannot disguise a selector escaping the notes host', async ({
 test('keyframes inside @supports remain scoped to restricted creator notes', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { formatCreatorNotes } = await import('/scripts/chats.js');
+        const { formatCreatorNotes } = await window.__emberDeskTest.load('chats');
         document.getElementById('creator_notes_spoiler')?.removeAttribute('id');
         const sheet = document.createElement('style');
         sheet.textContent = '@keyframes supportProbe { from { opacity: .2 } to { opacity: .2 } }';
@@ -86,7 +86,7 @@ test('keyframes inside @supports remain scoped to restricted creator notes', asy
 test('creator notes isolate styles and keyframes while retaining local animation', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { formatCreatorNotes } = await import('/scripts/chats.js');
+        const { formatCreatorNotes } = await window.__emberDeskTest.load('chats');
         const existing = document.getElementById('creator_notes_spoiler');
         existing?.removeAttribute('id');
         const outerStyle = document.createElement('style');
@@ -106,8 +106,8 @@ test('creator notes isolate styles and keyframes while retaining local animation
 test('malformed encoded styles and closing tags cannot inject HTML after sanitization', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { formatCreatorNotes } = await import('/scripts/chats.js');
-        const { accountStorage } = await import('/react/login/workspace/settings.js');
+        const { formatCreatorNotes } = await window.__emberDeskTest.load('chats');
+        const { accountStorage } = await window.__emberDeskTest.load('settings');
         const key = 'AllowGlobalStyles-creator-security-malformed';
         const payloads = [
             '<style>.note{content:"</style><img src=x onerror=window.__creatorXss=1>"}</style>',
@@ -133,8 +133,8 @@ test('malformed encoded styles and closing tags cannot inject HTML after sanitiz
 test('explicit global style permission remains effective for creator notes', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { formatCreatorNotes } = await import('/scripts/chats.js');
-        const { accountStorage } = await import('/react/login/workspace/settings.js');
+        const { formatCreatorNotes } = await window.__emberDeskTest.load('chats');
+        const { accountStorage } = await window.__emberDeskTest.load('settings');
         const key = 'AllowGlobalStyles-creator-security-test';
         const outer = document.createElement('div'); outer.className = 'custom-global-probe';
         const host = document.createElement('div');

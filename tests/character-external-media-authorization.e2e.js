@@ -10,7 +10,7 @@ test('character media permission survives reopening and stays scoped when switch
     await testSetup.awaitST({ page });
     // Background summaries hold the chat save lock across character switches.
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         getContext().chatCompletionSettings.chat_memory_enabled = false;
     });
     const permission = page.locator('[data-react-authoring-owner="characterAuthoring"]').getByRole('checkbox', { name: /允许此角色的消息 CSS 加载外部资源|Allow external CSS resources/ });
@@ -29,8 +29,8 @@ test('character media permission survives reopening and stays scoped when switch
     await selectCharacter(primary);
     await expect(permission).toBeChecked();
     await expect.poll(async () => page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const { power_user } = await import('/scripts/power-user.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const { power_user } = await window.__emberDeskTest.load('power-user');
         const { characters, characterId } = getContext();
         return power_user.external_media_allowed_overrides?.includes(characters[characterId]?.avatar);
     })).toBe(true);

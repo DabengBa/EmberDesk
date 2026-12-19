@@ -75,8 +75,8 @@ test.describe('phase 3 virtualization and lazy panels', () => {
         });
 
         await page.evaluate(async ([earlyHtml, lateHtml, targetName, targetChat]) => {
-            const { getContext } = await import('/scripts/st-context.js');
-            const { invalidateMainChatRenderProjection } = await import('/react/login/workspace/chat-render-model.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
+            const { invalidateMainChatRenderProjection } = await window.__emberDeskTest.load('chat-render-model');
             const ctx = getContext();
             ctx.featureSettings.regex = [
                 {
@@ -199,7 +199,7 @@ test.describe('phase 3 virtualization and lazy panels', () => {
         expect(Math.abs(result.drift), `unexpected movement on message ${result.id}`).toBeLessThanOrEqual(3);
         await page.setViewportSize({ width: 390, height: 844 });
         await page.evaluate(async () => {
-            const { setWorkspaceDrawer } = await import('/react/login/workspace/drawer-state.js');
+            const { setWorkspaceDrawer } = await window.__emberDeskTest.load('drawer-state');
             for (const id of ['left-nav-panel', 'right-nav-panel']) setWorkspaceDrawer(id, { open: false, pinned: false });
         });
         await expect.poll(() => chat.evaluate(el => {
@@ -236,7 +236,7 @@ test.describe('phase 3 virtualization and lazy panels', () => {
         }));
         await testSetup.awaitST({ page });
         const summaries = await page.evaluate(async chat => {
-            const { partitionChatTurns, computeTurnHash } = await import('/scripts/chat-memory-core.js');
+            const { partitionChatTurns, computeTurnHash } = await window.__emberDeskTest.load('chat-memory-core');
             return partitionChatTurns(chat).turns.slice(0, 20).map((turn, i) => ({
                 id: `summary-${i}`, turnKey: turn.key, turnIndex: i, messageIds: turn.messageIds,
                 contentHash: computeTurnHash(chat, turn), status: 'active', text: `Summary ${i}`,
@@ -250,7 +250,7 @@ test.describe('phase 3 virtualization and lazy panels', () => {
         await expect(chat.locator('iframe')).toHaveCount(10);
         await expect(chat.locator('[mesid="53"] button[data-html-toggle]')).toHaveCount(2);
         await expect.poll(() => chat.locator('iframe').evaluateAll(nodes => nodes.every(node => node.offsetHeight >= 2400))).toBe(true);
-        await expect.poll(() => page.evaluate(async () => (await import('/react/login/workspace/chat-state.js')).getMainChatSnapshot().turnSummaries.length)).toBe(20);
+        await expect.poll(() => page.evaluate(async () => (await window.__emberDeskTest.load('chat-state')).getMainChatSnapshot().turnSummaries.length)).toBe(20);
         await chat.evaluate(el => { el.scrollTop = el.scrollHeight; });
         await expect(chat.locator('[data-virtual-spacer]')).toHaveCount(0);
         const bounds = await chat.boundingBox();

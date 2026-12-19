@@ -12,7 +12,7 @@ const contextKeys = [
     'saveReply', 'substituteParams', 'substituteParamsExtended', 'timestampToMoment', 'registerHelper',
     'registerMacro', 'unregisterMacro', 'registerFunctionTool', 'unregisterFunctionTool',
     'isToolCallingSupported', 'canPerformToolCalls', 'ToolManager', 'registerDebugFunction',
-    'renderFeatureTemplate', 'renderFeatureTemplateAsync', 'callPopup', 'callGenericPopup', 'showLoader',
+    'callPopup', 'callGenericPopup', 'showLoader',
     'hideLoader', 'mainApi', 'featureSettings', 'getTokenizerModel', 'generateQuietPrompt', 'generateRaw',
     'generateRawData', 'writeExtensionField', 'writeExtensionFieldBulk', 'getThumbnailUrl',
     'selectCharacterById', 'messageFormatting', 'shouldSendOnEnter', 'isMobile', 't', 'translate',
@@ -93,7 +93,7 @@ test('the authenticated React workspace starts without the retired runtime and p
     }
     expect(nativeEntryLoads).toEqual([]);
     expect(await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         return { globalsInstalled: 'SillyTavern' in window, charactersAvailable: Array.isArray(context.characters), keys: Object.keys(context) };
     })).toEqual({ globalsInstalled: false, charactersAvailable: true, keys: contextKeys });
@@ -140,7 +140,7 @@ test('shows the workspace frame without admitting composer input while settings 
         await expect(page.locator('#preloader, #loader')).toHaveCount(0);
         await expect(page.locator('#form_sheld')).toHaveAttribute('inert', '');
         const pending = await page.evaluate(async () => {
-            const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
+            const { eventSource, event_types } = await window.__emberDeskTest.load('foundation');
             window.__readyEvents = 0;
             eventSource.on(event_types.APP_READY, () => {
                 window.__readyEvents++;
@@ -181,8 +181,8 @@ test('retains a message update made before the main chat owner mounts', async ({
     try {
         await held.promise;
         pending = await page.evaluate(async () => {
-            const { chat } = await import('/react/login/workspace/chat-state.js');
-            const { updateMessageBlock } = await import('/scripts/message-service.js');
+            const { chat } = await window.__emberDeskTest.load('chat-state');
+            const { updateMessageBlock } = await window.__emberDeskTest.load('message-service');
             const owner = document.querySelector('#chat').dataset.reactMainChatOwner ?? null;
             chat.push({ name: 'Bootstrap', mes: 'before update', is_user: true, is_system: false });
             const index = chat.length - 1;

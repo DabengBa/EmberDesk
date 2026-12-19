@@ -4,7 +4,7 @@ import { testSetup } from './frontend/frontent-test-utils.js';
 test('native popup phases retain animation, backdrop, toast and completion timing', async ({ page }) => {
     await testSetup.awaitST({ page });
     const results = await page.evaluate(async () => {
-        const { Popup, POPUP_TYPE } = await import('/scripts/popup.js');
+        const { Popup, POPUP_TYPE } = await window.__emberDeskTest.load('popup');
         document.body.classList.remove('no-blur');
         document.documentElement.style.setProperty('--animation-duration', '100ms');
         document.documentElement.style.setProperty('--SmartThemeBlurStrength', '3px');

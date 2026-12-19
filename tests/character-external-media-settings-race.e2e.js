@@ -10,7 +10,7 @@ test('a delayed Settings response cannot restore a revoked external media grant'
     // Authorization tests keep background summary writes out of the snapshot path;
     // otherwise startup can hang waiting for a chat summary under worker load.
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         getContext().chatCompletionSettings.chat_memory_enabled = false;
     });
     await selectCharacterFromLibrary(page, AUTHORIZATION_FIXTURES.delayedSettingsResponse);
@@ -19,12 +19,12 @@ test('a delayed Settings response cannot restore a revoked external media grant'
     await expect(checkbox).toBeVisible();
     if (!await checkbox.isChecked()) await checkbox.check();
     const avatar = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         return context.characters[context.characterId].avatar;
     });
     const persistedSettings = () => page.evaluate(async () => {
-        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         const response = await fetch('/api/settings/get', { method: 'POST', headers: getRequestHeaders(), body: '{}' });
         if (!response.ok) throw new Error(`settings get failed: ${response.status}`);
         return JSON.parse((await response.json()).settings);
@@ -34,7 +34,7 @@ test('a delayed Settings response cannot restore a revoked external media grant'
     // the form reads its baseline, not before clicking the drawer button.
     await page.route('**/api/settings/get', async route => {
         await page.evaluate(async () => {
-            const { settingsLifecycle } = await import('/react/login/workspace/settings-runtime.js');
+            const { settingsLifecycle } = await window.__emberDeskTest.load('settings-runtime');
             await settingsLifecycle.flushSettings();
         });
         await route.continue();
@@ -77,7 +77,7 @@ test('a delayed Settings response cannot restore a revoked external media grant'
     await expect.poll(async () => (await persistedSettings()).power_user.external_media_allowed_overrides).not.toContain(avatar);
     release();
     await expect(panel.locator('.settings-status--success')).toBeVisible();
-    await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().powerUserSettings.external_media_allowed_overrides)).not.toContain(avatar);
+    await expect.poll(() => page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().powerUserSettings.external_media_allowed_overrides)).not.toContain(avatar);
     expect((await persistedSettings()).power_user.external_media_allowed_overrides).not.toContain(avatar);
     expect((await persistedSettings()).oai_settings.fallback_provider_model).toBe(value);
     await page.reload();

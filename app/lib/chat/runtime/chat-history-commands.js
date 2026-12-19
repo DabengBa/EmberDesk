@@ -1,4 +1,5 @@
 import { getChatMessageUiPorts } from '../messages/ui-ports.js';
+import { Popup } from '../../dialogs/popup.js';
 import { loader } from '../../dom/action-loader.js';
 import toastr from '../../notifications.js';
 import { t } from '../../i18n/runtime.ts';

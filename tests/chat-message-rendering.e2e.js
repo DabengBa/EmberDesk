@@ -164,7 +164,7 @@ async function closeCharacterAuthoringAfterSelection(page) {
     }
 
     await page.evaluate(async () => {
-        const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
+        const { closeWorkspaceChildSlotHost } = await window.__emberDeskTest.load('main-chat-runtime');
         closeWorkspaceChildSlotHost('right-nav-panel', { force: true });
     });
     await expect(authoringPanel).toBeHidden();
@@ -176,14 +176,14 @@ async function selectCharacterByName(page, name) {
     // list has not arrived.
     try {
         await page.waitForFunction(async (characterNameToSelect) => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().characters.some(character => character?.name === characterNameToSelect);
         }, name, { timeout: 10_000 });
     } catch {
         await openCharacterLibrary(page);
     }
     const selectedName = await page.evaluate(async (characterNameToSelect) => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         const characterId = context.characters.findIndex(character => character?.name === characterNameToSelect);
 
@@ -197,7 +197,7 @@ async function selectCharacterByName(page, name) {
 
     expect(selectedName).toBe(name);
     await page.waitForFunction(async (characterNameToSelect) => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         const character = context.characters[context.characterId];
         return character?.name === characterNameToSelect;
@@ -209,13 +209,13 @@ async function openChatAndMeasureFirstMessage(page, chatName, expectedFirstMessa
     const startedAt = await page.evaluate(() => performance.now());
 
     await page.evaluate(async (chatToOpen) => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         await context.openCharacterChat(chatToOpen);
     }, chatName);
 
     await page.waitForFunction(async ({ expectedChatName, expectedText }) => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const normalize = value => String(value ?? '').replace(/\s+/g, ' ').trim();
         const context = getContext();
         const selectedChatName = context.characters[context.characterId]?.chat;
@@ -249,7 +249,7 @@ async function expectMainChatMessageListHostState(page, expectedMessageCount) {
     await expect(page.locator('#chat')).toHaveAttribute('data-react-main-chat-owner', 'react');
     await expect(page.locator('#chat > #emberdesk-react-main-chat-message-list-host')).toHaveCount(0);
     await expect.poll(async () => page.evaluate(async () => {
-        const { getMainChatSnapshot } = await import('/react/login/workspace/chat-state.js');
+        const { getMainChatSnapshot } = await window.__emberDeskTest.load('chat-state');
         return getMainChatSnapshot().window.visibleMessageIds.length;
     })).toBe(expectedMessageCount);
     await expect(page.locator('#chat .mes[mesid]')).toHaveCount(expectedMessageCount);
@@ -328,19 +328,19 @@ async function readDeleteModeRowState(page, messageId) {
 
 async function openCharacterChat(page, chatName) {
     await page.evaluate(async (nextChatName) => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         await context.openCharacterChat(nextChatName);
     }, chatName);
 }
 
 async function disableChatMemory(page) {
-    await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); getContext().chatCompletionSettings.chat_memory_enabled = false; });
+    await page.evaluate(async () => { const { getContext } = await window.__emberDeskTest.load('st-context'); getContext().chatCompletionSettings.chat_memory_enabled = false; });
 }
 
 async function setConfirmMessageDelete(page) {
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         getContext().powerUserSettings.confirm_message_delete = true;
     });
 }
@@ -354,7 +354,7 @@ async function prepareChat(page, { chatName = null, seed = null, disableMemory =
         await disableChatMemory(page);
     }
     if (online) {
-        await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).setOnlineStatus('Valid'));
+        await page.evaluate(async () => (await window.__emberDeskTest.load('settings-runtime')).setOnlineStatus('Valid'));
     }
     for (const entry of seed ? [].concat(seed) : []) {
         await seedLongChatFixture(page, entry.name, entry.chat);
@@ -385,7 +385,7 @@ async function expectChatScrollTopAfterFrames(page, expected = 0) {
 
 async function positionMessageRowNearViewportTop(page, messageId, topOffset = 120) {
     return page.evaluate(async ({ targetMessageId, viewportTopOffset }) => {
-        const { getMainChatSnapshot } = await import('/react/login/workspace/chat-state.js');
+        const { getMainChatSnapshot } = await window.__emberDeskTest.load('chat-state');
         const chatContainer = document.getElementById('chat');
         if (!(chatContainer instanceof HTMLElement)) {
             throw new Error('Missing #chat container');
@@ -462,7 +462,7 @@ async function clickControlAtCenter(page, locator) {
 
 async function closePromptDrawer(page) {
     await page.evaluate(async () => {
-        const { setWorkspaceDrawer } = await import('/react/login/workspace/drawer-state.js');
+        const { setWorkspaceDrawer } = await window.__emberDeskTest.load('drawer-state');
         setWorkspaceDrawer('left-nav-panel', { open: false, pinned: false });
     });
     await expect(page.locator('#left-nav-panel')).toHaveClass(/closedDrawer/);
@@ -620,7 +620,7 @@ test.describe('chat message rendering', () => {
         const expectedFirstLoadedMessageIndex = longMessages.length - (fixedChatTruncation * 2);
 
         await page.evaluate(async () => {
-            const script = await import('/react/login/workspace/main-chat-runtime.js');
+            const script = await window.__emberDeskTest.load('main-chat-runtime');
             await script.showMoreMessages();
         });
         await expectMainChatMessageListHostState(page, fixedChatTruncation * 2);
@@ -632,7 +632,7 @@ test.describe('chat message rendering', () => {
         await expect(page.locator('#jump_to_latest_message')).toHaveCount(0);
 
         const loadedMessageIds = await page.evaluate(async () => {
-            const { getMainChatSnapshot } = await import('/react/login/workspace/chat-state.js');
+            const { getMainChatSnapshot } = await window.__emberDeskTest.load('chat-state');
             return getMainChatSnapshot().window.visibleMessageIds.map(Number);
         });
         const sortedLoadedMessageIds = [...loadedMessageIds].sort((left, right) => left - right);
@@ -847,7 +847,7 @@ test.describe('chat message rendering', () => {
         await page.keyboard.press('Escape');
         await expect(page.locator('#dialogue_del_mes')).toBeHidden();
         await expect(page.locator('#send_textarea')).toBeFocused();
-        expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.length)).toBe(seededMessages.length);
+        expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat.length)).toBe(seededMessages.length);
         expect(getUnexpectedConsoleErrors(consoleErrors)).toEqual([]);
     });
 
@@ -855,12 +855,12 @@ test.describe('chat message rendering', () => {
         const name = 'Slow Move Message Proof';
         const errors = createConsoleErrorCollector(page);
         await prepareChat(page, { chatName: name, seed: { name, chat: buildLongChatFixture(seededChatPath(), 20) } });
-        await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); window.moveOriginal = getContext().chat[5]; });
+        await page.evaluate(async () => { const { getContext } = await window.__emberDeskTest.load('st-context'); window.moveOriginal = getContext().chat[5]; });
         const source = page.locator('#chat .mes[mesid="5"]');
         await source.locator('.mes_edit').evaluate(element => element.click());
         await source.locator('.edit_textarea').fill('slow move draft');
         // A non-reset metadata update is still the same loaded chat session.
-        await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().updateChatMetadata({ uid_test_marker: true }, false));
+        await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().updateChatMetadata({ uid_test_marker: true }, false));
         let release;
         const gate = new Promise(resolve => { release = resolve; });
         let saveStarted;
@@ -874,7 +874,7 @@ test.describe('chat message rendering', () => {
             await started;
             // Both events used the same pre-refresh row while persistence was gated.
             const result = await page.evaluate(async () => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 const chat = getContext().chat;
                 return { moved: chat[4] === window.moveOriginal, movedText: chat[4].mes, neighborText: chat[5].mes };
             });
@@ -892,14 +892,14 @@ test.describe('chat message rendering', () => {
         const pageErrors = [];
         page.on('pageerror', error => pageErrors.push(error.message));
         await prepareChat(page, { chatName: name, seed: { name, chat: buildLongChatFixture(seededChatPath(), 20) } });
-        await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); window.moveOriginal = getContext().chat[5]; });
+        await page.evaluate(async () => { const { getContext } = await window.__emberDeskTest.load('st-context'); window.moveOriginal = getContext().chat[5]; });
         const source = page.locator('#chat .mes[mesid="5"]');
         await source.locator('.mes_edit').evaluate(element => element.click());
         await source.locator('.edit_textarea').fill('draft follows message');
         await source.locator('.mes_edit_up').evaluate(element => element.click());
         const moved = page.locator('#chat .mes[mesid="4"]');
         await expect(moved.locator('.edit_textarea')).toHaveValue('draft follows message');
-        expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat[4] === window.moveOriginal)).toBe(true);
+        expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat[4] === window.moveOriginal)).toBe(true);
         await expect(page.locator('#chat .mes[mesid="5"] .mes_text')).toContainText('message 005');
         const saved = page.waitForResponse(response => response.url().includes('/api/chats/save') && response.request().method() === 'POST' && response.ok() && (response.request().postData() ?? '').includes('draft follows message'));
         await moved.locator('.mes_edit_done').evaluate(element => element.click());
@@ -922,7 +922,7 @@ test.describe('chat message rendering', () => {
         await prepareChat(page, { chatName, disableMemory: true, seed: { name: chatName, chat: fixture } });
         const retainedRow = page.locator('#chat .mes[mesid="3"]');
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             window.bulkDeleteEvents = [];
             context.eventSource.on(context.eventTypes.MESSAGE_DELETED, count => {
@@ -959,7 +959,7 @@ test.describe('chat message rendering', () => {
         const fixture = buildLongChatFixture(seededChatPath(), 30);
         await prepareChat(page, { chatName: source, disableMemory: true, seed: [{ name: source, chat: fixture }, { name: target, chat: fixture }] });
         await page.evaluate(async targetName => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             context.eventSource.on(context.eventTypes.MESSAGE_DELETED, async () => {
                 await context.openCharacterChat(targetName);
@@ -985,7 +985,7 @@ test.describe('chat message rendering', () => {
         const name = 'Bulk Delete Concurrent Append';
         await prepareChat(page, { chatName: name, disableMemory: true, seed: { name, chat: buildLongChatFixture(seededChatPath(), 20) } });
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             context.eventSource.on(context.eventTypes.MESSAGE_DELETED, async () => {
                 const message = { name: 'User', is_user: true, mes: 'new message', send_date: new Date().toISOString() };
@@ -1014,7 +1014,7 @@ test.describe('chat message rendering', () => {
         const target = 'Bulk Delete Reopen Target';
         await prepareChat(page, { chatName: source, disableMemory: true, seed: [{ name: source, chat: buildLongChatFixture(seededChatPath(), 30) }, { name: target, chat: buildLongChatFixture(seededChatPath(), 30) }] });
         await page.evaluate(async ({ source, target }) => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             context.eventSource.on(context.eventTypes.MESSAGE_DELETED, async () => {
                 await context.openCharacterChat(target);
@@ -1101,7 +1101,7 @@ test.describe('chat message rendering', () => {
         for (const viewport of mobileViewports) {
             await page.setViewportSize({ width: viewport.width, height: viewport.height });
             await page.evaluate(async (chatName) => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 const context = getContext();
                 await context.openCharacterChat(chatName);
             }, mobileLongChatName);
@@ -1113,7 +1113,7 @@ test.describe('chat message rendering', () => {
             await expect(page.locator('#show_more_messages'), `${viewport.name} load more`).toBeVisible();
 
             const loadedBeforeLoadMore = await page.evaluate(async () => {
-                const { getMainChatSnapshot } = await import('/react/login/workspace/chat-state.js');
+                const { getMainChatSnapshot } = await window.__emberDeskTest.load('chat-state');
                 return getMainChatSnapshot().window.visibleMessageIds.length;
             });
             await page.locator('#show_more_messages').evaluate(element => element.click());
@@ -1166,7 +1166,7 @@ test.describe('chat message rendering', () => {
                 && actionButtonBox.y + actionButtonBox.height > messageTextBox.y;
             expect(overlapsMessageText, `${viewport.name} action overlap`).toBe(false);
             await page.evaluate(async () => {
-                const { setWorkspaceDrawer } = await import('/react/login/workspace/drawer-state.js');
+                const { setWorkspaceDrawer } = await window.__emberDeskTest.load('drawer-state');
                 for (const id of ['left-nav-panel', 'right-nav-panel']) setWorkspaceDrawer(id, { open: false, pinned: false });
             });
             await messageActions.click();

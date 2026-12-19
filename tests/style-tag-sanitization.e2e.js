@@ -6,7 +6,7 @@ test('decoded message styles cannot escape their style element', async ({ page }
     await testSetup.awaitST({ page });
 
     const facts = await page.evaluate(async () => {
-        const { decodeStyleTags } = await import('/scripts/chats.js');
+        const { decodeStyleTags } = await window.__emberDeskTest.load('chats');
         const style = 'a{content:"</style><img src=x onerror=window.__styleEscape=1>"}.probe{color:rgb(12,34,56)}';
         const encoded = `<custom-style>${encodeURIComponent(style)}</custom-style>`;
         const decoded = decodeStyleTags(encoded);

@@ -11,7 +11,7 @@ test('real macro autocomplete uses the compiled StyleX owner without macros.css'
     await testSetup.awaitST({ page });
 
     const registered = await page.evaluate(async () => {
-        const { MacroRegistry } = await import('/scripts/macros/engine/MacroRegistry.js');
+        const { MacroRegistry } = await window.__emberDeskTest.load('macros/engine/MacroRegistry');
         MacroRegistry.registerMacro('stylexproof', {
             category: 'utility',
             unnamedArgs: [{ name: 'input', type: 'string', description: 'Proof input', sampleValue: 'sample' }],
@@ -25,7 +25,7 @@ test('real macro autocomplete uses the compiled StyleX owner without macros.css'
     expect(registered).toBe(true);
 
     await page.evaluate(async () => {
-        const { setMacroAutoComplete } = await import('/scripts/autocomplete/MacroAutoComplete.js');
+        const { setMacroAutoComplete } = await window.__emberDeskTest.load('autocomplete/MacroAutoComplete');
         const textarea = document.createElement('textarea');
         textarea.id = 'stylexproof-macro-field';
         textarea.dataset.macros = 'true';

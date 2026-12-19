@@ -38,7 +38,7 @@ test('library hides the shortcut strip and redundant list control while preservi
     }
     await expect(authoringFavorite).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(async () => page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const character = getContext().characters.find(item => item.name === 'Dev Character 002');
         return character?.fav === true || character?.fav === 'true';
     }), { timeout: 10_000 }).toBe(true);

@@ -100,7 +100,7 @@ import {
     removeLastMessage,
     setInContextMessages,
     closeMessageEditor,
-    chatRoot,
+    getChatRoot,
     clearGenerationAutoRecoveryStatus,
     showGenerationAutoRecoveryStatus,
     clearGenerationAttemptMessage,
@@ -116,11 +116,11 @@ import { scheduleMainChatMessageListPanelRefresh } from '../chat/main-chat-store
 import { unshallowCharacter } from '../characters/character-lifecycle-service.js';
 import { depth_prompt_depth_default, depth_prompt_role_default } from '../characters/lifecycle-ports.js';
 
-function createLiveState(chatRoot) {
+function createLiveState(resolveChatRoot) {
     return {
         get generatingAttemptModel() { return generatingAttemptModel; },
         setGeneratingAttemptModel, get chat() { return chat; }, get chat_metadata() { return chat_metadata; },
-        get characters() { return characters; }, get chatRoot() { return chatRoot; }, get this_chid() { return this_chid; },
+        get characters() { return characters; }, get chatRoot() { return resolveChatRoot(); }, get this_chid() { return this_chid; },
         get main_api() { return main_api; }, get name1() { return name1; }, get name2() { return name2; },
         get extension_prompt_roles() { return extension_prompt_roles; }, get extension_prompt_types() { return extension_prompt_types; },
         get extension_prompts() { return extension_prompts; }, get abortController() { return abortController; },
@@ -146,7 +146,7 @@ function createGenerationShellPorts(dependencies) {
         showStopButton, unshallowCharacter, setMainChatMessageUiFlag,
     } = dependencies;
     const shellPorts = {
-        getLiveState: () => createLiveState(dependencies.chatRoot),
+        getLiveState: () => createLiveState(dependencies.getChatRoot),
         INTERACTABLE_CONTROL_CLASS, settingsOwner, depth_prompt_depth_default, depth_prompt_role_default,
         itemizedPrompts, regex_placement, system_message_types, SECRET_KEYS, ToolManager, PromptReasoning,
         ReasoningHandler, Stopwatch, setAbortController, Popup, addChatsSeparator, baseChatReplace,
@@ -192,7 +192,7 @@ export function createGenerationShellRuntimePorts(runtime) {
         removeRegenerateTurnTail, restoreRegenerateTurnTail, setGenerationProgress, isGenerating,
     } = runtime;
     return createGenerationShellPorts({
-        chatRoot,
+        getChatRoot,
         itemizedPrompts,
         generationRuntimeControls,
         activateSendButtons: controls.activateSendButtons,

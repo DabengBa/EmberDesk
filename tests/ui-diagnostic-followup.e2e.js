@@ -7,12 +7,12 @@ const test = createIsolatedServerTest({ seedProfile: 'small' });
 test('bulk message checkbox selects a deletion range with Space', async ({ page }) => {
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         context.chatCompletionSettings.chat_memory_enabled = false;
         await context.selectCharacterById(context.characters.findIndex(character => character.name === 'Dev Character 001'));
         await context.openCharacterChat('Dev Character 001 Session 01');
-        const { closeWorkspaceChildSlotHost } = await import('/react/login/workspace/main-chat-runtime.js');
+        const { closeWorkspaceChildSlotHost } = await window.__emberDeskTest.load('main-chat-runtime');
         for (const id of ['left-nav-panel', 'right-nav-panel']) closeWorkspaceChildSlotHost(id, { force: true });
     });
     await page.getByRole('button', { name: /Chat options|聊天选项/ }).click();
@@ -45,7 +45,7 @@ test('tool editor controller uses latest draft and is cleared on unmount', async
                 return () => { this.submit = () => null; };
             },
         };
-        const { openWorkspacePopupPanel } = await import('/react/login/workspace/popup-panels.js');
+        const { openWorkspacePopupPanel } = await window.__emberDeskTest.load('popup-panels');
         window.editorHost = document.createElement('div');
         document.body.append(window.editorHost);
         window.releaseToolBindingPanel = openWorkspacePopupPanel('toolBindingEditor', {
@@ -73,7 +73,7 @@ test('tool editor releases its controller when the connected host is removed', a
                 return () => { this.submit = () => null; };
             },
         };
-        const { openWorkspacePopupPanel } = await import('/react/login/workspace/popup-panels.js');
+        const { openWorkspacePopupPanel } = await window.__emberDeskTest.load('popup-panels');
         window.editorHost = document.createElement('div');
         document.body.append(window.editorHost);
         window.releaseToolBindingPanel = openWorkspacePopupPanel('toolBindingEditor', {

@@ -57,7 +57,7 @@ test('data-change reprints keep the character library scroll position and update
     // Same data-change path used by create/import/rename flows.
     const { path: deletedAvatar } = JSON.parse(await postCharacterApi(page, '/api/characters/duplicate', { avatar_url: SEEDED_AVATAR }));
     expect(deletedAvatar).toBeTruthy();
-    await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().getCharacters());
+    await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().getCharacters());
     await expect.poll(total).toBe(initialTotal + 1);
 
     const scrollAfter = await list.evaluate(panel => panel.scrollTop);
@@ -66,7 +66,7 @@ test('data-change reprints keep the character library scroll position and update
     // Remove the test's own duplicate rather than another test's seeded card.
 
     await postCharacterApi(page, '/api/characters/delete', { avatar_url: deletedAvatar, delete_chats: false });
-    await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().getCharacters());
+    await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().getCharacters());
 
     await expect.poll(total).toBe(initialTotal);
     expect(Math.abs(await list.evaluate(panel => panel.scrollTop) - scrollBefore)).toBeLessThanOrEqual(4);

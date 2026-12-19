@@ -51,7 +51,7 @@ const test = createIsolatedServerTest({ scope: 'worker' }).extend({
                 await new Promise(resolve => model.listen(0, '127.0.0.1', resolve));
                 const endpoint = `http://127.0.0.1:${model.address().port}/v1`;
                 originalSettings = await page.evaluate(async ({ modelEndpoint, streamEnabled }) => {
-                    const { getContext } = await import('/scripts/st-context.js');
+                    const { getContext } = await window.__emberDeskTest.load('st-context');
                     const context = getContext();
                     const original = {
                         chatCompletionSource: context.chatCompletionSettings.chat_completion_source,
@@ -73,7 +73,7 @@ const test = createIsolatedServerTest({ scope: 'worker' }).extend({
                 }, { modelEndpoint: endpoint, streamEnabled: streamOpenAi });
                 await enableOpenAiStreaming(page, { streamOpenAi });
                 await page.evaluate(async () => {
-                    const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
+                    const { saveSettings } = await window.__emberDeskTest.load('settings-runtime');
                     await saveSettings(0, { strict: true });
                 });
                 return requests;
@@ -81,8 +81,8 @@ const test = createIsolatedServerTest({ scope: 'worker' }).extend({
         } finally {
             if (originalSettings) {
                 await page.evaluate(async original => {
-                    const { getContext } = await import('/scripts/st-context.js');
-                    const { saveSettings } = await import('/react/login/workspace/settings-runtime.js');
+                    const { getContext } = await window.__emberDeskTest.load('st-context');
+                    const { saveSettings } = await window.__emberDeskTest.load('settings-runtime');
                     Object.assign(getContext().chatCompletionSettings, {
                         chat_completion_source: original.chatCompletionSource,
                         openai_model: original.model,
@@ -105,13 +105,13 @@ const test = createIsolatedServerTest({ scope: 'worker' }).extend({
 
 async function selectCharacterByName(page, name, chatName = seededChatName) {
     await expect.poll(() => page.evaluate(async characterNameToSelect => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         return getContext().characters.some(character => character?.name === characterNameToSelect);
     }, name)).toBe(true);
     await expect.poll(() => page.evaluate(async characterNameToSelect => {
         const [{ getContext }, charactersModule] = await Promise.all([
-            import('/scripts/st-context.js'),
-            import('/react/login/workspace/characters.js'),
+            window.__emberDeskTest.load('st-context'),
+            window.__emberDeskTest.load('characters'),
         ]);
         const context = getContext();
         const targetCharacterId = context.characters.findIndex(character => character?.name === characterNameToSelect);
@@ -122,16 +122,16 @@ async function selectCharacterByName(page, name, chatName = seededChatName) {
     }, name)).toBe(true);
     if (chatName) {
         await page.evaluate(async (nextChatName) => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             await context.openCharacterChat(nextChatName);
         }, chatName);
     }
     await expect.poll(() => page.evaluate(async ({ characterNameToSelect, nextChatName }) => {
         const [{ getContext }, { getComposerSnapshot }, charactersModule] = await Promise.all([
-            import('/scripts/st-context.js'),
-            import('/react/login/workspace/foundation.js'),
-            import('/react/login/workspace/characters.js'),
+            window.__emberDeskTest.load('st-context'),
+            window.__emberDeskTest.load('foundation'),
+            window.__emberDeskTest.load('characters'),
         ]);
         const context = getContext();
         const this_chid = charactersModule.this_chid;
@@ -154,8 +154,8 @@ async function selectCharacterInFreshChat(page, name) {
     // Keep the selected character's current chat until doNewChat replaces it.
     await selectCharacterByName(page, name, null);
     await page.evaluate(async () => {
-        const script1 = await import('/react/login/workspace/chat-session-runtime.js');
-        const script2 = await import('/react/login/workspace/foundation.js');
+        const script1 = await window.__emberDeskTest.load('chat-session-runtime');
+        const script2 = await window.__emberDeskTest.load('foundation');
         await script1.doNewChat({ deleteCurrentChat: false });
         await script2.eventSource.emit(script2.event_types.CHAT_LOADED, { detail: { source: 'e2e-fresh-chat' } });
     });
@@ -324,7 +324,7 @@ async function installNonStreamingFetchStub(page, { content, delayMs = 200 }) {
 
 async function enableOpenAiStreaming(page, { chatCompletionSource = 'openai', streamOpenAi = true } = {}) {
     await page.evaluate(async ({ source, streamEnabled }) => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         context.powerUserSettings.stream_fade_in = false;
         context.powerUserSettings.streaming_fps = 60;
@@ -339,8 +339,8 @@ async function enableOpenAiStreaming(page, { chatCompletionSource = 'openai', st
         // Keep the browser-side import promise reachable while Playwright polls its result.
         window.__enableOpenAiStreaming = { status: 'pending' };
         window.__enableOpenAiStreaming.promise = Promise.all([
-            import('/react/login/workspace/settings-runtime.js'),
-            import('/react/login/workspace/generation-runtime.js'),
+            window.__emberDeskTest.load('settings-runtime'),
+            window.__emberDeskTest.load('generation-runtime'),
         ]).then(([settings, generation]) => {
             settings.changeMainAPI('openai');
             settings.setOnlineStatus('Valid');
@@ -355,7 +355,7 @@ async function enableOpenAiStreaming(page, { chatCompletionSource = 'openai', st
 
 async function enableFallbackProvider(page) {
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         // Four-field contract: a non-empty fallback model enables fallback and
         // the attempt reuses the primary URL and API key.
@@ -366,7 +366,7 @@ async function enableFallbackProvider(page) {
 async function startGeneration(page, prompt) {
     await page.locator('#send_textarea').fill(prompt);
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         window.__emberdeskStreamingGeneration = context.generate('normal', { automatic_trigger: false })
             .then(result => {
@@ -382,7 +382,7 @@ async function startGeneration(page, prompt) {
 
 async function startQuietPromptGeneration(page, options = {}) {
     await page.evaluate(async (payload) => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         window.__emberdeskStreamingGeneration = context.generateQuietPrompt(payload)
             .then(result => {
@@ -410,7 +410,7 @@ async function triggerStopGeneration(page, { throughDom = false } = {}) {
     }
 
     return page.evaluate(async () => {
-        const script = await import('/react/login/workspace/generation-runtime.js');
+        const script = await window.__emberDeskTest.load('generation-runtime');
         return script.stopGeneration();
     });
 }
@@ -432,7 +432,7 @@ async function waitForGeneration(page, { allowAbort = false, allowFailure = fals
         }
     }, { acceptAbort: allowAbort, acceptFailure: allowFailure });
 
-    await expect.poll(async () => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().streamingProcessor === null)).toBe(true);
+    await expect.poll(async () => page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().streamingProcessor === null)).toBe(true);
 }
 
 async function waitForVisibleSendButtonGeneration(page, finish = () => {}) {
@@ -463,8 +463,8 @@ function userRowForGeneration(page, lastVisibleMessageIdBeforeGeneration) {
 
 async function installMessageEventCounters(page) {
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
-        const script = await import('/react/login/workspace/foundation.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
+        const script = await window.__emberDeskTest.load('foundation');
         const context = getContext();
         window.__emberdeskStreamingMessageEvents = [];
         window.__emberdeskStreamingRenderedEvents = [];
@@ -705,7 +705,7 @@ test.describe('chat message streaming', () => {
         await enableOpenAiStreaming(page);
         await installStreamingFetchStub(page, { chunks: ['must not send'] });
         await page.evaluate(async () => {
-            const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
+            const { eventSource, event_types } = await window.__emberDeskTest.load('foundation');
             window.__earlyStopEntered = false;
             window.__earlyStopListener = async () => {
                 window.__earlyStopEntered = true;
@@ -719,7 +719,7 @@ test.describe('chat message streaming', () => {
         await expect(page.locator('#mes_stop')).toBeVisible();
         await triggerStopGeneration(page, { throughDom: true });
         await page.evaluate(async () => {
-            const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
+            const { eventSource, event_types } = await window.__emberDeskTest.load('foundation');
             eventSource.removeListener(event_types.GENERATE_AFTER_DATA, window.__earlyStopListener);
             window.__earlyStopRelease();
         });
@@ -737,9 +737,9 @@ test.describe('chat message streaming', () => {
         await enableOpenAiStreaming(page);
         await installStreamingFetchStub(page, { chunks: ['must not send'] });
         await page.evaluate(async () => {
-            const state = await import('/scripts/world-info-state.js');
-            const scanner = await import('/scripts/world-info-service.js');
-            const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
+            const state = await window.__emberDeskTest.load('world-info-state');
+            const scanner = await window.__emberDeskTest.load('world-info-service');
+            const { eventSource, event_types } = await window.__emberDeskTest.load('foundation');
             const book = 'attempt28-world-scan';
             state.setSelectedWorldInfo([book]);
             state.worldInfoCache.set(book, { entries: { 1: { uid: 1, order: 1, content: 'matched', key: ['race'], position: 0 } } });
@@ -758,15 +758,15 @@ test.describe('chat message streaming', () => {
         await startGeneration(page, 'race');
         await expect.poll(() => page.evaluate(() => window.__worldScanEntered)).toBe(true);
         await page.evaluate(async () => {
-            const script = await import('/react/login/workspace/generation-runtime.js');
+            const script = await window.__emberDeskTest.load('generation-runtime');
             script.stopGeneration();
             window.__worldScanner.WorldInfoBuffer.externalActivations.set('new.2', { uid: 2, world: 'new' });
             window.__worldScanRelease();
         });
         await waitForGeneration(page, { allowAbort: true });
         const outcome = await page.evaluate(async () => {
-            const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
-            const state = await import('/scripts/world-info-state.js');
+            const { eventSource, event_types } = await window.__emberDeskTest.load('foundation');
+            const state = await window.__emberDeskTest.load('world-info-state');
             eventSource.removeListener(event_types.WORLDINFO_SCAN_DONE, window.__worldScanListener);
             eventSource.removeListener(event_types.WORLD_INFO_ACTIVATED, window.__worldActivationListener);
             state.setSelectedWorldInfo([]);
@@ -824,7 +824,7 @@ test.describe('chat message streaming', () => {
         await selectCharacterInFreshChat(page, characterName);
         await enableOpenAiStreaming(page);
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const settings = getContext().chatCompletionSettings;
             settings.custom_url = 'https://compatible.example/v1';
             settings.openai_model = 'compatible-model';
@@ -859,7 +859,7 @@ test.describe('chat message streaming', () => {
         const messageId = await streamingRow.getAttribute('mesid');
         const textBeforeStop = await streamingRow.locator('.mes_text').textContent();
         expect(String(textBeforeStop ?? '').trim().length).toBeGreaterThan(0);
-        await expect.poll(async () => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().streamingProcessor?.observedTokenCount ?? 0))
+        await expect.poll(async () => page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().streamingProcessor?.observedTokenCount ?? 0))
             .toBeGreaterThanOrEqual(1);
         await expectMainChatStreamingTransportState(page, {
             phase: ['streaming', 'completed'],
@@ -928,7 +928,7 @@ test.describe('chat message streaming', () => {
         await composer.pressSequentially('X');
         await expect(composer).toHaveValue('aXef');
         await expect.poll(() => page.evaluate(async () => {
-            const { getComposerSnapshot } = await import('/react/login/workspace/foundation.js');
+            const { getComposerSnapshot } = await window.__emberDeskTest.load('foundation');
             const snapshot = getComposerSnapshot();
             return [snapshot.selectionStart, snapshot.selectionEnd];
         })).toEqual([2, 2]);
@@ -1003,18 +1003,18 @@ test.describe('chat message streaming', () => {
             if (new URL(request.url()).pathname === '/api/chats/generation/create') creationRequests.push(request);
         });
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             getContext().setExtensionPrompt('e2e-composer-switch', 'World scan fixture', 0, 0, true, 0, () =>
                 new Promise(resolve => { window.__composerStartRelease = resolve; }));
         });
         const composer = page.locator('#send_textarea');
         await composer.fill('An old submission.');
         await expect.poll(() => page.evaluate(async () => {
-            const { getCurrentChatGenerationTarget } = await import('/react/login/workspace/chat-ops.js');
+            const { getCurrentChatGenerationTarget } = await window.__emberDeskTest.load('chat-ops');
             return getCurrentChatGenerationTarget()?.version;
         })).toBeTruthy();
         await page.evaluate(async () => {
-            const script = await import('/react/login/workspace/generation-runtime.js');
+            const script = await window.__emberDeskTest.load('generation-runtime');
             window.__staleComposerSubmission = script.sendTextareaMessage();
         });
         await expect.poll(() => page.evaluate(() => typeof window.__composerStartRelease)).toBe('function');
@@ -1200,7 +1200,7 @@ test.describe('chat message streaming', () => {
         await expectMainChatComposerVisibleOwner(page, true);
 
         await page.evaluate(async () => {
-            const script = await import('/react/login/workspace/settings-runtime.js');
+            const script = await window.__emberDeskTest.load('settings-runtime');
             script.setOnlineStatus('no_connection');
         });
 
@@ -1342,7 +1342,7 @@ test.describe('chat message streaming', () => {
         await selectCharacterInFreshChat(page, characterName);
         const legacy = { value: 'RETIRED_SCRIPT_INJECT_SENTINEL', position: 0, depth: 0, scan: false, role: 0, filter: '/echo {{setvar::retirement_filter_proof::mutated}} | /return true' };
         await page.evaluate(async (entry) => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             context.chatMetadata.variables = { ...context.chatMetadata.variables, retirement_filter_proof: 'unchanged' };
             context.chatMetadata.script_injects = { retirement_proof: entry };
@@ -1350,7 +1350,7 @@ test.describe('chat message streaming', () => {
             await context.openCharacterChat(context.chatId);
         }, legacy);
         const reopened = await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             return { metadata: context.chatMetadata.script_injects, prompts: context.extensionPrompts, variable: context.chatMetadata.variables.retirement_filter_proof };
         });
@@ -1362,7 +1362,7 @@ test.describe('chat message streaming', () => {
         await startGeneration(page, 'Check retired metadata.');
         await waitForGeneration(page);
         const observed = await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return ({
                 requests: window.__emberdeskStreamingRequests,
                 metadata: getContext().chatMetadata.script_injects,
@@ -1383,11 +1383,11 @@ test.describe('chat message streaming', () => {
         await enableOpenAiStreaming(page);
         await enableFallbackProvider(page);
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             context.featureSettings.tool_bindings = [{ id: 'terminal_test', name: 'analyze', enabled: true, description: 'analyze', parameters: { type: 'object', properties: {} }, actionBody: 'return "ok";' }];
             context.chatCompletionSettings.reply_pipeline = { enabled: true, steps: [{ tool: 'analyze', model: 'o1' }] };
-            const { syncPipelineToolBindings } = await import('/react/login/workspace/generation-runtime.js');
+            const { syncPipelineToolBindings } = await window.__emberDeskTest.load('generation-runtime');
             syncPipelineToolBindings(['analyze'], { activate: true });
         });
         await installStreamingFetchSequenceStub(page, { responses: [{ chunks: ['must not send'] }] });
@@ -1403,11 +1403,11 @@ test.describe('chat message streaming', () => {
         await enableOpenAiStreaming(page);
         await enableFallbackProvider(page);
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             context.featureSettings.tool_bindings = [{ id: 'recovery_test', name: 'analyze', enabled: true, description: 'analyze', parameters: { type: 'object', properties: {} }, actionBody: 'return "ok";' }];
             context.chatCompletionSettings.reply_pipeline = { enabled: true, steps: [{ tool: 'analyze', model: 'gpt-4.1-mini' }] };
-            const { syncPipelineToolBindings } = await import('/react/login/workspace/generation-runtime.js');
+            const { syncPipelineToolBindings } = await window.__emberDeskTest.load('generation-runtime');
             syncPipelineToolBindings(['analyze'], { activate: true });
         });
 
@@ -1419,7 +1419,7 @@ test.describe('chat message streaming', () => {
         await startGeneration(page, 'Pipeline recovery model proof');
         await waitForGeneration(page);
         const actual = await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return ({
                 requests: window.__emberdeskStreamingRequests.map(request => request.model),
                 reply: getContext().chat.findLast(message => String(message.mes).includes('successful fallback')),
@@ -1435,22 +1435,22 @@ test.describe('chat message streaming', () => {
         await enableOpenAiStreaming(page);
         await enableFallbackProvider(page);
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             context.featureSettings.tool_bindings = [{ id: 'recovery_tool', name: 'analyze', enabled: true, description: 'analyze', parameters: { type: 'object', properties: {} }, actionBody: 'return "ok";' }];
             context.chatCompletionSettings.reply_pipeline = { enabled: true, steps: [{ tool: 'analyze', model: 'gpt-4.1-mini' }] };
-            const { promptManager } = await import('/react/login/workspace/generation-runtime.js');
+            const { promptManager } = await window.__emberDeskTest.load('generation-runtime');
             const settings = context.chatCompletionSettings;
             settings.prompts.push({ identifier: 'attempt4_model', name: 'Attempt 4 model', role: 'system', content: 'ATTEMPT4 MODEL={{model}} {{setvar::attempt5_nested::{{model}}}}{{incvar::attempt5_count}}COUNT={{getvar::attempt5_count}} STORED={{getvar::attempt5_nested}} RANDOM={{random::alpha::beta::gamma}}', marker: false, system_prompt: false, injection_position: 0, injection_depth: 4, injection_order: 100, injection_trigger: ['pipeline:analyze'] });
-            const { setLocalVariable } = await import('/react/login/workspace/generation-runtime.js');
+            const { setLocalVariable } = await window.__emberDeskTest.load('generation-runtime');
             setLocalVariable('attempt5_count', 0);
             const characterId = promptManager.activeCharacter?.id ?? null;
             let order = settings.prompt_order.find(item => String(item.character_id) === String(characterId));
             if (!order) { order = { character_id: characterId, order: [] }; settings.prompt_order.push(order); }
             order.order.push({ identifier: 'attempt4_model', enabled: true });
-            const { syncPipelineToolBindings } = await import('/react/login/workspace/generation-runtime.js');
+            const { syncPipelineToolBindings } = await window.__emberDeskTest.load('generation-runtime');
             syncPipelineToolBindings(['analyze'], { activate: true });
-            const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
+            const { eventSource, event_types } = await window.__emberDeskTest.load('foundation');
             window.__attempt3Received = [];
             eventSource.on(event_types.MESSAGE_RECEIVED, id => {
                 const message = context.chat[id];
@@ -1465,7 +1465,7 @@ test.describe('chat message streaming', () => {
         ] });
         await startGeneration(page, 'Pipeline fallback tool provenance');
         await waitForGeneration(page);
-        const observed = await page.evaluate(async () => ({ requests: window.__emberdeskStreamingRequests, received: window.__attempt3Received, count: (await import('/react/login/workspace/generation-runtime.js')).getLocalVariable('attempt5_count'), nested: (await import('/react/login/workspace/generation-runtime.js')).getLocalVariable('attempt5_nested') }));
+        const observed = await page.evaluate(async () => ({ requests: window.__emberdeskStreamingRequests, received: window.__attempt3Received, count: (await window.__emberDeskTest.load('generation-runtime')).getLocalVariable('attempt5_count'), nested: (await window.__emberDeskTest.load('generation-runtime')).getLocalVariable('attempt5_nested') }));
         expect(observed.requests.slice(0, 3).map(request => request.model)).toEqual(['gpt-4.1-mini', 'gpt-4.1-mini', 'fallback-model']);
         expect(JSON.stringify(observed.requests[0].messages)).toContain('ATTEMPT4 MODEL=gpt-4.1-mini');
         expect(JSON.stringify(observed.requests[2].messages)).toContain('ATTEMPT4 MODEL=gpt-4.1-mini');
@@ -1490,11 +1490,11 @@ test.describe('chat message streaming', () => {
         await enableOpenAiStreaming(page);
         await enableFallbackProvider(page);
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             context.chatCompletionSettings.reply_pipeline = { enabled: true, steps: [] };
             context.featureSettings.tool_bindings = [{ id: 'ordinary_tool', name: 'analyze', enabled: true, description: 'analyze', parameters: { type: 'object', properties: {} }, actionBody: 'return "ordinary tool result";' }];
-            const { syncPipelineToolBindings } = await import('/react/login/workspace/generation-runtime.js');
+            const { syncPipelineToolBindings } = await window.__emberDeskTest.load('generation-runtime');
             syncPipelineToolBindings(['analyze'], { activate: true });
         });
         await installStreamingFetchSequenceStub(page, { responses: [
@@ -1503,7 +1503,7 @@ test.describe('chat message streaming', () => {
         ] });
         await startGeneration(page, 'ordinary tool continuation recovery');
         await waitForGeneration(page);
-        const actual = await page.evaluate(async () => ({ requests: window.__emberdeskStreamingRequests, chat: (await import('/scripts/st-context.js')).getContext().chat }));
+        const actual = await page.evaluate(async () => ({ requests: window.__emberdeskStreamingRequests, chat: (await window.__emberDeskTest.load('st-context')).getContext().chat }));
         expect(actual.requests).toHaveLength(3);
         expect(JSON.stringify(actual.chat)).toContain('ordinary recovered');
     });
@@ -1515,12 +1515,12 @@ test.describe('chat message streaming', () => {
         await enableOpenAiStreaming(page);
         await enableFallbackProvider(page);
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             context.chatCompletionSettings.openai_model = 'o1';
             context.featureSettings.tool_bindings = [{ id: 'stream_modes', name: 'analyze', enabled: true, description: 'analyze', parameters: { type: 'object', properties: {} }, actionBody: 'return JSON.stringify({ ok: true });' }];
             context.chatCompletionSettings.reply_pipeline = { enabled: true, steps: [{ tool: 'analyze', model: 'gpt-4o-mini' }], final: 'analyze' };
-            const { syncPipelineToolBindings } = await import('/react/login/workspace/generation-runtime.js');
+            const { syncPipelineToolBindings } = await window.__emberDeskTest.load('generation-runtime');
             syncPipelineToolBindings(['analyze'], { activate: true });
         });
         await installStreamingFetchSequenceStub(page, { responses: [
@@ -1529,7 +1529,7 @@ test.describe('chat message streaming', () => {
         ] });
         await startGeneration(page, 'Pipeline cross mode recovery');
         await waitForGeneration(page);
-        const actual = await page.evaluate(async () => ({ requests: window.__emberdeskStreamingRequests, chat: (await import('/scripts/st-context.js')).getContext().chat, run: (await import('/react/login/workspace/generation-runtime.js')).getPipelineRunState() }));
+        const actual = await page.evaluate(async () => ({ requests: window.__emberdeskStreamingRequests, chat: (await window.__emberDeskTest.load('st-context')).getContext().chat, run: (await window.__emberDeskTest.load('generation-runtime')).getPipelineRunState() }));
 
         expect(actual.requests.map(request => [request.model, request.stream])).toEqual([
             ['gpt-4o-mini', true], ['o1', false], ['o1', false], ['fallback-model', true],
@@ -1552,11 +1552,11 @@ test.describe('chat message streaming', () => {
         await enableOpenAiStreaming(page);
         await enableFallbackProvider(page);
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             context.featureSettings.tool_bindings = ['analyze', 'review'].map(name => ({ id: name, name, enabled: true, description: name, parameters: { type: 'object', properties: {} }, actionBody: name === 'analyze' ? 'window.__completedToolCount = (window.__completedToolCount || 0) + 1; return "FIRST_RESULT";' : 'return "FINAL_RESULT";' }));
             context.chatCompletionSettings.reply_pipeline = { enabled: true, enforce_mode: 'forced', steps: [{ tool: 'analyze', model: 'gpt-4.1-mini' }, { tool: 'review', model: 'gpt-4.1' }], final: 'review' };
-            const { promptManager } = await import('/react/login/workspace/generation-runtime.js');
+            const { promptManager } = await window.__emberDeskTest.load('generation-runtime');
             const settings = context.chatCompletionSettings;
             const characterId = promptManager.activeCharacter?.id ?? null;
             let order = settings.prompt_order.find(item => String(item.character_id) === String(characterId));
@@ -1566,7 +1566,7 @@ test.describe('chat message streaming', () => {
                 settings.prompts.push({ identifier, name: identifier, role: 'system', content: `STEP_${step} MODEL={{model}}`, marker: false, system_prompt: false, injection_position: 0, injection_depth: 4, injection_order: 100, injection_trigger: [`pipeline:${step}`] });
                 order.order.push({ identifier, enabled: true });
             }
-            const { syncPipelineToolBindings } = await import('/react/login/workspace/generation-runtime.js');
+            const { syncPipelineToolBindings } = await window.__emberDeskTest.load('generation-runtime');
             syncPipelineToolBindings(['analyze', 'review'], { activate: true });
         });
         await installStreamingFetchSequenceStub(page, { responses: [
@@ -1576,7 +1576,7 @@ test.describe('chat message streaming', () => {
         ] });
         await startGeneration(page, 'Pipeline second step recovery');
         await waitForGeneration(page);
-        const actual = await page.evaluate(async () => ({ requests: window.__emberdeskStreamingRequests, count: window.__completedToolCount, chat: (await import('/scripts/st-context.js')).getContext().chat, run: (await import('/react/login/workspace/generation-runtime.js')).getPipelineRunState() }));
+        const actual = await page.evaluate(async () => ({ requests: window.__emberdeskStreamingRequests, count: window.__completedToolCount, chat: (await window.__emberDeskTest.load('st-context')).getContext().chat, run: (await window.__emberDeskTest.load('generation-runtime')).getPipelineRunState() }));
         expect(actual.requests.map(request => request.model)).toEqual(['gpt-4.1-mini', 'gpt-4.1', 'gpt-4.1', 'fallback-model']);
         expect(actual.count ?? 0).toBe(0); // Story steps do not execute named tool actions.
         for (const request of actual.requests.slice(1)) {
@@ -1600,14 +1600,14 @@ test.describe('chat message streaming', () => {
         await enableOpenAiStreaming(page);
         await enableFallbackProvider(page);
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             window.__completedToolCount = 0;
             context.eventSource.on(context.event_types.TOOL_CALLS_RENDERED, calls => {
                 window.__completedToolCount += calls.filter(call => call.id === 'call_once').length;
             });
             context.chatCompletionSettings.reply_pipeline = { enabled: true, steps: [{ tool: 'analyze', model: 'gpt-4o-mini' }], final: 'analyze' };
-            const { syncPipelineToolBindings } = await import('/react/login/workspace/generation-runtime.js');
+            const { syncPipelineToolBindings } = await window.__emberDeskTest.load('generation-runtime');
             syncPipelineToolBindings(['analyze'], { activate: true });
         });
         await installStreamingFetchSequenceStub(page, { responses: [
@@ -1616,7 +1616,7 @@ test.describe('chat message streaming', () => {
         ] });
         await startGeneration(page, 'Pipeline exhausted recovery');
         await waitForGeneration(page).catch(() => {});
-        const actual = await page.evaluate(async () => ({ requests: window.__emberdeskStreamingRequests, count: window.__completedToolCount, run: (await import('/react/login/workspace/generation-runtime.js')).getPipelineRunState() }));
+        const actual = await page.evaluate(async () => ({ requests: window.__emberdeskStreamingRequests, count: window.__completedToolCount, run: (await window.__emberDeskTest.load('generation-runtime')).getPipelineRunState() }));
         expect(actual.requests).toHaveLength(4);
         expect(actual.count).toBe(1);
         expect(actual.run).toBeNull();
@@ -1787,7 +1787,7 @@ test.describe('chat message streaming', () => {
         await page.locator('#send_textarea').fill('Follow-up after provider failure.');
         await expect(page.locator('#send_textarea')).toHaveValue('Follow-up after provider failure.');
         await expect(page.locator('body')).not.toHaveAttribute('data-generating', 'true');
-        await expect.poll(async () => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().streamingProcessor === null)).toBe(true);
+        await expect.poll(async () => page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().streamingProcessor === null)).toBe(true);
         await expectMainChatComposerState(page, {
             length: 'Follow-up after provider failure.'.length,
             empty: false,
@@ -1810,7 +1810,7 @@ test.describe('chat message streaming', () => {
         const recoveredRow = assistantRowForGeneration(page, lastVisibleMessageIdBeforeGeneration + 1);
         await expect(recoveredRow.locator('.mes_text')).toContainText('Recovered retry text.');
         await expect(page.locator('body')).not.toHaveAttribute('data-generating', 'true');
-        await expect.poll(async () => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().streamingProcessor === null)).toBe(true);
+        await expect.poll(async () => page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().streamingProcessor === null)).toBe(true);
         await expect(userRow).toHaveCount(1);
         await expect(assistantRowsAfterFailure).toHaveCount(0);
         await expect(userRowForGeneration(page, lastVisibleMessageIdBeforeGeneration + 1).locator('.mes_text')).toHaveText('Follow-up after provider failure.');
@@ -1891,7 +1891,7 @@ test.describe('chat message streaming', () => {
         await page.locator('#send_textarea').fill('Follow-up after pre-token provider failure.');
         await expect(page.locator('#send_textarea')).toHaveValue('Follow-up after pre-token provider failure.');
         await expect(page.locator('body')).not.toHaveAttribute('data-generating', 'true');
-        await expect.poll(async () => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().streamingProcessor === null)).toBe(true);
+        await expect.poll(async () => page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().streamingProcessor === null)).toBe(true);
         await expectMainChatComposerState(page, {
             length: 'Follow-up after pre-token provider failure.'.length,
             empty: false,

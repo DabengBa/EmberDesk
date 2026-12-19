@@ -19,7 +19,7 @@ async function openCharacterLibrary(page) {
 async function selectCharacterInSeededChat(page) {
     await openCharacterLibrary(page);
     await page.evaluate(async ({ name, chatName }) => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         // Keep unrelated background summarization from sending during a preview.
         context.chatCompletionSettings.chat_memory_enabled = false;
@@ -34,7 +34,7 @@ async function selectCharacterInSeededChat(page) {
 
 async function enableOpenAiBackend(page) {
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         context.chatCompletionSettings.chat_completion_source = 'openai';
         context.chatCompletionSettings.openai_model = 'gpt-4o-mini';
@@ -44,8 +44,8 @@ async function enableOpenAiBackend(page) {
         context.chatCompletionSettings.send_if_empty = '';
     });
     await page.evaluate(async () => {
-        const script1 = await import('/react/login/workspace/settings-runtime.js');
-        const script2 = await import('/react/login/workspace/generation-runtime.js');
+        const script1 = await window.__emberDeskTest.load('settings-runtime');
+        const script2 = await window.__emberDeskTest.load('generation-runtime');
         script1.changeMainAPI('openai');
         script1.setOnlineStatus('Valid');
         script2.activateSendButtons();
@@ -79,7 +79,7 @@ async function installGenerateStub(page, { story = false } = {}) {
 
 async function runPreview(page, round = 0) {
     return await page.evaluate(async (pipelineRound) => {
-        const mod = await import('/react/login/workspace/generation-service.js');
+        const mod = await window.__emberDeskTest.load('generation-service');
         return await mod.previewNextGenerationRequest({ round: pipelineRound });
     }, round);
 }
@@ -94,9 +94,9 @@ test.describe('prompt inspector (request preview)', () => {
         await installGenerateStub(page);
         await page.locator('#send_textarea').fill('isolation browser probe');
         await page.evaluate(async () => {
-            const script = await import('/react/login/workspace/generation-runtime.js');
-            const state = await import('/scripts/world-info-state.js');
-            const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
+            const script = await window.__emberDeskTest.load('generation-runtime');
+            const state = await window.__emberDeskTest.load('world-info-state');
+            const { eventSource, event_types } = await window.__emberDeskTest.load('foundation');
             const book = 'attempt44-isolation';
             state.setSelectedWorldInfo([book]);
             state.worldInfoCache.set(book, { entries: { 1: { uid: 1, order: 1, content: 'PREVIEW_WORLD_ACTIVATED', key: ['preview_unique_trigger'], position: 0 } } });
@@ -120,13 +120,13 @@ test.describe('prompt inspector (request preview)', () => {
             };
             eventSource.on(event_types.GENERATION_STARTED, window.__attempt44Start);
             eventSource.on(event_types.WORLDINFO_SCAN_DONE, window.__attempt44Scan);
-            const generation = await import('/react/login/workspace/generation-service.js');
+            const generation = await window.__emberDeskTest.load('generation-service');
             window.__attempt44Preview = generation.previewNextGenerationRequest();
         });
         await expect.poll(() => page.evaluate(() => window.__attempt44Entered), { timeout: 20_000 }).toBe(true);
         const background = await page.evaluate(async () => {
-            const script1 = await import('/react/login/workspace/generation-runtime.js');
-            const script2 = await import('/react/login/workspace/generation-runtime.js');
+            const script1 = await window.__emberDeskTest.load('generation-runtime');
+            const script2 = await window.__emberDeskTest.load('generation-runtime');
             const localVisible = Object.hasOwn(script1.extension_prompts, 'attempt44_local');
             const legacy = script1.extension_prompts.attempt44_legacy?.value;
             // A contextless write after preview's map was captured remains global.
@@ -150,12 +150,12 @@ test.describe('prompt inspector (request preview)', () => {
         expect(JSON.stringify(preview.request.messages)).toContain('preview_unique_trigger');
         expect(JSON.stringify(preview.request.messages)).not.toContain('LATE_GLOBAL_ONLY');
         expect(JSON.stringify(preview.request.messages)).not.toContain('LATE_LISTENER_GLOBAL');
-        expect(await page.evaluate(async () => (await import('/react/login/workspace/generation-runtime.js')).extension_prompts.attempt44_late_listener?.value)).toBe('LATE_LISTENER_GLOBAL');
+        expect(await page.evaluate(async () => (await window.__emberDeskTest.load('generation-runtime')).extension_prompts.attempt44_late_listener?.value)).toBe('LATE_LISTENER_GLOBAL');
         expect(await page.evaluate(() => window.__promptInspectorRequests.length)).toBe(1);
         await page.evaluate(async () => {
-            const script = await import('/react/login/workspace/generation-runtime.js');
-            const state = await import('/scripts/world-info-state.js');
-            const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
+            const script = await window.__emberDeskTest.load('generation-runtime');
+            const state = await window.__emberDeskTest.load('world-info-state');
+            const { eventSource, event_types } = await window.__emberDeskTest.load('foundation');
             eventSource.removeListener(event_types.GENERATION_STARTED, window.__attempt44Start);
             eventSource.removeListener(event_types.WORLDINFO_SCAN_DONE, window.__attempt44Scan);
             delete script.extension_prompts.attempt44_legacy;
@@ -171,7 +171,7 @@ test.describe('prompt inspector (request preview)', () => {
         await enableOpenAiBackend(page);
         await installGenerateStub(page);
 
-        const chatLengthBefore = await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.length);
+        const chatLengthBefore = await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat.length);
         await page.locator('#send_textarea').fill(PROBE_TEXT);
 
         const preview = await runPreview(page);
@@ -188,7 +188,7 @@ test.describe('prompt inspector (request preview)', () => {
         expect(preview.pendingMessage.mes).toContain(PROBE_TEXT);
         // No request was sent and nothing was committed.
         expect(await page.evaluate(() => window.__promptInspectorRequests.length)).toBe(0);
-        expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.length)).toBe(chatLengthBefore);
+        expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat.length)).toBe(chatLengthBefore);
         await expect(page.locator('#send_textarea')).toHaveValue(PROBE_TEXT);
     });
 
@@ -229,7 +229,7 @@ test.describe('prompt inspector (request preview)', () => {
             });
             await enableOpenAiBackend(page);
             await page.evaluate(async ({ name, chatName, endpoint }) => {
-                const { getContext } = await import('/scripts/st-context.js');
+                const { getContext } = await window.__emberDeskTest.load('st-context');
                 const context = getContext();
                 context.chatCompletionSettings.chat_memory_enabled = false;
                 context.chatCompletionSettings.custom_url = endpoint;
@@ -268,8 +268,8 @@ test.describe('prompt inspector (request preview)', () => {
             expect(realRequest.presence_penalty).toBe(preview.request.presence_penalty);
         } finally {
             await page.evaluate(async () => {
-                const { getContext } = await import('/scripts/st-context.js').catch(() => ({ getContext: null }));
-                const { saveSettings } = await import('/react/login/workspace/settings-runtime.js').catch(() => ({ saveSettings: null }));
+                const { getContext } = await window.__emberDeskTest.load('st-context').catch(() => ({ getContext: null }));
+                const { saveSettings } = await window.__emberDeskTest.load('settings-runtime').catch(() => ({ saveSettings: null }));
                 if (getContext) {
                     const context = getContext();
                     context.chatCompletionSettings.custom_url = '';
@@ -334,14 +334,14 @@ test.describe('prompt inspector (request preview)', () => {
         await enableOpenAiBackend(page);
         await installGenerateStub(page);
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
-            const { feature_settings } = await import('/scripts/feature-settings.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
+            const { feature_settings } = await window.__emberDeskTest.load('feature-settings');
             feature_settings.tool_bindings = [{ name: 'submit_story', enabled: true }];
             const settings = getContext().chatCompletionSettings;
             settings.openai_max_context = 65536;
             settings.openai_max_tokens = 1024;
             settings.reply_pipeline = { enabled: true, steps: [{ tool: 'submit_story' }] };
-            const { reloadUserToolBindings } = await import('/react/login/workspace/generation-runtime.js');
+            const { reloadUserToolBindings } = await window.__emberDeskTest.load('generation-runtime');
             reloadUserToolBindings();
         });
         await page.locator('#send_textarea').fill(PROBE_TEXT);
@@ -531,15 +531,15 @@ test.describe('prompt inspector (request preview)', () => {
         // A runnable pipeline enables history projection; its configured tool
         // remains distinct from synthetic historical submit_story records.
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
-            const { feature_settings } = await import('/scripts/feature-settings.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
+            const { feature_settings } = await window.__emberDeskTest.load('feature-settings');
             feature_settings.tool_bindings = [{ name: 'get_weather', enabled: true }];
             const settings = getContext().chatCompletionSettings;
             // Exercise a deterministic history budget boundary independently of earlier sends.
             settings.openai_max_context = 2048;
             settings.reply_pipeline = { enabled: true, steps: [{ tool: 'get_weather' }] };
             settings.chat_memory_enabled = false;
-            const { reloadUserToolBindings } = await import('/react/login/workspace/generation-runtime.js');
+            const { reloadUserToolBindings } = await window.__emberDeskTest.load('generation-runtime');
             reloadUserToolBindings();
             // This preview fixture writes only in-memory settings; flush the
             // earlier backend switch before editing them so the debounced save
@@ -552,7 +552,7 @@ test.describe('prompt inspector (request preview)', () => {
         //  2. bare mid-pipeline card (is_system, all-pipeline invocations)
         //  3. merged pipeline card (assistant reply carrying invocations)
         await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             const context = getContext();
             context.chat.splice(1);
             for (let index = 0; index < 120; index++) {
@@ -596,10 +596,10 @@ test.describe('prompt inspector (request preview)', () => {
         });
 
         await page.locator('#send_textarea').fill('CURRENT_USER_TEXT');
-        const before = await page.evaluate(async () => structuredClone((await import('/scripts/st-context.js')).getContext().chat));
+        const before = await page.evaluate(async () => structuredClone((await window.__emberDeskTest.load('st-context')).getContext().chat));
         const budgetSettings = async () => await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
-            const { promptManager } = await import('/react/login/workspace/generation-runtime.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
+            const { promptManager } = await window.__emberDeskTest.load('generation-runtime');
             const settings = getContext().chatCompletionSettings;
             const snapshot = value => ({
                 context: value.openai_max_context,
@@ -657,7 +657,7 @@ test.describe('prompt inspector (request preview)', () => {
 
         // The fixture seeds browser-only history; use its real browser preview.
         await page.evaluate(async () => {
-            const { previewNextGenerationRequest } = await import('/react/login/workspace/generation-service.js');
+            const { previewNextGenerationRequest } = await window.__emberDeskTest.load('generation-service');
             window.__emberDeskPromptInspectorBridge.preview = (round = 0) => previewNextGenerationRequest({ round });
         });
         await open.click();
@@ -671,12 +671,12 @@ test.describe('prompt inspector (request preview)', () => {
         await expect(overlay).toHaveCount(0);
 
         expect(await page.evaluate(() => window.__promptInspectorRequests.length)).toBe(0);
-        expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat)).toEqual(before);
+        expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat)).toEqual(before);
         const closingPreview = await runPreview(page, 1);
         expect(closingPreview.request.messages.flatMap(message => message.tool_calls ?? [])).toEqual(assistantToolCalls);
         expect(await budgetSettings()).toEqual(settingsBeforePreview);
 
-        await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().generate('normal'));
+        await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().generate('normal'));
         expect(await budgetSettings()).toEqual(settingsBeforePreview);
         expect(await page.evaluate(() => window.__promptInspectorRequests.length)).toBe(1);
         const [live] = await page.evaluate(() => window.__promptInspectorRequests);

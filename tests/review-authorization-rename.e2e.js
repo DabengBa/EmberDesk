@@ -9,7 +9,7 @@ const permission = page => page.locator('[data-react-authoring-owner="characterA
 async function select(page, name) {
     // The authorization scenarios don't exercise background summary writes.
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         getContext().chatCompletionSettings.chat_memory_enabled = false;
     });
     await selectCharacterFromLibrary(page, name);
@@ -18,7 +18,7 @@ async function select(page, name) {
 }
 async function saved(page) {
     return await page.evaluate(async () => {
-        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         const res = await fetch('/api/settings/get', { method: 'POST', headers: getRequestHeaders(), body: '{}' });
         const json = await res.json();
         return { revision: json.settings_revision, power_user: JSON.parse(json.settings).power_user };
@@ -37,7 +37,7 @@ test('delayed rename snapshot cannot overwrite a newer revoke', async ({ page })
     await expect(page.locator('.toast-success')).toContainText(source);
     await select(page, source);
     if (!await permission(page).isChecked()) await permission(page).check();
-    const canonicalId = await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); const x = getContext(); return x.characters[x.characterId].canonical_id; });
+    const canonicalId = await page.evaluate(async () => { const { getContext } = await window.__emberDeskTest.load('st-context'); const x = getContext(); return x.characters[x.characterId].canonical_id; });
     await expect(permission(page)).toBeEnabled();
     let release, ready;
     const gate = new Promise(resolve => { release = resolve; });
@@ -50,15 +50,15 @@ test('delayed rename snapshot cannot overwrite a newer revoke', async ({ page })
         await route.fulfill({ response });
     });
     await page.evaluate(async name => {
-        const { renameCharacter } = await import('/react/login/workspace/character-lifecycle.js');
+        const { renameCharacter } = await window.__emberDeskTest.load('character-lifecycle');
         window.pendingRename = renameCharacter(name, { silent: true, renameChats: false });
     }, `${source} renamed`);
     const renamed = await responseReady;
     const revoke = await page.evaluate(async ({ avatar, canonicalId }) => {
-        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         const response = await fetch('/api/settings/character-css-authorization', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ characterId: avatar, canonicalId, allowed: false }) });
         const result = await response.json();
-        const { requireCharacterLifecycleShellContext } = await import('/react/login/workspace/foundation.js');
+        const { requireCharacterLifecycleShellContext } = await window.__emberDeskTest.load('foundation');
         const state = requireCharacterLifecycleShellContext().state;
         requireCharacterLifecycleShellContext().observeSettingsRevision(result.settings_revision);
         for (const key of ['external_media_allowed_overrides', 'external_media_forbidden_overrides']) {
@@ -71,9 +71,9 @@ test('delayed rename snapshot cannot overwrite a newer revoke', async ({ page })
     release();
     expect(await page.evaluate(() => window.pendingRename)).toBe(true);
     const local = await page.evaluate(async () => {
-        const { requireCharacterLifecycleShellContext } = await import('/react/login/workspace/foundation.js');
+        const { requireCharacterLifecycleShellContext } = await window.__emberDeskTest.load('foundation');
         const state = requireCharacterLifecycleShellContext().state;
-        const { runtimeSettingsConflict } = await import('/react/login/workspace/settings-runtime.js');
+        const { runtimeSettingsConflict } = await window.__emberDeskTest.load('settings-runtime');
         return { revision: runtimeSettingsConflict.getRevision(), grants: state.power_user.external_media_allowed_overrides ?? [] };
     });
     expect(local.revision).toBeGreaterThanOrEqual(revoke);
@@ -87,16 +87,16 @@ test('rename atomically moves the grant even if later settings writes fail', asy
     const sourceAvatar = seededAvatar(source);
     await testSetup.awaitST({ page });
     await select(page, source);
-    const old = await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); const x = getContext(); return x.characters[x.characterId].avatar; });
+    const old = await page.evaluate(async () => { const { getContext } = await window.__emberDeskTest.load('st-context'); const x = getContext(); return x.characters[x.characterId].avatar; });
     expect(old).toBe(sourceAvatar);
     if (!await permission(page).isChecked()) await permission(page).check();
     await expect.poll(async () => (await saved(page)).power_user.external_media_allowed_overrides?.includes(old)).toBe(true);
-    const canonicalId = await page.evaluate(async () => { const { getContext } = await import('/scripts/st-context.js'); const x = getContext(); return x.characters[x.characterId].canonical_id; });
+    const canonicalId = await page.evaluate(async () => { const { getContext } = await window.__emberDeskTest.load('st-context'); const x = getContext(); return x.characters[x.characterId].canonical_id; });
     expect(canonicalId).toBeTruthy();
 
     await page.route('**/api/settings/save', route => route.abort());
     const renamed = await page.evaluate(async newName => {
-        const { renameCharacter } = await import('/react/login/workspace/character-lifecycle.js');
+        const { renameCharacter } = await window.__emberDeskTest.load('character-lifecycle');
         return await renameCharacter(newName, { silent: true, renameChats: false });
     }, `Review Renamed ${source.slice(-3)}`);
     expect(renamed).toBe(true);
@@ -108,22 +108,22 @@ test('rename atomically moves the grant even if later settings writes fail', asy
 
     // Reuse the freed avatar key: the old grant must not resurface at it.
     const changed = await page.evaluate(async reusedName => {
-        const { renameCharacter } = await import('/react/login/workspace/character-lifecycle.js');
+        const { renameCharacter } = await window.__emberDeskTest.load('character-lifecycle');
         return await renameCharacter(reusedName, { silent: true, renameChats: false });
     }, sourceAvatar.replace(/\.png$/, ''));
 
     expect(changed).toBe(true);
     const newState = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const x = getContext(); const avatar = x.characters[x.characterId].avatar;
-        const { isCharacterExternalMediaAllowed } = await import('/react/login/workspace/foundation.js');
-        const { power_user } = await import('/scripts/power-user.js');
+        const { isCharacterExternalMediaAllowed } = await window.__emberDeskTest.load('foundation');
+        const { power_user } = await window.__emberDeskTest.load('power-user');
         return { avatar, allowed: isCharacterExternalMediaAllowed(power_user, avatar, x.characters[x.characterId].canonical_id), grants: power_user.external_media_allowed_overrides };
     });
 
     expect(newState.avatar).toBe(old); expect(newState.allowed).toBe(false);
     const delayedStatus = await page.evaluate(async ({ old, canonicalId }) => {
-        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         const response = await fetch('/api/settings/character-css-authorization', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ characterId: old, canonicalId, allowed: true }) });
         return response.status;
     }, { old, canonicalId });

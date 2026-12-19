@@ -7,10 +7,10 @@ test('bootstrap installs the synchronous domain before settings and preset pipel
     await testSetup.awaitST({ page });
     await expect(page.locator('html')).toHaveAttribute('data-reply-pipeline-init', 'true', { timeout: 15_000 });
     const result = await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
-        const { eventSource, event_types } = await import('/react/login/workspace/foundation.js');
-        const { getToolBindings, syncPipelineToolBindings } = await import('/react/login/workspace/generation-runtime.js');
+        const { eventSource, event_types } = await window.__emberDeskTest.load('foundation');
+        const { getToolBindings, syncPipelineToolBindings } = await window.__emberDeskTest.load('generation-runtime');
         context.chatCompletionSettings.reply_pipeline = { enabled: true, steps: [{ tool: 'boot_order_probe' }], final: 'boot_order_probe' };
         context.featureSettings.tool_bindings = [];
         await eventSource.emit(event_types.SETTINGS_LOADED);

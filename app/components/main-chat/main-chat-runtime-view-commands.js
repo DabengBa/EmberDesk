@@ -59,10 +59,8 @@ export function createMainChatRuntimeViewCommands(deps) {
         scrollChatToBottom: (...args) => scrollChatToBottom(...args),
     });
 
-    const workspaceDrawerService = getInstalledWorkspaceDrawerService();
-
     function closeWorkspaceChildSlotHost(hostId, { force = false } = {}) {
-        return workspaceDrawerService.close(hostId, { force });
+        return getInstalledWorkspaceDrawerService()?.close(hostId, { force });
     }
 
     function installMainChatPresentation() {

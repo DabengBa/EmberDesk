@@ -108,7 +108,7 @@ export async function invokeScenarioRequest(page, csrfToken, scenarioName, avata
 
 export async function invokeDeleteRefreshScenario(page, avatar) {
     return await page.evaluate(async ({ targetAvatar }) => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await globalThis.__emberDeskTest.load('st-context');
         const context = getContext();
         const perfHooks = globalThis.__emberDeskPerf;
         if (!context) {

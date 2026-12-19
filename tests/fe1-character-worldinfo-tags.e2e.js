@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
     await page.route('**/api/characters/events', route => route.fulfill({ status: 204 }));
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const worlds = await import('/scripts/world-info.js');
+        const worlds = await window.__emberDeskTest.load('world-info');
         for (const name of ['012', 'FE1 Archive', 'FE1 Atlas']) await worlds.saveWorldInfo(name, { entries: {} }, true);
         await worlds.updateWorldInfoList();
     });
@@ -25,19 +25,19 @@ test.beforeEach(async ({ page }) => {
 
 async function selectCharacter(page, n) {
     await page.evaluate(async name => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         const id = context.characters.findIndex(character => character.name === name);
         if (id < 0) throw new Error(`Missing character: ${name}`);
         await context.selectCharacterById(String(id));
     }, cardName(n));
     await expect(page.locator(`${authoring} [data-react-authoring-field="name"] input`)).toHaveValue(cardName(n));
-    await expect.poll(() => page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.length)).toBeGreaterThan(0);
+    await expect.poll(() => page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat.length)).toBeGreaterThan(0);
 }
 
 async function readCard(page, n) {
     return page.evaluate(async avatarUrl => {
-        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         const response = await fetch('/api/characters/get', {
             method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ avatar_url: avatarUrl }),
         });
@@ -75,7 +75,7 @@ test('character lorebooks support named primary, searchable auxiliaries, clear a
     await expectCheckboxRowAligned(dialog, 'FE1 Atlas');
     // A normal refresh replaces the cached card without changing the editor session.
     expect(await page.evaluate(async avatarUrl => {
-        const { getOneCharacter } = await import('/react/login/workspace/character-lifecycle.js');
+        const { getOneCharacter } = await window.__emberDeskTest.load('character-lifecycle');
         return getOneCharacter(avatarUrl);
     }, avatar(1))).toBe(true);
     await dialog.getByRole('searchbox').fill('012');
@@ -132,7 +132,7 @@ test('a primary save completed after selecting B cannot mutate B or reopen A', a
         await expect.poll(() => observed).toBe(true);
         await selectCharacter(page, 3);
         const before = await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().chat.map(message => message.mes);
         });
         release();
@@ -142,7 +142,7 @@ test('a primary save completed after selecting B cannot mutate B or reopen A', a
         await expect(dialog.getByRole('checkbox', { name: 'FE1 Archive', exact: true })).not.toBeChecked();
         expect((await readCard(page, 3)).data?.extensions?.world ?? '').not.toBe('FE1 Atlas');
         expect(await page.evaluate(async () => {
-            const { getContext } = await import('/scripts/st-context.js');
+            const { getContext } = await window.__emberDeskTest.load('st-context');
             return getContext().chat.map(message => message.mes);
         })).toEqual(before);
         await page.keyboard.press('Escape');
@@ -154,28 +154,28 @@ test('a primary save completed after selecting B cannot mutate B or reopen A', a
 test('an old create dialog cannot write into a reentered create draft', async ({ page }) => {
     await selectCharacter(page, 4);
     await page.evaluate(async () => {
-        const shell = (await import('/react/login/workspace/foundation.js')).requireCharacterLifecycleShellContext();
+        const shell = (await window.__emberDeskTest.load('foundation')).requireCharacterLifecycleShellContext();
         shell.select_rm_create();
     });
     // Use the same public popup command as the authoring action; the create
     // draft has no avatar and must be guarded by its existing session identity.
-    await page.evaluate(() => { window.fe1CreatePopup = import('/react/login/workspace/character-lifecycle.js').then(module => module.openCharacterWorldPopup()); });
+    await page.evaluate(() => { window.fe1CreatePopup = window.__emberDeskTest.load('character-lifecycle').then(module => module.openCharacterWorldPopup()); });
     const dialog = page.locator('dialog[data-react-popup]');
     await expect(dialog.getByRole('searchbox')).toBeVisible();
     await selectCharacter(page, 5);
     await page.evaluate(async () => {
-        const shell = (await import('/react/login/workspace/foundation.js')).requireCharacterLifecycleShellContext();
+        const shell = (await window.__emberDeskTest.load('foundation')).requireCharacterLifecycleShellContext();
         shell.select_rm_create();
     });
     const before = await page.evaluate(async () => {
-        const { state } = (await import('/react/login/workspace/foundation.js')).requireCharacterLifecycleShellContext();
+        const { state } = (await window.__emberDeskTest.load('foundation')).requireCharacterLifecycleShellContext();
         return { world: state.create_save.world, books: state.create_save.extra_books ?? [] };
     });
     await dialog.getByRole('checkbox', { name: 'FE1 Archive', exact: true }).click();
     await expect(dialog.getByRole('alert')).toContainText('Character changed');
     await expect(dialog.getByRole('checkbox', { name: 'FE1 Archive', exact: true })).not.toBeChecked();
     expect(await page.evaluate(async () => {
-        const { state } = (await import('/react/login/workspace/foundation.js')).requireCharacterLifecycleShellContext();
+        const { state } = (await window.__emberDeskTest.load('foundation')).requireCharacterLifecycleShellContext();
         return { world: state.create_save.world, books: state.create_save.extra_books ?? [] };
     })).toEqual(before);
     await page.keyboard.press('Escape');

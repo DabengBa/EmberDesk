@@ -23,8 +23,12 @@ import {
     updateTagFilterIndicator,
 } from './filters.js';
 
-const TAG_TEMPLATE = globalThis.document?.querySelector('#tag_template .tag');
-const FOLDER_TEMPLATE = globalThis.document?.querySelector('#bogus_folder_template .bogus_folder_select');
+function getTagTemplate() {
+    return globalThis.document?.querySelector('#tag_template .tag') ?? null;
+}
+function getFolderTemplate() {
+    return globalThis.document?.querySelector('#bogus_folder_template .bogus_folder_select') ?? null;
+}
 
 /** @type {string[]} */
 let expanded_tags_cache = [];
@@ -56,7 +60,7 @@ export function getTagBlock(tag, entities, hidden = 0, isUseless = false) {
 
     const tagFolder = TAG_FOLDER_TYPES[tag.folder_type];
 
-    const template = FOLDER_TEMPLATE.cloneNode(true);
+    const template = getFolderTemplate().cloneNode(true);
     template.classList.add(...tagFolder.class.split(/\s+/).filter(Boolean));
     template.setAttribute('tagid', tag.id);
     template.id = `BogusFolder${tag.id}`;
@@ -207,7 +211,7 @@ export function appendTagToList(listElement, tag, { removable = false, isFilter 
         const containers = resolveTagListElements(listElement);
         if (!skipExistsCheck && containers.some(container => Array.from(container.querySelectorAll('.tag')).some(node => node.getAttribute('id') === String(tag.id)))) return;
         for (const container of containers) {
-            const node = TAG_TEMPLATE?.cloneNode(true);
+            const node = getTagTemplate()?.cloneNode(true);
             if (!node) continue;
             node.id = tag.id;
             if (tag.color != null) node.style.backgroundColor = tag.color;

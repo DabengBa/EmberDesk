@@ -5,14 +5,14 @@ import { testSetup } from './frontend/frontent-test-utils.js';
 async function prepare(page, message = 'U004 pending deletion recovery proof') {
     await testSetup.awaitST({ page });
     return page.evaluate(async message => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const context = getContext();
         context.chatCompletionSettings.chat_memory_enabled = false;
         const index = context.characters.findIndex(character => character.name === 'Dev Character 048');
         await context.selectCharacterById(index);
         const character = context.characters[index];
         context.chat[0].mes = message;
-        const { saveChatDebounced } = await import('/react/login/workspace/chat-ops.js');
+        const { saveChatDebounced } = await window.__emberDeskTest.load('chat-ops');
         saveChatDebounced();
         return { name: character.chat, avatar: character.avatar, characterName: character.name };
     }, message);
@@ -21,7 +21,7 @@ async function prepare(page, message = 'U004 pending deletion recovery proof') {
 async function remove(page, name) {
     const outcome = page.evaluate(async file => {
         try {
-            const { runHistoryRowCommand } = await import('/scripts/workspace-interaction-commands.js');
+            const { runHistoryRowCommand } = await window.__emberDeskTest.load('workspace-interaction-commands');
             await runHistoryRowCommand('deleteChat', file);
             return 'resolved';
         } catch { return 'rejected'; }
@@ -32,7 +32,7 @@ async function remove(page, name) {
 
 async function containsMessage(page, chat, message) {
     return page.evaluate(async ({ chat, message }) => {
-        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         const response = await fetch('/api/chats/get', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ ch_name: chat.characterName, file_name: chat.name, avatar_url: chat.avatar }) });
         if (!response.ok) return false;
         const messages = await response.json();
@@ -42,7 +42,7 @@ async function containsMessage(page, chat, message) {
 
 async function readChat(page, chat) {
     return page.evaluate(async chat => {
-        const { getRequestHeaders } = await import('/react/login/workspace/foundation.js');
+        const { getRequestHeaders } = await window.__emberDeskTest.load('foundation');
         const response = await fetch('/api/chats/get', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ ch_name: chat.characterName, file_name: chat.name, avatar_url: chat.avatar }) });
         return { status: response.status, body: await response.json() };
     }, chat);
@@ -61,7 +61,7 @@ test('confirmed active deletion clears the transcript when history lookup fails'
     expect(await remove(page, chat.name)).toBe('resolved');
     expect((await deleted).ok()).toBe(true);
     expect(lookups).toBe(1);
-    expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat.length)).toBe(0);
+    expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat.length)).toBe(0);
     await expect(page.locator('#chat .mes')).toHaveCount(0);
 });
 
@@ -81,14 +81,14 @@ test('a background edit during an ambiguous deletion is preserved without resurr
     const deleting = remove(page, chat.name);
     await deleted;
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         getContext().chat[0].mes = 'U004 late edit retained 314159';
-        (await import('/react/login/workspace/chat-ops.js')).saveChatDebounced();
+        (await window.__emberDeskTest.load('chat-ops')).saveChatDebounced();
     });
     release();
     expect(await deleting).toBe('rejected');
     await expect.poll(() => page.evaluate(async () => {
-        const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
         const keys = (await storage.keys()).filter(key => key.startsWith('recovery-v1:playwright-e2e:'));
         return JSON.stringify(await Promise.all(keys.map(key => storage.getItem(key))));
     })).toContain('U004 late edit retained 314159');
@@ -107,9 +107,9 @@ test('an unconfirmed deletion retains the unsaved edit in recovery rather than s
     expect(deletes).toBe(1);
     // A transport error cannot establish whether the server committed the delete.
     // The version owner deliberately blocks further saves rather than resurrect it.
-    expect(await page.evaluate(async () => (await import('/scripts/st-context.js')).getContext().chat[0].mes)).toBe(message);
+    expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat[0].mes)).toBe(message);
     const drafts = await page.evaluate(async () => {
-        const storage = (await import('/react/login/workspace/foundation.js')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
         const keys = (await storage.keys()).filter(key => key.startsWith('recovery-v1:playwright-e2e:'));
         return Promise.all(keys.map(key => storage.getItem(key)));
     });
@@ -117,12 +117,12 @@ test('an unconfirmed deletion retains the unsaved edit in recovery rather than s
     expect(draft).toBeTruthy();
     // Allow the actual debounced save to fire; verify the entire original chat,
     // not merely absence of one string or a failed GET.
-    await page.waitForTimeout(await page.evaluate(async () => (await import('/react/login/workspace/settings-runtime.js')).DEFAULT_SAVE_EDIT_TIMEOUT + 300));
+    await page.waitForTimeout(await page.evaluate(async () => (await window.__emberDeskTest.load('settings-runtime')).DEFAULT_SAVE_EDIT_TIMEOUT + 300));
     expect(await readChat(page, chat)).toEqual(original);
     await page.reload();
     await testSetup.awaitST({ page });
     await page.evaluate(async () => {
-        const { getContext } = await import('/scripts/st-context.js');
+        const { getContext } = await window.__emberDeskTest.load('st-context');
         const state = getContext();
         await state.selectCharacterById(state.characters.findIndex(character => character.name === 'Dev Character 048'));
     });

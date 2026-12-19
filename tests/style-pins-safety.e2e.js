@@ -5,10 +5,10 @@ import { testSetup } from './frontend/frontent-test-utils.js';
 test('pins preserve formatter styles and media authorization across special markup', async ({ page }) => {
     await testSetup.awaitST({ page });
     const result = await page.evaluate(async () => {
-        const { chat } = await import('/react/login/workspace/chat-state.js');
-        const { messageFormatting } = await import('/scripts/message-service.js');
-        const { applyStylePins } = await import('/scripts/power-user.js');
-        const { getMessageShellContext, registerMessageShellContext } = await import('/react/login/workspace/foundation.js');
+        const { chat } = await window.__emberDeskTest.load('chat-state');
+        const { messageFormatting } = await window.__emberDeskTest.load('message-service');
+        const { applyStylePins } = await window.__emberDeskTest.load('power-user');
+        const { getMessageShellContext, registerMessageShellContext } = await window.__emberDeskTest.load('foundation');
         const original = getMessageShellContext();
         const previousChat = chat.slice();
         const chatElement = document.getElementById('chat');
@@ -81,9 +81,9 @@ test('style pins retain formatted CSS and resource policy without an HTML assign
     });
 
     const result = await page.evaluate(async () => {
-        const { chat } = await import('/react/login/workspace/chat-state.js');
-        const { messageFormatting } = await import('/scripts/message-service.js');
-        const { applyStylePins } = await import('/scripts/power-user.js');
+        const { chat } = await window.__emberDeskTest.load('chat-state');
+        const { messageFormatting } = await window.__emberDeskTest.load('message-service');
+        const { applyStylePins } = await window.__emberDeskTest.load('power-user');
         const chatElement = document.getElementById('chat');
         const previousChat = chat.slice();
         const row = document.createElement('div');
@@ -148,10 +148,10 @@ test('inserted pins apply scoped CSS and honor character resource authorization'
     });
 
     const results = await page.evaluate(async () => {
-        const { chat } = await import('/react/login/workspace/chat-state.js');
-        const { messageFormatting } = await import('/scripts/message-service.js');
-        const { applyStylePins } = await import('/scripts/power-user.js');
-        const { getMessageShellContext, registerMessageShellContext } = await import('/react/login/workspace/foundation.js');
+        const { chat } = await window.__emberDeskTest.load('chat-state');
+        const { messageFormatting } = await window.__emberDeskTest.load('message-service');
+        const { applyStylePins } = await window.__emberDeskTest.load('power-user');
+        const { getMessageShellContext, registerMessageShellContext } = await window.__emberDeskTest.load('foundation');
         const original = getMessageShellContext();
         const previousChat = chat.slice();
         const chatElement = document.getElementById('chat');
