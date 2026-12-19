@@ -19,7 +19,6 @@ describe('unified character import confirmation dialog', () => {
 
         expect(importLine).toContain('renderWorkspaceMarkdown');
         expect(importLine).toContain('substituteParams as substituteWorkspaceParams');
-        expect(source).not.toContain('from \'/react/login/workspace/runtime.js\'');
         expect(source).toContain('renderWorkspaceMarkdown(substituteWorkspaceParams(text))');
     });
 

@@ -17,8 +17,7 @@ const RULES: Array<Omit<GateSelection, 'matchedInputs'> & { matches(input: strin
             '.docs/tech/pnpm-workflow.md',
         ],
         matches: matchPatterns(() => [
-                /^public\/scripts\/extensions\/regex\//,
-                /^public\/scripts\/templates\//,
+                /^app\/lib\/regex\//,
                 /^(frontend compatibility|regex|regex extension|protected dom)$/i,
         ]),
     },
@@ -34,10 +33,8 @@ const RULES: Array<Omit<GateSelection, 'matchedInputs'> & { matches(input: strin
         ],
         matches: matchPatterns(() => [
                 /^app\/workspace-panels\.tsx$/,
-                /^app\/compat\/workspace-panel-host\.js$/,
-                /^app\/compat\/workspace-panels-bridge\.js$/,
-                /^public\/scripts\/workspace-panel/,
-                /^public\/scripts\/workspace-panels-react-bridge\.js$/,
+                /^app\/lib\/workspace\/panel-host\.[jt]s$/,
+                /^app\/lib\/workspace\/panels-bridge\.[jt]s$/,
                 /^default\/config\.jsonc$/,
                 /^tests\/react-workspace-panels-helpers\.test\.js$/,
                 /^tests\/workspace-react-panel-flags\.test\.js$/,
@@ -157,7 +154,6 @@ const RULES: Array<Omit<GateSelection, 'matchedInputs'> & { matches(input: strin
         ],
         matches: matchPatterns(() => [
                 /^app\/lib\/(?:shared-libs|hljs)\.ts$/,
-                /^public\/lib\.js$/,
                 /^\/?lib\.js$/i,
                 /^(shared library|shared browser library)$/i,
         ]),

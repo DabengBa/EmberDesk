@@ -22,6 +22,7 @@ const NATIVE_DOMAIN_OWNERS = new Set([
     'app/lib/settings/runtime.js',
     'app/lib/workspace-connectivity-runtime.js',
     'app/lib/workspace-startup-orchestrator.ts',
+    'app/lib/workspace-test-bridge.ts',
 ]);
 
 function collectAppSourceFiles(directory, relativeDirectory = 'app') {

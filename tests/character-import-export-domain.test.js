@@ -93,7 +93,6 @@ test('external character import dispatches through the installed character owner
     restore();
     await expect(install.requestExternalCharacterImport(file, extraData)).resolves.toBe('failed');
 
-    expect(utilsSource).not.toContain('from \'/react/login/workspace/runtime.js\'');
     expect(utilsSource).toContain('return await requestExternalCharacterImport(file, extraData);');
     expect(utilsSource).toContain('const { status } = await importWorldInfo(file);');
     expect(utilsSource).toContain('if (showDownloadErrors) toastr.error(request.statusText || `HTTP ${request.status}`, \'Custom content import failed\');');

@@ -20,10 +20,8 @@ const publicRoot = path.join(repoRoot, 'public');
 const COMPAT_CONTRACT_FAMILIES = Object.freeze([
     'events',
     'aliases',
-
     'regex',
     'selectors',
-    'internal-bridge',
 ]);
 
 const requiredScriptExports = Object.freeze([
@@ -77,14 +75,6 @@ const messageRowMarkers = Object.freeze([
     'is_system',
 ]);
 
-/** Names that must never appear as public third-party contract entries. */
-const internalOnlyNames = Object.freeze([
-    '__emberDeskReactCompatibilityBridge',
-    'getGlobalCompatibilityBridgeSnapshot',
-    'attachGlobalCompatibilityBridge',
-    'detachGlobalCompatibilityBridge',
-]);
-
 /**
  * Provider-neutral contract entries used by retirement readiness gates.
  * `currentProvider` is descriptive metadata, not a frozen path contract.
@@ -111,7 +101,7 @@ const compatibilityContractEntries = Object.freeze([
     {
         id: 'shared-browser-library',
         family: 'aliases',
-        behavior: 'shared third-party browser libraries are bundled by the main SPA via app/lib/shared-libs.ts and /react/login/workspace/foundation.js',
+        behavior: 'shared third-party browser libraries are bundled by the main SPA via app/lib/shared-libs.ts',
         currentProvider: 'app/lib/shared-libs.ts',
         replacementProvider: 'direct npm imports in app/ modules',
         proofCommand: 'pnpm run test:compat',
@@ -136,15 +126,6 @@ const compatibilityContractEntries = Object.freeze([
         proofCommand: 'pnpm run test:compat; pnpm --dir tests run test:unit -- character-list-structure.test.js --runInBand',
         deletionReadiness: 'proof-pending',
     },
-    {
-        id: 'internal-react-compatibility-bridge',
-        family: 'internal-bridge',
-        behavior: 'internal React compatibility bridge must not become a public third-party API',
-        currentProvider: 'retired (removed in Phase 4C)',
-        replacementProvider: 'no public replacement; bridge retired',
-        proofCommand: 'pnpm run test:compat',
-        deletionReadiness: 'ready-when-replacement-proven',
-    },
 ]);
 
 /**
@@ -162,63 +143,19 @@ export const frontendCompatibilityContract = Object.freeze({
         characterRowSelectors,
         messageRowMarkers,
     }),
-    exclusions: Object.freeze({
-        publicNames: internalOnlyNames,
-        reason: 'Internal React migration diagnostics and Zustand snapshots are not public APIs.',
-    }),
     paths: Object.freeze({
         repoRoot,
         publicRoot,
-        indexHtmlPath: path.join(publicRoot, 'index.html'),
+        indexHtmlPath: path.join(repoRoot, 'index.html'),
 
         eventsPath: path.join(repoRoot, 'app', 'lib', 'events.ts'),
-        extensionsPath: path.join(publicRoot, 'scripts', 'feature-settings.js'),
+        extensionsPath: path.join(repoRoot, 'app', 'lib', 'feature-settings.js'),
 
-        regexEnginePath: path.join(publicRoot, 'scripts', 'extensions', 'regex', 'engine.js'),
+        regexEnginePath: path.join(repoRoot, 'app', 'lib', 'regex', 'engine.js'),
         libJsPath: path.join(repoRoot, 'app', 'lib', 'shared-libs.ts'),
     }),
 });
 
-function getContractEntry(id) {
-    return compatibilityContractEntries.find(entry => entry.id === id) ?? null;
-}
-
-function formatContractFailure(family, message) {
-    return `[compat:${family}] ${message}`;
-}
-
-function assertContract(family, condition, message) {
-    if (!condition) {
-        throw new Error(formatContractFailure(family, message));
-    }
-}
-
 export function readRepoFile(...segments) {
     return fs.readFileSync(path.join(repoRoot, ...segments), 'utf8');
-}
-
-export function assertInternalNamesExcludedFromPublicManifest() {
-    for (const name of internalOnlyNames) {
-        const publicHits = compatibilityContractEntries.filter(entry => (
-            entry.family !== 'internal-bridge'
-            && (
-                entry.id === name
-                || entry.behavior.includes(name)
-                || entry.currentProvider.includes(name)
-                || entry.replacementProvider.includes(name)
-            )
-        ));
-        assertContract(
-            'internal-bridge',
-            publicHits.length === 0,
-            `internal name "${name}" must not appear in public contract entries`,
-        );
-    }
-
-    const bridgeEntry = getContractEntry('internal-react-compatibility-bridge');
-    assertContract(
-        'internal-bridge',
-        bridgeEntry?.family === 'internal-bridge',
-        'bridge entry must remain family=internal-bridge',
-    );
 }

@@ -26,11 +26,11 @@ const shouldInstallTestBridge =
 
 if (shouldInstallTestBridge) {
     (globalThis as typeof globalThis & { __emberDeskTest?: WorkspaceTestBridge }).__emberDeskTest = {
-        async load(key: string) {
+        load: async (key: string) => {
             const { loadWorkspaceTestModule } = await import('./lib/workspace-test-bridge');
             return loadWorkspaceTestModule(key);
         },
-        async getContext() {
+        getContext: async () => {
             const { getWorkspaceTestContext } = await import('./lib/workspace-test-bridge');
             return getWorkspaceTestContext();
         },

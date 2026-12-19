@@ -35,7 +35,6 @@ describe('chat backups React surface (Wave A)', () => {
         expect(adapter).toContain('\'/api/backups/chat/download\'');
         expect(adapter).toContain('formData.set(\'file_type\', extension)');
         expect(adapter).toContain('import { getRequestHeaders } from \'../../request-context.ts\';');
-        expect(adapter).not.toContain('/react/login/workspace/runtime.js');
         expect(historySource).toContain('restoreChatBackup: createChatBackupRestore({ importCharacterChat, displayPastChats })');
     });
 

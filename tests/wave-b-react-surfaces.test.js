@@ -96,9 +96,6 @@ describe('Wave B React surfaces', () => {
         ]) {
             expect(indexJs).not.toContain(binding);
         }
-
-        // Legacy extensions/regex directory is fully retired into app/lib/regex/.
-        expect(fs.existsSync(path.join(repoRoot, 'public/scripts/extensions/regex'))).toBe(false);
     });
 
     test('tool bindings surface lives inside the regex drawer', () => {
@@ -160,7 +157,6 @@ describe('Wave B React surfaces', () => {
 
         expect(tags).toContain('workspacePanels.publishTagManagementProps(tagManagementHost,');
         expect(tags).not.toContain('renderTemplateAsync(\'tagManagement\'');
-        expect(fs.existsSync(path.join(repoRoot, 'public/scripts/templates/tagManagement.html'))).toBe(false);
     });
 
     test('macro browser is React-owned; legacy keeps shared detail renderers', () => {

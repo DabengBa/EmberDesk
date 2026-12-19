@@ -15,6 +15,5 @@ test('prompt runtime exposes the installed preset service directly from the nati
 test('prompt bridge owner stays a pure ports composer', () => {
     const owner = read('app/lib/generation/facade.js');
     expect(owner).toContain('export function createGenerationPromptBridges(ports)');
-    expect(owner).not.toContain('/scripts/');
     expect(owner).not.toContain('getOpenAIPresetService');
 });

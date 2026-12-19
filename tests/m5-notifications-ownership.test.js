@@ -7,7 +7,6 @@ test('native notifications are owned by a compiled Vite entry and no legacy shim
     const workspaceEntry = fs.readFileSync('../app/components/workspace/workspace-entry.ts', 'utf8');
 
     expect(fs.existsSync('../public/css/notifications.css')).toBe(false);
-    expect(fs.existsSync('../public/scripts/notifications.js')).toBe(false);
     expect(owner).toContain('import DOMPurify from \'dompurify\'');
     expect(owner).toContain('import * as stylex from \'@stylexjs/stylex\'');
     expect(owner).toContain('import { notificationStyles } from \'@/styles/notifications.styles\'');

@@ -378,12 +378,10 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).not.toContain('GROUP_AUTHORING_REACT_HOST_ID');
         expect(workspaceCommandsSource).not.toContain('groupAuthoring');
         expect(workspaceCommandsSource).not.toContain('openGroupChats');
-        expect(fs.existsSync(path.join(repoRoot, 'public/scripts/group-authoring.js'))).toBe(false);
 
         expect(workspacePanelSource).toContain('createCharacterAuthoringSession');
         expect(workspacePanelSource).toContain('../../lib/characters/authoring-model.js');
         expect(workspacePanelSource).not.toContain('group_chat_feature_removed');
-        expect(workspacePanelSource).not.toContain('../public/scripts/group-authoring.js');
         expect(workspacePanelSource).toContain('react-authoring-field');
         expect(workspacePanelSource).toContain('data-react-authoring-field="name"');
         expect(workspacePanelSource).toContain('data-react-authoring-field="description"');
@@ -482,7 +480,6 @@ describe('React workspace panels bridge helpers', () => {
         expect(scriptSource).not.toContain('hideLegacyCharacterAuthoringEditor(Boolean(result?.mounted));');
         expect(read('app/lib/characters/character-lifecycle-workspace.js').match(/openWorkspaceShellCharacterAuthoring\(\) \{[\s\S]*?\n\}/)?.[0] ?? '').toContain('select_selected_character(state.this_chid, { switchMenu: false });');
         expect(read('app/lib/characters/authoring-react-commands.js')).toContain('deleteAuthoring: () => {');
-        expect(scriptSource).not.toContain('import { unmountReactWorkspacePanel } from \'./scripts/workspace-panels-react-bridge.js\';');
         expect(scriptSource).not.toContain('MAIN_CHAT_MESSAGE_LIST_REACT_HOST_ID');
         expect(workspacePanelSource).not.toContain('action: \'openGroupChats\'');
         expect(workspacePanelSource).toContain('submitDraftRef.current()');

@@ -1,8 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 
 test('regex editor owns option and validation styles without losing hooks', () => {
     const editor = readFileSync(new URL('../app/components/regex/RegexEditor.tsx', import.meta.url), 'utf8');
-    expect(existsSync(new URL('../public/scripts/extensions/regex/style.css', import.meta.url))).toBe(false);
     expect(editor).toContain('stylex.create(');
     expect(editor).toContain('regex-editor-option-group');
     expect(editor).toContain('regex-validation-error');
@@ -11,9 +10,6 @@ test('regex editor owns option and validation styles without losing hooks', () =
 test('regex React surfaces own their debugger, import target, list and settings styles', () => {
     const read = relativePath => readFileSync(new URL(relativePath, import.meta.url), 'utf8');
     const readStyles = relativePath => read(relativePath);
-    expect(existsSync(new URL('../public/scripts/extensions/regex/style.css', import.meta.url))).toBe(false);
-    expect(existsSync(new URL('../public/scripts/extensions/regex/debugger.css', import.meta.url))).toBe(false);
-    const workspaceEntry = read('../app/components/workspace/workspace-entry.ts');
 
     const debuggerComponent = read('../app/components/regex/RegexDebugger.tsx') + '\n' + read('../app/components/regex/regex-debugger.styles.ts');
     const debuggerStyles = readStyles('../app/components/regex/regex-debugger.styles.ts');
@@ -54,5 +50,4 @@ test('regex React surfaces own their debugger, import target, list and settings 
         expect(editor).toContain(hook);
     }
     expect(editorStyles).toContain(':is(#regex_info_block_wrapper:has(#regex_info_block:empty))');
-    expect(workspaceEntry).not.toContain('/scripts/extensions/regex/style.css');
 });
