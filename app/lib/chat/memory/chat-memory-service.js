@@ -11,7 +11,7 @@ import {
 } from './chat-memory-core.js';
 import {
     state, listeners, runtime, maintenance, notify, sessionToken, ownsSession,
-    serializeMutation, snapshotMemory, saveMutation, isMemoryEligibleChat,
+    serializeMutation, snapshotMemory, saveMutation, isMemoryEligibleChat, hasSummaryConnection,
     getSettings, reconcileActiveChatMemory, applyChatMemoryToCoreChat,
 } from './chat-memory-state.js';
 import {
@@ -195,6 +195,15 @@ function handleHistoryMutation() {
     scheduleMemoryMaintenance();
 }
 
+function handleOnlineStatusChanged() {
+    if (!hasSummaryConnection()) {
+        maintenance.abort?.abort();
+        maintenance.queue = maintenance.queue.filter(job => job.action);
+        return;
+    }
+    scheduleMemoryMaintenance();
+}
+
 /** Called once from script.js startup after shell context registration. */
 export function initChatMemory() {
     eventSource.on(event_types.CHAT_LOADED, handleChatLoaded);
@@ -205,4 +214,5 @@ export function initChatMemory() {
     eventSource.on(event_types.MESSAGE_EDITED, handleHistoryMutation);
     eventSource.on(event_types.MESSAGE_UPDATED, handleHistoryMutation);
     eventSource.on(event_types.CHAT_CHANGED, handleChatTeardown);
+    eventSource.on(event_types.ONLINE_STATUS_CHANGED, handleOnlineStatusChanged);
 }

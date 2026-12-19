@@ -13,6 +13,7 @@ import { default_avatar, system_avatar } from '../../lib/constants.ts';
 import { getCurrentChatGenerationTarget } from '../../lib/chat/chat-ops-service.js';
 import { ToolManager } from '../../lib/generation/tools/tool-calling.js';
 import { t } from '../../lib/i18n/runtime.ts';
+import { formatLocaleDateTime } from '../../lib/i18n/ui-locale.ts';
 import { isCharacterExternalMediaAllowed } from '../../lib/chat/external-media-policy.ts';
 import { power_user } from '../../lib/settings/power-user.js';
 import { formatGenerationTimer, getMediaDisplay, messageFormatting } from '../../lib/chat/messages/message-service.js';
@@ -250,7 +251,7 @@ function buildMainChatSnapshot(deps, proj) {
         formatMessage: messageFormatting,
         timestampForMessage: message => {
             const momentDate = timestampToMoment(message?.send_date);
-            return momentDate.isValid() ? momentDate.format('LL LT') : '';
+            return momentDate.isValid() ? formatLocaleDateTime(momentDate.toDate()) : '';
         },
         avatarUrlForMessage: message => {
             if (message?.is_user) {

@@ -169,16 +169,16 @@ describe('React workspace panels bridge helpers', () => {
         expect(workspacePanelSource).not.toContain('pinned: Boolean(asWorkspacePanelDockDispatchResult(result).pinned),');
         expect(workspacePanelSource).toContain('status: normalizeWorkspacePanelDockStatus(result),');
         expect(workspacePanelSource).toContain('data-workspace-shell-panel-entry={entry.panelKind}');
-        expect(workspacePanelSource).toContain('data-workspace-shell-panel-active={isPanelEntryActive ? \'true\' : \'false\'}');
+        expect(workspacePanelSource).toContain('data-workspace-shell-panel-active={isNavActive ? \'true\' : \'false\'}');
         // No top-bar pin control: pinning lives on the drawer's own lock toggle
         // (.pinnedOpen on the drawer host), which the shell reads for its guard.
         expect(workspacePanelSource).not.toContain('data-workspace-shell-panel-pin');
         expect(workspacePanelSource).not.toContain('workspaceShellStyles.pinButton');
         expect(workspacePanelSource).toContain('const isPinned = Boolean(drawer?.pinned)');
-        expect(workspacePanelSource).toContain('? `${isPanelEntryActive && dockSnapshot.activePanelStatus !== \'error\' && !isPinned ? \'Close\' : \'Open\'} ${entry.label}`');
+        expect(workspacePanelSource).toContain('translate(shouldCloseOnClick ? \'Close ${0}\' : \'Open ${0}\').replace(\'${0}\', entry.label)');
         expect(workspacePanelSource).toContain('aria-label={panelActionLabel}');
-        expect(workspacePanelSource).toContain('title={panelActionLabel}');
-        expect(workspacePanelSource).toContain('aria-pressed={entry.panelKind ? isPanelEntryActive : undefined}');
+        expect(workspacePanelSource).toContain('tooltip={panelActionLabel}');
+        expect(workspacePanelSource).toContain('isPressed={isNavActive}');
         expect(workspacePanelSource).toContain('event.stopPropagation();');
         // A click during the deferred-close window must reopen (supersede), not
         // queue a second close behind the pending one.

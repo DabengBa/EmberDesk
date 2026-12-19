@@ -13,7 +13,7 @@ import {
 } from './chat-memory-core.js';
 import {
     shell, state, maintenance, runtime, notify, serializeMutation, snapshotMemory,
-    sessionToken, ownsSession, isMemoryEligibleChat, getSettings, saveMutation,
+    sessionToken, ownsSession, isMemoryEligibleChat, hasSummaryConnection, getSettings, saveMutation,
     getCurrentChatId,
     upsertSummaryRecord, flushMemorySave, writeBackSummaries,
     reconcileActiveChatMemory,
@@ -42,7 +42,15 @@ async function requestTurnSummary(turn, contentHash, signal, shouldSend) {
         if (await shell().saveChatConditional(isCurrent)) response = await send();
     }
     if (!response.ok) {
-        throw new Error(`Chat memory summary request failed: HTTP ${response.status}`);
+        let errorCode = null;
+        try {
+            const payload = await response.json();
+            if (typeof payload?.error === 'string') errorCode = payload.error;
+        } catch { /* non-JSON error body */ }
+        const error = new Error(`Chat memory summary request failed: HTTP ${response.status}`);
+        error.status = response.status;
+        if (errorCode) error.code = errorCode;
+        throw error;
     }
     const { text } = await response.json();
     if (typeof text !== 'string' || !text.trim()) {
@@ -99,7 +107,7 @@ export function enqueueTurnAction(turnKey, action) {
 }
 
 function buildShouldSend(token, job, turn, currentHash) {
-    if (!ownsSession(token) || !isMemoryEligibleChat() || !getSettings().enabled || runtime.foregroundStarting || state.is_send_press || state.generationPending) return false;
+    if (!ownsSession(token) || !isMemoryEligibleChat() || !hasSummaryConnection() || !getSettings().enabled || runtime.foregroundStarting || state.is_send_press || state.generationPending) return false;
     const current = reconcileChatMemory(state.chat, getChatMemoryMetadata(state.chat_metadata), getSettings().keepTurns);
     const candidate = current.summarizableTurns.find(item => item.key === job.turnKey);
     return !!candidate && computeTurnHash(state.chat, candidate) === currentHash && JSON.stringify(candidate.messageIds) === JSON.stringify(turn.messageIds);
@@ -189,7 +197,7 @@ async function processActionJob(job) {
 
 async function processAutoJob(job) {
     if (!ownsSession(job.token)) return;
-    if (!isMemoryEligibleChat() || !getSettings().enabled) return;
+    if (!isMemoryEligibleChat() || !hasSummaryConnection() || !getSettings().enabled) return;
     const token = sessionToken();
     const memory = getChatMemoryMetadata(state.chat_metadata);
     const result = reconcileChatMemory(state.chat, memory, getSettings().keepTurns);
@@ -211,6 +219,12 @@ async function processAutoJob(job) {
         await commitAutoSummary(token, job, { signal, turn, verifyTurn, currentHash, text, record });
     } catch (error) {
         if (!ownsSession(token) || error?.name === 'AbortError') return;
+        if (error?.code === 'invalid_summary_connection' || !hasSummaryConnection()) {
+            // Pause automatic summarization until a valid backend connection is restored
+            // rather than burning retry budgets across every queued turn.
+            maintenance.queue = maintenance.queue.filter(item => item.action || !ownsSession(item.token));
+            return;
+        }
         await recordAutoFailure(token, job, turn, currentHash);
     }
 }
@@ -227,6 +241,10 @@ async function runMaintenanceLoop() {
         if (job.action) {
             await processActionJob(job);
             continue;
+        }
+        if (!hasSummaryConnection()) {
+            maintenance.queue = maintenance.queue.filter(item => item.action);
+            return;
         }
         await processAutoJob(job);
     }
@@ -298,6 +316,9 @@ export function scheduleMemoryMaintenance({ immediate = false } = {}) {
         // Status flips (e.g. deletion pulling an old turn back into the
         // window) persist even when no new job was queued.
         flushMemorySave();
+    }
+    if (!hasSummaryConnection()) {
+        return;
     }
     const queued = new Set(maintenance.queue.map(job => job.turnKey));
     let dirty = false;

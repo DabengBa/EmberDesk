@@ -45,16 +45,18 @@ test('drawer commands serialize switches, honor veto and pin, and persist and no
 
 test('restore initializes desktop defaults without overwriting stored values', async () => {
     const { createWorkspaceDrawerService } = await loadTsModule('app/lib/workspace-drawer-domain.ts');
-    const records = new Map([['LNavOpened', 'false']]);
+    const records = new Map([['LNavOpened', 'true'], ['LNavLockOn', 'true']]);
     const drawers = new Map(['left-nav-panel', 'right-nav-panel'].map(id => [id, { id, open: false, pinned: false }]));
     const service = createWorkspaceDrawerService({ get: id => drawers.get(id), list: () => [...drawers.values()], read: key => records.get(key) ?? null, write: (key, value) => records.set(key, value), notify: () => {} });
 
 
     service.initializePins({ mobile: false, width: 1200 });
-    assert.equal(records.get('LNavOpened'), 'false');
-    assert.equal(records.get('NavOpened'), 'true');
+    assert.equal(records.get('LNavOpened'), 'true');
+    assert.equal(records.get('NavOpened'), 'false');
+    assert.equal(records.get('NavLockOn'), 'false');
     assert.equal(drawers.get('left-nav-panel').pinned, true);
-    assert.deepEqual(service.getRestorable({ mobile: false, width: 1200 }), ['right-nav-panel']);
+    assert.equal(drawers.get('right-nav-panel').pinned, false);
+    assert.deepEqual(service.getRestorable({ mobile: false, width: 1200 }), ['left-nav-panel']);
     assert.deepEqual(service.getRestorable({ mobile: false, width: 1000 }), []);
 });
 

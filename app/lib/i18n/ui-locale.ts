@@ -39,6 +39,34 @@ export function readStoredUiLocale(): string {
 }
 
 /**
+ * Maps a resolved UI locale id to a BCP 47 tag suitable for `Intl` formatters.
+ */
+export function toBcp47Locale(language: string | null | undefined = readStoredUiLocale()): string {
+    return resolveUiLocale(language) === 'en' ? 'en-US' : 'zh-CN';
+}
+
+/**
+ * Formats a Date, epoch timestamp, or date string using the active UI locale.
+ */
+export function formatLocaleDateTime(
+    value: Date | number | string | null | undefined,
+    options: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' },
+): string {
+    if (value === null || value === undefined || value === '') {
+        return '';
+    }
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) {
+        return typeof value === 'string' ? value : '';
+    }
+    try {
+        return new Intl.DateTimeFormat(toBcp47Locale(), options).format(date);
+    } catch {
+        return date.toLocaleString(undefined, options);
+    }
+}
+
+/**
  * Persists the UI language and reloads so every surface re-initializes against
  * the new locale data.
  */

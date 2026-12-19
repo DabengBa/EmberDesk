@@ -52,8 +52,8 @@ test('selection keeps scroll, clear, state and chat-load order under the lifecyc
     await selectCharacterById('1');
     expect(order).toEqual(['scroll', 'clear', ['id', undefined], ['name', ''], 'tts', ['id', '1'], 'chat']);
     expect(state.this_edit_mes_id).toBeUndefined();
-    expect(state.selected_button).toBe('character_edit');
-    expect(shell.closeWorkspaceChildSlotHost).toHaveBeenCalledWith('right-nav-panel');
+    expect(state.selected_button).toBeUndefined();
+    expect(shell.closeWorkspaceChildSlotHost).toHaveBeenCalledWith('right-nav-panel', { force: true });
 });
 
 test('new navigation selects and requests authoring before clearing the heading and tag draft', () => {

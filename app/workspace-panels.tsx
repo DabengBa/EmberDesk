@@ -75,7 +75,7 @@ import * as stylex from '@stylexjs/stylex';
 import { characterOverlayStyles } from './styles/character-contract.styles';
 import { workspaceShellStyles } from './styles/workspace-panels.styles.js';
 import { SlidingHighlight } from './components/controls/SlidingHighlight';
-import { Theme } from '@astryxdesign/core';
+import { Button, Theme, ToggleButton } from '@astryxdesign/core';
 import { emberDeskTheme } from './lib/theme-tokens';
 import '@astryxdesign/core/astryx.css';
 
@@ -223,7 +223,7 @@ export function ReactWorkspaceShellChrome({
         return () => window.removeEventListener('emberdesk:workspace-shell-chrome-state', onChromeState);
     }, []);
     const state = eventState ?? initialState;
-    const contextTitle = state.contextTitle?.trim() || 'Choose a character';
+    const contextTitle = state.contextTitle?.trim() || translate('Choose a character');
     const status = state.status ?? (state.activeContext === 'none' ? 'empty' : 'success');
     const dockSnapshot = useWorkspacePanelDockSnapshot();
     const drawerState = useWorkspaceDrawerState();
@@ -249,8 +249,8 @@ export function ReactWorkspaceShellChrome({
                 candidate => candidate.panelKind === active && candidate.slotKey,
             );
             if (!entry?.slotKey || pendingCloseIntentRef.current === active) return;
-            const slot = getWorkspaceShellChildSlot(entry.slotKey);
-            const drawer = getWorkspaceDrawer(slot.mountTarget.startsWith('#') ? slot.mountTarget.slice(1) : slot.mountTarget);
+            const hostId = getWorkspaceChildSlotHostId(entry.slotKey);
+            const drawer = hostId ? getWorkspaceDrawer(hostId) : null;
             if (drawer && !drawer.open) {
                 recordWorkspacePanelDockClose(active);
             }
@@ -311,8 +311,8 @@ export function ReactWorkspaceShellChrome({
             }
             // A close guard (e.g. unsaved settings) may have refused the close;
             // the drawer is still open, so keep the dock highlight.
-            const slot = entry.slotKey ? getWorkspaceShellChildSlot(entry.slotKey) : null;
-            const drawer = slot ? getWorkspaceDrawer(slot.mountTarget.startsWith('#') ? slot.mountTarget.slice(1) : slot.mountTarget) : null;
+            const hostId = entry.slotKey ? getWorkspaceChildSlotHostId(entry.slotKey) : null;
+            const drawer = hostId ? getWorkspaceDrawer(hostId) : null;
             if (drawer?.open) {
                 return;
             }
@@ -338,7 +338,7 @@ export function ReactWorkspaceShellChrome({
             data-react-workspace-shell-chrome-context={state.activeContext ?? 'none'}
             data-doc-id="feature.next_workspace_shell page.chat_workspace"
         >
-            <section {...stylex.props(workspaceShellStyles.context)} aria-label="Current workspace context">
+            <section {...stylex.props(workspaceShellStyles.context)} aria-label={translate('Current workspace context')}>
                 <div {...stylex.props(workspaceShellStyles.title)}>{contextTitle}</div>
             </section>
             <nav {...stylex.props(workspaceShellStyles.nav)} aria-label={translate('Workspace navigation')}>
@@ -347,58 +347,79 @@ export function ReactWorkspaceShellChrome({
                     const entry = { ...sourceEntry, label: translate(sourceEntry.label) };
                     const isPanelEntryActive = Boolean(entry.panelKind && dockSnapshot.activePanelKind === entry.panelKind);
                     const childSlot = entry.slotKey ? getWorkspaceShellChildSlot(entry.slotKey) : null;
-                    const drawerId = childSlot?.mountTarget.startsWith('#')
-                        ? childSlot.mountTarget.slice(1)
-                        : childSlot?.mountTarget;
-                    const drawer = drawerId
-                        ? drawerState.get(drawerId) ?? getWorkspaceDrawer(drawerId)
+                    const hostId = entry.slotKey ? getWorkspaceChildSlotHostId(entry.slotKey) : null;
+                    const drawer = hostId
+                        ? drawerState.get(hostId) ?? getWorkspaceDrawer(hostId)
                         : null;
-                    const isPinned = Boolean(drawer?.pinned);
-                    const hostId = entry.slotKey && getWorkspaceChildSlotHostId(entry.slotKey);
-                    const isHostOpen = (entry.slotKey === 'characterLibrary' || entry.slotKey === 'promptManager')
-                        && hostId && (drawerState.get(hostId) ?? getWorkspaceDrawer(hostId))?.open;
-                    const isNavActive = Boolean(isPanelEntryActive || drawer?.open || isHostOpen);
+                    const isNarrowViewport = typeof window !== 'undefined' && window.innerWidth <= 1000;
+                    const isPinned = Boolean(drawer?.pinned) && !isNarrowViewport;
+                    const isHostOpen = Boolean(drawer?.open);
+                    const isNavActive = Boolean(isPanelEntryActive || isHostOpen);
+                    const shouldCloseOnClick = Boolean(
+                        entry.panelKind
+                        && isNavActive
+                        && dockSnapshot.activePanelStatus !== 'error'
+                        && !isPinned,
+                    );
                     const panelActionLabel = entry.panelKind
-                        ? `${isPanelEntryActive && dockSnapshot.activePanelStatus !== 'error' && !isPinned ? 'Close' : 'Open'} ${entry.label}`
+                        ? translate(shouldCloseOnClick ? 'Close ${0}' : 'Open ${0}').replace('${0}', entry.label)
                         : entry.label;
+                    const handleNavClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        if (shouldCloseOnClick && pendingCloseIntentRef.current !== entry.panelKind) {
+                            pendingCloseIntentRef.current = entry.panelKind ?? null;
+                            window.setTimeout(() => {
+                                void closePanel(entry).finally(() => {
+                                    if (pendingCloseIntentRef.current === entry.panelKind) {
+                                        pendingCloseIntentRef.current = null;
+                                    }
+                                });
+                            }, 0);
+                            return;
+                        }
+                        window.setTimeout(() => {
+                            void dispatchCommand(entry);
+                        }, 0);
+                    };
+                    const navXstyle = [workspaceShellStyles.navButton, isNavActive ? workspaceShellStyles.navButtonActive : null];
+                    const navIcon = <i className={`fa-solid ${entry.icon}`} aria-hidden="true" />;
+                    const navLabel = <span {...stylex.props(workspaceShellStyles.navButtonLabel)}>{entry.label}</span>;
                     return (
                         <Fragment key={entry.command}>
-                            <button
-                                type="button"
-                                {...stylex.props(workspaceShellStyles.navButton, isNavActive ? workspaceShellStyles.navButtonActive : null)}
-                                aria-label={panelActionLabel}
-                                title={panelActionLabel}
-                                aria-pressed={entry.panelKind ? isPanelEntryActive : undefined}
-                                data-workspace-shell-panel-entry={entry.panelKind}
-                                data-workspace-shell-panel-active={isPanelEntryActive ? 'true' : 'false'}
-                                data-workspace-shell-child-slot={entry.slotKey}
-                                data-workspace-shell-child-slot-owner={childSlot?.contentOwner}
-                                onClick={(event) => {
-                                    event.preventDefault();
-                                    event.stopPropagation();
-                                    if (entry.panelKind
-                                        && isPanelEntryActive
-                                        && pendingCloseIntentRef.current !== entry.panelKind
-                                        && dockSnapshot.activePanelStatus !== 'error'
-                                        && !isPinned) {
-                                        pendingCloseIntentRef.current = entry.panelKind;
-                                        window.setTimeout(() => {
-                                            void closePanel(entry).finally(() => {
-                                                if (pendingCloseIntentRef.current === entry.panelKind) {
-                                                    pendingCloseIntentRef.current = null;
-                                                }
-                                            });
-                                        }, 0);
-                                        return;
-                                    }
-                                    window.setTimeout(() => {
-                                        void dispatchCommand(entry);
-                                    }, 0);
-                                }}
-                            >
-                                <i className={`fa-solid ${entry.icon}`} aria-hidden="true" />
-                                <span {...stylex.props(workspaceShellStyles.navButtonLabel)}>{entry.label}</span>
-                            </button>
+                            {entry.panelKind ? (
+                                <ToggleButton
+                                    label={panelActionLabel}
+                                    isPressed={isNavActive}
+                                    icon={navIcon}
+                                    xstyle={navXstyle}
+                                    aria-label={panelActionLabel}
+                                    tooltip={panelActionLabel}
+                                    data-workspace-shell-panel-entry={entry.panelKind}
+                                    data-workspace-shell-panel-active={isNavActive ? 'true' : 'false'}
+                                    data-workspace-shell-child-slot={entry.slotKey}
+                                    data-workspace-shell-child-slot-owner={childSlot?.contentOwner}
+                                    onClick={handleNavClick}
+                                >
+                                    {navLabel}
+                                </ToggleButton>
+                            ) : (
+                                <Button
+                                    variant="ghost"
+                                    label={panelActionLabel}
+                                    icon={navIcon}
+                                    xstyle={navXstyle}
+                                    aria-label={panelActionLabel}
+                                    tooltip={panelActionLabel}
+                                    data-workspace-shell-panel-entry={entry.panelKind}
+                                    data-workspace-shell-panel-active={isNavActive ? 'true' : 'false'}
+                                    data-workspace-shell-child-slot={entry.slotKey}
+                                    data-workspace-shell-child-slot-owner={childSlot?.contentOwner}
+                                    onClick={handleNavClick}
+                                >
+                                    {navLabel}
+                                </Button>
+                            )}
                         </Fragment>
                     );
                 })}

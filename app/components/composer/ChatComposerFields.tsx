@@ -1,9 +1,12 @@
 import type { RefObject } from 'react';
 import * as stylex from '@stylexjs/stylex';
+import { Link } from '@astryxdesign/core';
 import { composerStyles } from '../../styles/composer.styles';
 import { fileFormStyles } from '@/styles/character-contract.styles';
 import { ContractIconButton } from '../contract/ContractIconButton';
 import { translate } from '../../lib/i18n/index.ts';
+import { openWorkspaceSettingsDrawer } from '../../lib/settings/workspace-settings.ts';
+import { buildWorkspaceRoutePath, getWorkspaceSessionStore } from '../../stores/workspace-session-store';
 
 export interface ChatComposerFieldsProps {
     textareaRef: RefObject<HTMLTextAreaElement | null>;
@@ -56,10 +59,26 @@ export function ChatComposerFields({ textareaRef, value, isDisconnected, connect
                         onBlur={event => { restoreFocusRef.current = event.relatedTarget instanceof Element && Boolean(event.relatedTarget.closest('#send_but, #mes_stop')); composer.updateComposerInteraction({ focused: false, composing: false }); }}
                         onKeyDown={event => { if (event.key === 'Enter' && event.ctrlKey && composer.getComposerSnapshot().composing) event.stopPropagation(); }}
                     ></textarea>
-                    <div id="composer_disconnected_menu" hidden={!isDisconnected} style={isDisconnected ? undefined : { display: 'none' }} {...stylex.props(composerStyles.connectionMenu)}>
+                    <div id="composer_disconnected_menu" hidden={!isDisconnected} {...stylex.props(composerStyles.connectionMenu, !isDisconnected && composerStyles.connectionMenuHidden)}>
                         <small id="send_textarea_hint" aria-live="polite" {...stylex.props(composerStyles.connectionHint, isDisconnected ? composerStyles.connectionHintVisible : composerStyles.connectionHintHidden)}>{isDisconnected ? translate('Connect an API to send messages') : ''}</small>
                         {isDisconnected ? (
-                            <a id="composer_connect_link" href="/settings" {...stylex.props(composerStyles.connectionHint, composerStyles.connectLink)}>{translate('Connection settings →')}</a>
+                            <Link
+                                id="composer_connect_link"
+                                href={(() => {
+                                    const session = getWorkspaceSessionStore().getState();
+                                    const currentPath = buildWorkspaceRoutePath({ characterAvatar: session.characterAvatar, chatId: session.chatId });
+                                    return currentPath !== '/' ? `/settings?returnTo=${encodeURIComponent(currentPath)}` : '/settings';
+                                })()}
+                                onClick={event => {
+                                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                                    event.preventDefault();
+                                    const targetHref = event.currentTarget instanceof HTMLAnchorElement ? event.currentTarget.href : '/settings';
+                                    void openWorkspaceSettingsDrawer().catch(() => {
+                                        window.location.assign(targetHref);
+                                    });
+                                }}
+                                xstyle={[composerStyles.connectionHint, composerStyles.connectLink]}
+                            >{translate('Connection settings →')}</Link>
                         ) : null}
                     </div>
                 </div>

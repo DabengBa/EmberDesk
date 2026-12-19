@@ -1,5 +1,6 @@
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, RefObject } from 'react';
 import * as stylex from '@stylexjs/stylex';
+import { Badge } from '@astryxdesign/core';
 import { listStyles } from './prompt-list.styles';
 import { ContractIconButton } from '../contract/ContractIconButton';
 import { translate } from '../../lib/i18n/index.ts';
@@ -42,6 +43,8 @@ export function PromptOrderRows({ bridge, state, expandedId, setExpandedId, reor
             {state.order.map((entry, index) => {
                 const prompt = state.promptsById[entry.identifier];
                 const locked = Boolean(prompt?.marker);
+                const rawName = prompt?.name ?? entry.identifier;
+                const displayName = locked ? translate(rawName) : rawName;
                 const expanded = !locked && expandedId === entry.identifier;
                 const isAbsolute = (prompt?.injection_position ?? 0) === INJECTION_POSITION_ABSOLUTE;
                 return (
@@ -55,7 +58,7 @@ export function PromptOrderRows({ bridge, state, expandedId, setExpandedId, reor
                             <button
                                 type="button"
                                 className={`prompt-panel-drag-handle ${stylex.props(listStyles.dragHandle, !entry.enabled && listStyles.itemDisabledHandle).className ?? ''}`}
-                                aria-label={translate('Drag to reorder ${0}').replace('${0}', prompt?.name ?? entry.identifier)}
+                                aria-label={translate('Drag to reorder ${0}').replace('${0}', displayName)}
                                 title={translate('Drag to reorder, or use the up and down arrow keys')}
                                 {...reorder.getDragHandleProps(entry.identifier, index)}
                             >
@@ -65,7 +68,7 @@ export function PromptOrderRows({ bridge, state, expandedId, setExpandedId, reor
                                 type="checkbox"
                                 className="prompt-panel-enabled workspace-option-check"
                                 checked={entry.enabled}
-                                aria-label={translate('Enable ${0}').replace('${0}', prompt?.name ?? entry.identifier)}
+                                aria-label={translate('Enable ${0}').replace('${0}', displayName)}
                                 onChange={event => bridge.setPromptEnabled(entry.identifier, event.target.checked)}
                             />
                             {locked ? (
@@ -74,7 +77,7 @@ export function PromptOrderRows({ bridge, state, expandedId, setExpandedId, reor
                                     title={`${translate('Locked')} · ${translate('Placeholder')}`}
                                 >
                                     <i className="fa-solid fa-lock" aria-hidden="true" />
-                                    <span className={`prompt-panel-item-name-text ${stylex.props(listStyles.itemNameText).className ?? ''}`}>{prompt?.name ?? entry.identifier}</span>
+                                    <span className={`prompt-panel-item-name-text ${stylex.props(listStyles.itemNameText).className ?? ''}`}>{displayName}</span>
                                 </div>
                             ) : (
                                 <button
@@ -83,10 +86,10 @@ export function PromptOrderRows({ bridge, state, expandedId, setExpandedId, reor
                                     onClick={() => setExpandedId(expanded ? null : entry.identifier)}
                                     title={translate('Expand to edit')}
                                 >
-                                    <span className={`prompt-panel-item-name-text ${stylex.props(listStyles.itemNameText).className ?? ''}`}>{prompt?.name ?? entry.identifier}</span>
+                                    <span className={`prompt-panel-item-name-text ${stylex.props(listStyles.itemNameText).className ?? ''}`}>{displayName}</span>
                                     <span className={`prompt-panel-item-meta ${stylex.props(listStyles.itemMeta).className ?? ''}`}>
-                                        {prompt?.role ? <span className={`prompt-panel-badge ${stylex.props(listStyles.badge).className ?? ''}`}>{roleLabels[prompt.role] ?? prompt.role}</span> : null}
-                                        {isAbsolute ? <span className={`prompt-panel-badge ${stylex.props(listStyles.badge).className ?? ''}`}>@{translate('Depth')}</span> : null}
+                                        {prompt?.role ? <Badge className="prompt-panel-badge" variant="neutral" label={roleLabels[prompt.role] ?? prompt.role} xstyle={listStyles.badge} /> : null}
+                                        {isAbsolute ? <Badge className="prompt-panel-badge" variant="neutral" label={`@${translate('Depth')}`} xstyle={listStyles.badge} /> : null}
                                     </span>
                                 </button>
                             )}

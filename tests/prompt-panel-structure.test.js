@@ -93,17 +93,21 @@ describe('prompt panel + side-nav defaults', () => {
         const mods = read('app/lib/dom/RossAscends-mods.js');
         expect(mods).toContain('drawerService.initializePins({ mobile: isMobile(), width: window.innerWidth })');
         const { createWorkspaceDrawerService } = await loadTsModule('app/lib/workspace-drawer-domain.ts');
-        for (const [width, fallback] of [[1200, 'true'], [1000, 'false']]) {
-            const records = new Map([['LNavOpened', 'false'], ['NavLockOn', 'false']]);
+        for (const width of [1200, 1000]) {
+            const records = new Map([['LNavOpened', 'true'], ['NavLockOn', 'true']]);
             const drawers = new Map(['left-nav-panel', 'right-nav-panel'].map(id => [id, { id, open: false, pinned: false }]));
             const service = createWorkspaceDrawerService({
                 get: id => drawers.get(id), list: () => [...drawers.values()], read: key => records.get(key) ?? null,
                 write: (key, value) => records.set(key, value), notify: () => {},
             });
             service.initializePins({ mobile: false, width });
-            expect(Object.fromEntries(records)).toEqual({ LNavOpened: 'false', NavLockOn: 'false', NavOpened: fallback, LNavLockOn: fallback });
-            expect(drawers.get('left-nav-panel').pinned).toBe(fallback === 'true');
-            expect(drawers.get('right-nav-panel').pinned).toBe(false);
+            if (width > 1000) {
+                expect(Object.fromEntries(records)).toEqual({ LNavOpened: 'true', NavLockOn: 'true', NavOpened: 'false', LNavLockOn: 'false' });
+            } else {
+                expect(Object.fromEntries(records)).toEqual({ LNavOpened: 'true', NavLockOn: 'true' });
+            }
+            expect(drawers.get('left-nav-panel').pinned).toBe(false);
+            expect(drawers.get('right-nav-panel').pinned).toBe(width > 1000);
         }
         expect(mods).not.toContain('lm_button_panel_pin');
         expect(mods).not.toContain('rm_button_panel_pin');

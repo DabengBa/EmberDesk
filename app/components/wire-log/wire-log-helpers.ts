@@ -5,7 +5,7 @@
  * i18n bridge, so the module stays loadable as plain ESM by the unit suite.
  */
 
-import { translate } from '../../lib/i18n/index.ts';
+import { formatLocaleDateTime, translate } from '../../lib/i18n/index.ts';
 
 /** Message previews are capped so one huge turn cannot dominate the list. */
 const PREVIEW_LIMIT = 140;
@@ -71,7 +71,7 @@ export function formatTimestamp(ts: number): string {
     if (Number.isNaN(date.getTime())) {
         return String(ts);
     }
-    return date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' });
+    return formatLocaleDateTime(date, { dateStyle: 'medium', timeStyle: 'medium' });
 }
 
 /**

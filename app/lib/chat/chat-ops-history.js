@@ -1,4 +1,5 @@
 import { CHAT_TRUNCATION, debounce_timeout } from '../constants.ts';
+import { formatLocaleDateTime } from '../i18n/ui-locale.ts';
 import { getRequestHeaders, shell, state, publishChatEvent, cancelDebouncedChatSave, getChatMessageCommands, deleteMainChatMessageListScrollSnapshot, getCurrentChatId, getMainChatReactVisibleWindow, hasMainChatMessageListScrollRestore, humanizedDateTime, mountReactMainChatMessageListPanel, saveTokenCache, sortMoments, timestampToMoment, unshallowCharacter, waitUntilCondition } from './chat-ops-shell.js';
 import { createOrEditCharacter } from '../characters/character-lifecycle-service.js';
 import { scrollChatToBottom } from './messages/message-service.js';
@@ -156,7 +157,10 @@ export async function loadChatHistory(searchQuery) {
         fileSize: String(chat.file_size ?? ''),
         messageCount: Number(chat.message_count) || 0,
         preview: String(chat.preview_message ?? ''),
-        dateLabel: timestampToMoment(chat.last_mes).format('lll'),
+        dateLabel: (() => {
+            const momentDate = timestampToMoment(chat.last_mes);
+            return momentDate.isValid() ? formatLocaleDateTime(momentDate.toDate()) : '';
+        })(),
     }));
 }
 

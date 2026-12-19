@@ -32,7 +32,7 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
         const workspacePanels = readRepoFile('app/workspace-panels.tsx');
 
         for (const source of [client, workspacePanels]) {
-            expect(source).toContain('import { Theme } from \'@astryxdesign/core\'');
+            expect(source).toMatch(/import \{[^}]*\bTheme\b[^}]*\} from '@astryxdesign\/core'/);
             expect(source).toContain('emberDeskTheme');
             expect(source).toContain('<Theme theme={emberDeskTheme}');
         }
@@ -63,7 +63,7 @@ describe('StyleX/Astryx foundation (Phase 0)', () => {
             'borderRadius: \'10px\'',
             'backdropFilter: \'blur(calc(var(--SmartThemeBlurStrength)))\'',
             'WebkitBackdropFilter: \'blur(calc(var(--SmartThemeBlurStrength)))\'',
-            'transitionBehavior: \'allow-discrete\'',
+            'pointerEvents: \'none\'',
         ]) {
             expect(workspaceStyles).toContain(declaration);
         }

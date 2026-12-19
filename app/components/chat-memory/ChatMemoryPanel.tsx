@@ -4,6 +4,7 @@ import { panelStyles as chrome } from '../wire-log/wire-log-panel.styles';
 import { memoryStyles as styles } from './chat-memory.styles';
 import type { ChatMemoryOverrides, ChatMemoryPanelBridge, ChatMemorySettings } from './types';
 import { numericWheelValue } from '../../lib/workspace-drawer-service';
+import { formatLocaleDateTime } from '../../lib/i18n/ui-locale.ts';
 
 const labels: Record<keyof ChatMemorySettings, string> = {
     enabled: '历史会话总结', keepTurns: '最近保留完整轮数', maxTokens: '每轮摘要最大输出 Token',
@@ -158,7 +159,7 @@ export function ChatMemoryPanel({ bridge }: { bridge: ChatMemoryPanelBridge }) {
                     {tab === '历史' && <>
                         <p {...stylex.props(styles.muted)}>当前会话的操作记录；失败不代表已保存。</p>
                         {!view.history.length && <p>暂无操作记录。</p>}
-                        {[...view.history].reverse().map((entry, index) => <article key={index} {...stylex.props(styles.row)}><time dateTime={new Date(entry.at).toISOString()}>{new Date(entry.at).toLocaleString()}</time><span>{entry.action} · {entry.status}</span>{entry.turnKey && <span {...stylex.props(styles.muted)}>{entry.turnKey}</span>}{entry.error && <p {...stylex.props(styles.text)}>{entry.error}</p>}</article>)}
+                        {[...view.history].reverse().map((entry, index) => <article key={index} {...stylex.props(styles.row)}><time dateTime={new Date(entry.at).toISOString()}>{formatLocaleDateTime(entry.at)}</time><span>{entry.action} · {entry.status}</span>{entry.turnKey && <span {...stylex.props(styles.muted)}>{entry.turnKey}</span>}{entry.error && <p {...stylex.props(styles.text)}>{entry.error}</p>}</article>)}
                     </>}
                 </div>
             </section>

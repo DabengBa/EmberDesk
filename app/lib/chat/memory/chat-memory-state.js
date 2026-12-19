@@ -98,6 +98,10 @@ function isMemoryEligibleChat() {
     return Boolean(state.chat?.length && getCurrentChatId() && state.main_api === 'openai');
 }
 
+function hasSummaryConnection() {
+    return state.online_status !== 'no_connection';
+}
+
 function getSettings() {
     return resolveChatMemorySettings(state.oai_settings, state.chat_metadata);
 }
@@ -184,6 +188,6 @@ export function applyChatMemoryToCoreChat(coreChat, { chat = null, dryRun = fals
 export {
     shell, state, maintenance, listeners, runtime,
     serializeMutation, snapshotMemory, notify, sessionToken, ownsSession,
-    saveMutation, getCurrentChatId, isMemoryEligibleChat,
+    saveMutation, getCurrentChatId, isMemoryEligibleChat, hasSummaryConnection,
     getSettings, writeBackSummaries, upsertSummaryRecord, flushMemorySave,
 };
