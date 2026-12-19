@@ -37,3 +37,16 @@ test('right nav header retains layout and selected character heading presentatio
     await button.click();
     await expect(selected).toHaveAttribute('data-activations', '3');
 });
+
+test('character header opens the actions menu below the toolbar', async ({ page }) => {
+    await testSetup.awaitST({ page });
+    await page.locator('[data-workspace-shell-panel-entry="characterLibrary"]').first().click();
+    await page.locator('#rm_print_characters_block .character_select').first().click();
+    const header = page.locator('#right-nav-panel-tabs');
+    const trigger = header.locator('button[aria-haspopup="menu"]');
+    await expect(trigger).toBeVisible();
+    await trigger.click();
+    await expect(header.getByRole('menuitem').first()).toBeInViewport();
+    await header.getByRole('menuitem', { name: /Manage lorebooks|管理世界书/ }).click();
+    await expect(page.locator('dialog[data-react-popup]').getByRole('searchbox')).toBeVisible();
+});

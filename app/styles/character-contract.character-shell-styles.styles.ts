@@ -43,7 +43,7 @@ export const characterShellStyles = stylex.create({
         overflowY: 'auto',
     },
     headerTabs: {
-        display: 'flex', alignItems: 'center', gap: '5px', overflow: 'hidden', width: '100%',
+        overflow: { default: 'hidden', ':has([role="menu"])': 'visible' },
     },
     pinAndTabs: {
         display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px',

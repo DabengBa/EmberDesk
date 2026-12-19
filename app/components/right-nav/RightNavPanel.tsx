@@ -184,7 +184,7 @@ export function RightNavPanel({ onNavigate, onFieldInput, onToggleFavorite, impo
 
                 {/* Keep this wrapper stable for the right navigation panel. */}
                 <div id="rm_PinAndTabs" {...stylex.props(characterShellStyles.pinAndTabs)}>
-                    <div id="right-nav-panel-tabs" className={`workspace-panel-header ${stylex.props(characterShellStyles.headerTabs).className} ${stylex.props(panelHeaderStyles.header).className}`}>
+                    <div id="right-nav-panel-tabs" className={`workspace-panel-header ${stylex.props(panelHeaderStyles.header, characterShellStyles.headerTabs).className}`}>
 
                         <div className={`workspace-panel-title ${stylex.props(panelHeaderStyles.title, characterShellStyles.libraryTitle).className}`}>
                             <span className="workspace-panel-title-label">{translate('Character library')}</span>
