@@ -18,7 +18,7 @@ The shared browser library is the import surface that lets browser modules reuse
 ## Compatibility Commitment
 
 - The shared browser library is a long-term supported import surface for first-party browser code.
-- Legacy global names are compatibility affordances, not a growth path for adding new globals. Their supported behavior must be deliberately preserved before the supplying legacy runtime is removed.
+- Legacy global names are compatibility affordances, not a growth path for adding new globals; only explicitly supported compatibility helpers remain exposed.
 - The workspace keeps its public browser contracts stable while internal areas are modernized incrementally.
 - The product-facing promise here is only that the shared browser utility surface remains stable.
 

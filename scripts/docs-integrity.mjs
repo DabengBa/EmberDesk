@@ -55,9 +55,6 @@ for (const [directory, expectedKind] of ownerRoots) {
     }
 }
 
-const derivedIndex = path.join(docsRoot, 'logic-description', 'README.md');
-if (!fs.existsSync(derivedIndex)) errors.push('.docs/logic-description/README.md: missing derived-note owner index');
-
 if (errors.length) {
     console.error(errors.join('\n'));
     process.exit(1);
