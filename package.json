@@ -2,8 +2,8 @@
     "dependencies": {
         "@adobe/css-tools": "^5.0.0",
         "@agnai/web-tokenizers": "^0.1.3",
-        "@astryxdesign/core": "0.7.29",
-        "@astryxdesign/theme-neutral": "0.7.29",
+        "@astryxdesign/core": "0.7.30",
+        "@astryxdesign/theme-neutral": "0.7.30",
         "@iconfu/svg-inject": "^2.0.1",
         "@mozilla/readability": "^0.6.0",
         "@popperjs/core": "^2.11.8",
@@ -132,7 +132,7 @@
     },
     "main": "server.js",
     "devDependencies": {
-        "@astryxdesign/cli": "0.7.29",
+        "@astryxdesign/cli": "0.7.30",
         "@eslint/js": "10.0.1",
         "@stylexjs/stylex": "0.19.2",
         "@stylexjs/unplugin": "0.19.2",
