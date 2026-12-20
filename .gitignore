@@ -65,6 +65,7 @@ test-results/
 .playwright-cli/
 .worktrees/
 .tmp/
+**/.tmp/
 /.tmp-*
 /tmp/
 /plan.md

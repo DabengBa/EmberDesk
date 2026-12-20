@@ -20,7 +20,7 @@ ADR-0002 kept Jest as the Node-side runner and rejected adding Vitest as a secon
 
 Replace Jest wholesale with **Vitest** as the single non-E2E runner and keep **Playwright** as the single E2E runner; Jest and its configuration/shims MUST be removed so the repository never carries two overlapping non-E2E runners.
 
-- **Unit & Integration lanes (`tests/vitest.config.mjs`)**: Run in Vitest's Node environment, sharing Vite's module resolution and aliases (`@/`, `@sillytavern/`, `/react/login/*`) without custom Jest TS-stripping hacks.
+- **Unit & Integration lanes (`tests/vitest.config.mjs`)**: Run in Vitest's Node environment, sharing Vite's module resolution and `@/` alias without custom Jest TS-stripping hacks.
 - **Component lane (`tests/vitest.component.config.mjs`)**: Run real DOM-backed React + StyleX component tests in **Vitest Browser Mode** (`@vitest/browser-playwright`) with `@vitejs/plugin-react` and `@stylexjs/unplugin/vite`, eliminating per-file Vite `createServer()` harnesses inside Playwright E2E specs.
 - **E2E lane (`tests/playwright.config.js`)**: Reserved strictly for full-stack server + SQLite + browser user journeys, backed by `playwright.global-setup.mjs` (pre-seeded golden SQLite snapshots and shared authenticated `storageState`) and persistent Node compile cache.
 - **Dependency-based lane classification**: Preserved from ADR-0002—deterministic logic is Unit, real DOM/StyleX component rendering is Component, real filesystem/SQLite/HTTP boundaries are Integration, and full-stack browser journeys are E2E.

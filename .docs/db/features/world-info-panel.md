@@ -48,7 +48,7 @@ Keep World Info/lorebook activation and editing available inside the chat worksp
 - `feature.world_info_panel.editor_selector`: the World Info Editor selector that chooses which world book is edited.
 - `feature.world_info_panel.toolbar`: editor actions for search, sort, create, import, export, rename, duplicate, delete, refresh, backfill, and apply sorting.
 - `feature.world_info_panel.entry_card`: entry-list rows and their selection/edit affordance; the workbench uses list/editor panes rather than expanded legacy cards.
-- `feature.world_info_panel.content_editor`: the plain `注入内容` textarea saves `content` after a short typing debounce or on blur. Unsaved and in-flight edits guard browser unload and block entry/book navigation until saved; failures retain the draft for retry. The macro chips and expand modal are retired, and legacy entry-template modal markup remains only as inert compat host markup.
+- `feature.world_info_panel.content_editor`: the plain `注入内容` textarea saves `content` after a short typing debounce or on blur. Unsaved and in-flight edits guard browser unload and block entry/book navigation until saved; failures retain the draft for retry. The macro chips and expand modal are retired.
 - `feature.world_info_panel.react_host`: sole-visible workbench owner for global summary, editor-book header, entry list/editor, and import/export/refresh actions; a missing build fails closed rather than restoring a legacy editor.
 
 ## Acceptance Workflows

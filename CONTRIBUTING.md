@@ -9,7 +9,7 @@
 ## Contribution guidelines
 
 - Run `pnpm run lint` and fix its findings before submitting. Follow the code and tests already present; a linter is authoritative for mechanical style.
-- Create pull requests for the `staging` branch; 99% of contributions should go there so people can test before the next stable release. Target `release` only for README updates, GitHub Actions, or critical-bug hotfixes.
+- Create pull requests for the `dev` branch; normal contributions should target `dev`. Do not push directly to `release`; `release` is reserved for maintainer-promoted releases and critical hotfixes.
 - Enable "Allow edits from maintainers". Avoid force-pushing once the PR is out of draft state. Maintainers may test and change code before merging.
 - Keep contributions small and testable. The soft limit is **200 lines of code** (additions and deletions) per PR; split larger work into reviewable PRs. Discuss substantial feature branches with maintainers first; do not create all branches in advance.
 - Write meaningful PR descriptions and commit messages: state the reason, the change, and how a reviewer can test it.

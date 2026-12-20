@@ -1,5 +1,5 @@
 ---
-description: "Non-inferable first-party and legacy-data compatibility rules that cannot be recovered by reading the current implementation alone."
+description: "Non-inferable first-party feature boundaries, legacy user-data normalization, RubyAnalyzer permission/cycle rules, and compatibility proof requirements."
 kind: technical
 topic: third-party-extension-compatibility
 id: INV-FIRST-PARTY-COMPATIBILITY
@@ -9,26 +9,24 @@ enforcement: fresh-audit
 
 # First-Party Compatibility Invariant
 
-## Extension boundary
+## Extension and composer boundary
 
-WHEN a change introduces an extension API, extension system, extension discovery, or extension installation surface, IF the capability is not an internal first-party fixed feature, THEN the change MUST be rejected; EmberDesk MUST NOT expose a third-party extension API or system. Built-in Regex functionality MUST remain a fixed first-party feature, not an extension point.
+WHEN a change introduces an extension API, extension discovery, or extension installation surface, IF the capability is not a fixed first-party feature, THEN the change MUST be rejected; built-in Regex MUST remain a fixed first-party feature.
 
-## Composer and retained features
+WHEN composer input starts with `/`, IF the runtime interprets it as a slash command, THEN the change MUST be rejected; leading `/` MUST be sent as ordinary chat text while `{{...}}` macro/variable substitution and native tool calling remain supported.
 
-WHEN a composer input begins with `/`, IF the runtime interprets it as a command, THEN the behavior MUST be rejected; slash commands are retired and the leading `/` MUST be treated as ordinary chat text. Macro and variable substitution (`{{...}}`) and native tool calling MUST remain supported; retired slash APIs MUST NOT be restored.
+## Legacy data and retired surfaces
 
-## Legacy data
+WHEN legacy user data is loaded, IF settings, presets, or character-card `data.extensions.*` are rejected or stripped because they predate a rename or retirement, THEN the change MUST be rejected; legacy provider IDs MUST normalize to `openai`, retired `power_user` keys MUST be stripped on load/save, and `extension_settings` MUST migrate lazily into `feature_settings` without auto-purging pre-existing on-disk files.
 
-WHEN legacy user data is loaded, IF the reader rejects it because it predates a rename, migration, or retirement, THEN the change MUST be rejected. Settings and presets MUST be normalized on read; legacy provider IDs MUST be read as `openai`; retired `power_user` keys MUST be stripped on load and save; `extension_settings` data MUST migrate lazily into `feature_settings` on use, and pre-existing on-disk legacy keys MUST NOT be purged.
+WHEN a retired API surface (`/api/groups`, `/api/extensions`, `/api/vector`, `/api/stats`, `/api/moving-ui`, or non-`openai` `/api/presets` IDs) or retired user directory is touched, IF a handler, `410` tombstone, or new-install directory creation is introduced, THEN the change MUST be rejected.
 
-WHEN a character card is processed, IF `data.extensions.*` is discarded, THEN the change MUST be rejected; character-card `data.extensions.*` is feature data and MUST be preserved.
+## RubyAnalyzer declarative cards
 
-WHEN a retired API surface is removed, IF a tombstone or `410` response is added in its place, THEN the change MUST be rejected; retired surfaces MUST NOT exist. New installations MUST NOT create directories belonging to retired features, and existing on-disk files from those features MUST NOT be automatically purged.
+WHEN RubyAnalyzer is evaluated for a character chat, IF either the user-wide permission or the per-character permission is off (both MUST default off), THEN analysis MUST NOT run, and disabling either MUST stop pending/running work without discarding saved decisions, published lore, or task preferences, and without backfilling the disabled interval on re-enable.
 
-## RubyAnalyzer cards
-
-RubyAnalyzer is a declarative single-character card format, not an extension runtime. Both user-wide permission and individual character permission default off. Enabling both allows analysis unless paused in the saved chat. Closing either stops pending and running analysis without discarding chat decisions, published results or task preferences. Reopening does not automatically analyze the disabled interval. Only committed assistant replies advance the shared cycle (including greetings, excluding system messages); manual runs bypass keyword and cycle checks. Pausing stops future analysis, not use of published lore. The chat-specific world book binding lives alongside task state rather than mutating the header and invalidating concurrent main-generation versions. Its entries still pass through normal world info selection. A successful publication is not proof of inclusion in a model request.
+WHEN RubyAnalyzer advances its shared cycle or binds a chat-specific world book, IF a non-committed reply or system message advances the cycle, OR IF the world-book binding mutates the chat header and invalidates concurrent main-generation versions, THEN the change MUST be rejected; manual runs bypass keyword/cycle checks, pausing stops only future analysis, and published entries still pass through normal World Info selection.
 
 ## Compatibility proof
 
-WHEN compatibility changes affect legacy config or character-card `data.extensions.*` normalization, Regex, World Info, message rendering, character-list behavior, or slash-as-plain-text composer handling, IF `pnpm run test:compat` has not passed, THEN the change MUST NOT ship; that gate MUST prove these compatibility surfaces.
+WHEN changes affect legacy config or character-card `data.extensions.*` normalization, Regex, World Info, message rendering, character-list behavior, or slash-as-plain-text composer handling, IF `pnpm run test:compat` has not passed, THEN the change MUST NOT ship.
