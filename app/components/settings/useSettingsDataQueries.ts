@@ -9,10 +9,11 @@ const t = (key: string) => translate(key, null);
 export function useSettingsDataQueries(ensureCsrfToken: () => Promise<string>) {
     const settingsQuery = useQuery({
         queryKey: ['settings', 'page'],
-        queryFn: async () => {
+        queryFn: async ({ signal }) => {
             const csrfToken = await ensureCsrfToken();
             const response = await fetch('/api/settings/get', {
                 method: 'POST',
+                signal,
                 headers: {
                     'Content-Type': 'application/json',
                     'X-CSRF-Token': csrfToken,
@@ -31,10 +32,11 @@ export function useSettingsDataQueries(ensureCsrfToken: () => Promise<string>) {
 
     const secretsQuery = useQuery({
         queryKey: ['settings', 'provider-secrets'],
-        queryFn: async () => {
+        queryFn: async ({ signal }) => {
             const csrfToken = await ensureCsrfToken();
             const response = await fetch('/api/secrets/read', {
                 method: 'POST',
+                signal,
                 headers: {
                     'X-CSRF-Token': csrfToken,
                 },

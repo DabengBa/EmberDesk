@@ -93,8 +93,8 @@ export function resolveInitialSettingsTab(initialTab?: string | null) {
 export function useSettingsCsrfToken() {
     const csrfTokenQuery = useQuery({
         queryKey: ['settings', 'csrf-token'],
-        queryFn: async () => {
-            const response = await fetch('/csrf-token');
+        queryFn: async ({ signal }) => {
+            const response = await fetch('/csrf-token', { signal });
             if (!response.ok) {
                 throw new MessageError(t('Could not obtain a CSRF token.'));
             }

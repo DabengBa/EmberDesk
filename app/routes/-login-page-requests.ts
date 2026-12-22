@@ -27,8 +27,8 @@ async function readJsonObject(response: Response) {
 export function useCsrfTokenQuery() {
     const query = useQuery({
         queryKey: ['login', 'csrf-token'],
-        queryFn: async () => {
-            const response = await fetch('/csrf-token');
+        queryFn: async ({ signal }) => {
+            const response = await fetch('/csrf-token', { signal });
             if (!response.ok) {
                 throw new MessageError(loginMessages.genericError);
             }

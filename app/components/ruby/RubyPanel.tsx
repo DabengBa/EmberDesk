@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { getRequestHeaders } from '../../lib/request-context';
@@ -34,60 +34,91 @@ export function RubyPanelHost() {
     return session && <RubyPanel key={`${session.locator.avatar_url}/${session.locator.file_name}`} session={session} close={() => setSession(null)} />;
 }
 
+type RubyActionInput = { action: string; extra?: Record<string, unknown> };
+
+async function postRubyAction(
+    locator: Locator,
+    action: string,
+    extra: Record<string, unknown>,
+    signal?: AbortSignal,
+): Promise<RubyView> {
+    const response = await fetch('/api/chats/ruby', {
+        method: 'POST',
+        signal,
+        headers: getRequestHeaders(),
+        body: JSON.stringify({ ...locator, action, ...extra }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    return data;
+}
+
 function RubyPanel({ session, close }: { session: Session; close: () => void }) {
     const client = useQueryClient();
-    const queryKey = ['ruby', session.locator];
+    const queryKey = ['ruby', session.locator] as const;
     const [selected, setSelected] = useState(session.view.presetId || session.view.presets[0]?.id || '');
     const [recent, setRecent] = useState(false);
-    const [pending, setPending] = useState(false);
-    const [error, setError] = useState('');
+    const [openBookError, setOpenBookError] = useState('');
     const dialog = useRef<HTMLDialogElement>(null);
-    const alive = useRef(true);
-    const status = useQuery({ queryKey, initialData: session.view, gcTime: 0, retry: false,
-        queryFn: ({ signal }) => request('status', {}, signal), enabled: !pending, refetchInterval: 3000,
+    const busyRef = useRef(false);
+
+    const actionMutation = useMutation<RubyView, Error, RubyActionInput>({
+        mutationFn: ({ action, extra = {} }) => postRubyAction(session.locator, action, extra),
+        retry: false,
+        onMutate: async () => {
+            setOpenBookError('');
+            await client.cancelQueries({ queryKey });
+        },
+        onSuccess: result => {
+            client.setQueryData(queryKey, result);
+        },
+        onSettled: () => {
+            busyRef.current = false;
+        },
+    });
+
+    const pending = actionMutation.isPending;
+    const status = useQuery({
+        queryKey,
+        initialData: session.view,
+        gcTime: 0,
+        retry: false,
+        queryFn: ({ signal }) => postRubyAction(session.locator, 'status', {}, signal),
+        enabled: !pending,
+        refetchInterval: 3000,
     });
     const view = status.data;
-    const busy = useRef(false);
+    const error = openBookError || actionMutation.error?.message || status.error?.message || '';
+
     useEffect(() => {
-        alive.current = true;
         const previous = document.activeElement;
         const element = dialog.current;
         element?.showModal();
-        return () => { alive.current = false; element?.close(); if (previous instanceof HTMLElement && previous.isConnected) previous.focus(); };
+        return () => { element?.close(); if (previous instanceof HTMLElement && previous.isConnected) previous.focus(); };
     }, []);
 
-    async function request(action: string, extra: Record<string, unknown>, signal?: AbortSignal): Promise<RubyView> {
-        const response = await fetch('/api/chats/ruby', { method: 'POST', signal, headers: getRequestHeaders(), body: JSON.stringify({ ...session.locator, action, ...extra }) });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
-        return data;
-    }
-
-    async function act(action: string, extra: Record<string, unknown> = {}) {
-        if (busy.current) return;
-        busy.current = true; setPending(true); setError('');
-        try {
-            await client.cancelQueries({ queryKey });
-            const result = await request(action, extra);
-            if (alive.current) client.setQueryData(queryKey, result);
-        } catch (reason) { if (alive.current) setError(reason instanceof Error ? reason.message : String(reason)); }
-        finally { busy.current = false; if (alive.current) setPending(false); }
+    function act(action: string, extra: Record<string, unknown> = {}) {
+        if (busyRef.current) return;
+        busyRef.current = true;
+        actionMutation.mutate({ action, extra });
     }
     async function openBook() {
         if (!view.book) return;
+        setOpenBookError('');
+        actionMutation.reset();
         try {
             const world = await import('../../lib/world-info/world-info.js');
             await world.updateWorldInfoList();
             if (!await world.openWorldInfoEditor(view.book)) throw new Error('无法打开聊天世界书');
             close();
-        } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
+        } catch (reason) { setOpenBookError(reason instanceof Error ? reason.message : String(reason)); }
     }
 
     return <dialog ref={dialog} aria-label="剧情分析（Ruby）" {...stylex.props(chrome.overlay)} onCancel={event => { event.preventDefault(); close(); }}>
         <section {...stylex.props(chrome.panel, styles.panel)}>
             <header {...stylex.props(chrome.header)}><strong {...stylex.props(chrome.title)}>剧情分析（Ruby）</strong><span {...stylex.props(chrome.scope)}>当前聊天</span><span {...stylex.props(chrome.spacer)} /><button type="button" {...stylex.props(chrome.button)} onClick={close}>关闭</button></header>
             <div {...stylex.props(chrome.body, styles.body)} aria-busy={pending}>
-                {(error || status.error) && <p role="alert" {...stylex.props(styles.error)}>{error || status.error?.message}</p>}
+                {error && <p role="alert" {...stylex.props(styles.error)}>{error}</p>}
                 <p>模型：{view.model || '未配置'}。后台分析会额外调用模型。</p>
                 <label>作者方案 <select value={selected} disabled={pending || !view.allowed} {...stylex.props(styles.field)} onChange={event => { const id = event.target.value; setSelected(id); if (view.allowed) void act('preset', { presetId: id }); }}>{view.presets.map(preset => <option value={preset.id} key={preset.id}>{preset.name}</option>)}</select></label>
                 {!view.allowed && <p>{view.global ? '请在角色详情中启用剧情分析' : '请在设置 → 服务中允许剧情分析'}</p>}
