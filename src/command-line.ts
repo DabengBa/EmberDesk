@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import { isIPv4, isIPv6 } from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
+import process from 'node:process';
 import yargs from 'yargs/yargs';
 import { hideBin } from 'yargs/helpers';
-import envPaths from 'env-paths';
 import { color, getConfigValue, stringToBool } from './util.ts';
 import { initConfig } from './config-init.ts';
 import { defaultConfigPath } from './config-file.ts';
@@ -224,6 +225,21 @@ export function resolveConfig(argv: ParsedArgv, defaultConfig: CommandLineArgume
 }
 
 /**
+ * Returns the platform-standard application data directory (matching `env-paths` with `suffix: ''`).
+ */
+export function getAppDataDir(name: string): string {
+    const homedir = os.homedir();
+    if (process.platform === 'darwin') {
+        return path.join(homedir, 'Library', 'Application Support', name);
+    }
+    if (process.platform === 'win32') {
+        const localAppData = process.env.LOCALAPPDATA || path.join(homedir, 'AppData', 'Local');
+        return path.join(localAppData, name, 'Data');
+    }
+    return path.join(process.env.XDG_DATA_HOME || path.join(homedir, '.local', 'share'), name);
+}
+
+/**
  * Provides a command line arguments parser.
  */
 export class CommandLineParser {
@@ -233,9 +249,9 @@ export class CommandLineParser {
      * @returns {CommandLineArguments} Default configuration values
      */
     getDefaultConfig(isGlobal: boolean): CommandLineArguments {
-        const appPaths = envPaths('EmberDesk', { suffix: '' });
-        const configPath = isGlobal ? path.join(appPaths.data, 'config.jsonc') : defaultConfigPath();
-        const dataPath = isGlobal ? path.join(appPaths.data, 'data') : './data';
+        const appDataDir = getAppDataDir('EmberDesk');
+        const configPath = isGlobal ? path.join(appDataDir, 'config.jsonc') : defaultConfigPath();
+        const dataPath = isGlobal ? path.join(appDataDir, 'data') : './data';
         return Object.freeze({
             configPath: configPath,
             dataRoot: dataPath,

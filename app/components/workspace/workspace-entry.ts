@@ -149,7 +149,7 @@ const library = await import('../../lib/characters/library-runtime.js');
 library.installCharacterTags();
 const character = await import('../../lib/characters/lifecycle-ports.js');
 character.installCharacterLifecycle();
-const mainChat = await import('../main-chat/main-chat-runtime.js');
+const mainChat = await import('../main-chat/main-chat-runtime.ts');
 mainChat.installMessageRuntime();
 mainChat.installMainChatPresentation();
 const authoring = await import('../../lib/characters/authoring-runtime.js');

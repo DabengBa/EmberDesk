@@ -57,7 +57,7 @@ import { loadEarlierChatMessages } from '../chat/chat-ops-service.js';
 import { withWorkspaceTabHeader } from '../realtime/workspace-realtime.js';
 import { fetchWithCsrfRecovery, getRequestHeaders } from '../request-context.ts';
 import { createReactRuntimeProvider } from './react-runtime-provider.js';
-import { mountReactMainChatMessageListPanel } from '../../components/main-chat/main-chat-runtime.js';
+import { mountReactMainChatMessageListPanel } from '../../components/main-chat/main-chat-runtime.ts';
 import { measureStartupStage } from '../workspace-perf-hooks.js';
 import { deferredStartup } from '../workspace-startup-state.ts';
 import { writeSelectedButton, active_character, writeActiveCharacter } from '../characters/lifecycle-ports.js';

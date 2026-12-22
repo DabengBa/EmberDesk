@@ -1,13 +1,14 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { stripTypeScriptTypes } from 'node:module';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 test('workspace owns main chat rows without an imperative panel mount', () => {
     const host = read('app/components/workspace/WorkspaceHost.tsx');
-    const runtime = read('app/components/main-chat/main-chat-runtime.js');
+    const runtime = read('app/components/main-chat/main-chat-runtime.ts');
     expect(host).toMatch(/id="chat"[^\n]*\n\s*<WorkspaceMainChat\s*\/>/);
     expect(runtime).not.toContain('mountWorkspacePanelHost({');
     expect(runtime).toContain('publishWorkspaceMainChat(');
@@ -36,11 +37,11 @@ test('React chat scroll lock keeps the strict five pixel boundary and cleans up 
 test('React row selects via the shared controller and ignores inactive or busy selection', async () => {
     const { createBulkDeleteController } = await loadTsModule('app/lib/dialogue-service.ts');
     const controller = createBulkDeleteController();
-    const script = read('app/components/main-chat/main-chat-runtime-message-commands.js');
-    const start = script.indexOf('selectBulkMessage: index => {');
+    const script = read('app/components/main-chat/main-chat-runtime-message-commands.ts');
+    const start = script.indexOf('selectBulkMessage: (index: number) => {');
     const end = script.indexOf('\n            },', start);
     expect(start).toBeGreaterThan(-1);
-    const command = runInNewContext(`({${script.slice(start, end)}\n}}).selectBulkMessage`, {
+    const command = runInNewContext(stripTypeScriptTypes(`({${script.slice(start, end)}\n}}).selectBulkMessage`), {
         deps: {
             chat: [0, 1, 2, 3], getWorkspaceBulkDeleteController: () => controller,
             t: (strings, ...values) => strings.reduce((result, part, i) => result + part + (values[i] ?? ''), ''),

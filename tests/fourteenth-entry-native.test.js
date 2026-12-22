@@ -23,9 +23,9 @@ function probe(expression) {
     `], { cwd: repoRoot, encoding: 'utf8' }));
 }
 
-const messageRuntimeSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime.js', import.meta.url), 'utf8');
-const messageCommandsSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-message-commands.js', import.meta.url), 'utf8');
-const messageUiSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-message-ui.js', import.meta.url), 'utf8');
+const messageRuntimeSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime.ts', import.meta.url), 'utf8');
+const messageCommandsSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-message-commands.ts', import.meta.url), 'utf8');
+const messageUiSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-message-ui.ts', import.meta.url), 'utf8');
 const authoringBridgeSource = readFileSync(new URL('../app/lib/characters/authoring-runtime.js', import.meta.url), 'utf8');
 const sessionRuntimeSource = readFileSync(new URL('../app/lib/chat/session-runtime.js', import.meta.url), 'utf8');
 const authoringRuntimeSource = readFileSync(new URL('../app/lib/characters/authoring-runtime.js', import.meta.url), 'utf8');
@@ -69,11 +69,11 @@ test('native chat facade wires message-id and editor commands through the app ch
     expect(messageRuntimeSource).not.toContain('function saveMetadata(');
     const chatOpsSource = readFileSync(new URL('../app/lib/chat/chat-ops-history.js', import.meta.url), 'utf8');
     expect(chatOpsSource).toMatch(/export async function saveMetadata\(\)\s*\{\s*return await saveChatConditional\(\);/);
-    expect(messageRuntimeSource).toContain('return getChatViewCommands().updateViewMessageIds(startIndex);');
+    expect(messageRuntimeSource).toMatch(/return getChatViewCommands\(\)\.updateViewMessageIds\(startIndex(?:\s+as\s+[^)]+)?\);/);
     expect(messageRuntimeSource).toContain('return getChatViewCommands().getFirstDisplayedMessageId();');
     expect(messageRuntimeSource).toContain('return getChatViewCommands().closeMessageEditor(what);');
     expect(sessionRuntimeSource).toContain('return await renameChatService(oldFileName, newName);');
-    expect(messageRuntimeSource).toContain('addOneMessage: (...args) => messageOperations.addOneMessage(...args),');
+    expect(messageRuntimeSource).toMatch(/addOneMessage:\s*\(\.\.\.args(?::\s*unknown\[\])?\)\s*=>\s*(?:\(messageOperations\.addOneMessage[^)]*\)|messageOperations\.addOneMessage)\(\.\.\.args\),/);
 });
 
 test('chat view commands own message IDs, editor close and metadata delegation in the app layer', () => {
@@ -172,7 +172,7 @@ test('bulk delete opens the shared controller only when generation is idle', () 
 });
 
 test('edit-text application delegates to the chat-owned command owner', () => {
-    expect(messageCommandsSource).toContain('function applyMessageEditText(messageId, inputText) {');
+    expect(messageCommandsSource).toMatch(/function applyMessageEditText\(messageId(?::\s*[^,)]+)?,\s*inputText(?::\s*[^)]+)?\)\s*\{/);
     expect(messageCommandsSource).toContain('return messageEditDeleteCommands.applyMessageEditText(messageId, inputText);');
 });
 
@@ -513,7 +513,7 @@ test('removing the last message uses the native row and resolves after motion', 
     expect(start).toBeGreaterThanOrEqual(0);
     const row = { matches: selector => selector === '.mes', remove: vi.fn() };
     const motion = vi.fn((element, options) => { options.complete(); options.settled(); });
-    const run = new Function('getChatElement', 'transitionOpacity', 'animation_duration', `${messageUiSource.slice(start, end)}; return removeLastMessage;`)(() => ({ children: [{ matches: () => false }, row] }), motion, 10);
+    const run = new Function('getChatElement', 'transitionOpacity', 'animation_duration', `${stripTypeScriptTypes(messageUiSource.slice(start, end))}; return removeLastMessage;`)(() => ({ children: [{ matches: () => false }, row] }), motion, 10);
     await run();
     expect(motion).toHaveBeenCalledWith(row, expect.objectContaining({ opacity: 0, duration: 10 }));
     expect(row.remove).toHaveBeenCalledTimes(1);

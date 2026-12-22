@@ -136,7 +136,7 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('coordinates React shell panel entries through slot lifecycle state', () => {
-        const scriptSource = [read('app/components/main-chat/main-chat-runtime.js'), read('app/lib/characters/character-lifecycle-service.js')].join('\n');
+        const scriptSource = [read('app/components/main-chat/main-chat-runtime.ts'), read('app/lib/characters/character-lifecycle-service.js')].join('\n');
         const workspacePanelStoreSource = read('app/stores/workspace-panel-store.ts');
         const workspacePanelSource = read('app/workspace-panels.tsx');
 
@@ -201,7 +201,7 @@ describe('React workspace panels bridge helpers', () => {
             read('app/styles/workspace-shell.styles.ts'),
         ].join('\n');
         expect(drawerStyles).toMatch(/':is\(\.openDrawer\)':\s*\{\s*display:\s*'[^']+'[\s\S]*?opacity:\s*1/);
-        expect(read('app/components/main-chat/main-chat-runtime-view-commands.js')).toContain('function closeWorkspaceChildSlotHost(hostId, { force = false } = {})');
+        expect(read('app/components/main-chat/main-chat-runtime-view-commands.ts')).toContain('function closeWorkspaceChildSlotHost(hostId: string, { force = false }: { force?: boolean } = {})');
         expect(drawerDomainSource).toContain('closeWorkspaceChildSlot(slotKey: WorkspaceChildSlotKey');
         expect(drawerDomainSource).toContain('export function getWorkspaceChildSlotHostId(slotKey: WorkspaceChildSlotKey): string');
         expect(scriptSource).not.toContain('openWorkspaceShellGroupChats');
@@ -218,7 +218,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(openLibrary).not.toContain('openWorkspaceChildSlotHostImmediate(\'right-nav-panel\')');
         expect(openLibrary).not.toContain('printCharacters(');
         expect(entry).toContain('...getChatPreparationTasks(openWorkspaceShellCharacterLibrary),');
-        expect(read('app/components/main-chat/main-chat-runtime-message-commands.js')).toContain('openCharacterLibrary: async () => {');
+        expect(read('app/components/main-chat/main-chat-runtime-message-commands.ts')).toContain('openCharacterLibrary: async () => {');
         expect(workspacePanelSource).toContain('panelKind: \'worldInfo\'');
         // The AI Response Configuration drawer is retired with its slot.
         expect(scriptSource).not.toContain('openWorkspaceShellAiConfigDrawer');
@@ -286,7 +286,7 @@ describe('React workspace panels bridge helpers', () => {
         const seedScriptSource = read('scripts/seed-dev-environment.mjs');
         const bridgeSource = read('app/lib/workspace/panels-bridge.js');
         const workspacePanelSource = read('app/workspace-panels.tsx');
-        const scriptSource = read('app/components/main-chat/main-chat-runtime.js');
+        const scriptSource = read('app/components/main-chat/main-chat-runtime.ts');
 
         expect(configSource).not.toMatch(/"mainChatMessageList"\s*:/);
         expect(configSource).not.toMatch(/"characterAuthoring"\s*:/);
@@ -296,8 +296,8 @@ describe('React workspace panels bridge helpers', () => {
         expect(seedScriptSource).not.toContain('features:');
         expect(bridgeSource).not.toContain('groupAuthoring');
         expect(workspacePanelSource).not.toContain('export type WorkspacePanelKind');
-        expect(read('app/components/main-chat/main-chat-runtime-view-commands.js')).toContain('mainChatMessageList: true');
-        expect(read('app/components/main-chat/main-chat-runtime-view-commands.js')).toContain('characterAuthoring: true');
+        expect(read('app/components/main-chat/main-chat-runtime-view-commands.ts')).toContain('mainChatMessageList: true');
+        expect(read('app/components/main-chat/main-chat-runtime-view-commands.ts')).toContain('characterAuthoring: true');
         expect(scriptSource).not.toContain('groupAuthoring: true');
     });
 
@@ -496,9 +496,9 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('routes quiet/background requests through the generation service without owner markers', () => {
-        const scriptSource = [read('app/components/main-chat/main-chat-runtime.js'), read('app/lib/generation/runtime.js')].join('\n');
+        const scriptSource = [read('app/components/main-chat/main-chat-runtime.ts'), read('app/lib/generation/runtime.js')].join('\n');
         const transportSource = read('app/lib/generation/transport-projection.js');
-        const bridgeStateSource = read('app/components/main-chat/main-chat-runtime-projection.js');
+        const bridgeStateSource = read('app/components/main-chat/main-chat-runtime-projection.ts');
         const callerSource = read('app/lib/generation/caller.ts');
         const generationOwner = read('app/lib/generation/shared-state.ts');
         const workspacePanelSource = read('app/workspace-panels.tsx');
@@ -515,7 +515,7 @@ describe('React workspace panels bridge helpers', () => {
         expect(generationOwner).toContain('phase: \'running\'');
         expect(generationOwner).toContain('phase: \'completed\'');
         expect(generationOwner).toContain('phase: ports.isStopped(error) ? \'stopped\' : \'error\'');
-        expect(read('app/components/main-chat/main-chat-runtime-projection.js')).toContain('quietTransport: deps.getQuietTransportBridgeState(),');
+        expect(read('app/components/main-chat/main-chat-runtime-projection.ts')).toContain('quietTransport: deps.getQuietTransportBridgeState(),');
 
         expect(workspacePanelSource).not.toContain('data-main-chat-quiet-transport-');
         expect(workspacePanelSource).not.toContain('MainChatQuietTransportState');
@@ -550,7 +550,7 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('reports a main-chat React mount failure in the existing chat host without restoring legacy ownership', () => {
-        const scriptSource = read('app/components/main-chat/main-chat-runtime.js');
+        const scriptSource = read('app/components/main-chat/main-chat-runtime.ts');
         const mountSource = scriptSource.match(/async function mountReactMainChatMessageListPanel\(\) \{[\s\S]*?\n\}/)?.[0] ?? '';
 
         expect(mountSource).toContain('showMainChatFailure');
@@ -598,7 +598,7 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('routes workspace panel host lifecycle through a shared host controller seam', () => {
-        const scriptSource = [read('app/components/main-chat/main-chat-runtime.js'), read('app/lib/characters/authoring-runtime.js')].join('\n');
+        const scriptSource = [read('app/components/main-chat/main-chat-runtime.ts'), read('app/lib/characters/authoring-runtime.js')].join('\n');
         const hostControllerSource = read('app/lib/workspace/panel-host.js');
         const hostController = workspacePanelHostController;
 
@@ -850,8 +850,8 @@ describe('React workspace panels bridge helpers', () => {
 
     test('mounts the React main-chat owner directly into #chat', () => {
         const scriptSource = [
-            read('app/components/main-chat/main-chat-runtime.js'),
-            read('app/components/main-chat/main-chat-runtime-projection.js'),
+            read('app/components/main-chat/main-chat-runtime.ts'),
+            read('app/components/main-chat/main-chat-runtime-projection.ts'),
         ].join('\n');
         const workspacePanelSource = read('app/workspace-panels.tsx');
         const mainChatSource = read('app/components/main-chat/MainChatMessageListWorkspacePanel.tsx');
@@ -882,7 +882,7 @@ describe('React workspace panels bridge helpers', () => {
 
     test('passes only a typed main-chat snapshot into the React store', () => {
         const workspacePanelSource = read('app/lib/chat/main-chat-store.ts');
-        const bridgeStateBlock = read('app/components/main-chat/main-chat-runtime-projection.js');
+        const bridgeStateBlock = read('app/components/main-chat/main-chat-runtime-projection.ts');
 
         expect(workspacePanelSource).toContain('state: { mainChatSnapshot: MainChatSnapshot }');
         expect(workspacePanelSource).toContain('replaceSnapshot(state.mainChatSnapshot)');
@@ -960,7 +960,7 @@ describe('React workspace panels bridge helpers', () => {
     });
 
     test('expands only the React window when loading earlier messages', () => {
-        const scriptSource = read('app/components/main-chat/main-chat-runtime.js');
+        const scriptSource = read('app/components/main-chat/main-chat-runtime.ts');
         const chatOpsSource = read('app/lib/chat/chat-ops-history.js');
         const loadEarlierBlock = chatOpsSource.match(
             /export async function loadEarlierChatMessages\([\s\S]*?\n\}/,

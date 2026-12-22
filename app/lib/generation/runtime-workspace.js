@@ -19,7 +19,7 @@ import { chat } from '../../stores/chat-store.ts';
 import { getChat, getCurrentChatGenerationTarget } from '../chat/chat-ops-service.js';
 import { withWorkspaceTabHeader } from '../realtime/workspace-realtime.js';
 import { fetchWithCsrfRecovery, getRequestHeaders } from '../request-context.ts';
-import { getMainChatDistanceFromEnd, reactMainChatProjectionCleared } from '../../components/main-chat/main-chat-runtime.js';
+import { getMainChatDistanceFromEnd, reactMainChatProjectionCleared } from '../../components/main-chat/main-chat-runtime.ts';
 import { syncWorkspaceConnectivityBanner, workspaceConnectivity } from '../workspace-connectivity-runtime.js';
 import { createWorkspacePreparationBridge } from './runtime-preparation.js';
 import { createWorkspaceEventInstaller } from './runtime-workspace-events.js';

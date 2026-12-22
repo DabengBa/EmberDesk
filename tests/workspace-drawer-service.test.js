@@ -176,7 +176,7 @@ test('retired inline and counter delegates do not own React controls', () => {
 });
 
 test('workspace bootstrap installs drawer service and restores through it', () => {
-    const shell = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-view-commands.js', import.meta.url), 'utf8');
+    const shell = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-view-commands.ts', import.meta.url), 'utf8');
     const ross = readFileSync(new URL('../app/lib/dom/RossAscends-mods.js', import.meta.url), 'utf8');
     const entry = readFileSync(new URL('../app/components/workspace/workspace-entry.ts', import.meta.url), 'utf8');
     assert.match(entry, /installWorkspaceDrawerPorts\(\{ storage: accountStorage, factory: createWorkspaceDrawerService \}\)/);
@@ -188,7 +188,7 @@ test('workspace bootstrap installs drawer service and restores through it', () =
 });
 
 test('drawer commands have one synchronous owner before workspace bootstrap', () => {
-    const shell = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-view-commands.js', import.meta.url), 'utf8');
+    const shell = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-view-commands.ts', import.meta.url), 'utf8');
     assert.match(shell, /getInstalledWorkspaceDrawerService\(\)\?\.close\(/);
     assert.doesNotMatch(shell, /installWorkspaceDrawerPorts\(/);
     assert.doesNotMatch(shell, /function openWorkspaceChildSlotHostImmediate\(/);
@@ -202,7 +202,7 @@ test('shell drawer installation is owned by the typed domain module', () => {
     assert.match(domain, /export function notifyWorkspaceDrawerStateChange/);
     assert.match(domain, /emberdesk:workspace-drawer-change/);
 
-    const shell = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-view-commands.js', import.meta.url), 'utf8');
+    const shell = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-view-commands.ts', import.meta.url), 'utf8');
     assert.match(shell, /import \{[^}]*\bgetInstalledWorkspaceDrawerService\b[^}]*\} from '\.\.\/\.\.\/lib\/workspace-drawer-domain\.ts'/);
     assert.doesNotMatch(shell, /const WORKSPACE_DRAWER_CLOSE_GUARDS/);
     assert.doesNotMatch(shell, /let workspaceDrawerService/);

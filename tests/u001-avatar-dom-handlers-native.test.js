@@ -1,7 +1,7 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
-const source = readFileSync(new URL('../app/components/main-chat/main-chat-runtime.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../app/components/main-chat/main-chat-runtime.ts', import.meta.url), 'utf8');
 
 test('bulk message selection has no legacy row delegate', () => {
     expect(source).not.toContain('delegate(\'click\', \'.mes\', function () {');

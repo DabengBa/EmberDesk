@@ -1,7 +1,7 @@
 import { createMainChatGenerationTransportProjection, streamingProcessor, findRegenerateTurnStart, is_send_press } from '../../lib/generation/facade.js';
 import { createMainChatRowState } from '../../lib/chat/index.js';
 import { animation_duration } from '../../lib/workspace-motion.ts';
-import { chat, chat_metadata, isChatSaving, editedMessageId as this_edit_mes_id } from '../../stores/chat-store.ts';
+import { chat, chat_metadata, isChatSaving, editedMessageId as this_edit_mes_id, type MainChatSnapshot } from '../../stores/chat-store.ts';
 import { getStreamingControlState } from '../../lib/chat/runtime/chat-streaming-control-state.js';
 import { getMainChatStreamingTransportState } from '../../lib/chat/runtime/main-chat-streaming-transport-state.js';
 import { workspaceGeneration, getWorkspaceSendReplyViewport, getFailedWorkspaceReply, itemizedPrompts } from '../../lib/generation/runtime.js';
@@ -24,7 +24,65 @@ import { getComposerValue, getComposerSnapshot } from '../../stores/composer-sto
 import { getMainChatComposerState } from '../../lib/chat/runtime/main-chat-composer-state.js';
 import { settingsOwner } from '../../lib/settings/runtime.js';
 
-export function createMainChatRuntimeProjection(deps) {
+export interface MainChatRuntimeProjectionDeps {
+    getMainChatReactVisibleWindow?: (projectedChat: unknown[]) => { visibleMessageIds: string[]; showMoreVisible: boolean };
+    getMainChatMessageListScrollRestoreSnapshot?: () => unknown;
+    scheduleMainChatMessageListPanelRefresh: () => void;
+    t?: typeof t;
+}
+
+export interface MainChatBridgeStateDeps {
+    getGenerationControlBridgeState: () => { phase: string; activeMessageId: number | null; [key: string]: unknown };
+    getStreamingTransportBridgeState: () => {
+        phase: string;
+        activeMessageId: number | null;
+        observedTokenCount: number;
+        fromFallbackAttempt?: boolean;
+        [key: string]: unknown;
+    };
+    getQuietTransportBridgeState: () => unknown;
+    getMessageUiStateById: () => Record<string | number, Record<string, unknown>>;
+    getVisibleWindow: (projectedChat: unknown[]) => { visibleMessageIds: string[]; showMoreVisible: boolean };
+    getScrollRestoreSnapshot: () => object | null | undefined;
+    isProjectionCleared: () => boolean;
+}
+
+interface MainChatComposerBridgeState {
+    valueLength: number;
+    isEmpty: boolean;
+    canSubmit: boolean;
+    isFocused: boolean;
+    isDisabled: boolean;
+    isGenerating: boolean;
+    activeContext: string;
+    [key: string]: unknown;
+}
+
+interface RuntimeDiagnosticsInput {
+    generationControl?: { phase?: string };
+    composer?: {
+        valueLength?: number;
+        isEmpty?: boolean;
+        canSubmit?: boolean;
+        isFocused?: boolean;
+        isDisabled?: boolean;
+        isGenerating?: boolean;
+        activeContext?: string;
+    };
+    streamingTransport?: {
+        phase?: string;
+        observedTokenCount?: number;
+        activeMessageId?: string | number | null;
+        fromFallbackAttempt?: boolean;
+    };
+}
+
+function getActiveCharacter() {
+    if (this_chid === undefined) return undefined;
+    return characters[Number(this_chid)];
+}
+
+export function createMainChatRuntimeProjection(deps: MainChatRuntimeProjectionDeps) {
     let reactMainChatProjectionCleared = false;
 
     const {
@@ -36,7 +94,7 @@ export function createMainChatRuntimeProjection(deps) {
         setMainChatMessageActionsExpanded,
     } = createMainChatRowState(deps.scheduleMainChatMessageListPanelRefresh);
 
-    let mainChatGenerationTransport;
+    let mainChatGenerationTransport: ReturnType<typeof createMainChatGenerationTransportProjection>;
     mainChatGenerationTransport = createMainChatGenerationTransportProjection({
         storage: globalThis,
         getMessageUiState: () => mainChatMessageUiState,
@@ -51,7 +109,7 @@ export function createMainChatRuntimeProjection(deps) {
         scheduleRefresh: () => deps.scheduleMainChatMessageListPanelRefresh(),
     });
 
-    function writeReactMainChatProjectionCleared(value) {
+    function writeReactMainChatProjectionCleared(value: boolean) {
         reactMainChatProjectionCleared = value;
     }
 
@@ -88,9 +146,9 @@ function getMainChatComposerActiveContext() {
     return typeof name2 === 'string' && name2.trim() ? 'assistant' : 'none';
 }
 
-function getMainChatComposerBridgeState() {
-    const textarea = document.getElementById('send_textarea');
-    const sendButton = document.getElementById('send_but');
+function getMainChatComposerBridgeState(): MainChatComposerBridgeState {
+    const textarea = document.getElementById('send_textarea') as HTMLTextAreaElement | null;
+    const sendButton = document.getElementById('send_but') as HTMLButtonElement | null;
     const activeContext = getMainChatComposerActiveContext();
     const composer = getComposerSnapshot();
     const valueLength = composer.value.length;
@@ -105,7 +163,7 @@ function getMainChatComposerBridgeState() {
         isDisabled: isDisabled,
         isGenerating: isGenerating,
         activeContext,
-    });
+    }) as MainChatComposerBridgeState;
 }
 
 export function ensureMainChatMessageListReactHost() {
@@ -150,7 +208,7 @@ export function cleanupMainChatMessageListReactHost() {
     document.getElementById('nonQRFormItems')?.removeAttribute('data-main-chat-composer-owner');
 }
 
-function syncMainChatRuntimeDiagnostics(chatContainer, { generationControl, composer, streamingTransport } = {}) {
+function syncMainChatRuntimeDiagnostics(chatContainer: HTMLElement | null, { generationControl, composer, streamingTransport }: RuntimeDiagnosticsInput = {}) {
     if (!(chatContainer instanceof HTMLElement)) {
         return;
     }
@@ -173,7 +231,7 @@ function syncMainChatRuntimeDiagnostics(chatContainer, { generationControl, comp
     }
 }
 
-function projectMainChatChat(deps) {
+function projectMainChatChat(deps: MainChatBridgeStateDeps) {
     const chatContainer = document.getElementById('chat');
     const generationControl = deps.getGenerationControlBridgeState();
     const composer = getMainChatComposerBridgeState();
@@ -213,8 +271,8 @@ function projectMainChatChat(deps) {
     return { chatContainer, generationControl, composer, streamingTransport, runView, regenerating, keptMessages, projectedChat, messageUiById, visibleWindow, visibleMessageIds, replyViewport };
 }
 
-function buildGreetingSnapshot(runView) {
-    const options = buildGreetingOptions(characters[this_chid]);
+function buildGreetingSnapshot(runView: { kind?: string } | null | undefined) {
+    const options = buildGreetingOptions(getActiveCharacter());
     const identity = chat.length === 1 ? chat[0]?.extra?.greeting_identity : undefined;
     const current = chat_metadata.greeting ?? (identity?.rendered === chat[0]?.mes ? identity : undefined);
     const selectedIndex = typeof current?.text === 'string'
@@ -242,18 +300,24 @@ function buildGreetingSnapshot(runView) {
     };
 }
 
-function buildMainChatSnapshot(deps, proj) {
+function buildMainChatSnapshot(deps: MainChatBridgeStateDeps, proj: ReturnType<typeof projectMainChatChat>): MainChatSnapshot {
     const { chatContainer, generationControl, composer, streamingTransport, runView, regenerating, keptMessages, projectedChat, messageUiById, visibleWindow, visibleMessageIds, replyViewport } = proj;
+    const activeCharacter = getActiveCharacter();
+    const promptsList = itemizedPrompts as Array<{ mesId?: number | string }>;
     return buildMainChatSnapshotFromLegacyChat({
         chatId: getCurrentChatId(),
         chat: projectedChat,
-        allowExternalMedia: isCharacterExternalMediaAllowed(power_user, characters[this_chid]?.avatar, characters[this_chid]?.canonical_id),
+        allowExternalMedia: isCharacterExternalMediaAllowed(
+            power_user as Parameters<typeof isCharacterExternalMediaAllowed>[0],
+            activeCharacter?.avatar,
+            activeCharacter?.canonical_id,
+        ),
         formatMessage: messageFormatting,
-        timestampForMessage: message => {
-            const momentDate = timestampToMoment(message?.send_date);
+        timestampForMessage: (message: { send_date?: unknown } | null | undefined) => {
+            const momentDate = timestampToMoment(message?.send_date as string | number | undefined);
             return momentDate.isValid() ? formatLocaleDateTime(momentDate.toDate()) : '';
         },
-        avatarUrlForMessage: message => {
+        avatarUrlForMessage: (message: { is_user?: boolean; force_avatar?: string } | null | undefined) => {
             if (message?.is_user) {
                 return default_user_avatar;
             }
@@ -263,23 +327,31 @@ function buildMainChatSnapshot(deps, proj) {
             if (this_chid === undefined) {
                 return system_avatar;
             }
-            const character = characters[this_chid];
+            const character = getActiveCharacter();
             return character?.avatar && character.avatar !== 'none'
                 ? getThumbnailUrl('avatar', character.avatar)
                 : default_avatar;
         },
-        timestampTitleForMessage: message => `${message?.extra?.api ? `${message.extra.api} - ` : ''}${message?.extra?.model ?? ''}`,
-        timerForMessage: message => formatGenerationTimer(
-            message?.gen_started,
-            message?.gen_finished,
-            message?.extra?.token_count,
-            message?.extra?.reasoning_duration,
-            message?.extra?.time_to_first_token,
+        timestampTitleForMessage: (message: { extra?: { api?: string; model?: string } } | null | undefined) => `${message?.extra?.api ? `${message.extra.api} - ` : ''}${message?.extra?.model ?? ''}`,
+        timerForMessage: (message: {
+            gen_started?: Parameters<typeof formatGenerationTimer>[0];
+            gen_finished?: Parameters<typeof formatGenerationTimer>[1];
+            extra?: {
+                token_count?: Parameters<typeof formatGenerationTimer>[2];
+                reasoning_duration?: Parameters<typeof formatGenerationTimer>[3];
+                time_to_first_token?: Parameters<typeof formatGenerationTimer>[4];
+            };
+        } | null | undefined) => formatGenerationTimer(
+            message?.gen_started as Parameters<typeof formatGenerationTimer>[0],
+            message?.gen_finished as Parameters<typeof formatGenerationTimer>[1],
+            message?.extra?.token_count as Parameters<typeof formatGenerationTimer>[2],
+            message?.extra?.reasoning_duration as Parameters<typeof formatGenerationTimer>[3],
+            message?.extra?.time_to_first_token as Parameters<typeof formatGenerationTimer>[4],
         ),
-        mediaDisplayForMessage: message => getMediaDisplay(message),
-        hasItemizedPromptForMessage: (message, messageId) => Array.isArray(itemizedPrompts)
-            && (!regenerating || messageId < keptMessages.length)
-            && itemizedPrompts.some(prompt => Number(prompt?.mesId) === Number(messageId)),
+        mediaDisplayForMessage: (message: Parameters<typeof getMediaDisplay>[0]) => getMediaDisplay(message),
+        hasItemizedPromptForMessage: (_message: unknown, messageId: number | string) => Array.isArray(promptsList)
+            && (!regenerating || Number(messageId) < keptMessages.length)
+            && promptsList.some(prompt => Number(prompt?.mesId) === Number(messageId)),
         visibleMessageIds,
         composer: {
             value: getComposerValue(),
@@ -309,10 +381,10 @@ function buildMainChatSnapshot(deps, proj) {
         },
         turnSummaries: getChatMemoryDisplayItems(),
         greetings: buildGreetingSnapshot(runView),
-    });
+    } as Parameters<typeof buildMainChatSnapshotFromLegacyChat>[0]) as MainChatSnapshot;
 }
 
-export function buildMainChatBridgeState(deps) {
+export function buildMainChatBridgeState(deps: MainChatBridgeStateDeps) {
     const proj = projectMainChatChat(deps);
     const { chatContainer, generationControl, composer, streamingTransport, projectedChat, visibleWindow, visibleMessageIds } = proj;
     syncMainChatRuntimeDiagnostics(chatContainer, { generationControl, composer, streamingTransport });

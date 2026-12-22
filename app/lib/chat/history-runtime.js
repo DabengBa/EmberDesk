@@ -41,7 +41,7 @@ import {
     newAssistantChat,
 } from './session-runtime.js';
 import { canRegenerateLastReply, regenerateLastReply, continueLastReply } from '../generation/runtime.js';
-import { openMessageDelete } from '../../components/main-chat/main-chat-runtime.js';
+import { openMessageDelete } from '../../components/main-chat/main-chat-runtime.ts';
 import { buildWorkspaceRoutePath } from '../../stores/workspace-session-store';
 
 const chatHistoryOperations = chatDomain.createHistoryOperations({

@@ -46,7 +46,7 @@ import { createChatOpsShellStatePorts } from './session-runtime-shell-state.js';
 import { getRequestHeaders } from '../request-context.ts';
 import {
     mainChatMessageUiState,
-} from '../../components/main-chat/main-chat-runtime.js';
+} from '../../components/main-chat/main-chat-runtime.ts';
 import { workspaceGeneration, removeMacros } from '../generation/runtime.js';
 import { saveCharacterDebounced } from '../characters/authoring-runtime.js';
 

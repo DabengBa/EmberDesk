@@ -356,13 +356,13 @@ describe('chat workspace structure', () => {
     });
 
     test('keeps automatic recovery status scoped outside message text', () => {
-        const recoverySource = readRepoFile('app/components/main-chat/main-chat-runtime.js');
+        const recoverySource = readRepoFile('app/components/main-chat/main-chat-runtime.ts');
         const styleSource = readRepoFile('app/styles/workspace-effects.css');
         const messageRowSource = readRepoFile('app/components/main-chat/MainChatMessageRow.tsx');
         const chatStylesSource = (readRepoFile('app/styles/m3-chat.styles.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part1.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part2.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part3.ts') + readRepoFile('app/styles/m3-chat.m3-frame-styles.styles.ts'));
 
-        expect(recoverySource).toContain('function showGenerationAutoRecoveryStatus(messageId, status, recoveryStage = \'primary\')');
-        expect(recoverySource).toContain('function clearGenerationAutoRecoveryStatus(messageId)');
+        expect(recoverySource).toContain('function showGenerationAutoRecoveryStatus(messageId: number, status: unknown, recoveryStage = \'primary\')');
+        expect(recoverySource).toContain('function clearGenerationAutoRecoveryStatus(messageId: number)');
         // DOM placement and status removal are exercised against the production
         // recovery functions in u001-script-recovery-native.test.js.
 
