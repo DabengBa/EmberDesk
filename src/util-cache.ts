@@ -1,4 +1,4 @@
-import bytes from 'bytes';
+import { parseByteSize } from './byte-size.ts';
 
 /** Simple TTL memory cache. */
 export class Cache {
@@ -68,7 +68,7 @@ export class MemoryLimitedMap {
      * @param {string} cacheCapacity - Maximum memory usage in human-readable format (e.g., '1 GB').
      */
     constructor(cacheCapacity: string) {
-        this.maxMemory = bytes.parse(cacheCapacity) ?? 0;
+        this.maxMemory = parseByteSize(cacheCapacity) ?? 0;
         this.currentMemory = 0;
         this.map = new Map();
         this.queue = [];

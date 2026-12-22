@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import process from 'node:process';
 import dns from 'node:dns';
 import ipMatching from 'ip-matching';
-import isDocker from 'is-docker';
 import { filterValidIpPatterns, getIpFromRequest, getRealOrForwardedIp } from '../express-common.ts';
 import type { RequestHandler } from 'express';
 import { color, getConfigValue, safeReadFileSync } from '../util.ts';
@@ -16,6 +15,38 @@ function escapeHtml(value: string): string {
         .replaceAll('>', '&gt;')
         .replaceAll('"', '&quot;')
         .replaceAll("'", '&#x27;');
+}
+
+let isDockerCached: boolean | undefined;
+
+function isDocker(): boolean {
+    if (isDockerCached !== undefined) {
+        return isDockerCached;
+    }
+    const hasDockerEnv = () => {
+        try {
+            fs.statSync('/.dockerenv');
+            return true;
+        } catch {
+            return false;
+        }
+    };
+    const hasDockerCGroup = () => {
+        try {
+            return fs.readFileSync('/proc/self/cgroup', 'utf8').includes('docker');
+        } catch {
+            return false;
+        }
+    };
+    const hasDockerMountInfo = () => {
+        try {
+            return fs.readFileSync('/proc/self/mountinfo', 'utf8').includes('/docker/containers/');
+        } catch {
+            return false;
+        }
+    };
+    isDockerCached = hasDockerEnv() || hasDockerCGroup() || hasDockerMountInfo();
+    return isDockerCached;
 }
 
 const enableForwardedWhitelist = !!getConfigValue('enableForwardedWhitelist', false, 'boolean');

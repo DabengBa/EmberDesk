@@ -1,4 +1,4 @@
-import bytes from 'bytes';
+import { parseByteSize } from '../byte-size.ts';
 import type { Request } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import type { UserDirectoryList } from '../user-types.ts';
@@ -17,8 +17,8 @@ import { listCanonicalWorldInfoBooks } from './world-info-store.ts';
 
 export const ENABLE_ACCOUNTS = !!getConfigValue('enableUserAccounts', false, 'boolean');
 export const ENABLE_REQUEST_COMPRESSION = !!getConfigValue('performance.requestCompression.enabled', false, 'boolean');
-export const REQUEST_COMPRESSION_MIN = bytes.parse(getConfigValue('performance.requestCompression.minPayloadSize', '256kb'));
-export const REQUEST_COMPRESSION_MAX = bytes.parse(getConfigValue('performance.requestCompression.maxPayloadSize', '8mb'));
+export const REQUEST_COMPRESSION_MIN = parseByteSize(getConfigValue('performance.requestCompression.minPayloadSize', '256kb'));
+export const REQUEST_COMPRESSION_MAX = parseByteSize(getConfigValue('performance.requestCompression.maxPayloadSize', '8mb'));
 export const REQUEST_COMPRESSION_TIMEOUT = Number(getConfigValue('performance.requestCompression.timeout', 3000, 'number'));
 
 export function getRequestHandle(request: Request) {

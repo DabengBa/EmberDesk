@@ -7,7 +7,6 @@ const expectedExportNames = [
     'chevrotain',
     'css',
     'DOMPurify',
-    'droll',
     'Fuse',
     'gzip',
     'hljs',

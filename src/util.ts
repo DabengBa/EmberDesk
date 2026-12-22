@@ -9,7 +9,7 @@ import crypto from 'node:crypto';
 
 import mime from 'mime-types';
 import { simpleGit } from 'simple-git';
-import bytes from 'bytes';
+import { formatByteSize } from './byte-size.ts';
 import { LOG_LEVELS, MEDIA_REQUEST_TYPE } from './constants.ts';
 import { setRuntimeLogLevel } from './runtime-log.ts';
 import { serverDirectory } from './server-directory.ts';
@@ -93,7 +93,7 @@ export function getHexString(length: number) {
  * @returns {string} The formatted string (e.g., "1.5 MB")
  */
 export function formatBytes(numBytes: number) {
-    return bytes.format(numBytes) ?? '';
+    return formatByteSize(numBytes) ?? '';
 }
 
 /**

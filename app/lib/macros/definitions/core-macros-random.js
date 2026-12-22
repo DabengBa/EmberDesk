@@ -1,4 +1,5 @@
-import { seedrandom, droll } from '../../shared-libs.ts';
+import { seedrandom } from '../../shared-libs.ts';
+import { rollDice, validateDiceFormula } from '../../utils/dice.ts';
 import { chat_metadata } from '../../../stores/chat-store.ts';
 import { getCharactersOwner } from '../../../stores/characters-store.ts';
 import { getCurrentChatId as _selectChatId } from '../../chat/chat-operations.js';
@@ -40,13 +41,13 @@ function registerDiceMacros() {
                 formula = `1d${formula}`;
             }
 
-            const isValid = droll.validate(formula);
+            const isValid = validateDiceFormula(formula);
             if (!isValid) {
                 warn(`Invalid roll formula: ${formula}`);
                 return '';
             }
 
-            const result = droll.roll(formula);
+            const result = rollDice(formula);
             if (result === false) return '';
             return String(result.total);
         },
