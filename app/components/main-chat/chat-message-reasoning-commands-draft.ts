@@ -1,6 +1,26 @@
 /** Reasoning draft lifecycle and persistence commands. */
-export function createReasoningDraftCommands(deps, { messageAt, isCurrent, patchUi }) {
-    function startMessageReasoningEdit(messageId) {
+import type { MessageCommandEvent, MessageUiState } from './chat-message-commands-core.ts';
+import type { ReasoningCommandContext, ReasoningCommandCoreDeps } from './chat-message-reasoning-commands-core.ts';
+
+export interface ReasoningDraftDeps extends ReasoningCommandCoreDeps {
+    isBlocked: () => boolean;
+    getUiState: (id: number) => MessageUiState | undefined;
+    processReasoning: (text: string) => string;
+    save: () => unknown;
+    emit: (event: MessageCommandEvent, payload: number) => unknown;
+    commitMessageEdit: (id: number) => boolean | Promise<boolean>;
+    cancelMessageEdit: (id: number) => boolean;
+}
+
+interface SetMessageReasoningOptions {
+    applyRegex?: boolean;
+}
+
+export function createReasoningDraftCommands(
+    deps: ReasoningDraftDeps,
+    { messageAt, isCurrent, patchUi }: ReasoningCommandContext,
+) {
+    function startMessageReasoningEdit(messageId: number | string): boolean {
         const id = Number(messageId);
         const message = messageAt(id);
         if (deps.isBlocked() || !message) return false;
@@ -8,14 +28,18 @@ export function createReasoningDraftCommands(deps, { messageAt, isCurrent, patch
         return true;
     }
 
-    function updateMessageReasoningEdit(messageId, text) {
+    function updateMessageReasoningEdit(messageId: number | string, text: unknown): boolean {
         const id = Number(messageId);
         if (!messageAt(id)) return false;
         patchUi(id, { reasoningOpen: true, reasoningEditing: true, reasoningEditText: String(text ?? '') });
         return true;
     }
 
-    async function setMessageReasoning(messageId, text, { applyRegex = true } = {}) {
+    async function setMessageReasoning(
+        messageId: number | string,
+        text: unknown,
+        { applyRegex = true }: SetMessageReasoningOptions = {},
+    ): Promise<boolean> {
         const id = Number(messageId);
         const message = messageAt(id);
         if (!message) return false;
@@ -32,7 +56,7 @@ export function createReasoningDraftCommands(deps, { messageAt, isCurrent, patch
         return isCurrent(id, message, chatId);
     }
 
-    async function commitMessageReasoningEdit(messageId) {
+    async function commitMessageReasoningEdit(messageId: number | string): Promise<boolean> {
         const id = Number(messageId);
         const message = messageAt(id);
         const ui = deps.getUiState(id);
@@ -44,7 +68,7 @@ export function createReasoningDraftCommands(deps, { messageAt, isCurrent, patch
         if (!message.extra || typeof message.extra !== 'object') message.extra = {};
         message.extra.reasoning = reasoning;
         message.extra.reasoning_type = message.extra.reasoning_type ? 'edited' : 'manual';
-        let saved;
+        let saved: unknown;
         try {
             saved = await deps.save();
         } finally {
@@ -57,7 +81,7 @@ export function createReasoningDraftCommands(deps, { messageAt, isCurrent, patch
         return saved !== false;
     }
 
-    async function cancelMessageReasoningEdit(messageId) {
+    async function cancelMessageReasoningEdit(messageId: number | string): Promise<boolean> {
         const id = Number(messageId);
         const message = messageAt(id);
         if (!message) return false;

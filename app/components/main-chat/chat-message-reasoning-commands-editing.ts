@@ -1,6 +1,21 @@
 /** Reasoning view/copy/delete commands. */
-export function createReasoningViewCommands(deps, { messageAt, isCurrent, patchUi }) {
-    function setMessageReasoningOpen(messageId, open) {
+import type { MessageCommandEvent, MessageUiState } from './chat-message-commands-core.ts';
+import type { ReasoningCommandContext, ReasoningCommandCoreDeps } from './chat-message-reasoning-commands-core.ts';
+
+export interface ReasoningViewDeps extends ReasoningCommandCoreDeps {
+    getUiState: (id: number) => MessageUiState | undefined;
+    copyText: (text: string) => unknown;
+    notifyCopied: () => void;
+    confirmReasoningDelete: () => unknown;
+    save: () => unknown;
+    emit: (event: MessageCommandEvent, payload: number) => unknown;
+}
+
+export function createReasoningViewCommands(
+    deps: ReasoningViewDeps,
+    { messageAt, isCurrent, patchUi }: ReasoningCommandContext,
+) {
+    function setMessageReasoningOpen(messageId: number | string, open?: boolean): boolean {
         const id = Number(messageId);
         const message = messageAt(id);
         const ui = deps.getUiState(id);
@@ -10,7 +25,7 @@ export function createReasoningViewCommands(deps, { messageAt, isCurrent, patchU
         return true;
     }
 
-    async function copyMessageReasoning(messageId) {
+    async function copyMessageReasoning(messageId: number | string): Promise<boolean> {
         const reasoning = messageAt(messageId)?.extra?.reasoning;
         if (typeof reasoning !== 'string' || !reasoning) return false;
         await deps.copyText(reasoning);
@@ -18,7 +33,7 @@ export function createReasoningViewCommands(deps, { messageAt, isCurrent, patchU
         return true;
     }
 
-    async function deleteMessageReasoning(messageId) {
+    async function deleteMessageReasoning(messageId: number | string): Promise<boolean> {
         const id = Number(messageId);
         const message = messageAt(id);
         if (!message?.extra) return false;
@@ -38,7 +53,7 @@ export function createReasoningViewCommands(deps, { messageAt, isCurrent, patchU
         return true;
     }
 
-    function collapseAllMessageReasoning() {
+    function collapseAllMessageReasoning(): boolean {
         let changed = false;
         deps.getChat().forEach((message, id) => {
             if (message?.extra?.reasoning || deps.getUiState(id)?.reasoningEditing) {

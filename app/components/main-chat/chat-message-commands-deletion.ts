@@ -1,6 +1,33 @@
 /** Deletion commands for the authoritative chat. */
-export function createMessageDeletionCommands(deps, { messageAt, remapUi }) {
-    async function deleteRange(start, count, { taint = true } = {}) {
+import type {
+    ChatMessageRecord,
+    MessageCommandContext,
+    MessageCommandCoreDeps,
+    MessageCommandEvent,
+} from './chat-message-commands-core.ts';
+
+export interface MessageDeletionDeps extends MessageCommandCoreDeps {
+    isBlocked: () => boolean;
+    taint: () => void;
+    resetWindow: () => void;
+    refresh: () => void;
+    saveDebounced: () => void;
+    save: () => unknown;
+    emit: (event: MessageCommandEvent, payload: number) => unknown;
+    confirmDelete: () => unknown;
+    getBulkRefresh?: () => (() => unknown) | undefined;
+    prepareBulkWindow?: (start: number) => void;
+}
+
+interface DeleteRangeOptions {
+    taint?: boolean;
+}
+
+export function createMessageDeletionCommands(
+    deps: MessageDeletionDeps,
+    { messageAt, remapUi }: Pick<MessageCommandContext, 'messageAt' | 'remapUi'>,
+) {
+    async function deleteRange(start: number | string, count: number, { taint = true }: DeleteRangeOptions = {}): Promise<boolean> {
         const id = Number(start);
         if (deps.isBlocked() || !messageAt(id) || !Number.isInteger(count) || count < 1) return false;
         const chatId = deps.getChatId();
@@ -15,7 +42,7 @@ export function createMessageDeletionCommands(deps, { messageAt, remapUi }) {
         return true;
     }
 
-    async function deleteMessage(messageId, askConfirmation = false) {
+    async function deleteMessage(messageId: number | string, askConfirmation = false): Promise<boolean> {
         const id = Number(messageId), message = messageAt(id);
         if (deps.isBlocked() || !message) return false;
         const chatId = deps.getChatId();
@@ -24,10 +51,10 @@ export function createMessageDeletionCommands(deps, { messageAt, remapUi }) {
         return deleteRange(id, 1);
     }
 
-    async function deleteMatching(predicate) {
+    async function deleteMatching(predicate: (message: ChatMessageRecord, index: number) => unknown): Promise<number> {
         if (deps.isBlocked()) return 0;
         const chat = deps.getChat(), chatId = deps.getChatId();
-        const removed = chat.map((message, index) => predicate(message, index));
+        const removed = chat.map((message, index) => Boolean(predicate(message, index)));
         const count = removed.filter(Boolean).length;
         if (!count) return 0;
         for (let i = removed.length - 1; i >= 0; i--) if (removed[i]) chat.splice(i, 1);
@@ -41,7 +68,7 @@ export function createMessageDeletionCommands(deps, { messageAt, remapUi }) {
         return count;
     }
 
-    async function deleteFrom(start) {
+    async function deleteFrom(start: number | string): Promise<boolean> {
         const id = Number(start), chatId = deps.getChatId();
         if (deps.isBlocked() || !messageAt(id)) return false;
         const refreshBulk = deps.getBulkRefresh?.() ?? deps.refresh;

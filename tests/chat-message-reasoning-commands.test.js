@@ -1,5 +1,5 @@
 import { describe, expect, vi, test } from 'vitest';
-import { createChatMessageReasoningCommands } from '../app/components/main-chat/chat-message-reasoning-commands.js';
+import { createChatMessageReasoningCommands } from '../app/components/main-chat/chat-message-reasoning-commands.ts';
 
 function fixture() {
     let chat = [{ mes: 'body', extra: { reasoning: 'old', reasoning_type: 'model', reasoning_duration: 42 } }];

@@ -16,7 +16,7 @@ vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: value => value }));
 const { eventSource, event_types } = await import('../app/lib/events.ts');
 const { initChatMemory } = await import('../app/lib/chat/memory/chat-memory-service.js');
 const { partitionChatTurns, computeTurnHash } = await import('../app/lib/chat/memory/chat-memory-core.js');
-const { createChatMessageCommands } = await import('../app/components/main-chat/chat-message-commands.js');
+const { createChatMessageCommands } = await import('../app/components/main-chat/chat-message-commands.ts');
 
 let previousLocalStorage;
 let debug;
