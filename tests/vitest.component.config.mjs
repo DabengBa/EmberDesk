@@ -12,7 +12,7 @@ export default defineConfig({
     root: testsRoot,
     plugins: [react(), stylex()],
     optimizeDeps: {
-        include: ['@tanstack/react-query'],
+        include: ['@tanstack/react-query', '@tanstack/react-form', 'zod'],
     },
     server: {
         fs: {

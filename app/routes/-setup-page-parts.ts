@@ -52,18 +52,24 @@ function getDisplayErrorMessage(error: unknown) {
     return error instanceof MessageError ? error.message : String(error);
 }
 
-async function readJsonObject(response: Response) {
-    const data = await response.json().catch(() => ({}));
+async function readJsonObject(response: Response, signal?: AbortSignal) {
+    const data = await response.json().catch((error: unknown) => {
+        if (signal?.aborted) throw signal.reason ?? error;
+        return {};
+    });
     return typeof data === 'object' && data !== null ? data as Record<string, unknown> : {};
 }
 
 export function useSetupModeQuery() {
     return useQuery({
         queryKey: ['setup', 'mode'],
-        queryFn: async () => {
-            const response = await fetch('/api/users/setup-mode').catch(() => { throw new MessageError(translate('Could not read the installation status.')); });
+        queryFn: async ({ signal }) => {
+            const response = await fetch('/api/users/setup-mode', { signal }).catch((error: unknown) => {
+                if (signal.aborted) throw signal.reason ?? error;
+                throw new MessageError(translate('Could not read the installation status.'));
+            });
             if (!response.ok) throw new MessageError(translate('Could not read the installation status.'));
-            const data = await readJsonObject(response);
+            const data = await readJsonObject(response, signal);
             if (data.mode === 'complete') return 'complete' as const;
             return data.mode === 'set-password' ? 'set-password' as const : 'fresh' as const;
         },
@@ -74,10 +80,10 @@ export function useSetupModeQuery() {
 export function useSetupCsrfToken() {
     const query = useQuery({
         queryKey: ['setup', 'csrf-token'],
-        queryFn: async () => {
-            const response = await fetch('/csrf-token');
+        queryFn: async ({ signal }) => {
+            const response = await fetch('/csrf-token', { signal });
             if (!response.ok) throw new MessageError(setupMessages.genericError);
-            const data = await readJsonObject(response);
+            const data = await readJsonObject(response, signal);
             if (typeof data.token !== 'string' || data.token.length === 0) throw new MessageError(setupMessages.genericError);
             return data.token;
         },
