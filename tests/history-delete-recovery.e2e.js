@@ -88,7 +88,7 @@ test('a background edit during an ambiguous deletion is preserved without resurr
     release();
     expect(await deleting).toBe('rejected');
     await expect.poll(() => page.evaluate(async () => {
-        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
         const keys = (await storage.keys()).filter(key => key.startsWith('recovery-v1:playwright-e2e:'));
         return JSON.stringify(await Promise.all(keys.map(key => storage.getItem(key))));
     })).toContain('U004 late edit retained 314159');
@@ -109,7 +109,7 @@ test('an unconfirmed deletion retains the unsaved edit in recovery rather than s
     // The version owner deliberately blocks further saves rather than resurrect it.
     expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat[0].mes)).toBe(message);
     const drafts = await page.evaluate(async () => {
-        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
         const keys = (await storage.keys()).filter(key => key.startsWith('recovery-v1:playwright-e2e:'));
         return Promise.all(keys.map(key => storage.getItem(key)));
     });

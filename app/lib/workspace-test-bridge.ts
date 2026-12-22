@@ -23,6 +23,7 @@ async function loadFoundationModule(): Promise<Record<string, unknown>> {
         import('./tokenizers/index'),
         import('./utils/index'),
         import('./shared-libs'),
+        import('./indexeddb-kv'),
         import('./regex/engine.js'),
         import('./regex/shell-context.js'),
         import('./world-info/ui-ports.js'),

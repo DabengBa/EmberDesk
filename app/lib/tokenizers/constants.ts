@@ -1,4 +1,4 @@
-import localforage from 'localforage';
+import { createIndexedDbKvStore, type IndexedDbKvStore } from '../indexeddb-kv.ts';
 
 const BYTES_PER_TOKEN = 3.35;
 
@@ -102,11 +102,11 @@ export const TOKENIZER_URLS: Record<number, TokenizerEndpointSet> = {
 };
 
 const textEncoder = new TextEncoder();
-let objectStore: LocalForage | null = null;
+let objectStore: IndexedDbKvStore | null = null;
 
-function getObjectStore(): LocalForage {
+function getObjectStore(): IndexedDbKvStore {
     if (!objectStore) {
-        objectStore = localforage.createInstance({ name: 'SillyTavern_ChatCompletions' });
+        objectStore = createIndexedDbKvStore({ name: 'SillyTavern_ChatCompletions' });
     }
     return objectStore;
 }
