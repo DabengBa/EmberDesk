@@ -2,7 +2,7 @@ import { ContractButton } from '../contract/ContractButton';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import type { createPopper } from '@popperjs/core';
+import type { createPopper } from '../../lib/dom/floating-position';
 import { cancelOpacity, transitionOpacity } from '../../lib/chat/ui-motion';
 import { createOptionsMenuController } from '../../lib/history-panel-service';
 import { optionsMenuStyles as styles } from './options-menu.styles';

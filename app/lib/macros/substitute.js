@@ -1,7 +1,6 @@
 import { MacroEnvBuilder } from './engine/MacroEnvBuilder.js';
 import { MacroEngine } from './engine/MacroEngine.js';
 import { registerRegexShellContext } from '../regex/shell-context.js';
-import Handlebars from 'handlebars';
 
 /**
  * @deprecated Function is not needed anymore, as the new signature of substituteParams is more flexible.
@@ -103,32 +102,4 @@ export function substituteParams(content, options = {}) {
 
 registerRegexShellContext({ substituteParams, substituteParamsExtended });
 
-/**
- * Extracts the contents of bias macros from a message.
- * @param {string} message Message text
- * @returns {string} Message bias extracted from the message (or an empty string if not found)
- */
-export function extractMessageBias(message) {
-    if (!message) {
-        return '';
-    }
-
-    try {
-        const biasHandlebars = Handlebars.create();
-        const biasMatches = [];
-        biasHandlebars.registerHelper('bias', function (text) {
-            biasMatches.push(text);
-            return '';
-        });
-        const template = biasHandlebars.compile(message);
-        template({});
-
-        if (biasMatches && biasMatches.length > 0) {
-            return ` ${biasMatches.join(' ')}`;
-        }
-
-        return '';
-    } catch {
-        return '';
-    }
-}
+export { extractMessageBias } from './bias.ts';

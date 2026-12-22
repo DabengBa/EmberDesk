@@ -93,6 +93,8 @@ function createExportPopupControllerFor(deps) {
             if (popup) popup.style.display = 'block';
         },
         hide: () => {
+            getPopper()?.destroy();
+            setPopper(null);
             const popup = getPopup();
             if (popup) popup.style.display = 'none';
         },

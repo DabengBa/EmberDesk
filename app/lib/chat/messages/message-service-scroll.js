@@ -1,4 +1,5 @@
 import { requireMessageShellContext } from '../message-shell-context.ts';
+import { createDateWrapper } from '../../utils/time.ts';
 
 function shell() {
     return requireMessageShellContext();
@@ -47,8 +48,8 @@ export function formatGenerationTimer(gen_started, gen_finished, tokenCount, rea
         return {};
     }
     const dateFormat = 'HH:mm:ss D MMM YYYY';
-    const start = state.moment(gen_started);
-    const finish = state.moment(gen_finished);
+    const start = createDateWrapper(gen_started);
+    const finish = createDateWrapper(gen_finished);
     const seconds = finish.diff(start, 'seconds', true);
     const timerValue = `${seconds.toFixed(1)}s`;
     const timerTitle = [

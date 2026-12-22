@@ -3,7 +3,7 @@ import { validateStoryString } from './power-user-story-validation.js';
 import { stripRetiredPowerUserKeys } from './power-user-retired-settings.js';
 import { performFuzzySearch, fuzzySearchWorldInfo } from './power-user-fuzzy.js';
 export { performFuzzySearch, fuzzySearchWorldInfo };
-import { DOMPurify, Handlebars, lodash } from '../shared-libs.ts';
+import { DOMPurify, lodash } from '../shared-libs.ts';
 import { markCharacterSortChanged } from '../characters/sort-save-guard.ts';
 
 import { chat } from '../../stores/chat-store.ts';
@@ -237,14 +237,14 @@ export function renderStoryString(params, { customStoryString = null, customCont
         // Validate and log possible warnings/errors
         validateStoryString(storyString, params);
 
-        // compile the story string template into a function, with no HTML escaping
-        const compiledTemplate = Handlebars.compile(storyString, { noEscape: true });
-
-        // render the story string template with the given params
-        let output = compiledTemplate(params);
-
-        // substitute {{macro}} params that are not defined in the story string
-        output = substituteParams(output, { name1Override: params.user, name2Override: params.char, promptMap });
+        // render the story string template and substitute macros using the native macro engine
+        let output = substituteParams(storyString, {
+            name1Override: params.user,
+            name2Override: params.char,
+            replaceCharacterCard: true,
+            dynamicMacros: params,
+            promptMap,
+        });
 
         // remove leading newlines
         output = output.replace(/^\n+/, '');
