@@ -3,7 +3,6 @@ import { afterAll, beforeEach, expect, vi, test } from 'vitest';
 // Exercise the real tokenizer and request context; isolate browser and storage boundaries.
 const characters = [{ chat: '' }];
 const settings = { openai_model: 'gpt-test' };
-vi.doMock('localforage', () => ({ default: { createInstance: () => ({}) } }));
 
 const { getCharactersOwner } = await import('../app/stores/characters-store.ts');
 const { getWorkspaceSettingsOwner } = await import('../app/lib/settings/workspace-settings.ts');

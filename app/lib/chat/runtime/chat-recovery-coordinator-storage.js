@@ -1,16 +1,13 @@
-import { localforage } from '../../shared-libs.ts';
+import { createIndexedDbKvStore } from '../../indexeddb-kv.ts';
 import toastr from '../../notifications.js';
 import { getRequestHeaders } from '../../request-context.ts';
 import { getCurrentUserHandle } from '../../user.ts';
 import { createChatRecoveryDrafts, createPendingChatRecovery, createConditionalHistoryDelete, createIndexedDbDeleteAtomic } from '../../chat-recovery-drafts.ts';
 
 export function initializeChatRecoveryStorage({ snapshot, isLiveHistoryTarget }) {
-    const storage = localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+    const storage = createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
     const chatRecoveryDrafts = createChatRecoveryDrafts({ storage, newId: () => crypto.randomUUID(), now: () => Date.now() });
-    const atomic = createIndexedDbDeleteAtomic('EmberDesk_ChatRecovery', 'keyvaluepairs', async () => {
-        await storage.ready();
-        if (storage.driver() !== localforage.INDEXEDDB) throw new Error('IndexedDB recovery storage is unavailable');
-    });
+    const atomic = createIndexedDbDeleteAtomic('EmberDesk_ChatRecovery', 'keyvaluepairs', () => storage.ready());
     const conditionalHistoryDelete = createConditionalHistoryDelete({
         storage,
         atomic,

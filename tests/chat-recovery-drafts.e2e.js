@@ -48,7 +48,7 @@ test('a stale ordinary save preserves local edits for recovery after reload', as
         await second.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat.push({ name: 'You', is_user: true, mes: 'later local edit 4836' }));
         await fillConnectedComposer(second, 'later composer text 4836');
         await expect.poll(() => second.evaluate(async () => {
-            const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+            const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
             return JSON.stringify(await Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key))));
         }), { timeout: 7000 }).toContain('later composer text 4836');
         await second.reload();
@@ -155,7 +155,7 @@ test('a delayed ordinary save conflict checkpoints edits before allowing a chat 
             return state.characters[state.characterId].name;
         })).toBe('Dev Character 042');
         const drafts = await second.evaluate(async () => {
-            const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+            const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
             return Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key)));
         });
         const draft = drafts.find(item => item.identity.avatar === target.avatar && item.identity.chat === target.file
@@ -214,7 +214,7 @@ test('character library publication cannot discard edits while a save conflict i
         release();
         await page.evaluate(async () => { await window.librarySave; await window.libraryPublication; });
         const drafts = await page.evaluate(async () => {
-            const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+            const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
             return Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key)));
         });
         expect(drafts.some(draft => draft.identity.avatar === identity.avatar && draft.identity.chat === identity.chat
@@ -307,7 +307,7 @@ test('a missing character library entry preserves an unconfirmed chat before rel
     await navigation;
     await testSetup.awaitST({ page });
     const drafts = await page.evaluate(async () => {
-        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
         return Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key)));
     });
     const draft = drafts.find(item => item.identity.avatar === identity.avatar && item.identity.chat === identity.chat);
@@ -350,7 +350,7 @@ for (const action of ['create', 'rename']) {
             const result = await page.evaluate(async identity => {
                 const { getContext } = await window.__emberDeskTest.load('st-context');
                 const state = getContext();
-                const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+                const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
                 const drafts = await Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key)));
                 return { current: state.characters[state.characterId]?.avatar, messages: state.chat.map(item => item.mes), drafts: drafts.filter(item => item.identity.avatar === identity.avatar && item.identity.chat === identity.chat) };
             }, identity);
@@ -440,7 +440,7 @@ test('creating a character preserves an unconfirmed chat save', async ({ page })
         return state.characters[state.characterId]?.avatar;
     })).toBe(created.avatar);
     const drafts = await page.evaluate(async () => {
-        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
         return Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key)));
     });
     const draft = drafts.find(item => item.identity.avatar === identity.avatar && item.identity.chat === identity.chat);
@@ -484,7 +484,7 @@ test('renaming a character preserves an unconfirmed chat save', async ({ page })
     await page.unroute('**/api/chats/save');
     expect(await page.evaluate(async () => (await window.__emberDeskTest.load('character-lifecycle')).renameCharacter('Rename recovery proof 038', { silent: true, renameChats: false }))).toBe(true);
     const drafts = await page.evaluate(async () => {
-        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
         return Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key)));
     });
     const draft = drafts.find(item => item.identity.avatar === identity.avatar && item.identity.chat === identity.chat);
@@ -513,7 +513,7 @@ test('an ambiguous ordinary save retains edits before switching chats', async ({
         await state.selectCharacterById(state.characters.findIndex(character => character.name === 'Dev Character 042'));
     });
     const drafts = await page.evaluate(async () => {
-        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
         return Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key)));
     });
     const draft = drafts.find(item => item.identity.avatar === target.avatar && item.identity.chat === target.chat);
@@ -538,7 +538,7 @@ test('an injected integrity response preserves edits before the legacy reload di
     const dialog = page.locator('dialog[open]').filter({ hasText: /integrity|完整性/i });
     await expect(dialog).toBeVisible();
     const stored = await page.evaluate(async identity => {
-        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
         const drafts = await Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key)));
         return drafts.find(draft => draft.identity.avatar === identity.avatar && draft.identity.chat === identity.chat);
     }, identity);
@@ -551,7 +551,7 @@ test('an injected integrity response preserves edits before the legacy reload di
     await reload;
     await testSetup.awaitST({ page });
     const afterReload = await page.evaluate(async id => {
-        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
         const drafts = await Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key)));
         return drafts.find(draft => draft.id === id);
     }, stored.id);
@@ -682,7 +682,7 @@ test('an unknown save outcome persists a recovery draft before it recommends rel
     expect(attempts).toBe(2);
     await expect(page.locator('#toast-container')).toContainText(/saved.*recovery drafts/i);
     const stored = await page.evaluate(async identity => {
-        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
         const drafts = await Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key)));
         return drafts.find(draft => draft.identity.avatar === identity.avatar && draft.identity.chat === identity.chat);
     }, identity);
@@ -750,7 +750,7 @@ test('an unknown save outcome does not advise reload when recovery storage fails
     await page.unroute('**/api/chats/save');
     expect(await page.evaluate(async () => (await window.__emberDeskTest.load('chat-ops')).saveChat())).toBe(true);
     expect(await page.evaluate(async () => {
-        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
         return JSON.stringify(await Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key))));
     })).toContain('unknown storage failure memory edit 6402');
 });
@@ -798,7 +798,7 @@ test('a save conflict reports failed recovery storage and can retry after storag
         expect(await second.evaluate(async () => (await window.__emberDeskTest.load('chat-ops')).saveChat())).toBe(false);
         await expect(second.locator('#toast-container')).toContainText(/recovery drafts/i);
         await expect.poll(() => second.evaluate(async () => {
-            const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+            const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
             return JSON.stringify(await Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:')).map(key => storage.getItem(key))));
         })).toContain('quota recovery 7741');
     } finally { await second.close(); }
@@ -868,7 +868,7 @@ test('one tab confirming deletion does not discard another tab when its checkpoi
                 await state.selectCharacterById(state.characters.findIndex(character => character.name === 'Dev Character 047'));
             });
             const saved = await second.evaluate(async () => {
-                const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+                const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
                 return Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:playwright-e2e:')).map(key => storage.getItem(key)));
             });
             const copies = saved.filter(draft => draft.identity.chat === file);
@@ -992,12 +992,12 @@ test('two tabs protect a newer saved version from an older current-chat delete a
         await second.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat.push({ name: 'You', is_user: true, mes: 'conflict late local 5349' }));
         await fillConnectedComposer(second, 'conflict composer 5349');
         await expect.poll(() => second.evaluate(async () => {
-            const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+            const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
             const keys = (await storage.keys()).filter(key => key.startsWith('recovery-v1:'));
             return JSON.stringify(await Promise.all(keys.map(key => storage.getItem(key))));
         }), { timeout: 7000 }).toContain('conflict late local 5349');
         await expect.poll(() => second.evaluate(async () => {
-            const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+            const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
             const keys = (await storage.keys()).filter(key => key.startsWith('recovery-v1:'));
             return JSON.stringify(await Promise.all(keys.map(key => storage.getItem(key))));
         })).toContain('conflict composer 5349');
@@ -1041,7 +1041,7 @@ test('active chat deletion uses its loaded version and retains a recovery draft'
     expect(deletes).toHaveLength(1);
     expect(deletes[0]).toMatchObject({ chatfile: `${outcome}.jsonl`, version: expect.stringMatching(/^[0-9a-f]{32}$/), operationId: expect.any(String) });
     const drafts = await page.evaluate(async () => {
-        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
         const keys = (await storage.keys()).filter(key => key.startsWith('recovery-v1:'));
         return Promise.all(keys.map(key => storage.getItem(key)));
     });
@@ -1081,7 +1081,7 @@ test('current chat retries a committed lost response without reading a new versi
     expect(requests).toHaveLength(2);
     expect(requests[1]).toEqual(requests[0]);
     const saved = await page.evaluate(async () => {
-        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
         const keys = (await storage.keys()).filter(key => key.startsWith('recovery-v1:playwright-e2e:'));
         return Promise.all(keys.map(key => storage.getItem(key)));
     });
@@ -1187,7 +1187,7 @@ test('confirmed current deletion stays retryable if its final recovery checkpoin
     expect(requests).toHaveLength(2);
     expect(requests[1]).toEqual(requests[0]);
     const saved = await page.evaluate(async () => {
-        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
         return Promise.all((await storage.keys()).filter(key => key.startsWith('recovery-v1:playwright-e2e:')).map(key => storage.getItem(key)));
     });
     expect(saved.some(draft => draft.identity.chat === file && draft.snapshot.messages.some(message => message.mes === 'late edit after deletion committed'))).toBe(true);
@@ -1277,7 +1277,7 @@ test('recovery UI hides another account and retries an ambiguous restore unchang
         const context = getContext();
         const index = context.characters.findIndex(character => character.name === 'Dev Character 047');
         await context.selectCharacterById(index);
-        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
         const draft = { version: 1, id: 'ui-retry-draft', identity: { avatar: context.characters[index].avatar, chat: 'visible-draft' }, updatedAt: Date.now(), snapshot: { metadata: {}, messages: [{ name: 'Test', mes: 'recover me', is_user: true, is_system: false, send_date: Date.now() }] } };
         await storage.setItem('recovery-v1:playwright-e2e:ui-retry-draft', draft);
         await storage.setItem('recovery-v1:other-account:other-id', { ...draft, id: 'other-id', identity: { ...draft.identity, chat: 'private-other-account' } });
@@ -1316,7 +1316,7 @@ test('recovery creates a separate chat and retains the local export', async ({ p
         const index = context.characters.findIndex(character => character.name === 'Dev Character 047');
         await context.selectCharacterById(index);
         const avatar = context.characters[index].avatar;
-        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
         await storage.setItem('recovery-v1:playwright-e2e:browser-restore-test', {
             version: 1, id: 'browser-restore-test', identity: { avatar, chat: 'original' }, updatedAt: Date.now(),
             snapshot: { metadata: {}, messages: [{ name: 'Test', mes: 'Recovered exact text', is_user: true, is_system: false, send_date: Date.now() }] },
@@ -1470,7 +1470,7 @@ test('an IndexedDB deletion transaction failure leaves the recovery draft and se
     expect(error).toBe('QuotaExceededError');
     expect(requests).toBe(0);
     expect(await page.evaluate(async () => {
-        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
         return (await storage.keys()).filter(key => key.startsWith('recovery-v1:')).length;
     })).toBeGreaterThan(0);
     expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chat.length)).toBeGreaterThan(0);

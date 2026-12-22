@@ -13,7 +13,6 @@ const expectedExportNames = [
     'Handlebars',
     'hljs',
     'isProbablyReaderable',
-    'localforage',
     'lodash',
     'moment',
     'Readability',

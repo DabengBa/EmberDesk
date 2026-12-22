@@ -1,7 +1,6 @@
 import lodash from 'lodash';
 import Fuse from 'fuse.js';
 import DOMPurify from 'dompurify';
-import localforage from 'localforage';
 import Handlebars from 'handlebars';
 import css from '@adobe/css-tools';
 import { isProbablyReaderable, Readability } from '@mozilla/readability';
@@ -22,7 +21,6 @@ export {
     Handlebars,
     hljs,
     isProbablyReaderable,
-    localforage,
     lodash,
     moment,
     Readability,

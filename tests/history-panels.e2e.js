@@ -346,7 +346,7 @@ isolatedTest('history row deletion waits for the real delete response before res
     await expect(page.locator('#toast-container .toast-error')).toHaveCount(0);
     expect(await page.evaluate(async () => (await window.__emberDeskTest.load('st-context')).getContext().chatId)).not.toBe(name);
     await expect.poll(() => page.evaluate(async () => {
-        const storage = (await window.__emberDeskTest.load('foundation')).localforage.createInstance({ name: 'EmberDesk_ChatRecovery' });
+        const storage = (await window.__emberDeskTest.load('foundation')).createIndexedDbKvStore({ name: 'EmberDesk_ChatRecovery' });
         const keys = (await storage.keys()).filter(key => key.startsWith('recovery-v1:playwright-e2e:'));
         return JSON.stringify(await Promise.all(keys.map(key => storage.getItem(key))));
     })).toContain('history pending delete late edit proof');
