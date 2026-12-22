@@ -14,7 +14,13 @@ async function preferences(avatar_url?: string, enabled?: boolean): Promise<Pref
 export function RubySwitch({ avatar }: { avatar?: string }) {
     const client = useQueryClient();
     const queryKey = ['ruby-preferences', avatar];
-    const { data, isError } = useQuery({ queryKey, queryFn: () => preferences(avatar), staleTime: 0 });
+    const { data, isError } = useQuery({
+        queryKey,
+        queryFn: () => preferences(avatar),
+        staleTime: 0,
+        retry: 1,
+        refetchOnReconnect: true,
+    });
     const change = useMutation({
         mutationFn: (enabled: boolean) => preferences(avatar, enabled),
         onSuccess(result) {

@@ -15,7 +15,15 @@ import { AppHotkeysRoot } from './components/hotkeys/AppHotkeysRoot';
 import './styles/workspace-effects.css';
 
 const router = createRouter();
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+    defaultOptions: {
+        queries: {
+            retry: false,
+            refetchOnWindowFocus: false,
+            refetchOnReconnect: false,
+        },
+    },
+});
 
 type WorkspaceTestBridge = {
     load: (key: string) => Promise<Record<string, unknown>>;

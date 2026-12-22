@@ -1,10 +1,14 @@
-import { createChatMessageReasoningCommands } from './chat-message-reasoning-commands.js';
-import { createMessageCommandContext } from './chat-message-commands-core.js';
-import { createMessageEditingCommands } from './chat-message-commands-editing.js';
-import { createMessageDeletionCommands } from './chat-message-commands-deletion.js';
+import { createChatMessageReasoningCommands, type ChatMessageReasoningCommandDeps } from './chat-message-reasoning-commands.ts';
+import { createMessageCommandContext } from './chat-message-commands-core.ts';
+import { createMessageEditingCommands, type MessageEditingDeps } from './chat-message-commands-editing.ts';
+import { createMessageDeletionCommands, type MessageDeletionDeps } from './chat-message-commands-deletion.ts';
+
+type ChatMessageCommandDeps = MessageEditingDeps
+    & MessageDeletionDeps
+    & Omit<ChatMessageReasoningCommandDeps, 'commitMessageEdit' | 'cancelMessageEdit'>;
 
 /** One mutation entry for message actions; chat remains the compatibility authority. */
-export function createChatMessageCommands(deps) {
+export function createChatMessageCommands(deps: ChatMessageCommandDeps) {
     const context = createMessageCommandContext(deps);
     const editing = createMessageEditingCommands(deps, context);
     const deletion = createMessageDeletionCommands(deps, context);

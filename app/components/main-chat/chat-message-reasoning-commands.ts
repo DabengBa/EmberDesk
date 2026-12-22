@@ -1,9 +1,11 @@
 /** Message reasoning commands operate on the authoritative chat and transient UI state. */
-import { createReasoningCommandContext } from './chat-message-reasoning-commands-core.js';
-import { createReasoningViewCommands } from './chat-message-reasoning-commands-editing.js';
-import { createReasoningDraftCommands } from './chat-message-reasoning-commands-draft.js';
+import { createReasoningCommandContext } from './chat-message-reasoning-commands-core.ts';
+import { createReasoningViewCommands, type ReasoningViewDeps } from './chat-message-reasoning-commands-editing.ts';
+import { createReasoningDraftCommands, type ReasoningDraftDeps } from './chat-message-reasoning-commands-draft.ts';
 
-export function createChatMessageReasoningCommands(deps) {
+export type ChatMessageReasoningCommandDeps = ReasoningViewDeps & ReasoningDraftDeps;
+
+export function createChatMessageReasoningCommands(deps: ChatMessageReasoningCommandDeps) {
     const context = createReasoningCommandContext(deps);
     const view = createReasoningViewCommands(deps, context);
     const draft = createReasoningDraftCommands(deps, context);

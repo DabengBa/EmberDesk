@@ -1,4 +1,4 @@
-import { createChatMessageCommands } from './chat-message-commands.js';
+import { createChatMessageCommands } from './chat-message-commands.ts';
 import { createChatMessageRowCommands } from '../../lib/chat/messages/chat-message-row-commands.js';
 import { uuidv4 } from '../../lib/utils/index.ts';
 import { POPUP_TYPE, Popup, callGenericPopup } from '../../lib/dialogs/popup.js';
