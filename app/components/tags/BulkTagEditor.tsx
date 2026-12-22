@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useHotkey } from '@tanstack/react-hotkeys';
 import * as stylex from '@stylexjs/stylex';
 import { ContractButton } from '../contract/ContractButton';
 import { t, translate, useTranslated } from '../../lib/i18n/index.ts';
@@ -32,6 +33,11 @@ type Suggestion = BulkSuggestion;
  * React owns markup/input; the runtime owns the tag map and persistence.
  */
 export function BulkTagEditor({ runtime, avatars = [], onClose, onOpenTagManager }: BulkTagEditorProps) {
+    useHotkey('Escape', () => {
+        if (!document.querySelector('dialog[open]')) {
+            onClose?.();
+        }
+    }, { enabled: Boolean(onClose), ignoreInputs: false });
     useTranslated('');
     const snapshot = useSyncExternalStore(runtime.subscribe, runtime.getSnapshot, runtime.getSnapshot);
     const { commands } = runtime;

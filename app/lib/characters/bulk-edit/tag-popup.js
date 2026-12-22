@@ -7,11 +7,10 @@ import { t } from '../../i18n/runtime.ts';
 
 /**
  * Represents a tag control not bound to a single character.
- * Owns the shadow popup DOM, its Escape listener, and command-idle tracking.
+ * Owns the shadow popup DOM and command-idle tracking.
  */
 export class BulkTagPopupHandler {
     #previousFocus = null;
-    #escapeListener = null;
     #popup = null;
     #cleanup = null;
     #generation = 0;
@@ -89,13 +88,6 @@ export class BulkTagPopupHandler {
         popup.append(body);
         document.body.append(popup);
         this.#popup = popup;
-        this.#escapeListener = event => {
-            if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
-                event.stopPropagation();
-                this.hide();
-            }
-        };
-        document.addEventListener('keydown', this.#escapeListener);
         try {
             const panels = await import('../../../workspace-panels.tsx');
             if (generation !== this.#generation || this.#popup !== popup) return;
@@ -114,8 +106,6 @@ export class BulkTagPopupHandler {
 
     hide() {
         ++this.#generation;
-        if (this.#escapeListener) document.removeEventListener('keydown', this.#escapeListener);
-        this.#escapeListener = null;
         const hadFocus = this.#popup?.contains(document.activeElement);
         this.#cleanup?.();
         this.#cleanup = null;
