@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import { getPath, setPath, unsetPath } from '../object-utils.ts';
 
 import { deepMerge, humanizedDateTime, tryParse } from '../util.ts';
 import { normalizeTalkativeness } from './character-card-helpers.ts';
@@ -64,18 +64,18 @@ export function convertToV2(char: Card, directories: UserDirectoryList) {
 }
 
 export function readFromV2(char: Card) {
-    if (_.isUndefined(char.data)) {
+    if (char.data === undefined) {
         console.warn(`Char ${char.name} has Spec v2 data missing`);
         return char;
     }
 
     // If 'json_data' was already saved, don't let it propagate
-    _.unset(char, 'json_data');
+    unsetPath(char, 'json_data');
 
     // The personality field is retired in EmberDesk; imported cards keep working
     // because foreign `personality` payloads are simply dropped below.
-    _.unset(char, 'personality');
-    _.unset(char, 'data.personality');
+    unsetPath(char, 'personality');
+    unsetPath(char, 'data.personality');
     for (const path of [
         'mes_example',
         'data.mes_example',
@@ -83,7 +83,7 @@ export function readFromV2(char: Card) {
         'data.post_history_instructions',
         'data.extensions.depth_prompt',
     ]) {
-        _.unset(char, path);
+        unsetPath(char, path);
     }
 
     const fieldMappings = {
@@ -97,11 +97,11 @@ export function readFromV2(char: Card) {
         tags: 'tags',
     };
 
-    _.forEach(fieldMappings, (v2Path, charField) => {
+    for (const [charField, v2Path] of Object.entries(fieldMappings)) {
         //console.info(`Migrating field: ${charField} from ${v2Path}`);
-        const v2Value = _.get(char.data, v2Path);
+        const v2Value = getPath(char.data, v2Path);
         let normalizedValue = v2Value;
-        if (_.isUndefined(v2Value)) {
+        if (v2Value === undefined) {
             let defaultValue: number | boolean | undefined = undefined;
 
             // Backfill default values for missing ST extension fields
@@ -113,12 +113,12 @@ export function readFromV2(char: Card) {
                 defaultValue = false;
             }
 
-            if (!_.isUndefined(defaultValue)) {
+            if (defaultValue !== undefined) {
                 //console.info(`Spec v2 extension data missing for field: ${charField}, using default value: ${defaultValue}`);
                 normalizedValue = defaultValue;
             } else {
                 console.warn(`Char ${char.name} has Spec v2 data missing for unknown field: ${charField}`);
-                return;
+                continue;
             }
         }
 
@@ -126,11 +126,11 @@ export function readFromV2(char: Card) {
             normalizedValue = normalizeTalkativeness(normalizedValue);
         }
 
-        if (!_.isUndefined(char[charField]) && String(char[charField]) !== String(normalizedValue)) {
+        if (char[charField] !== undefined && String(char[charField]) !== String(normalizedValue)) {
             console.warn(`Char ${char.name} has Spec v2 data mismatch with Spec v1 for field: ${charField}`, char[charField], v2Value);
         }
         char[charField] = normalizedValue;
-    });
+    }
 
     char.chat = char.chat ?? `${char.name} - ${humanizedDateTime()}`;
 
@@ -148,12 +148,12 @@ export function charaFormatData(data: CardForm, directories: UserDirectoryList) 
     const char = tryParse(data.json_data) || {};
 
     // Prevent erroneous 'json_data' recursive saving
-    _.unset(char, 'json_data');
+    unsetPath(char, 'json_data');
 
     // The personality field is retired; drop any foreign payload that piggybacks
     // on imported json_data instead of re-homing it onto the character.
-    _.unset(char, 'personality');
-    _.unset(char, 'data.personality');
+    unsetPath(char, 'personality');
+    unsetPath(char, 'data.personality');
 
     // Checks if data.alternate_greetings is an array, a string, or neither, and acts accordingly. (expected to be an array of strings)
     const getAlternateGreetings = (data: CardForm) => {
@@ -163,42 +163,42 @@ export function charaFormatData(data: CardForm, directories: UserDirectoryList) 
     };
 
     // Spec V1 fields
-    _.set(char, 'name', data.ch_name);
-    _.set(char, 'description', data.description || '');
-    _.set(char, 'scenario', data.scenario || '');
-    _.set(char, 'first_mes', data.first_mes || '');
+    setPath(char, 'name', data.ch_name);
+    setPath(char, 'description', data.description || '');
+    setPath(char, 'scenario', data.scenario || '');
+    setPath(char, 'first_mes', data.first_mes || '');
 
 
     // Old ST extension fields (for backward compatibility, will be deprecated)
     const talkativeness = normalizeTalkativeness(data.talkativeness);
-    _.set(char, 'creatorcomment', data.creator_notes || '');
-    _.set(char, 'avatar', 'none');
-    _.set(char, 'chat', data.ch_name + ' - ' + humanizedDateTime());
-    _.set(char, 'talkativeness', talkativeness);
-    _.set(char, 'fav', data.fav == 'true');
-    _.set(char, 'tags', typeof data.tags == 'string' ? (data.tags.split(',').map(x => x.trim()).filter(x => x)) : data.tags || []);
+    setPath(char, 'creatorcomment', data.creator_notes || '');
+    setPath(char, 'avatar', 'none');
+    setPath(char, 'chat', data.ch_name + ' - ' + humanizedDateTime());
+    setPath(char, 'talkativeness', talkativeness);
+    setPath(char, 'fav', data.fav == 'true');
+    setPath(char, 'tags', typeof data.tags == 'string' ? (data.tags.split(',').map(x => x.trim()).filter(x => x)) : data.tags || []);
 
     // Spec V2 fields
-    _.set(char, 'spec', 'chara_card_v2');
-    _.set(char, 'spec_version', '2.0');
-    _.set(char, 'data.name', data.ch_name);
-    _.set(char, 'data.description', data.description || '');
-    _.set(char, 'data.scenario', data.scenario || '');
-    _.set(char, 'data.first_mes', data.first_mes || '');
+    setPath(char, 'spec', 'chara_card_v2');
+    setPath(char, 'spec_version', '2.0');
+    setPath(char, 'data.name', data.ch_name);
+    setPath(char, 'data.description', data.description || '');
+    setPath(char, 'data.scenario', data.scenario || '');
+    setPath(char, 'data.first_mes', data.first_mes || '');
 
 
     // New V2 fields
-    _.set(char, 'data.creator_notes', data.creator_notes || '');
+    setPath(char, 'data.creator_notes', data.creator_notes || '');
 
-    _.set(char, 'data.tags', typeof data.tags == 'string' ? (data.tags.split(',').map(x => x.trim()).filter(x => x)) : data.tags || []);
-    _.set(char, 'data.creator', data.creator || '');
-    _.set(char, 'data.character_version', data.character_version || '');
-    _.set(char, 'data.alternate_greetings', getAlternateGreetings(data));
+    setPath(char, 'data.tags', typeof data.tags == 'string' ? (data.tags.split(',').map(x => x.trim()).filter(x => x)) : data.tags || []);
+    setPath(char, 'data.creator', data.creator || '');
+    setPath(char, 'data.character_version', data.character_version || '');
+    setPath(char, 'data.alternate_greetings', getAlternateGreetings(data));
 
     // ST extension fields to V2 object
-    _.set(char, 'data.extensions.talkativeness', talkativeness);
-    _.set(char, 'data.extensions.fav', data.fav == 'true');
-    _.set(char, 'data.extensions.world', data.world || '');
+    setPath(char, 'data.extensions.talkativeness', talkativeness);
+    setPath(char, 'data.extensions.fav', data.fav == 'true');
+    setPath(char, 'data.extensions.world', data.world || '');
 
 
     if (data.world) {
@@ -207,12 +207,12 @@ export function charaFormatData(data: CardForm, directories: UserDirectoryList) 
 
             // File was imported - save it to the character book
             if (file && file.originalData) {
-                _.set(char, 'data.character_book', file.originalData);
+                setPath(char, 'data.character_book', file.originalData);
             }
 
             // File was not imported - convert the world info to the character book
             if (file && file.entries) {
-                _.set(char, 'data.character_book', convertWorldInfoToCharacterBook(data.world, file.entries));
+                setPath(char, 'data.character_book', convertWorldInfoToCharacterBook(data.world, file.entries));
             }
         } catch (error) {
             console.warn(`Failed to read world info file: ${data.world}. Character book will not be available.`, error);
@@ -223,7 +223,7 @@ export function charaFormatData(data: CardForm, directories: UserDirectoryList) 
         try {
             const extensions = JSON.parse(data.extensions);
             // Deep merge the extensions object
-            _.set(char, 'data.extensions', deepMerge(char.data.extensions, extensions));
+            setPath(char, 'data.extensions', deepMerge(char.data.extensions, extensions));
         } catch (error) {
             console.warn(`Failed to parse extensions JSON: ${data.extensions}`, error);
         }

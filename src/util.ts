@@ -1,4 +1,4 @@
-import noop from 'lodash/noop.js';
+import { noop } from './object-utils.ts';
 import { getConfigValue } from './util-config.ts';
 import path from 'node:path';
 import fs from 'node:fs';

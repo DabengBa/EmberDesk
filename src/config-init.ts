@@ -3,7 +3,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import yaml from 'yaml';
 import color from 'chalk';
-import _ from 'lodash';
+import {
+    deepEqual,
+    defaultsDeep,
+    getPath,
+    hasPath,
+    isPlainObject,
+    mergeReplaceArrays,
+    setPath,
+    unsetPath,
+} from './object-utils.ts';
 import { sync as writeFileAtomicSync } from 'write-file-atomic';
 import { serverDirectory } from './server-directory.ts';
 import { keyToEnv, setConfigFilePath } from './util.ts';
@@ -122,11 +131,11 @@ function isLegacyCanonicalSqliteBlock(block: unknown): boolean {
     }
     const { slices, ...rest } = block as Record<string, unknown>;
     const expectedTopLevel = Object.fromEntries(LEGACY_CANONICAL_SQLITE_FLAG_KEYS.map(key => [key, false]));
-    if (!_.isEqual(rest, expectedTopLevel)) {
+    if (!deepEqual(rest, expectedTopLevel)) {
         return false;
     }
     return slices === undefined
-        || _.isEqual(slices, { managedMedia: LEGACY_CANONICAL_SQLITE_MANAGED_MEDIA_BLOCK });
+        || deepEqual(slices, { managedMedia: LEGACY_CANONICAL_SQLITE_MANAGED_MEDIA_BLOCK });
 }
 
 function migrateKeys(config: Record<string, unknown>) {
@@ -138,19 +147,19 @@ function migrateKeys(config: Record<string, unknown>) {
             delete process.env[oldEnvKey];
             console.warn(color.yellow(`Warning: Using a deprecated environment variable: ${oldEnvKey}. Please use ${newEnvKey} instead.`));
         }
-        if (_.has(config, oldKey)) {
-            if (!remove) _.set(config, newKey, migrate(_.get(config, oldKey)));
-            _.unset(config, oldKey);
+        if (hasPath(config, oldKey)) {
+            if (!remove) setPath(config, newKey, migrate(getPath(config, oldKey)));
+            unsetPath(config, oldKey);
         }
     }
 
-    if (isLegacyCanonicalSqliteBlock(_.get(config, 'features.storage.canonicalSqlite'))) {
-        _.unset(config, 'features.storage.canonicalSqlite');
+    if (isLegacyCanonicalSqliteBlock(getPath(config, 'features.storage.canonicalSqlite'))) {
+        unsetPath(config, 'features.storage.canonicalSqlite');
     }
 }
 
 function applyDefaults(config: Record<string, unknown>, defaults: AppConfig) {
-    return _.mergeWith({}, defaults, config, (_defaultValue, value) => Array.isArray(value) ? value : undefined);
+    return mergeReplaceArrays({}, defaults, config);
 }
 
 /** Prepare the canonical config, migrating an adjacent legacy YAML file once. */
@@ -171,18 +180,18 @@ export function prepareConfig(requestedPath: string): { configPath: string; conf
     const legacyPath = legacyPaths.find(filename => fs.existsSync(filename));
     if (legacyPath) {
         const value: unknown = yaml.parse(fs.readFileSync(legacyPath, 'utf8')) ?? {};
-        if (!_.isPlainObject(value)) throw new Error(`Invalid configuration in ${legacyPath}: expected a mapping`);
+        if (!isPlainObject(value)) throw new Error(`Invalid configuration in ${legacyPath}: expected a mapping`);
         const original = value as Record<string, unknown>;
-        const config = _.cloneDeep(original);
+        const config = structuredClone(original);
         migrateKeys(config);
         // The old YAML loader expanded arrays only when missing or migrated keys caused a rewrite.
-        if (!_.isEqual(config, original) || !_.isEqual(config, applyDefaults(config, defaults))) {
-            _.defaultsDeep(config, defaults);
+        if (!deepEqual(config, original) || !deepEqual(config, applyDefaults(config, defaults))) {
+            defaultsDeep(config, defaults);
         }
         for (const key of ['port', 'browserLaunch.port', 'heartbeatInterval', 'cors.maxAge']) {
-            const value = _.get(config, key);
+            const value = getPath(config, key);
             if (typeof value === 'string' && Number.isFinite(Number.parseFloat(value))) {
-                _.set(config, key, Number.parseFloat(value));
+                setPath(config, key, Number.parseFloat(value));
             }
         }
         const migrated = validateConfig(config, legacyPath);

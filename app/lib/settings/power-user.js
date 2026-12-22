@@ -3,7 +3,7 @@ import { validateStoryString } from './power-user-story-validation.js';
 import { stripRetiredPowerUserKeys } from './power-user-retired-settings.js';
 import { performFuzzySearch, fuzzySearchWorldInfo } from './power-user-fuzzy.js';
 export { performFuzzySearch, fuzzySearchWorldInfo };
-import { DOMPurify, lodash } from '../shared-libs.ts';
+import { DOMPurify } from '../shared-libs.ts';
 import { markCharacterSortChanged } from '../characters/sort-save-guard.ts';
 
 import { chat } from '../../stores/chat-store.ts';
@@ -119,7 +119,7 @@ function applyFontScale() {
 
 // The Debug Menu surface is retired; keep the registration hook as a no-op
 // so remaining call sites keep resolving without runtime errors.
-export const registerDebugFunction = lodash.noop;
+export const registerDebugFunction = () => {};
 
 export function applyPowerUserSettings() {
     applyFontScale();

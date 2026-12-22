@@ -1,4 +1,3 @@
-import { lodash } from '../../shared-libs.ts';
 import { chat } from '../../../stores/chat-store.ts';
 import { system_avatar, systemUserName } from '../../constants.ts';
 import { setSending } from '../../generation/shared-state-runtime.ts';
@@ -43,38 +42,51 @@ export async function initSystemMessages() {
     /** @type {Record<string, ChatMessage>} */
     const result = {
         /** @type {ChatMessage} */
-        help: lodash.merge(structuredClone(defaultMessage), {
+        help: {
+            ...defaultMessage,
+            extra: {},
             mes: await renderTemplateAsync('help'),
-        }),
+        },
 
         /** @type {ChatMessage} */
-        hotkeys: lodash.merge(structuredClone(defaultMessage), {
+        hotkeys: {
+            ...defaultMessage,
+            extra: {},
             mes: await renderTemplateAsync('hotkeys'),
-        }),
+        },
         /** @type {ChatMessage} */
-        formatting: lodash.merge(structuredClone(defaultMessage), {
+        formatting: {
+            ...defaultMessage,
+            extra: {},
             mes: await renderTemplateAsync('formatting'),
-        }),
+        },
         /** @type {ChatMessage} */
-        macros: lodash.merge(structuredClone(defaultMessage), {
+        macros: {
+            ...defaultMessage,
+            extra: {},
             mes: '',
-        }),
+        },
         /** @type {ChatMessage} */
-        empty: lodash.merge(structuredClone(defaultMessage), {
+        empty: {
+            ...defaultMessage,
+            extra: {},
             mes: 'No one hears you. <b>Hint&#58;</b> choose a character to start chatting.',
-        }),
+        },
         /** @type {ChatMessage} */
-        generic: lodash.merge(structuredClone(defaultMessage), {
+        generic: {
+            ...defaultMessage,
+            extra: {},
             mes: 'Generic system message. User `text` parameter to override the contents',
-        }),
+        },
         /** @type {ChatMessage} */
-        assistant_note: lodash.merge(structuredClone(defaultMessage), {
+        assistant_note: {
+            ...defaultMessage,
             mes: await renderTemplateAsync('assistantNote'),
             extra: {
                 uses_system_ui: true,
                 isSmallSys: true,
             },
-        }),
+        },
     };
 
     Object.assign(system_messages, result);

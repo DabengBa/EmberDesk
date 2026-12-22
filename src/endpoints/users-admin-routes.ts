@@ -3,7 +3,7 @@ import { promises as fsPromises } from 'node:fs';
 
 import storage from 'node-persist';
 import express from 'express';
-import lodash from 'lodash';
+import { deburr } from '../object-utils.ts';
 import { ensureCanonicalSettingsForUser } from './settings-routes.ts';
 import { KEY_PREFIX, toKey, getAllUserHandles } from '../user-storage.ts';
 import { requireAdminMiddleware } from '../user-session.ts';
@@ -20,12 +20,12 @@ export const router = express.Router();
  * - Trims whitespace
  * - Replaces spaces and special characters with hyphens
  * - Removes leading and trailing hyphens
- * - Uses lodash.deburr to remove diacritical marks
+ * - Uses deburr to remove diacritical marks
  * @param {string} text Text to slugify
  * @returns {string} Slugified text
  */
 function slugify(text: unknown): string {
-    return lodash.deburr(String(text ?? '').toLowerCase().trim()).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    return deburr(String(text ?? '').toLowerCase().trim()).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
 router.post('/get', requireAdminMiddleware, async (_request, response) => {

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import _ from 'lodash';
+import { getPath } from './object-utils.ts';
 import sanitize from 'sanitize-filename';
 import { sync as writeFileAtomicSync } from 'write-file-atomic';
 import { extractFileFromZipBuffer, extractFilesFromZipBuffer, normalizeZipEntryPath, ensureDirectory } from './util.ts';
@@ -178,7 +178,7 @@ export class CharXParser {
     }
 
     collectCharXAssets(card: CharXCard) {
-        const assets = _.get(card, 'data.assets');
+        const assets = getPath(card, 'data.assets');
         if (!Array.isArray(assets)) {
             return [];
         }

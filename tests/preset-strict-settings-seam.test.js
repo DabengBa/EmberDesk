@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { afterAll, afterEach, beforeAll, expect, vi, test } from 'vitest';
-import lodash from 'lodash';
+import { getPath, setPath } from '../app/lib/utils/object-path.ts';
 import { createSettingsWriteOwner } from '../app/lib/settings-write-owner.ts';
 import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-settings-persistence.js';
 import { installWorkspaceUiContexts as installWorkspaceUiContextsOwner } from '../app/lib/workspace-ui-contexts.ts';
@@ -68,7 +68,7 @@ async function fixture() {
     const managerEnv = {
         getOpenAIPresetService: openaiApi.getOpenAIPresetService, eventSource, event_types,
         openai_setting_names: names, openai_settings: presets, oai_settings: settings,
-        ensurePlainObject: x => x, lodash, structuredClone,
+        ensurePlainObject: x => x, getPath, setPath, structuredClone,
     };
     const managerCode = managerSource.slice(managerSource.indexOf('let presetManagerContext;'))
         .replaceAll('export async function ', 'async function ').replaceAll('export function ', 'function ');

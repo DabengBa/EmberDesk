@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import { setPath } from '../object-utils.ts';
 
 import { ensureCanonicalSliceBackend } from '../canonical-backend.ts';
 import { getCanonicalStorageStatus, openCanonicalDatabase } from '../canonical-sqlite.ts';
@@ -54,10 +54,10 @@ async function hydrateCanonicalCharacterBooks(payloads: object | object[], { db,
             continue;
         }
         if (book.originalData) {
-            _.set(payload, 'data.character_book', book.originalData);
+            setPath(payload, 'data.character_book', book.originalData);
         }
         if (book.entries) {
-            _.set(payload, 'data.character_book', convertWorldInfoToCharacterBook(worldName, book.entries));
+            setPath(payload, 'data.character_book', convertWorldInfoToCharacterBook(worldName, book.entries));
         }
     }
 }

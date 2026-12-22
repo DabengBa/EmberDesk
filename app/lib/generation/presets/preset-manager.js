@@ -1,5 +1,5 @@
 import toastr from '../../notifications.js';
-import { lodash } from '../../shared-libs.ts';
+import { getPath, setPath } from '../../utils/object-path.ts';
 
 import { eventSource, event_types } from '../../events.ts';
 import { getRequestHeaders } from '../../request-context.ts';
@@ -294,7 +294,7 @@ class PresetManager {
         // Read from settings if the selected preset is the same as the provided name
         if (settings && selectedName === presetName) {
             const settingsExtensions = ensurePlainObject(settings.extensions || {});
-            return path ? lodash.get(settingsExtensions, path, null) : settingsExtensions;
+            return path ? getPath(settingsExtensions, path, null) : settingsExtensions;
         }
 
         // Otherwise, read from the preset by name
@@ -304,7 +304,7 @@ class PresetManager {
         }
 
         const presetExtensions = ensurePlainObject(preset.extensions || {});
-        const value = path ? lodash.get(presetExtensions, path, null) : presetExtensions;
+        const value = path ? getPath(presetExtensions, path, null) : presetExtensions;
         return value;
     }
 
@@ -334,13 +334,13 @@ class PresetManager {
             let settingsCommitted = false;
             const stagedPreset = structuredClone(preset);
             stagedPreset.extensions = ensurePlainObject(stagedPreset.extensions || {});
-            if (path) lodash.set(stagedPreset.extensions, path, value); else stagedPreset.extensions = value;
+            if (path) setPath(stagedPreset.extensions, path, value); else stagedPreset.extensions = value;
             const priorPreset = JSON.stringify(preset);
             const selectionChanged = () => service.getSelectionRevision() !== revision || this.getSelectedPresetName() !== selectedName;
             try {
                 if (selected) {
                     stagedSettings = structuredClone(ensurePlainObject(settings.extensions || {}));
-                    if (path) lodash.set(stagedSettings, path, value); else stagedSettings = value;
+                    if (path) setPath(stagedSettings, path, value); else stagedSettings = value;
                     settings.extensions = stagedSettings;
                     stagedSettingsSnapshot = JSON.stringify(stagedSettings);
                     await saveSettings(0, { strict: true });
@@ -369,7 +369,7 @@ class PresetManager {
         if (settings && selectedName === presetName) {
             // Set the value at the specified path
             settings.extensions = ensurePlainObject(settings.extensions || {});
-            if (path) lodash.set(settings.extensions, path, value); else settings.extensions = value;
+            if (path) setPath(settings.extensions, path, value); else settings.extensions = value;
             await saveSettings();
         }
 
@@ -381,7 +381,7 @@ class PresetManager {
 
         // Set the value at the specified path
         preset.extensions = ensurePlainObject(preset.extensions || {});
-        if (path) lodash.set(preset.extensions, path, value); else preset.extensions = value;
+        if (path) setPath(preset.extensions, path, value); else preset.extensions = value;
 
         // Save the updated preset
         await this.savePreset(presetName, preset, { skipUpdate: true });

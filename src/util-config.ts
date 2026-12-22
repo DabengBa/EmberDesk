@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import _ from 'lodash';
+import { getPath } from './object-utils.ts';
 import chalk from 'chalk';
 import { readConfigFile } from './config-file.ts';
 import type { AppConfig } from './config-schema.ts';
@@ -93,7 +93,7 @@ export function getConfigValue(key: string, defaultValue: any = null, typeConver
             return defaultValue;
         }
         const config = getConfig();
-        return _.get(config, key, defaultValue);
+        return getPath(config, key, defaultValue);
     }
 
     const value = _getValue();
