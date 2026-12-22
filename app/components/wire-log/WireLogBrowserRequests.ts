@@ -1,4 +1,5 @@
-import { useCallback } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/request';
 import { translate } from '../../lib/i18n/index.ts';
 import type { WireLogConfig, WireLogListEntry, WireLogRecord, WireLogStatus } from './types';
@@ -12,97 +13,101 @@ function errorMessageFrom(data: unknown, fallback: string): string {
     return typeof message === 'string' && message ? message : fallback;
 }
 
-function functionErrorMessage(error: unknown): string {
+export function wireLogErrorMessage(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
 }
 
-export function useWireLogListRequest(statusFilter: '' | WireLogStatus, dateFilter: string, chatId: string | null) {
-    return useCallback(async (signal: AbortSignal) => {
-        const params = new URLSearchParams({ limit: '200' });
-        if (statusFilter) params.set('status', statusFilter);
-        if (dateFilter) params.set('date', dateFilter);
-        if (chatId) params.set('chatId', chatId);
-        const response = await apiFetch(`/api/wire-logs?${params.toString()}`, { method: 'GET', signal });
-        const data = await readJson(response);
-        if (!response.ok) throw new Error(errorMessageFrom(data, translate('Could not read the Wire Log list.')));
-        if (!Array.isArray(data)) throw new Error(translate('The Wire Log list response is malformed.'));
-        return data as WireLogListEntry[];
-    }, [chatId, dateFilter, statusFilter]);
+async function fetchWireLogList(statusFilter: '' | WireLogStatus, dateFilter: string, chatId: string | null, signal?: AbortSignal): Promise<WireLogListEntry[]> {
+    const params = new URLSearchParams({ limit: '200' });
+    if (statusFilter) params.set('status', statusFilter);
+    if (dateFilter) params.set('date', dateFilter);
+    if (chatId) params.set('chatId', chatId);
+    const response = await apiFetch(`/api/wire-logs?${params.toString()}`, { method: 'GET', signal });
+    const data = await readJson(response);
+    if (!response.ok) throw new Error(errorMessageFrom(data, translate('Could not read the Wire Log list.')));
+    if (!Array.isArray(data)) throw new Error(translate('The Wire Log list response is malformed.'));
+    return data as WireLogListEntry[];
 }
 
-export function useWireLogConfigActions(setConfig: (config: WireLogConfig) => void, setConfigError: (error: string) => void, setConfigBusy: (busy: boolean) => void, onConfigChange?: (config: WireLogConfig) => void) {
-    const load = useCallback(async (signal: AbortSignal): Promise<WireLogConfig | undefined> => {
-        try {
-            const response = await apiFetch('/api/wire-logs/config', { method: 'GET', signal });
-            const data = await readJson(response);
-            if (!response.ok) throw new Error(errorMessageFrom(data, translate('Could not read the Wire Log settings.')));
-            if (!signal.aborted) {
-                const config = data as WireLogConfig;
-                setConfig(config);
-                return config;
-            }
-        } catch (error) {
-            if (!signal.aborted) setConfigError(functionErrorMessage(error));
-        }
-    }, [setConfig, setConfigError]);
+async function fetchWireLogConfig(signal?: AbortSignal): Promise<WireLogConfig> {
+    const response = await apiFetch('/api/wire-logs/config', { method: 'GET', signal });
+    const data = await readJson(response);
+    if (!response.ok) throw new Error(errorMessageFrom(data, translate('Could not read the Wire Log settings.')));
+    return data as WireLogConfig;
+}
 
-    const toggle = useCallback(async (config: WireLogConfig | null): Promise<void> => {
-        if (!config) return;
-        setConfigBusy(true);
-        setConfigError('');
-        try {
-            const response = await apiFetch('/api/wire-logs/config', { method: 'POST', body: { enabled: !config.enabled } });
-            const data = await readJson(response);
-            if (!response.ok) throw new Error(errorMessageFrom(data, translate('Could not save the Wire Log settings.')));
-            const next = data as WireLogConfig;
-            setConfig(next);
+export async function toggleWireLogConfig(
+    config: WireLogConfig,
+    options?: {
+        request?: typeof apiFetch;
+        onConfigChange?: (next: WireLogConfig) => void;
+    },
+): Promise<WireLogConfig> {
+    const request = options?.request ?? apiFetch;
+    const response = await request('/api/wire-logs/config', { method: 'POST', body: { enabled: !config.enabled } });
+    const data = await readJson(response);
+    if (!response.ok) throw new Error(errorMessageFrom(data, translate('Could not save the Wire Log settings.')));
+    const next = data as WireLogConfig;
+    options?.onConfigChange?.(next);
+    return next;
+}
+
+async function fetchWireLogRecord(selectedId: string, signal?: AbortSignal): Promise<WireLogRecord> {
+    const response = await apiFetch(`/api/wire-logs/${encodeURIComponent(selectedId)}`, { method: 'GET', signal });
+    const data = await readJson(response);
+    if (!response.ok) throw new Error(errorMessageFrom(data, translate('Could not read this Wire Log record.')));
+    return data as WireLogRecord;
+}
+
+async function deleteWireLogRecord(id: string): Promise<void> {
+    const response = await apiFetch(`/api/wire-logs/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    if (!response.ok) throw new Error(errorMessageFrom(await readJson(response), translate('Delete failed.')));
+}
+
+export function useWireLogListQuery(statusFilter: '' | WireLogStatus, dateFilter: string, chatId: string | null) {
+    return useQuery({
+        queryKey: ['wire-logs', 'list', chatId, dateFilter, statusFilter],
+        queryFn: ({ signal }) => fetchWireLogList(statusFilter, dateFilter, chatId, signal),
+        retry: false,
+    });
+}
+
+export function useWireLogConfigQuery() {
+    return useQuery({
+        queryKey: ['wire-logs', 'config'],
+        queryFn: ({ signal }) => fetchWireLogConfig(signal),
+        retry: false,
+    });
+}
+
+export function useWireLogConfigToggle(onConfigChange?: (config: WireLogConfig) => void) {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (config: WireLogConfig) => toggleWireLogConfig(config),
+        onSuccess: next => {
+            queryClient.setQueryData(['wire-logs', 'config'], next);
             onConfigChange?.(next);
-        } catch (error) {
-            setConfigError(functionErrorMessage(error));
-        } finally {
-            setConfigBusy(false);
-        }
-    }, [onConfigChange, setConfig, setConfigBusy, setConfigError]);
-
-    return { load, toggle };
+        },
+    });
 }
 
-export function useWireLogRecordActions(setRecord: (record: WireLogRecord | null) => void, setRecordState: (state: 'loading' | 'ready' | 'error' | 'idle') => void, setRecordError: (error: string) => void, setSelectedId: (id: string | null) => void, setReloadToken: (update: (token: number) => number) => void, setIsDeleting: (deleting: boolean) => void) {
-    const load = useCallback(async (selectedId: string, signal: AbortSignal): Promise<void> => {
-        try {
-            const response = await apiFetch(`/api/wire-logs/${encodeURIComponent(selectedId)}`, { method: 'GET', signal });
-            const data = await readJson(response);
-            if (!response.ok) throw new Error(errorMessageFrom(data, translate('Could not read this Wire Log record.')));
-            if (!signal.aborted) {
-                setRecord(data as WireLogRecord);
-                setRecordState('ready');
-            }
-        } catch (error) {
-            if (!signal.aborted) {
-                setRecord(null);
-                setRecordState('error');
-                setRecordError(functionErrorMessage(error));
-            }
-        }
-    }, [setRecord, setRecordError, setRecordState]);
+export function useWireLogRecordQuery(selectedId: string | null) {
+    return useQuery({
+        queryKey: ['wire-logs', 'record', selectedId],
+        queryFn: ({ signal }) => fetchWireLogRecord(selectedId!, signal),
+        enabled: Boolean(selectedId),
+        retry: false,
+    });
+}
 
-    const remove = useCallback(async (id: string, selectedId: string | null): Promise<void> => {
-        setIsDeleting(true);
-        setRecordError('');
-        try {
-            const response = await apiFetch(`/api/wire-logs/${encodeURIComponent(id)}`, { method: 'DELETE' });
-            if (!response.ok) throw new Error(errorMessageFrom(await readJson(response), translate('Delete failed.')));
-            if (selectedId === id) {
-                setSelectedId(null);
-                setRecord(null);
-            }
-            setReloadToken(token => token + 1);
-        } catch (error) {
-            setRecordError(functionErrorMessage(error));
-        } finally {
-            setIsDeleting(false);
-        }
-    }, [setIsDeleting, setRecord, setRecordError, setReloadToken, setSelectedId]);
-
-    return { load, remove };
+export function useWireLogDeleteMutation(setSelectedId: Dispatch<SetStateAction<string | null>>) {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (id: string) => deleteWireLogRecord(id),
+        onSuccess: (_data, id) => {
+            setSelectedId(current => (current === id ? null : current));
+            queryClient.removeQueries({ queryKey: ['wire-logs', 'record', id] });
+            void queryClient.invalidateQueries({ queryKey: ['wire-logs', 'list'] });
+        },
+    });
 }

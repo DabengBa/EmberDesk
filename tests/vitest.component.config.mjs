@@ -11,6 +11,9 @@ const repoRoot = path.resolve(testsRoot, '..');
 export default defineConfig({
     root: testsRoot,
     plugins: [react(), stylex()],
+    optimizeDeps: {
+        include: ['@tanstack/react-query'],
+    },
     server: {
         fs: {
             allow: [repoRoot],

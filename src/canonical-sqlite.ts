@@ -1,12 +1,11 @@
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 import process from 'node:process';
-import type { DatabaseSync as SqliteDatabase } from 'node:sqlite';
+import { DatabaseSync as DefaultDatabaseSync } from 'node:sqlite';
 
 import { isPathUnderParent } from './util.ts';
 
-const require = createRequire(import.meta.url);
+type SqliteDatabase = DefaultDatabaseSync;
 
 const DEFAULT_CANONICAL_SQLITE_FILENAME = 'emberdesk.sqlite';
 
@@ -37,14 +36,6 @@ export class CanonicalSqliteDisabledError extends Error {
         super(message);
         this.name = 'CanonicalSqliteDisabledError';
         this.reason = reason;
-    }
-}
-
-function loadDatabaseSync(): typeof SqliteDatabase | undefined {
-    try {
-        return require('node:sqlite').DatabaseSync;
-    } catch {
-        return undefined;
     }
 }
 
@@ -127,12 +118,12 @@ export function withCanonicalTransaction<T>(db: SqliteDatabase, fn: (db: SqliteD
  * @param {{info?: Function, warn?: Function}} [options.logger]
  */
 export function createCanonicalSqliteManager(options: {
-    DatabaseSync?: typeof SqliteDatabase;
+    DatabaseSync?: typeof DefaultDatabaseSync;
     logger?: { info?: (...args: unknown[]) => void; warn?: (...args: unknown[]) => void };
 } = {}) {
     const DatabaseSync = Object.prototype.hasOwnProperty.call(options, 'DatabaseSync')
         ? options.DatabaseSync
-        : loadDatabaseSync();
+        : DefaultDatabaseSync;
     const logger = options.logger ?? console;
     const states = new Map<string, ManagerState>();
 

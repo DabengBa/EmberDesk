@@ -93,7 +93,7 @@ export default [
         rules: baseRules,
     },
     {
-        files: ['src/**/*.js', './*.js'],
+        files: ['./*.js'],
         languageOptions: {
             ...baseLanguageOptions,
             sourceType: 'module',
@@ -108,14 +108,6 @@ export default [
         languageOptions: {
             ...baseLanguageOptions,
             sourceType: 'commonjs',
-            globals: globals.node,
-        },
-    },
-    {
-        files: ['src/**/*.mjs'],
-        languageOptions: {
-            ...baseLanguageOptions,
-            sourceType: 'module',
             globals: globals.node,
         },
     },

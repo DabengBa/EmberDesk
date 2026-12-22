@@ -1,6 +1,6 @@
 import { ContractButton } from '../contract/ContractButton';
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
-import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
+import { useImperativeHandle, useRef, useState, type Ref } from 'react';
 import type { RegexEditorHandle, RegexScript } from './regex-types';
 import * as stylex from '@stylexjs/stylex';
 import { regexEditorStyles } from './regex-editor.styles';
@@ -20,7 +20,7 @@ const editorClass = stylex.props(
 ).className ?? '';
 
 const emptyScript: RegexScript = { id: '', scriptName: '', findRegex: '', replaceString: '', trimStrings: [], disabled: false, markdownOnly: true, promptOnly: false, runOnEdit: true, substituteRegex: 0, minDepth: null, maxDepth: null, placement: [] };
-type Props = { initial?: RegexScript | null; onRun?: (script: RegexScript, input: string) => string; infoFor?: (script: RegexScript) => string; onValidityChange?: (valid: boolean) => void };
+type Props = { initial?: RegexScript | null; onRun?: (script: RegexScript, input: string) => string; infoFor?: (script: RegexScript) => string; onValidityChange?: (valid: boolean) => void; ref?: Ref<RegexEditorHandle> };
 function isPatternValid(pattern: string, substitute: number) {
     if (!pattern.trim()) return false;
     if (substitute !== 0 && pattern.includes('{{')) return true;
@@ -32,7 +32,7 @@ function isPatternValid(pattern: string, substitute: number) {
         return true;
     } catch { return false; }
 }
-export const RegexEditor = forwardRef<RegexEditorHandle, Props>(function RegexEditor({ initial, onRun = (_script, input) => input, infoFor = () => '', onValidityChange }, ref) {
+export function RegexEditor({ initial, onRun = (_script, input) => input, infoFor = () => '', onValidityChange, ref }: Props) {
     useTranslated('');
     const root = useRef<HTMLDivElement>(null);
     const [draft, setDraft] = useState<RegexScript>(() => {
@@ -244,4 +244,4 @@ export const RegexEditor = forwardRef<RegexEditorHandle, Props>(function RegexEd
     </div>
 </div>
     );
-});
+}

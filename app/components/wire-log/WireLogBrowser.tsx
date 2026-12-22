@@ -1,15 +1,21 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 
 import { translate, useTranslated } from '../../lib/i18n/index.ts';
 import { WireLogDetail } from './WireLogDetail';
 import { wireLogStyles as styles } from './wire-log.styles';
 import { WireLogBrowserFilters, WireLogBrowserList, WireLogBrowserMeta } from './WireLogBrowserParts';
-import { useWireLogConfigActions, useWireLogListRequest, useWireLogRecordActions } from './WireLogBrowserRequests';
+import {
+    useWireLogConfigQuery,
+    useWireLogConfigToggle,
+    useWireLogDeleteMutation,
+    useWireLogListQuery,
+    useWireLogRecordQuery,
+    wireLogErrorMessage,
+} from './WireLogBrowserRequests';
 import type {
     WireLogConfig,
     WireLogListEntry,
-    WireLogRecord,
     WireLogStatus,
 } from './types';
 
@@ -57,71 +63,64 @@ export type WireLogBrowserProps = {
 
 export function WireLogBrowser({ compact = false, chatId = null, onConfigChange }: WireLogBrowserProps) {
     useTranslated('');
-    const [entries, setEntries] = useState<WireLogListEntry[]>([]);
-    const [listState, setListState] = useState<'loading' | 'ready' | 'error'>('loading');
-    const [listError, setListError] = useState('');
     const [keyword, setKeyword] = useState('');
     const [modelFilter, setModelFilter] = useState('');
     const [statusFilter, setStatusFilter] = useState<'' | WireLogStatus>('');
     const [dateFilter, setDateFilter] = useState('');
     const [selectedId, setSelectedId] = useState<string | null>(null);
-    const [record, setRecord] = useState<WireLogRecord | null>(null);
-    const [recordState, setRecordState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
-    const [recordError, setRecordError] = useState('');
-    const [isDeleting, setIsDeleting] = useState(false);
-    const [reloadToken, setReloadToken] = useState(0);
-    const [config, setConfig] = useState<WireLogConfig | null>(null);
-    const [configError, setConfigError] = useState('');
-    const [configBusy, setConfigBusy] = useState(false);
 
-    const loadList = useWireLogListRequest(statusFilter, dateFilter, chatId);
-    const configActions = useWireLogConfigActions(setConfig, setConfigError, setConfigBusy, onConfigChange);
-    const recordActions = useWireLogRecordActions(setRecord, setRecordState, setRecordError, setSelectedId, setReloadToken, setIsDeleting);
+    const listQuery = useWireLogListQuery(statusFilter, dateFilter, chatId);
+    const configQuery = useWireLogConfigQuery();
+    const configToggle = useWireLogConfigToggle(onConfigChange);
+    const recordQuery = useWireLogRecordQuery(selectedId);
+    const deleteMutation = useWireLogDeleteMutation(setSelectedId);
 
-    const [listRequest, setListRequest] = useState({ loadList, reloadToken });
-    if (listRequest.loadList !== loadList || listRequest.reloadToken !== reloadToken) {
-        setListRequest({ loadList, reloadToken });
-        setListState('loading');
-        setListError('');
-    }
-    useEffect(() => {
-        const controller = new AbortController();
-        const { signal } = controller;
-        void loadList(signal).then(data => {
-            if (signal.aborted) return;
-            setEntries(data);
-            setListState('ready');
-        }, error => {
-            if (signal.aborted) return;
-            setListState('error');
-            setListError(error instanceof Error ? error.message : String(error));
-        });
-        return () => controller.abort();
-    }, [loadList, reloadToken]);
+    const entries = useMemo(() => listQuery.data ?? [], [listQuery.data]);
+    const listState: 'loading' | 'ready' | 'error' = listQuery.isError
+        ? 'error'
+        : listQuery.isPending
+            ? 'loading'
+            : 'ready';
+    const listError = listQuery.isError ? wireLogErrorMessage(listQuery.error) : '';
 
-    useEffect(() => {
-        const controller = new AbortController();
-        void configActions.load(controller.signal);
-        return () => controller.abort();
-    }, [configActions]);
+    const config = configQuery.data ?? null;
+    const configError = configToggle.isError
+        ? wireLogErrorMessage(configToggle.error)
+        : configQuery.isError
+            ? wireLogErrorMessage(configQuery.error)
+            : '';
 
-    const [recordRequest, setRecordRequest] = useState({ selectedId, reloadToken });
-    if (recordRequest.selectedId !== selectedId || recordRequest.reloadToken !== reloadToken) {
-        setRecordRequest({ selectedId, reloadToken });
-        setRecord(null);
-        setRecordState(selectedId ? 'loading' : 'idle');
-        setRecordError('');
-    }
-    useEffect(() => {
-        if (!selectedId) return;
-        const controller = new AbortController();
-        void recordActions.load(selectedId, controller.signal);
-        return () => controller.abort();
-    }, [selectedId, reloadToken, recordActions]);
+    const record = selectedId ? (recordQuery.data ?? null) : null;
+    const recordLoading = Boolean(selectedId) && recordQuery.isPending;
+    const recordError = deleteMutation.isError
+        ? wireLogErrorMessage(deleteMutation.error)
+        : recordQuery.isError
+            ? wireLogErrorMessage(recordQuery.error)
+            : null;
 
-    const deleteSelected = useCallback(async (id: string) => {
-        await recordActions.remove(id, selectedId);
-    }, [recordActions, selectedId]);
+    const handleSelect = useCallback((id: string | null) => {
+        deleteMutation.reset();
+        setSelectedId(id);
+    }, [deleteMutation]);
+
+    const handleToggleConfig = useCallback(() => {
+        if (!config || configToggle.isPending) return;
+        configToggle.mutate(config);
+    }, [config, configToggle]);
+
+    const handleRefresh = useCallback(() => {
+        configToggle.reset();
+        deleteMutation.reset();
+        void listQuery.refetch();
+        void configQuery.refetch();
+        if (selectedId) {
+            void recordQuery.refetch();
+        }
+    }, [configQuery, configToggle, deleteMutation, listQuery, recordQuery, selectedId]);
+
+    const handleDelete = useCallback((id: string) => {
+        deleteMutation.mutate(id);
+    }, [deleteMutation]);
 
     const normalizedKeyword = keyword.trim().toLowerCase();
     const normalizedModel = modelFilter.trim().toLowerCase();
@@ -140,7 +139,7 @@ export function WireLogBrowser({ compact = false, chatId = null, onConfigChange 
 
     return (
         <div {...stylex.props(styles.root)} data-wire-log-browser={compact ? 'compact' : 'full'}>
-            <WireLogBrowserMeta config={config} configBusy={configBusy} onToggle={() => { void configActions.toggle(config); }} onRefresh={() => setReloadToken(token => token + 1)} />
+            <WireLogBrowserMeta config={config} configBusy={configToggle.isPending} onToggle={handleToggleConfig} onRefresh={handleRefresh} />
             {configError ? (
                 <div {...stylex.props(styles.status, styles.statusError)} role="alert">{configError}</div>
             ) : null}
@@ -165,13 +164,13 @@ export function WireLogBrowser({ compact = false, chatId = null, onConfigChange 
             ) : null}
 
             <div {...stylex.props(styles.layout)}>
-                <WireLogBrowserList entries={visibleEntries} selectedId={selectedId} listState={listState} onSelect={setSelectedId} />
+                <WireLogBrowserList entries={visibleEntries} selectedId={selectedId} listState={listState} onSelect={handleSelect} />
                 <WireLogDetail
                     record={record}
-                    isLoading={recordState === 'loading'}
-                    error={recordState === 'error' ? recordError : null}
-                    onDelete={(id: string) => { void deleteSelected(id); }}
-                    isDeleting={isDeleting}
+                    isLoading={recordLoading}
+                    error={recordError}
+                    onDelete={handleDelete}
+                    isDeleting={deleteMutation.isPending}
                 />
             </div>
         </div>
