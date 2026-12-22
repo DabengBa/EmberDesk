@@ -3,13 +3,14 @@ import { isDeepStrictEqual } from 'node:util';
 export type PathInput = string | readonly (string | number)[];
 
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const ARRAY_INDEX_PATTERN = /^(?:0|[1-9]\d*)$/;
 
 const DEBURRED_SPECIAL_LETTERS: Record<string, string> = {
     '\u00df': 'ss',
     '\u00e6': 'ae',
-    '\u00c6': 'Ae',
+    '\u00c6': 'AE',
     '\u0153': 'oe',
-    '\u0152': 'Oe',
+    '\u0152': 'OE',
     '\u00f8': 'o',
     '\u00d8': 'O',
     '\u0111': 'd',
@@ -19,12 +20,25 @@ const DEBURRED_SPECIAL_LETTERS: Record<string, string> = {
     '\u00f0': 'd',
     '\u00d0': 'D',
     '\u00fe': 'th',
-    '\u00de': 'Th',
+    '\u00de': 'TH',
     '\u0131': 'i',
+    '\u0126': 'H',
+    '\u0127': 'h',
+    '\u0132': 'IJ',
+    '\u0133': 'ij',
+    '\u0138': 'k',
+    '\u013f': 'L',
+    '\u0140': 'l',
+    '\u0149': 'n',
+    '\u014a': 'N',
+    '\u014b': 'n',
+    '\u0166': 'T',
+    '\u0167': 't',
+    '\u017f': 's',
 };
 
-const SPECIAL_LETTER_REGEX = /[\u00df\u00e6\u00c6\u0153\u0152\u00f8\u00d8\u0111\u0110\u0142\u0141\u00f0\u00d0\u00fe\u00de\u0131]/g;
-const COMBINING_DIACRITICAL_MARKS = /[\u0300-\u036f]/g;
+const SPECIAL_LETTER_REGEX = /[\u00df\u00e6\u00c6\u0153\u0152\u00f8\u00d8\u0111\u0110\u0142\u0141\u00f0\u00d0\u00fe\u00de\u0131\u0126\u0127\u0132\u0133\u0138\u013f\u0140\u0149\u014a\u014b\u0166\u0167\u017f]/g;
+const COMBINING_DIACRITICAL_MARKS = /[\u0300-\u036f\ufe20-\ufe2f\u20d0-\u20ff]/g;
 
 export function noop(): void {}
 
@@ -49,9 +63,15 @@ function toPathSegments(path: PathInput): string[] {
     }
 
     const segments: string[] = [];
+    if (path.charCodeAt(0) === 46) {
+        segments.push('');
+    }
     const pattern = /[^.[\]]+|\[(?:([^"'[\]]+)|(["'])((?:\\.|(?!\2)[^\\])*)\2)\]|(?=(?:\.|\[\])(?:\.|\[\]|$))/g;
     let match: RegExpExecArray | null;
     while ((match = pattern.exec(path)) !== null) {
+        if (match.index === pattern.lastIndex) {
+            pattern.lastIndex++;
+        }
         if (match[3] !== undefined) {
             segments.push(match[3].replace(/\\(\\)?/g, '$1'));
         } else if (match[1] !== undefined) {
@@ -121,7 +141,7 @@ export function setPath<T>(object: T, path: PathInput, value: unknown): T {
         const segment = segments[i];
         const next = current[segment];
         if (!isObjectLike(next)) {
-            current[segment] = {};
+            current[segment] = ARRAY_INDEX_PATTERN.test(segments[i + 1]) ? [] : {};
         }
         current = current[segment] as Record<string, unknown>;
     }
@@ -264,15 +284,23 @@ export function throttle<T extends (...args: any[]) => any>(
 
     let timerId: ReturnType<typeof setTimeout> | null = null;
     let lastArgs: Parameters<T> | null = null;
+    let lastContext: unknown;
     let lastInvokeTime = 0;
     let lastResult: ReturnType<T> | undefined;
 
+    const recordPending = (ctx: unknown, args: Parameters<T>) => {
+        lastContext = ctx;
+        lastArgs = args;
+    };
+
     const invoke = (time: number) => {
         const args = lastArgs;
+        const ctx = lastContext;
         lastArgs = null;
+        lastContext = undefined;
         lastInvokeTime = time;
         if (args) {
-            lastResult = func(...args);
+            lastResult = func.apply(ctx, args);
         }
         return lastResult;
     };
@@ -284,33 +312,45 @@ export function throttle<T extends (...args: any[]) => any>(
                 invoke(Date.now());
             } else {
                 lastArgs = null;
+                lastContext = undefined;
             }
         }, remaining);
     };
 
-    const throttled = ((...args: Parameters<T>): ReturnType<T> | undefined => {
+    const throttled = function (this: unknown, ...args: Parameters<T>): ReturnType<T> | undefined {
         const now = Date.now();
-        if (lastInvokeTime === 0 && !leading) {
+        const isFirstCall = lastInvokeTime === 0;
+        if (isFirstCall && !leading) {
             lastInvokeTime = now;
+            if (trailing) {
+                recordPending(this, args);
+                if (timerId === null) {
+                    startTimer(delay);
+                }
+            }
+            return lastResult;
         }
 
         const remaining = delay - (now - lastInvokeTime);
-        lastArgs = args;
 
         if (remaining <= 0 || remaining > delay) {
             if (timerId !== null) {
                 clearTimeout(timerId);
                 timerId = null;
             }
+            recordPending(this, args);
             return invoke(now);
         }
 
-        if (timerId === null && trailing) {
-            startTimer(remaining);
+        if (trailing) {
+            recordPending(this, args);
+            if (timerId === null) {
+                startTimer(remaining);
+            }
         }
 
         return lastResult;
-    }) as ThrottledFunction<T>;
+    } as ThrottledFunction<T>;
 
     throttled.cancel = () => {
         if (timerId !== null) {
@@ -319,6 +359,7 @@ export function throttle<T extends (...args: any[]) => any>(
         }
         lastInvokeTime = 0;
         lastArgs = null;
+        lastContext = undefined;
     };
 
     throttled.flush = () => {
@@ -331,6 +372,7 @@ export function throttle<T extends (...args: any[]) => any>(
             return invoke(Date.now());
         }
         lastArgs = null;
+        lastContext = undefined;
         return lastResult;
     };
 

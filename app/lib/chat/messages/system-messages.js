@@ -118,17 +118,19 @@ export function getSystemMessageByType(type, text, extra = {}) {
         return;
     }
 
-    const newMessage = { ...systemMessage, send_date: getChatMessageUiPorts().getMessageTimeStamp() };
+    const baseExtra = systemMessage.extra && typeof systemMessage.extra === 'object'
+        ? structuredClone(systemMessage.extra)
+        : {};
+    const newMessage = {
+        ...systemMessage,
+        send_date: getChatMessageUiPorts().getMessageTimeStamp(),
+        extra: { ...baseExtra, ...extra },
+    };
 
     if (text) {
         newMessage.mes = text;
     }
 
-    if (!newMessage.extra || typeof newMessage.extra !== 'object') {
-        newMessage.extra = {};
-    }
-
-    newMessage.extra = Object.assign(newMessage.extra, extra);
     newMessage.extra.type = type;
     if (typeof newMessage.extra.id !== 'string' || !newMessage.extra.id) {
         newMessage.extra.id = uuidv4();

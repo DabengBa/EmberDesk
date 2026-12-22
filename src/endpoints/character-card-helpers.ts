@@ -97,7 +97,7 @@ export function unsetPrivateFields(char: object) {
 export function processUnsetSentinels(target: object, source: object) {
     for (const key of Object.keys(source)) {
         if ((source as Record<string, unknown>)[key] === UNSET_SENTINEL) {
-            unsetPath(target, key);
+            unsetPath(target, [key]);
         } else if (isPlainObject((source as Record<string, unknown>)[key]) && isPlainObject((target as Record<string, unknown>)[key])) {
             processUnsetSentinels((target as Record<string, object>)[key], (source as Record<string, object>)[key]);
         }

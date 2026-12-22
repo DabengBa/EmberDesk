@@ -1,6 +1,7 @@
 export type ObjectPathInput = string | readonly (string | number)[];
 
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const ARRAY_INDEX_PATTERN = /^(?:0|[1-9]\d*)$/;
 
 function isObjectLike(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null;
@@ -15,9 +16,15 @@ function toPathSegments(path: ObjectPathInput): string[] {
     }
 
     const segments: string[] = [];
+    if (path.charCodeAt(0) === 46) {
+        segments.push('');
+    }
     const pattern = /[^.[\]]+|\[(?:([^"'[\]]+)|(["'])((?:\\.|(?!\2)[^\\])*)\2)\]|(?=(?:\.|\[\])(?:\.|\[\]|$))/g;
     let match: RegExpExecArray | null;
     while ((match = pattern.exec(path)) !== null) {
+        if (match.index === pattern.lastIndex) {
+            pattern.lastIndex++;
+        }
         if (match[3] !== undefined) {
             segments.push(match[3].replace(/\\(\\)?/g, '$1'));
         } else if (match[1] !== undefined) {
@@ -65,7 +72,7 @@ export function setPath<T>(object: T, path: ObjectPathInput, value: unknown): T 
         const segment = segments[i];
         const next = current[segment];
         if (!isObjectLike(next)) {
-            current[segment] = {};
+            current[segment] = ARRAY_INDEX_PATTERN.test(segments[i + 1]) ? [] : {};
         }
         current = current[segment] as Record<string, unknown>;
     }
