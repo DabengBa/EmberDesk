@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 
 import storage from 'node-persist';
 import express from 'express';
-import lodash from 'lodash';
+import { deburr } from '../object-utils.ts';
 import { RateLimiterMemory, RateLimiterRes } from 'rate-limiter-flexible';
 import { getIpAddress, retryAfter } from '../express-common.ts';
 import { color, Cache, getConfigValue } from '../util.ts';
@@ -285,7 +285,7 @@ router.post('/recover-step2', async (request, response) => {
  * @returns {string} Slugified text
  */
 function slugify(text: unknown): string {
-    return lodash.deburr(String(text ?? '').toLowerCase().trim()).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    return deburr(String(text ?? '').toLowerCase().trim()).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
 router.get('/setup-mode', async (_request, response) => {

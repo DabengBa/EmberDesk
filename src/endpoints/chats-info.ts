@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import process from 'node:process';
-import _ from 'lodash';
+import { isObjectLike, throttle, type ThrottledFunction } from '../object-utils.ts';
 import { record } from '../runtime-log.ts';
 import { getConfigValue, tryParse, generateTimestamp, removeOldBackups, formatBytes, tryWriteFileSync, readFirstLine } from '../util.ts';
 import { createChatBackupPlan } from './chat-backup-helpers.ts';
@@ -71,9 +71,9 @@ function backupChat(directory: string, name: string, data: string, backupPrefix:
 }
 
 /**
- * @type {Map<string, import('lodash').DebouncedFunc<typeof backupChat>>}
+ * @type {Map<string | null, ThrottledFunction<typeof backupChat>>}
  */
-const backupFunctions = new Map<string | null, import('lodash').DebouncedFunc<typeof backupChat>>();
+const backupFunctions = new Map<string | null, ThrottledFunction<typeof backupChat>>();
 
 /**
  * Gets a backup function for a user.
@@ -82,7 +82,7 @@ const backupFunctions = new Map<string | null, import('lodash').DebouncedFunc<ty
  */
 export function getBackupFunction(handle: string | null) {
     if (!backupFunctions.has(handle)) {
-        backupFunctions.set(handle, _.throttle(backupChat, throttleInterval, { leading: true, trailing: true }));
+        backupFunctions.set(handle, throttle(backupChat, throttleInterval, { leading: true, trailing: true }));
     }
     return backupFunctions.get(handle) || (() => { });
 }
@@ -176,7 +176,7 @@ export async function getChatInfo(pathToFile: string, additionalData: object = {
         rl.on('line', (line) => {
             if (withMetadata && itemCounter === 0) {
                 const jsonData = tryParse(line);
-                if (jsonData && _.isObjectLike(jsonData.chat_metadata)) {
+                if (jsonData && isObjectLike(jsonData.chat_metadata)) {
                     chatData.chat_metadata = jsonData.chat_metadata;
                 }
             }

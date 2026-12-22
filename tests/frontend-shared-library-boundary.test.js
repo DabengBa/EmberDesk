@@ -12,7 +12,6 @@ const expectedExportNames = [
     'gzip',
     'hljs',
     'isProbablyReaderable',
-    'lodash',
     'Readability',
     'seedrandom',
 ];

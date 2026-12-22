@@ -1,4 +1,3 @@
-import lodash from 'lodash';
 import Fuse from 'fuse.js';
 import DOMPurify from 'dompurify';
 import css from '@adobe/css-tools';
@@ -18,7 +17,6 @@ export {
     gzip,
     hljs,
     isProbablyReaderable,
-    lodash,
     Readability,
     seedrandom,
 };

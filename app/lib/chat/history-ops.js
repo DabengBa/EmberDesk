@@ -1,4 +1,4 @@
-import noop from 'lodash/noop.js';
+const noop = () => {};
 import { IGNORE_SYMBOL } from '../constants.ts';
 import { createHistoryPanelController } from '../history-panel-service';
 

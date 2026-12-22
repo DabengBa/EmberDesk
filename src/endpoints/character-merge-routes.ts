@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Request, RequestHandler } from 'express';
 import type { UserDirectoryList } from '../user-types.ts';
-import _ from 'lodash';
+import { getPath, isPlainObject, unsetPath } from '../object-utils.ts';
 import { forbiddenRegExp } from '../middleware/validateFileName.ts';
 import { deepMerge } from '../util.ts';
 import { TavernCardValidator } from '../validator/TavernCardValidator.ts';
@@ -66,10 +66,10 @@ async function mergeCharacterUpdate(dependencies: Dependencies, _avatarPath: str
         return { ok: false, skipped: true };
     }
 
-    const update = _.cloneDeep(updateData);
-    _.unset(update, 'json_data');
-    _.unset(update, 'expected_card_json');
-    _.unset(character, 'json_data');
+    const update = structuredClone(updateData);
+    unsetPath(update, 'json_data');
+    unsetPath(update, 'expected_card_json');
+    unsetPath(character, 'json_data');
 
     character = deepMerge(character, update);
     processUnsetSentinels(character, update);
@@ -119,7 +119,7 @@ function findInvalidBulkAvatarIndex(avatars: string[]): number {
 function resolveBulkShouldSkip(filter: { path?: unknown } | undefined | null): (character: object) => boolean {
     if (filter && typeof filter.path === 'string') {
         const filterPath = filter.path;
-        return (character) => _.get(character, filterPath) === undefined;
+        return (character) => getPath(character, filterPath) === undefined;
     }
     return () => false;
 }
@@ -156,7 +156,7 @@ async function processBulkMergeOne(dependencies: Dependencies, state: BulkMergeS
 async function handleBulkMerge(dependencies: Dependencies, request: Request, response: Parameters<RequestHandler>[1]) {
     const { avatars, data, filter, expected_card_json_by_avatar } = request.body;
 
-    if (!_.isPlainObject(data)) {
+    if (!isPlainObject(data)) {
         return response.status(400).send({ message: 'No valid update data provided.' });
     }
 

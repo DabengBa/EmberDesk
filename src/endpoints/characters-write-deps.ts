@@ -3,7 +3,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
 import sanitize from 'sanitize-filename';
-import _ from 'lodash';
+import { setPath } from '../object-utils.ts';
 
 import { DEFAULT_AVATAR_PATH } from '../constants.ts';
 import { getCanonicalStorageSlice } from '../canonical-storage-slice-registry.ts';
@@ -312,7 +312,7 @@ export function createCharacterWriteDependencies({ bustCache = null }: { bustCac
         characterExists: async (directories, avatarName) =>
             await canonicalCharacterExistsSafe(null, directories, avatarName),
         getCharaCardV2,
-        setValue: _.set,
+        setValue: setPath,
         fileExists: fs.existsSync,
         makeDirectory: fs.mkdirSync,
         unlinkFile: fs.unlinkSync,

@@ -284,7 +284,7 @@ test('actual preset manager reads and saves OpenAI data without a select element
     const source = fs.readFileSync(new URL('../app/lib/generation/presets/preset-manager.js', import.meta.url), 'utf8');
     const start = source.indexOf('class PresetManager {');
     const end = source.indexOf('\nexport async function initPresetManager(', start);
-    const Manager = new Function('getOpenAIPresetService', 'openai_settings', 'openai_setting_names', 'oai_settings', 'ensurePlainObject', 'lodash', `${source.slice(start, end)}; return PresetManager;`)(() => service, presets, names, settings, value => value, { set: (object, path, value) => { object[path] = value; } });
+    const Manager = new Function('getOpenAIPresetService', 'openai_settings', 'openai_setting_names', 'oai_settings', 'ensurePlainObject', 'getPath', 'setPath', `${source.slice(start, end)}; return PresetManager;`)(() => service, presets, names, settings, value => value, (object, path, fallback) => object[path] ?? fallback, (object, path, value) => { object[path] = value; });
     const manager = new Manager(null, 'openai');
     expect(manager.getAllPresets()).toEqual(['A', 'B']);
     expect(manager.findPreset('A')).toBe('0');

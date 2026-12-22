@@ -1,4 +1,3 @@
-import { lodash } from '../../shared-libs.ts';
 import { REASONING_PREFIX, REASONING_SUFFIX, REASONING_SEPARATOR } from '../../constants.ts';
 import { requireMessageShellContext } from '../message-shell-context.ts';
 import { getReasoningShellContext } from './shell-context.js';
@@ -120,7 +119,7 @@ export function isHiddenReasoningModel() {
     return isHidden;
 }
 // React owns reasoning updates; extensions still expect this callable on the context.
-export const updateReasoningUI = lodash.noop;
+export const updateReasoningUI = () => {};
 /**
  * Enum for representing the state of reasoning
  * @readonly

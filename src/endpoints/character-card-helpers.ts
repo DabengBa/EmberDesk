@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import { getPath, isPlainObject, setPath, unsetPath } from '../object-utils.ts';
 
 /**
  * The marker value used by merge-attributes payloads to remove a key from the character card.
@@ -35,7 +35,7 @@ export function normalizeTalkativeness(value: unknown) {
  * @returns {{shallow: true, [key: string]: any}} Shallow character
  */
 export const toShallow = (character: Record<string, unknown>) => {
-    const talkativeness = normalizeTalkativeness(_.get(character, 'talkativeness', _.get(character, 'data.extensions.talkativeness')));
+    const talkativeness = normalizeTalkativeness(getPath(character, 'talkativeness', getPath(character, 'data.extensions.talkativeness')));
 
     return {
         shallow: true,
@@ -49,26 +49,26 @@ export const toShallow = (character: Record<string, unknown>) => {
         chat_size: character.chat_size,
         data_size: character.data_size,
         tags: character.tags,
-        description: _.get(character, 'description', _.get(character, 'data.description', '')),
-        scenario: _.get(character, 'scenario', _.get(character, 'data.scenario', '')),
-        first_mes: _.get(character, 'first_mes', _.get(character, 'data.first_mes', '')),
-        mes_example: _.get(character, 'mes_example', _.get(character, 'data.mes_example', '')),
-        creatorcomment: _.get(character, 'creatorcomment', _.get(character, 'data.creator_notes', '')),
+        description: getPath(character, 'description', getPath(character, 'data.description', '')),
+        scenario: getPath(character, 'scenario', getPath(character, 'data.scenario', '')),
+        first_mes: getPath(character, 'first_mes', getPath(character, 'data.first_mes', '')),
+        mes_example: getPath(character, 'mes_example', getPath(character, 'data.mes_example', '')),
+        creatorcomment: getPath(character, 'creatorcomment', getPath(character, 'data.creator_notes', '')),
         talkativeness,
         data: {
-            name: _.get(character, 'data.name', ''),
-            character_version: _.get(character, 'data.character_version', ''),
-            creator: _.get(character, 'data.creator', ''),
-            creator_notes: _.get(character, 'data.creator_notes', ''),
-            description: _.get(character, 'data.description', ''),
-            mes_example: _.get(character, 'data.mes_example', ''),
-            scenario: _.get(character, 'data.scenario', ''),
-            first_mes: _.get(character, 'data.first_mes', ''),
-            alternate_greetings: _.get(character, 'data.alternate_greetings', []),
-            tags: _.get(character, 'data.tags', []),
+            name: getPath(character, 'data.name', ''),
+            character_version: getPath(character, 'data.character_version', ''),
+            creator: getPath(character, 'data.creator', ''),
+            creator_notes: getPath(character, 'data.creator_notes', ''),
+            description: getPath(character, 'data.description', ''),
+            mes_example: getPath(character, 'data.mes_example', ''),
+            scenario: getPath(character, 'data.scenario', ''),
+            first_mes: getPath(character, 'data.first_mes', ''),
+            alternate_greetings: getPath(character, 'data.alternate_greetings', []),
+            tags: getPath(character, 'data.tags', []),
             extensions: {
-                fav: _.get(character, 'data.extensions.fav', false),
-                world: _.get(character, 'data.extensions.world', ''),
+                fav: getPath(character, 'data.extensions.fav', false),
+                world: getPath(character, 'data.extensions.world', ''),
                 talkativeness,
             },
         },
@@ -79,11 +79,11 @@ export const toShallow = (character: Record<string, unknown>) => {
  * Removes fields that are not meant to be shared.
  */
 export function unsetPrivateFields(char: object) {
-    _.set(char, 'fav', false);
-    _.set(char, 'data.extensions.fav', false);
-    _.unset(char, 'data.extensions.risuai.additionalAssets');
-    _.unset(char, 'data.extensions.risuai.emotions');
-    _.unset(char, 'chat');
+    setPath(char, 'fav', false);
+    setPath(char, 'data.extensions.fav', false);
+    unsetPath(char, 'data.extensions.risuai.additionalAssets');
+    unsetPath(char, 'data.extensions.risuai.emotions');
+    unsetPath(char, 'chat');
 }
 
 /**
@@ -97,8 +97,8 @@ export function unsetPrivateFields(char: object) {
 export function processUnsetSentinels(target: object, source: object) {
     for (const key of Object.keys(source)) {
         if ((source as Record<string, unknown>)[key] === UNSET_SENTINEL) {
-            _.unset(target, key);
-        } else if (_.isPlainObject((source as Record<string, unknown>)[key]) && _.isPlainObject((target as Record<string, unknown>)[key])) {
+            unsetPath(target, [key]);
+        } else if (isPlainObject((source as Record<string, unknown>)[key]) && isPlainObject((target as Record<string, unknown>)[key])) {
             processUnsetSentinels((target as Record<string, object>)[key], (source as Record<string, object>)[key]);
         }
     }

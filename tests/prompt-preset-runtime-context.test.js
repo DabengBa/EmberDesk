@@ -35,9 +35,9 @@ function presetFixture() {
         save: vi.fn(async name => name),
     };
     let chatChanged;
-    const api = new Function('getOpenAIPresetService', 'eventSource', 'event_types', 'openai_setting_names', 'openai_settings', 'oai_settings', 'ensurePlainObject', 'lodash', 'structuredClone', `${code}; return { installPresetManagerContext, initPresetManager, getPresetManager, saveSettingsStrict };`)(
+    const api = new Function('getOpenAIPresetService', 'eventSource', 'event_types', 'openai_setting_names', 'openai_settings', 'oai_settings', 'ensurePlainObject', 'getPath', 'setPath', 'structuredClone', `${code}; return { installPresetManagerContext, initPresetManager, getPresetManager, saveSettingsStrict };`)(
         () => service, { on: (_, callback) => { chatChanged = callback; } }, { CHAT_CHANGED: 'chat' }, { Alice: 0, Bob: 1 }, [preset, {}], settings,
-        value => value, { set: (obj, path, value) => { obj[path] = value; } }, structuredClone,
+        value => value, (obj, path, fallback) => obj[path] ?? fallback, (obj, path, value) => { obj[path] = value; }, structuredClone,
     );
     const state = { main_api: 'openai', characters: [{ name: 'Alice' }, { name: 'Bob' }], this_chid: 0 };
     const saveSettings = vi.fn(async () => {});

@@ -1,4 +1,4 @@
-import noop from 'lodash/noop.js';
+import { noop } from './object-utils.ts';
 import { notice } from './runtime-log.ts';
 import fs from 'node:fs';
 import path from 'node:path';

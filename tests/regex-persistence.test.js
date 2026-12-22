@@ -34,7 +34,7 @@ function setup() {
         feature_settings: {}, getPresetManager: () => manager, saveSettingsDebounced: vi.fn(),
         requestSettingsSave: (...args) => context.saveSettingsDebounced(...args),
         saveSettingsStrict: vi.fn(async () => {}), withStrictSettingsSaveFailureHandler, writeExtensionField: vi.fn(async () => {}),
-        lodash: { set: (obj, [key, id], val) => { obj[key] ??= {}; obj[key][id] = val; } }, console,
+        setPath: (obj, [key, id], val) => { obj[key] ??= {}; obj[key][id] = val; }, console,
     };
     context.getCurrentPresetAPI = () => manager.apiId;
     context.getCurrentPresetName = () => manager.getSelectedPresetName();
@@ -416,7 +416,7 @@ function presetSetup() {
     let selected = 'one';
     let revision = 0;
     const context = {
-        ensurePlainObject: value => value, lodash: { set: (obj, key, value) => { obj[key] = value; } },
+        ensurePlainObject: value => value, setPath: (obj, key, value) => { obj[key] = value; },
         saveSettings: vi.fn(async () => {}), structuredClone,
         getOpenAIPresetService: () => ({ getSelectionRevision: () => revision }),
     };
@@ -654,7 +654,7 @@ async function integratedPresetSetup() {
         persist: vi.fn(async name => name), remove: vi.fn(async () => {}), emit: vi.fn(async () => {}),
         changed: () => {}, normalize: x => x, afterApply: () => {} };
     const service = createPresetService(port);
-    const context = { ensurePlainObject: x => x, lodash: { set: (o, k, v) => { o[k] = v; }, get: (o, k) => o[k] },
+    const context = { ensurePlainObject: x => x, setPath: (o, k, v) => { o[k] = v; }, getPath: (o, k) => o[k],
         saveSettings: vi.fn(async () => {}), getOpenAIPresetService: () => service, structuredClone };
     const sourceManager = readFileSync(new URL('../app/lib/generation/presets/preset-manager.js', import.meta.url), 'utf8');
     const start = sourceManager.indexOf('    async writePresetExtensionField(');

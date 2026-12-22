@@ -1,6 +1,6 @@
 import { getCharactersOwner } from '../../stores/characters-store.ts';
 import { feature_settings, writeExtensionField, getPresetManager, saveSettingsStrict } from './shell-context.js';
-import { lodash } from '../shared-libs.ts';
+import { setPath } from '../utils/object-path.ts';
 import { requestSettingsSave } from '../settings/save-entry.ts';
 import { withStrictSettingsSaveFailureHandler } from '../settings/runtime-settings-persistence.js';
 
@@ -180,7 +180,7 @@ export async function authorizeRegexTarget(target, allowed = true) {
     const before = beforeIndex !== -1;
     if (!Array.isArray(existing)) {
         if (scoped) feature_settings.character_allowed_regex = [];
-        else lodash.set(feature_settings, ['preset_allowed_regex', resolved.apiId], []);
+        else setPath(feature_settings, ['preset_allowed_regex', resolved.apiId], []);
     }
     const list = getList();
     const previous = pendingRegexAuthorizations.get(key);
@@ -353,7 +353,7 @@ export function allowPresetScripts(apiId, presetName) {
     }
     pendingRegexAuthorizations.delete(JSON.stringify([SCRIPT_TYPES.PRESET, apiId, presetName]));
     if (!Array.isArray(feature_settings?.preset_allowed_regex?.[apiId])) {
-        lodash.set(feature_settings, ['preset_allowed_regex', apiId], []);
+        setPath(feature_settings, ['preset_allowed_regex', apiId], []);
     }
     if (!feature_settings.preset_allowed_regex[apiId].includes(presetName)) {
         feature_settings.preset_allowed_regex[apiId].push(presetName);
