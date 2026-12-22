@@ -48,8 +48,12 @@ async function postRubyAction(
         headers: getRequestHeaders(),
         body: JSON.stringify({ ...locator, action, ...extra }),
     });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    const data = await response.json().catch((error: unknown) => {
+        if (signal?.aborted) throw signal.reason ?? error;
+        return null;
+    });
+    if (!response.ok) throw new Error(data?.error || `HTTP ${response.status}`);
+    if (!data) throw new Error(`HTTP ${response.status}`);
     return data;
 }
 
@@ -63,7 +67,13 @@ function RubyPanel({ session, close }: { session: Session; close: () => void }) 
     const busyRef = useRef(false);
 
     const actionMutation = useMutation<RubyView, Error, RubyActionInput>({
-        mutationFn: ({ action, extra = {} }) => postRubyAction(session.locator, action, extra),
+        mutationFn: async ({ action, extra = {} }) => {
+            try {
+                return await postRubyAction(session.locator, action, extra);
+            } finally {
+                busyRef.current = false;
+            }
+        },
         retry: false,
         onMutate: async () => {
             setOpenBookError('');
@@ -84,8 +94,7 @@ function RubyPanel({ session, close }: { session: Session; close: () => void }) 
         gcTime: 0,
         retry: false,
         queryFn: ({ signal }) => postRubyAction(session.locator, 'status', {}, signal),
-        enabled: !pending,
-        refetchInterval: 3000,
+        refetchInterval: pending ? false : 3000,
     });
     const view = status.data;
     const error = openBookError || actionMutation.error?.message || status.error?.message || '';
@@ -97,10 +106,11 @@ function RubyPanel({ session, close }: { session: Session; close: () => void }) 
         return () => { element?.close(); if (previous instanceof HTMLElement && previous.isConnected) previous.focus(); };
     }, []);
 
-    function act(action: string, extra: Record<string, unknown> = {}) {
-        if (busyRef.current) return;
+    function act(action: string, extra: Record<string, unknown> = {}): boolean {
+        if (busyRef.current) return false;
         busyRef.current = true;
         actionMutation.mutate({ action, extra });
+        return true;
     }
     async function openBook() {
         if (!view.book) return;
@@ -120,13 +130,13 @@ function RubyPanel({ session, close }: { session: Session; close: () => void }) 
             <div {...stylex.props(chrome.body, styles.body)} aria-busy={pending}>
                 {error && <p role="alert" {...stylex.props(styles.error)}>{error}</p>}
                 <p>模型：{view.model || '未配置'}。后台分析会额外调用模型。</p>
-                <label>作者方案 <select value={selected} disabled={pending || !view.allowed} {...stylex.props(styles.field)} onChange={event => { const id = event.target.value; setSelected(id); if (view.allowed) void act('preset', { presetId: id }); }}>{view.presets.map(preset => <option value={preset.id} key={preset.id}>{preset.name}</option>)}</select></label>
+                <label>作者方案 <select value={selected} disabled={pending || !view.allowed} {...stylex.props(styles.field)} onChange={event => { if (busyRef.current) return; const id = event.target.value; setSelected(id); if (view.allowed) act('preset', { presetId: id }); }}>{view.presets.map(preset => <option value={preset.id} key={preset.id}>{preset.name}</option>)}</select></label>
                 {!view.allowed && <p>{view.global ? '请在角色详情中启用剧情分析' : '请在设置 → 服务中允许剧情分析'}</p>}
                 {view.allowed && !view.enabled && <label><input type="checkbox" checked={recent} onChange={event => setRecent(event.target.checked)} /> 分析最近剧情</label>}
-                {view.allowed && <><p>{view.enabled ? '分析已启用' : '分析已暂停'}{view.running ? ' · 正在分析' : ''}。暂停不移除已有结果；可在聊天世界书中停用条目。</p><button type="button" disabled={pending} {...stylex.props(chrome.button)} onClick={() => void act(view.enabled ? 'pause' : 'enable', view.enabled ? {} : { presetId: selected, recent })}>{view.enabled ? '暂停' : '启用'}</button></>}
-                {view.tasks.map(task => <article key={task.id} {...stylex.props(styles.row)}><div {...stylex.props(styles.toolbar)}><strong>{task.name}</strong><span>{stateNames[task.status] ?? task.status}</span><span>下次检查：{task.next || '—'} · 最近成功：{task.last || '—'}</span></div>{task.error && <p role="alert">{task.error}</p>}<div {...stylex.props(styles.toolbar)}><label><input type="checkbox" checked={task.enabled} disabled={pending || !view.allowed} onChange={event => void act('toggle', { taskId: task.id, enabled: event.target.checked })} /> 启用任务</label><button type="button" disabled={pending || !view.enabled} {...stylex.props(chrome.button)} onClick={() => void act('run', { taskId: task.id })}>手动运行</button>{['failed', 'empty', 'timeout', 'interrupted', 'stale'].includes(task.status) && <button type="button" disabled={pending || !view.enabled} {...stylex.props(chrome.button)} onClick={() => void act('retry', { taskId: task.id })}>重试</button>}</div></article>)}
+                {view.allowed && <><p>{view.enabled ? '分析已启用' : '分析已暂停'}{view.running ? ' · 正在分析' : ''}。暂停不移除已有结果；可在聊天世界书中停用条目。</p><button type="button" disabled={pending} {...stylex.props(chrome.button)} onClick={() => act(view.enabled ? 'pause' : 'enable', view.enabled ? {} : { presetId: selected, recent })}>{view.enabled ? '暂停' : '启用'}</button></>}
+                {view.tasks.map(task => <article key={task.id} {...stylex.props(styles.row)}><div {...stylex.props(styles.toolbar)}><strong>{task.name}</strong><span>{stateNames[task.status] ?? task.status}</span><span>下次检查：{task.next || '—'} · 最近成功：{task.last || '—'}</span></div>{task.error && <p role="alert">{task.error}</p>}<div {...stylex.props(styles.toolbar)}><label><input type="checkbox" checked={task.enabled} disabled={pending || !view.allowed} onChange={event => act('toggle', { taskId: task.id, enabled: event.target.checked })} /> 启用任务</label><button type="button" disabled={pending || !view.enabled} {...stylex.props(chrome.button)} onClick={() => act('run', { taskId: task.id })}>手动运行</button>{['failed', 'empty', 'timeout', 'interrupted', 'stale'].includes(task.status) && <button type="button" disabled={pending || !view.enabled} {...stylex.props(chrome.button)} onClick={() => act('retry', { taskId: task.id })}>重试</button>}</div></article>)}
                 <details><summary>分析结果（可能包含剧透）</summary>{view.results.length ? view.results.map(result => <article key={result.uid} {...stylex.props(styles.row)}><strong>{result.name} · 第 {result.turn} 轮</strong><p {...stylex.props(styles.text)}>{result.content}</p></article>) : <p>暂无结果。</p>}</details>
-                {view.book && <><p>聊天世界书：{view.book || '尚未创建'}（与角色世界书分开）</p><button type="button" disabled={!view.book} {...stylex.props(chrome.button)} onClick={() => void openBook()}>打开聊天世界书编辑器</button>
+                {view.book && <><p>聊天世界书：{view.book || '尚未创建'}（与角色世界书分开）</p><button type="button" {...stylex.props(chrome.button)} onClick={() => void openBook()}>打开聊天世界书编辑器</button>
                 <p>是否进入实际请求：未知。提示词预览不代表实际请求。</p></>}
                 <details><summary>历史记录</summary>{view.history.length ? [...view.history].reverse().map(entry => <article key={entry.id} {...stylex.props(styles.row)}><strong>{entry.name} · 第 {entry.turn} 轮</strong><span>正文范围：{entry.from}–{entry.turn} · {stateNames[entry.status] ?? entry.status} · 模型：{entry.model || '未知'}</span>{entry.error && <p>{entry.error}</p>}</article>) : <p>暂无记录。</p>}</details>
             </div>

@@ -10,7 +10,14 @@ export function useSettingsDataQueries(ensureCsrfToken: () => Promise<string>) {
     const settingsQuery = useQuery({
         queryKey: ['settings', 'page'],
         queryFn: async ({ signal }) => {
-            const csrfToken = await ensureCsrfToken();
+            let csrfToken: string;
+            try {
+                csrfToken = await ensureCsrfToken();
+            } catch (error) {
+                if (signal.aborted) throw signal.reason ?? error;
+                throw error;
+            }
+            signal.throwIfAborted();
             const response = await fetch('/api/settings/get', {
                 method: 'POST',
                 signal,
@@ -25,7 +32,7 @@ export function useSettingsDataQueries(ensureCsrfToken: () => Promise<string>) {
                 throw new MessageError(t('Could not load settings.'));
             }
 
-            return readJsonObject(response);
+            return readJsonObject(response, signal);
         },
         retry: false,
     });
@@ -33,7 +40,14 @@ export function useSettingsDataQueries(ensureCsrfToken: () => Promise<string>) {
     const secretsQuery = useQuery({
         queryKey: ['settings', 'provider-secrets'],
         queryFn: async ({ signal }) => {
-            const csrfToken = await ensureCsrfToken();
+            let csrfToken: string;
+            try {
+                csrfToken = await ensureCsrfToken();
+            } catch (error) {
+                if (signal.aborted) throw signal.reason ?? error;
+                throw error;
+            }
+            signal.throwIfAborted();
             const response = await fetch('/api/secrets/read', {
                 method: 'POST',
                 signal,
@@ -46,7 +60,7 @@ export function useSettingsDataQueries(ensureCsrfToken: () => Promise<string>) {
                 throw new MessageError(t('Could not read the provider secret status.'));
             }
 
-            return readJsonObject(response);
+            return readJsonObject(response, signal);
         },
         retry: false,
     });

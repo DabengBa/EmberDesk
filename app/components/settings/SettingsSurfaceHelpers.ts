@@ -51,8 +51,11 @@ export function getSchemaErrorMessage(schema: z.ZodTypeAny, values: unknown) {
     return flattenedErrors[0] ?? parsed.error.issues[0]?.message ?? t('Settings could not be saved.');
 }
 
-export async function readJsonObject(response: Response) {
-    const data = await response.json().catch(() => ({}));
+export async function readJsonObject(response: Response, signal?: AbortSignal) {
+    const data = await response.json().catch((error: unknown) => {
+        if (signal?.aborted) throw signal.reason ?? error;
+        return {};
+    });
     return typeof data === 'object' && data !== null ? data as Record<string, any> : {};
 }
 
@@ -99,7 +102,7 @@ export function useSettingsCsrfToken() {
                 throw new MessageError(t('Could not obtain a CSRF token.'));
             }
 
-            const data = await readJsonObject(response);
+            const data = await readJsonObject(response, signal);
             if (typeof data.token !== 'string' || data.token.length === 0) {
                 throw new MessageError(t('Could not obtain a CSRF token.'));
             }

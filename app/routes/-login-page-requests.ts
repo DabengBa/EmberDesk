@@ -19,8 +19,11 @@ export class LockoutError extends MessageError {
     }
 }
 
-async function readJsonObject(response: Response) {
-    const data = await response.json().catch(() => ({}));
+async function readJsonObject(response: Response, signal?: AbortSignal) {
+    const data = await response.json().catch((error: unknown) => {
+        if (signal?.aborted) throw signal.reason ?? error;
+        return {};
+    });
     return typeof data === 'object' && data !== null ? data as Record<string, unknown> : {};
 }
 
@@ -33,7 +36,7 @@ export function useCsrfTokenQuery() {
                 throw new MessageError(loginMessages.genericError);
             }
 
-            const data = await readJsonObject(response);
+            const data = await readJsonObject(response, signal);
             if (typeof data.token !== 'string' || data.token.length === 0) {
                 throw new MessageError(loginMessages.genericError);
             }
