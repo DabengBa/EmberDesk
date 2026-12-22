@@ -18,24 +18,53 @@ export interface MomentLike {
     toString(): string;
 }
 
-const MONTH_NAME_MAP: Record<string, string> = {
-    jan: '01', january: '01',
-    feb: '02', february: '02',
-    mar: '03', march: '03',
-    apr: '04', april: '04',
-    may: '05',
-    jun: '06', june: '06',
-    jul: '07', july: '07',
-    aug: '08', august: '08',
-    sep: '09', sept: '09', september: '09',
-    oct: '10', october: '10',
-    nov: '11', november: '11',
-    dec: '12', december: '12',
+const MONTH_NAME_MAP: Record<string, number> = {
+    jan: 1, january: 1,
+    feb: 2, february: 2,
+    mar: 3, march: 3,
+    apr: 4, april: 4,
+    may: 5,
+    jun: 6, june: 6,
+    jul: 7, july: 7,
+    aug: 8, august: 8,
+    sep: 9, sept: 9, september: 9,
+    oct: 10, october: 10,
+    nov: 11, november: 11,
+    dec: 12, december: 12,
 };
 
-const STRICT_ISO_8601_PATTERN = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+const STRICT_ISO_8601_PATTERN = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
 
 const FORMAT_TOKEN_PATTERN = /\[([^\]]*)\]|YYYY|YY|MMMM|MMM|MM|M|Do|DD|D|dddd|ddd|dd|d|HH|H|hh|h|mm|m|ss|s|SSS|A|a|ZZ|Z|X|x|LLLL|LLL|LL|L|LTS|LT/g;
+
+const MAX_DATE_CACHE_SIZE = 2000;
+const MAX_INTL_CACHE_SIZE = 256;
+
+const intlFormatCache = new Map<string, Intl.DateTimeFormat>();
+
+function getCachedIntlFormatter(
+    locale: string,
+    timeZone: string | undefined,
+    key: string,
+    intlOptions: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+    const cacheKey = `${locale}|${timeZone ?? ''}|${key}`;
+    let formatter = intlFormatCache.get(cacheKey);
+    if (!formatter) {
+        if (intlFormatCache.size >= MAX_INTL_CACHE_SIZE) {
+            const oldestKey = intlFormatCache.keys().next().value;
+            if (oldestKey !== undefined) {
+                intlFormatCache.delete(oldestKey);
+            }
+        }
+        formatter = new Intl.DateTimeFormat(locale, {
+            ...intlOptions,
+            ...(timeZone ? { timeZone } : {}),
+        });
+        intlFormatCache.set(cacheKey, formatter);
+    }
+    return formatter;
+}
 
 function pad(value: number, width = 2): string {
     return String(value).padStart(width, '0');
@@ -59,6 +88,51 @@ function resolveLocale(locale?: string): string {
     } catch {
         return 'en-US';
     }
+}
+
+function isValidCalendarDate(year: number, month: number, day: number): boolean {
+    if (month < 1 || month > 12 || day < 1 || day > 31) {
+        return false;
+    }
+    const probe = new Date(Date.UTC(year, month - 1, day));
+    return (
+        probe.getUTCFullYear() === year
+        && probe.getUTCMonth() === month - 1
+        && probe.getUTCDate() === day
+    );
+}
+
+function parseStrictIso8601(input: string): Date | null {
+    const match = STRICT_ISO_8601_PATTERN.exec(input);
+    if (!match) return null;
+
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    if (!isValidCalendarDate(year, month, day)) {
+        return null;
+    }
+
+    const hasTime = match[4] !== undefined;
+    const hour = hasTime ? Number(match[4]) : 0;
+    const minute = hasTime ? Number(match[5]) : 0;
+    const second = match[6] !== undefined ? Number(match[6]) : 0;
+    const ms = match[7] !== undefined ? Number(match[7].slice(0, 3).padEnd(3, '0')) : 0;
+
+    if (hour > 23 || minute > 59 || second > 59) {
+        return null;
+    }
+
+    const tz = match[8];
+    if (!tz) {
+        // Match Moment.js: ISO strings without an explicit timezone offset parse in local time.
+        return new Date(year, month - 1, day, hour, minute, second, ms);
+    }
+
+    const normalizedTz = tz === 'Z' ? 'Z' : tz.replace(/^([+-]\d{2})(\d{2})$/, '$1:$2');
+    const normalizedIso = `${pad(year, 4)}-${pad(month)}-${pad(day)}T${pad(hour)}:${pad(minute)}:${pad(second)}.${pad(ms, 3)}${normalizedTz}`;
+    const parsed = new Date(normalizedIso);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
 function getDateParts(date: Date, utcOffsetMinutes?: number) {
@@ -113,28 +187,25 @@ export function formatDate(
 
     const locale = resolveLocale(options.locale);
     const parts = getDateParts(date, options.utcOffsetMinutes);
-    const fmt = (intlOptions: Intl.DateTimeFormatOptions) =>
-        new Intl.DateTimeFormat(locale, {
-            ...intlOptions,
-            ...(parts.intlTimeZone ? { timeZone: parts.intlTimeZone } : {}),
-        }).format(parts.intlDate);
+    const fmt = (key: string, intlOptions: Intl.DateTimeFormatOptions) =>
+        getCachedIntlFormatter(locale, parts.intlTimeZone, key, intlOptions).format(parts.intlDate);
 
     return pattern.replace(FORMAT_TOKEN_PATTERN, (token, escaped) => {
         if (escaped !== undefined) return escaped;
         const hours12 = parts.hours % 12 || 12;
         switch (token) {
             case 'YYYY': return pad(parts.year, 4);
-            case 'YY': return pad(parts.year % 100);
-            case 'MMMM': return fmt({ month: 'long' });
-            case 'MMM': return fmt({ month: 'short' });
+            case 'YY': return pad(Math.abs(parts.year) % 100);
+            case 'MMMM': return fmt('MMMM', { month: 'long' });
+            case 'MMM': return fmt('MMM', { month: 'short' });
             case 'MM': return pad(parts.month + 1);
             case 'M': return String(parts.month + 1);
             case 'Do': return getOrdinal(parts.day);
             case 'DD': return pad(parts.day);
             case 'D': return String(parts.day);
-            case 'dddd': return fmt({ weekday: 'long' });
-            case 'ddd': return fmt({ weekday: 'short' });
-            case 'dd': return fmt({ weekday: 'short' }).slice(0, 2);
+            case 'dddd': return fmt('dddd', { weekday: 'long' });
+            case 'ddd': return fmt('ddd', { weekday: 'short' });
+            case 'dd': return Array.from(fmt('ddd', { weekday: 'short' })).slice(0, 2).join('');
             case 'd': return String(parts.weekday);
             case 'HH': return pad(parts.hours);
             case 'H': return String(parts.hours);
@@ -151,12 +222,12 @@ export function formatDate(
             case 'ZZ': return formatOffset(parts.offsetMinutes, false);
             case 'X': return String(Math.floor(date.getTime() / 1000));
             case 'x': return String(date.getTime());
-            case 'LT': return fmt({ hour: 'numeric', minute: '2-digit' });
-            case 'LTS': return fmt({ hour: 'numeric', minute: '2-digit', second: '2-digit' });
-            case 'L': return fmt({ year: 'numeric', month: '2-digit', day: '2-digit' });
-            case 'LL': return fmt({ year: 'numeric', month: 'long', day: 'numeric' });
-            case 'LLL': return fmt({ year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-            case 'LLLL': return fmt({ weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+            case 'LT': return fmt('LT', { hour: 'numeric', minute: '2-digit' });
+            case 'LTS': return fmt('LTS', { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+            case 'L': return fmt('L', { year: 'numeric', month: '2-digit', day: '2-digit' });
+            case 'LL': return fmt('LL', { year: 'numeric', month: 'long', day: 'numeric' });
+            case 'LLL': return fmt('LLL', { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+            case 'LLLL': return fmt('LLLL', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
             default: return token;
         }
     });
@@ -201,12 +272,21 @@ function createTimestampWrapper(
         isAfter: (other: MomentLike) => valid && other?.isValid() && safeDate.getTime() > other.valueOf(),
         diff: (other: MomentLike, unit?: DiffUnit, float = false) => {
             if (!valid || !other?.isValid()) return NaN;
-            const raw = (safeDate.getTime() - other.valueOf()) / unitToMs(unit);
-            return float ? raw : Math.trunc(raw);
+            let deltaMs = safeDate.getTime() - other.valueOf();
+            if ((unit === 'days' || unit === 'd') && utcOffsetMinutes === undefined) {
+                const otherDate = other.toDate();
+                deltaMs += (otherDate.getTimezoneOffset() - safeDate.getTimezoneOffset()) * 60_000;
+            }
+            const raw = deltaMs / unitToMs(unit);
+            const result = float ? raw : Math.trunc(raw);
+            return Object.is(result, -0) ? 0 : result;
         },
         format: (pattern?: string) => (valid ? formatDate(safeDate, pattern, { locale, utcOffsetMinutes }) : 'Invalid date'),
         utc: () => createTimestampWrapper(valid ? safeDate : null, locale, 0),
         utcOffset: (offset: number) => {
+            if (!Number.isFinite(offset)) {
+                return createTimestampWrapper(valid ? safeDate : null, locale, utcOffsetMinutes);
+            }
             const minutes = Math.abs(offset) < 16 ? offset * 60 : offset;
             return createTimestampWrapper(valid ? safeDate : null, locale, minutes);
         },
@@ -234,44 +314,57 @@ export function sortMoments(a: MomentLike, b: MomentLike): number {
     return 0;
 }
 
-const dateCache = new Map<unknown, MomentLike>();
+const dateCache = new Map<string, MomentLike>();
 
-function parseTimestamp(timestamp: unknown): string | undefined {
-    if (!timestamp) return undefined;
+function parseTimestamp(timestamp: unknown): Date | null {
+    if (timestamp === null || timestamp === undefined || timestamp === '') return null;
 
     if (timestamp instanceof Date) {
-        return Number.isNaN(timestamp.getTime()) ? undefined : timestamp.toISOString();
+        return Number.isNaN(timestamp.getTime()) ? null : new Date(timestamp.getTime());
     }
 
     if (typeof timestamp === 'number' || (typeof timestamp === 'string' && /^\d+$/.test(timestamp))) {
         const unixTime = Number(timestamp);
-        const isValid = Number.isFinite(unixTime) && !Number.isNaN(unixTime) && unixTime >= 0;
-        if (!isValid) return undefined;
-        return new Date(unixTime).toISOString();
+        if (!Number.isFinite(unixTime) || unixTime < 0) return null;
+        const parsed = new Date(unixTime);
+        return Number.isNaN(parsed.getTime()) ? null : parsed;
     }
 
-    if (typeof timestamp !== 'string') return undefined;
+    if (typeof timestamp !== 'string') return null;
 
-    if (STRICT_ISO_8601_PATTERN.test(timestamp)) {
-        const parsed = new Date(timestamp);
-        if (!Number.isNaN(parsed.getTime())) {
-            return timestamp;
-        }
+    const strictIso = parseStrictIso8601(timestamp);
+    if (strictIso) {
+        return strictIso;
     }
 
-    const convertFromMeridiemBased = ([, month, day, year, hour, minute, meridiem]: RegExpMatchArray) => {
+    const convertFromMeridiemBased = ([, month, day, year, hour, minute, meridiem]: RegExpMatchArray): Date | null => {
         const monthNum = MONTH_NAME_MAP[month.toLowerCase()];
-        if (!monthNum) return undefined;
-        const hour24 = meridiem.toLowerCase() === 'pm' ? (parseInt(hour, 10) % 12) + 12 : parseInt(hour, 10) % 12;
-        return `${year}-${monthNum}-${day.padStart(2, '0')}T${hour24.toString().padStart(2, '0')}:${minute.padStart(2, '0')}:00`;
+        const yearNum = Number(year);
+        const dayNum = Number(day);
+        const hourNum = Number(hour);
+        const minNum = Number(minute);
+        if (!monthNum || hourNum < 1 || hourNum > 12 || minNum < 0 || minNum > 59 || !isValidCalendarDate(yearNum, monthNum, dayNum)) {
+            return null;
+        }
+        const hour24 = meridiem.toLowerCase() === 'pm' ? (hourNum % 12) + 12 : hourNum % 12;
+        return new Date(yearNum, monthNum - 1, dayNum, hour24, minNum, 0, 0);
     };
 
-    const convertFromHumanized = ([, year, month, day, hour, min, sec, rawMs]: RegExpMatchArray) => {
-        const ms = typeof rawMs !== 'undefined' ? `.${rawMs.padStart(3, '0')}` : '';
-        return `${year.padStart(4, '0')}-${month.padStart(2, '0')}-${day.padStart(2, '0')}T${hour.padStart(2, '0')}:${min.padStart(2, '0')}:${sec.padStart(2, '0')}${ms}Z`;
+    const convertFromHumanized = ([, year, month, day, hour, min, sec, rawMs]: RegExpMatchArray): Date | null => {
+        const yearNum = Number(year);
+        const monthNum = Number(month);
+        const dayNum = Number(day);
+        const hourNum = Number(hour);
+        const minNum = Number(min);
+        const secNum = Number(sec);
+        const msNum = rawMs !== undefined ? Number(rawMs.padStart(3, '0')) : 0;
+        if (!isValidCalendarDate(yearNum, monthNum, dayNum) || hourNum > 23 || minNum > 59 || secNum > 59) {
+            return null;
+        }
+        return new Date(Date.UTC(yearNum, monthNum - 1, dayNum, hourNum, minNum, secNum, msNum));
     };
 
-    const dtFmt: Array<{ callback: (m: RegExpMatchArray) => string | undefined; pattern: RegExp }> = [
+    const dtFmt: Array<{ callback: (m: RegExpMatchArray) => Date | null; pattern: RegExp }> = [
         { callback: convertFromMeridiemBased, pattern: /(\w+)\s(\d{1,2}),\s(\d{4})\s(\d{1,2}):(\d{1,2})(am|pm)/i },
         { callback: convertFromHumanized, pattern: /(\d{4})-(\d{1,2})-(\d{1,2})@(\d{1,2})h(\d{1,2})m(\d{1,2})s(\d{1,3})ms/ },
         { callback: convertFromHumanized, pattern: /(\d{4})-(\d{1,2})-(\d{1,2})@(\d{1,2})h(\d{1,2})m(\d{1,2})s/ },
@@ -281,22 +374,34 @@ function parseTimestamp(timestamp: unknown): string | undefined {
     for (const x of dtFmt) {
         const rgxMatch = timestamp.match(x.pattern);
         if (!rgxMatch) continue;
-        return x.callback(rgxMatch);
+        const result = x.callback(rgxMatch);
+        if (result) return result;
     }
 
-    return undefined;
+    return null;
 }
 
 export function timestampToMoment(timestamp: unknown): MomentLike {
-    if (dateCache.has(timestamp)) {
-        return dateCache.get(timestamp)!;
+    const locale = getCurrentLocale();
+    const isPrimitiveCacheable = typeof timestamp === 'string' || typeof timestamp === 'number';
+    const cacheKey = isPrimitiveCacheable ? `${locale}::${typeof timestamp}:${timestamp}` : null;
+
+    if (cacheKey !== null && dateCache.has(cacheKey)) {
+        return dateCache.get(cacheKey)!;
     }
 
-    const iso8601 = parseTimestamp(timestamp);
-    const parsed = iso8601 ? new Date(iso8601) : null;
-    const objMoment = createTimestampWrapper(parsed, getCurrentLocale());
+    const parsed = parseTimestamp(timestamp);
+    const objMoment = createTimestampWrapper(parsed, locale);
 
-    dateCache.set(timestamp, objMoment);
+    if (cacheKey !== null) {
+        if (dateCache.size >= MAX_DATE_CACHE_SIZE) {
+            const oldestKey = dateCache.keys().next().value;
+            if (oldestKey !== undefined) {
+                dateCache.delete(oldestKey);
+            }
+        }
+        dateCache.set(cacheKey, objMoment);
+    }
     return objMoment;
 }
 
@@ -309,12 +414,12 @@ export function createDateWrapper(input?: unknown, options: { locale?: string } 
         return createTimestampWrapper(input, locale);
     }
     if (typeof input === 'number') {
-        return createTimestampWrapper(new Date(input), locale);
+        return createTimestampWrapper(Number.isFinite(input) ? new Date(input) : null, locale);
     }
     if (typeof input === 'string') {
-        const normalized = parseTimestamp(input);
-        if (normalized) {
-            return createTimestampWrapper(new Date(normalized), locale);
+        const parsedStrict = parseTimestamp(input);
+        if (parsedStrict) {
+            return createTimestampWrapper(parsedStrict, locale);
         }
         const parsed = new Date(input);
         return createTimestampWrapper(Number.isNaN(parsed.getTime()) ? null : parsed, locale);
