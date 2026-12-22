@@ -1,3 +1,5 @@
+import { createStore } from 'zustand/vanilla';
+
 /** DOM-independent state for the main-chat composer. */
 
 export type ComposerSelectionDirection = 'none' | 'forward' | 'backward';
@@ -30,7 +32,7 @@ export interface ComposerInteractionPatch {
     composing?: boolean;
 }
 
-let snapshot: ComposerSnapshot = {
+const composerStore = createStore<ComposerSnapshot>(() => ({
     value: '',
     contextKey: null,
     revision: 0,
@@ -41,27 +43,17 @@ let snapshot: ComposerSnapshot = {
     focused: false,
     composing: false,
     focusRequest: 0,
-};
+}));
 
-const stateListeners = new Set<() => void>();
-const valueListeners = new Set<(value: string) => void>();
 const composerDrafts = new Map<string | null, string>();
 let draftContextReady = false;
 
 function publish(next: Partial<ComposerSnapshot>): void {
-    if ((Object.keys(next) as Array<keyof ComposerSnapshot>).every(key => next[key] === snapshot[key])) {
+    const current = composerStore.getState();
+    if ((Object.keys(next) as Array<keyof ComposerSnapshot>).every(key => next[key] === current[key])) {
         return;
     }
-    const previous = snapshot;
-    snapshot = { ...previous, ...next };
-    for (const listener of stateListeners) {
-        listener();
-    }
-    if (snapshot.value !== previous.value) {
-        for (const listener of valueListeners) {
-            listener(snapshot.value);
-        }
-    }
+    composerStore.setState(next);
 }
 
 function selectionFor(
@@ -88,24 +80,29 @@ function selectionFor(
 }
 
 export function getComposerSnapshot(): ComposerSnapshot {
-    return snapshot;
+    return composerStore.getState();
 }
 
-export function subscribeComposerState(listener: () => void): () => boolean {
-    stateListeners.add(listener);
-    return () => stateListeners.delete(listener);
+export function subscribeComposerState(listener: () => void): () => void {
+    return composerStore.subscribe(() => {
+        listener();
+    });
 }
 
 export function getComposerValue(): string {
-    return snapshot.value;
+    return composerStore.getState().value;
 }
 
-export function subscribeComposerValue(listener: (value: string) => void): () => boolean {
-    valueListeners.add(listener);
-    return () => valueListeners.delete(listener);
+export function subscribeComposerValue(listener: (value: string) => void): () => void {
+    return composerStore.subscribe((next, previous) => {
+        if (next.value !== previous.value) {
+            listener(next.value);
+        }
+    });
 }
 
 export function setComposerValue(value: string, options: SetComposerValueOptions = {}): boolean {
+    const snapshot = composerStore.getState();
     const { expected } = options;
     if (expected && (expected.contextKey !== snapshot.contextKey || expected.revision !== snapshot.revision)) {
         return false;
@@ -130,6 +127,7 @@ export function clearComposerValue(options: SetComposerValueOptions = {}): boole
 }
 
 export function updateComposerInteraction(patch: ComposerInteractionPatch): void {
+    const snapshot = composerStore.getState();
     const selection = selectionFor(
         snapshot.value,
         patch.selectionStart ?? snapshot.selectionStart,
@@ -144,7 +142,7 @@ export function updateComposerInteraction(patch: ComposerInteractionPatch): void
 }
 
 export function requestComposerFocus(): void {
-    publish({ focusRequest: snapshot.focusRequest + 1 });
+    publish({ focusRequest: composerStore.getState().focusRequest + 1 });
 }
 
 function scopedDraftKey(avatarId: string | null | undefined, chatId: string | number | null | undefined): string {
@@ -154,6 +152,7 @@ function scopedDraftKey(avatarId: string | null | undefined, chatId: string | nu
 export function setComposerDraftContext(
     contextKey: string | number | null | undefined | { avatarId?: string | null; chatId?: string | number | null },
 ): void {
+    const snapshot = composerStore.getState();
     const nextKey = contextKey && typeof contextKey === 'object'
         ? scopedDraftKey(contextKey.avatarId, contextKey.chatId)
         : contextKey === null || contextKey === undefined ? '' : String(contextKey);
@@ -181,6 +180,7 @@ export function renameComposerDraftContext(
     newFileName: string,
     avatarId?: string | null,
 ): void {
+    const snapshot = composerStore.getState();
     const oldName = String(oldFileName ?? '').replace(/\.jsonl$/i, '');
     const newName = String(newFileName ?? '').replace(/\.jsonl$/i, '');
     const from = avatarId === undefined ? oldName : scopedDraftKey(avatarId, oldName);

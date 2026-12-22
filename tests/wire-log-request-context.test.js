@@ -57,18 +57,20 @@ test('typed generation captures conversation identity before asynchronous entry 
     expect((await ready).requestTrace).toEqual({ type: 'normal', chatId: 'chat-a', charName: 'Alice', regenerate: true });
 });
 
-const requestsSource = await readFile(new URL('../app/components/wire-log/WireLogBrowserRequests.ts', import.meta.url), 'utf8');
+const { toggleWireLogConfig } = await import('../app/components/wire-log/WireLogBrowserRequests.ts');
 test('a successful config toggle synchronizes server truth back to the shell', async () => {
-    const start = requestsSource.indexOf('    const toggle = useCallback(async (config');
-    const end = requestsSource.indexOf('    return { load, toggle };', start);
-    const block = requestsSource.slice(start, end)
-        .replace('async (config: WireLogConfig | null): Promise<void>', 'async (config)')
-        .replaceAll(' as WireLogConfig', '');
     let synced;
-    const toggle = new Function('useCallback', 'setConfigBusy', 'setConfigError', 'apiFetch', 'readJson', 'errorMessageFrom', 'functionErrorMessage', 'translate', 'setConfig', 'onConfigChange', `${block} return toggle;`)(
-        fn => fn, () => {}, () => {}, async () => ({ ok: true }), async () => ({ enabled: false, captureBody: true, retentionDays: 2 }), () => '', () => '', () => '', () => {}, value => { synced = value; },
+    const next = await toggleWireLogConfig(
+        { enabled: true, captureBody: true, retentionDays: 2 },
+        {
+            request: async () => ({
+                ok: true,
+                json: async () => ({ enabled: false, captureBody: true, retentionDays: 2 }),
+            }),
+            onConfigChange: value => { synced = value; },
+        },
     );
-    await toggle({ enabled: true });
+    expect(next).toEqual({ enabled: false, captureBody: true, retentionDays: 2 });
     expect(synced).toEqual({ enabled: false, captureBody: true, retentionDays: 2 });
 });
 

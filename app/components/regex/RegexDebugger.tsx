@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useState } from 'react';
+import { useImperativeHandle, useState, type Ref } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { ContractButton } from '../contract/ContractButton';
 import { ContractIconButton } from '../contract/ContractIconButton';
@@ -13,9 +13,10 @@ type Props = {
     runForDebug?: (groups: RegexDebugGroup[], input: string, options: { displayMode: 'replace' | 'highlight'; renderMode: 'text' | 'message' }) => RegexDebugResult;
     openEditor?: (type: RegexScriptType, id?: string) => void;
     commands?: { openStepsPopup(html: string): void; openFinalPopup(result: { text: string; html?: string }): void };
+    ref?: Ref<RegexDebuggerHandle>;
 };
 const noGroups = () => [];
-export const RegexDebugger = forwardRef<RegexDebuggerHandle, Props>(function RegexDebugger({ getGroups = noGroups, reorder, runForDebug, openEditor, commands }, ref) {
+export function RegexDebugger({ getGroups = noGroups, reorder, runForDebug, openEditor, commands, ref }: Props) {
     useTranslated('');
     const [groups, setGroups] = useState<RegexDebugGroup[]>(() => getGroups());
     const [input, setInput] = useState('');
@@ -82,6 +83,6 @@ export const RegexDebugger = forwardRef<RegexDebuggerHandle, Props>(function Reg
         </div></div>
         <template id="regex_debugger_rule_template" /><template id="regex_debugger_step_template" />
     </div>;
-});
+}
 
 function escapeHtml(value: string) { return value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] ?? char); }

@@ -115,7 +115,7 @@ describe('wire log viewer contract', () => {
         // The default scope is the current chat; the panel owns that choice.
         expect(browser).toContain('chatId?: string | null;');
         expect(requests).toContain('params.set(\'chatId\', chatId)');
-        expect(requests).toContain('[chatId, dateFilter, statusFilter]');
+        expect(requests).toContain('queryKey: [\'wire-logs\', \'list\', chatId, dateFilter, statusFilter]');
         // Panel opens scoped when the workspace shows a chat, and can clear it.
         expect(panel).toContain('const [chatId] = useState(() => bridge.getChatId());');
         expect(panel).toContain('useState(Boolean(chatId))');

@@ -3,7 +3,6 @@ import { getConfigValue } from './util-config.ts';
 import path from 'node:path';
 import fs from 'node:fs';
 
-import { createRequire } from 'node:module';
 import { Buffer } from 'node:buffer';
 import crypto from 'node:crypto';
 
@@ -44,8 +43,7 @@ export async function getVersion() {
     let isLatest = true;
 
     try {
-        const require = createRequire(import.meta.url);
-        const pkgJson = require(path.join(serverDirectory, './package.json'));
+        const pkgJson = JSON.parse(fs.readFileSync(path.join(serverDirectory, './package.json'), 'utf8')) as { version: string };
         pkgVersion = pkgJson.version;
         const git = simpleGit({ baseDir: serverDirectory });
         gitRevision = await git.revparse(['--short', 'HEAD']);

@@ -248,9 +248,6 @@ importers:
       bmp-ts:
         specifier: 1.0.9
         version: 1.0.9
-      bowser:
-        specifier: ^2.15.0
-        version: 2.15.0
       bytes:
         specifier: ^3.1.2
         version: 3.1.2
@@ -1891,9 +1888,6 @@ packages:
   boolbase@2.0.0:
     resolution: {integrity: sha512-DkVaaQHymRhpYEYo9x1oo7Q7B0Y6KJUsjm3c9eTyFDby4MHLBTwZ6ZDWBel5zrYxj1WsZgC5oLpiz+93MluXeA==}
     engines: {node: '>=20.19.0'}
-
-  bowser@2.15.0:
-    resolution: {integrity: sha512-xic6KSZglg/I4ymp45fdM4GWfYpBK79Fxd/TOvJktlaPgQqqDxvmGwOPZl2V0dyeS3Lj5c180bLhXF43iyAjZQ==}
 
   brace-expansion@5.0.12:
     resolution: {integrity: sha512-YovQ3rzhaLMIrDjNDMkNS01tea93qhEhG5xy8f6+R0l+dw3Ki+5sCoIoI942iuLZTHWogWktgwVDhU09iNEimQ==}
@@ -4997,8 +4991,6 @@ snapshots:
       - supports-color
 
   boolbase@2.0.0: {}
-
-  bowser@2.15.0: {}
 
   brace-expansion@5.0.12:
     dependencies:

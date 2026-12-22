@@ -1,5 +1,5 @@
 import toastr from '../notifications.js';
-import { DOMPurify, Bowser } from '../shared-libs.ts';
+import { DOMPurify } from '../shared-libs.ts';
 import { eventSource, event_types } from '../events.ts';
 import { getTokenCountAsync } from '../tokenizers/index.ts';
 import { debounce_timeout } from '../constants.ts';
@@ -28,6 +28,7 @@ import { selectCharacterById } from '../characters/character-lifecycle-service.j
 import { createDragController, dragElementWithController, getContentSize, setContentSize } from './RossAscends-drag.js';
 import { getHotkeyManager } from '@tanstack/react-hotkeys';
 import { processWorkspaceHotkeys } from './RossAscends-hotkeys.js';
+import { parseUserAgent } from './user-agent.ts';
 
 let historyRowCommandHandler = () => false;
 
@@ -86,9 +87,9 @@ var parsedUA = null;
 export function getParsedUA() {
     if (!parsedUA) {
         try {
-            parsedUA = Bowser.parse(navigator.userAgent);
+            parsedUA = parseUserAgent(navigator.userAgent);
         } catch {
-            // In case the user agent is an empty string or Bowser can't parse it for some other reason
+            // In case navigator.userAgent is unavailable in a non-browser environment
         }
     }
 

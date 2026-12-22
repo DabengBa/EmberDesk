@@ -3,11 +3,12 @@
  * 用于测试 API 连接和 React dev server 代理
  */
 
-import { createRequire } from 'node:module';
+import fs from 'node:fs';
 import type { Express } from 'express';
 
-const require = createRequire(import.meta.url);
-const { version: packageVersion } = require('../../package.json');
+const { version: packageVersion } = JSON.parse(
+    fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
+) as { version: string };
 
 export function setupHealthEndpoint(app: Express) {
     app.get('/api/ping', (_request, response) => {
