@@ -1,7 +1,7 @@
 import type { MainChatCommands } from '../workspace/commands';
 import { getMainChatStore, type MainChatSnapshot } from '../../stores/chat-store';
-import { updateMainChatObservation } from '../../stores/main-chat-observation-store.js';
-import { recordWorkspacePanelMount, recordWorkspacePanelUpdate } from '../../stores/workspace-panel-store.js';
+import { updateMainChatObservation, type MainChatObservationInput } from '../../stores/main-chat-observation-store.ts';
+import { recordWorkspacePanelMount, recordWorkspacePanelUpdate } from '../../stores/workspace-panel-store.ts';
 
 type Publication = { commands: MainChatCommands; failure: Element | null };
 let publication: Publication | null = null;
@@ -25,7 +25,7 @@ export function scheduleMainChatMessageListPanelRefresh() {
     });
 }
 
-export function publishWorkspaceMainChat(state: { mainChatSnapshot: MainChatSnapshot }, commands: MainChatCommands, failure: Element | null) {
+export function publishWorkspaceMainChat(state: { mainChatSnapshot: MainChatSnapshot } & MainChatObservationInput, commands: MainChatCommands, failure: Element | null) {
     getMainChatStore().getState().replaceSnapshot(state.mainChatSnapshot);
     if (!publication) recordWorkspacePanelMount('mainChatMessageList', state, commands);
     recordWorkspacePanelUpdate('mainChatMessageList', state, commands);

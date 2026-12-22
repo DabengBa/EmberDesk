@@ -18,7 +18,8 @@ import {
     recordWorkspacePanelDockClose,
     recordWorkspacePanelDockResult,
     subscribeWorkspacePanelDock,
-} from './stores/workspace-panel-store.js';
+    type WorkspacePanelDockSnapshot,
+} from './stores/workspace-panel-store.ts';
 import { getWorkspaceDrawer, useWorkspaceDrawerState } from './lib/workspace-drawer-state';
 import { getWorkspaceChildSlotHostId } from './lib/workspace-drawer-domain';
 export { mountLocalDialog } from './components/local-dialogs/LocalDialog';
@@ -79,24 +80,12 @@ import { Button, Theme, ToggleButton } from '@astryxdesign/core';
 import { emberDeskTheme } from './lib/theme-tokens';
 import '@astryxdesign/core/astryx.css';
 
-type WorkspacePanelDockStatus = 'idle' | 'disabled' | 'loading' | 'empty' | 'success' | 'error';
-
 interface WorkspacePanelDockDispatchResult {
     locked?: boolean;
     mounted?: boolean;
     pinned?: boolean;
     reason?: string;
     status?: string;
-}
-
-interface WorkspacePanelDockSnapshot {
-    activePanelKind: WorkspaceDockPanelKind | null;
-    activePanelStatus: WorkspacePanelDockStatus;
-    fallbackReason: string | null;
-    lockedPanelKinds: WorkspaceDockPanelKind[];
-    openPanelKinds: WorkspaceDockPanelKind[];
-    pinnedPanelKinds: WorkspaceDockPanelKind[];
-    updatedAt: number;
 }
 
 
@@ -165,10 +154,10 @@ function normalizeWorkspacePanelDockStatus(result: unknown) {
 
 function useWorkspacePanelDockSnapshot() {
     const [dockSnapshot, setDockSnapshot] = useState<WorkspacePanelDockSnapshot>(
-        () => getWorkspacePanelDockSnapshot() as WorkspacePanelDockSnapshot,
+        () => getWorkspacePanelDockSnapshot(),
     );
 
-    useEffect(() => subscribeWorkspacePanelDock((nextSnapshot: WorkspacePanelDockSnapshot) => {
+    useEffect(() => subscribeWorkspacePanelDock(nextSnapshot => {
         setDockSnapshot(nextSnapshot);
     }), []);
 

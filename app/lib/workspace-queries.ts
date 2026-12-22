@@ -16,6 +16,14 @@ export function characterChatsQueryKey(avatarUrl: string | null) {
     return ['workspace', 'character-chats', avatarUrl] as const;
 }
 
+export function recentChatsQueryKey() {
+    return ['workspace', 'recent-chats'] as const;
+}
+
+export function chatBackupsQueryKey() {
+    return ['workspace', 'chat-backups'] as const;
+}
+
 /**
  * Fetches request-level prompt previews cleanly via TanStack Query.
  */

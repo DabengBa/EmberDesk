@@ -3,13 +3,20 @@ import path from 'node:path';
 import fs from 'node:fs';
 import process from 'node:process';
 import dns from 'node:dns';
-import Handlebars from 'handlebars';
 import ipMatching from 'ip-matching';
 import isDocker from 'is-docker';
-
 import { filterValidIpPatterns, getIpFromRequest, getRealOrForwardedIp } from '../express-common.ts';
 import type { RequestHandler } from 'express';
 import { color, getConfigValue, safeReadFileSync } from '../util.ts';
+
+function escapeHtml(value: string): string {
+    return value
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#x27;');
+}
 
 const enableForwardedWhitelist = !!getConfigValue('enableForwardedWhitelist', false, 'boolean');
 const whitelistDockerHosts = !!getConfigValue('whitelistDockerHosts', true, 'boolean');
@@ -58,9 +65,9 @@ export default async function getWhitelistMiddleware(): Promise<RequestHandler> 
         throw new Error('whitelist.txt has been retired. Move its effective entries into the whitelist array in config.jsonc (replacing, not merging, the old array), then archive whitelist.txt outside the server directory.');
     }
     const whitelist = filterValidIpPatterns(getConfigValue('whitelist', []), (entry, message) => `${color.red('Warning')}: Ignoring invalid whitelist entry ${color.yellow(entry)} - ${message}`);
-    const forbiddenWebpage = Handlebars.compile(
-        safeReadFileSync(path.join(globalThis.DATA_ROOT, '_errors', 'forbidden-by-whitelist.html')) ?? '',
-    );
+    const forbiddenTemplate = String(safeReadFileSync(path.join(globalThis.DATA_ROOT, '_errors', 'forbidden-by-whitelist.html')) ?? '');
+    const renderForbiddenWebpage = (ipDetails: string): string =>
+        forbiddenTemplate.replaceAll('{{ipDetails}}', () => escapeHtml(ipDetails));
 
     const noLogPaths = [
         '/favicon.ico',
@@ -100,7 +107,7 @@ export default async function getWhitelistMiddleware(): Promise<RequestHandler> 
                 );
             }
 
-            return res.status(403).send(forbiddenWebpage({ ipDetails }));
+            return res.status(403).send(renderForbiddenWebpage(ipDetails));
         }
         next();
     };

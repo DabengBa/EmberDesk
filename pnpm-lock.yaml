@@ -218,9 +218,6 @@ importers:
       '@astryxdesign/theme-neutral':
         specifier: 0.7.30
         version: 0.7.30(@astryxdesign/core@0.7.30(@stylexjs/stylex@0.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.0)(react@19.3.1)
-      '@iconfu/svg-inject':
-        specifier: ^2.0.1
-        version: 2.0.1
       '@mozilla/readability':
         specifier: ^0.6.0
         version: 0.6.0
@@ -894,9 +891,6 @@ packages:
   '@humanwhocodes/retry@0.4.3':
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
-
-  '@iconfu/svg-inject@2.0.1':
-    resolution: {integrity: sha512-4bECes/rA650jPUaibwZo4gHL1iAgmw7lUnMLEN6c3BZwJ5P4d3RjBgWN7Ar5iqrCfjpx5W6ssjQTVLk4RfqNw==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -4178,8 +4172,6 @@ snapshots:
   '@humanwhocodes/module-importer@1.0.1': {}
 
   '@humanwhocodes/retry@0.4.3': {}
-
-  '@iconfu/svg-inject@2.0.1': {}
 
   '@img/colour@1.1.0': {}
 
