@@ -62,6 +62,7 @@ describe('TanStack Hotkeys adoption', () => {
             '../app/components/character-library/ExternalImportDialog.tsx',
             '../app/components/prompt-panel/PromptPanel.tsx',
             '../app/components/regex/RegexRuleList.tsx',
+            '../app/components/tags/BulkTagEditor.tsx',
             '../app/components/fields/CharacterTagManagerDialog.tsx',
             '../app/components/hotkeys/AppHotkeysRoot.tsx',
             '../app/components/hotkeys/HotkeysCheatSheetDialog.tsx',
@@ -77,8 +78,8 @@ describe('TanStack Hotkeys adoption', () => {
     });
 
     test('legacy hotkeys help entry and topbar button wire directly into HotkeysCheatSheetDialog', () => {
-        const hotkeysHtml = readFileSync(new URL('../app/lib/templates/hotkeys.html', import.meta.url), 'utf8');
-        expect(hotkeysHtml).toContain('data-open-hotkeys-dialog');
+        const templatesSource = readFileSync(new URL('../app/lib/templates.ts', import.meta.url), 'utf8');
+        expect(templatesSource).toContain('data-open-hotkeys-dialog');
 
         const systemMessagesSource = readFileSync(new URL('../app/lib/chat/messages/system-messages.js', import.meta.url), 'utf8');
         expect(systemMessagesSource).toContain(OPEN_HOTKEYS_CHEATSHEET_EVENT);

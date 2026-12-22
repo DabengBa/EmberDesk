@@ -79,16 +79,6 @@ export function useWorkspacePresentation() {
     }, []);
 }
 
-function loadClassicScript(src: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = src;
-        script.addEventListener('load', () => resolve(), { once: true });
-        script.addEventListener('error', () => reject(new Error(`Unable to load ${src}`)), { once: true });
-        document.head.append(script);
-    });
-}
-
 let startup: Promise<void> | undefined;
 
 function bindWorkspaceDismissal() {
@@ -131,7 +121,6 @@ const [{ installWorkspacePanelsModule }, workspacePanels] = await Promise.all([
 ]);
 installWorkspacePanelsModule({ ...workspacePanels });
 
-await loadClassicScript('/lib/polyfill.js');
 installWorkspaceDrawerPorts({ storage: accountStorage, factory: createWorkspaceDrawerService });
 const drawer = getInstalledWorkspaceDrawerService();
 if (!drawer) throw new Error('Workspace drawer service is not installed');
