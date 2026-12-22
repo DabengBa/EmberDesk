@@ -3,7 +3,19 @@ import { animation_duration } from '../../lib/workspace-motion.ts';
 import { chat, chat_metadata } from '../../stores/chat-store.ts';
 import { MEDIA_SOURCE, MEDIA_TYPE } from '../../lib/constants.ts';
 
-export function createMainChatRuntimeMessageUi(deps) {
+export interface ParsedImage {
+    image?: string;
+    title?: string;
+    inline?: boolean;
+}
+
+export interface MainChatMessageUiDeps {
+    getChatElement: () => HTMLElement | null;
+    setMainChatMessageUiFlag: (flag: string, value: boolean) => void;
+    setMainChatMessageUiState: (messageId: number, patch: Record<string, unknown>) => void;
+}
+
+export function createMainChatRuntimeMessageUi(deps: MainChatMessageUiDeps) {
     const { getChatElement, setMainChatMessageUiFlag, setMainChatMessageUiState } = deps;
 
     function flashComposerSendBlocked() {
@@ -17,8 +29,10 @@ export function createMainChatRuntimeMessageUi(deps) {
     }
 
     function removeLastMessage() {
-        return new Promise((resolve) => {
-            const lastMes = Array.from(getChatElement()?.children ?? []).filter(element => element.matches('.mes')).at(-1);
+        return new Promise<void>((resolve) => {
+            const lastMes = (Array.from(getChatElement()?.children ?? []) as HTMLElement[])
+                .filter(element => element.matches('.mes'))
+                .at(-1);
             if (!lastMes) {
                 return resolve();
             }
@@ -31,7 +45,7 @@ export function createMainChatRuntimeMessageUi(deps) {
         });
     }
 
-    function setInContextMessages(msgInContextCount, _type) {
+    function setInContextMessages(msgInContextCount: number, _type?: unknown) {
         const lastMessageId = Math.max(0, chat.length - msgInContextCount);
         chat_metadata.lastInContextMessageId = lastMessageId;
         setMainChatMessageUiFlag('lastInContext', false);
@@ -40,20 +54,18 @@ export function createMainChatRuntimeMessageUi(deps) {
 
     /**
      * Saves the image to the message object.
-     * @param {ParsedImage} img Image object
-     * @param {ChatMessage} mes Chat message object
-     * @typedef {{ image?: string, title?: string, inline?: boolean }} ParsedImage
      */
-    function saveImageToMessage(img, mes) {
+    function saveImageToMessage(img: ParsedImage, mes: Record<string, unknown> | null | undefined) {
         if (mes && img.image) {
             if (!mes.extra || typeof mes.extra !== 'object') {
                 mes.extra = {};
             }
-            if (!Array.isArray(mes.extra.media)) {
-                mes.extra.media = [];
+            const extra = mes.extra as Record<string, unknown>;
+            if (!Array.isArray(extra.media)) {
+                extra.media = [];
             }
-            mes.extra.media.push({ url: img.image, type: MEDIA_TYPE.IMAGE, title: img.title, source: MEDIA_SOURCE.API });
-            mes.extra.inline_image = img.inline;
+            (extra.media as unknown[]).push({ url: img.image, type: MEDIA_TYPE.IMAGE, title: img.title, source: MEDIA_SOURCE.API });
+            extra.inline_image = img.inline;
         }
     }
 

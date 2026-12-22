@@ -90,7 +90,7 @@ import {
     saveChatConditional,
     updateRemoteChatName as updateRemoteChatNameService,
 } from '../chat/chat-ops-service.js';
-import { persistMainChatMessageListScrollSnapshotBeforeClear, closeWorkspaceChildSlotHost } from '../../components/main-chat/main-chat-runtime.js';
+import { persistMainChatMessageListScrollSnapshotBeforeClear, closeWorkspaceChildSlotHost } from '../../components/main-chat/main-chat-runtime.ts';
 import {
     applyCharacterLibrarySearch,
     syncReactCharacterLibraryToolbarState,

@@ -2,7 +2,6 @@ import { notice } from './runtime-log.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import yaml from 'yaml';
-import color from 'chalk';
 import {
     deepEqual,
     defaultsDeep,
@@ -15,7 +14,7 @@ import {
 } from './object-utils.ts';
 import { sync as writeFileAtomicSync } from 'write-file-atomic';
 import { serverDirectory } from './server-directory.ts';
-import { keyToEnv, setConfigFilePath } from './util.ts';
+import { color, keyToEnv, setConfigFilePath } from './util.ts';
 import { canonicalConfigPath, parseConfig, readConfigFile, validateConfig } from './config-file.ts';
 import type { AppConfig } from './config-schema.ts';
 

@@ -23,7 +23,7 @@ function parseDiceFormula(formula: string): ParsedDiceFormula | null {
     }
     const numDice = match[1] ? Number(match[1]) : 1;
     const numSides = Number(match[2]);
-    const modifier = match[3] ? Number(match[3]) : 0;
+    const modifier = match[3] ? (Number(match[3]) || 0) : 0;
     if (!Number.isSafeInteger(numDice) || numDice > MAX_DICE || !Number.isSafeInteger(numSides) || !Number.isSafeInteger(modifier)) {
         return null;
     }

@@ -48,7 +48,7 @@ import {
     redisplayChat,
     getChatMessageCommands,
     closeMessageEditor,
-} from '../../components/main-chat/main-chat-runtime.js';
+} from '../../components/main-chat/main-chat-runtime.ts';
 import { itemizedPrompts, generationCaller } from '../generation/runtime.js';
 import { setActiveCharacter } from '../settings/runtime.js';
 import { select_rm_characters } from '../characters/library-runtime.js';

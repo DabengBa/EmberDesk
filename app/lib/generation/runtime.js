@@ -77,7 +77,7 @@ import {
     redisplayChat,
     flashComposerSendBlocked,
     pendingMainChatEdits,
-} from '../../components/main-chat/main-chat-runtime.js';
+} from '../../components/main-chat/main-chat-runtime.ts';
 import { createGenerationShellContextFromPorts } from './runtime-shell-context.js';
 import { createGenerationShellRuntimePorts } from './runtime-shell-ports.js';
 import { createRuntimeWorkspaceBridge } from './runtime-workspace.js';
@@ -105,6 +105,7 @@ export function installGenerationContext() {
     registerGenerationShellContext(shellContext);
 }
 
+/** @type {Array<{ mesId?: number | string; [key: string]: unknown }>} */
 const itemizedPrompts = [];
 
 export const isGenerating = () => is_send_press;
@@ -128,8 +129,11 @@ export function createRawPrompt(prompt, api, instructOverride, quietToLoud, syst
     return buildRawGenerationPrompt(prompt, systemPrompt, prefill, substituteParams);
 }
 
+/** @type {{ contextKey?: unknown; explicit?: boolean; top: number } | null} */
 let workspaceGenerationScroll = null;
+/** @type {{ id?: unknown; toast?: unknown } | null} */
 let workspaceSendFailureToast = null;
+/** @type {unknown} */
 let workspaceSendViewport = null;
 const workspaceState = {
     get scroll() { return workspaceGenerationScroll; },

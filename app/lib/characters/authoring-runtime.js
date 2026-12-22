@@ -41,7 +41,7 @@ import { getRequestHeaders } from '../request-context.ts';
 import { getCharacterPatchVersion } from './version.ts';
 import { reactRuntimePort } from '../settings/runtime.js';
 import { DEFAULT_SAVE_EDIT_TIMEOUT, default_avatar } from '../constants.ts';
-import { getWorkspaceReactFeatures } from '../../components/main-chat/main-chat-runtime.js';
+import { getWorkspaceReactFeatures } from '../../components/main-chat/main-chat-runtime.ts';
 import {
     createCharacterAuthoringDraft,
     createCharacterAuthoringDraftFromCreateState,

@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import { styleText } from 'node:util';
 import { getPath } from './object-utils.ts';
-import chalk from 'chalk';
 import { readConfigFile } from './config-file.ts';
 import type { AppConfig } from './config-schema.ts';
 
@@ -107,7 +107,17 @@ export function getConfigValue(key: string, defaultValue: any = null, typeConver
     }
 }
 
-export const color = chalk;
+const createColorizer = (format: Parameters<typeof styleText>[0]) =>
+    (...args: unknown[]): string => styleText(format, args.map(String).join(' '));
+
+export const color = {
+    red: createColorizer('red'),
+    green: createColorizer('green'),
+    yellow: createColorizer('yellow'),
+    blue: createColorizer('blue'),
+    magenta: createColorizer('magenta'),
+    cyan: createColorizer('cyan'),
+} as const;
 
 export function tryParse(str: any) {
     try {

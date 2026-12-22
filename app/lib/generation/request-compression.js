@@ -1,5 +1,3 @@
-import { gzip } from '../shared-libs.ts';
-
 /**
  * @type {RequestCompressionConfig}
  *
@@ -25,26 +23,28 @@ export function setRequestCompressionConfig(config) {
 }
 
 /**
- * Compresses a Uint8Array using gzip.
+ * Compresses a Uint8Array using native Web Streams gzip compression.
  * @param {Uint8Array<ArrayBuffer>} input Uint8Array to compress
  * @returns {{ promise: Promise<Uint8Array<ArrayBuffer>>, terminate: (() => void) | undefined }} Gzip-compressed Uint8Array promise and a terminate function.
  */
 function gzipBuffer(input) {
-    let terminate;
-    const promise = new Promise((resolve, reject) => {
-        try {
-            terminate = gzip(input, (error, compressed) => {
-                if (error) {
-                    reject(error);
-                    return;
-                }
+    if (typeof CompressionStream !== 'function') {
+        return {
+            promise: Promise.reject(new Error('CompressionStream is not supported')),
+            terminate: undefined,
+        };
+    }
 
-                resolve(new Uint8Array(compressed));
-            });
-        } catch (error) {
-            reject(error);
-        }
-    });
+    const stream = new CompressionStream('gzip');
+    const writer = stream.writable.getWriter();
+    const responsePromise = new Response(stream.readable).arrayBuffer();
+    const writePromise = writer.write(input).then(() => writer.close());
+    const promise = Promise.all([writePromise, responsePromise]).then(([, compressed]) => new Uint8Array(compressed));
+    const terminate = () => {
+        void writer.abort().catch(() => {});
+        void stream.readable.cancel().catch(() => {});
+    };
+
     return { promise, terminate };
 }
 
@@ -108,7 +108,7 @@ export async function compressRequest(request) {
         const compressedBody = await withTimeout(
             promise,
             requestCompressionConfig.timeout,
-            'compress_fflate_gzip',
+            'compress_gzip',
         );
 
         if (!compressedBody || compressedBody.byteLength >= bodySize) {

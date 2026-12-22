@@ -9,7 +9,7 @@ export const repoRoot = path.resolve(__dirname, '../..');
 const APP_SOURCE_EXTENSIONS = new Set(['.js', '.jsx', '.ts', '.tsx']);
 const LEGACY_RUNTIME_PROVIDER_RE = /(?:^|\/)public\/(?:script\.js|scripts\/(?:events|public-api)\.js)$/;
 const NATIVE_DOMAIN_OWNERS = new Set([
-    'app/components/main-chat/main-chat-runtime.js',
+    'app/components/main-chat/main-chat-runtime.ts',
     'app/lib/characters/authoring-runtime.js',
     'app/lib/characters/library-runtime.js',
     'app/lib/characters/world-info-runtime.js',

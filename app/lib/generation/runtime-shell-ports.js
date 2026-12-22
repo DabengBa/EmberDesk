@@ -111,7 +111,7 @@ import {
     rememberMainChatStreamingTransportProcessorTerminal,
     mountReactMainChatMessageListPanel,
     setMainChatMessageUiFlag,
-} from '../../components/main-chat/main-chat-runtime.js';
+} from '../../components/main-chat/main-chat-runtime.ts';
 import { scheduleMainChatMessageListPanelRefresh } from '../chat/main-chat-store.ts';
 import { unshallowCharacter } from '../characters/character-lifecycle-service.js';
 import { depth_prompt_depth_default, depth_prompt_role_default } from '../characters/lifecycle-ports.js';

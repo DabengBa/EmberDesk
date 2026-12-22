@@ -39,11 +39,11 @@ import {
     deleteMessage as deleteMessageService,
     selectChatGreeting,
 } from '../../lib/chat/chat-ops-service.js';
-import { createMainChatRuntimeViewCommands } from './main-chat-runtime-view-commands.js';
-import { createMainChatRuntimeProjection, buildMainChatBridgeState, ensureMainChatMessageListReactHost, cleanupMainChatMessageListReactHost } from './main-chat-runtime-projection.js';
-import { installMainChatRuntimeMessageShellContext } from './main-chat-runtime-message-shell-context.js';
-import { createMainChatRuntimeMessageCommands, buildMainChatBridgeCommands } from './main-chat-runtime-message-commands.js';
-import { createMainChatRuntimeMessageUi } from './main-chat-runtime-message-ui.js';
+import { createMainChatRuntimeViewCommands } from './main-chat-runtime-view-commands.ts';
+import { createMainChatRuntimeProjection, buildMainChatBridgeState, ensureMainChatMessageListReactHost, cleanupMainChatMessageListReactHost } from './main-chat-runtime-projection.ts';
+import { installMainChatRuntimeMessageShellContext } from './main-chat-runtime-message-shell-context.ts';
+import { createMainChatRuntimeMessageCommands, buildMainChatBridgeCommands } from './main-chat-runtime-message-commands.ts';
+import { createMainChatRuntimeMessageUi, type ParsedImage } from './main-chat-runtime-message-ui.ts';
 
 import {
     workspaceGenerationScroll,
@@ -63,13 +63,13 @@ const viewCommandsContext = {
     getChatElement: () => getChatRoot(),
     getChatMessageCommands: () => getChatMessageCommands(),
     getMainChatMessageUiState: () => mainChatMessageUiState,
-    mountMessageList: (...args) => mountReactMainChatMessageListPanel(...args),
-    scrollChatToBottom: (...args) => scrollChatToBottom(...args),
-    closeMessageEditor: (...args) => closeMessageEditor(...args),
+    mountMessageList: (..._args: unknown[]) => mountReactMainChatMessageListPanel(),
+    scrollChatToBottom: (...args: unknown[]) => (scrollChatToBottom as (...a: unknown[]) => unknown)(...args),
+    closeMessageEditor: (what?: 'message' | 'reasoning' | 'all') => closeMessageEditor(what),
     isGenerating: () => Boolean(is_send_press),
-    substituteParams: (...args) => substituteParams(...args),
-    translate: (strings, ...values) => t(strings, ...values),
-    updateEditArrowClasses: (...args) => updateEditArrowClasses(...args),
+    substituteParams: (...args: unknown[]) => (substituteParams as (...a: unknown[]) => string)(...args),
+    translate: (strings: TemplateStringsArray, ...values: unknown[]) => t(strings, ...values),
+    updateEditArrowClasses: (...args: unknown[]) => (updateEditArrowClasses as (...a: unknown[]) => unknown)(...args),
 };
 const viewCommands = createMainChatRuntimeViewCommands(viewCommandsContext);
 
@@ -85,14 +85,17 @@ const {
 export function installMessageRuntime() {
     installMainChatRuntimeMessageShellContext({
         getChatMessageCommands: () => getChatMessageCommands(),
-        addOneMessage: (...args) => messageOperations.addOneMessage(...args),
+        addOneMessage: (...args: unknown[]) => (messageOperations.addOneMessage as (...a: unknown[]) => unknown)(...args),
         getChatElement: () => getChatRoot(),
         getGenerationStarted: () => generation_started,
         getMesForShowdownParse: () => mesForShowdownParse,
-        setMesForShowdownParse: value => { mesForShowdownParse = value; },
-        mountMessageList: (...args) => mountReactMainChatMessageListPanel(...args),
-        scheduleRefresh: (...args) => scheduleMainChatMessageListPanelRefresh(...args),
-        saveImageToMessage: (...args) => saveImageToMessage(...args),
+        setMesForShowdownParse: (value: unknown) => { mesForShowdownParse = value; },
+        mountMessageList: (..._args: unknown[]) => mountReactMainChatMessageListPanel(),
+        scheduleRefresh: () => scheduleMainChatMessageListPanelRefresh(),
+        saveImageToMessage: (...args: unknown[]) => saveImageToMessage(
+            args[0] as ParsedImage,
+            args[1] as Record<string, unknown> | null | undefined,
+        ),
     });
 }
 
@@ -100,8 +103,7 @@ const mainChatScrollWindow = createMainChatScrollWindow({
     getCurrentChatId,
     isReactPanelEnabled: () => Boolean(getWorkspaceReactFeatures()?.reactPanels?.mainChatMessageList),
     chatTruncation: CHAT_TRUNCATION,
-
-});
+} as Parameters<typeof createMainChatScrollWindow>[0]);
 
 const {
     mainChatVisibleStartIndices,
@@ -115,7 +117,12 @@ const {
     getMainChatReactVisibleWindow,
 } = mainChatScrollWindow;
 
-async function runMainChatVisibleGenerationAction({ kind, messageId: _messageId } = {}) {
+interface MainChatVisibleAction {
+    kind?: string;
+    messageId?: number;
+}
+
+async function runMainChatVisibleGenerationAction({ kind, messageId: _messageId }: MainChatVisibleAction = {}) {
     switch (kind) {
         case 'submitComposer':
             await sendTextareaMessage();
@@ -125,7 +132,7 @@ async function runMainChatVisibleGenerationAction({ kind, messageId: _messageId 
     }
 }
 
-async function executeMainChatVisibleGenerationAction({ kind, messageId } = {}) {
+async function executeMainChatVisibleGenerationAction({ kind, messageId }: MainChatVisibleAction = {}) {
     switch (kind) {
         case 'submitComposer':
             return await sendTextareaMessage();
@@ -136,10 +143,10 @@ async function executeMainChatVisibleGenerationAction({ kind, messageId } = {}) 
     }
 }
 
-function runMainChatVisibleMessageActionsShellAction({ kind, messageId } = {}) {
+function runMainChatVisibleMessageActionsShellAction({ kind, messageId }: MainChatVisibleAction = {}) {
     switch (kind) {
         case 'open': {
-            if (!Number.isInteger(messageId) || messageId < 0) {
+            if (typeof messageId !== 'number' || !Number.isInteger(messageId) || messageId < 0) {
                 return;
             }
             setMainChatMessageActionsExpanded(messageId, true);
@@ -184,7 +191,7 @@ function bridgeStateDeps() {
         getStreamingTransportBridgeState: () => mainChatGenerationTransport.getMainChatStreamingTransportBridgeState(),
         getQuietTransportBridgeState: () => mainChatGenerationTransport.getMainChatQuietTransportBridgeState(),
         getMessageUiStateById: getMainChatMessageUiStateById,
-        getVisibleWindow: projectedChat => getMainChatReactVisibleWindow(projectedChat),
+        getVisibleWindow: (projectedChat: unknown[]) => getMainChatReactVisibleWindow(projectedChat),
         getScrollRestoreSnapshot: () => getMainChatMessageListScrollRestoreSnapshot(),
         isProjectionCleared: () => mainChatRuntimeProjection.reactMainChatProjectionCleared,
     };
@@ -202,14 +209,14 @@ function bridgeCommandsDeps() {
         selectChatGreeting,
         loadEarlierChatMessages,
         isProjectionCleared: () => mainChatRuntimeProjection.reactMainChatProjectionCleared,
-        getVisibleWindow: projected => getMainChatReactVisibleWindow(projected),
+        getVisibleWindow: (projected: unknown[]) => getMainChatReactVisibleWindow(projected),
         get chat() { return chat; },
         getCurrentChatId,
         getChatMetadataSession,
         get chat_metadata() { return chat_metadata; },
         characters,
         get this_chid() { return this_chid; },
-        getWorkspaceBulkDeleteController: (...args) => getWorkspaceBulkDeleteController(...args),
+        getWorkspaceBulkDeleteController: () => getWorkspaceBulkDeleteController(),
         openWorkspaceShellCharacterLibrary,
         getFailedWorkspaceReply,
         get workspaceSendFailureToast() { return workspaceSendFailureToast; },
@@ -242,7 +249,7 @@ async function mountReactMainChatMessageListPanel() {
         return createWorkspacePanelFallbackResult(kind, WORKSPACE_PANEL_MOUNT_FALLBACK_REASONS.MOUNT_FAILED);
     }
     scheduleMainChatMessageListScrollRestore();
-    const scroll = workspaceGenerationScroll;
+    const scroll = workspaceGenerationScroll as { contextKey?: unknown; explicit?: boolean; top: number } | null;
     writeWorkspaceGenerationScroll(null);
     if (scroll) requestAnimationFrame(() => {
         if (scroll.contextKey !== getComposerSnapshot().contextKey || hasMainChatMessageListScrollRestore()) return;
@@ -252,7 +259,7 @@ async function mountReactMainChatMessageListPanel() {
     return createWorkspacePanelMountedResult(kind);
 }
 
-export let mesForShowdownParse;
+export let mesForShowdownParse: unknown;
 
 export function getChatRoot() {
     return document.getElementById('chat');
@@ -264,48 +271,44 @@ export { loadEarlierChatMessages as showMoreMessages };
 
 const generationRecoveryActions = createGenerationRecoveryActions({
     getChat: () => chat,
-    setMessageUiState: (messageId, state) => setMainChatMessageUiState(messageId, state),
-    clearMessageUiState: messageId => clearMainChatMessageUiState(messageId),
+    setMessageUiState: (messageId: number, state: Record<string, unknown>) => setMainChatMessageUiState(messageId, state),
+    clearMessageUiState: (messageId: number) => clearMainChatMessageUiState(messageId),
     scheduleRefresh: () => scheduleMainChatMessageListPanelRefresh(),
     mountMessageList: () => mountReactMainChatMessageListPanel(),
     replaceRecoveryMessage: replaceGenerationRecoveryMessage,
     t,
 });
 
-function clearGenerationAutoRecoveryStatus(messageId) {
+function clearGenerationAutoRecoveryStatus(messageId: number) {
     return generationRecoveryActions.clearGenerationAutoRecoveryStatus(messageId);
 }
 
-function showGenerationAutoRecoveryStatus(messageId, status, recoveryStage = 'primary') {
+function showGenerationAutoRecoveryStatus(messageId: number, status: unknown, recoveryStage = 'primary') {
     return generationRecoveryActions.showGenerationAutoRecoveryStatus(messageId, status, recoveryStage);
 }
 
-function clearGenerationAttemptMessage(messageId) {
+function clearGenerationAttemptMessage(messageId: number) {
     return generationRecoveryActions.clearGenerationAttemptMessage(messageId);
 }
 
-function isAssistantRecoveryMessageId(messageId) {
+function isAssistantRecoveryMessageId(messageId: number) {
     return generationRecoveryActions.isAssistantRecoveryMessageId(messageId);
 }
 
-async function replaceAssistantRecoveryMessage(messageId, options) {
+async function replaceAssistantRecoveryMessage(messageId: number, options?: Record<string, unknown>) {
     return generationRecoveryActions.replaceAssistantRecoveryMessage(messageId, options);
 }
 
 const { getGenerationLifecycleStatusLabels } = generationRecoveryActions;
 
-function showGenerationFailureRecovery(messageId) {
+function showGenerationFailureRecovery(messageId: number) {
     return generationRecoveryActions.showGenerationFailureRecovery(messageId);
 }
 
 /**
  * Visually updates all chat messages including and after index by removing them, then adding them.
- * @param {object} [options] Options
- * @param {ChatMessage[]} [options.targetChat=chat] All messages in chat before startIndex will remain unchanged.
- * @param {Number} [options.startIndex=0] Everything including and after startIndex will be replaced.
- * @param {Boolean} [options.fade=true] Kept for API compatibility; no longer used.
  */
-export async function redisplayChat(_options = {}) {
+export async function redisplayChat(_options: Record<string, unknown> = {}) {
     void mountReactMainChatMessageListPanel();
 }
 
@@ -314,15 +317,15 @@ export async function deleteLastMessage() {
 }
 
 /** Deletes a message, optionally asking for confirmation. */
-export async function deleteMessage(id, askConfirmation = false) {
+export async function deleteMessage(id: number, askConfirmation = false) {
     return await deleteMessageService(id, askConfirmation);
 }
 
 const messageCommands = createMainChatRuntimeMessageCommands({
-    getRegexedString: (...args) => getRegexedString(...args),
+    getRegexedString: (text, placement, options) => getRegexedString(text, placement, options),
     regexPlacement: regex_placement,
-    substituteParams: (...args) => substituteParams(...args),
-    trimSpaces: (...args) => trimSpaces(...args),
+    substituteParams: (text) => substituteParams(text),
+    trimSpaces: (text) => trimSpaces(text),
     isGenerating: () => Boolean(is_send_press),
     isBlocked: () => greetingSelectionPending,
     getUiStates: () => mainChatMessageUiState,
@@ -330,9 +333,9 @@ const messageCommands = createMainChatRuntimeMessageCommands({
     setUiState: (id, patch) => setMainChatMessageUiState(id, patch),
     scheduleRefresh: () => scheduleMainChatMessageListPanelRefresh(),
     visibleStartIndices: mainChatVisibleStartIndices,
-    mountMessageList: (...args) => mountReactMainChatMessageListPanel(...args),
-    scrollChatToBottom: (...args) => scrollChatToBottom(...args),
-    copyText: (...args) => copyText(...args),
+    mountMessageList: (..._args: unknown[]) => mountReactMainChatMessageListPanel(),
+    scrollChatToBottom: (...args: unknown[]) => (scrollChatToBottom as (...a: unknown[]) => unknown)(...args),
+    copyText: (text) => copyText(text),
     toastr,
     messageEditDeleteCommands,
     applyMessageEditText: (id, text) => messageEditDeleteCommands.applyMessageEditText(id, text),
@@ -347,8 +350,8 @@ const {
 
 const messageUi = createMainChatRuntimeMessageUi({
     getChatElement: () => getChatRoot(),
-    setMainChatMessageUiFlag: (...args) => setMainChatMessageUiFlag(...args),
-    setMainChatMessageUiState: (...args) => setMainChatMessageUiState(...args),
+    setMainChatMessageUiFlag: (flag, value) => setMainChatMessageUiFlag(flag, value),
+    setMainChatMessageUiState: (messageId, patch) => setMainChatMessageUiState(messageId, patch),
 });
 
 const {
@@ -359,12 +362,12 @@ const {
 } = messageUi;
 
 /** Opens a message editor through the shared command boundary. */
-export async function messageEdit(messageId) {
+export async function messageEdit(messageId: number) {
     return getChatMessageCommands().startMessageEdit(messageId);
 }
 
-export function updateViewMessageIds(startIndex = null) {
-    return getChatViewCommands().updateViewMessageIds(startIndex);
+export function updateViewMessageIds(startIndex: number | null = null) {
+    return getChatViewCommands().updateViewMessageIds(startIndex as null | undefined);
 }
 
 export function getFirstDisplayedMessageId() {
@@ -373,9 +376,8 @@ export function getFirstDisplayedMessageId() {
 
 /**
  * Closes the message editor.
- * @param {'message'|'reasoning'|'all'} what What to close. Default is 'all'.
  */
-export function closeMessageEditor(what = 'all') {
+export function closeMessageEditor(what: 'message' | 'reasoning' | 'all' = 'all') {
     return getChatViewCommands().closeMessageEditor(what);
 }
 

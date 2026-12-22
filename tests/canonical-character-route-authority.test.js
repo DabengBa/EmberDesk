@@ -6,7 +6,6 @@ import { runInNewContext } from 'node:vm';
 
 import { ZipArchive } from 'archiver';
 import express from 'express';
-import { zipSync } from 'fflate';
 import multer from 'multer';
 import extractPngChunks from '../src/png/extract.ts';
 import { afterEach, describe, expect, vi, test } from 'vitest';
@@ -165,6 +164,21 @@ function makeDirectories() {
     return directories;
 }
 
+async function createZipBuffer(entries) {
+    return await new Promise((resolve, reject) => {
+        const chunks = [];
+        const archive = new ZipArchive();
+        archive.on('data', chunk => chunks.push(chunk));
+        archive.on('end', () => resolve(Buffer.concat(chunks)));
+        archive.on('warning', reject);
+        archive.on('error', reject);
+        for (const [name, data] of Object.entries(entries)) {
+            archive.append(Buffer.isBuffer(data) ? data : Buffer.from(data), { name });
+        }
+        archive.finalize();
+    });
+}
+
 async function writeByafArchive(filePath, entries) {
     await new Promise((resolve, reject) => {
         const output = fs.createWriteStream(filePath);
@@ -320,7 +334,7 @@ describe('characters projection off', () => {
         const blocked = path.join(directories.characters, card.name, 'backgrounds');
         fs.mkdirSync(path.dirname(blocked));
         fs.writeFileSync(blocked, 'not a directory');
-        const zip = zipSync({
+        const zip = await createZipBuffer({
             'card.json': Buffer.from(JSON.stringify(card)),
             'gallery.png': REAL_AVATAR_PNG,
             'background.png': REAL_AVATAR_PNG,
@@ -894,7 +908,7 @@ describe('characters projection off', () => {
                 form.set('avatar', archive, 'exchange.zip');
                 return fetch(`${url}/bob/import`, { method: 'POST', body: form });
             };
-            const incomplete = new Blob([zipSync({ 'chat.jsonl': Buffer.from('{}') })], { type: 'application/zip' });
+            const incomplete = new Blob([await createZipBuffer({ 'chat.jsonl': Buffer.from('{}') })], { type: 'application/zip' });
             const rejected = await importChat(incomplete, 'incomplete-exchange');
             expect(rejected.status).toBe(400);
             expect(await rejected.json()).toEqual({ error: 'invalid_chat_exchange' });

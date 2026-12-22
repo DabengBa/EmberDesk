@@ -10,7 +10,7 @@ import {
 
 describe('React runtime boundary', () => {
     test('keeps native events and context reads in domain owners and out of React surfaces', () => {
-        const splitOwners = new Set(['app/lib/events.ts', 'app/components/main-chat/main-chat-runtime-message-commands.js', 'app/lib/characters/library-search-perf.js', 'app/lib/generation/runtime-workspace-events.js', 'app/lib/tags/popup.js', 'app/lib/characters/bulk-edit/BulkEditOverlay.js', 'app/lib/characters/bulk-edit/bulk-edit.js', 'app/lib/characters/bulk-edit/selection.js', 'app/lib/characters/bulk-edit/context-menu-operations.js', 'app/lib/regex/index.js', 'app/lib/macros/definitions/state-macros.js', 'app/lib/world-info/world-info-import-runtime.js', 'app/lib/world-info/world-info-repository.js', 'app/lib/world-info/world-info-runtime.js', 'app/lib/world-info/world-info-service.js', 'app/lib/world-info/world-info-shell-adapter.js', 'app/lib/world-info/world-info-shell-context.js', 'app/lib/world-info/world-info.js', 'app/lib/chat/memory/chat-memory-service.js', 'app/lib/chat/reasoning/reasoning-handler.js', 'app/lib/chat/reasoning/reasoning-parse.js', 'app/lib/chat/messages/message-service-reply.js', 'app/lib/chat/runtime/chat-attachments.js', 'app/lib/chat/runtime/chat-converters.js', 'app/lib/chat/runtime/chat-interactions.js', 'app/lib/chat/runtime/chat-recovery-coordinator-delete.js', 'app/lib/generation/openai/openai-assembly.js', 'app/lib/generation/openai/openai-parameters.js', 'app/lib/generation/openai/openai-presets.js', 'app/lib/generation/openai/openai-prompt-manager.js', 'app/lib/generation/openai/openai-request.js', 'app/lib/generation/pipeline/reply-pipeline.js', 'app/lib/generation/presets/PromptManager.js', 'app/lib/generation/presets/preset-manager.js', 'app/lib/generation/secrets.js', 'app/lib/generation/tools/tool-bindings.js', 'app/lib/generation/tools/tool-calling.js', 'app/lib/dom/RossAscends-mods.js', 'app/lib/frontend-frames/frontend-frame-controller.js', 'app/lib/frontend-frames/index.ts']);
+        const splitOwners = new Set(['app/lib/events.ts', 'app/components/main-chat/main-chat-runtime-message-commands.ts', 'app/lib/characters/library-search-perf.js', 'app/lib/generation/runtime-workspace-events.js', 'app/lib/tags/popup.js', 'app/lib/characters/bulk-edit/BulkEditOverlay.js', 'app/lib/characters/bulk-edit/bulk-edit.js', 'app/lib/characters/bulk-edit/selection.js', 'app/lib/characters/bulk-edit/context-menu-operations.js', 'app/lib/regex/index.js', 'app/lib/macros/definitions/state-macros.js', 'app/lib/world-info/world-info-import-runtime.js', 'app/lib/world-info/world-info-repository.js', 'app/lib/world-info/world-info-runtime.js', 'app/lib/world-info/world-info-service.js', 'app/lib/world-info/world-info-shell-adapter.js', 'app/lib/world-info/world-info-shell-context.js', 'app/lib/world-info/world-info.js', 'app/lib/chat/memory/chat-memory-service.js', 'app/lib/chat/reasoning/reasoning-handler.js', 'app/lib/chat/reasoning/reasoning-parse.js', 'app/lib/chat/messages/message-service-reply.js', 'app/lib/chat/runtime/chat-attachments.js', 'app/lib/chat/runtime/chat-converters.js', 'app/lib/chat/runtime/chat-interactions.js', 'app/lib/chat/runtime/chat-recovery-coordinator-delete.js', 'app/lib/generation/openai/openai-assembly.js', 'app/lib/generation/openai/openai-parameters.js', 'app/lib/generation/openai/openai-presets.js', 'app/lib/generation/openai/openai-prompt-manager.js', 'app/lib/generation/openai/openai-request.js', 'app/lib/generation/pipeline/reply-pipeline.js', 'app/lib/generation/presets/PromptManager.js', 'app/lib/generation/presets/preset-manager.js', 'app/lib/generation/secrets.js', 'app/lib/generation/tools/tool-bindings.js', 'app/lib/generation/tools/tool-calling.js', 'app/lib/dom/RossAscends-mods.js', 'app/lib/frontend-frames/frontend-frame-controller.js', 'app/lib/frontend-frames/index.ts']);
         expect(collectReactRuntimeBoundaryViolations().filter(({ file, kind }) => !(splitOwners.has(file) && ['legacy-event-source-read', 'legacy-event-types-read'].includes(kind)))).toEqual([]);
     });
 
@@ -36,8 +36,8 @@ describe('React runtime boundary', () => {
             path.join(repoRoot, 'app', 'workspace-panels.tsx'),
             'utf8',
         );
-        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime.js'), 'utf8');
-        const bridgeStateSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime-projection.js'), 'utf8');
+        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime.ts'), 'utf8');
+        const bridgeStateSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime-projection.ts'), 'utf8');
         const stateBlock = workspaceSource.match(
             /interface MainChatMessageListWorkspacePanelState \{[\s\S]*?\n\}/,
         )?.[0] ?? '';
@@ -60,14 +60,14 @@ describe('React runtime boundary', () => {
     });
 
     test('keeps React-owned main-chat lifecycle writes out of legacy message DOM', () => {
-        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime.js'), 'utf8');
-        const bridgeStateSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime-projection.js'), 'utf8');
+        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime.ts'), 'utf8');
+        const bridgeStateSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime-projection.ts'), 'utf8');
 
         expect(bridgeStateSource).toContain('const messageUiById = deps.getMessageUiStateById()');
         expect(scriptSource).toContain('getMessageUiStateById: getMainChatMessageUiStateById,');
         expect(bridgeStateSource).toMatch(/buildMainChatSnapshotFromLegacyChat\(\{[\s\S]*?\bmessageUiById,/);
         const rowStateSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'chat', 'main-chat-row-state.js'), 'utf8');
-        expect(fs.readFileSync(path.join(repoRoot, 'app/components/main-chat/main-chat-runtime-projection.js'), 'utf8')).toContain('createMainChatRowState(deps.scheduleMainChatMessageListPanelRefresh)');
+        expect(fs.readFileSync(path.join(repoRoot, 'app/components/main-chat/main-chat-runtime-projection.ts'), 'utf8')).toContain('createMainChatRowState(deps.scheduleMainChatMessageListPanelRefresh)');
         expect(rowStateSource).toContain('function setMainChatMessageUiState(');
         expect(scriptSource).not.toContain('isReactMainChatOwner');
         expect(scriptSource).toContain('mainChatMessageUiState');
@@ -124,7 +124,7 @@ describe('React runtime boundary', () => {
     });
 
     test('keeps React-owned in-context marker in the snapshot path', () => {
-        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime-message-ui.js'), 'utf8');
+        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime-message-ui.ts'), 'utf8');
         const contextBlock = scriptSource.match(
             /function setInContextMessages\([\s\S]*?\n {4}\}/,
         )?.[0] ?? '';
@@ -133,7 +133,7 @@ describe('React runtime boundary', () => {
     });
 
     test('moves React-owned messages without reading legacy message DOM', () => {
-        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime.js'), 'utf8');
+        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime.ts'), 'utf8');
 
         const mutationSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'chat-message-commands-mutation.ts'), 'utf8');
         const moveCommand = mutationSource.match(/async function moveMessage\([\s\S]*?\n {4}\}/)?.[0] ?? '';
@@ -143,8 +143,8 @@ describe('React runtime boundary', () => {
         expect(moveCommand).toContain('await deps.save()');
         expect(moveCommand).toContain('deps.refresh()');
         expect(moveCommand).not.toMatch(/chatElement|querySelector|messageElement|\bdocument\b/);
-        expect(fs.readFileSync(path.join(repoRoot, 'app/components/main-chat/main-chat-runtime-message-commands.js'), 'utf8')).toContain('save: () => saveChatConditional()');
-        expect(fs.readFileSync(path.join(repoRoot, 'app/components/main-chat/main-chat-runtime-message-commands.js'), 'utf8')).toContain('refresh: () => scheduleRefresh()');
+        expect(fs.readFileSync(path.join(repoRoot, 'app/components/main-chat/main-chat-runtime-message-commands.ts'), 'utf8')).toContain('save: () => saveChatConditional()');
+        expect(fs.readFileSync(path.join(repoRoot, 'app/components/main-chat/main-chat-runtime-message-commands.ts'), 'utf8')).toContain('refresh: () => scheduleRefresh()');
         expect(scriptSource).toContain('scheduleRefresh: () => scheduleMainChatMessageListPanelRefresh()');
     });
 
@@ -157,7 +157,7 @@ describe('React runtime boundary', () => {
             path.join(repoRoot, 'app', 'components', 'main-chat', 'MainChatMessageRow.tsx'),
             'utf8',
         );
-        const bridgeCommandsSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime-message-commands.js'), 'utf8');
+        const bridgeCommandsSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime-message-commands.ts'), 'utf8');
 
         expect(commandsSource).toContain('copyMessage(messageUid: string): CommandResult;');
         expect(commandsSource).toContain('duplicateMessage(messageUid: string): CommandResult;');
@@ -200,7 +200,7 @@ describe('React runtime boundary', () => {
             path.join(repoRoot, 'app', 'lib', 'chat', 'chat-render-model.js'),
             'utf8',
         );
-        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime.js'), 'utf8');
+        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime.ts'), 'utf8');
 
         [
             'setMessageReasoningOpen(messageUid: string, open: boolean): CommandResult;',
@@ -226,15 +226,15 @@ describe('React runtime boundary', () => {
         expect(rowSource).toContain('event.stopPropagation();');
 
         const commandSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'chat-message-commands.ts'), 'utf8');
-        const bridgeCommandsSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime-message-commands.js'), 'utf8');
+        const bridgeCommandsSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime-message-commands.ts'), 'utf8');
         const reasoningDraftSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'chat-message-reasoning-commands-draft.ts'), 'utf8');
         const reasoningEditingSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'chat-message-reasoning-commands-editing.ts'), 'utf8');
         const reasoningCommandsBlock = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'chat-message-reasoning-commands.ts'), 'utf8');
         const reasoningSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'chat', 'reasoning', 'reasoning.js'), 'utf8');
         expect(scriptSource).toContain('getChatMessageCommands: () => getChatMessageCommands()');
-        const messageCommandsSource = fs.readFileSync(path.join(repoRoot, 'app/components/main-chat/main-chat-runtime-message-commands.js'), 'utf8');
+        const messageCommandsSource = fs.readFileSync(path.join(repoRoot, 'app/components/main-chat/main-chat-runtime-message-commands.ts'), 'utf8');
         expect(messageCommandsSource).toContain('save: () => saveChatConditional()');
-        expect(messageCommandsSource).toContain('emit: (event, id) => eventSource.emit(event_types[event], id)');
+        expect(messageCommandsSource).toMatch(/emit: \(event, id\) => eventSource\.emit\(event_types\[event(?:\s+as\s+[^\]]+)?\], id\)/);
         expect(bridgeCommandsSource).toContain('...deps.getChatMessageCommands(),');
         expect(commandSource).toContain('...createChatMessageReasoningCommands({ ...deps, commitMessageEdit, cancelMessageEdit })');
         expect(reasoningSource).not.toContain('setReasoningEventHandlers');
@@ -248,8 +248,8 @@ describe('React runtime boundary', () => {
     });
 
     test('routes visible composer controls through named commands without replacing DOM nodes', () => {
-        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime.js'), 'utf8');
-        const bridgeStateSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime-projection.js'), 'utf8');
+        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime.ts'), 'utf8');
+        const bridgeStateSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime-projection.ts'), 'utf8');
         const hostBlock = bridgeStateSource.match(
             /function ensureMainChatMessageListReactHost\(\) \{[\s\S]*?\n\}/,
         )?.[0] ?? '';
@@ -272,8 +272,8 @@ describe('React runtime boundary', () => {
             path.join(repoRoot, 'app', 'components', 'main-chat', 'MainChatMessageRow.tsx'),
             'utf8',
         );
-        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime.js'), 'utf8');
-        const bridgeCommandsSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime-message-commands.js'), 'utf8');
+        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime.ts'), 'utf8');
+        const bridgeCommandsSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime-message-commands.ts'), 'utf8');
         const actionBlock = scriptSource.match(
             /function runMainChatVisibleMessageActionsShellAction\([\s\S]*?\n\}/,
         )?.[0] ?? '';
@@ -292,7 +292,7 @@ describe('React runtime boundary', () => {
     });
 
     test('persists React-owned message deletion without consulting message DOM', () => {
-        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime.js'), 'utf8');
+        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime.ts'), 'utf8');
         const deleteBlock = scriptSource.match(
             /export async function deleteMessage\([\s\S]*?\n\}/,
         )?.[0] ?? '';
@@ -306,13 +306,13 @@ describe('React runtime boundary', () => {
         expect(deleteCommand).toContain('deps.emit(\'MESSAGE_DELETED\', deps.getChat().length)');
         expect(deleteCommand).toContain('deps.refresh()');
         expect(deleteCommand).not.toMatch(/messageElement|chatElement|querySelector|\bdocument\b/);
-        expect(fs.readFileSync(path.join(repoRoot, 'app/components/main-chat/main-chat-runtime-message-commands.js'), 'utf8')).toContain('saveDebounced: () => saveChatDebounced()');
-        expect(fs.readFileSync(path.join(repoRoot, 'app/components/main-chat/main-chat-runtime-message-commands.js'), 'utf8')).toContain('refresh: () => scheduleRefresh()');
+        expect(fs.readFileSync(path.join(repoRoot, 'app/components/main-chat/main-chat-runtime-message-commands.ts'), 'utf8')).toContain('saveDebounced: () => saveChatDebounced()');
+        expect(fs.readFileSync(path.join(repoRoot, 'app/components/main-chat/main-chat-runtime-message-commands.ts'), 'utf8')).toContain('refresh: () => scheduleRefresh()');
         expect(scriptSource).toContain('scheduleRefresh: () => scheduleMainChatMessageListPanelRefresh()');
     });
 
     test('refreshes React-owned recovery replacements after updating the stored message', () => {
-        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime.js'), 'utf8');
+        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime.ts'), 'utf8');
         const recoveryBlock = scriptSource.match(
             /async function replaceAssistantRecoveryMessage\([\s\S]*?\n\}/,
         )?.[0] ?? '';

@@ -8,7 +8,6 @@ const expectedExportNames = [
     'css',
     'DOMPurify',
     'Fuse',
-    'gzip',
     'hljs',
     'isProbablyReaderable',
     'Readability',

@@ -8,7 +8,20 @@ import { removeMacros } from '../../lib/generation/runtime.js';
 import { chat, chat_metadata, editedMessageId as this_edit_mes_id } from '../../stores/chat-store.ts';
 import { saveChatConditional } from '../../lib/chat/chat-ops-service.js';
 
-export function createMainChatRuntimeViewCommands(deps) {
+export interface MainChatRuntimeViewCommandsDeps {
+    getChatElement: () => HTMLElement | null;
+    getChatMessageCommands: () => unknown;
+    getMainChatMessageUiState: () => Map<string, Record<string, unknown>>;
+    mountMessageList: (...args: unknown[]) => void | Promise<unknown>;
+    scrollChatToBottom: (...args: unknown[]) => unknown;
+    closeMessageEditor: (what?: 'message' | 'reasoning' | 'all') => unknown;
+    isGenerating: () => boolean;
+    substituteParams: (...args: unknown[]) => string;
+    translate: (strings: TemplateStringsArray, ...values: unknown[]) => string;
+    updateEditArrowClasses: (...args: unknown[]) => unknown;
+}
+
+export function createMainChatRuntimeViewCommands(deps: MainChatRuntimeViewCommandsDeps) {
     const {
         getChatElement,
         getChatMessageCommands,
@@ -24,14 +37,14 @@ export function createMainChatRuntimeViewCommands(deps) {
     const messageEditDeleteCommands = chatDomain.createMessageEditDeleteCommands({
         getChat: () => chat,
         regexPlacement: regex_placement,
-        regexEdit: (text, placement, options) => getRegexedString(text, placement, options),
+        regexEdit: (text: string, placement: number, options?: Record<string, unknown>) => getRegexedString(text, placement, options),
         extractMessageBias,
-        substitute: text => substituteParams(text),
-        removeMacros: (...args) => removeMacros(...args),
-        closeMessageEditor: (...args) => closeMessageEditor(...args),
+        substitute: (text: string) => substituteParams(text),
+        removeMacros: (...args: unknown[]) => (removeMacros as (...a: unknown[]) => unknown)(...args),
+        closeMessageEditor: (...args: unknown[]) => closeMessageEditor(args[0] as 'message' | 'reasoning' | 'all' | undefined),
         isGenerating,
         getBulkDeleteController: getWorkspaceBulkDeleteController,
-        translate: (strings, ...values) => translate(strings, ...values),
+        translate: (strings: TemplateStringsArray, ...values: unknown[]) => translate(strings, ...values),
         getMetadata: () => chat_metadata,
     });
 
@@ -40,26 +53,26 @@ export function createMainChatRuntimeViewCommands(deps) {
         get mainChatMessageUiState() { return getMainChatMessageUiState(); },
     };
 
-    let chatViewCommands;
+    let chatViewCommands: ReturnType<typeof chatDomain.createChatViewCommands> | undefined;
     function getChatViewCommands() {
         chatViewCommands ??= chatDomain.createChatViewCommands({
             document,
             getChatElement,
             getFirstDisplayedMessageId: () => getChatViewCommands().getFirstDisplayedMessageId(),
-            updateEditArrowClasses: (...args) => deps.updateEditArrowClasses(...args),
+            updateEditArrowClasses: (...args: unknown[]) => deps.updateEditArrowClasses(...args),
             getChatMessageCommands,
             state: chatViewState,
-            saveChatConditional: (...args) => saveChatConditional(...args),
+            saveChatConditional: (...args: unknown[]) => (saveChatConditional as (...a: unknown[]) => unknown)(...args),
         });
         return chatViewCommands;
     }
 
     const messageOperations = chatDomain.createMessageOperations({
-        mountReactMainChatMessageListPanel: (...args) => mountMessageList(...args),
-        scrollChatToBottom: (...args) => scrollChatToBottom(...args),
+        mountReactMainChatMessageListPanel: (...args: unknown[]) => mountMessageList(...args),
+        scrollChatToBottom: (...args: unknown[]) => scrollChatToBottom(...args),
     });
 
-    function closeWorkspaceChildSlotHost(hostId, { force = false } = {}) {
+    function closeWorkspaceChildSlotHost(hostId: string, { force = false }: { force?: boolean } = {}) {
         return getInstalledWorkspaceDrawerService()?.close(hostId, { force });
     }
 
