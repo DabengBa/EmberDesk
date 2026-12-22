@@ -1,6 +1,4 @@
-import { Handlebars } from '../shared-libs.ts';
 import { chat } from '../../stores/chat-store.ts';
-import { substituteParams as substituteWorkspaceParams } from './substitute.js';
 import { uuidv4 } from '../utils/string.ts';
 import { initRegisterMacros, macros as macroSystem } from './macro-system.js';
 
@@ -9,15 +7,6 @@ import { initRegisterMacros, macros as macroSystem } from './macro-system.js';
  * @property {RegExp} regex - Regular expression to match the macro
  * @property {(substring: string, ...args: any[]) => string} replace - Function to replace the macro
  */
-
-// Register any macro that you want to leave in the compiled story string
-Handlebars.registerHelper('trim', () => '{{trim}}');
-// Catch-all helper for any macro that is not defined for story strings
-Handlebars.registerHelper('helperMissing', function () {
-    const options = arguments[arguments.length - 1];
-    const macroName = options.name;
-    return substituteWorkspaceParams(`{{${macroName}}}`);
-});
 
 /**
  * @typedef {(nonce: string) => string} MacroFunction

@@ -1,7 +1,6 @@
 import { registerMessageShellContext } from '../../lib/chat/message-shell-context.ts';
 import { substituteParams, name1, getStoppingStrings, converter } from '../../lib/generation/prompt-runtime.js';
 import { characters, this_chid, name2, default_user_avatar, getThumbnailUrl } from '../../lib/characters/workspace-characters.ts';
-import moment from 'moment';
 import DOMPurify from 'dompurify';
 import { hljs } from '../../lib/hljs.ts';
 import { getMessageTimeStamp } from '../../lib/dom/RossAscends-mods.js';
@@ -78,7 +77,6 @@ export function installMainChatRuntimeMessageShellContext(deps) {
             get PromptReasoning() { return PromptReasoning; },
             get DOMPurify() { return DOMPurify; },
             get hljs() { return hljs; },
-            get moment() { return moment; },
             get AudioPlayer() { return AudioPlayer; },
             get regex_placement() { return regex_placement; },
         },

@@ -10,11 +10,9 @@ const expectedExportNames = [
     'droll',
     'Fuse',
     'gzip',
-    'Handlebars',
     'hljs',
     'isProbablyReaderable',
     'lodash',
-    'moment',
     'Readability',
     'seedrandom',
 ];

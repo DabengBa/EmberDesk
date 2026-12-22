@@ -1,6 +1,5 @@
-import { moment } from '../../shared-libs.ts';
 import { chat } from '../../../stores/chat-store.ts';
-import { timestampToMoment } from '../../utils/time.ts';
+import { createDateWrapper, humanizeDuration, timestampToMoment } from '../../utils/time.ts';
 import { MacroRegistry, MacroCategory, MacroValueType } from '../engine/MacroRegistry.js';
 
 /**
@@ -31,15 +30,15 @@ function registerCurrentTimeMacros() {
         displayOverride: '{{time::[UTC±(offset)]}}',
         exampleUsage: ['{{time}}', '{{time::UTC+2}}', '{{time::UTC-7}}'],
         handler: ({ unnamedArgs: [offsetSpec] }) => {
-            if (!offsetSpec) return moment().format('LT');
+            if (!offsetSpec) return createDateWrapper().format('LT');
 
             const match = /^UTC([+-]\d+)$/.exec(offsetSpec);
-            if (!match) return moment().format('LT');
+            if (!match) return createDateWrapper().format('LT');
 
             const offset = Number.parseInt(match[1], 10);
-            if (Number.isNaN(offset)) return moment().format('LT');
+            if (Number.isNaN(offset)) return createDateWrapper().format('LT');
 
-            return moment().utc().utcOffset(offset).format('LT');
+            return createDateWrapper().utc().utcOffset(offset).format('LT');
         },
     });
 
@@ -47,28 +46,28 @@ function registerCurrentTimeMacros() {
         category: MacroCategory.TIME,
         description: 'Current local date as a string in the local short format.',
         returns: 'Current local date in local short format.',
-        handler: () => moment().format('LL'),
+        handler: () => createDateWrapper().format('LL'),
     });
 
     MacroRegistry.registerMacro('weekday', {
         category: MacroCategory.TIME,
         description: 'Current weekday name.',
         returns: 'Current weekday name.',
-        handler: () => moment().format('dddd'),
+        handler: () => createDateWrapper().format('dddd'),
     });
 
     MacroRegistry.registerMacro('isotime', {
         category: MacroCategory.TIME,
         description: 'Current time in HH:mm format.',
         returns: 'Current time in HH:mm format.',
-        handler: () => moment().format('HH:mm'),
+        handler: () => createDateWrapper().format('HH:mm'),
     });
 
     MacroRegistry.registerMacro('isodate', {
         category: MacroCategory.TIME,
         description: 'Current date in YYYY-MM-DD format.',
         returns: 'Current date in YYYY-MM-DD format.',
-        handler: () => moment().format('YYYY-MM-DD'),
+        handler: () => createDateWrapper().format('YYYY-MM-DD'),
     });
 
     MacroRegistry.registerMacro('datetimeformat', {
@@ -84,7 +83,7 @@ function registerCurrentTimeMacros() {
         description: 'Formats the current date/time using the given moment.js format string.',
         returns: 'Formatted date/time string.',
         exampleUsage: ['{{datetimeformat::YYYY-MM-DD HH:mm:ss}}', '{{datetimeformat::LLLL}}'],
-        handler: ({ unnamedArgs: [format] }) => moment().format(format),
+        handler: ({ unnamedArgs: [format] }) => createDateWrapper().format(format),
     });
 }
 
@@ -119,14 +118,14 @@ function registerTimeDifferenceMacros() {
         displayOverride: '{{timeDiff::left::right}}', // Shorten this, otherwise it's too long. Full dates don't really help for understanding the macro.
         exampleUsage: ['{{ timeDiff :: 2023-01-01 12:00:00 :: 2023-01-01 15:00:00 }}'],
         handler: ({ unnamedArgs: [left, right] }) => {
-            const diff = moment.duration(moment(left).diff(moment(right)));
-            return diff.humanize(true);
+            const diffMs = createDateWrapper(left).diff(createDateWrapper(right));
+            return humanizeDuration(diffMs, { withSuffix: true });
         },
     });
 }
 
 function getTimeSinceLastMessage() {
-    const now = moment();
+    const now = createDateWrapper();
 
     if (Array.isArray(chat) && chat.length > 0) {
         let lastMessage;
@@ -149,8 +148,7 @@ function getTimeSinceLastMessage() {
 
         if (lastMessage?.send_date) {
             const lastMessageDate = timestampToMoment(lastMessage.send_date);
-            const duration = moment.duration(now.diff(lastMessageDate));
-            return duration.humanize();
+            return humanizeDuration(now.diff(lastMessageDate));
         }
     }
 

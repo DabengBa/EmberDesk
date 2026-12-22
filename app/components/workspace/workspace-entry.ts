@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'react';
-import { createPopper } from '@popperjs/core';
+import { createPopper } from '../../lib/dom/floating-position';
 import type { ComponentProps } from 'react';
 import type { ChatComposer } from '../composer/ChatComposer';
 import type { CharacterPopup } from '../character-popup/CharacterPopup';

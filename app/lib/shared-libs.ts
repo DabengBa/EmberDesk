@@ -1,10 +1,8 @@
 import lodash from 'lodash';
 import Fuse from 'fuse.js';
 import DOMPurify from 'dompurify';
-import Handlebars from 'handlebars';
 import css from '@adobe/css-tools';
 import { isProbablyReaderable, Readability } from '@mozilla/readability';
-import moment from 'moment';
 import seedrandom from 'seedrandom';
 import droll from 'droll';
 import * as chevrotain from 'chevrotain';
@@ -18,11 +16,9 @@ export {
     droll,
     Fuse,
     gzip,
-    Handlebars,
     hljs,
     isProbablyReaderable,
     lodash,
-    moment,
     Readability,
     seedrandom,
 };
