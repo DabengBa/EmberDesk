@@ -47,8 +47,8 @@ export function formatByteSize(value: number): string | null {
  * Matches the behavior of `bytes.parse`.
  */
 export function parseByteSize(val: string | number): number | null {
-    if (typeof val === 'number' && !Number.isNaN(val)) {
-        return val;
+    if (typeof val === 'number') {
+        return Number.isFinite(val) ? val : null;
     }
 
     if (typeof val !== 'string') {

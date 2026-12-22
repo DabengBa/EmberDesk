@@ -1,3 +1,4 @@
+import process from 'node:process';
 import { color, getConfigValue } from './util.ts';
 import type { Express, RequestHandler } from 'express';
 import type { CommandLineArguments } from './command-line.ts';
@@ -109,7 +110,24 @@ function registerCsrfMiddleware(app: Express, cli: CommandLineArguments): void {
     app.use(csrfSyncProtection.csrfSynchronisedProtection);
 }
 
-function responseTimeMiddleware(): RequestHandler {
+function hasHeaderInWriteHeadArgs(args: unknown[], headerName: string): boolean {
+    const target = headerName.toLowerCase();
+    const headersArg = typeof args[1] === 'string' ? args[2] : args[1];
+    if (!headersArg || typeof headersArg !== 'object') {
+        return false;
+    }
+    if (Array.isArray(headersArg)) {
+        for (let i = 0; i < headersArg.length; i += 2) {
+            if (typeof headersArg[i] === 'string' && headersArg[i].toLowerCase() === target) {
+                return true;
+            }
+        }
+        return false;
+    }
+    return Object.keys(headersArg).some(key => key.toLowerCase() === target);
+}
+
+export function responseTimeMiddleware(): RequestHandler {
     return (_req, res, next) => {
         const start = process.hrtime.bigint();
         const originalWriteHead = res.writeHead;
@@ -117,7 +135,7 @@ function responseTimeMiddleware(): RequestHandler {
         res.writeHead = function (...args: Parameters<typeof res.writeHead>) {
             if (!recorded) {
                 recorded = true;
-                if (!res.headersSent && !res.getHeader('X-Response-Time')) {
+                if (!res.headersSent && !res.getHeader('X-Response-Time') && !hasHeaderInWriteHeadArgs(args, 'X-Response-Time')) {
                     const elapsedMs = Number(process.hrtime.bigint() - start) / 1e6;
                     res.setHeader('X-Response-Time', `${elapsedMs.toFixed(3)}ms`);
                 }

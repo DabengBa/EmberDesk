@@ -1,4 +1,5 @@
 const DICE_FORMULA_PATTERN = /^([1-9]\d*)?d([1-9]\d*)([+-]\d+)?$/i;
+const MAX_DICE = 10_000;
 
 export interface DiceRollResult {
     rolls: number[];
@@ -20,15 +21,13 @@ function parseDiceFormula(formula: string): ParsedDiceFormula | null {
     if (!match) {
         return null;
     }
-    return {
-        numDice: match[1] ? Number(match[1]) : 1,
-        numSides: Number(match[2]),
-        modifier: match[3] ? Number(match[3]) : 0,
-    };
-}
-
-export function validateDiceFormula(formula: string): boolean {
-    return parseDiceFormula(formula) !== null;
+    const numDice = match[1] ? Number(match[1]) : 1;
+    const numSides = Number(match[2]);
+    const modifier = match[3] ? Number(match[3]) : 0;
+    if (!Number.isSafeInteger(numDice) || numDice > MAX_DICE || !Number.isSafeInteger(numSides) || !Number.isSafeInteger(modifier)) {
+        return null;
+    }
+    return { numDice, numSides, modifier };
 }
 
 export function rollDice(formula: string, random: () => number = Math.random): DiceRollResult | false {
