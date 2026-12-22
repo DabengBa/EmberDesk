@@ -186,7 +186,7 @@ export interface MainChatBridgeCommandsDeps {
     stopGeneration: () => unknown;
     createWorkspacePanelCommandPort: (config: {
         commands: Record<string, unknown>;
-        shouldRemount?: any;
+        shouldRemount?: (actionResult?: unknown, commandName?: string) => boolean;
         remount: () => void;
     }) => unknown;
     mount: () => Promise<unknown>;
@@ -264,7 +264,7 @@ export function buildMainChatBridgeCommands(deps: MainChatBridgeCommandsDeps): M
                 return false;
             },
         },
-        shouldRemount(actionResult: unknown, commandName: string) {
+        shouldRemount(actionResult?: unknown, commandName = '') {
             return actionResult !== false
                 && !['copyMessage', 'duplicateMessage', 'deleteMessage', 'updateMessageEdit'].includes(commandName);
         },

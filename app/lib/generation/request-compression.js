@@ -42,7 +42,6 @@ function gzipBuffer(input) {
     const promise = Promise.all([writePromise, responsePromise]).then(([, compressed]) => new Uint8Array(compressed));
     const terminate = () => {
         void writer.abort().catch(() => {});
-        void stream.readable.cancel().catch(() => {});
     };
 
     return { promise, terminate };
@@ -50,7 +49,7 @@ function gzipBuffer(input) {
 
 /**
  * Wraps a promise with a timeout, rejecting if the promise does not settle within the specified time.
- * Note: timeout does not cancel the underlying compression task; it only stops waiting for it.
+ * Callers can invoke the compression stream's `terminate()` handler in `catch` to abort the stream.
  * @param {Promise<T>} promise Promise to wrap with a timeout
  * @param {number} timeoutMs Timeout in milliseconds
  * @param {string} label Used for error message if timeout occurs

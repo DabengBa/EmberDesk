@@ -15,19 +15,28 @@ type ExtractedHost =
     | { type: 'ipv6' }
     | { type: 'hostname'; value: string };
 
+const validPortSuffixRE = /^:\d+$/;
+
 function extractHostNameFromHostHeader(hostHeader: string): ExtractedHost {
     const trimmedHost = hostHeader.trim();
+    if (!trimmedHost) return { type: 'invalid' };
     if (trimmedHost[0] === '[') {
         const endIpv6 = trimmedHost.indexOf(']');
         if (endIpv6 < 0) return { type: 'invalid' };
+        const suffix = trimmedHost.slice(endIpv6 + 1);
+        if (suffix !== '' && !validPortSuffixRE.test(suffix)) return { type: 'invalid' };
         return net.isIP(trimmedHost.slice(1, endIpv6)) === 6 ? { type: 'ipv6' } : { type: 'invalid' };
     }
     const colonPos = trimmedHost.indexOf(':');
+    if (colonPos !== -1 && !validPortSuffixRE.test(trimmedHost.slice(colonPos))) {
+        return { type: 'invalid' };
+    }
     const hostname = colonPos === -1 ? trimmedHost : trimmedHost.slice(0, colonPos);
+    if (!hostname) return { type: 'invalid' };
     if (net.isIP(hostname) === 4) return { type: 'ipv4' };
     return {
         type: 'hostname',
-        value: hostname,
+        value: hostname.toLowerCase().replace(/\.$/, ''),
     };
 }
 
@@ -38,7 +47,8 @@ function isHostAllowedInternal(hostHeader: string, allowedHosts: readonly string
     if (extracted.type === 'ipv4' || extracted.type === 'ipv6') return true;
     const hostname = extracted.value;
     if (hostname === 'localhost' || hostname.endsWith('.localhost')) return true;
-    for (const allowedHost of allowedHosts) {
+    for (const rawAllowedHost of allowedHosts) {
+        const allowedHost = rawAllowedHost.toLowerCase().replace(/\.$/, '');
         if (allowedHost === hostname) return true;
         if (allowedHost[0] === '.' && (allowedHost.slice(1) === hostname || hostname.endsWith(allowedHost))) return true;
     }

@@ -175,7 +175,7 @@ async function createZipBuffer(entries) {
         for (const [name, data] of Object.entries(entries)) {
             archive.append(Buffer.isBuffer(data) ? data : Buffer.from(data), { name });
         }
-        archive.finalize();
+        void archive.finalize().catch(reject);
     });
 }
 
@@ -191,7 +191,7 @@ async function writeByafArchive(filePath, entries) {
         for (const entry of entries) {
             archive.append(Buffer.isBuffer(entry.data) ? entry.data : JSON.stringify(entry.data), { name: entry.name });
         }
-        archive.finalize();
+        void archive.finalize().catch(reject);
     });
 }
 
