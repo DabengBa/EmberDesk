@@ -4,7 +4,9 @@ export const WORKSPACE_PANEL_KINDS = Object.freeze([
     'worldInfo',
     'mainChatMessageList',
     'characterAuthoring',
-]);
+] as const);
+
+type WorkspacePanelKind = (typeof WORKSPACE_PANEL_KINDS)[number];
 
 export const WORKSPACE_PANEL_DOCK_KINDS = Object.freeze([
     'characterLibrary',
@@ -13,7 +15,24 @@ export const WORKSPACE_PANEL_DOCK_KINDS = Object.freeze([
     'characterAuthoring',
     'regex',
     'promptManager',
-]);
+] as const);
+
+type WorkspacePanelDockKind = (typeof WORKSPACE_PANEL_DOCK_KINDS)[number];
+
+type WorkspacePanelDockStatus =
+    | 'idle'
+    | 'disabled'
+    | 'loading'
+    | 'empty'
+    | 'success'
+    | 'error';
+
+interface WorkspaceShellChildSlot {
+    readonly accessibleNameKey: string;
+    readonly allowedCapabilities: readonly string[];
+    readonly contentOwner: string;
+    readonly mountTarget: string;
+}
 
 /**
  * Legacy DOM may remain a feature-local content or compatibility host while the
@@ -63,13 +82,38 @@ export const WORKSPACE_SHELL_CHILD_SLOTS = Object.freeze({
         contentOwner: 'main-chat',
         mountTarget: '#chat, #send_form, #nonQRFormItems',
     }),
-});
+} as const);
 
-const SUPPORTED_PANEL_KINDS = new Set(WORKSPACE_PANEL_KINDS);
-const SUPPORTED_PANEL_DOCK_KINDS = new Set(WORKSPACE_PANEL_DOCK_KINDS);
-const SUPPORTED_WORKSPACE_SHELL_CHILD_SLOT_KEYS = new Set(Object.keys(WORKSPACE_SHELL_CHILD_SLOTS));
+type WorkspaceShellChildSlotKey = keyof typeof WORKSPACE_SHELL_CHILD_SLOTS;
 
-const WORKSPACE_PANEL_DOCK_STATUSES = new Set([
+interface WorkspacePanelSnapshot {
+    bridgeAttached: boolean;
+    kind: WorkspacePanelKind;
+    mountStatus: 'unmounted' | 'mounted';
+    state: unknown;
+    updatedAt: number;
+}
+
+export interface WorkspacePanelDockSnapshot {
+    activePanelKind: WorkspacePanelDockKind | null;
+    activePanelStatus: WorkspacePanelDockStatus;
+    fallbackReason: string | null;
+    lockedPanelKinds: WorkspacePanelDockKind[];
+    openPanelKinds: WorkspacePanelDockKind[];
+    pinnedPanelKinds: WorkspacePanelDockKind[];
+    updatedAt: number;
+}
+
+interface WorkspacePanelStoreState {
+    dock: WorkspacePanelDockSnapshot;
+    panels: Record<WorkspacePanelKind, WorkspacePanelSnapshot>;
+}
+
+const SUPPORTED_PANEL_KINDS = new Set<string>(WORKSPACE_PANEL_KINDS);
+const SUPPORTED_PANEL_DOCK_KINDS = new Set<string>(WORKSPACE_PANEL_DOCK_KINDS);
+const SUPPORTED_WORKSPACE_SHELL_CHILD_SLOT_KEYS = new Set<string>(Object.keys(WORKSPACE_SHELL_CHILD_SLOTS));
+
+const WORKSPACE_PANEL_DOCK_STATUSES = new Set<string>([
     'idle',
     'disabled',
     'loading',
@@ -78,25 +122,25 @@ const WORKSPACE_PANEL_DOCK_STATUSES = new Set([
     'error',
 ]);
 
-function assertWorkspacePanelKind(kind) {
+function assertWorkspacePanelKind(kind: string): asserts kind is WorkspacePanelKind {
     if (!SUPPORTED_PANEL_KINDS.has(kind)) {
         throw new Error(`Unsupported workspace panel kind: ${String(kind)}`);
     }
 }
 
-function assertWorkspacePanelDockKind(kind) {
+function assertWorkspacePanelDockKind(kind: string): asserts kind is WorkspacePanelDockKind {
     if (!SUPPORTED_PANEL_DOCK_KINDS.has(kind)) {
         throw new Error(`Unsupported workspace dock panel kind: ${String(kind)}`);
     }
 }
 
-function assertWorkspacePanelDockStatus(status) {
+function assertWorkspacePanelDockStatus(status: string): asserts status is WorkspacePanelDockStatus {
     if (!WORKSPACE_PANEL_DOCK_STATUSES.has(status)) {
         throw new Error(`Unsupported workspace dock panel status: ${String(status)}`);
     }
 }
 
-function createDefaultPanelSnapshot(kind) {
+function createDefaultPanelSnapshot(kind: WorkspacePanelKind): WorkspacePanelSnapshot {
     return {
         bridgeAttached: false,
         kind,
@@ -106,7 +150,7 @@ function createDefaultPanelSnapshot(kind) {
     };
 }
 
-function createDefaultDockSnapshot() {
+function createDefaultDockSnapshot(): WorkspacePanelDockSnapshot {
     return {
         activePanelKind: null,
         activePanelStatus: 'idle',
@@ -118,37 +162,39 @@ function createDefaultDockSnapshot() {
     };
 }
 
-function createInitialWorkspacePanelState() {
+function createInitialWorkspacePanelState(): WorkspacePanelStoreState {
     return {
         dock: createDefaultDockSnapshot(),
-        panels: Object.fromEntries(WORKSPACE_PANEL_KINDS.map(kind => [kind, createDefaultPanelSnapshot(kind)])),
+        panels: Object.fromEntries(
+            WORKSPACE_PANEL_KINDS.map(kind => [kind, createDefaultPanelSnapshot(kind)]),
+        ) as Record<WorkspacePanelKind, WorkspacePanelSnapshot>,
     };
 }
 
-const workspacePanelStore = createStore(() => createInitialWorkspacePanelState());
+const workspacePanelStore = createStore<WorkspacePanelStoreState>(() => createInitialWorkspacePanelState());
 
-export function resetWorkspacePanelStore() {
+export function resetWorkspacePanelStore(): void {
     workspacePanelStore.setState(createInitialWorkspacePanelState(), true);
 }
 
-export function getWorkspacePanelSnapshot(kind) {
+export function getWorkspacePanelSnapshot(kind: string): WorkspacePanelSnapshot {
     assertWorkspacePanelKind(kind);
     return workspacePanelStore.getState().panels[kind];
 }
 
-export function getWorkspacePanelDockSnapshot() {
+export function getWorkspacePanelDockSnapshot(): WorkspacePanelDockSnapshot {
     return workspacePanelStore.getState().dock;
 }
 
-export function getWorkspaceShellChildSlot(slotKey) {
+export function getWorkspaceShellChildSlot(slotKey: string): WorkspaceShellChildSlot {
     if (!SUPPORTED_WORKSPACE_SHELL_CHILD_SLOT_KEYS.has(slotKey)) {
         throw new Error(`Unsupported workspace shell child slot: ${String(slotKey)}`);
     }
 
-    return WORKSPACE_SHELL_CHILD_SLOTS[slotKey];
+    return WORKSPACE_SHELL_CHILD_SLOTS[slotKey as WorkspaceShellChildSlotKey];
 }
 
-function setWorkspacePanelSnapshot(kind, snapshot) {
+function setWorkspacePanelSnapshot(kind: string, snapshot: WorkspacePanelSnapshot): void {
     assertWorkspacePanelKind(kind);
     workspacePanelStore.setState(currentState => ({
         panels: {
@@ -158,7 +204,11 @@ function setWorkspacePanelSnapshot(kind, snapshot) {
     }));
 }
 
-function rememberPanelKind(panelKinds, kind, shouldRemember) {
+function rememberPanelKind(
+    panelKinds: WorkspacePanelDockKind[],
+    kind: WorkspacePanelDockKind,
+    shouldRemember: boolean,
+): WorkspacePanelDockKind[] {
     if (!shouldRemember) {
         return panelKinds;
     }
@@ -166,17 +216,29 @@ function rememberPanelKind(panelKinds, kind, shouldRemember) {
     return panelKinds.includes(kind) ? panelKinds : [...panelKinds, kind];
 }
 
-function reconcilePanelKindPresence(panelKinds, kind, shouldRemember) {
+function reconcilePanelKindPresence(
+    panelKinds: WorkspacePanelDockKind[],
+    kind: WorkspacePanelDockKind,
+    shouldRemember: boolean,
+): WorkspacePanelDockKind[] {
     const nextPanelKinds = panelKinds.filter(panelKind => panelKind !== kind);
     return shouldRemember ? [...nextPanelKinds, kind] : nextPanelKinds;
 }
 
-function setWorkspacePanelDockSnapshot(kind, {
-    fallbackReason = null,
-    locked,
-    pinned,
-    status,
-}) {
+function setWorkspacePanelDockSnapshot(
+    kind: string,
+    {
+        fallbackReason = null,
+        locked,
+        pinned,
+        status,
+    }: {
+        fallbackReason?: string | null;
+        locked?: boolean;
+        pinned?: boolean;
+        status: string;
+    },
+): void {
     assertWorkspacePanelDockKind(kind);
     assertWorkspacePanelDockStatus(status);
     workspacePanelStore.setState(currentState => {
@@ -197,12 +259,7 @@ function setWorkspacePanelDockSnapshot(kind, {
     });
 }
 
-/**
- * @param {string} kind
- * @param {unknown} [state]
- * @param {unknown} [bridge]
- */
-export function recordWorkspacePanelMount(kind, state = null, bridge = null) {
+export function recordWorkspacePanelMount(kind: string, state: unknown = null, bridge: unknown = null): void {
     assertWorkspacePanelKind(kind);
     setWorkspacePanelSnapshot(kind, {
         bridgeAttached: Boolean(bridge),
@@ -213,12 +270,8 @@ export function recordWorkspacePanelMount(kind, state = null, bridge = null) {
     });
 }
 
-/**
- * @param {string} kind
- * @param {unknown} [state]
- * @param {unknown} [bridge]
- */
-export function recordWorkspacePanelUpdate(kind, state = null, bridge = undefined) {
+export function recordWorkspacePanelUpdate(kind: string, state: unknown = null, bridge: unknown = undefined): void {
+    assertWorkspacePanelKind(kind);
     const previousSnapshot = getWorkspacePanelSnapshot(kind);
     setWorkspacePanelSnapshot(kind, {
         bridgeAttached: bridge === undefined ? previousSnapshot.bridgeAttached : Boolean(bridge),
@@ -229,16 +282,15 @@ export function recordWorkspacePanelUpdate(kind, state = null, bridge = undefine
     });
 }
 
-export function recordWorkspacePanelUnmount(kind) {
+export function recordWorkspacePanelUnmount(kind: string): void {
     assertWorkspacePanelKind(kind);
     setWorkspacePanelSnapshot(kind, createDefaultPanelSnapshot(kind));
 }
 
-/**
- * @param {string} kind
- * @param {{locked?: boolean, pinned?: boolean}} [options]
- */
-export function recordWorkspacePanelDockIntent(kind, options = {}) {
+export function recordWorkspacePanelDockIntent(
+    kind: string,
+    options: { locked?: boolean; pinned?: boolean } = {},
+): void {
     setWorkspacePanelDockSnapshot(kind, {
         fallbackReason: null,
         locked: options.locked,
@@ -247,11 +299,10 @@ export function recordWorkspacePanelDockIntent(kind, options = {}) {
     });
 }
 
-/**
- * @param {string} kind
- * @param {{fallbackReason?: string | null, locked?: boolean, pinned?: boolean, status?: string}} [result]
- */
-export function recordWorkspacePanelDockResult(kind, result = {}) {
+export function recordWorkspacePanelDockResult(
+    kind: string,
+    result: { fallbackReason?: string | null; locked?: boolean; pinned?: boolean; status?: string } = {},
+): void {
     setWorkspacePanelDockSnapshot(kind, {
         fallbackReason: result.fallbackReason ?? null,
         locked: result.locked,
@@ -263,10 +314,8 @@ export function recordWorkspacePanelDockResult(kind, result = {}) {
 /**
  * React shell owns the pinned state and projects it to the child slot only
  * after the store transition succeeds.
- * @param {string} kind
- * @param {boolean} pinned
  */
-export function recordWorkspacePanelDockPin(kind, pinned) {
+export function recordWorkspacePanelDockPin(kind: string, pinned: boolean): void {
     assertWorkspacePanelDockKind(kind);
     const currentDock = getWorkspacePanelDockSnapshot();
     setWorkspacePanelDockSnapshot(kind, {
@@ -277,11 +326,10 @@ export function recordWorkspacePanelDockPin(kind, pinned) {
     });
 }
 
-/**
- * @param {string} kind
- * @param {{locked?: boolean, pinned?: boolean, status?: string}} [result]
- */
-export function recordWorkspacePanelDockClose(kind, result = {}) {
+export function recordWorkspacePanelDockClose(
+    kind: string,
+    result: { locked?: boolean; pinned?: boolean; status?: string } = {},
+): void {
     assertWorkspacePanelDockKind(kind);
     const shouldStayOpen = result.locked === true || result.pinned === true;
     if (shouldStayOpen) {
@@ -306,7 +354,10 @@ export function recordWorkspacePanelDockClose(kind, result = {}) {
     }));
 }
 
-export function subscribeWorkspacePanel(kind, listener) {
+export function subscribeWorkspacePanel(
+    kind: string,
+    listener: (snapshot: WorkspacePanelSnapshot) => void,
+): () => void {
     assertWorkspacePanelKind(kind);
     let previousSnapshot = getWorkspacePanelSnapshot(kind);
     return workspacePanelStore.subscribe(currentState => {
@@ -319,7 +370,9 @@ export function subscribeWorkspacePanel(kind, listener) {
     });
 }
 
-export function subscribeWorkspacePanelDock(listener) {
+export function subscribeWorkspacePanelDock(
+    listener: (snapshot: WorkspacePanelDockSnapshot) => void,
+): () => void {
     let previousSnapshot = getWorkspacePanelDockSnapshot();
     return workspacePanelStore.subscribe(currentState => {
         const nextSnapshot = currentState.dock;

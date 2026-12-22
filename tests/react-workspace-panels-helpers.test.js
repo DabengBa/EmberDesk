@@ -27,7 +27,7 @@ function read(relativePath) {
 describe('React workspace panels bridge helpers', () => {
     test('does not advertise the retired Background Library in React contracts', () => {
         const workspacePanelSource = read('app/workspace-panels.tsx');
-        const workspacePanelStoreSource = read('app/stores/workspace-panel-store.js');
+        const workspacePanelStoreSource = read('app/stores/workspace-panel-store.ts');
         const workspaceCommandsSource = read('app/lib/workspace/commands.ts');
         const bridgeSource = read('app/lib/workspace/panels-bridge.js');
 
@@ -137,7 +137,7 @@ describe('React workspace panels bridge helpers', () => {
 
     test('coordinates React shell panel entries through slot lifecycle state', () => {
         const scriptSource = [read('app/components/main-chat/main-chat-runtime.js'), read('app/lib/characters/character-lifecycle-service.js')].join('\n');
-        const workspacePanelStoreSource = read('app/stores/workspace-panel-store.js');
+        const workspacePanelStoreSource = read('app/stores/workspace-panel-store.ts');
         const workspacePanelSource = read('app/workspace-panels.tsx');
 
         // AI Config / Formatting were retired; the single 设置 nav entry is
@@ -254,11 +254,11 @@ describe('React workspace panels bridge helpers', () => {
 
     test('publishes explicit React shell child-slot contracts before dispatching feature-local capabilities', () => {
         const workspacePanelSource = read('app/workspace-panels.tsx');
-        const workspacePanelStoreSource = read('app/stores/workspace-panel-store.js');
+        const workspacePanelStoreSource = read('app/stores/workspace-panel-store.ts');
         const entry = read('app/components/workspace/workspace-entry.ts');
 
         expect(workspacePanelStoreSource).toContain('export const WORKSPACE_SHELL_CHILD_SLOTS');
-        expect(workspacePanelStoreSource).toContain('export function getWorkspaceShellChildSlot(slotKey)');
+        expect(workspacePanelStoreSource).toContain('export function getWorkspaceShellChildSlot(slotKey: string)');
         expect(workspacePanelSource).toContain('WorkspaceShellSlotKey');
         expect(workspacePanelSource).toContain('slotKey?: WorkspaceShellSlotKey;');
         expect(workspacePanelSource).toContain('data-workspace-shell-child-slot={entry.slotKey}');
@@ -817,7 +817,7 @@ describe('React workspace panels bridge helpers', () => {
         const scriptSource = read('app/components/workspace/workspace-entry.ts');
         const extensionsSource = read('app/lib/settings/feature-settings.js');
         const workspacePanelSource = read('app/workspace-panels.tsx');
-        const workspacePanelStoreSource = read('app/stores/workspace-panel-store.js');
+        const workspacePanelStoreSource = read('app/stores/workspace-panel-store.ts');
         const workspaceCommandsSource = read('app/lib/workspace/commands.ts');
         const bridgeSource = read('app/lib/workspace/panels-bridge.js');
 

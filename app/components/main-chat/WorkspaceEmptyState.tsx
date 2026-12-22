@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import * as stylex from '@stylexjs/stylex';
 import { Button, Card, EmptyState, Heading, List, ListItem, Text } from '@astryxdesign/core';
 import { apiFetch } from '../../lib/request';
 import { formatLocaleDateTime, useTranslated } from '../../lib/i18n/index.ts';
+import { recentChatsQueryKey } from '../../lib/workspace-queries';
 import { applyWorkspaceRouteTargetFromRuntime } from '../../lib/workspace-route-sync';
 import { workspaceEmptyStateStyles as styles } from './workspace-empty-state.styles';
 
@@ -50,32 +52,30 @@ export function WorkspaceEmptyState({ routeHydrated }: { routeHydrated: boolean 
     const chooseCharacterLabel = useTranslated('Choose a character');
     const newCharacterLabel = useTranslated('New Character');
     const recentChatsLabel = useTranslated('Recent chats');
-    const [recentChats, setRecentChats] = useState<RecentChatEntry[]>([]);
     const [openingKey, setOpeningKey] = useState<string | null>(null);
 
-    useEffect(() => {
-        if (!routeHydrated || typeof fetch !== 'function') {
-            return;
-        }
-        const controller = new AbortController();
-        let active = true;
-        void apiFetch('/api/chats/recent', { body: { max: 5 }, signal: controller.signal })
-            .then(response => (response.ok ? response.json() : []))
-            .then(data => {
-                if (active) {
-                    setRecentChats(normalizeRecentChatEntries(data));
+    const recentChatsQuery = useQuery<RecentChatEntry[]>({
+        queryKey: recentChatsQueryKey(),
+        enabled: routeHydrated && typeof fetch === 'function',
+        staleTime: 0,
+        gcTime: 0,
+        retry: false,
+        refetchOnWindowFocus: false,
+        queryFn: async ({ signal }) => {
+            try {
+                const response = await apiFetch('/api/chats/recent', { body: { max: 5 }, signal });
+                if (!response.ok) return [];
+                const data: unknown = await response.json();
+                return normalizeRecentChatEntries(data);
+            } catch (error) {
+                if (signal.aborted || (error instanceof DOMException && error.name === 'AbortError')) {
+                    throw error;
                 }
-            })
-            .catch(() => {
-                if (active) {
-                    setRecentChats([]);
-                }
-            });
-        return () => {
-            active = false;
-            controller.abort();
-        };
-    }, [routeHydrated]);
+                return [];
+            }
+        },
+    });
+    const recentChats = recentChatsQuery.data ?? [];
 
     const handleChooseCharacter = () => {
         void import('../../lib/characters/character-lifecycle-service.js')

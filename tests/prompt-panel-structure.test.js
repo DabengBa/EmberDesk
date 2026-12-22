@@ -116,7 +116,7 @@ describe('prompt panel + side-nav defaults', () => {
 
     test('React side registers the promptManager slot, nav entry, and mount', () => {
         const commands = read('app/lib/workspace/commands.ts');
-        const store = read('app/stores/workspace-panel-store.js');
+        const store = read('app/stores/workspace-panel-store.ts');
         const panels = read('app/workspace-panels.tsx');
         expect(commands).toContain('| \'promptManager\'');
         expect(commands).toContain('openPromptManager(): CommandResult;');

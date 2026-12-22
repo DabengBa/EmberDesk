@@ -17,13 +17,13 @@ import {
     WORKSPACE_SHELL_CHILD_SLOTS,
     WORKSPACE_PANEL_KINDS,
     WORKSPACE_PANEL_DOCK_KINDS,
-} from '../app/stores/workspace-panel-store.js';
+} from '../app/stores/workspace-panel-store.ts';
 import {
     getMainChatObservationSnapshot,
     resetMainChatObservationStore,
     subscribeMainChatObservation,
     updateMainChatObservation,
-} from '../app/stores/main-chat-observation-store.js';
+} from '../app/stores/main-chat-observation-store.ts';
 
 describe('React state stores', () => {
     test('declares every primary workspace shell panel as a dock kind', () => {

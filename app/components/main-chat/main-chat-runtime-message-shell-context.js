@@ -3,7 +3,6 @@ import { substituteParams, name1, getStoppingStrings, converter } from '../../li
 import { characters, this_chid, name2, default_user_avatar, getThumbnailUrl } from '../../lib/characters/workspace-characters.ts';
 import moment from 'moment';
 import DOMPurify from 'dompurify';
-import SVGInject from '@iconfu/svg-inject';
 import { hljs } from '../../lib/hljs.ts';
 import { getMessageTimeStamp } from '../../lib/dom/RossAscends-mods.js';
 import { collapseNewlines, power_user } from '../../lib/settings/power-user.js';
@@ -78,7 +77,6 @@ export function installMainChatRuntimeMessageShellContext(deps) {
             get power_user() { return power_user; },
             get PromptReasoning() { return PromptReasoning; },
             get DOMPurify() { return DOMPurify; },
-            get SVGInject() { return SVGInject; },
             get hljs() { return hljs; },
             get moment() { return moment; },
             get AudioPlayer() { return AudioPlayer; },
