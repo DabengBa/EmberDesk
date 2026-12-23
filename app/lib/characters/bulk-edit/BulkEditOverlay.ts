@@ -43,7 +43,13 @@ class BulkEditOverlay {
     #selection = new BulkEditOverlaySelection();
     #bulkTagPopupHandler = new BulkTagPopupHandler();
 
-    lastSelected: LastSelectedState = { characterId: undefined, select: undefined };
+    get lastSelected(): LastSelectedState {
+        return this.#selection.lastSelected;
+    }
+
+    set lastSelected(value: LastSelectedState) {
+        this.#selection.lastSelected = value;
+    }
 
     /**
      * Resolved lazily: #rm_print_characters_block is React-mounted after

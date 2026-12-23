@@ -1,6 +1,6 @@
 /**
- * Typed boundary between the tag model (app/lib/tags/character-tags-service.js
- * through the tags.js facade) and the React surfaces that render it.
+ * Typed boundary between the tag model (app/lib/tags/service.ts
+ * through the app/lib/tags/index.ts facade) and the React surfaces that render it.
  *
  * The runtime owns all authoritative tag state and persistence. Components
  * render snapshots and forward intents; they must not mutate or copy tag

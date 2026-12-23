@@ -43,3 +43,9 @@ export {
     initTags,
 } from './popup.ts';
 export { applyCharacterTagsToMessageDivs } from './core.ts';
+export type { Tag, TagMap, TagView } from './core.ts';
+export type { ActionableTag } from './filters.ts';
+export type { PrintTagListOptions, AppendTagOptions } from './render.ts';
+export type { CharacterTagsShellContext } from './shell-context.ts';
+export type { CharacterTagsServiceDeps } from './service.ts';
+export type { TagFilterData, FilterEntitiesOptions } from './service-filter.ts';

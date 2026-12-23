@@ -1,5 +1,6 @@
 // Loaded once when the tag manager opens. The row owns the saved color;
 // the inputs keep only the current edit (including an incomplete hex value).
+if (typeof customElements !== 'undefined' && !customElements.get('tag-color-picker')) {
 customElements.define('tag-color-picker', class extends HTMLElement {
     static observedAttributes = ['color'];
     swatch: HTMLButtonElement;
@@ -77,5 +78,6 @@ customElements.define('tag-color-picker', class extends HTMLElement {
         this.swatch.style.backgroundColor = value ?? '';
     }
 });
+}
 
 export {};

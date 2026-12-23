@@ -7,7 +7,8 @@ import { createCharacterTagsService } from '../app/lib/tags/service.ts';
 describe('character tag service', () => {
     test('folder filtering hides closed-folder members unless opened and keeps search matches', () => {
         const service = createCharacterTagsService({ getTags: () => [], getMap: () => ({}), getCharacters: () => [],
-            equalNames: (a, b) => a === b, newTag: name => ({ id: name, name }), changed: () => {} });        const folder = { type: 'tag', id: 'f', item: { id: 'f', folder_type: 'CLOSED' }, entities: [] };
+            equalNames: (a, b) => a === b, newTag: name => ({ id: name, name }), changed: () => {} });
+        const folder = { type: 'tag', id: 'f', item: { id: 'f', folder_type: 'CLOSED' }, entities: [] };
         const character = { type: 'character', id: 'a' };
         const data = { selected: [], excluded: [] };
         const isTagged = (entity, id) => entity === character && id === 'f';

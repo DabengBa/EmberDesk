@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { expect, test } from '@playwright/test';
 
 const source = fs.readFileSync(new URL('../app/lib/tags/render.ts', import.meta.url), 'utf8');
@@ -8,7 +9,7 @@ function productionFunction(start, end) {
     const from = source.indexOf(`function ${start}(`);
     const to = source.indexOf(end, from);
     if (from < 0 || to < 0) throw new Error(`Could not locate production function ${start}`);
-    return source.slice(from, to).trim();
+    return stripTypeScriptTypes(source.slice(from, to).trim(), { mode: 'strip' });
 }
 
 const folderFunction = productionFunction('getTagBlock', '\n/**');

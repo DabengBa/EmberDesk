@@ -2,7 +2,7 @@ import toastr from '../notifications.ts';
 import { escapeHtml } from '../utils/index.ts';
 import { FILTER_TYPES } from '../characters/filters.js';
 import { requireCharacterTagsShellContext } from './shell-context.ts';
-import { tag_map, TAG_FOLDER_DEFAULT_TYPE, characterTagsService, compareTagsForSort } from './core.ts';
+import { tag_map, TAG_FOLDER_DEFAULT_TYPE, characterTagsService, compareTagsForSort, type Tag } from './core.ts';
 import { resolveTagListElements, printTagList } from './render.ts';
 
 export function filterByTagState(
@@ -42,7 +42,7 @@ export function deleteTagKey(avatar: string): void {
     characterTagsService.deleteKey(avatar);
 }
 
-export function getTagsList(key: string | null | undefined, sort = true): any[] {
+export function getTagsList(key: string | null | undefined, sort = true): Tag[] {
     if (key === null || key === undefined) {
         return [];
     }
@@ -114,7 +114,7 @@ export function searchCharByName(charName?: string, { suppressLogging = false }:
 }
 
 export function addTagsToEntity(
-    tag: any,
+    tag: Tag | Tag[],
     entityId: any,
     { tagListSelector = null, tagListOptions = {} }: { tagListSelector?: any; tagListOptions?: Record<string, any> } = {},
 ): boolean {
@@ -122,7 +122,7 @@ export function addTagsToEntity(
     const entityIds = Array.isArray(entityId) ? entityId : [entityId];
 
     const keys = entityIds.map(id => id == null ? getTagKey() : getTagKeyForEntity(id)).filter(Boolean) as string[];
-    const result = characterTagsService.assign(keys, tags.map((item: any) => item.id), true);
+    const result = characterTagsService.assign(keys, tags.map(item => item.id), true);
 
     tagListOptions.addTag = tags;
 
@@ -132,7 +132,7 @@ export function addTagsToEntity(
 }
 
 export function removeTagFromEntity(
-    tag: any,
+    tag: Tag,
     entityId: any,
     { tagListSelector = null, tagElement = null }: { tagListSelector?: any; tagElement?: Element | null } = {},
 ): boolean {
@@ -159,8 +159,8 @@ function removeTagFromMap(tagId: string, characterId: any = null): boolean {
 
 export { removeTagFromMap };
 
-export function getExistingTags(newTags: string[]): any[] {
-    const existingTags: any[] = [];
+export function getExistingTags(newTags: string[]): Tag[] {
+    const existingTags: Tag[] = [];
     for (const tagName of newTags) {
         const foundTag = getTag(tagName);
         if (foundTag) {
@@ -170,7 +170,9 @@ export function getExistingTags(newTags: string[]): any[] {
     return existingTags;
 }
 
-export function getTag(tagName: string, { createNew = false }: { createNew?: boolean } = {}): any {
+export function getTag(tagName: string, options: { createNew: true }): Tag;
+export function getTag(tagName: string, options?: { createNew?: boolean }): Tag | undefined;
+export function getTag(tagName: string, { createNew = false }: { createNew?: boolean } = {}): Tag | undefined {
     let tag = characterTagsService.find(tagName);
     if (!tag && createNew) {
         tag = createNewTag(tagName);
@@ -178,7 +180,7 @@ export function getTag(tagName: string, { createNew = false }: { createNew?: boo
     return tag;
 }
 
-function createNewTag(tagName: string): any {
+function createNewTag(tagName: string): Tag {
     const existing = getTag(tagName);
     if (existing) {
         toastr.warning(`Cannot create new tag. A tag with the name already exists:<br />${escapeHtml(existing.name)}`, 'Creating Tag', { escapeHtml: false });

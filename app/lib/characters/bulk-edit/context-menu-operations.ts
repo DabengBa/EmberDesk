@@ -9,6 +9,7 @@ import { acknowledgeLegacyCharacterWrite } from '../character-lifecycle-service.
 
 export function duplicateCharacter(characterId: number): Promise<void> {
     const character = requireCharacterLifecycleShellContext().state.characters[characterId] ?? null;
+    if (!character?.avatar) return Promise.resolve();
     const body = { avatar_url: character.avatar };
 
     return fetch('/api/characters/duplicate', {
@@ -28,7 +29,8 @@ export function duplicateCharacter(characterId: number): Promise<void> {
 export async function favoriteCharacter(characterId: number): Promise<void> {
     const context = requireCharacterLifecycleShellContext();
     const character = context.state.characters[characterId] ?? null;
-    const newFavState = !character.data.extensions.fav;
+    if (!character?.avatar) return;
+    const newFavState = !character.data?.extensions?.fav;
 
     const data = {
         name: character.name,
@@ -49,7 +51,8 @@ export async function favoriteCharacter(characterId: number): Promise<void> {
     });
 
     if (!mergeResponse.ok) {
-        mergeResponse.json().then(json => toastr.error(`Character not saved. Error: ${json.message}. Field: ${json.error}`));
+        const json = await mergeResponse.json().catch(() => ({ message: mergeResponse.statusText, error: '' }));
+        toastr.error(`Character not saved. Error: ${json.message}. Field: ${json.error}`);
         return;
     }
     const { canonical_card_version } = await mergeResponse.json();
@@ -58,6 +61,8 @@ export async function favoriteCharacter(characterId: number): Promise<void> {
     if (current) {
         if (current === character) current.canonical_card_version = canonical_card_version;
         current.fav = newFavState;
+        current.data ??= {};
+        current.data.extensions ??= {};
         current.data.extensions.fav = newFavState;
         void context.syncReactCharacterLibraryToolbarState();
     }

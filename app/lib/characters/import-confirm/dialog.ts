@@ -108,7 +108,11 @@ export async function showUnifiedImportConfirm(results: ImportScanResult[]): Pro
     let importAllChoices: ImportConfirmChoices | null = null;
     let applyChoices: ImportConfirmChoices | null = null;
 
-    const { callGenericPopup, POPUP_RESULT = {}, POPUP_TYPE = {} } = getImportConfirmPorts();
+    const {
+        callGenericPopup,
+        POPUP_RESULT = { AFFIRMATIVE: 1, NEGATIVE: 0 },
+        POPUP_TYPE = { CONFIRM: 2 },
+    } = getImportConfirmPorts();
     const result = await callGenericPopup?.(html, POPUP_TYPE.CONFIRM, '', {
         okButton: t`Apply`,
         cancelButton: t`Skip All`,
@@ -132,7 +136,7 @@ export async function showUnifiedImportConfirm(results: ImportScanResult[]): Pro
         // controls are detached before the show() promise resolves.
         onClosing: (popup: any) => {
             if (popup.result === POPUP_RESULT.AFFIRMATIVE) {
-                const isChecked = (id: string) => Boolean((popup.dlg.querySelector(`#${id}`) as HTMLInputElement | null)?.checked);
+                const isChecked = (id: string) => Boolean((popup?.dlg?.querySelector(`#${id}`) as HTMLInputElement | null)?.checked);
                 applyChoices = {
                     importTags: showTags && isChecked('import_opt_tags'),
                     importWorldBook: showWorldBook && isChecked('import_opt_world'),

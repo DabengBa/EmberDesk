@@ -43,6 +43,14 @@ export class BulkEditOverlaySelection {
                 if (typeof window !== 'undefined') {
                     window.dispatchEvent(new Event('character-library-bulk-idle'));
                 }
+            })
+            .catch(() => {
+                if (this.#pendingState === newState) {
+                    this.#pendingState = this.#state;
+                }
+                if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new Event('character-library-bulk-idle'));
+                }
             });
     }
 
@@ -51,7 +59,9 @@ export class BulkEditOverlaySelection {
     }
 
     add(characterId: number): void {
-        this.selectedCharacters.push(characterId);
+        if (!this.selectedCharacters.includes(characterId)) {
+            this.selectedCharacters.push(characterId);
+        }
     }
 
     remove(characterId: number): void {
@@ -68,6 +78,7 @@ export class BulkEditOverlaySelection {
 
         const startIndex = characters.findIndex(c => Number(c.getAttribute('data-chid')) === Number(this.lastSelected.characterId));
         const endIndex = characters.findIndex(c => Number(c.getAttribute('data-chid')) === currentCharacterId);
+        if (startIndex === -1 || endIndex === -1) return;
 
         for (let i = Math.min(startIndex, endIndex); i <= Math.max(startIndex, endIndex); i++) {
             const character = characters[i];
