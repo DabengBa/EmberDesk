@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { runInNewContext } from 'node:vm';
 
 const root = new URL('../', import.meta.url);
@@ -9,7 +10,7 @@ const toolbar = read('app/components/character-library/CharacterLibraryToolbar.t
 const workspacePanel = read('app/components/workspace/WorkspaceCharacterLibraryPanel.tsx');
 const library = read('app/lib/characters/library-runtime.ts');
 const librarySearchPerf = read('app/lib/characters/library-search-perf.ts');
-const libraryToolbar = read('app/lib/characters/library-toolbar-state.ts');
+const libraryToolbar = stripTypeScriptTypes(read('app/lib/characters/library-toolbar-state.ts'), { mode: 'strip' });
 const libraryDom = read('app/lib/characters/library-runtime-dom.ts');
 const bulkOverlay = read('app/lib/characters/bulk-edit/BulkEditOverlay.ts');
 const bulkMenu = read('app/lib/characters/bulk-edit/menu.ts');

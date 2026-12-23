@@ -362,10 +362,10 @@ export function createCharacterAuthoringSession(character: AnyRecord = {}, optio
             cancel() {
                 return createSession(initialDraft);
             },
-            rebase(savedDraft: AnyRecord) {
+            rebase(savedDraft: AnyRecord | null | undefined) {
                 // Advance the clean baseline to the just-saved draft while keeping
                 // edits made in this session after the save request was issued.
-                return createCharacterAuthoringSession(savedDraft, options).update({ ...nextDraft, canonicalCardVersion: savedDraft.canonicalCardVersion });
+                return createCharacterAuthoringSession(savedDraft ?? undefined, options).update({ ...nextDraft, canonicalCardVersion: savedDraft?.canonicalCardVersion });
             },
             submit() {
                 return createCharacterSubmitResult(nextDraft);

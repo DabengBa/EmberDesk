@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const compatPath = path.join(repoRoot, 'app', 'lib', 'characters', 'workspace-characters.ts');
 const entryPath = path.join(repoRoot, 'app', 'components', 'workspace', 'workspace-entry.ts');
-const lifecyclePortsPath = path.join(repoRoot, 'app', 'lib', 'characters', 'lifecycle-ports.js');
-const libraryRuntimePath = path.join(repoRoot, 'app', 'lib', 'characters', 'library-runtime.js');
+const lifecyclePortsPath = path.join(repoRoot, 'app', 'lib', 'characters', 'lifecycle-ports.ts');
+const libraryRuntimePath = path.join(repoRoot, 'app', 'lib', 'characters', 'library-runtime.ts');
 
 // The compat entry is TypeScript with browser-graph collaborators. Resolve
 // every relative specifier against its real location, stub the collaborators
@@ -188,5 +188,5 @@ test('workspace entry no longer owns character state bindings', () => {
     expect(lifecycle).not.toMatch(/^\s+this_chid = String\(value\);$/m);
     // Single-character refresh routes through the owner.
     expect(lifecycle).not.toMatch(/^\s+characters\[indexOf\] = getData;$/m);
-    expect(library).toMatch(/replaceCharacterAt: \(index, character\) => charactersOwner\.replaceCharacterAt\(index, character\)/);
+    expect(library).toMatch(/replaceCharacterAt: \(index(?::\s*\w+)?, character(?::\s*\w+)?\) => charactersOwner\.replaceCharacterAt\(index, character\)/);
 });

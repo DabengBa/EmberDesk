@@ -460,7 +460,7 @@ describe('character list structure', () => {
         const lifecycleSource = read('app/lib/characters/character-lifecycle-navigation.ts') + read('app/lib/characters/character-lifecycle-shell-state.ts');
         const selectSelectedCharacterSource = extractFunctionSource(lifecycleSource, 'select_selected_character');
 
-        expect(selectSelectedCharacterSource).toContain('const character = state.characters[chid];');
+        expect(selectSelectedCharacterSource).toMatch(/const character = (?:chid !== undefined \? )?state\.characters\[chid\](?: : undefined)?;/);
         expect(selectSelectedCharacterSource).toMatch(/if \(!character\) \{\s+if \(switchMenu\) \{\s+select_rm_characters\(\);\s+\}\s+return false;\s+\}/);
         expect(selectSelectedCharacterSource).toContain('syncCharacterForm(character)');
         const form = extractFunctionSource(lifecycleSource, 'syncCharacterForm');
@@ -513,8 +513,8 @@ describe('character list structure', () => {
         expect(rowSource).toContain('onBulkToggle?.(model.id, !selected)');
         expect(rowSource).toContain('checked={selected}');
         expect(rowSource).toContain('aria-checked={selected}');
-        expect(read('app/lib/characters/library-toolbar-state.ts')).toContain('const pageCharacterIds = (currentSnapshot()?.entities ?? currentEntities())');
-        expect(read('app/lib/characters/library-toolbar-state.ts')).toContain('.filter(entity => entity?.type === \'character\')');
+        expect(read('app/lib/characters/library-toolbar-state.ts')).toMatch(/const pageCharacterIds(?::\s*number\[\])? = \(currentSnapshot\(\)\?\.entities \?\? currentEntities\(\)\)/);
+        expect(read('app/lib/characters/library-toolbar-state.ts')).toMatch(/\.filter\(\(?entity(?::\s*[^)]+)?\)?\s*=>\s*entity\?\.type === 'character'\)/);
         expect(librarySource).toContain('currentEntities: () => shellState.currentCharacterListPageEntities');
         expect(librarySource).toContain('currentSnapshot: () => shellState.currentCharacterListEntitySnapshot');
         expect(librarySource).toContain('void syncReactCharacterLibraryToolbarState();');

@@ -17,8 +17,15 @@ export interface ExportPopupController {
 export interface CharacterExportPopupAdapterPorts {
     document: Document;
     HTMLElement: typeof HTMLElement;
-    Popper: { createPopper: (...args: any[]) => any };
-    createExportPopupController: (...args: any[]) => any;
+    Popper: { createPopper: (reference: HTMLElement, popper: HTMLElement, options?: Record<string, unknown>) => ExportPopupPopperInstance };
+    createExportPopupController: (ports: {
+        position(trigger: HTMLElement): void;
+        show(): void;
+        hide(): void;
+        update(): void;
+        focusFirst(): void;
+        restoreFocus(trigger: HTMLElement): void;
+    }) => ExportPopupController;
     getPopup?: () => HTMLElement | null;
     getDefaultTrigger?: () => HTMLElement | null;
     getCharacters?: () => Array<{ avatar?: string }>;

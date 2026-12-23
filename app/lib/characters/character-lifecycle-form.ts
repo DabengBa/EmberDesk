@@ -140,9 +140,9 @@ export function hasKnownGreetingIdentity(chat: AnyRecord[]) {
         && typeof identity.rendered === 'string' && identity.rendered === chat[0].mes;
 }
 
-function canRefreshGreeting(message: AnyRecord) {
-    return message.mes && !state.chat_metadata.tainted && !state.chat_metadata.greeting &&
-        (state.chat.length === 0 || (state.chat.length === 1 && !state.chat[0].is_user && !state.chat[0].is_system));
+function canRefreshGreeting(message: AnyRecord | null | undefined) {
+    return message?.mes && !state.chat_metadata?.tainted && !state.chat_metadata?.greeting &&
+        (state.chat.length === 0 || (state.chat.length === 1 && !state.chat[0]?.is_user && !state.chat[0]?.is_system));
 }
 
 function attachDraftWorldBooks(avatarId: string) {
@@ -176,8 +176,10 @@ async function submitLegacyCharacterCreate(
         }
 
         formData.delete('alternate_greetings');
-        for (const value of state.create_save.alternate_greetings) {
-            formData.append('alternate_greetings', value);
+        if (Array.isArray(state.create_save.alternate_greetings)) {
+            for (const value of state.create_save.alternate_greetings) {
+                formData.append('alternate_greetings', value);
+            }
         }
 
         formData.append('extensions', JSON.stringify(state.create_save.extensions));
@@ -205,7 +207,7 @@ async function submitLegacyCharacterCreate(
 
         let oldSelectedChar: string | null = null;
         if (state.this_chid !== undefined) {
-            oldSelectedChar = state.characters[state.this_chid].avatar;
+            oldSelectedChar = state.characters[state.this_chid]?.avatar ?? null;
         }
 
         assignTagIdsToAvatar(avatarId, draftTagIds);
@@ -247,7 +249,7 @@ async function submitLegacyCharacterEdit(
 
         formData.delete('alternate_greetings');
         const storedChid = document.querySelector<HTMLElement>('.open_alternate_greetings')?.dataset.chid;
-        const chidIndex = storedChid === '-1' ? -1 : Number(storedChid);
+        const chidIndex = storedChid === '-1' ? -1 : storedChid ? Number(storedChid) : NaN;
         if (state.characters[chidIndex] && Array.isArray(state.characters[chidIndex]?.data?.alternate_greetings)) {
             for (const value of state.characters[chidIndex].data.alternate_greetings) {
                 formData.append('alternate_greetings', value);
@@ -315,7 +317,15 @@ export async function createOrEditCharacter(e?: Event, replacementAvatar?: { fil
     const infoAvatar = document.getElementById('rm_info_avatar');
     if (infoAvatar) infoAvatar.innerHTML = '';
     const formElement = document.getElementById('form_create');
-    const form = formElement && (typeof HTMLFormElement === 'undefined' || formElement instanceof HTMLFormElement) ? formElement as HTMLFormElement : null;
+    const isValidForm = formElement && (
+        (typeof HTMLFormElement === 'function' && formElement instanceof HTMLFormElement)
+        || (typeof HTMLFormElement === 'undefined' && (formElement.tagName === 'FORM' || typeof formElement.getAttribute === 'function'))
+    );
+    if (formElement && !isValidForm) {
+        console.warn('Expected #form_create to be an HTMLFormElement, aborting character save.');
+        return;
+    }
+    const form = isValidForm ? (formElement as HTMLFormElement) : null;
     const formData = new FormData(form || undefined);
     const formVersion = getLegacyFormVersion();
     const editTarget = {

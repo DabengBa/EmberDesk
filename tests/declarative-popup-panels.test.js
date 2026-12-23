@@ -83,7 +83,7 @@ test('the three popup surfaces are published declaratively, not mounted imperati
     expect(tags).not.toContain('mountTagManagement(');
     expect(bulk).toContain('publishBulkTagEditorProps(');
     expect(bulk).not.toContain('mountBulkTagEditor(');
-    expect(lifecycle).toContain('publishCharacterWorldInfoEditorProps(');
+    expect(lifecycle).toContain('publishCharacterWorldInfoEditorProps');
     expect(lifecycle).not.toContain('mountCharacterWorldInfoEditor(');
     expect(host).toContain('useSyncExternalStore');
     expect(host).toContain('createPortal');

@@ -197,14 +197,20 @@ export async function renameCharacter(
         return false;
     }
 
-    const oldAvatar: string = state.characters[state.this_chid].avatar;
-    const newValue = name || await callGenericPopup('<h3>' + t`New name:` + '</h3>', POPUP_TYPE.INPUT, state.characters[state.this_chid].name);
+    const currentCharacter = state.characters[state.this_chid];
+    if (!currentCharacter) {
+        toastr.warning(t`No character selected.`, t`Rename Character`);
+        return false;
+    }
+
+    const oldAvatar: string = currentCharacter.avatar;
+    const newValue = name || await callGenericPopup('<h3>' + t`New name:` + '</h3>', POPUP_TYPE.INPUT, currentCharacter.name);
 
     if (!newValue) {
         toastr.warning(t`No character name provided.`, t`Rename Character`);
         return false;
     }
-    if (newValue === state.characters[state.this_chid].name) {
+    if (newValue === currentCharacter.name) {
         toastr.info(t`Same character name provided, so name did not change.`, t`Rename Character`);
         return false;
     }

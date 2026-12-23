@@ -67,9 +67,12 @@ export function runCharacterNavigation(action: string) {
         const searchInput = typeof document !== 'undefined' && document
             ? document.getElementById(['character', 'search', 'bar'].join('_'))
             : null;
-        if (searchInput instanceof HTMLInputElement && searchInput.value !== '') {
-            searchInput.value = '';
-            searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+        if (searchInput && (typeof HTMLInputElement === 'function' ? searchInput instanceof HTMLInputElement : 'value' in searchInput)) {
+            const input = searchInput as unknown as { value: string };
+            if (input.value !== '') {
+                input.value = '';
+                searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+            }
         }
         state.accountStorage.setItem('SelectedNavTab', 'rm_button_selected_ch');
     } else if (action === 'characters') {

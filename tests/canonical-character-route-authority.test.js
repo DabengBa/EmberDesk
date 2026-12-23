@@ -217,7 +217,8 @@ function sliceImportCharacterOps(context) {
         .map(name => stripTypeScriptTypes(fs.readFileSync(path.join(repoRoot, 'app/lib/characters', name + '.ts'), 'utf8'), { mode: 'strip' }))
         .join('\n').replace(/^import .*;$/gm, '').replace(/^export /gm, '');
     const source = stripTypeScriptTypes(fs.readFileSync(path.join(repoRoot, 'app/lib/characters/import-export.ts'), 'utf8'), { mode: 'strip' });
-    const start = source.indexOf('export function createCharacterImportExportOperations(ports)');
+    const start = source.indexOf('export function createCharacterImportExportOperations(');
+    if (start < 0) throw new Error('createCharacterImportExportOperations not found');
     const end = source.length;
     const create = runInNewContext(`${operations};(${source.slice(start, end).replace(/^export /, '').replace(/\n$/, '')})`, context);
     return create({

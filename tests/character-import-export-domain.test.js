@@ -1,21 +1,22 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { runInNewContext } from 'node:vm';
 
 
 
 function loadNamedFunctions(relPath, names, extraContext = {}) {
-    const source = readFileSync(new URL(relPath, import.meta.url), 'utf8');
+    const source = stripTypeScriptTypes(readFileSync(new URL(relPath, import.meta.url), 'utf8'), { mode: 'strip' });
     const context = { console, setTimeout, clearTimeout, URL, Blob, File, FormData, HTMLInputElement: class {}, Event, document: extraContext.document ?? { getElementById: () => null }, ...extraContext };
     return runInNewContext(`${source.replace(/^import .*$/gm, '').replace(/^export /gm, '')}; ({ ${names.join(', ')} })`, context);
 }
 
 function loadModule(relPath, factoryName, extraContext = {}) {
-    const source = readFileSync(new URL(relPath, import.meta.url), 'utf8');
+    const source = stripTypeScriptTypes(readFileSync(new URL(relPath, import.meta.url), 'utf8'), { mode: 'strip' });
     const context = { console, setTimeout, clearTimeout, URL, Blob, File, FormData, HTMLInputElement: class {}, Event, document: extraContext.document ?? { getElementById: () => null, createElement: () => ({ style: {} }), appendChild: () => {}, body: {}, querySelectorAll: () => [], activeElement: null }, ...extraContext };
     if (factoryName === 'createCharacterImportExportOperations') {
         const base = '../app/lib/characters/';
-        for (const [file, name] of [['character-import-request.js', 'createCharacterImportRequestOperations'], ['character-import-tags.js', 'createCharacterImportTagOperations'], ['character-import-core.js', 'createCharacterImportOperation'], ['character-import-flows.js', 'createCharacterImportFlowOperations']]) {
+        for (const [file, name] of [['character-import-request.ts', 'createCharacterImportRequestOperations'], ['character-import-tags.ts', 'createCharacterImportTagOperations'], ['character-import-core.ts', 'createCharacterImportOperation'], ['character-import-flows.ts', 'createCharacterImportFlowOperations']]) {
             Object.assign(context, loadNamedFunctions(base + file, [name], context));
         }
     }

@@ -1,5 +1,6 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { runInNewContext } from 'node:vm';
 import { createAlternateGreetingsEditor } from '../app/lib/characters/authoring-ops.ts';
 import { createCharacterListPublication } from '../app/lib/characters/character-list-publication.ts';
@@ -7,8 +8,8 @@ import { installCharacterLibrarySearch } from '../app/lib/characters/character-l
 import { createCharacterLibraryPanelBridge } from '../app/lib/characters/library-toolbar-state.ts';
 import { createCharacterLibraryRuntimeDom } from '../app/lib/characters/library-runtime-dom.ts';
 
-const authoringSource = readFileSync(new URL('../app/lib/characters/authoring-runtime.ts', import.meta.url), 'utf8');
-const selectionSource = readFileSync(new URL('../app/lib/characters/authoring-selection.ts', import.meta.url), 'utf8').replace(/\nexport function /g, '\nfunction ') + '\nEND_SELECTION';
+const authoringSource = stripTypeScriptTypes(readFileSync(new URL('../app/lib/characters/authoring-runtime.ts', import.meta.url), 'utf8'), { mode: 'strip' });
+const selectionSource = stripTypeScriptTypes(readFileSync(new URL('../app/lib/characters/authoring-selection.ts', import.meta.url), 'utf8'), { mode: 'strip' }).replace(/\nexport function /g, '\nfunction ') + '\nEND_SELECTION';
 function bridgeFor(context) {
     return createCharacterLibraryPanelBridge({ globalObject: context.globalThis, documentObject: context.document,
         overlay: context.characterGroupOverlay, openFilePicker: context.openCharacterFilePicker,

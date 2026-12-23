@@ -72,7 +72,7 @@ export async function selectCharacterById(id: number | string, { switchMenu = tr
         return;
     }
 
-    const isNarrowViewport = typeof window !== 'undefined' && window.matchMedia('(max-width: 1000px)').matches;
+    const isNarrowViewport = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 1000px)')?.matches);
     if (String(state.this_chid) !== String(id)) {
         if (!state.is_send_press) {
             const scope = beginWorkspaceSessionScope({ kind: 'character', id: String(id) });

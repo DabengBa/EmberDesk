@@ -90,7 +90,8 @@ export function removeCharactersFromState<T extends { avatar?: string }>(charact
     const removed: T[] = [];
 
     for (let index = characters.length - 1; index >= 0; index--) {
-        if (!characters[index]?.avatar || !avatarSet.has(characters[index].avatar!)) {
+        const avatar = characters[index]?.avatar;
+        if (!avatar || !avatarSet.has(avatar)) {
             continue;
         }
 

@@ -1,6 +1,7 @@
 /* global document, toastr */
 import { beforeEach, expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { runInNewContext } from 'node:vm';
 
 vi.doMock('../app/lib/notifications.ts', () => ({ default: new Proxy({}, { get: (_target, key) => globalThis.toastr?.[key] }) }));
@@ -104,7 +105,7 @@ test.each(['old-chat', 'draft-chat'])('recent-chat merge rebases the legacy edit
     globalThis.fetch = vi.fn()
         .mockResolvedValueOnce({ ok: true, json: async () => ({ canonical_card_version: next }) })
         .mockResolvedValueOnce({ ok: false, status: 409 });
-    const source = readFileSync(new URL('../app/lib/chat/chat-ops-lifecycle.ts', import.meta.url), 'utf8');
+    const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/chat-ops-lifecycle.ts', import.meta.url), 'utf8'), { mode: 'strip' });
     const start = source.indexOf('export async function updateRemoteChatName(');
     const updateRemoteChatName = runInNewContext(`(${source.slice(start + 'export '.length, source.indexOf('\n}', start) + 2)})`, {
         state: { characters: state.characters }, fetch, getRequestHeaders: () => ({}),

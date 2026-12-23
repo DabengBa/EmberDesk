@@ -18,7 +18,7 @@ export async function openCharacterWorldPopup() {
     const storedChid = typeof document !== 'undefined' && document
         ? document.getElementById('set_character_world')?.dataset.chid
         : undefined;
-    const chid = storedChid === '-1' ? -1 : storedChid;
+    const chid = storedChid === '-1' ? -1 : storedChid ? storedChid : undefined;
     const creating = state.menu_type === 'create';
     if (!creating && chid === undefined) {
         toastr.error('Does not have an Id for this character in world select menu.');

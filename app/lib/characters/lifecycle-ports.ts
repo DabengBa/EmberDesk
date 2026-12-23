@@ -110,8 +110,8 @@ import {
 } from '../chat/session-runtime.ts';
 import { cancelWorkspaceSpeech } from '../workspace-startup-state.ts';
 
-type AnyFn = (...args: any[]) => any;
-const forward = (fn: unknown): AnyFn => (...args: any[]) => (fn as AnyFn)(...args);
+const forward = <F extends (...args: never[]) => unknown>(fn: F) =>
+    (...args: Parameters<F>): ReturnType<F> => fn(...args) as ReturnType<F>;
 
 const charactersOwner = getCharactersOwner();
 

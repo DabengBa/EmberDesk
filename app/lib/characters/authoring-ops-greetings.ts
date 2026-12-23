@@ -34,7 +34,7 @@ export function createAlternateGreetingsEditor({
     async function openAlternateGreetings() {
         const storedChid = doc.querySelector<HTMLElement>('.open_alternate_greetings')?.dataset.chid;
         const chid: number | string | undefined = storedChid === '-1' ? -1 : storedChid;
-        const chidIndex = Number(chid);
+        const chidIndex = chid !== undefined && chid !== '' ? Number(chid) : NaN;
         const characters = getCharactersList();
         const create_save = getCreateSave();
         const menu_type = getMenuType();
@@ -47,18 +47,19 @@ export function createAlternateGreetingsEditor({
         } else {
             // If the character does not have alternate greetings, create an empty array
             const target = characters[chidIndex];
-            if (target && !Array.isArray(target.data.alternate_greetings)) {
+            if (target?.data && !Array.isArray(target.data.alternate_greetings)) {
                 target.data.alternate_greetings = [];
             }
         }
 
         const templateNode = doc.querySelector('#alternate_greetings_template .alternate_grettings')?.cloneNode(true);
-        if (!(templateNode instanceof HTMLElement)) return;
-        const template = templateNode;
+        const isTemplateElement = typeof HTMLElement === 'function' ? templateNode instanceof HTMLElement : Boolean(templateNode);
+        if (!isTemplateElement) return;
+        const template = templateNode as HTMLElement;
         const currentCharacter = characters[chidIndex];
         const sourceArray: string[] | undefined = menu_type == 'create'
             ? create_save.alternate_greetings
-            : currentCharacter?.data.alternate_greetings;
+            : currentCharacter?.data?.alternate_greetings;
         const draftArray: string[] = Array.isArray(sourceArray) ? [...sourceArray] : [];
         const getArray = (): string[] => draftArray;
         const popup = new Popup(template, POPUP_TYPE.TEXT, '', {
@@ -78,7 +79,7 @@ export function createAlternateGreetingsEditor({
                     sourceArray.splice(0, sourceArray.length, ...draftArray);
                 } else if (menu_type === 'create') {
                     create_save.alternate_greetings = [...draftArray];
-                } else if (currentCharacter) {
+                } else if (currentCharacter?.data) {
                     currentCharacter.data.alternate_greetings = [...draftArray];
                 }
 
@@ -117,8 +118,9 @@ export function createAlternateGreetingsEditor({
         popup: PopupInstance,
     ) {
         const blockNode = doc.querySelector('#alternate_greeting_form_template .alternate_greeting')?.cloneNode(true);
-        if (!(blockNode instanceof HTMLElement)) return;
-        const greetingBlock = blockNode;
+        const isBlockElement = typeof HTMLElement === 'function' ? blockNode instanceof HTMLElement : Boolean(blockNode);
+        if (!isBlockElement) return;
+        const greetingBlock = blockNode as HTMLElement;
         greetingBlock.setAttribute('data-index', String(index));
         const greetingText = greetingBlock.querySelector<HTMLTextAreaElement | HTMLInputElement>('.alternate_greeting_text');
         if (greetingText) {

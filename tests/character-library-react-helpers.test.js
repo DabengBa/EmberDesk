@@ -95,7 +95,7 @@ describe('character library React panel scaffold', () => {
         expect(librarySource).toContain('get: () => characterLibraryExternalImport');
         expect(toolbarStateSource).toContain('const characterLibraryToolbarState = {');
         expect(domSource).toContain('ports.updateToolbarStateOwner({ searchQuery });');
-        expect(librarySource).toContain('updateToolbarStateOwner: (...args) => updateCharacterLibraryToolbarStateOwner(...args)');
+        expect(librarySource).toMatch(/updateToolbarStateOwner:\s*\(\.\.\.args(?::\s*any\[\])?\)\s*=>\s*updateCharacterLibraryToolbarStateOwner\(\.\.\.args\)/);
         expect(librarySource).toContain('updateCharacterLibraryToolbarStateOwner({ sortValue: getSelectedCharacterLibrarySortValue() });');
         expect(librarySource).toContain('void syncReactCharacterLibraryToolbarState();');
         expect(librarySource).toContain('parseList: parseCharacterLibraryFetchResponse');
@@ -106,8 +106,8 @@ describe('character library React panel scaffold', () => {
         expect(librarySource).toContain('publishPanelProps: publishCharacterLibraryPanelProps');
         expect(librarySource).not.toContain('mountCharacterLibraryToolbar');
         expect(librarySource).not.toContain('updateCharacterLibraryToolbar(');
-        expect(bridgeSource).toContain('applySearchQuery(searchQuery)');
-        expect(bridgeSource).toContain('applySortOption(sortValue)');
+        expect(bridgeSource).toMatch(/applySearchQuery\(searchQuery\b[^)]*\)/);
+        expect(bridgeSource).toMatch(/applySortOption\(sortValue\b[^)]*\)/);
         expect(librarySource).not.toContain('mountReactCharacterLibraryPanel');
         expect(librarySource).not.toContain('mountReactCharacterLibraryToolbar');
         expect(librarySource).toContain('renderPanel: publishCharacterLibraryState');

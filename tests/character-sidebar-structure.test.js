@@ -39,8 +39,8 @@ describe('character detail sidebar structure', () => {
     test('more menu delegates compact actions to existing character controls', () => {
         const domHandlersSource = read('app/lib/characters/authoring-ops.ts');
 
-        expect(read('app/lib/characters/workspace-characters.ts')).toContain('export { createCharacterExportPopupAdapter } from \'./export-popup-adapter.js\';');
-        expect(read('app/lib/characters/export-popup-adapter.ts')).toContain('function toggleCharacterExportPopup(referenceElement = getDefaultTrigger(), nextTarget = { avatar: ports.getCharacters?.()[ports.getThisChid?.()]?.avatar, presaved: false })');
+        expect(read('app/lib/characters/workspace-characters.ts')).toContain('export { createCharacterExportPopupAdapter } from \'./export-popup-adapter.ts\';');
+        expect(read('app/lib/characters/export-popup-adapter.ts')).toMatch(/function toggleCharacterExportPopup\(\s*referenceElement\b[^,]+,\s*nextTarget\b[^)]+\)/);
         expect(domHandlersSource).toContain('case \'character_action_export\':');
         expect(domHandlersSource).toContain('case \'character_action_duplicate\':');
         expect(domHandlersSource).toContain('case \'delete_from_dropdown\':');
@@ -63,8 +63,8 @@ describe('character detail sidebar structure', () => {
     test('export format popup keeps keyboard focus and reports export results', async () => {
         const adapterSource = read('app/lib/characters/export-popup-adapter.ts');
 
-        expect(adapterSource).toContain('function closeCharacterExportPopup({ restoreFocus = true } = {})');
-        expect(adapterSource).toContain('document.querySelector(\'#export_format_popup .export_format\')?.focus()');
+        expect(adapterSource).toMatch(/function closeCharacterExportPopup\(\{ restoreFocus = true \}(?::\s*\{[^}]*\})?\s*=\s*\{\}\)/);
+        expect(adapterSource).toMatch(/document\.querySelector(?:<[^>]+>)?\('#export_format_popup \.export_format'\)\?\.focus\(\)|\(document\.querySelector\('#export_format_popup \.export_format'\) as HTMLElement \| null\)\?\.focus\(\)|const firstOption = document\.querySelector\('#export_format_popup \.export_format'\);/);
         expect(read('app/components/workspace/workspace-entry.ts')).toContain('createExportPopupDismissal(');
         const { createExportPopupController, createExportPopupDismissal, exportCharacter } = await loadTsModule('app/lib/history-panel-service.ts');
         const calls = [];

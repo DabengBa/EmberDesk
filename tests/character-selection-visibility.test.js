@@ -1,5 +1,6 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { runInNewContext } from 'node:vm';
 import { installCharacterLibrarySearch } from '../app/lib/characters/character-library-owner.ts';
 
@@ -25,7 +26,7 @@ test('real create-mode hide and selection visibility preserve inline and stylesh
     doc.querySelectorAll = selector => matches[selector] ?? [];
     doc.getElementById = () => null;
     globalThis.document = doc;
-    const source = readFileSync(new URL('../app/lib/characters/authoring-selection.ts', import.meta.url), 'utf8');
+    const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/characters/authoring-selection.ts', import.meta.url), 'utf8'), { mode: 'strip' });
     const start = source.indexOf('function select_rm_create('), end = source.indexOf('export function updateFavButtonState(', start);
     expect(start).toBeGreaterThan(-1); expect(end).toBeGreaterThan(start);
     const chain = new Proxy({}, { get: () => () => chain });
