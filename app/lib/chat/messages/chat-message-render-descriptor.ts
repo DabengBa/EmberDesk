@@ -8,7 +8,7 @@ export const MAIN_CHAT_RICH_BODY_RENDERER_REASONS = Object.freeze({
 
 /**
  * Builds pure render decisions for a stored, finalized chat message row.
- * Rich-body HTML is owned by chat-message-render-service.js (no DOM insertion).
+ * Rich-body HTML is owned by chat-message-render-service.ts (no DOM insertion).
  * Avatar resolution and row DOM application remain with callers (script.js / React).
  *
  * @param {object} message Chat message object
@@ -31,7 +31,7 @@ export interface ChatMessageRowPopulationOptions {
 }
 
 export interface ChatMessageRendererContractOptions {
-    rowState?: 'finalized' | 'editing' | 'streaming' | 'unsafe' | string;
+    rowState?: 'finalized' | 'editing' | 'streaming' | 'unsafe';
     hasMesText?: boolean;
     hasProtectedReasoning?: boolean;
 }

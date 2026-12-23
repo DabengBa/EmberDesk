@@ -32,8 +32,8 @@ export function formatCharacterAvatar(characterAvatar: string): string {
  * Formats the title for the generation timer.
  */
 export function formatGenerationTimer(
-    gen_started: any,
-    gen_finished: any,
+    gen_started: string | number | Date | null | undefined,
+    gen_finished: string | number | Date | null | undefined,
     tokenCount: number,
     reasoningDuration: number | null = null,
     timeToFirstToken: number | null = null,
@@ -101,16 +101,16 @@ export function scrollOnMediaLoad(renderGeneration: number = mainChatMessageRend
             if (currentElement.complete) {
                 incrementAndCheck();
             } else {
-                currentElement.addEventListener('load', incrementAndCheck);
-                currentElement.addEventListener('error', incrementAndCheck);
+                currentElement.addEventListener('load', incrementAndCheck, { once: true });
+                currentElement.addEventListener('error', incrementAndCheck, { once: true });
             }
         }
         if (currentElement instanceof HTMLMediaElement) {
             if (currentElement.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
                 incrementAndCheck();
             } else {
-                currentElement.addEventListener('loadeddata', incrementAndCheck);
-                currentElement.addEventListener('error', incrementAndCheck);
+                currentElement.addEventListener('loadeddata', incrementAndCheck, { once: true });
+                currentElement.addEventListener('error', incrementAndCheck, { once: true });
             }
         }
     }

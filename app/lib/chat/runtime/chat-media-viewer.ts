@@ -1,3 +1,4 @@
+import type { Popup, PopupValue } from '../../dialogs/popup.ts';
 import { getChatMessageUiPorts } from '../messages/ui-ports.ts';
 import { chat } from '../../../stores/chat-store.ts';
 import { saveChatConditional } from '../chat-ops-service.js';
@@ -102,13 +103,14 @@ export function expandMessageMedia(messageId: number, mediaIndex: number): HTMLV
     popup.dlg.style.width = 'unset';
     popup.dlg.style.height = 'unset';
     popup.dlg.addEventListener('click', (event: Event) => {
-        if ([popup.dlg, popup.content, mediaContainer, mediaHolder].includes(event.target as HTMLElement)) popup.completeCancelled();
+        const dismissTargets: Array<EventTarget | null> = [popup.dlg, popup.content, mediaContainer, mediaHolder];
+        if (dismissTargets.includes(event.target)) popup.completeCancelled();
     });
     popup.show();
     return mediaElement;
 }
 
-async function confirmMediaDeletion(): Promise<{ value: any; deleteFromServer: boolean }> {
+async function confirmMediaDeletion(): Promise<{ value: PopupValue; deleteFromServer: boolean }> {
     const deleteFromServerId = 'delete_media_files_checkbox';
     let deleteFromServer = true;
     const uiPorts = getChatMessageUiPorts();
@@ -120,8 +122,8 @@ async function confirmMediaDeletion(): Promise<{ value: any; deleteFromServer: b
             { text: t`Cancel`, appendAtEnd: true, result: uiPorts.POPUP_RESULT.CANCELLED },
         ],
         customInputs: [{ type: 'checkbox', label: t`Also delete files from server`, id: deleteFromServerId, defaultState: true }],
-        onClose: (popup: any) => {
-            deleteFromServer = Boolean(popup.inputResults.get(deleteFromServerId) ?? false);
+        onClose: (popup: Popup) => {
+            deleteFromServer = Boolean(popup.inputResults?.get(deleteFromServerId) ?? false);
         },
     });
     return { value, deleteFromServer };
@@ -149,11 +151,14 @@ export async function deleteMessageMedia(messageId: number, mediaIndex: number, 
     message.extra.media.splice(mediaIndex, 1);
     if (message.extra.media_index === mediaIndex) {
         const newIndex = mediaIndex > 0 ? mediaIndex - 1 : 0;
-        message.extra.media_index = clamp(newIndex, 0, message.extra.media.length - 1);
+        message.extra.media_index = message.extra.media.length === 0
+            ? 0
+            : clamp(newIndex, 0, message.extra.media.length - 1);
     }
     if (value === getChatMessageUiPorts().POPUP_RESULT.CUSTOM1) {
         for (const media of message.extra.media) deleteUrls.push(media.url);
         delete message.extra.media;
+        delete message.extra.media_index;
         delete message.extra.inline_image;
         delete message.extra.title;
         delete message.extra.append_title;

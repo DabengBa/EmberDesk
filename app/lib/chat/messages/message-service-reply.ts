@@ -100,8 +100,10 @@ export function cleanUpMessage(
     if (messageText.indexOf('<|endoftext|>') != -1) {
         messageText = messageText.substring(0, messageText.indexOf('<|endoftext|>'));
     }
-    const name2Escaped = escapeRegex(state.name2);
-    messageText = messageText.replace(new RegExp(`(^|\n)${name2Escaped}:\\s*`, 'g'), '$1');
+    if (state.name2) {
+        const name2Escaped = escapeRegex(state.name2);
+        messageText = messageText.replace(new RegExp(`(^|\n)${name2Escaped}:\\s*`, 'g'), '$1');
+    }
     if (trimNames) {
         // Trim "{{char}}:" from the beginning.
         // Only applied when the corresponding "power_user.allow_nameX_display" is false.
@@ -294,7 +296,7 @@ export async function saveReply(
     newMessage.extra.reasoning = reasoning;
     newMessage.extra.reasoning_duration = null;
     newMessage.extra.reasoning_signature = reasoningSignature;
-    getMessage = getMessage.trim();
+    getMessage = String(getMessage ?? '').trim();
     newMessage.mes = getMessage;
     newMessage.title = title;
     newMessage.gen_started = state.generation_started;

@@ -103,17 +103,14 @@ export function projectChatTurnCards(entries: readonly ChatTurnCardEntry[]): Map
                     : slot === visible.length - 1 ? 'end' : 'middle';
             positions.set(visible[slot], position);
         }
-        let lastPosition: ChatTurnCardPosition | undefined;
+        const fallbackPosition: ChatTurnCardPosition = visible.length === 1 ? 'single' : 'start';
+        let lastPosition: ChatTurnCardPosition = fallbackPosition;
         for (let index = start; index < end; index += 1) {
             const position = positions.get(index);
             if (position !== undefined) {
                 lastPosition = position;
-            } else {
-                // A hidden row paints nothing, so it borrows its neighbour's
-                // corner instead of spending one on a row nobody can see.
-                lastPosition ??= positions.get(visible[0]);
             }
-            assignments.set(entries[index].id, { turnId, position: lastPosition! });
+            assignments.set(entries[index].id, { turnId, position: lastPosition });
         }
         start = end;
     }

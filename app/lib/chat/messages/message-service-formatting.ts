@@ -77,7 +77,7 @@ function applyMarkdownConversion(mesValue: string): string {
 }
 function sanitizeFormattedMessage(
     mesValue: string,
-    { sanitizerOverrides, messageId, isReasoning }: { sanitizerOverrides?: Record<string, any>; messageId?: number; isReasoning: boolean },
+    { sanitizerOverrides, messageId, isReasoning }: { sanitizerOverrides?: Record<string, unknown>; messageId?: number; isReasoning: boolean },
 ): string {
     let mes = mesValue;
     const config: Record<string, any> = {
@@ -89,7 +89,7 @@ function sanitizeFormattedMessage(
         ...sanitizerOverrides,
         // Only decoded custom-style elements may become active message CSS.
         // HTML's error recovery accepts malformed tags that the encoder cannot parse.
-        FORBID_TAGS: [...(sanitizerOverrides?.FORBID_TAGS || []), 'style'],
+        FORBID_TAGS: [...(Array.isArray(sanitizerOverrides?.FORBID_TAGS) ? sanitizerOverrides.FORBID_TAGS : []), 'style'],
     };
     mes = encodeStyleTags(mes);
     mes = state.DOMPurify.sanitize(mes, config);
@@ -148,7 +148,7 @@ export function messageFormatting(
     isSystem?: boolean,
     isUser?: boolean,
     messageId?: number,
-    sanitizerOverrides: Record<string, any> = {},
+    sanitizerOverrides: Record<string, unknown> = {},
     isReasoning = false,
 ): string {
     return formatMessageWithOptions({
@@ -176,7 +176,7 @@ function formatMessageWithOptions({
     isSystem?: boolean;
     isUser?: boolean;
     messageId?: number;
-    sanitizerOverrides?: Record<string, any>;
+    sanitizerOverrides?: Record<string, unknown>;
     isReasoning?: boolean;
 }): string {
     let isSystemValue = Boolean(isSystem);

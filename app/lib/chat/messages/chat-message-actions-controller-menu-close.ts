@@ -45,11 +45,11 @@ export function createMessageActionMenuClose({ root, dependencies, isLegacyEleme
         function finishClosingButtons(buttons: HTMLElement): void {
             buttons.style.display = 'none';
             buttons.classList.remove('visible');
-            for (const hint of hiddenHints) {
-                restoreHiddenHint(hint);
-            }
             remainingVisibleButtons -= 1;
             if (remainingVisibleButtons === 0) {
+                for (const hint of hiddenHints) {
+                    restoreHiddenHint(hint);
+                }
                 dependencies.onStateChanged();
             }
         }

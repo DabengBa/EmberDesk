@@ -142,12 +142,13 @@ export function sendSystemMessage(type: string, text?: string, extra: Record<str
     const newMessage = getSystemMessageByType(type, text, extra);
     if (newMessage) {
         chat.push(newMessage);
+        addOneMessage(newMessage);
     }
-    addOneMessage(newMessage);
     setSending(false);
 }
 
-document.addEventListener('click', function (e) {
+if (typeof document !== 'undefined') {
+    document.addEventListener('click', function (e) {
     const rawTarget = e.target as { nodeType?: number; parentElement?: Element | null; closest?: (selector: string) => Element | null } | null;
     const target = rawTarget?.nodeType === 3 ? rawTarget.parentElement : rawTarget;
     const link = target?.closest?.('[data-displayHelp]');
@@ -180,4 +181,5 @@ document.addEventListener('click', function (e) {
             sendSystemMessage(system_message_types.HELP);
             break;
     }
-});
+    });
+}

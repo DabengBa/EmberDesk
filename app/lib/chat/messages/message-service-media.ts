@@ -7,7 +7,7 @@ const scheduleMainChatMessageListPanelRefresh = (...args: any[]) => requireMessa
 /**
  * Determines if a property of an object is a plain property (not a getter/setter or non-enumerable).
  */
-export function isPlainObjectProperty(obj: Record<string, any>, name: string): boolean {
+export function isPlainObjectProperty(obj: Record<string, unknown>, name: string): boolean {
     const hasProperty = Object.hasOwn(obj, name);
     if (hasProperty) {
         const descriptor = Object.getOwnPropertyDescriptor(obj, name);
@@ -18,7 +18,7 @@ export function isPlainObjectProperty(obj: Record<string, any>, name: string): b
 /**
  * Determines if a property of an object is a getter (not a plain property).
  */
-export function isGetterObjectProperty(obj: Record<string, any>, name: string): boolean {
+export function isGetterObjectProperty(obj: Record<string, unknown>, name: string): boolean {
     const hasProperty = Object.hasOwn(obj, name);
     if (hasProperty) {
         const descriptor = Object.getOwnPropertyDescriptor(obj, name);
@@ -151,7 +151,7 @@ export function getMediaIndex(mes: Record<string, any> | null | undefined): numb
         return 0;
     }
     const value = mes.extra?.media_index;
-    if (isNaN(value) || value < 0 || value >= mes.extra.media.length) {
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value >= mes.extra.media.length) {
         return 0;
     }
     return value;

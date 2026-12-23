@@ -19,7 +19,8 @@ export function createMessageActionMenuInteractions({ root, dependencies, isLega
     });
 
     function handleClick(event: Event): void {
-        const target = event.target as Element | null;
+        const rawTarget = event.target as { nodeType?: number; parentElement?: Element | null; closest?: (selector: string) => Element | null } | null;
+        const target = rawTarget?.nodeType === 3 ? rawTarget.parentElement : rawTarget;
         if (target?.closest?.(REACT_MESSAGE_ROW_OWNER_SELECTOR)) {
             return;
         }

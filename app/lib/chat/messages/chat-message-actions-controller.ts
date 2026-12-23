@@ -18,12 +18,12 @@ const GENERIC_MESSAGE_ACTION_CLASSES = new Set([
 ]);
 
 export interface MessageActionTransitionOptions {
-    opacity?: number;
+    opacity: number;
     duration?: number;
     easing?: string;
     isCurrent?: () => boolean;
     complete?: (this: HTMLElement) => void;
-    settled?: () => void;
+    settled?: (this: HTMLElement) => void;
 }
 
 export interface ChatMessageActionsDependencies {
@@ -152,7 +152,7 @@ export function createChatMessageActionsController(
 
     const dependencies: ChatMessageActionsDependencies = {
         getExpandMessageActions: () => false,
-        transitionElement: transitionOpacity as unknown as ChatMessageActionsDependencies['transitionElement'],
+        transitionElement: transitionOpacity,
         animationDuration: 0,
         animationEasing: 'linear',
         onStateChanged: () => {},
