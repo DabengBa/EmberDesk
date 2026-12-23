@@ -120,7 +120,7 @@ export async function runHistoryMenuAction(id: string, slash: boolean, ports: {
     hasCharacter(): boolean; isSending(): boolean; canRegenerate(): boolean;
     history(slash: boolean): Promise<void>; confirmNew(): Promise<boolean | null>; newChat(remove: boolean): Promise<void>;
     newAssistant(): Promise<void>; deleteMessages(slash: boolean): void; regenerate(): void;
-    closeChat(): Promise<void>; memory(): Promise<void>; wireLog(): Promise<void>; backToMain(): void; attachFile(): void; closeMenu(): void;
+    closeChat(): Promise<void>; memory(): Promise<void> | void; wireLog(): Promise<void> | void; backToMain(): void; attachFile(): void; closeMenu(): void;
 }) {
     if (id === 'option_select_chat') {
         if ((ports.hasCharacter() && !ports.isSending()) || slash) await ports.history(slash);

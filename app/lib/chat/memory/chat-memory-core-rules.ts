@@ -84,7 +84,6 @@ export interface ChatMemorySummaryRecord {
     stale?: boolean;
     createdAt?: number;
     updatedAt?: number;
-    _expanded?: boolean;
     [key: string]: any;
 }
 
@@ -135,7 +134,7 @@ export function ensureChatMessageIds(chat: any[], idFactory: () => string): numb
 
 export function partitionChatTurns(chat: any[]): ChatPartition {
     const leading: ChatLeadingGroup = { items: [], pinned: false, indices: [] };
-    const turns: ChatTurn[] = [];
+    const draftTurns: Array<{ items: ChatTurnItem[]; replyCount: number }> = [];
     let current: { items: ChatTurnItem[]; replyCount: number } | null = null;
     const list = Array.isArray(chat) ? chat : [];
 
@@ -153,7 +152,7 @@ export function partitionChatTurns(chat: any[]): ChatPartition {
         };
         if (item.isUser) {
             if (current) {
-                turns.push(current as ChatTurn);
+                draftTurns.push(current);
             }
             current = { items: [item], replyCount: 0 };
         } else if (current) {
@@ -164,17 +163,19 @@ export function partitionChatTurns(chat: any[]): ChatPartition {
         }
     }
     if (current) {
-        turns.push(current as ChatTurn);
+        draftTurns.push(current);
     }
 
-    turns.forEach((turn, turnIndex) => {
-        turn.index = turnIndex;
-        turn.startIndex = turn.items[0].index;
-        turn.key = turn.items[0].id;
-        turn.messageIds = turn.items.map(item => item.id);
-        turn.closed = (turn.replyCount ?? 0) > 0;
-        turn.pinned = turn.items.some(item => item.pinned);
-    });
+    const turns: ChatTurn[] = draftTurns.map((turn, turnIndex) => ({
+        items: turn.items,
+        replyCount: turn.replyCount,
+        index: turnIndex,
+        startIndex: turn.items[0].index,
+        key: turn.items[0].id,
+        messageIds: turn.items.map(item => item.id),
+        closed: turn.replyCount > 0,
+        pinned: turn.items.some(item => item.pinned),
+    }));
     leading.pinned = leading.items.some(item => item.pinned);
     leading.indices = leading.items.map(item => item.index);
 

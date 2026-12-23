@@ -54,7 +54,7 @@ export interface ApplySummariesResult {
 function buildReplacements(items: any[], activeSummaries: ChatMemorySummaryRecord[]): SummaryReplacement[] {
     const replacements: SummaryReplacement[] = [];
     for (const summary of activeSummaries) {
-        const covered = new Set<string>(Array.isArray(summary.messageIds) ? summary.messageIds.filter((id): id is string => id !== null) : []);
+        const covered = new Set<string>(Array.isArray(summary.messageIds) ? summary.messageIds.filter((id): id is string => typeof id === 'string' && id.length > 0) : []);
         if (!covered.size) {
             continue;
         }

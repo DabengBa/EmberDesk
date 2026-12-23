@@ -283,7 +283,7 @@ export function createChatHistoryCommands({
             backToMain: () => { void backToMainChat(); },
             attachFile: () => openFileAttachmentPicker(),
             closeMenu: closeOptionsMenu,
-        } as any);
+        });
     }
 
     async function importHistoryFiles(targetElement: EventTarget | null): Promise<void> {

@@ -28,7 +28,7 @@ export class ReasoningHandler {
     #parsingReasoningMesStartIndex: number | null = null;
 
     state: ReasoningStateValue;
-    type: ReasoningTypeValue | string | null;
+    type: ReasoningTypeValue | null;
     reasoning: string;
     reasoningDisplayText: string | null;
     startTime: Date | null;

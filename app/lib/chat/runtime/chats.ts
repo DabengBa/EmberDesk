@@ -1,4 +1,5 @@
 export { populateFileAttachment, appendFileContent } from './chat-attachments.ts';
+export type { FileAttachment } from './chat-attachments.ts';
 export { hasPendingFileAttachment } from '../pending-attachment.ts';
 export { addDOMPurifyHooks } from '../purify-hooks.ts';
 export { preserveNeutralChat, restoreNeutralChat } from '../neutral-state.ts';

@@ -83,9 +83,12 @@ function createChatRecoveryCoordinator({
     }
 
     async function deleteHistoryChatConditional(identity: RecoveryChatIdentity, deferConfirmation = false): Promise<any> {
+        if (!conditionalHistoryDelete) {
+            throw new Error('Recovery storage is unavailable');
+        }
         try {
             const account = getCurrentUserHandle();
-            return await conditionalHistoryDelete!(
+            return await conditionalHistoryDelete(
                 account,
                 identity,
                 isLiveHistoryTarget(identity) ? (remove: (version: any) => Promise<any>) => withCurrentChatDeleteVersion(identity, remove) : undefined,
@@ -114,8 +117,11 @@ function createChatRecoveryCoordinator({
     }
 
     async function beginChatRecovery(identity: RecoveryChatIdentity): Promise<void> {
+        if (!pendingChatRecovery) {
+            throw new Error('Recovery storage is unavailable');
+        }
         try {
-            await pendingChatRecovery!.begin(identity);
+            await pendingChatRecovery.begin(identity);
         } catch (error) {
             toastr.error('The recovery draft could not be saved. The chat was not deleted.', 'Recovery storage error', { timeOut: 0 });
             throw error;
@@ -123,13 +129,16 @@ function createChatRecoveryCoordinator({
     }
 
     async function delChat(chatfile: string): Promise<void> {
+        if (!conditionalHistoryDelete || !pendingChatRecovery) {
+            throw new Error('Recovery storage is unavailable');
+        }
         return deleteRecoveryChat(chatfile, {
             getSelectedCharacter,
             getCurrentUserHandle,
             getChatSessionVersion,
             suspendCurrentChatSaveForDelete,
-            conditionalHistoryDelete: conditionalHistoryDelete!,
-            pendingChatRecovery: pendingChatRecovery!,
+            conditionalHistoryDelete,
+            pendingChatRecovery,
             beginChatRecovery,
             deleteHistoryChatConditional,
             replaceCurrentChat,

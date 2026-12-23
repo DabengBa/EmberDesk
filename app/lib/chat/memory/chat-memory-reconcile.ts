@@ -116,6 +116,7 @@ function classifySameContent(
     next: ChatMemorySummaryRecord,
     attempts: number,
     canQueue: boolean,
+    expanded: boolean,
     deps: ReconcileDeps,
 ): ClassifyOutcome {
     const { TURN_SUMMARY_STATUS, CHAT_MEMORY_MAX_AUTO_ATTEMPTS } = deps;
@@ -123,7 +124,7 @@ function classifySameContent(
     let queue = false;
     if (hasText && record.status !== TURN_SUMMARY_STATUS.FAILED) {
         // Usable summary for this exact content — mask or expand per window.
-        next.status = next._expanded ? TURN_SUMMARY_STATUS.EXPANDED : TURN_SUMMARY_STATUS.ACTIVE;
+        next.status = expanded ? TURN_SUMMARY_STATUS.EXPANDED : TURN_SUMMARY_STATUS.ACTIVE;
     } else if (record.status === TURN_SUMMARY_STATUS.PENDING) {
         next.status = TURN_SUMMARY_STATUS.PENDING; // re-queued in pass 2
     } else if (record.status === TURN_SUMMARY_STATUS.FAILED || attempts >= CHAT_MEMORY_MAX_AUTO_ATTEMPTS) {
@@ -159,10 +160,7 @@ function classifyRecord(
         return classifyStale(record, next, turnHash, attempts, canQueue, deps);
     }
     next.stale = false;
-    next._expanded = expanded;
-    const outcome = classifySameContent(record, next, attempts, canQueue, deps);
-    delete next._expanded;
-    return outcome;
+    return classifySameContent(record, next, attempts, canQueue, expanded, deps);
 }
 
 function reconcileRecords(
@@ -179,7 +177,7 @@ function reconcileRecords(
             continue;
         }
         const coveredIds = Array.isArray(record.messageIds) ? record.messageIds : [];
-        const matchedCoveredId = coveredIds.find((id): id is string => id !== null && turnById.has(id));
+        const matchedCoveredId = coveredIds.find((id): id is string => typeof id === 'string' && id.length > 0 && turnById.has(id));
         const turn = turnById.get(record.turnKey)
             ?? (matchedCoveredId ? turnById.get(matchedCoveredId) : undefined)
             ?? null;
