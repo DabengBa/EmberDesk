@@ -1,13 +1,20 @@
 import { t } from '../../i18n/runtime.ts';
-import { getImportConfirmPorts } from './shell-context.js';
+import { getImportConfirmPorts } from './shell-context.ts';
+import type { ImportScanResult } from './dialog.ts';
 
-function escapeHtml(text) {
+function escapeHtml(text: string): string {
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
 }
 
-export function buildImportConfirmHtml(results, showTags, showWorldBook, showRegex, showCSS) {
+export function buildImportConfirmHtml(
+    results: ImportScanResult[],
+    showTags: boolean,
+    showWorldBook: boolean,
+    showRegex: boolean,
+    showCSS: boolean,
+): string {
     const nameList = results.map(r => `<span class="import-opt-char">${escapeHtml(r.name)}</span>`);
     const titleHtml = results.length > 3
         ? nameList.slice(0, 3).join(', ') + ` +${results.length - 3}`

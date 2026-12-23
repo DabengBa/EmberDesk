@@ -97,7 +97,7 @@ describe('character list structure', () => {
     });
 
     test('does not reintroduce retired group or folder actionable filters', () => {
-        const tagsSource = read('app/lib/tags/index.js') + read('app/lib/tags/filters.js');
+        const tagsSource = read('app/lib/tags/index.ts') + read('app/lib/tags/filters.ts');
 
         expect(tagsSource).not.toContain('ACTIONABLE_TAGS.FOLDER');
         expect(tagsSource).not.toContain('FILTER_TYPES.FOLDER');
@@ -106,7 +106,7 @@ describe('character list structure', () => {
     });
 
     test('keeps character tag filter chips React-owned with legacy command bridges', () => {
-        const tagsSource = read('app/lib/tags/index.js') + read('app/lib/tags/filters.js');
+        const tagsSource = read('app/lib/tags/index.ts') + read('app/lib/tags/filters.ts');
         const librarySource = read('app/lib/characters/library-runtime.js');
         const toolbarSource = read('app/components/character-library/CharacterLibraryToolbar.tsx');
         const rightNavSource = read('app/components/right-nav/RightNavPanel.tsx');
@@ -404,7 +404,7 @@ describe('character list structure', () => {
         const sessionSource = read('app/lib/chat/session-runtime.js');
         const authoringSource = read('app/lib/characters/authoring-react-commands.js');
         const styleSource = read('app/styles/character-contract.character-shell-styles.styles.ts');
-        const overlaySource = read('app/lib/characters/bulk-edit/BulkEditOverlay.js');
+        const overlaySource = read('app/lib/characters/bulk-edit/BulkEditOverlay.ts');
         const cascadeDialogSource = read('app/lib/dialogs/world-cascade-dialog.ts');
         const zhCnLocale = read('public/locales/zh-cn.json');
         const lifecycleSource = read('app/lib/characters/character-lifecycle-deletion.js');
@@ -480,7 +480,7 @@ describe('character list structure', () => {
 
     test('keeps search feedback, grid labels, and bulk selection semantics wired', () => {
         const librarySource = read('app/lib/characters/library-runtime.js');
-        const overlaySource = read('app/lib/characters/bulk-edit/BulkEditOverlay.js');
+        const overlaySource = read('app/lib/characters/bulk-edit/BulkEditOverlay.ts');
         const characterStyles = [
             'app/styles/character-contract.character-list-styles.styles.ts',
             'app/styles/character-contract.character-shell-styles.styles.ts',
@@ -549,7 +549,7 @@ describe('character list structure', () => {
     });
 
     test('keeps bulk selection mounted on generated character rows', () => {
-        const bulkEditSource = read('app/lib/characters/bulk-edit/bulk-edit.js');
+        const bulkEditSource = read('app/lib/characters/bulk-edit/bulk-edit.ts');
         const enableBulkSelectSource = extractFunctionSource(bulkEditSource, 'enableBulkSelect');
         const disableBulkSelectSource = extractFunctionSource(bulkEditSource, 'disableBulkSelect');
 
@@ -572,8 +572,8 @@ describe('character list structure', () => {
     });
 
     test('keeps bulk destructive actions disabled until a selection exists', () => {
-        const bulkEditSource = read('app/lib/characters/bulk-edit/bulk-edit.js');
-        const overlaySource = read('app/lib/characters/bulk-edit/BulkEditOverlay.js');
+        const bulkEditSource = read('app/lib/characters/bulk-edit/bulk-edit.ts');
+        const overlaySource = read('app/lib/characters/bulk-edit/BulkEditOverlay.ts');
         const toolbarSource = read('app/components/character-library/CharacterLibraryToolbar.tsx');
         const deleteButtonSource = extractFunctionSource(bulkEditSource, 'onDeleteButtonClick');
         const enableBulkEditSource = extractFunctionSource(bulkEditSource, 'enableBulkEdit');

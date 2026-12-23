@@ -7,7 +7,7 @@ import { getRequestHeaders } from '../../request-context.ts';
 import { getCharacterPatchVersion } from '../version.ts';
 import { acknowledgeLegacyCharacterWrite } from '../character-lifecycle-service.js';
 
-export function duplicateCharacter(characterId) {
+export function duplicateCharacter(characterId: number): Promise<void> {
     const character = requireCharacterLifecycleShellContext().state.characters[characterId] ?? null;
     const body = { avatar_url: character.avatar };
 
@@ -25,7 +25,7 @@ export function duplicateCharacter(characterId) {
     });
 }
 
-export async function favoriteCharacter(characterId) {
+export async function favoriteCharacter(characterId: number): Promise<void> {
     const context = requireCharacterLifecycleShellContext();
     const character = context.state.characters[characterId] ?? null;
     const newFavState = !character.data.extensions.fav;
@@ -54,7 +54,7 @@ export async function favoriteCharacter(characterId) {
     }
     const { canonical_card_version } = await mergeResponse.json();
     acknowledgeLegacyCharacterWrite(data.avatar, data.expected_card_json, canonical_card_version, { favorite: newFavState });
-    const current = context.state.characters.find(item => item?.avatar === data.avatar);
+    const current = context.state.characters.find((item: any) => item?.avatar === data.avatar);
     if (current) {
         if (current === character) current.canonical_card_version = canonical_card_version;
         current.fav = newFavState;
@@ -63,6 +63,6 @@ export async function favoriteCharacter(characterId) {
     }
 }
 
-export function deleteCharacters(characterKey, deleteChats = false) {
+export function deleteCharacters(characterKey: string | string[], deleteChats = false): Promise<any> {
     return requireCharacterLifecycleShellContext().deleteCharacter(characterKey, { deleteChats: deleteChats });
 }

@@ -1,10 +1,19 @@
-/** Returns unique keys that already exist in the map or match a live avatar. */
-function getAssignableKeys(keys, { getMap, validKeys }) {
-    return [...new Set(keys)].filter(key => key && (Object.hasOwn(getMap(), key) || validKeys([key]).length));
+import type { TagMap } from './core.ts';
+
+export interface AssignmentOperationsDeps {
+    getMap: () => TagMap;
+    validKeys: (keys: string[]) => string[];
+    hasTag: (id: string | null | undefined) => boolean;
+    notify: (messageTagsChanged?: boolean) => void;
 }
 
-export function createAssignmentOperations({ getMap, validKeys, hasTag, notify }) {
-    function assign(keys, ids, allowMapKeys = false) {
+/** Returns unique keys that already exist in the map or match a live avatar. */
+function getAssignableKeys(keys: string[], { getMap, validKeys }: Pick<AssignmentOperationsDeps, 'getMap' | 'validKeys'>): string[] {
+    return [...new Set(keys)].filter(key => Boolean(key) && (Object.hasOwn(getMap(), key) || validKeys([key]).length > 0));
+}
+
+export function createAssignmentOperations({ getMap, validKeys, hasTag, notify }: AssignmentOperationsDeps) {
+    function assign(keys: string[], ids: string[], allowMapKeys = false): boolean {
         let dirty = false;
         const validIds = [...new Set(ids)].filter(hasTag);
         for (const key of allowMapKeys ? getAssignableKeys(keys, { getMap, validKeys }) : validKeys(keys)) {
@@ -19,7 +28,7 @@ export function createAssignmentOperations({ getMap, validKeys, hasTag, notify }
         return dirty;
     }
 
-    function remove(keys, ids, allowMapKeys = false) {
+    function remove(keys: string[], ids: string[], allowMapKeys = false): boolean {
         let dirty = false;
         for (const key of allowMapKeys ? getAssignableKeys(keys, { getMap, validKeys }) : validKeys(keys)) {
             const current = getMap()[key] || [];
@@ -33,7 +42,7 @@ export function createAssignmentOperations({ getMap, validKeys, hasTag, notify }
         return dirty;
     }
 
-    function reset(keys) {
+    function reset(keys: string[]): boolean {
         let dirty = false;
         for (const key of validKeys(keys)) {
             if ((getMap()[key] || []).length) {

@@ -1,26 +1,29 @@
 import toastr from '../notifications.ts';
 import { eventSource, event_types } from '../events.ts';
 import { getDeclarativePopupPanelsActivation, isDeclarativePopupPanelsActivationCurrent } from '../workspace/popup-panels.ts';
-import { requireCharacterTagsShellContext } from './shell-context.js';
-import { characterTagsService } from './core.js';
-import { createTagManagementRuntime } from './management.js';
-import { loadFilterStatesForContext } from './filters.js';
+import { requireCharacterTagsShellContext } from './shell-context.ts';
+import { characterTagsService } from './core.ts';
+import { createTagManagementRuntime } from './management.ts';
+import { loadFilterStatesForContext } from './filters.ts';
 
-export function applyTagsOnCharacterSelect(_chid = null) {
+export function applyTagsOnCharacterSelect(_chid: any = null): void {
     // The legacy authoring form is hidden; React owns the visible editor.
 }
 
-let colorPickerScript;
+let colorPickerScript: Promise<unknown> | undefined;
 
-export async function onViewTagsListClick() {
+export async function onViewTagsListClick(): Promise<void> {
     const activation = getDeclarativePopupPanelsActivation();
-    colorPickerScript ??= import('./tag-color-picker.js')
+    colorPickerScript ??= import('./tag-color-picker.ts')
         .catch(error => { colorPickerScript = undefined; throw error; });
     try {
         await colorPickerScript;
     } catch (error) {
         console.error('Tag color picker failed to load', error);
-        toastr.error(error.message);
+        const message = error && typeof error === 'object' && 'message' in error && (error as { message?: unknown }).message != null
+            ? String((error as { message: unknown }).message)
+            : String(error);
+        toastr.error(message);
         return;
     }
     const html = document.createElement('div');
@@ -29,7 +32,7 @@ export async function onViewTagsListClick() {
     html.append(tagManagementHost);
     const workspacePanels = await import('../../workspace-panels.tsx');
     if (!isDeclarativePopupPanelsActivationCurrent(activation)) return;
-    let cleanup;
+    let cleanup: (() => void) | undefined;
     try {
         const { Popup, POPUP_TYPE } = requireCharacterTagsShellContext();
         const popup = new Popup(html, POPUP_TYPE.TEXT, null, { allowVerticalScrolling: true, wide: true, large: true });
@@ -41,11 +44,11 @@ export async function onViewTagsListClick() {
     }
 }
 
-function copyTags(data) {
+function copyTags(data: { oldAvatar: string; newAvatar: string }): void {
     characterTagsService.copyKey(data.oldAvatar, data.newAvatar);
 }
 
-function restoreSavedTagFilters() {
+function restoreSavedTagFilters(): void {
     try {
         loadFilterStatesForContext(requireCharacterTagsShellContext().state.entitiesFilter, 'CharacterList');
     } catch (e) {
@@ -53,7 +56,7 @@ function restoreSavedTagFilters() {
     }
 }
 
-export function initTags() {
+export function initTags(): void {
     document.addEventListener('click', event => {
         if (!(event.target instanceof Element)) return;
 

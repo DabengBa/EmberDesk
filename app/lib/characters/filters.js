@@ -1,5 +1,5 @@
-import { getCharacterTagsShellContext } from '../tags/shell-context.js';
-import { DEFAULT_FILTER_STATE, tag_map } from '../tags/core.js';
+import { getCharacterTagsShellContext } from '../tags/shell-context.ts';
+import { DEFAULT_FILTER_STATE, tag_map } from '../tags/core.ts';
 import { includesIgnoreCaseAndAccents } from '../utils/index.ts';
 
 

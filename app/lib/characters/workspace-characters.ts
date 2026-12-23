@@ -105,7 +105,7 @@ export {
     tag_import_setting,
     createBulkTagEditorRuntime,
     openCharacterTagManager,
-} from '../tags/index.js';
+} from '../tags/index.ts';
 export {
     entitiesFilter,
     FILTER_TYPES,
@@ -113,9 +113,9 @@ export {
     FilterHelper,
     fuzzySearchCategories,
 } from './filters.js';
-export { requireCharacterTagsShellContext } from '../tags/shell-context.js';
-export { characterGroupOverlay } from './bulk-edit/BulkEditOverlay.js';
-export { showUnifiedImportConfirm } from './import-confirm/dialog.js';
+export { requireCharacterTagsShellContext } from '../tags/shell-context.ts';
+export { characterGroupOverlay } from './bulk-edit/BulkEditOverlay.ts';
+export { showUnifiedImportConfirm } from './import-confirm/dialog.ts';
 export {
     convertCharacterBook,
     getWorldInfoPrompt,

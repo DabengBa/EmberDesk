@@ -1,7 +1,8 @@
 import fs from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import vm from 'node:vm';
 import { describe, expect, test } from 'vitest';
-import { createCharacterTagsService } from '../app/lib/tags/service.js';
+import { createCharacterTagsService } from '../app/lib/tags/service.ts';
 
 describe('character tag service', () => {
     test('folder filtering hides closed-folder members unless opened and keeps search matches', () => {
@@ -125,13 +126,13 @@ describe('character tag service', () => {
 
 describe('legacy tag association regression', () => {
     test('removing an absent tag does not delete the last association', () => {
-        const source = fs.readFileSync(new URL('../app/lib/tags/model.js', import.meta.url), 'utf8');
+        const source = fs.readFileSync(new URL('../app/lib/tags/model.ts', import.meta.url), 'utf8');
         const start = source.indexOf('function removeTagFromMap(');
         const end = source.indexOf('\n}', start) + 2;
         expect(start).toBeGreaterThanOrEqual(0);
         expect(end).toBeGreaterThan(start);
         const tagMap = { 'avatar.png': ['kept'] };
-        const remove = vm.runInNewContext(`(${source.slice(start, end)})`, {
+        const remove = vm.runInNewContext(`(${stripTypeScriptTypes(source.slice(start, end))})`, {
             characterTagsService: createCharacterTagsService({
                 getTags: () => [{ id: 'kept', name: 'Kept' }], getMap: () => tagMap,
                 getCharacters: () => [{ avatar: 'avatar.png' }], equalNames: (a, b) => a === b,
@@ -148,11 +149,11 @@ describe('legacy tag association regression', () => {
 
 describe('tag runtime snapshots', () => {
     test('snapshot references remain stable until published and unsubscribe stops notifications', () => {
-        const source = fs.readFileSync(new URL('../app/lib/tags/core.js', import.meta.url), 'utf8');
-        const start = source.indexOf('function createTagRuntime(');
+        const source = fs.readFileSync(new URL('../app/lib/tags/core.ts', import.meta.url), 'utf8');
+        const start = source.indexOf('function createTagRuntime');
         const end = source.indexOf('\nfunction getTagViews(', start);
         const context = vm.createContext({ tagRevision: 0, tagListeners: new Set() });
-        const factory = vm.runInContext(`(${source.slice(start, end)})`, context);
+        const factory = vm.runInContext(`(${stripTypeScriptTypes(source.slice(start, end))})`, context);
         let count = 0;
         const runtime = factory(() => ({ value: count }), {});
         const first = runtime.getSnapshot();
@@ -170,11 +171,11 @@ describe('tag runtime snapshots', () => {
 
 describe('folder navigation', () => {
     test('opens folders and goes back through filter commands without reading React DOM', () => {
-        const source = fs.readFileSync(new URL('../app/lib/tags/filters.js', import.meta.url), 'utf8');
+        const source = fs.readFileSync(new URL('../app/lib/tags/filters.ts', import.meta.url), 'utf8');
         const start = source.indexOf('function chooseBogusFolder(');
         const end = source.indexOf('\n/**', start);
         const calls = [];
-        const choose = vm.runInNewContext(`(${source.slice(start, end)})`, {
+        const choose = vm.runInNewContext(`(${stripTypeScriptTypes(source.slice(start, end))})`, {
             $: () => { throw new Error('folder navigation must not read React DOM'); },
             getOpenBogusFolders: () => [{ id: 'first' }, { id: 'last' }],
             setCharacterTagFilterState: (...args) => calls.push(args),

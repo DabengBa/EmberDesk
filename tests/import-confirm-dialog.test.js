@@ -14,7 +14,7 @@ function read(relativePath) {
 
 describe('unified character import confirmation dialog', () => {
     test('uses the prompt-runtime markdown renderer and preserves substitution', () => {
-        const source = read('app/lib/characters/import-confirm/dialog.js');
+        const source = read('app/lib/characters/import-confirm/dialog.ts');
         const importLine = source.split('\n').find(line => line.includes('../../generation/prompt-runtime.js'));
 
         expect(importLine).toContain('renderWorkspaceMarkdown');
@@ -23,7 +23,7 @@ describe('unified character import confirmation dialog', () => {
     });
 
     test('Import All selects every option and submits the dialog', () => {
-        const source = read('app/lib/characters/import-confirm/dialog.js');
+        const source = read('app/lib/characters/import-confirm/dialog.ts');
         const importAllButtonStart = source.indexOf('text: t`Import All`');
         const importAllButtonEnd = source.indexOf('}],', importAllButtonStart);
         const importAllButtonSource = source.slice(importAllButtonStart, importAllButtonEnd);
@@ -36,7 +36,7 @@ describe('unified character import confirmation dialog', () => {
     });
 
     test('owns import confirmation styling at the compiled popup content seam', () => {
-        const source = read('app/lib/characters/import-confirm/dialog.js');
+        const source = read('app/lib/characters/import-confirm/dialog.ts');
         const runtime = read('app/components/local-dialogs/PopupRuntime.tsx');
         const styles = read('app/components/local-dialogs/import-confirm.styles.ts');
 

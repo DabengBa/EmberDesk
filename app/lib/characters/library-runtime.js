@@ -39,10 +39,10 @@ import {
     tag_filter_type,
     compareTagsForSort,
     applyTagsOnCharacterSelect,
-} from '../tags/index.js';
+} from '../tags/index.ts';
 import { FILTER_STATES, FILTER_TYPES, entitiesFilter, initializeEntitiesFilter, isFilterState } from './filters.js';
 import { t, translate } from '../i18n/runtime.ts';
-import { characterGroupOverlay, initializeCharacterGroupOverlay } from './bulk-edit/BulkEditOverlay.js';
+import { characterGroupOverlay, initializeCharacterGroupOverlay } from './bulk-edit/BulkEditOverlay.ts';
 import { preserveNeutralChat, restoreNeutralChat } from '../chat/neutral-state.ts';
 import { Popup, POPUP_TYPE, POPUP_RESULT, callGenericPopup } from '../dialogs/popup.ts';
 import { chat_metadata } from '../../stores/chat-store.ts';
@@ -54,7 +54,7 @@ import {
     runCharacterNavigation,
     selectRightMenuWithAnimation,
 } from './character-lifecycle-service.js';
-import { registerCharacterTagsShellContext } from '../tags/shell-context.js';
+import { registerCharacterTagsShellContext } from '../tags/shell-context.ts';
 import { clearChat, shouldPreserveCharacterChatTarget, prepareChatTransition, printMessages } from '../chat/chat-ops-service.js';
 import { createCharacterListLifecycle } from './list-state.ts';
 import {

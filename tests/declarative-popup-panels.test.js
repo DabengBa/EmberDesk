@@ -66,8 +66,8 @@ test('popup panel stores publish owner state with independent session cleanup', 
 
 test('the three popup surfaces are published declaratively, not mounted imperatively', () => {
     const panels = read('app/workspace-panels.tsx');
-    const tags = read('app/lib/tags/index.js') + read('app/lib/tags/popup.js');
-    const bulk = read('app/lib/characters/bulk-edit/BulkEditOverlay.js') + read('app/lib/characters/bulk-edit/tag-popup.js');
+    const tags = read('app/lib/tags/index.ts') + read('app/lib/tags/popup.ts');
+    const bulk = read('app/lib/characters/bulk-edit/BulkEditOverlay.ts') + read('app/lib/characters/bulk-edit/tag-popup.ts');
     const lifecycle = read('app/lib/characters/character-lifecycle-service.js') + read('app/lib/characters/character-lifecycle-world-popup.js');
     const host = read('app/components/workspace/WorkspaceDeclarativePopupPanels.tsx');
 

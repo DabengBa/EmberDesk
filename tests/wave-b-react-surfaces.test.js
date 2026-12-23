@@ -142,7 +142,7 @@ describe('Wave B React surfaces', () => {
 
     test('tag management popup content is React-owned', () => {
         const component = readRepoFile('app/components/tags/TagManagement.tsx');
-        const tags = readRepoFile('app/lib/tags/index.js') + readRepoFile('app/lib/tags/popup.js');
+        const tags = readRepoFile('app/lib/tags/index.ts') + readRepoFile('app/lib/tags/popup.ts');
 
         for (const token of [
             'className="menu_button menu_button_icon tag_view_prune"',

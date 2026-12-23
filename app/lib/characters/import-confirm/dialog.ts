@@ -1,54 +1,60 @@
 import { renderWorkspaceMarkdown, substituteParams as substituteWorkspaceParams } from '../../generation/prompt-runtime.js';
 import { accountStorage } from '../../account-storage.ts';
-import { tag_import_setting } from '../../tags/index.js';
+import { tag_import_setting } from '../../tags/index.ts';
 import { t } from '../../i18n/runtime.ts';
-import { buildImportConfirmHtml } from './confirm-html.js';
-import { getImportConfirmPorts } from './shell-context.js';
+import { buildImportConfirmHtml } from './confirm-html.ts';
+import { getImportConfirmPorts } from './shell-context.ts';
 
 const EXCLUDED_TAGS = ['ROOT', 'TAVERN'];
 const GLOBAL_STYLES_KEY_PREFIX = 'AllowGlobalStyles-';
 
-/**
- * @typedef {Object} ImportScanResult
- * @property {string} avatar
- * @property {string} name
- * @property {boolean} hasTags
- * @property {string[]} tagNames
- * @property {boolean} hasWorldBook
- * @property {string} worldBookName
- * @property {boolean} hasRegexScripts
- * @property {number} regexScriptCount
- * @property {boolean} hasCreatorNotesCSS
- * @property {boolean} hasAnyContent
- */
+export interface ImportScanResult {
+    avatar: string;
+    name: string;
+    hasTags: boolean;
+    tagNames: string[];
+    hasWorldBook: boolean;
+    worldBookName: string;
+    hasRegexScripts: boolean;
+    regexScriptCount: number;
+    hasCreatorNotesCSS: boolean;
+    hasAnyContent: boolean;
+}
+
+export interface ImportConfirmChoices {
+    importTags: boolean;
+    importWorldBook: boolean;
+    enableRegex: boolean;
+    applyCSS: boolean;
+    tagImportSetting: number;
+}
 
 /**
  * Scan a character for importable embedded content.
- * @param {Object} character - characters[chid]
- * @returns {ImportScanResult}
  */
-export function scanImportedCharacter(character) {
+export function scanImportedCharacter(character: any): ImportScanResult {
     const data = character?.data ?? character;
-    const avatar = character?.avatar ?? '';
+    const avatar: string = character?.avatar ?? '';
 
     // Tags
-    const tagNames = (character?.tags ?? data?.tags ?? [])
+    const rawTags: unknown[] = character?.tags ?? data?.tags ?? [];
+    const tagNames = rawTags
         .map(tag => String(tag).trim())
-        .filter(tag => tag && !EXCLUDED_TAGS.includes(tag));
+        .filter(tag => Boolean(tag) && !EXCLUDED_TAGS.includes(tag));
     const hasTags = tagNames.length > 0;
 
     // World book
     const hasWorldBook = Boolean(data?.character_book);
-    const worldBookName = data?.character_book?.name || `${character?.name ?? 'Unknown'}'s Lorebook`;
+    const worldBookName: string = data?.character_book?.name || `${character?.name ?? 'Unknown'}'s Lorebook`;
 
     // Regex scripts
-    const regexScripts = Array.isArray(data?.extensions?.regex_scripts)
+    const regexScripts: unknown[] = Array.isArray(data?.extensions?.regex_scripts)
         ? data.extensions.regex_scripts
         : [];
     const hasRegexScripts = regexScripts.length > 0 && !(getImportConfirmPorts().isScopedScriptsAllowed?.(character) ?? false);
 
     // Creator notes CSS
-    const notes = data?.creator_notes || character?.creatorcomment || '';
+    const notes: string = data?.creator_notes || character?.creatorcomment || '';
     const hasCreatorNotesCSS = Boolean(getStyleContentsFromMarkdown(notes));
 
     return {
@@ -68,17 +74,15 @@ export function scanImportedCharacter(character) {
 /**
  * Extract style tag contents from markdown text.
  * Mirrors the logic in app/lib/chat/style-tags.ts:getStyleContentsFromMarkdown.
- * @param {string} text
- * @returns {string}
  */
-function getStyleContentsFromMarkdown(text) {
+function getStyleContentsFromMarkdown(text: string): string {
     if (!text) return '';
     try {
         const html = renderWorkspaceMarkdown(substituteWorkspaceParams(text));
         const doc = new DOMParser().parseFromString(html, 'text/html');
         return Array.from(doc.querySelectorAll('style'))
-            .filter(s => s.textContent.trim().length > 0)
-            .map(s => s.textContent.trim())
+            .filter(s => (s.textContent ?? '').trim().length > 0)
+            .map(s => (s.textContent ?? '').trim())
             .join('\n\n');
     } catch {
         return '';
@@ -87,10 +91,8 @@ function getStyleContentsFromMarkdown(text) {
 
 /**
  * Show unified import confirmation dialog.
- * @param {ImportScanResult[]} results - One per imported character
- * @returns {Promise<Object|null>} User choices, or null if cancelled
  */
-export async function showUnifiedImportConfirm(results) {
+export async function showUnifiedImportConfirm(results: ImportScanResult[]): Promise<ImportConfirmChoices | null> {
     const showTags = results.some(r => r.hasTags);
     const showWorldBook = results.some(r => r.hasWorldBook);
     const showRegex = results.some(r => r.hasRegexScripts);
@@ -103,11 +105,11 @@ export async function showUnifiedImportConfirm(results) {
     const html = buildImportConfirmHtml(results, showTags, showWorldBook, showRegex, showCSS);
     // markup: escapeHtml(r.name) escapeHtml(tag) escapeHtml(w.worldBookName) class="import-confirm-dialog" / class="import-opt-title" / class="import-opt-char" / class="import-opt-list" / class="import-opt-item" / class="import-opt-body" / class="import-opt-label" / class="import-opt-meta" / class="import-opt-chip" / class="import-opt-overwrite"
 
-    let importAllChoices = null;
-    let applyChoices = null;
+    let importAllChoices: ImportConfirmChoices | null = null;
+    let applyChoices: ImportConfirmChoices | null = null;
 
-    const { callGenericPopup, POPUP_RESULT, POPUP_TYPE } = getImportConfirmPorts();
-    const result = await callGenericPopup(html, POPUP_TYPE.CONFIRM, '', {
+    const { callGenericPopup, POPUP_RESULT = {}, POPUP_TYPE = {} } = getImportConfirmPorts();
+    const result = await callGenericPopup?.(html, POPUP_TYPE.CONFIRM, '', {
         okButton: t`Apply`,
         cancelButton: t`Skip All`,
         wide: false,
@@ -116,7 +118,7 @@ export async function showUnifiedImportConfirm(results) {
             result: POPUP_RESULT.AFFIRMATIVE,
             classes: ['import-all-btn'],
             action: () => {
-                document.querySelectorAll('.import-opt-item input[type=checkbox]').forEach(cb => { cb.checked = true; });
+                document.querySelectorAll('.import-opt-item input[type=checkbox]').forEach(el => { const cb = el as HTMLInputElement; cb.checked = true; });
                 importAllChoices = {
                     importTags: showTags,
                     importWorldBook: showWorldBook,
@@ -128,9 +130,9 @@ export async function showUnifiedImportConfirm(results) {
         }],
         // Checkbox state must be captured while the dialog is still attached:
         // controls are detached before the show() promise resolves.
-        onClosing: popup => {
+        onClosing: (popup: any) => {
             if (popup.result === POPUP_RESULT.AFFIRMATIVE) {
-                const isChecked = id => !!popup.dlg.querySelector(`#${id}`)?.checked;
+                const isChecked = (id: string) => Boolean((popup.dlg.querySelector(`#${id}`) as HTMLInputElement | null)?.checked);
                 applyChoices = {
                     importTags: showTags && isChecked('import_opt_tags'),
                     importWorldBook: showWorldBook && isChecked('import_opt_world'),
@@ -164,9 +166,8 @@ export async function showUnifiedImportConfirm(results) {
 
 /**
  * Build "skip all" choices for when user cancels the dialog.
- * @returns {Object}
  */
-export function buildSkipAllChoices() {
+export function buildSkipAllChoices(): ImportConfirmChoices {
     return {
         importTags: false,
         importWorldBook: false,
@@ -178,10 +179,12 @@ export function buildSkipAllChoices() {
 
 /**
  * Apply user choices by pre-setting storage keys so individual popups skip.
- * @param {Object} character - characters[chid]
- * @param {Object} choices - From showUnifiedImportConfirm or buildSkipAllChoices
  */
-export async function applyImportChoices(character, choices, book = character?.data?.character_book) {
+export async function applyImportChoices(
+    character: any,
+    choices: ImportConfirmChoices,
+    book: any = character?.data?.character_book,
+): Promise<void> {
     const avatar = character?.avatar;
     if (!avatar) return;
 
@@ -202,7 +205,7 @@ export async function applyImportChoices(character, choices, book = character?.d
     }
 
     // Creator notes CSS: set style preference
-    const notes = character?.data?.creator_notes || character?.creatorcomment || '';
+    const notes: string = character?.data?.creator_notes || character?.creatorcomment || '';
     if (getStyleContentsFromMarkdown(notes)) {
         const prefKey = `${GLOBAL_STYLES_KEY_PREFIX}${avatar}`;
         accountStorage.setItem(prefKey, choices.applyCSS ? 'true' : 'false');

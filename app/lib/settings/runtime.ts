@@ -32,7 +32,7 @@ import {
 import { debounce, download, cancelDebounce } from '../utils/index.ts';
 import { DEFAULT_SAVE_EDIT_TIMEOUT } from '../constants.ts';
 import { feature_settings } from './feature-settings.ts';
-import { tag_map, tags, loadTagsSettings, getTagKeyForEntity } from '../tags/index.js';
+import { tag_map, tags, loadTagsSettings, getTagKeyForEntity } from '../tags/index.ts';
 import { t } from '../i18n/runtime.ts';
 import { resolvePersistedCurrentVersion, resolveStartupSettingsPlan } from '../startup-helpers.ts';
 import { setSelectedWorldInfo } from '../world-info/world-info-state.js';

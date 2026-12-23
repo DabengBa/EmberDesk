@@ -3,8 +3,8 @@ import { t, translate } from '../i18n/runtime.ts';
 import { INTERACTABLE_CONTROL_CLASS } from '../keyboard.ts';
 import { FILTER_STATES, isFilterState } from '../characters/filters.js';
 import { accountStorage } from '../account-storage.ts';
-import { requireCharacterTagsShellContext } from './shell-context.js';
-import { tags, TAG_FOLDER_TYPES, characterTagsService, compareTagsForSort } from './core.js';
+import { requireCharacterTagsShellContext } from './shell-context.ts';
+import { tags, TAG_FOLDER_TYPES, characterTagsService, compareTagsForSort, type Tag } from './core.ts';
 import {
     getDraftTagIds,
     getTagsList,
@@ -12,7 +12,7 @@ import {
     getTagKeyForEntity,
     getTagKeyForEntityElement,
     isBogusFolder,
-} from './model.js';
+} from './model.ts';
 import {
     getFilterHelper,
     getFilterStorageKey,
@@ -21,26 +21,23 @@ import {
     toggleTagThreeState,
     runTagFilters,
     updateTagFilterIndicator,
-} from './filters.js';
+} from './filters.ts';
 
-function getTagTemplate() {
+function getTagTemplate(): Element | null {
     return globalThis.document?.querySelector('#tag_template .tag') ?? null;
 }
-function getFolderTemplate() {
+function getFolderTemplate(): Element | null {
     return globalThis.document?.querySelector('#bogus_folder_template .bogus_folder_select') ?? null;
 }
 
-/** @type {string[]} */
-let expanded_tags_cache = [];
+const expanded_tags_cache: string[] = [];
 
 const DEFAULT_TAGS_LIMIT = 50;
 
 /**
  * Writes tag colors without invoking jQuery color hooks. Missing values leave the template unchanged.
- * @param {Iterable<HTMLElement>} elements
- * @param {Tag} tag
  */
-function applyTagColors(elements, tag) {
+function applyTagColors(elements: Iterable<HTMLElement>, tag: Tag): void {
     for (const element of elements) {
         if (tag.color != null) element.style.backgroundColor = tag.color;
         if (tag.color2 != null) element.style.color = tag.color2;
@@ -49,30 +46,31 @@ function applyTagColors(elements, tag) {
 
 /**
  * Builds the tag block for the specified item.
- * @param {Tag} tag The tag item
- * @param {any[]} entities The list ob sub items for this tag
- * @param {number} hidden A count of how many sub items are hidden
- * @param {boolean} isUseless Whether the tag is useless (should be displayed greyed out)
- * @returns The html for the tag block
  */
-export function getTagBlock(tag, entities, hidden = 0, isUseless = false) {
-    let count = entities.length;
+export function getTagBlock(tag: Tag, entities: any[], hidden = 0, isUseless = false): HTMLElement {
+    const count = entities.length;
 
-    const tagFolder = TAG_FOLDER_TYPES[tag.folder_type];
+    const folderTypes = TAG_FOLDER_TYPES as Record<string, { class: string; fa_icon?: string }>;
+    const tagFolder = folderTypes[tag.folder_type ?? 'NONE'] ?? TAG_FOLDER_TYPES.NONE;
 
-    const template = getFolderTemplate().cloneNode(true);
+    const template = getFolderTemplate()!.cloneNode(true) as HTMLElement;
     template.classList.add(...tagFolder.class.split(/\s+/).filter(Boolean));
     template.setAttribute('tagid', tag.id);
     template.id = `BogusFolder${tag.id}`;
-    const avatars = template.querySelectorAll('.avatar');
+    const avatars = template.querySelectorAll<HTMLElement>('.avatar');
     applyTagColors(avatars, tag);
     for (const avatar of avatars) avatar.setAttribute('title', `[Folder] ${tag.name}`);
     const name = template.querySelector('.ch_name');
-    name.textContent = tag.name;
-    name.setAttribute('title', `[Folder] ${tag.name}`);
-    template.querySelector('.bogus_folder_hidden_counter').textContent = hidden > 0 ? `${hidden} hidden` : '';
-    template.querySelector('.bogus_folder_counter').textContent = `${count} ` + (count != 1 ? t`characters` : t`character`);
-    template.querySelector('.bogus_folder_icon').classList.add(...tagFolder.fa_icon.split(/\s+/).filter(Boolean));
+    if (name) {
+        name.textContent = tag.name;
+        name.setAttribute('title', `[Folder] ${tag.name}`);
+    }
+    const hiddenCounter = template.querySelector('.bogus_folder_hidden_counter');
+    if (hiddenCounter) hiddenCounter.textContent = hidden > 0 ? `${hidden} hidden` : '';
+    const counter = template.querySelector('.bogus_folder_counter');
+    if (counter) counter.textContent = `${count} ` + (count != 1 ? t`characters` : t`character`);
+    const folderIcon = template.querySelector('.bogus_folder_icon');
+    if (folderIcon && tagFolder.fa_icon) folderIcon.classList.add(...tagFolder.fa_icon.split(/\s+/).filter(Boolean));
     if (isUseless) template.classList.add('useless');
 
     requireCharacterTagsShellContext().buildAvatarList(Array.from(template.querySelectorAll('.bogus_folder_avatars_block')), entities);
@@ -82,29 +80,36 @@ export function getTagBlock(tag, entities, hidden = 0, isUseless = false) {
 
 /**
  * Resolves a selector, element, element list or array into a plain array of elements.
- * @param {JQuery<HTMLElement>|HTMLElement|string} element
- * @returns {HTMLElement[]}
  */
-export function resolveTagListElements(element) {
+export function resolveTagListElements(element: any): HTMLElement[] {
     if (typeof element === 'string') {
-        return Array.from(document.querySelectorAll(element));
+        return Array.from(document.querySelectorAll<HTMLElement>(element));
     }
     if (!element) return [];
     if (Array.isArray(element) || (typeof element.length === 'number' && !element.nodeType && !element.querySelectorAll)) return Array.from(element);
     return [element];
 }
 
-export function createTagMapFromList(listElement, key) {
+export function createTagMapFromList(listElement: any, key: string): void {
     const tagIds = listElement === '#tagList'
         ? getDraftTagIds()
-        : resolveTagListElements(listElement).flatMap(element => Array.from(element.querySelectorAll('.tag'), tag => tag.getAttribute('id')));
+        : resolveTagListElements(listElement).flatMap(element => Array.from(element.querySelectorAll('.tag'), tag => tag.getAttribute('id')).filter((id): id is string => id !== null));
     characterTagsService.replace(key, tagIds);
 }
 
-function prepareTagPrint(element, { tags: tagOverride, addTag, forEntityOrKey, empty, sort, tagOptions }) {
+interface PrepareTagPrintOptions {
+    tags?: Tag[] | (() => Tag[]);
+    addTag?: Tag | Tag[];
+    forEntityOrKey?: any;
+    empty?: boolean | 'always';
+    sort?: boolean;
+    tagOptions: Record<string, any>;
+}
+
+function prepareTagPrint(element: any, { tags: tagOverride, addTag, forEntityOrKey, empty, sort, tagOptions }: PrepareTagPrintOptions) {
     const elements = resolveTagListElements(element);
     const key = forEntityOrKey !== undefined ? getTagKeyForEntity(forEntityOrKey) : getTagKey();
-    let printableTags = tagOverride ? (typeof tagOverride === 'function' ? tagOverride() : tagOverride) : getTagsList(key, sort);
+    let printableTags: Tag[] = tagOverride ? (typeof tagOverride === 'function' ? tagOverride() : tagOverride) : getTagsList(key, sort);
 
     if (tagOptions.isCharacterList) {
         printableTags = printableTags.filter(tag => !tag.is_hidden_on_character_card);
@@ -123,19 +128,20 @@ function prepareTagPrint(element, { tags: tagOverride, addTag, forEntityOrKey, e
     return { elements, key, printableTags };
 }
 
-function isTagListExpanded(elements, key, element) {
+function isTagListExpanded(elements: HTMLElement[], key: string | null | undefined, element: any): boolean {
+    const resolvedKey = key ?? getTagKeyForEntityElement(element);
     return elements.some(container => container.classList.contains('tags-expanded'))
-        || (expanded_tags_cache.length && expanded_tags_cache.indexOf(key ?? getTagKeyForEntityElement(element)) >= 0);
+        || (expanded_tags_cache.length > 0 && resolvedKey !== undefined && expanded_tags_cache.indexOf(resolvedKey) >= 0);
 }
 
 function getTagPrintVisibility() {
-    const isFilterActive = tag => tag.filter_state && !isFilterState(tag.filter_state, FILTER_STATES.UNDEFINED);
+    const isFilterActive = (tag: Tag) => Boolean(tag.filter_state && !isFilterState(tag.filter_state, FILTER_STATES.UNDEFINED));
     return {
-        shouldPrintTag: tag => isBogusFolder(tag) || isFilterActive(tag),
+        shouldPrintTag: (tag: Tag) => isBogusFolder(tag) || isFilterActive(tag),
     };
 }
 
-function applyCustomTagAction(tag, customAction, tagOptions) {
+function applyCustomTagAction(tag: Tag, customAction: ((tag: Tag) => any) | null, tagOptions: Record<string, any>): void {
     if (!customAction) return;
     const action = customAction(tag);
     if (action && typeof action !== 'function') {
@@ -145,20 +151,31 @@ function applyCustomTagAction(tag, customAction, tagOptions) {
     }
 }
 
-function createPlaceholderAction(elements, key, options) {
-    return (_, event) => {
+export interface PrintTagListOptions {
+    tags?: Tag[] | (() => Tag[]);
+    addTag?: Tag | Tag[];
+    forEntityOrKey?: any;
+    empty?: boolean | 'always';
+    sort?: boolean;
+    tagActionSelector?: ((tag: Tag) => any) | null;
+    tagOptions?: Record<string, any>;
+    inactiveTags?: string[];
+}
+
+function createPlaceholderAction(elements: HTMLElement[], key: string | null | undefined, options: PrintTagListOptions) {
+    return (_: any, event: Event) => {
         const elementKey = key ?? getTagKeyForEntityElement(elements);
         console.log(`Hidden tags shown for element ${elementKey}`);
 
         for (const container of elements) container.classList.add('tags-expanded');
-        expanded_tags_cache.push(elementKey);
+        if (elementKey !== undefined) expanded_tags_cache.push(elementKey);
 
         event.stopPropagation();
         printTagList(elements, { tags: options.tags, addTag: options.addTag, forEntityOrKey: options.forEntityOrKey, empty: options.empty, tagActionSelector: options.tagActionSelector, tagOptions: options.tagOptions, inactiveTags: options.inactiveTags });
     };
 }
 
-export function printTagList(element, options = {}) {
+export function printTagList(element: any, options: PrintTagListOptions = {}): void {
     const { tags: tagOverride = undefined, addTag = undefined, forEntityOrKey = undefined, empty = true, sort = true, tagActionSelector = undefined, tagOptions = {}, inactiveTags = [] } = options;
     const prepared = prepareTagPrint(element, { tags: tagOverride, addTag, forEntityOrKey, empty, sort, tagOptions });
     const { elements, key, printableTags } = prepared;
@@ -182,7 +199,7 @@ export function printTagList(element, options = {}) {
     }
 
     if (tagsSkipped > 0) {
-        const placeholderTag = {
+        const placeholderTag: Tag = {
             id: 'placeholder_' + uuidv4(),
             name: '...',
             title: `${tagsSkipped} tags not displayed.\n\nClick to expand remaining tags.`,
@@ -194,15 +211,24 @@ export function printTagList(element, options = {}) {
     }
 }
 
+export interface AppendTagOptions {
+    removable?: boolean;
+    isFilter?: boolean;
+    action?: (this: HTMLElement, filterHelper: any, event: Event) => any;
+    removeAction?: (tag: Tag) => any;
+    isGeneralList?: boolean;
+    skipExistsCheck?: boolean;
+    isInactive?: boolean;
+}
+
 /**
  * Appends a tag to the list element
- *
- * @param {JQuery<HTMLElement>} listElement - List element
- * @param {Tag} tag - Tag object to append
- * @param {TagOptions} [options={}] - Options for tag behavior
- * @returns {void}
  */
-export function appendTagToList(listElement, tag, { removable = false, isFilter = false, action = undefined, removeAction = undefined, isGeneralList = false, skipExistsCheck = false, isInactive = false } = {}) {
+export function appendTagToList(
+    listElement: any,
+    tag: Tag,
+    { removable = false, isFilter = false, action = undefined, removeAction = undefined, isGeneralList = false, skipExistsCheck = false, isInactive = false }: AppendTagOptions = {},
+): void {
     if (!listElement) {
         return;
     }
@@ -211,14 +237,14 @@ export function appendTagToList(listElement, tag, { removable = false, isFilter 
         const containers = resolveTagListElements(listElement);
         if (!skipExistsCheck && containers.some(container => Array.from(container.querySelectorAll('.tag')).some(node => node.getAttribute('id') === String(tag.id)))) return;
         for (const container of containers) {
-            const node = getTagTemplate()?.cloneNode(true);
+            const node = getTagTemplate()?.cloneNode(true) as HTMLElement | undefined;
             if (!node) continue;
             node.id = tag.id;
             if (tag.color != null) node.style.backgroundColor = tag.color;
             if (tag.color2 != null) node.style.color = tag.color2;
             const name = node.querySelector('.tag_name');
             if (name) name.textContent = tag.name;
-            const remove = node.querySelector('.tag_remove');
+            const remove = node.querySelector<HTMLElement>('.tag_remove');
             if (remove) {
                 remove.style.display = removable ? '' : 'none';
                 if (removable && removeAction) {
@@ -226,18 +252,18 @@ export function appendTagToList(listElement, tag, { removable = false, isFilter 
                     remove.addEventListener('click', () => { if (removeAction(tag) !== false) node.remove(); });
                 }
             }
-            if (tag.class) node.classList.add(...tag.class.split(/\s+/).filter(Boolean));
-            if (tag.title) node.setAttribute('title', tag.title);
+            if (tag.class) node.classList.add(...String(tag.class).split(/\s+/).filter(Boolean));
+            if (tag.title) node.setAttribute('title', String(tag.title));
             if (tag.icon && name) {
                 name.textContent = '';
                 name.setAttribute('title', `${translate(tag.name)} ${tag.title || ''}`.trim());
-                name.classList.add(...tag.icon.split(/\s+/).filter(Boolean));
+                name.classList.add(...String(tag.icon).split(/\s+/).filter(Boolean));
                 node.classList.add('actionable');
             }
             if (isInactive) node.classList.add('tag-absent');
             if ((isFilter || nativeAction) && isGeneralList) {
                 const helper = getFilterHelper(listElement);
-                const isFilterActionable = nativeAction && 'filter_state' in tag;
+                const isFilterActionable = Boolean(nativeAction && 'filter_state' in tag);
                 if (isFilter || isFilterActionable) toggleTagThreeState(node, { stateOverride: determineTagFilterState(helper, tag, isFilterActionable) });
             }
             if (isFilter) {
@@ -255,18 +281,18 @@ export function appendTagToList(listElement, tag, { removable = false, isFilter 
     }
 }
 
-function onTagFilterClick(listElement) {
+function onTagFilterClick(this: HTMLElement, listElement: any): void {
     const tagId = this.getAttribute('id');
     const existingTag = tags.find(tag => tag.id === tagId);
     const parent = this.closest('.tags');
 
-    let state = toggleTagThreeState(this);
+    const state = toggleTagThreeState(this);
 
     const filterHelper = getFilterHelper(listElement);
 
     if (existingTag && isMainCharacterList(filterHelper)) {
         existingTag.filter_state = state;
-        requireCharacterTagsShellContext().saveSettingsDebounced();
+        requireCharacterTagsShellContext().saveSettingsDebounced?.();
     }
 
     const storagePrefix = getFilterStorageKey(filterHelper);
@@ -277,7 +303,7 @@ function onTagFilterClick(listElement) {
 
     runTagFilters(listElement);
 
-    setTimeout(() => Array.from(parent?.querySelectorAll('.tag') ?? []).find(node => node.getAttribute('id') === tagId)?.focus(), requireCharacterTagsShellContext().state.DEFAULT_PRINT_TIMEOUT + 1);
+    setTimeout(() => Array.from(parent?.querySelectorAll<HTMLElement>('.tag') ?? []).find(node => node.getAttribute('id') === tagId)?.focus(), requireCharacterTagsShellContext().state.DEFAULT_PRINT_TIMEOUT + 1);
 
     updateTagFilterIndicator(listElement);
 }

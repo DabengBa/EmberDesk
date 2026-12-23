@@ -1,7 +1,7 @@
 import { expect, vi, test } from 'vitest';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { createRequire } from 'node:module';
+import { createRequire, stripTypeScriptTypes } from 'node:module';
 import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-settings-persistence.ts';
 import { createSettingsWriteOwner } from '../app/lib/settings-write-owner.ts';
 
@@ -20,7 +20,7 @@ vi.doMock('../app/lib/workspace/popup-panels.ts', () => ({ getDeclarativePopupPa
 const popupMock = { POPUP_RESULT: { AFFIRMATIVE: 1, NEGATIVE: 0, CANCELLED: null }, POPUP_TYPE: { CONFIRM: 1, TEXT: 1 }, Popup: vi.fn(), callGenericPopup: vi.fn() };
 const workspacePanelsMock = { publishTagManagementProps: vi.fn() };
 vi.doMock('../app/lib/dialogs/popup.ts', () => popupMock);
-vi.doMock('../app/lib/tags/tag-color-picker.js', () => ({}));
+vi.doMock('../app/lib/tags/tag-color-picker.ts', () => ({}));
 vi.doMock('../app/workspace-panels.tsx', () => workspacePanelsMock);
 vi.doMock('../app/lib/keyboard.ts', () => ({ INTERACTABLE_CONTROL_CLASS: 'interactable' }));
 vi.doMock('../app/lib/templates.ts', () => ({ renderTemplateFragment: vi.fn() }));
@@ -28,7 +28,7 @@ vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: parts => parts.join(''), tra
 vi.doMock('../app/lib/account-storage.ts', () => ({ accountStorage: { getItem: vi.fn(() => null), setItem: vi.fn() } }));
 vi.doMock('../app/lib/workspace/panels-bridge.ts', () => ({ loadWorkspacePanelsModule: vi.fn() }));
 
-const { registerCharacterTagsShellContext: rawRegisterCharacterTagsShellContext } = await import('../app/lib/tags/shell-context.js');
+const { registerCharacterTagsShellContext: rawRegisterCharacterTagsShellContext } = await import('../app/lib/tags/shell-context.ts');
 const registerCharacterTagsShellContext = context => {
     const state = context?.state ?? {};
     if (!('power_user' in state)) {
@@ -36,7 +36,7 @@ const registerCharacterTagsShellContext = context => {
     }
     return rawRegisterCharacterTagsShellContext({ ...popupMock, ...context, state });
 };
-const tags = await import('../app/lib/tags/index.js');
+const tags = await import('../app/lib/tags/index.ts');
 const messageTagRuntime = globalThis[Symbol.for('emberdesk.messageTagRuntime')];
 
 test('React message rows own live character tag attributes while legacy projection leaves them alone', async () => {
@@ -223,7 +223,7 @@ test('tag module initializes without a global jQuery dependency', async () => {
     try {
         vi.resetModules();
         try {
-            const isolated = await import('../app/lib/tags/index.js');
+            const isolated = await import('../app/lib/tags/index.ts');
             expect(isolated.importTags).toBeInstanceOf(Function);
         } finally {
             vi.resetModules();
@@ -246,7 +246,7 @@ test('plain tag list appends and removes a rendered tag without jQuery', async (
     globalThis.$ = () => { throw new Error('plain tag list must not use jQuery'); };
     try {
         await (async fn => { vi.resetModules(); try { return await fn(); } finally { vi.resetModules(); } })(async () => {
-            const isolated = await import('../app/lib/tags/index.js');
+            const isolated = await import('../app/lib/tags/index.ts');
             const host = new Node(), remove = vi.fn(() => true);
             isolated.appendTagToList(host, { id: 't', name: 'Tag', color: 'red', color2: 'white' }, { removable: true, removeAction: remove });
 
@@ -283,8 +283,8 @@ test('interactive tag invokes its action and renders in the native list without 
     globalThis.$ = () => { throw new Error('interactive tag must not use jQuery'); };
     try {
         await (async fn => { vi.resetModules(); try { return await fn(); } finally { vi.resetModules(); } })(async () => {
-            const isolated = await import('../app/lib/tags/index.js');
-            const context = await import('../app/lib/tags/shell-context.js');
+            const isolated = await import('../app/lib/tags/index.ts');
+            const context = await import('../app/lib/tags/shell-context.ts');
             const helper = {};
             context.registerCharacterTagsShellContext({ state: { entitiesFilter: helper } });
 
@@ -312,8 +312,8 @@ test('folder rendering preserves identity, colors, counters and avatar target wi
     globalThis.$ = () => { throw new Error('folder must not use jQuery'); };
     try {
         await (async fn => { vi.resetModules(); try { return await fn(); } finally { vi.resetModules(); } })(async () => {
-            const isolated = await import('../app/lib/tags/index.js');
-            const context = await import('../app/lib/tags/shell-context.js');
+            const isolated = await import('../app/lib/tags/index.ts');
+            const context = await import('../app/lib/tags/shell-context.ts');
             const build = vi.fn();
             context.registerCharacterTagsShellContext({ buildAvatarList: build });
             const entities = [{ id: 1 }];
@@ -343,8 +343,8 @@ test('assigning a tag reprints a native list without jQuery', async () => {
     globalThis.$ = () => { throw new Error('native list reprint must not use jQuery'); };
     try {
         await (async fn => { vi.resetModules(); try { return await fn(); } finally { vi.resetModules(); } })(async () => {
-            const isolated = await import('../app/lib/tags/index.js');
-            const context = await import('../app/lib/tags/shell-context.js');
+            const isolated = await import('../app/lib/tags/index.ts');
+            const context = await import('../app/lib/tags/shell-context.ts');
             context.registerCharacterTagsShellContext({ state: { characters: [{ avatar: 'a.png' }] }, saveSettingsDebounced: vi.fn(), printCharactersDebounced: vi.fn() });
             const tag = { id: 't', name: 'Tag', sort_order: 1 };
             isolated.loadTagsSettings({ tags: [tag], tag_map: {} });
@@ -473,8 +473,8 @@ test('tag deletion dialog creates its preview and merges associations without jQ
 });
 
 test('tag initialization handles delegated manager click and registers events without jQuery', async () => {
-    const freshTags = await import('../app/lib/tags/index.js');
-    const freshShell = await import('../app/lib/tags/shell-context.js');
+    const freshTags = await import('../app/lib/tags/index.ts');
+    const freshShell = await import('../app/lib/tags/shell-context.ts');
     const { eventSource } = await import('../app/lib/events.ts');
     const { Popup } = await import('../app/lib/dialogs/popup.ts');
     const { loadWorkspacePanelsModule } = await import('../app/lib/workspace/panels-bridge.ts');
@@ -784,8 +784,8 @@ test('native filter tag cycles selection and exclusion and updates the model', a
     globalThis.$ = () => { throw new Error('filter must not use jQuery'); };
     try {
         await (async fn => { vi.resetModules(); try { return await fn(); } finally { vi.resetModules(); } })(async () => {
-            const isolated = await import('../app/lib/tags/index.js');
-            const context = await import('../app/lib/tags/shell-context.js');
+            const isolated = await import('../app/lib/tags/index.ts');
+            const context = await import('../app/lib/tags/shell-context.ts');
             const helper = { getFilterData: () => ({ selected: [], excluded: [] }), setFilterData: vi.fn() };
             context.registerCharacterTagsShellContext({ state: { entitiesFilter: helper, DEFAULT_PRINT_TIMEOUT: 0 }, saveSettingsDebounced: vi.fn() });
             const tag = { id: 't', name: 'Tag' }, host = new Node();
@@ -800,11 +800,11 @@ test('native filter tag cycles selection and exclusion and updates the model', a
 });
 
 test('private legacy three-state toggler retains state transitions without an unused synthetic-click branch', () => {
-    const source = fs.readFileSync(new URL('../app/lib/tags/filters.js', import.meta.url), 'utf8');
+    const source = fs.readFileSync(new URL('../app/lib/tags/filters.ts', import.meta.url), 'utf8');
     const body = source.slice(source.indexOf('function toggleTagThreeState('), source.indexOf('\nfunction runTagFilters('));
     expect(body).not.toContain('simulateClick');
     const FILTER_STATES = Object.fromEntries(['SELECTED', 'EXCLUDED', 'UNDEFINED'].map(key => [key, { class: key.toLowerCase() }]));
-    const toggle = vm.runInNewContext(`(${body})`, { FILTER_STATES, DEFAULT_FILTER_STATE: 'UNDEFINED', console });
+    const toggle = vm.runInNewContext(`(${stripTypeScriptTypes(body)})`, { FILTER_STATES, DEFAULT_FILTER_STATE: 'UNDEFINED', console });
     const classes = new Set(); let state;
     const element = { getAttribute() { return state; }, setAttribute(_key, value) { state = value; }, classList: { toggle(name, enabled) { if (enabled) classes.add(name); else classes.delete(name); } } };
     expect(toggle(element)).toBe('SELECTED'); expect([...classes]).toEqual(['selected']);

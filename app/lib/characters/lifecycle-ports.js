@@ -52,11 +52,11 @@ import {
     assignTagIdsToAvatar,
     deleteTagKey,
     renameTagKey,
-} from '../tags/index.js';
+} from '../tags/index.ts';
 import { entitiesFilter } from './filters.js';
 import { t } from '../i18n/runtime.ts';
-import { characterGroupOverlay } from './bulk-edit/BulkEditOverlay.js';
-import { registerImportConfirmPorts } from './import-confirm/shell-context.js';
+import { characterGroupOverlay } from './bulk-edit/BulkEditOverlay.ts';
+import { registerImportConfirmPorts } from './import-confirm/shell-context.ts';
 import { formatCreatorNotes, renderCreatorNotesFragment } from '../chat/style-tags.ts';
 import { POPUP_RESULT, POPUP_TYPE, Popup, callGenericPopup } from '../dialogs/popup.ts';
 import { renderTemplateAsync, renderTemplateFragment } from '../templates.ts';

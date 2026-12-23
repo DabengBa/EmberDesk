@@ -4,9 +4,9 @@ export {
     tag_filter_type,
     tag_import_setting,
     tag_sort_mode,
-} from './core.js';
-export { loadTagsSettings, clearDraftCharacterTags, compareTagsForSort } from './core.js';
-export { createTagManagementRuntime, createBulkTagEditorRuntime } from './management.js';
+} from './core.ts';
+export { loadTagsSettings, clearDraftCharacterTags, compareTagsForSort } from './core.ts';
+export { createTagManagementRuntime, createBulkTagEditorRuntime } from './management.ts';
 export {
     filterByTagState,
     isBogusFolder,
@@ -19,14 +19,14 @@ export {
     getTagKeyForEntityElement,
     addTagsToEntity,
     removeTagFromEntity,
-} from './model.js';
-export { importTags } from './import.js';
+} from './model.ts';
+export { importTags } from './import.ts';
 export {
     getTagBlock,
     printTagList,
     appendTagToList,
     createTagMapFromList,
-} from './render.js';
+} from './render.ts';
 export {
     isBogusFolderOpen,
     chooseBogusFolder,
@@ -37,9 +37,9 @@ export {
     openCharacterTagManager,
     runCharacterTagFilterAction,
     onClearAllFiltersClick,
-} from './filters.js';
+} from './filters.ts';
 export {
     applyTagsOnCharacterSelect,
     initTags,
-} from './popup.js';
-export { applyCharacterTagsToMessageDivs } from './core.js';
+} from './popup.ts';
+export { applyCharacterTagsToMessageDivs } from './core.ts';
