@@ -1,47 +1,42 @@
 import { MEDIA_DISPLAY, MEDIA_TYPE, SCROLL_BEHAVIOR } from '../../constants.ts';
 import { requireMessageShellContext } from '../message-shell-context.ts';
 
-const scheduleMainChatMessageListPanelRefresh = (...args) => requireMessageShellContext().scheduleMainChatMessageListPanelRefresh(...args);
+const scheduleMainChatMessageListPanelRefresh = (...args: any[]) => requireMessageShellContext().scheduleMainChatMessageListPanelRefresh(...args);
 
 
 /**
  * Determines if a property of an object is a plain property (not a getter/setter or non-enumerable).
- * @param {object} obj Object to check
- * @param {string} name Property name
- * @returns {boolean} True if the property is a plain property, false otherwise
  */
-export function isPlainObjectProperty(obj, name) {
+export function isPlainObjectProperty(obj: Record<string, any>, name: string): boolean {
     const hasProperty = Object.hasOwn(obj, name);
     if (hasProperty) {
         const descriptor = Object.getOwnPropertyDescriptor(obj, name);
-        return descriptor && descriptor.enumerable && descriptor.configurable && descriptor.writable;
+        return Boolean(descriptor && descriptor.enumerable && descriptor.configurable && descriptor.writable);
     }
     return false;
 }
 /**
  * Determines if a property of an object is a getter (not a plain property).
- * @param {object} obj Object to check
- * @param {string} name Property name
- * @returns {boolean} True if the property is a getter, false otherwise
  */
-export function isGetterObjectProperty(obj, name) {
+export function isGetterObjectProperty(obj: Record<string, any>, name: string): boolean {
     const hasProperty = Object.hasOwn(obj, name);
     if (hasProperty) {
         const descriptor = Object.getOwnPropertyDescriptor(obj, name);
-        return descriptor && typeof descriptor.get === 'function';
+        return Boolean(descriptor && typeof descriptor.get === 'function');
     }
     return false;
 }
 
 /**
  * Adds a plain property to an object that wraps around an array property.
- * @param {object} obj Object to add property to
- * @param {string} plainProperty Plain property name
- * @param {string} arrayProperty Array property to back the plain property
- * @param {(value: any) => boolean} [filterFn] Optional filter function to apply when getting/setting the plain property
- * @param {(value: any) => any} [mapFn] Optional map function to apply when getting/setting the plain property
  */
-export function addArrayAutoWrapper(obj, plainProperty, arrayProperty, filterFn = () => true, mapFn = (t) => t) {
+export function addArrayAutoWrapper(
+    obj: Record<string, any>,
+    plainProperty: string,
+    arrayProperty: string,
+    filterFn: (value: any) => boolean = () => true,
+    mapFn: (value: any) => any = (t) => t,
+): void {
     // If the plain property is already a getter, do nothing.
     const hasGetterProperty = isGetterObjectProperty(obj, plainProperty);
     if (hasGetterProperty) {
@@ -51,7 +46,7 @@ export function addArrayAutoWrapper(obj, plainProperty, arrayProperty, filterFn 
     // Define the plain property as a getter/setter that wraps around the array property.
     Object.defineProperty(obj, plainProperty, {
         // Getting the plain property returns the first item in the array property, or undefined if the array is empty.
-        get: function () {
+        get: function (this: Record<string, any>) {
             console.trace(`Attempting to GET an array-wrapped property '${plainProperty}'. Use the array property '${arrayProperty}' instead.`);
             const array = Array.isArray(this[arrayProperty]) ? this[arrayProperty].filter(filterFn).map(mapFn) : [];
             return array.length > 0 ? array[0] : void 0;
@@ -69,9 +64,8 @@ export function addArrayAutoWrapper(obj, plainProperty, arrayProperty, filterFn 
 
 /**
  * Migrates image swipes from a single image property to an array.
- * @param {ChatMessageExtra} obj
  */
-export function migrateMediaToArray(obj) {
+export function migrateMediaToArray(obj: Record<string, any>): void {
     if (isPlainObjectProperty(obj, 'file')) {
         if (!Array.isArray(obj.files)) {
             obj.files = [];
@@ -106,12 +100,12 @@ export function migrateMediaToArray(obj) {
             obj.media.push({ type: MEDIA_TYPE.IMAGE, url: imageValue });
         }
         if (obj.media_display === MEDIA_DISPLAY.GALLERY) {
-            const selectedIndex = obj.media.findIndex(t => t.url === imageValue);
+            const selectedIndex = obj.media.findIndex((t: { url?: string }) => t.url === imageValue);
             if (selectedIndex > -1) {
                 obj.media_index = selectedIndex;
             }
         }
-        obj.media = obj.media.filter((v, i, a) => i === a.findIndex(t => t.url === v.url));
+        obj.media = obj.media.filter((v: { url?: string }, i: number, a: Array<{ url?: string }>) => i === a.findIndex(t => t.url === v.url));
     }
 
     if (isPlainObjectProperty(obj, 'video')) {
@@ -130,7 +124,7 @@ export function migrateMediaToArray(obj) {
  * Ensures that the message media properties are arrays, adding getters/setters for single media items.
  * @param {ChatMessage} mes Message object
  */
-export function ensureMessageMediaIsArray(mes) {
+export function ensureMessageMediaIsArray(mes: Record<string, any> | null | undefined): void {
     if (!mes || !mes.extra || typeof mes.extra !== 'object') {
         return;
     }
@@ -143,20 +137,16 @@ export function ensureMessageMediaIsArray(mes) {
 
 /**
  * Gets the media display setting for a message.
- * @param {ChatMessage} mes Message object
- * @returns {MEDIA_DISPLAY} Media display setting
  */
-export function getMediaDisplay(mes) {
+export function getMediaDisplay(mes: Record<string, any> | null | undefined): string {
     const value = mes?.extra?.media_display || MEDIA_DISPLAY.LIST;
-    return Object.values(MEDIA_DISPLAY).includes(value) ? value : MEDIA_DISPLAY.LIST;
+    return (Object.values(MEDIA_DISPLAY) as string[]).includes(value) ? value : MEDIA_DISPLAY.LIST;
 }
 
 /**
  * Gets the media index for a message.
- * @param {ChatMessage} mes Message object
- * @returns {number} Media index
  */
-export function getMediaIndex(mes) {
+export function getMediaIndex(mes: Record<string, any> | null | undefined): number {
     if (!Array.isArray(mes?.extra?.media)) {
         return 0;
     }
@@ -169,11 +159,12 @@ export function getMediaIndex(mes) {
 
 /**
  * Appends image or file to the message element.
- * @param {ChatMessage} mes Message object
- * @param {HTMLElement|null} messageElement Message element
- * @param {string} [scrollBehavior] Scroll behavior when adjusting scroll position
  */
-export function appendMediaToMessage(mes, _messageElement, _scrollBehavior = SCROLL_BEHAVIOR.ADJUST) {
+export function appendMediaToMessage(
+    mes: Record<string, any> | null | undefined,
+    _messageElement?: HTMLElement | null,
+    _scrollBehavior: string = SCROLL_BEHAVIOR.ADJUST,
+): void {
     ensureMessageMediaIsArray(mes);
     scheduleMainChatMessageListPanelRefresh();
 }

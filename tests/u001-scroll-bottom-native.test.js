@@ -1,9 +1,10 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 
-const source = readFileSync(new URL('../app/lib/chat/messages/message-service-scroll.js', import.meta.url), 'utf8');
+const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/messages/message-service-scroll.ts', import.meta.url), 'utf8'), { mode: 'strip' });
 const start = source.indexOf('export function scrollChatToBottom(');
-const end = source.indexOf('let requestId = null;', start);
+const end = source.indexOf('let requestId', start);
 const code = source.slice(start, end).replace('export ', '');
 
 function createScroll(state, requestAnimationFrame, cancelAnimationFrame) {

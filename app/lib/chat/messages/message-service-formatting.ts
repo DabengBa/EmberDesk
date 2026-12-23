@@ -2,12 +2,12 @@ import { REASONING_PREFIX, REASONING_SUFFIX } from '../../constants.ts';
 import { isCharacterExternalMediaAllowed } from '../external-media-policy.ts';
 import { filterMessageInlineStyles } from '../message-css-policy.ts';
 import { requireMessageShellContext } from '../message-shell-context.ts';
-import { getMessageUid } from './message-uid.js';
+import { getMessageUid } from './message-uid.ts';
 import { uuidv4 } from '../../utils/index.ts';
 function shell() {
     return requireMessageShellContext();
 }
-const state = new Proxy({}, {
+const state: Record<string, any> = new Proxy({} as Record<string, any>, {
     get: (_, key) => shell().state[key],
     set: (_, key, value) => {
         shell().state[key] = value;
@@ -17,26 +17,26 @@ const state = new Proxy({}, {
     ownKeys: () => Reflect.ownKeys(shell().state),
     getOwnPropertyDescriptor: (_, key) => Object.getOwnPropertyDescriptor(shell().state, key),
 });
-function currentCharacterAllowsExternalMedia() {
+function currentCharacterAllowsExternalMedia(): boolean {
     const character = state.characters[state.this_chid];
     return isCharacterExternalMediaAllowed(state.power_user, character?.avatar, character?.canonical_id);
 }
 const COMMENT_NAME_DEFAULT = 'Note';
-function getMessageStyleScope(messageId, isReasoning) {
-    const message = state.chat[messageId];
+function getMessageStyleScope(messageId: number | undefined, isReasoning: boolean): string {
+    const message = messageId !== undefined ? state.chat[messageId] : undefined;
     if (!message || typeof message !== 'object') return `message-${uuidv4()}`;
     const uid = getMessageUid(message);
     if (!uid) return `message-${uuidv4()}`;
     return isReasoning ? `message-${uid}-reasoning` : `message-${uid}`;
 }
-const decodeStyleTags = (...args) => shell().decodeStyleTags(...args);
-const encodeStyleTags = (...args) => shell().encodeStyleTags(...args);
-const normalizeStyleTagsForMarkdown = (...args) => shell().normalizeStyleTagsForMarkdown(...args);
-const escapeHtml = (...args) => shell().escapeHtml(...args);
-const escapeRegex = (...args) => shell().escapeRegex(...args);
-const getRegexedString = (...args) => shell().getRegexedString(...args);
-const substituteParams = (...args) => shell().substituteParams(...args);
-function applyMarkdownConversion(mesValue) {
+const decodeStyleTags = (...args: any[]) => shell().decodeStyleTags(...args);
+const encodeStyleTags = (...args: any[]) => shell().encodeStyleTags(...args);
+const normalizeStyleTagsForMarkdown = (...args: any[]) => shell().normalizeStyleTagsForMarkdown(...args);
+const escapeHtml = (...args: any[]) => shell().escapeHtml(...args);
+const escapeRegex = (...args: any[]) => shell().escapeRegex(...args);
+const getRegexedString = (...args: any[]) => shell().getRegexedString(...args);
+const substituteParams = (...args: any[]) => shell().substituteParams(...args);
+function applyMarkdownConversion(mesValue: string): string {
     let mes = mesValue;
     // Markdown only treats a single-line `<style ...>` as raw HTML. Flatten
     // whitespace inside style tags first; the post-Markdown encode step
@@ -75,10 +75,12 @@ function applyMarkdownConversion(mesValue) {
     });
     return mes;
 }
-function sanitizeFormattedMessage(mesValue, { sanitizerOverrides, messageId, isReasoning }) {
+function sanitizeFormattedMessage(
+    mesValue: string,
+    { sanitizerOverrides, messageId, isReasoning }: { sanitizerOverrides?: Record<string, any>; messageId?: number; isReasoning: boolean },
+): string {
     let mes = mesValue;
-    /** @type {DOMPurify.Config} */
-    const config = {
+    const config: Record<string, any> = {
         RETURN_DOM: false,
         RETURN_DOM_FRAGMENT: false,
         RETURN_TRUSTED_TYPE: false,
@@ -93,14 +95,17 @@ function sanitizeFormattedMessage(mesValue, { sanitizerOverrides, messageId, isR
     mes = state.DOMPurify.sanitize(mes, config);
     const allowExternalMedia = currentCharacterAllowsExternalMedia();
     const animationScope = getMessageStyleScope(messageId, isReasoning);
-    const animationNames = new Map();
+    const animationNames = new Map<string, string>();
     mes = decodeStyleTags(mes, { prefix: `.mes_text [data-message-style-scope="${animationScope}"] `, messagePolicy: true, allowExternalMedia, animationScope, animationNames });
     mes = filterMessageInlineStyles(mes, allowExternalMedia, animationNames);
     mes = `<div data-message-style-scope="${animationScope}">${mes}</div>`;
 
     return mes;
 }
-function applyMessageRegexes(mesValue, { ch_name, isUser, isReasoning, messageId }) {
+function applyMessageRegexes(
+    mesValue: string,
+    { ch_name, isUser, isReasoning, messageId }: { ch_name?: string; isUser?: boolean; isReasoning: boolean; messageId?: number },
+): string {
     let mes = mesValue;
     function getRegexPlacement() {
         try {
@@ -109,7 +114,7 @@ function applyMessageRegexes(mesValue, { ch_name, isUser, isReasoning, messageId
             }
             if (isUser) {
                 return state.regex_placement.USER_INPUT;
-            } else if (state.chat[messageId]?.extra?.type === 'narrator') {
+            } else if (messageId !== undefined && state.chat[messageId]?.extra?.type === 'narrator') {
                 return state.regex_placement.SLASH_COMMAND;
             } else {
                 return state.regex_placement.AI_OUTPUT;
@@ -120,9 +125,11 @@ function applyMessageRegexes(mesValue, { ch_name, isUser, isReasoning, messageId
     }
 
     const regexPlacement = getRegexPlacement();
-    const usableMessages = state.chat.map((x, index) => ({ message: x, index: index })).filter(x => !x.message.is_system);
-    const indexOf = usableMessages.findIndex(x => x.index === Number(messageId));
-    const depth = messageId >= 0 && indexOf !== -1 ? (usableMessages.length - indexOf - 1) : undefined;
+    const usableMessages = state.chat
+        .map((x: Record<string, any>, index: number) => ({ message: x, index }))
+        .filter((x: { message: Record<string, any>; index: number }) => !x.message.is_system);
+    const indexOf = usableMessages.findIndex((x: { index: number }) => x.index === Number(messageId));
+    const depth = typeof messageId === 'number' && messageId >= 0 && indexOf !== -1 ? (usableMessages.length - indexOf - 1) : undefined;
 
     // Always override the character name
     mes = getRegexedString(mes, regexPlacement, {
@@ -134,35 +141,51 @@ function applyMessageRegexes(mesValue, { ch_name, isUser, isReasoning, messageId
 }
 /**
  * Formats the message text into an HTML string using Markdown and other formatting.
- * @param {string} mes Message text
- * @param {string} ch_name Character name
- * @param {boolean} isSystem If the message was sent by the system
- * @param {boolean} isUser If the message was sent by the user
- * @param {number} messageId Message index in chat array
- * @param {Partial<DOMPurify.Config>} [sanitizerOverrides] DOMPurify sanitizer option overrides
- * @param {boolean} [isReasoning] If the message is reasoning output
- * @returns {string} HTML string
  */
-export function messageFormatting(...args) {
+export function messageFormatting(
+    mes: string,
+    ch_name?: string,
+    isSystem?: boolean,
+    isUser?: boolean,
+    messageId?: number,
+    sanitizerOverrides: Record<string, any> = {},
+    isReasoning = false,
+): string {
     return formatMessageWithOptions({
-        mes: args[0],
-        ch_name: args[1],
-        isSystem: args[2],
-        isUser: args[3],
-        messageId: args[4],
-        sanitizerOverrides: args[5] ?? {},
-        isReasoning: args[6] ?? false,
+        mes,
+        ch_name,
+        isSystem,
+        isUser,
+        messageId,
+        sanitizerOverrides,
+        isReasoning,
     });
 }
 
-function formatMessageWithOptions({ mes, ch_name, isSystem, isUser, messageId, sanitizerOverrides = {}, isReasoning = false }) {
-    let isSystemValue = isSystem;
+function formatMessageWithOptions({
+    mes,
+    ch_name,
+    isSystem,
+    isUser,
+    messageId,
+    sanitizerOverrides = {},
+    isReasoning = false,
+}: {
+    mes: string;
+    ch_name?: string;
+    isSystem?: boolean;
+    isUser?: boolean;
+    messageId?: number;
+    sanitizerOverrides?: Record<string, any>;
+    isReasoning?: boolean;
+}): string {
+    let isSystemValue = Boolean(isSystem);
     if (!mes) {
         return '';
     }
     if (Number(messageId) === 0 && !isSystem && !isUser && !isReasoning) {
         const mesBeforeReplace = mes;
-        const chatMessage = state.chat[messageId];
+        const chatMessage = messageId !== undefined ? state.chat[messageId] : undefined;
         mes = substituteParams(mes, undefined, ch_name);
         if (chatMessage && chatMessage.mes === mesBeforeReplace && chatMessage.extra?.display_text !== mesBeforeReplace) {
             chatMessage.mes = mes;

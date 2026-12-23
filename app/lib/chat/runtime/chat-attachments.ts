@@ -1,9 +1,9 @@
-import { getChatMessageUiPorts } from '../messages/ui-ports.js';
+import { getChatMessageUiPorts } from '../messages/ui-ports.ts';
 import toastr from '../../notifications.ts';
 import { t } from '../../i18n/runtime.ts';
 import { chat } from '../../../stores/chat-store.ts';
 import { getCurrentChatId, name2 } from '../../characters/workspace-characters.ts';
-import { addCopyToCodeBlocks, appendMediaToMessage } from '../messages/message-service.js';
+import { addCopyToCodeBlocks, appendMediaToMessage } from '../messages/message-service.ts';
 import { saveChatConditional } from '../chat-ops-service.js';
 import { eventSource, event_types } from '../../events.ts';
 import {
@@ -194,7 +194,7 @@ export async function deleteMessageFile(messageBlock: HTMLElement | null, messag
         console.warn('Invalid message ID or file index');
         return;
     }
-    const uiPorts: any = getChatMessageUiPorts();
+    const uiPorts = getChatMessageUiPorts();
     const confirm = await uiPorts.callGenericPopup('Are you sure you want to delete this file?', uiPorts.POPUP_TYPE.CONFIRM);
     if (confirm !== uiPorts.POPUP_RESULT.AFFIRMATIVE) {
         console.debug('Delete file cancelled');
@@ -215,7 +215,7 @@ export async function deleteMessageFile(messageBlock: HTMLElement | null, messag
     if (url) {
         await deleteFileFromServer(url);
     }
-    (appendMediaToMessage as any)(message, messageBlock, SCROLL_BEHAVIOR.KEEP);
+    appendMediaToMessage(message, messageBlock, SCROLL_BEHAVIOR.KEEP);
 }
 
 export async function viewMessageFile(messageId: number, fileIndex: number): Promise<void> {
@@ -267,7 +267,7 @@ export function embedMessageFile(messageId: number, messageBlock: HTMLElement | 
         }
         await populateFileAttachment(message, 'embed_file_input');
         await eventSource.emit(event_types.MESSAGE_FILE_EMBEDDED, messageId);
-        (appendMediaToMessage as any)(message, messageBlock, SCROLL_BEHAVIOR.KEEP);
+        appendMediaToMessage(message, messageBlock, SCROLL_BEHAVIOR.KEEP);
         await saveChatConditional();
     }
 }
@@ -313,6 +313,6 @@ export async function openFilePopup(attachment: FileAttachment): Promise<void> {
     modalTemplate.append(pre);
     addCopyToCodeBlocks(modalTemplate);
 
-    const uiPorts: any = getChatMessageUiPorts();
+    const uiPorts = getChatMessageUiPorts();
     uiPorts.callGenericPopup(modalTemplate, uiPorts.POPUP_TYPE.TEXT, '', { wide: true, large: true });
 }

@@ -2,11 +2,11 @@ import { eventSource, event_types } from '../../events.ts';
 import { requireMessageShellContext } from '../message-shell-context.ts';
 
 import { uuidv4 } from '../../utils/index.ts';
-import { addOneMessage } from './message-service.js';
+import { addOneMessage } from './message-service.ts';
 function shell() {
     return requireMessageShellContext();
 }
-const state = new Proxy({}, {
+const state: Record<string, any> = new Proxy({} as Record<string, any>, {
     get: (_, key) => shell().state[key],
     set: (_, key, value) => {
         shell().state[key] = value;
@@ -16,93 +16,105 @@ const state = new Proxy({}, {
     ownKeys: () => Reflect.ownKeys(shell().state),
     getOwnPropertyDescriptor: (_, key) => Object.getOwnPropertyDescriptor(shell().state, key),
 });
-const escapeRegex = (...args) => shell().escapeRegex(...args);
-const getGeneratingApi = (...args) => shell().getGeneratingApi(...args);
-const getGeneratingModel = (...args) => shell().getGeneratingModel(...args);
-const getMessageTimeStamp = (...args) => shell().getMessageTimeStamp(...args);
-const getRegexedString = (...args) => shell().getRegexedString(...args);
-const getStoppingStrings = (...args) => shell().getStoppingStrings(...args);
-const isDataURL = (...args) => shell().isDataURL(...args);
-const onlyUnique = (...args) => shell().onlyUnique(...args);
-const saveBase64AsFile = (...args) => shell().saveBase64AsFile(...args);
-const saveImageToMessage = (...args) => shell().saveImageToMessage(...args);
-/**
- * Formats a message according to user settings
- * @param {object} [options] - Additional options.
- * @param {string} [options.getMessage] The message to clean up
- * @param {boolean} [options.displayIncompleteSentences] Whether to keep incomplete sentences at the end.
- * @param {array} [options.stoppingStrings] Array of stopping strings.
- * @param {boolean} [options.trimNames] Whether to allow trimming "{{char}}:" or "{{user}}:" from the beginning.
- * @param {boolean} [options.trimWrongNames] Whether to allow deleting responses prefixed by the incorrect name
- *
- * @returns {string} The formatted message
- */
-export function cleanUpMessage({ getMessage, displayIncompleteSentences: _displayIncompleteSentences = false, stoppingStrings = null, trimNames = true, trimWrongNames = true } = {}) {
-    if (arguments.length > 0 && typeof arguments[0] !== 'object') {
+const escapeRegex = (...args: any[]) => shell().escapeRegex(...args);
+const getGeneratingApi = (...args: any[]) => shell().getGeneratingApi(...args);
+const getGeneratingModel = (...args: any[]) => shell().getGeneratingModel(...args);
+const getMessageTimeStamp = (...args: any[]) => shell().getMessageTimeStamp(...args);
+const getRegexedString = (...args: any[]) => shell().getRegexedString(...args);
+const getStoppingStrings = (...args: any[]) => shell().getStoppingStrings(...args);
+const isDataURL = (...args: any[]) => shell().isDataURL(...args);
+const onlyUnique = (...args: any[]) => shell().onlyUnique(...args);
+const saveBase64AsFile = (...args: any[]) => shell().saveBase64AsFile(...args);
+const saveImageToMessage = (...args: any[]) => shell().saveImageToMessage(...args);
+
+export interface CleanUpMessageOptions {
+    getMessage?: string;
+    displayIncompleteSentences?: boolean;
+    stoppingStrings?: string[] | null;
+    trimNames?: boolean;
+    trimWrongNames?: boolean;
+}
+
+export function cleanUpMessage(
+    options: CleanUpMessageOptions | string = {},
+    ...legacyArgs: any[]
+): string {
+    let getMessage: string | undefined;
+    let stoppingStrings: string[] | null = null;
+    let trimNames = true;
+    let trimWrongNames = true;
+    if (typeof options === 'object' && options !== null) {
+        ({
+            getMessage,
+            stoppingStrings = null,
+            trimNames = true,
+            trimWrongNames = true,
+        } = options);
+    } else {
         console.trace('cleanUpMessage called with positional arguments. Please use an object instead.');
-        [getMessage, _displayIncompleteSentences, stoppingStrings, trimNames, trimWrongNames] = arguments;
+        getMessage = options;
+        [, stoppingStrings = null, trimNames = true, trimWrongNames = true] = legacyArgs;
     }
     if (!getMessage) {
         return '';
     }
+    let messageText: string = getMessage;
     // Allow for caching of stopping strings. getStoppingStrings is an expensive function, especially with macros
     // enabled, so for streaming, we call it once and then pass it into each cleanUpMessage call.
-    if (!stoppingStrings) {
-        stoppingStrings = getStoppingStrings(state.main_api);
-    }
-    for (const stoppingString of stoppingStrings) {
+    const resolvedStoppingStrings: string[] = stoppingStrings ?? getStoppingStrings(state.main_api) ?? [];
+    for (const stoppingString of resolvedStoppingStrings) {
         if (stoppingString.length) {
             for (let j = stoppingString.length; j > 0; j--) {
-                if (getMessage.slice(-j) === stoppingString.slice(0, j)) {
-                    getMessage = getMessage.slice(0, -j);
+                if (messageText.slice(-j) === stoppingString.slice(0, j)) {
+                    messageText = messageText.slice(0, -j);
                     break;
                 }
             }
         }
     }
     // Regex uses vars, so add before formatting
-    getMessage = getRegexedString(getMessage, state.regex_placement.AI_OUTPUT);
+    messageText = getRegexedString(messageText, state.regex_placement.AI_OUTPUT);
     // trailing invisible whitespace before every newlines, on a multiline string
     // "trailing whitespace on newlines       \nevery line of the string    \n?sample text" ->
     // "trailing whitespace on newlines\nevery line of the string\nsample text"
-    getMessage = getMessage.replace(/[^\S\r\n]+$/gm, '');
+    messageText = messageText.replace(/[^\S\r\n]+$/gm, '');
     if (trimWrongNames) {
         // Delete the entire response if it starts with "{{user}}:"
         // Also delete any trailing text that starts with the wrong name.
         // This only occurs if the corresponding "power_user.allow_nameX_display" is false.
-        let wrongName = state.name1;
+        const wrongName = state.name1;
         if (wrongName) {
             // If the message starts with the wrong name, delete the entire response
-            let startIndex = getMessage.indexOf(`${wrongName}:`);
+            let startIndex = messageText.indexOf(`${wrongName}:`);
             if (startIndex === 0) {
-                getMessage = '';
+                messageText = '';
                 console.debug(`Message started with the wrong name: "${wrongName}" - response was deleted.`);
             }
             // If there is trailing text starting with the wrong name, trim it off.
-            startIndex = getMessage.indexOf(`\n${wrongName}:`);
+            startIndex = messageText.indexOf(`\n${wrongName}:`);
             if (startIndex >= 0) {
-                getMessage = getMessage.substring(0, startIndex);
+                messageText = messageText.substring(0, startIndex);
             }
         }
     }
-    if (getMessage.indexOf('<|endoftext|>') != -1) {
-        getMessage = getMessage.substring(0, getMessage.indexOf('<|endoftext|>'));
+    if (messageText.indexOf('<|endoftext|>') != -1) {
+        messageText = messageText.substring(0, messageText.indexOf('<|endoftext|>'));
     }
     const name2Escaped = escapeRegex(state.name2);
-    getMessage = getMessage.replace(new RegExp(`(^|\n)${name2Escaped}:\\s*`, 'g'), '$1');
+    messageText = messageText.replace(new RegExp(`(^|\n)${name2Escaped}:\\s*`, 'g'), '$1');
     if (trimNames) {
         // Trim "{{char}}:" from the beginning.
         // Only applied when the corresponding "power_user.allow_nameX_display" is false.
         const nameToTrim2 = state.name2;
-        if (nameToTrim2 && getMessage.startsWith(nameToTrim2 + ':')) {
-            getMessage = getMessage.replace(nameToTrim2 + ':', '');
-            getMessage = getMessage.trimStart();
+        if (nameToTrim2 && messageText.startsWith(nameToTrim2 + ':')) {
+            messageText = messageText.replace(nameToTrim2 + ':', '');
+            messageText = messageText.trimStart();
         }
     }
     if (!state.PromptReasoning.getLatestPrefix()) {
-        getMessage = getMessage.trim();
+        messageText = messageText.trim();
     }
-    return getMessage;
+    return messageText;
 }
 /**
  * Adds an image to the message.
@@ -113,7 +125,10 @@ export function cleanUpMessage({ getMessage, displayIncompleteSentences: _displa
  *
  * @returns {Promise<void>}
  */
-export async function processImageAttachment(message, { imageUrls, ownsRun = () => true }) {
+export async function processImageAttachment(
+    message: Record<string, any>,
+    { imageUrls, ownsRun = () => true }: { imageUrls?: string[]; ownsRun?: () => boolean },
+): Promise<void> {
     if (!Array.isArray(imageUrls) || imageUrls.length === 0) {
         return;
     }
@@ -125,14 +140,42 @@ export async function processImageAttachment(message, { imageUrls, ownsRun = () 
         let url = imageUrl;
         if (isDataURL(url)) {
             const fileName = `inline_image_${Date.now().toString()}_${index}`;
-            const [mime, base64] = /^data:(.*?);base64,(.*)$/.exec(imageUrl).slice(1);
+            const match = /^data:(.*?);base64,(.*)$/.exec(imageUrl);
+            if (!match) {
+                continue;
+            }
+            const [, mime, base64] = match;
             url = await saveBase64AsFile(base64, message.name, fileName, mime.split('/')[1]);
         }
         if (!ownsRun()) return;
         saveImageToMessage({ image: url, inline: true }, message);
     }
 }
-export async function replaceGenerationRecoveryMessage(messageId, { type, getMessage, title = '', reasoning = '', imageUrls = [], reasoningSignature = null, ownsRun = () => true, render }) {
+
+export interface ReplaceGenerationRecoveryOptions {
+    type: string;
+    getMessage: string;
+    title?: string;
+    reasoning?: string;
+    imageUrls?: string[];
+    reasoningSignature?: string | null;
+    ownsRun?: () => boolean;
+    render: (message: Record<string, any>, messageId: number) => void;
+}
+
+export async function replaceGenerationRecoveryMessage(
+    messageId: number,
+    {
+        type,
+        getMessage,
+        title = '',
+        reasoning = '',
+        imageUrls = [],
+        reasoningSignature = null,
+        ownsRun = () => true,
+        render,
+    }: ReplaceGenerationRecoveryOptions,
+): Promise<SaveReplyResult | null> {
     const targetChat = state.chat;
     const message = targetChat[messageId];
     if (typeof messageId !== 'number' || messageId < 0 || !message || message.is_user || message.is_system) return null;
@@ -184,11 +227,54 @@ export async function replaceGenerationRecoveryMessage(messageId, { type, getMes
  * @property {string} type Type of generation
  * @property {string} getMessage Generated message
  */
-export async function saveReply({ type, getMessage, fromStreaming = false, title = '', reasoning = '', imageUrls = [], reasoningSignature = null, ownsRun = () => true, onMessageCreated }) {
+export interface SaveReplyParams {
+    type: string;
+    getMessage: string;
+    fromStreaming?: boolean;
+    title?: string;
+    reasoning?: string;
+    imageUrls?: string[];
+    reasoningSignature?: string | null;
+    ownsRun?: () => boolean;
+    onMessageCreated?: (message: Record<string, any>) => void;
+}
+
+export interface SaveReplyResult {
+    type: string;
+    getMessage: string;
+}
+
+export async function saveReply(
+    paramsOrType: SaveReplyParams | string,
+    ...legacyArgs: any[]
+): Promise<SaveReplyResult> {
+    let type: string;
+    let getMessage: string;
+    let fromStreaming = false;
+    let title = '';
+    let reasoning = '';
+    let imageUrls: string[] = [];
+    let reasoningSignature: string | null = null;
+    let ownsRun: () => boolean = () => true;
+    let onMessageCreated: ((message: Record<string, any>) => void) | undefined;
+
     // Backward compatibility
-    if (arguments.length > 1 && typeof arguments[0] !== 'object') {
+    if (typeof paramsOrType === 'object' && paramsOrType !== null) {
+        ({
+            type,
+            getMessage,
+            fromStreaming = false,
+            title = '',
+            reasoning = '',
+            imageUrls = [],
+            reasoningSignature = null,
+            ownsRun = () => true,
+            onMessageCreated,
+        } = paramsOrType);
+    } else {
         console.trace('saveReply called with positional arguments. Please use an object instead.');
-        [type, getMessage, fromStreaming, title, reasoning, imageUrls, reasoningSignature] = arguments;
+        type = paramsOrType;
+        [getMessage, fromStreaming = false, title = '', reasoning = '', imageUrls = [], reasoningSignature = null] = legacyArgs;
     }
     if (!reasoning) {
         reasoning = '';
@@ -198,7 +284,7 @@ export async function saveReply({ type, getMessage, fromStreaming = false, title
     const targetChat = state.chat;
     const isCurrent = () => state.chat === targetChat && ownsRun();
     if (!isCurrent()) return { type, getMessage };
-    const newMessage = {};
+    const newMessage: Record<string, any> = {};
     newMessage.extra = { id: uuidv4() };
     newMessage.name = state.name2;
     newMessage.is_user = false;

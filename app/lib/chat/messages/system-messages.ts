@@ -2,21 +2,16 @@ import { chat } from '../../../stores/chat-store.ts';
 import { system_avatar, systemUserName } from '../../constants.ts';
 import { setSending } from '../../generation/shared-state-runtime.ts';
 import { t } from '../../i18n/runtime.ts';
-import { addOneMessage } from './message-service.js';
-import { getChatMessageUiPorts } from './ui-ports.js';
+import { addOneMessage } from './message-service.ts';
+import { getChatMessageUiPorts } from './ui-ports.ts';
 
 
 import { renderTemplateAsync } from '../../templates.ts';
 import { uuidv4 } from '../../utils/index.ts';
 
-/** @type {Record<string, ChatMessage>} */
-export const system_messages = {};
-/** @type {ChatMessage[]} */
-export const SAFETY_CHAT = [];
+export const system_messages: Record<string, Record<string, any>> = {};
+export const SAFETY_CHAT: Array<Record<string, any>> = [];
 
-/**
- * @enum {string} System message types
- */
 export const system_message_types = {
     HELP: 'help',
     EMPTY: 'empty',
@@ -28,19 +23,17 @@ export const system_message_types = {
     HOTKEYS: 'hotkeys',
     MACROS: 'macros',
     ASSISTANT_NOTE: 'assistant_note',
-};
+} as const;
 
-export async function initSystemMessages() {
-    /** @type {ChatMessage} */
-    const defaultMessage = {
+export async function initSystemMessages(): Promise<void> {
+    const defaultMessage: Record<string, any> = {
         name: systemUserName,
         force_avatar: system_avatar,
         is_user: false,
         is_system: true,
         extra: {},
     };
-    /** @type {Record<string, ChatMessage>} */
-    const result = {
+    const result: Record<string, Record<string, any>> = {
         /** @type {ChatMessage} */
         help: {
             ...defaultMessage,
@@ -111,7 +104,11 @@ export async function initSystemMessages() {
  * @param {ChatMessageExtra} [extra] Additional data to be added to the message
  * @returns {ChatMessage} System message object
  */
-export function getSystemMessageByType(type, text, extra = {}) {
+export function getSystemMessageByType(
+    type: string,
+    text?: string,
+    extra: Record<string, any> = {},
+): Record<string, any> | undefined {
     const systemMessage = system_messages[type];
 
     if (!systemMessage) {
@@ -121,7 +118,7 @@ export function getSystemMessageByType(type, text, extra = {}) {
     const baseExtra = systemMessage.extra && typeof systemMessage.extra === 'object'
         ? structuredClone(systemMessage.extra)
         : {};
-    const newMessage = {
+    const newMessage: Record<string, any> = {
         ...systemMessage,
         send_date: getChatMessageUiPorts().getMessageTimeStamp(),
         extra: { ...baseExtra, ...extra },
@@ -140,19 +137,19 @@ export function getSystemMessageByType(type, text, extra = {}) {
 
 /**
  * Sends a system message to the chat.
- * @param {string} type Type of system message
- * @param {string} [text] Text to be sent
- * @param {ChatMessageExtra} [extra] Additional data to be added to the message
  */
-export function sendSystemMessage(type, text, extra = {}) {
+export function sendSystemMessage(type: string, text?: string, extra: Record<string, any> = {}): void {
     const newMessage = getSystemMessageByType(type, text, extra);
-    chat.push(newMessage);
+    if (newMessage) {
+        chat.push(newMessage);
+    }
     addOneMessage(newMessage);
     setSending(false);
 }
 
 document.addEventListener('click', function (e) {
-    const target = e.target?.nodeType === 3 ? e.target.parentElement : e.target;
+    const rawTarget = e.target as { nodeType?: number; parentElement?: Element | null; closest?: (selector: string) => Element | null } | null;
+    const target = rawTarget?.nodeType === 3 ? rawTarget.parentElement : rawTarget;
     const link = target?.closest?.('[data-displayHelp]');
     if (!link) return;
     e.preventDefault();

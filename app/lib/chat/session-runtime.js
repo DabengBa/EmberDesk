@@ -23,11 +23,11 @@ import {
 } from '../../stores/chat-store.ts';
 import { getComposerSnapshot } from '../../stores/composer-store.ts';
 import { buildGreetingOptions } from './greetings.ts';
-import { SAFETY_CHAT, sendSystemMessage, system_message_types } from './messages/system-messages.js';
+import { SAFETY_CHAT, sendSystemMessage, system_message_types } from './messages/system-messages.ts';
 import { event_types, eventSource } from '../events.ts';
 import { configureWorkspaceChatRecovery } from './runtime/chat-recovery-coordinator.ts';
 import { getCharacters, select_selected_character } from '../characters/character-lifecycle-service.js';
-import { addOneMessage } from './messages/message-service.js';
+import { addOneMessage } from './messages/message-service.ts';
 import {
     clearChat,
     closeCurrentChat as closeCurrentChatService,

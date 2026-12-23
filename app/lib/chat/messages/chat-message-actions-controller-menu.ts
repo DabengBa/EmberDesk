@@ -1,8 +1,12 @@
-import { createMessageActionMenuInteractions } from './chat-message-actions-controller-menu-interactions.js';
-import { createMessageActionMenuTransitions } from './chat-message-actions-controller-menu-transitions.js';
+import type { ChatMessageActionsDependencies } from './chat-message-actions-controller.ts';
+import { createMessageActionMenuInteractions } from './chat-message-actions-controller-menu-interactions.ts';
+import { createMessageActionMenuTransitions } from './chat-message-actions-controller-menu-transitions.ts';
 
-export function createMessageActionMenuController(root, dependencies) {
-    let abortController = null;
+export function createMessageActionMenuController(
+    root: Document | HTMLElement,
+    dependencies: ChatMessageActionsDependencies,
+) {
+    let abortController: AbortController | null = null;
     let initialized = false;
     const transitions = createMessageActionMenuTransitions({ root, dependencies });
     const interactions = createMessageActionMenuInteractions({
@@ -15,7 +19,7 @@ export function createMessageActionMenuController(root, dependencies) {
         openExtraActions: transitions.openExtraActions,
     });
     return {
-        init() {
+        init(): void {
             if (initialized) {
                 return;
             }
@@ -23,7 +27,7 @@ export function createMessageActionMenuController(root, dependencies) {
             root.addEventListener('click', interactions.handleClick, { signal: abortController.signal });
             initialized = true;
         },
-        cleanup() {
+        cleanup(): void {
             transitions.cleanupTransitions();
             abortController?.abort();
             abortController = null;

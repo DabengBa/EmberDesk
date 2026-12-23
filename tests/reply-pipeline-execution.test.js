@@ -11,7 +11,7 @@ vi.doMock('../app/lib/generation/ui-ports.js', () => ({
 }));
 vi.doMock('../app/lib/regex/engine.ts', () => ({ getRegexedString: vi.fn(), regex_placement: {} }));
 const messageServiceMock = { updateMessageBlock: vi.fn(), addOneMessage: vi.fn() };
-vi.doMock('../app/lib/chat/messages/message-service.js', () => messageServiceMock);
+vi.doMock('../app/lib/chat/messages/message-service.ts', () => messageServiceMock);
 const openaiContextMock = { chat_completion_sources: { OPENAI: 'openai' }, oai_settings: { chat_completion_source: 'openai', reply_pipeline: { enabled: true, steps: [{ tool: 'analyze' }, { tool: 'later' }] } } };
 vi.doMock('../app/lib/generation/openai/openai-context.js', () => openaiContextMock);
 vi.doMock('../app/lib/generation/openai/openai-connection.js', () => ({ model_list: [] }));

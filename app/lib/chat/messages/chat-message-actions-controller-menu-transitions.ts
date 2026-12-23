@@ -1,25 +1,26 @@
 import { cancelOpacity } from '../ui-motion.ts';
+import type { ChatMessageActionsDependencies, MessageActionTransitionOptions } from './chat-message-actions-controller.ts';
 
 const EXTRA_ACTIONS_SELECTOR = '.extraMesButtons';
 const REACT_MESSAGE_ROW_OWNER_SELECTOR = '[data-main-chat-message-row-owner="react"]';
 
-export function createMessageActionMenuTransitions({ root, dependencies }) {
+export function createMessageActionMenuTransitions({ root, dependencies }: { root: Document | HTMLElement; dependencies: ChatMessageActionsDependencies }) {
     let epoch = 0;
-    const versions = new WeakMap();
-    const animated = new Set();
-    const pendingHints = new Set();
+    const versions = new WeakMap<HTMLElement, number>();
+    const animated = new Set<HTMLElement>();
+    const pendingHints = new Set<HTMLElement>();
 
-    function isLegacyElement(element) {
+    function isLegacyElement(element: HTMLElement): boolean {
         return root.contains?.(element) !== false && !element.closest?.(REACT_MESSAGE_ROW_OWNER_SELECTOR);
     }
 
-    function invalidate(element) {
+    function invalidate(element: HTMLElement): void {
         versions.set(element, (versions.get(element) ?? 0) + 1);
         cancelOpacity(element);
         animated.delete(element);
     }
 
-    function transitionElement(element, options) {
+    function transitionElement(element: HTMLElement, options: MessageActionTransitionOptions): void {
         invalidate(element);
         const version = versions.get(element);
         const currentEpoch = epoch;
@@ -42,13 +43,13 @@ export function createMessageActionMenuTransitions({ root, dependencies }) {
         });
     }
 
-    function findExtraButtonsForHint(hint) {
-        return hint.closest?.('.mes_buttons')?.querySelector?.(EXTRA_ACTIONS_SELECTOR)
-            ?? hint.parentElement?.querySelector?.(EXTRA_ACTIONS_SELECTOR)
+    function findExtraButtonsForHint(hint: HTMLElement): HTMLElement | null {
+        return hint.closest?.('.mes_buttons')?.querySelector?.<HTMLElement>(EXTRA_ACTIONS_SELECTOR)
+            ?? hint.parentElement?.querySelector?.<HTMLElement>(EXTRA_ACTIONS_SELECTOR)
             ?? null;
     }
 
-    function openExtraActions(hint) {
+    function openExtraActions(hint: HTMLElement): void {
         const buttons = findExtraButtonsForHint(hint);
         if (!buttons || hint.closest?.(REACT_MESSAGE_ROW_OWNER_SELECTOR)) {
             return;
@@ -70,7 +71,7 @@ export function createMessageActionMenuTransitions({ root, dependencies }) {
         });
     }
 
-    function cleanupTransitions() {
+    function cleanupTransitions(): void {
         epoch++;
         for (const element of animated) invalidate(element);
         pendingHints.clear();

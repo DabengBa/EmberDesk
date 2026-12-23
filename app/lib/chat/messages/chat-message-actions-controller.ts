@@ -1,5 +1,5 @@
 import { transitionOpacity } from '../ui-motion.ts';
-import { createMessageActionMenuController } from './chat-message-actions-controller-menu.js';
+import { createMessageActionMenuController } from './chat-message-actions-controller-menu.ts';
 
 export const MESSAGE_ACTION_TIERS = Object.freeze({
     highFrequency: ['extraMesButtonsHint', 'mes_copy', 'mes_edit'],
@@ -17,22 +17,51 @@ const GENERIC_MESSAGE_ACTION_CLASSES = new Set([
     'displayNone',
 ]);
 
-function getDefaultExpandMessageActionsState() {
+export interface MessageActionTransitionOptions {
+    opacity?: number;
+    duration?: number;
+    easing?: string;
+    isCurrent?: () => boolean;
+    complete?: (this: HTMLElement) => void;
+    settled?: () => void;
+}
+
+export interface ChatMessageActionsDependencies {
+    getExpandMessageActions: () => boolean;
+    transitionElement: (element: HTMLElement, options: MessageActionTransitionOptions) => void;
+    animationDuration: number;
+    animationEasing: string;
+    onStateChanged: () => void;
+    onReactOwnedOutsideClick: () => void;
+}
+
+export interface MessageActionSnapshot {
+    schema: string;
+    messageId: string;
+    eligible: true;
+    expanded: boolean;
+    availableActions: string[];
+    highFrequencyActions: string[];
+    secondaryActions: string[];
+    dangerActions: string[];
+}
+
+function getDefaultExpandMessageActionsState(): boolean {
     // The "always expand message actions" setting is retired; actions open via
     // the hint menu only. Kept as a stable dependency-override seam for tests.
     return false;
 }
 
-function isElementLike(value) {
+function isElementLike(value: unknown): value is HTMLElement {
     return Boolean(
         value
         && typeof value === 'object'
-        && typeof value.querySelectorAll === 'function'
-        && typeof value.getAttribute === 'function',
+        && typeof (value as HTMLElement).querySelectorAll === 'function'
+        && typeof (value as HTMLElement).getAttribute === 'function',
     );
 }
 
-function getMessageActionNameFromClassList(classList) {
+function getMessageActionNameFromClassList(classList: Iterable<string> | null | undefined): string | null {
     for (const className of classList ?? []) {
         if (!className || GENERIC_MESSAGE_ACTION_CLASSES.has(className) || className.startsWith('fa-')) {
             continue;
@@ -53,9 +82,9 @@ function getMessageActionNameFromClassList(classList) {
     return null;
 }
 
-function getVisibleMessageActionNames(messageRow) {
-    const availableActions = [];
-    const seenActions = new Set();
+function getVisibleMessageActionNames(messageRow: HTMLElement): string[] {
+    const availableActions: string[] = [];
+    const seenActions = new Set<string>();
     const actionNodes = Array.from(messageRow.querySelectorAll?.('[role="button"]') ?? []);
 
     for (const actionNode of actionNodes) {
@@ -73,12 +102,11 @@ function getVisibleMessageActionNames(messageRow) {
 
 /**
  * Builds a DOM-derived message-action snapshot without changing legacy ownership.
- * @param {Element} messageRow Message row candidate
- * @param {object} [dependencyOverrides] Runtime dependency overrides
- * @param {() => boolean} [dependencyOverrides.getExpandMessageActions] Reads expanded action setting
- * @returns {object|null}
  */
-export function buildMessageActionSnapshot(messageRow, dependencyOverrides = {}) {
+export function buildMessageActionSnapshot(
+    messageRow: unknown,
+    dependencyOverrides: { getExpandMessageActions?: () => boolean } = {},
+): MessageActionSnapshot | null {
     if (!isElementLike(messageRow)) {
         return null;
     }
@@ -90,8 +118,8 @@ export function buildMessageActionSnapshot(messageRow, dependencyOverrides = {})
 
     const getExpandMessageActions = dependencyOverrides.getExpandMessageActions ?? getDefaultExpandMessageActionsState;
     const availableActions = getVisibleMessageActionNames(messageRow);
-    const extraButtons = Array.from(messageRow.querySelectorAll('.extraMesButtons'));
-    const hiddenHints = Array.from(messageRow.querySelectorAll('.extraMesButtonsHint'));
+    const extraButtons = Array.from(messageRow.querySelectorAll<HTMLElement>('.extraMesButtons'));
+    const hiddenHints = Array.from(messageRow.querySelectorAll<HTMLElement>('.extraMesButtonsHint'));
     const expanded = Boolean(
         getExpandMessageActions()
         || extraButtons.some(button => button.classList?.contains?.('visible') || button.style?.display === 'flex')
@@ -113,24 +141,18 @@ export function buildMessageActionSnapshot(messageRow, dependencyOverrides = {})
 
 /**
  * Creates a root-scoped controller for low-risk message action menu affordances.
- * @param {Document|HTMLElement} root Event root
- * @param {object} [dependencyOverrides] Runtime dependency overrides
- * @param {() => boolean} [dependencyOverrides.getExpandMessageActions] Reads expanded action setting
- * @param {(element: Element, options: object) => void} [dependencyOverrides.transitionElement] Transition adapter
- * @param {number} [dependencyOverrides.animationDuration] Transition duration
- * @param {string} [dependencyOverrides.animationEasing] Transition easing
- * @param {() => void} [dependencyOverrides.onStateChanged] Bridge callback after DOM state changes
- * @param {() => void} [dependencyOverrides.onReactOwnedOutsideClick] React state-owner close callback
- * @returns {{init: () => void, cleanup: () => void, openExtraActions: (hint: Element) => void, closeExtraActions: () => void}}
  */
-export function createChatMessageActionsController(root = globalThis.document, dependencyOverrides = {}) {
+export function createChatMessageActionsController(
+    root: Document | HTMLElement = globalThis.document,
+    dependencyOverrides: Partial<ChatMessageActionsDependencies> = {},
+) {
     if (!root) {
         throw new Error('Chat message actions controller requires a root');
     }
 
-    const dependencies = {
+    const dependencies: ChatMessageActionsDependencies = {
         getExpandMessageActions: () => false,
-        transitionElement: transitionOpacity,
+        transitionElement: transitionOpacity as unknown as ChatMessageActionsDependencies['transitionElement'],
         animationDuration: 0,
         animationEasing: 'linear',
         onStateChanged: () => {},

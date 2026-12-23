@@ -7,15 +7,13 @@
  * the persisted data model. Compatibility commands continue to accept indices.
  */
 
-const messageUids = new WeakMap();
+const messageUids = new WeakMap<object, string>();
 let uidCounter = 0;
 
 /**
  * Returns a session-stable uid for a chat message object.
- * @param {unknown} message Stored chat message
- * @returns {string} Stable uid, or '' for non-object input
  */
-export function getMessageUid(message) {
+export function getMessageUid(message: unknown): string {
     if (!message || typeof message !== 'object') {
         return '';
     }
@@ -31,11 +29,8 @@ export function getMessageUid(message) {
 /**
  * Copy a stable session UID from a previously mounted message object onto its
  * reloaded replacement when the message identity is unchanged.
- * @param {unknown} fromMessage
- * @param {unknown} toMessage
- * @returns {string}
  */
-export function preserveMessageUid(fromMessage, toMessage) {
+export function preserveMessageUid(fromMessage: unknown, toMessage: unknown): string {
     if (!toMessage || typeof toMessage !== 'object') {
         return '';
     }

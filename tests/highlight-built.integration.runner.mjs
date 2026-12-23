@@ -16,7 +16,7 @@ import { REACT_LOGIN_BASE_PATH } from '../src/react-login-feature.ts';
 
 const app = express();
 app.use(REACT_LOGIN_BASE_PATH, getReactLoginServeMiddleware());
-app.get('/highlight-helper.js', (req, res) => res.sendFile(path.resolve('app/lib/chat/messages/highlight-code-block.js')));
+app.get('/highlight-helper.js', (req, res) => res.sendFile(path.resolve('app/lib/chat/messages/highlight-code-block.ts')));
 app.get('/fixture.html', (req, res) => res.type('html').send('<!doctype html><title>highlight fixture</title>'));
 app.use((req, res) => res.status(404).send('not found'));
 const server = app.listen(0, '127.0.0.1');
@@ -53,7 +53,7 @@ try {
     const size = await sizeStatic(sharedLibsUrl);
     assert.ok(seen.size >= 1, 'the entry transitive static imports must be counted');
     console.log(`startup: raw=${size.raw} gzip=${size.gzip} files=${[...seen].join(',')}`);
-    for (const url of ['/lib.js', '/highlight-chunks/no-such-file.js', '/scripts/message-service.js', '/react/login/workspace/foundation.js']) {
+    for (const url of ['/lib.js', '/highlight-chunks/no-such-file.js', '/scripts/message-service.ts', '/react/login/workspace/foundation.js']) {
         assert.equal((await fetch(origin + url)).status, 404, url);
     }
 

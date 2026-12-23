@@ -5,7 +5,7 @@ import { chat, chat_metadata, isChatSaving, editedMessageId as this_edit_mes_id,
 import { getStreamingControlState } from '../../lib/chat/runtime/chat-streaming-control-state.ts';
 import { getMainChatStreamingTransportState } from '../../lib/chat/runtime/main-chat-streaming-transport-state.ts';
 import { workspaceGeneration, getWorkspaceSendReplyViewport, getFailedWorkspaceReply, itemizedPrompts } from '../../lib/generation/runtime.js';
-import { buildMainChatRowLifecycleContract, buildMainChatWindowingContract } from '../../lib/chat/messages/chat-message-render-descriptor.js';
+import { buildMainChatRowLifecycleContract, buildMainChatWindowingContract } from '../../lib/chat/messages/chat-message-render-descriptor.ts';
 import { buildMainChatSnapshotFromLegacyChat } from '../../lib/chat/chat-render-model.js';
 import { characters, this_chid, name2, default_user_avatar, getThumbnailUrl, getCurrentChatId } from '../../lib/characters/workspace-characters.ts';
 import { name1 } from '../../lib/generation/prompt-runtime.js';
@@ -16,7 +16,7 @@ import { t } from '../../lib/i18n/runtime.ts';
 import { formatLocaleDateTime } from '../../lib/i18n/ui-locale.ts';
 import { isCharacterExternalMediaAllowed } from '../../lib/chat/external-media-policy.ts';
 import { power_user } from '../../lib/settings/power-user.ts';
-import { formatGenerationTimer, getMediaDisplay, messageFormatting } from '../../lib/chat/messages/message-service.js';
+import { formatGenerationTimer, getMediaDisplay, messageFormatting } from '../../lib/chat/messages/message-service.ts';
 import { timestampToMoment } from '../../lib/utils/index.ts';
 import { buildGreetingOptions, canSwitchGreeting } from '../../lib/chat/greetings.ts';
 import { getChatMemoryDisplayItems } from '../../lib/chat/memory/chat-memory-service.ts';

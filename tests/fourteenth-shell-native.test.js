@@ -1,15 +1,16 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import * as authoring from '../app/lib/characters/authoring-ops.js';
 
 test('shell handler source has no jQuery or synthetic-event trust substitution', () => {
-    const effects = readFileSync(new URL('../app/lib/chat/messages/message-dom-effects.js', import.meta.url), 'utf8');
+    const effects = readFileSync(new URL('../app/lib/chat/messages/message-dom-effects.ts', import.meta.url), 'utf8');
     expect(effects).not.toMatch(/\$\s*\(|\bjQuery\b|\bisTrigger\b|\bisTrusted\b/);
 });
 
 test('textarea autofit preserves native chat scroll while updating height', () => {
-    const source = readFileSync(new URL('../app/lib/chat/messages/message-dom-effects.js', import.meta.url), 'utf8');
-    const start = source.indexOf('        function autoFitEditTextArea(e) {');
+    const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/messages/message-dom-effects.ts', import.meta.url), 'utf8'), { mode: 'strip' });
+    const start = source.indexOf('        function autoFitEditTextArea(');
     const end = source.indexOf('        const autoFitEditTextAreaDebounced', start);
     expect(start).toBeGreaterThanOrEqual(0);
     const chat = { scrollTop: 31 };

@@ -80,7 +80,7 @@ import {
     ReasoningHandler,
     updateReasoningUI,
 } from '../chat/reasoning/reasoning.ts';
-import { sendSystemMessage, system_message_types } from '../chat/messages/system-messages.js';
+import { sendSystemMessage, system_message_types } from '../chat/messages/system-messages.ts';
 import { animation_duration } from '../workspace-motion.ts';
 import {
     addCopyToCodeBlocks,
@@ -92,7 +92,7 @@ import {
     processImageAttachment,
     saveReply,
     scrollChatToBottom,
-} from '../chat/messages/message-service.js';
+} from '../chat/messages/message-service.ts';
 import { saveChatConditional, saveChatDebounced } from '../chat/chat-ops-service.js';
 import {
     redisplayChat,

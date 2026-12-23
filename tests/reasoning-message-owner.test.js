@@ -22,7 +22,7 @@ describe('reasoning message owner', () => {
         };
         const mock = (path, factory) => vi.doMock(path, factory);
 
-        mock('../app/lib/chat/messages/message-service.js', () => ({ messageFormatting: vi.fn(), updateMessageBlock: update }));
+        mock('../app/lib/chat/messages/message-service.ts', () => ({ messageFormatting: vi.fn(), updateMessageBlock: update }));
 
         mock('../app/lib/events.ts', () => ({ eventSource: { on: (name, handler) => events.set(name, handler) }, event_types: { MESSAGE_RECEIVED: 'received', MESSAGE_UPDATED: 'updated', GENERATION_STOPPED: 'stopped', GENERATION_ENDED: 'ended', CHAT_CHANGED: 'changed' } }));
         mock('../app/lib/regex/engine.ts', () => ({ getRegexedString: x => `regex:${x}`, regex_placement: { REASONING: 5 } }));

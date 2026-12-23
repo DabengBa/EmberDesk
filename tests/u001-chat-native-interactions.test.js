@@ -243,7 +243,7 @@ test('creator styles button registers natively and preserves its state classes',
     expect(event.stopPropagation).toHaveBeenCalled();
     expect(dialog).toHaveBeenCalled();
 
-    const styles = readFileSync(new URL('../app/lib/chat/messages/chat-creator-styles.js', import.meta.url), 'utf8');
+    const styles = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/messages/chat-creator-styles.ts', import.meta.url), 'utf8'), { mode: 'strip' });
     const fn = styles.slice(styles.indexOf('function setGlobalStylesButtonClass('));
     const setClass = new Function('document', '$', `${fn}; return setGlobalStylesButtonClass;`)(document, env.$);
     setClass(null);

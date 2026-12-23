@@ -1,17 +1,17 @@
-import { getChatMessageUiPorts } from '../messages/ui-ports.js';
+import { getChatMessageUiPorts } from '../messages/ui-ports.ts';
 import { chat, chat_metadata, updateChatMetadata } from '../../../stores/chat-store.ts';
 import { clearChat, printMessages, saveChatConditional } from '../chat-ops-service.js';
-import { getSystemMessageByType, system_message_types } from '../messages/system-messages.js';
+import { getSystemMessageByType, system_message_types } from '../messages/system-messages.ts';
 import { requireGenerationShellContext } from '../../generation/service-shell.ts';
 import { eventSource, event_types } from '../../events.ts';
 import { download, getFileText, isSameFile } from '../../utils/index.ts';
 import toastr from '../../notifications.ts';
 import { t } from '../../i18n/runtime.ts';
 import { MEDIA_DISPLAY, SWIPE_DIRECTION } from '../../constants.ts';
-import { appendMediaToMessage, getMediaDisplay, getMediaIndex } from '../messages/message-service.js';
+import { appendMediaToMessage, getMediaDisplay, getMediaIndex } from '../messages/message-service.ts';
 import { deleteMessageFile, embedMessageFile, onFileAttach, viewMessageFile } from './chat-attachments.ts';
 import { deleteMessageMedia, expandMessageMedia, switchMessageMediaDisplay } from './chat-media-viewer.ts';
-import { checkForCreatorNotesStyles, openGlobalStylesPreferenceDialog } from '../messages/chat-creator-styles.js';
+import { checkForCreatorNotesStyles, openGlobalStylesPreferenceDialog } from '../messages/chat-creator-styles.ts';
 
 export type MergeAttachmentFilesFn = (
     existing: Iterable<File>,
@@ -177,7 +177,7 @@ function registerFileDropZone(mergeAttachmentFiles: MergeAttachmentFilesFn): voi
         event.stopPropagation();
         await handleFileAttach(Array.from(event.clipboardData.files));
     });
-    const uiPorts: any = getChatMessageUiPorts();
+    const uiPorts = getChatMessageUiPorts();
     new uiPorts.DragAndDropHandler('#form_sheld', async (files: File[]) => handleFileAttach(files));
 
     async function handleFileAttach(files: File[]): Promise<void> {
@@ -290,7 +290,7 @@ function registerEditorMaximize(): void {
         }
         const { wrapper, textarea, contentEditable } = createExpandedEditor(bro);
         installEditorTabHandling(textarea, this.getAttribute('data-tab'));
-        const uiPorts: any = getChatMessageUiPorts();
+        const uiPorts = getChatMessageUiPorts();
         await uiPorts.callGenericPopup(wrapper, uiPorts.POPUP_TYPE.TEXT, '', {
             wide: true,
             large: true,

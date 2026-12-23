@@ -1,5 +1,6 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 
 const source = readFileSync(new URL('../app/components/main-chat/main-chat-runtime.ts', import.meta.url), 'utf8');
 
@@ -10,7 +11,7 @@ test('bulk message selection has no legacy row delegate', () => {
 });
 
 test('native avatar delegate opens and closes after animation', () => {
-    const source = readFileSync(new URL('../app/lib/chat/messages/message-dom-effects.js', import.meta.url), 'utf8');
+    const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/messages/message-dom-effects.ts', import.meta.url), 'utf8'), { mode: 'strip' });
     const start = source.indexOf('    document.addEventListener(\'click\', event => {\n        const target = event.target instanceof Element');
     const end = source.lastIndexOf('\n}');
     expect(start).toBeGreaterThanOrEqual(0);

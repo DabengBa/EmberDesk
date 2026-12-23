@@ -3,7 +3,7 @@ import { expect, vi, test } from 'vitest';
 vi.doMock('../app/lib/notifications.ts', () => ({ default: {} }));
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: {}, event_types: {} }));
 const { registerMessageShellContext } = await import('../app/lib/chat/message-shell-context.ts');
-const { updateMessageElement } = await import('../app/lib/chat/messages/message-service.js');
+const { updateMessageElement } = await import('../app/lib/chat/messages/message-service.ts');
 
 test('compatibility row adapter preserves identity and schedules a React refresh without mutating the row', () => {
     const refresh = vi.fn();

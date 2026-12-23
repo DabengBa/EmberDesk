@@ -190,7 +190,7 @@ describe('Wave B React surfaces', () => {
         expect(component).toContain('threshold: 0.2');
 
         const row = (readRepoFile('app/components/main-chat/MainChatMessageRow.tsx') + readRepoFile('app/components/main-chat/MainChatMessageRowFragments.tsx') + readRepoFile('app/components/main-chat/message-row-presentation.ts'));
-        const systemMessages = readRepoFile('app/lib/chat/messages/system-messages.js');
+        const systemMessages = readRepoFile('app/lib/chat/messages/system-messages.ts');
         expect(row).toContain('message.extraType === \'macros\'');
         expect(row).toContain('<MacroBrowserPanel');
         expect(row).toContain('getAllMacros({ excludeHiddenAliases: true })');

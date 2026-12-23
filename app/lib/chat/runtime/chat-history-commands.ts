@@ -1,4 +1,4 @@
-import { getChatMessageUiPorts } from '../messages/ui-ports.js';
+import { getChatMessageUiPorts } from '../messages/ui-ports.ts';
 import { Popup } from '../../dialogs/popup.ts';
 import { loader } from '../../dom/action-loader.ts';
 import toastr from '../../notifications.ts';
@@ -89,7 +89,7 @@ export function createChatHistoryCommands({
                     file.className = 'chat-file-name';
                     file.textContent = deleteFileName;
                     content.append(title, file);
-                    const uiPorts: any = getChatMessageUiPorts();
+                    const uiPorts = getChatMessageUiPorts();
                     const result = await uiPorts.callGenericPopup(
                         content,
                         uiPorts.POPUP_TYPE.CONFIRM,
@@ -168,7 +168,7 @@ export function createChatHistoryCommands({
             rename: async (name: string) => { renamed = await renameChat(oldFileName, name); return renamed; },
             failed: () => { errorText.textContent = t`Chat was not renamed. Check the name and connection, then try again.`; errorText.hidden = false; },
         });
-        const uiPorts: any = getChatMessageUiPorts();
+        const uiPorts = getChatMessageUiPorts();
         const result = await uiPorts.callGenericPopup(popupText, uiPorts.POPUP_TYPE.INPUT, oldFileName, {
             okButton: t`Rename chat`,
             cancelButton: t`Cancel`,
@@ -237,7 +237,7 @@ export function createChatHistoryCommands({
                 openHistory();
             },
             confirmNew: async () => {
-                const uiPorts: any = getChatMessageUiPorts();
+                const uiPorts = getChatMessageUiPorts();
                 const isCurrent = captureCurrentTarget();
                 let deleteCurrentChat = false;
                 const result = await Popup.show.confirm(t`Start new chat?`, await renderTemplateAsync('newChatConfirm'), {

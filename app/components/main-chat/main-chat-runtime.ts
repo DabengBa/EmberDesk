@@ -31,7 +31,7 @@ import { getMainChatFailure, showMainChatFailure } from '../../lib/chat/runtime/
 import {
     replaceGenerationRecoveryMessage,
     scrollChatToBottom,
-} from '../../lib/chat/messages/message-service.js';
+} from '../../lib/chat/messages/message-service.ts';
 
 import {
     loadEarlierChatMessages,

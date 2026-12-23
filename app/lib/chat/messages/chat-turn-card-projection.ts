@@ -8,14 +8,29 @@
  * @typedef {{id: string, kind?: 'message'|'summary', role?: string, rootClassNames?: readonly string[], hidden?: boolean, expanded?: boolean}} ChatTurnCardEntry
  */
 
+export interface ChatTurnCardEntry {
+    id: string;
+    kind?: 'message' | 'summary';
+    role?: string;
+    rootClassNames?: readonly string[];
+    hidden?: boolean;
+    expanded?: boolean;
+}
+
+export type ChatTurnCardPosition = 'single' | 'start' | 'middle' | 'end';
+
+export interface ChatTurnCardAssignment {
+    turnId: string;
+    position: ChatTurnCardPosition;
+}
+
 const HIDDEN_CLASS = 'replyPipelineHidden';
 
 /**
  * Rows carrying the hidden marker are styled `display: none` by the
  * stylesheet, so they occupy no space in the card.
- * @param {ChatTurnCardEntry} entry
  */
-function isHidden(entry) {
+function isHidden(entry: ChatTurnCardEntry): boolean {
     return entry.hidden === true || entry.rootClassNames?.includes(HIDDEN_CLASS) === true;
 }
 
@@ -31,7 +46,7 @@ function isHidden(entry) {
  * @param {ChatTurnCardEntry[]} entries
  * @param {number} index
  */
-function startsTurnCard(entries, index) {
+function startsTurnCard(entries: readonly ChatTurnCardEntry[], index: number): boolean {
     const entry = entries[index];
     if (entry.kind === 'summary') {
         return true;
@@ -57,8 +72,8 @@ function startsTurnCard(entries, index) {
  * @param {ChatTurnCardEntry[]} entries Rendered card entries, in DOM order
  * @returns {Map<string, {turnId: string, position: 'single'|'start'|'middle'|'end'}>}
  */
-export function projectChatTurnCards(entries) {
-    const assignments = new Map();
+export function projectChatTurnCards(entries: readonly ChatTurnCardEntry[]): Map<string, ChatTurnCardAssignment> {
+    const assignments = new Map<string, ChatTurnCardAssignment>();
     let start = 0;
     while (start < entries.length) {
         let end = start + 1;
@@ -68,7 +83,7 @@ export function projectChatTurnCards(entries) {
         // The card is named after the entry that visually opens it; for a
         // window-truncated fragment that is the first row still on screen.
         const turnId = entries[start].id;
-        const visible = [];
+        const visible: number[] = [];
         for (let index = start; index < end; index += 1) {
             if (!isHidden(entries[index])) {
                 visible.push(index);
@@ -81,14 +96,14 @@ export function projectChatTurnCards(entries) {
                 visible.push(index);
             }
         }
-        const positions = new Map();
+        const positions = new Map<number, ChatTurnCardPosition>();
         for (let slot = 0; slot < visible.length; slot += 1) {
-            const position = visible.length === 1 ? 'single'
+            const position: ChatTurnCardPosition = visible.length === 1 ? 'single'
                 : slot === 0 ? 'start'
                     : slot === visible.length - 1 ? 'end' : 'middle';
             positions.set(visible[slot], position);
         }
-        let lastPosition = null;
+        let lastPosition: ChatTurnCardPosition | undefined;
         for (let index = start; index < end; index += 1) {
             const position = positions.get(index);
             if (position !== undefined) {
@@ -98,7 +113,7 @@ export function projectChatTurnCards(entries) {
                 // corner instead of spending one on a row nobody can see.
                 lastPosition ??= positions.get(visible[0]);
             }
-            assignments.set(entries[index].id, { turnId, position: lastPosition });
+            assignments.set(entries[index].id, { turnId, position: lastPosition! });
         }
         start = end;
     }

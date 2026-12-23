@@ -1,7 +1,7 @@
-import { getChatMessageUiPorts } from '../messages/ui-ports.js';
+import { getChatMessageUiPorts } from '../messages/ui-ports.ts';
 import { chat } from '../../../stores/chat-store.ts';
 import { saveChatConditional } from '../chat-ops-service.js';
-import { addCopyToCodeBlocks, appendMediaToMessage } from '../messages/message-service.js';
+import { addCopyToCodeBlocks, appendMediaToMessage } from '../messages/message-service.ts';
 import { t } from '../../i18n/runtime.ts';
 import { clamp } from '../../utils/index.ts';
 import { MEDIA_TYPE, SCROLL_BEHAVIOR } from '../../constants.ts';
@@ -96,7 +96,7 @@ export function expandMessageMedia(messageId: number, mediaIndex: number): HTMLV
     }
 
     const { mediaElement, mediaContainer, mediaHolder } = createMediaPreview(mediaAttachment, title);
-    const uiPorts: any = getChatMessageUiPorts();
+    const uiPorts = getChatMessageUiPorts();
     const popup = new uiPorts.Popup(mediaContainer, uiPorts.POPUP_TYPE.DISPLAY, '', { large: true, transparent: true });
     popup.dlg.setAttribute('aria-label', t`Media preview`);
     popup.dlg.style.width = 'unset';
@@ -111,7 +111,7 @@ export function expandMessageMedia(messageId: number, mediaIndex: number): HTMLV
 async function confirmMediaDeletion(): Promise<{ value: any; deleteFromServer: boolean }> {
     const deleteFromServerId = 'delete_media_files_checkbox';
     let deleteFromServer = true;
-    const uiPorts: any = getChatMessageUiPorts();
+    const uiPorts = getChatMessageUiPorts();
     const value = await uiPorts.Popup.show.confirm(t`Delete media from message?`, t`This action can't be undone.`, {
         okButton: t`Delete one`,
         cancelButton: false,
@@ -151,7 +151,7 @@ export async function deleteMessageMedia(messageId: number, mediaIndex: number, 
         const newIndex = mediaIndex > 0 ? mediaIndex - 1 : 0;
         message.extra.media_index = clamp(newIndex, 0, message.extra.media.length - 1);
     }
-    if (value === (getChatMessageUiPorts() as any).POPUP_RESULT.CUSTOM1) {
+    if (value === getChatMessageUiPorts().POPUP_RESULT.CUSTOM1) {
         for (const media of message.extra.media) deleteUrls.push(media.url);
         delete message.extra.media;
         delete message.extra.inline_image;
@@ -164,7 +164,7 @@ export async function deleteMessageMedia(messageId: number, mediaIndex: number, 
         }
     }
     await saveChatConditional();
-    (appendMediaToMessage as any)(message, messageBlock, SCROLL_BEHAVIOR.KEEP);
+    appendMediaToMessage(message, messageBlock, SCROLL_BEHAVIOR.KEEP);
 }
 
 export async function switchMessageMediaDisplay(messageId: number, messageBlock: HTMLElement | null, targetDisplay: string): Promise<void> {
@@ -180,5 +180,5 @@ export async function switchMessageMediaDisplay(messageId: number, messageBlock:
     if (!message.extra || typeof message.extra !== 'object') message.extra = {};
     message.extra.media_display = targetDisplay;
     await saveChatConditional();
-    (appendMediaToMessage as any)(message, messageBlock, SCROLL_BEHAVIOR.KEEP);
+    appendMediaToMessage(message, messageBlock, SCROLL_BEHAVIOR.KEEP);
 }
