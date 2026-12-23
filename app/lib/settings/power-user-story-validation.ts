@@ -13,7 +13,21 @@ interface StoryStringValidationCache {
  */
 export function validateStoryString(storyString: string, params: Record<string, unknown>): void {
     const rawCache = accountStorage.getItem(storage_keys.storyStringValidationCache);
-    const cache: StoryStringValidationCache = (rawCache ? JSON.parse(rawCache) : null) ?? { hashCache: {} };
+    let parsedCache: unknown = null;
+    if (rawCache) {
+        try {
+            parsedCache = JSON.parse(rawCache);
+        } catch {
+            parsedCache = null;
+        }
+    }
+    const cache: StoryStringValidationCache = (
+        parsedCache
+        && typeof parsedCache === 'object'
+        && 'hashCache' in parsedCache
+        && parsedCache.hashCache
+        && typeof parsedCache.hashCache === 'object'
+    ) ? (parsedCache as StoryStringValidationCache) : { hashCache: {} };
 
     const hash = getStringHash(storyString);
 

@@ -272,7 +272,7 @@ export async function writeExtensionFieldBulk(
     for (const avatar of updatedSet) {
         acknowledgeLegacyCharacterWrite(avatar, requestBody.expected_card_json_by_avatar[avatar], result.canonical_card_versions?.[avatar]);
     }
-    for (const character of context.characters ?? []) {
+    for (const character of charactersList) {
         if (!character || !updatedSet.has(character.avatar)) continue;
         character.canonical_card_version = result.canonical_card_versions?.[character.avatar];
 

@@ -87,8 +87,8 @@ function setAccessibilityObserver(): void {
         for (const mutation of mutationsList) {
             if (mutation.type === 'childList') {
                 for (const addedNode of mutation.addedNodes) {
-                    if (addedNode instanceof Element && addedNode.nodeType === Node.ELEMENT_NODE) {
-                        applyA11yRules(addedNode);
+                    if (addedNode.nodeType === Node.ELEMENT_NODE) {
+                        applyA11yRules(addedNode as Element);
                     }
                 }
             }

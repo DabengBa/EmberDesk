@@ -20,11 +20,12 @@ const observer = new MutationObserver(mutations => {
         if (mutation.type !== 'childList') return;
 
         mutation.addedNodes.forEach(node => {
-            if (node instanceof HTMLLinkElement && node.tagName === 'LINK' && node.rel === 'stylesheet') {
-                node.addEventListener('load', () => {
+            if (node.nodeType === Node.ELEMENT_NODE && (node as Element).tagName === 'LINK' && (node as HTMLLinkElement).rel === 'stylesheet') {
+                const linkNode = node as HTMLLinkElement;
+                linkNode.addEventListener('load', () => {
                     try {
-                        if (node.sheet) {
-                            applyDynamicFocusStyles(node.sheet);
+                        if (linkNode.sheet) {
+                            applyDynamicFocusStyles(linkNode.sheet);
                         }
                     } catch (e) {
                         console.warn('Failed to process new stylesheet:', e);

@@ -8,11 +8,10 @@ import { getHotkeyManager, HotkeyManager } from '@tanstack/react-hotkeys';
 import { processWorkspaceHotkeys } from '../app/lib/dom/RossAscends-hotkeys.ts';
 
 const source = name => {
-    const clean = name.replace(/^util\//, '').replace(/\.js$/, '.ts');
-    const subdir = (clean === 'power-user.ts' || clean === 'feature-settings.ts') ? 'settings' : 'dom';
-    return stripTypeScriptTypes(readFileSync(new URL(`../app/lib/${subdir}/${clean}`, import.meta.url), 'utf8'));
+    const subdir = (name === 'power-user.ts' || name === 'feature-settings.ts') ? 'settings' : 'dom';
+    return stripTypeScriptTypes(readFileSync(new URL(`../app/lib/${subdir}/${name}`, import.meta.url), 'utf8'));
 };
-const dragSource = source('util/RossAscends-drag.ts');
+const dragSource = source('RossAscends-drag.ts');
 function extractDragHelper(signature) {
     const prefix = `${signature.split('(')[0]}(`;
     const start = dragSource.indexOf(prefix);
@@ -29,7 +28,7 @@ function extract(text, signature) {
 }
 
 test('connection status uses the live settings projection', () => {
-    const ross = source('RossAscends-mods.js');
+    const ross = source('RossAscends-mods.ts');
     assert.match(ross, /import\s*\{[^}]*\bonline_status\b[^}]*\}\s*from '\.\.\/settings\/workspace-settings\.ts'/s);
     assert.doesNotMatch(ross, /getWorkspaceOnlineStatus|getWorkspaceMainApi/);
     let status = 'no_connection';
@@ -49,8 +48,8 @@ test('connection status uses the live settings projection', () => {
 });
 
 test('token counting caches, invalidates and updates totals without jQuery', async () => {
-    const ross = source('RossAscends-mods.js');
-    const power = source('power-user.js');
+    const ross = source('RossAscends-mods.ts');
+    const power = source('power-user.ts');
     const input = { value: 'hello', dataset: {} };
     const counter = { dataset: { tokenCounter: 'input', tokenPermanent: 'true' }, textContent: '' };
     const classes = { toggle(name, value) { this[name] = value; } };
@@ -68,13 +67,13 @@ test('token counting caches, invalidates and updates totals without jQuery', asy
 });
 
 test('settings modules contain no jQuery dependency', () => {
-    for (const file of ['RossAscends-mods.js', 'power-user.js', 'feature-settings.js']) {
+    for (const file of ['RossAscends-mods.ts', 'power-user.ts', 'feature-settings.ts']) {
         assert.doesNotMatch(source(file), /\bjQuery\s*[.(]|\$\s*\(/, file);
     }
 });
 
 test('native drag moves from the header, clamps on style mutation and unbinds on reinitialization', () => {
-    const ross = source('RossAscends-mods.js');
+    const ross = source('RossAscends-mods.ts');
     const emitter = () => ({ listeners: {}, addEventListener(type, fn) { (this.listeners[type] ??= new Set()).add(fn); }, removeEventListener(type, fn) { this.listeners[type]?.delete(fn); }, fire(type, event) { for (const fn of this.listeners[type] ?? []) fn(event); } });
     const doc = emitter(); const header = emitter(); const element = emitter();
     Object.assign(element, { id: 'panel', style: { width: '100px', height: '100px', top: '10px', left: '10px' }, offsetWidth: 100, classList: { contains: () => false }, setAttribute(name, value) { this[name] = value; }, getBoundingClientRect() { return { left: 10, top: 10, right: 110, bottom: 110 }; } });
@@ -127,7 +126,7 @@ test('native drag moves from the header, clamps on style mutation and unbinds on
 });
 
 test('reduced motion updates native classes and duration', () => {
-    const power = source('power-user.js');
+    const power = source('power-user.ts');
     const classes = { toggle(name, value) { this[name] = value; } };
     let duration;
     const apply = runInNewContext(`(${extract(power, 'function switchReducedMotion()')})`, {
@@ -139,7 +138,7 @@ test('reduced motion updates native classes and duration', () => {
 
 test('Escape honors React preventDefault and otherwise reaches drawer handlers in order', async () => {
     HotkeyManager.resetInstance();
-    const ross = source('RossAscends-mods.js');
+    const ross = source('RossAscends-mods.ts');
     const handlers = {};
     const win = { innerWidth: 1200, addEventListener: (type, fn) => { handlers[`window:${type}`] = fn; }, removeEventListener() {} };
     const doc = { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener: (type, fn) => { handlers[`document:${type}`] = fn; }, removeEventListener() {} };

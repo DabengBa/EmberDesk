@@ -8,7 +8,7 @@ export interface FuzzySearchKey<T = any> {
     getFn?: (obj: T) => string;
 }
 
-export type FuzzySearchCacheMap = Record<string, { resultMap: Map<string, any> }>;
+export type FuzzySearchCacheMap = Record<string, { resultMap: Map<string, FuseResult<any>[]> }>;
 
 /**
  * Common function to perform fuzzy search with optional caching
@@ -24,7 +24,7 @@ export function performFuzzySearch<T>(
     if (fuzzySearchCaches) {
         const cache = fuzzySearchCaches[type];
         if (cache?.resultMap.has(searchValue)) {
-            return cache.resultMap.get(searchValue);
+            return cache.resultMap.get(searchValue) as FuseResult<T>[];
         }
     }
 
@@ -40,7 +40,7 @@ export function performFuzzySearch<T>(
 
     // Store in cache if provided
     if (fuzzySearchCaches) {
-        fuzzySearchCaches[type].resultMap.set(searchValue, results);
+        fuzzySearchCaches[type]?.resultMap.set(searchValue, results);
     }
     return results;
 }

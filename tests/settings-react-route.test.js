@@ -903,8 +903,8 @@ describe('settings React route flag', () => {
         const helperSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'settings-helpers.js'), 'utf8');
         const workspaceHostSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'workspace', 'WorkspaceHost.tsx'), 'utf8');
         const portSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'settings', 'runtime-port.ts'), 'utf8');
-        const providerSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'settings', 'react-runtime-provider.js'), 'utf8');
-        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'settings', 'runtime.js'), 'utf8');
+        const providerSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'settings', 'react-runtime-provider.ts'), 'utf8');
+        const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'settings', 'runtime.ts'), 'utf8');
 
         // The user-settings-block drawer is retired: its Frontend Frames
         // controls merged into the providers tab as bound form fields.

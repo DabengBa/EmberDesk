@@ -151,7 +151,7 @@ function publishForm(
     ports: RuntimeSettingsPersistencePorts,
     state: PersistenceState,
     document: Record<string, any>,
-    revision: number,
+    revision: number | null | undefined,
     editedPaths: string[][] | undefined,
     apply: (canApply: (path: string[]) => boolean) => void,
 ): void {
@@ -161,7 +161,7 @@ function publishForm(
     if (!state.known || !Number.isSafeInteger(revision)) return;
     const saved = { ...document };
     delete saved.settings_revision;
-    publish(ports, state, saved, revision);
+    publish(ports, state, saved, revision as number);
     for (const { path, value } of settingsChanges(before, snapshot(ports, state))) {
         setSettingsValue(state.liveBaseline!, path, value);
         setSettingsValue(state.known, path, settingsValue(saved, path));
@@ -378,7 +378,7 @@ export function createRuntimeSettingsPersistence(ports: RuntimeSettingsPersisten
         initialize: (document: Record<string, any>, revision: number) => initialize(ports, state, document, revision),
         publishForm: (
             document: Record<string, any>,
-            revision: number,
+            revision: number | null | undefined,
             editedPaths: string[][] | undefined,
             apply: (canApply: (path: string[]) => boolean) => void,
         ) => publishForm(ports, state, document, revision, editedPaths, apply),

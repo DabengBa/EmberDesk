@@ -247,7 +247,7 @@ function createDragHandlers(element: HTMLElement, state: DragState, deps: DragCo
     }
 
     function onHeaderDown(e: MouseEvent): void {
-        if ((e.target as Element | null)?.classList.contains('drag-grabber')) {
+        if ((e.target as Element | null)?.classList?.contains('drag-grabber')) {
             observer.observe(element, { attributes: true, attributeFilter: ['style'] });
             dragMouseDown(e);
         }
@@ -288,8 +288,9 @@ function createDragHandlers(element: HTMLElement, state: DragState, deps: DragCo
 export function createDragController(deps: DragControllerDeps): () => void {
     const state = createDragState();
     deps.dragCleanups?.get(deps.element)?.();
-    deps.dragCleanups?.set(deps.element, () => {});
-    return createDragHandlers(deps.element, state, deps);
+    const cleanup = createDragHandlers(deps.element, state, deps);
+    deps.dragCleanups?.set(deps.element, cleanup);
+    return cleanup;
 }
 
 function createDragState(): DragState {

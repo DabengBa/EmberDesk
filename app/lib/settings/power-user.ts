@@ -175,7 +175,7 @@ export function applyStylePins(): void {
 //MARK: loadPowerUser
 export async function loadPowerUserSettings(settings: Record<string, any>): Promise<void> {
     // Load from the settings payload
-    if (settings.power_user !== undefined) {
+    if (settings.power_user && typeof settings.power_user === 'object') {
         if (Object.hasOwn(settings.power_user, 'auto_sort_tags') && !Object.hasOwn(settings.power_user, 'tag_sort_mode')) {
             settings.power_user.tag_sort_mode = settings.power_user.auto_sort_tags ? tag_sort_mode.ALPHABETICAL : tag_sort_mode.MANUAL;
             delete settings.power_user.auto_sort_tags;
@@ -271,7 +271,7 @@ export function renderStoryString(
 }
 
 const sortFunc = (a: Record<string, any>, b: Record<string, any>): number => (
-    power_user.sort_order == 'asc' ? compareFunc(a, b) : compareFunc(b, a)
+    power_user.sort_order === 'asc' ? compareFunc(a, b) : compareFunc(b, a)
 );
 
 const compareFunc = (first: Record<string, any>, second: Record<string, any>): number => {
@@ -291,7 +291,7 @@ const compareFunc = (first: Record<string, any>, second: Record<string, any>): n
             if (a === b) return 0;         // Sort equal values normally
             return a < b ? -1 : 1;         // Sort non-boolean values normally
         default:
-            return typeof a == 'string'
+            return typeof a === 'string'
                 ? a.localeCompare(b)
                 : a - b;
     }

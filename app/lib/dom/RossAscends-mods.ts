@@ -56,13 +56,14 @@ const countTokensShortDebounced = debounce(RA_CountCharTokens, debounce_timeout.
 
 const observer = new MutationObserver(function (mutations) {
     mutations.forEach(function (mutation) {
-        if (!(mutation.target instanceof HTMLElement)) {
+        if (mutation.target.nodeType !== Node.ELEMENT_NODE) {
             return;
         }
-        if (mutation.target.parentNode === SelectedCharacterTab) {
+        const targetElement = mutation.target as Element;
+        if (targetElement.parentNode === SelectedCharacterTab) {
             countTokensShortDebounced();
-        } else if (mutation.target.classList.contains('mes_text')) {
-            for (const element of mutation.target.getElementsByTagName('math')) {
+        } else if (targetElement.classList?.contains('mes_text')) {
+            for (const element of targetElement.getElementsByTagName('math')) {
                 element.childNodes.forEach(function (child) {
                     if (child.nodeType === Node.TEXT_NODE) {
                         child.textContent = '';

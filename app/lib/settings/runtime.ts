@@ -115,7 +115,7 @@ const reactRuntimePort = createReactRuntimeProvider({
                 Number.isInteger(numericAnchorId) && numericAnchorId >= 0 ? numericAnchorId : null,
             );
         },
-        saveSettings: (savedDoc, baseline, revision, editedPaths) => runtimeSettingsPersistence.publishForm(savedDoc, revision as number, editedPaths, canApply => {
+        saveSettings: (savedDoc, baseline, revision, editedPaths) => runtimeSettingsPersistence.publishForm(savedDoc, revision, editedPaths, canApply => {
             // A response already in flight may arrive after a runtime conflict.
             // Do not let it replace any of the still-unreconciled local values.
             if (runtimeSettingsConflict.hasConflict()) return;
