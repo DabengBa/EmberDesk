@@ -2,7 +2,7 @@ import { Component, useEffect, useSyncExternalStore, type ReactNode } from 'reac
 import { translate } from '../../lib/i18n/index.ts';
 import { getWorkspaceMainChat, getWorkspaceMainChatServerSnapshot, subscribeWorkspaceMainChat } from '../../lib/chat/main-chat-store';
 import { MainChatMessageListWorkspacePanel } from '../main-chat/MainChatMessageListWorkspacePanel';
-import { clearMainChatFailure, showMainChatFailure } from '../../lib/chat/runtime/main-chat-failure.js';
+import { clearMainChatFailure, showMainChatFailure } from '../../lib/chat/runtime/main-chat-failure.ts';
 
 type Revision = NonNullable<ReturnType<typeof getWorkspaceMainChat>>;
 

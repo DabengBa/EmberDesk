@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { createChatMemoryCore } from '../app/lib/chat/memory/chat-memory-shared.js';
-import { stripPipelineMarkup } from '../app/lib/chat/memory/pipeline-markup.js';
+import { createChatMemoryCore } from '../app/lib/chat/memory/chat-memory-shared.ts';
+import { stripPipelineMarkup } from '../app/lib/chat/memory/pipeline-markup.ts';
 import { array, record, ServerPromptError, string, type RecordView, type ServerPromptSnapshot } from './server-prompt/snapshot.ts';
 import type { Role } from './server-prompt/world-info.ts';
 import type { ServerPromptRuntime } from './server-prompt.ts';

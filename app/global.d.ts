@@ -191,7 +191,7 @@ declare global {
 
 }
 
-//Overrides for app/lib/chat/runtime/chats.js
+//Overrides for app/lib/chat/runtime/chats.ts
 declare module 'dompurify' {
     interface Config {
         MESSAGE_SANITIZE?: boolean;

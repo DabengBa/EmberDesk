@@ -5,7 +5,7 @@ import { stripTypeScriptTypes } from 'node:module';
 const read = name => {
     const map = {
         utils: '../app/lib/utils/utils.ts',
-        'chat-interactions': '../app/lib/chat/runtime/chat-interactions.js',
+        'chat-interactions': '../app/lib/chat/runtime/chat-interactions.ts',
     };
     const target = map[name];
     if (!target) throw new Error(`Unmapped native module key: ${name}`);
@@ -76,7 +76,7 @@ test('image swipe emits the native row before save and media refresh even if $ e
 });
 
 test('message adapters no longer use jQuery or collection-specific shell contracts', () => {
-    for (const file of ['app/lib/chat/messages/message-service.js', 'app/lib/chat/runtime/chats.js', 'app/lib/chat/chat-ops-service.js', 'app/lib/generation/service.ts']) {
+    for (const file of ['app/lib/chat/messages/message-service.js', 'app/lib/chat/runtime/chats.ts', 'app/lib/chat/chat-ops-service.js', 'app/lib/generation/service.ts']) {
         const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
         expect(source).not.toMatch(/\.jquery\b|\.pushStack\(|typeof \$ === 'function'|chatElement\?\.\[0\]|chatElement\[0\]/);
     }

@@ -1,7 +1,7 @@
 import { getPresetManager } from './presets/preset-manager.js';
 import { extractJsonFromData, extractMessageFromData } from './response-data.js';
 import { getRequestHeaders } from '../request-context.ts';
-import { extractReasoningFromData, removeReasoningFromString } from '../chat/reasoning/reasoning.js';
+import { extractReasoningFromData, removeReasoningFromString } from '../chat/reasoning/reasoning.ts';
 import { getStreamingReply, tryParseStreamingError, createGenerationParameters, settingsToUpdate, oai_settings } from './openai/openai.js';
 import EventSourceStream from './sse-stream.js';
 import { getContext as getRuntimeContext } from './ui-ports.js';

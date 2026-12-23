@@ -15,7 +15,7 @@ describe('retired Advanced Formatting drawer', () => {
 
     test('retired drawer element ids are not rebound by legacy modules', () => {
         const powerUser = readRepoFile('app/lib/settings/power-user.ts');
-        const reasoning = readRepoFile('app/lib/chat/reasoning/reasoning.js');
+        const reasoning = readRepoFile('app/lib/chat/reasoning/reasoning.ts');
 
         for (const source of [powerUser, reasoning]) {
             expect(source).not.toContain('#sysprompt_select');

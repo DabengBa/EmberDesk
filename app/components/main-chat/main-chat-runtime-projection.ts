@@ -2,8 +2,8 @@ import { createMainChatGenerationTransportProjection, streamingProcessor, findRe
 import { createMainChatRowState } from '../../lib/chat/index.js';
 import { animation_duration } from '../../lib/workspace-motion.ts';
 import { chat, chat_metadata, isChatSaving, editedMessageId as this_edit_mes_id, type MainChatSnapshot } from '../../stores/chat-store.ts';
-import { getStreamingControlState } from '../../lib/chat/runtime/chat-streaming-control-state.js';
-import { getMainChatStreamingTransportState } from '../../lib/chat/runtime/main-chat-streaming-transport-state.js';
+import { getStreamingControlState } from '../../lib/chat/runtime/chat-streaming-control-state.ts';
+import { getMainChatStreamingTransportState } from '../../lib/chat/runtime/main-chat-streaming-transport-state.ts';
 import { workspaceGeneration, getWorkspaceSendReplyViewport, getFailedWorkspaceReply, itemizedPrompts } from '../../lib/generation/runtime.js';
 import { buildMainChatRowLifecycleContract, buildMainChatWindowingContract } from '../../lib/chat/messages/chat-message-render-descriptor.js';
 import { buildMainChatSnapshotFromLegacyChat } from '../../lib/chat/chat-render-model.js';
@@ -19,9 +19,9 @@ import { power_user } from '../../lib/settings/power-user.ts';
 import { formatGenerationTimer, getMediaDisplay, messageFormatting } from '../../lib/chat/messages/message-service.js';
 import { timestampToMoment } from '../../lib/utils/index.ts';
 import { buildGreetingOptions, canSwitchGreeting } from '../../lib/chat/greetings.ts';
-import { getChatMemoryDisplayItems } from '../../lib/chat/memory/chat-memory-service.js';
+import { getChatMemoryDisplayItems } from '../../lib/chat/memory/chat-memory-service.ts';
 import { getComposerValue, getComposerSnapshot } from '../../stores/composer-store.ts';
-import { getMainChatComposerState } from '../../lib/chat/runtime/main-chat-composer-state.js';
+import { getMainChatComposerState } from '../../lib/chat/runtime/main-chat-composer-state.ts';
 import { settingsOwner } from '../../lib/settings/runtime.ts';
 
 export interface MainChatRuntimeProjectionDeps {

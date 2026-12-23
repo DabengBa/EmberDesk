@@ -66,7 +66,7 @@ import { secret_state, SECRET_KEYS } from './secrets.js';
 import { getRegexedString, regex_placement } from '../regex/engine.ts';
 import { t } from '../i18n/runtime.ts';
 import { getFriendlyTokenizerName, getTokenCountAsync } from '../tokenizers/index.ts';
-import { appendFileContent } from '../chat/runtime/chats.js';
+import { appendFileContent } from '../chat/runtime/chats.ts';
 import { hasPendingFileAttachment } from '../chat/pending-attachment.ts';
 import { getPresetManager } from './presets/preset-manager.js';
 import { Popup } from '../dialogs/popup.ts';
@@ -79,7 +79,7 @@ import {
     PromptReasoning,
     ReasoningHandler,
     updateReasoningUI,
-} from '../chat/reasoning/reasoning.js';
+} from '../chat/reasoning/reasoning.ts';
 import { sendSystemMessage, system_message_types } from '../chat/messages/system-messages.js';
 import { animation_duration } from '../workspace-motion.ts';
 import {

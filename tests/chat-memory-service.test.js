@@ -9,8 +9,8 @@ vi.doMock('../app/lib/request-context.ts', () => ({ getRequestHeaders: () => ({}
 vi.doMock('../app/lib/generation/generation-shell-context.js', () => ({ requireGenerationShellContext: () => ({ state, saveChatConditional: save, scheduleMainChatMessageListPanelRefresh: refresh }) }));
 vi.doMock('../app/lib/constants.ts', () => ({ IGNORE_SYMBOL: 'ignore' }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: value => value }));
-const service = await import('../app/lib/chat/memory/chat-memory-service.js');
-const core = await import('../app/lib/chat/memory/chat-memory-core.js');
+const service = await import('../app/lib/chat/memory/chat-memory-service.ts');
+const core = await import('../app/lib/chat/memory/chat-memory-core.ts');
 
 beforeEach(() => {
     handlers = {};

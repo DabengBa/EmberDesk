@@ -1,7 +1,8 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 
-const source = readFileSync(new URL('../app/lib/chat/runtime/chat-interactions.js', import.meta.url), 'utf8');
+const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/runtime/chat-interactions.ts', import.meta.url), 'utf8'), { mode: 'strip' });
 const initSource = source.slice(source.indexOf('function delegateClick('), source.indexOf('export async function onImageSwiped('));
 const NODE_TYPE_ELEMENT = 1;
 
@@ -96,7 +97,7 @@ test('retired prompt toggles do not dispatch; file-open keeps row indices', asyn
     expect(h.openFile).toHaveBeenCalledWith(8, 3);
 });
 test('embedding twice replaces the prior picker handler and updates the latest message', async () => {
-    const source = readFileSync(new URL('../app/lib/chat/runtime/chat-attachments.js', import.meta.url), 'utf8');
+    const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/runtime/chat-attachments.ts', import.meta.url), 'utf8'), { mode: 'strip' });
     const embedSource = source.slice(source.indexOf('function embedMessageFile('), source.indexOf('\n/**\n * Appends file content'));
     class Input {
         files = [{ name: 'note.txt' }];

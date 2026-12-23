@@ -1,4 +1,4 @@
-import { pipelineTag, stripPipelineMarkup } from '../../chat/memory/pipeline-markup.js';
+import { pipelineTag, stripPipelineMarkup } from '../../chat/memory/pipeline-markup.ts';
 export { stripPipelineMarkup };
 
 /**

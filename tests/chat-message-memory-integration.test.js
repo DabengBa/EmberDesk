@@ -14,8 +14,8 @@ vi.doMock('../app/lib/constants.ts', () => ({ IGNORE_SYMBOL: 'ignore' }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: value => value }));
 
 const { eventSource, event_types } = await import('../app/lib/events.ts');
-const { initChatMemory } = await import('../app/lib/chat/memory/chat-memory-service.js');
-const { partitionChatTurns, computeTurnHash } = await import('../app/lib/chat/memory/chat-memory-core.js');
+const { initChatMemory } = await import('../app/lib/chat/memory/chat-memory-service.ts');
+const { partitionChatTurns, computeTurnHash } = await import('../app/lib/chat/memory/chat-memory-core.ts');
 const { createChatMessageCommands } = await import('../app/components/main-chat/chat-message-commands.ts');
 
 let previousLocalStorage;
