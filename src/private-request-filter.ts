@@ -4,7 +4,7 @@ import tls from 'node:tls';
 import http from 'node:http';
 import https from 'node:https';
 import dns from 'node:dns';
-import ipMatch from 'ip-matching';
+import ipMatch, { type IPMatch } from './ip-matching.ts';
 import { Agent } from 'agent-base';
 import type { AgentConnectOpts } from 'agent-base';
 import { color } from './util.ts';
@@ -21,8 +21,7 @@ type PrivateRequestAgentOptions = {
 
 const LOG_HEADER = '[Private Request Filter]';
 
-/** @type {import('ip-matching').IPMatch[]} */
-const privateIpRanges = [
+const privateIpRanges: IPMatch[] = [
     // Loopback (IPv4)
     ipMatch.getMatch('127.0.0.0/8'),
     // Class A private network
@@ -59,9 +58,8 @@ export function isPrivateIpAddress(address: string): boolean {
 export class PrivateRequestAgent extends Agent {
     /**
      * List of private IP addresses or CIDR ranges to allow
-     * @type {Readonly<import('ip-matching').IPMatch[]>}
      */
-    privateAddressWhitelist: Readonly<import('ip-matching').IPMatch[]> = [];
+    privateAddressWhitelist: readonly IPMatch[] = [];
 
     /**
      * Whether to log blocked requests to the console

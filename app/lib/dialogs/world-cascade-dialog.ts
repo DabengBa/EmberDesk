@@ -1,22 +1,36 @@
 import { t } from '../i18n/runtime.ts';
 import { escapeHtml } from '../utils/index.ts';
-import { POPUP_RESULT } from './popup.js';
-import { createCascadeConfirmPopup, findCascadeCustomButton } from './world-cascade-dialog-popup.js';
+import { POPUP_RESULT } from './popup.ts';
+import { createCascadeConfirmPopup, findCascadeCustomButton } from './world-cascade-dialog-popup.ts';
+
+export interface WorldCascadeItem {
+    name: string;
+    entryCount: number;
+    boundCharacters: unknown[];
+    deleteCandidateAvatars: string[];
+}
+
+export interface WorldCascadeResult {
+    deleteWorlds: string[];
+    clearWorldReferences: boolean;
+}
+
+export interface DeleteConfirmWithCascadeResult extends WorldCascadeResult {
+    confirmed: boolean;
+    deleteChats: boolean;
+}
 
 /**
  * Shows a standalone cascade dialog (used as fallback when caller cannot embed
  * the cascade section into its own confirmation dialog).
- *
- * @param {Array<{ name: string, entryCount: number, boundCharacters: Array, deleteCandidateAvatars: string[] }>} worldInfos
- * @returns {Promise<{ deleteWorlds: string[], clearWorldReferences: boolean } | null>}
  */
-export async function showWorldInfoCascadeDialog(worldInfos) {
+export async function showWorldInfoCascadeDialog(worldInfos: WorldCascadeItem[]): Promise<WorldCascadeResult | null> {
     const html = buildCascadeSectionHtml(worldInfos);
     if (!html) {
         return { deleteWorlds: [], clearWorldReferences: false };
     }
 
-    let capturedCascade = { deleteWorlds: [], clearWorldReferences: false };
+    let capturedCascade: WorldCascadeResult = { deleteWorlds: [], clearWorldReferences: false };
 
     const confirmPolicy = {
         cancelButton: t`Cancel`,
@@ -39,7 +53,7 @@ export async function showWorldInfoCascadeDialog(worldInfos) {
             if (btn) {
                 btn.classList.add('popup-button-danger');
                 btn.addEventListener('click', () => {
-                    document.querySelectorAll('.world-cascade-checkbox').forEach((cb) => { cb.checked = true; });
+                    document.querySelectorAll<HTMLInputElement>('.world-cascade-checkbox').forEach((cb) => { cb.checked = true; });
                     p.complete(POPUP_RESULT.AFFIRMATIVE);
                 });
             }
@@ -57,14 +71,10 @@ export async function showWorldInfoCascadeDialog(worldInfos) {
 
 /**
  * Shows a confirmation dialog with integrated world info section and a "Delete All" button.
- *
- * @param {string} title - Dialog heading text
- * @param {string} content - Combined HTML content (deleteConfirm template + cascade section)
- * @returns {Promise<{ confirmed: boolean, deleteChats: boolean, deleteWorlds: string[], clearWorldReferences: boolean }>}
  */
-export async function showDeleteConfirmWithCascade(title, content) {
+export async function showDeleteConfirmWithCascade(title: string, content: string): Promise<DeleteConfirmWithCascadeResult> {
     let deleteChats = false;
-    let capturedCascade = { deleteWorlds: [], clearWorldReferences: false };
+    let capturedCascade: WorldCascadeResult = { deleteWorlds: [], clearWorldReferences: false };
 
     const fullContent = title ? `<h3>${title}</h3>${content}` : content;
 
@@ -86,14 +96,15 @@ export async function showDeleteConfirmWithCascade(title, content) {
                 btn.classList.add('popup-button-danger');
                 btn.addEventListener('click', () => {
                     const chatCb = document.getElementById('del_char_checkbox');
-                    if (chatCb) chatCb.checked = true;
-                    document.querySelectorAll('.world-cascade-checkbox').forEach((cb) => { cb.checked = true; });
+                    if (chatCb instanceof HTMLInputElement) chatCb.checked = true;
+                    document.querySelectorAll<HTMLInputElement>('.world-cascade-checkbox').forEach((cb) => { cb.checked = true; });
                     p.complete(POPUP_RESULT.AFFIRMATIVE);
                 });
             }
         },
         onClosing: () => {
-            deleteChats = !!document.getElementById('del_char_checkbox')?.checked;
+            const chatCb = document.getElementById('del_char_checkbox');
+            deleteChats = chatCb instanceof HTMLInputElement && chatCb.checked;
             capturedCascade = captureCascadeChoices();
             return true;
         },
@@ -110,11 +121,8 @@ export async function showDeleteConfirmWithCascade(title, content) {
 
 /**
  * Builds the world info section HTML for embedding into the delete confirmation dialog.
- *
- * @param {Array<{ name: string, entryCount: number, boundCharacters: Array, deleteCandidateAvatars: string[] }>} worldInfos
- * @returns {string|null} HTML string to inject, or null if no world infos.
  */
-export function buildCascadeSectionHtml(worldInfos) {
+export function buildCascadeSectionHtml(worldInfos: WorldCascadeItem[] | null | undefined): string | null {
     if (!worldInfos || worldInfos.length === 0) {
         return null;
     }
@@ -156,21 +164,18 @@ export function buildCascadeSectionHtml(worldInfos) {
 /**
  * Captures cascade checkbox values from the popup DOM.
  * Call this inside an onClosing handler, before the DOM is removed.
- *
- * @returns {{ deleteWorlds: string[], clearWorldReferences: boolean }}
  */
-export function captureCascadeChoices() {
-    const deleteWorlds = [];
-    const checkboxes = document.querySelectorAll('.world-cascade-checkbox');
+export function captureCascadeChoices(): WorldCascadeResult {
+    const deleteWorlds: string[] = [];
+    const checkboxes = document.querySelectorAll<HTMLInputElement>('.world-cascade-checkbox');
     for (const cb of checkboxes) {
-        if (cb.checked) {
+        if (cb.checked && cb.dataset.world !== undefined) {
             deleteWorlds.push(cb.dataset.world);
         }
     }
     return { deleteWorlds, clearWorldReferences: false };
 }
 
-/** @param {string} str */
-function escapeAttr(str) {
+function escapeAttr(str: string): string {
     return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 }

@@ -1,6 +1,6 @@
 import toastr from './notifications.js';
 import { t } from './i18n/runtime.ts';
-import { fixToastrForDialogs } from './dialogs/popup.js';
+import { fixToastrForDialogs } from './dialogs/popup.ts';
 
 export function configureWorkspaceToasts() {
     toastr.options = {

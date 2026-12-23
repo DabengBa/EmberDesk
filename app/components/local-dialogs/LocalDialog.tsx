@@ -138,5 +138,5 @@ export function disposeLocalDialogScope(scope: LocalDialogScope): void {
     const cutoff = tickets[Symbol.for('emberdesk.local-dialog.ticket')] ?? 0;
     const dispose = tickets[Symbol.for('emberdesk.local-dialog.dispose')];
     if (typeof dispose === 'function' && typeof cutoff === 'number') dispose(scope, cutoff);
-    else if (typeof cutoff === 'number') void import('../../lib/dialogs/local-dialogs.js').then(module => module.disposeLocalDialogs(scope, cutoff)).catch(error => console.error('Local dialog cleanup failed', error));
+    else if (typeof cutoff === 'number') void import('../../lib/dialogs/local-dialogs.ts').then(module => module.disposeLocalDialogs(scope, cutoff)).catch(error => console.error('Local dialog cleanup failed', error));
 }

@@ -925,8 +925,8 @@ describe('React workspace panels bridge helpers', () => {
         const rowSource = read('app/components/main-chat/MainChatMessageRow.tsx');
         const compatSource = read('app/lib/frontend-frames/index.ts');
         const frameModuleSource = [
-            read('app/lib/frontend-frames/frontend-frame.js'),
-            read('app/lib/frontend-frames/frontend-frame-mount.js'),
+            read('app/lib/frontend-frames/frontend-frame.ts'),
+            read('app/lib/frontend-frames/frontend-frame-mount.ts'),
         ].join('\n');
 
         expect(rowSource).toContain('useFrontendFrames(rowRef, message)');

@@ -58,9 +58,9 @@ import { t } from '../i18n/runtime.ts';
 import { characterGroupOverlay } from './bulk-edit/BulkEditOverlay.js';
 import { registerImportConfirmPorts } from './import-confirm/shell-context.js';
 import { formatCreatorNotes, renderCreatorNotesFragment } from '../chat/style-tags.ts';
-import { POPUP_RESULT, POPUP_TYPE, Popup, callGenericPopup } from '../dialogs/popup.js';
+import { POPUP_RESULT, POPUP_TYPE, Popup, callGenericPopup } from '../dialogs/popup.ts';
 import { renderTemplateAsync, renderTemplateFragment } from '../templates.ts';
-import { showWorldInfoCascadeDialog, buildCascadeSectionHtml, captureCascadeChoices } from '../dialogs/world-cascade-dialog.js';
+import { showWorldInfoCascadeDialog, buildCascadeSectionHtml, captureCascadeChoices } from '../dialogs/world-cascade-dialog.ts';
 import {
     chat,
     chat_metadata,

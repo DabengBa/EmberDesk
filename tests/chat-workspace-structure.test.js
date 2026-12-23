@@ -15,7 +15,7 @@ describe('chat workspace structure', () => {
         const workspaceEffects = readRepoFile('app/styles/workspace-effects.css');
         const frameStyles = (readRepoFile('app/styles/m3-chat.styles.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part1.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part2.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part3.ts') + readRepoFile('app/styles/m3-chat.m3-frame-styles.styles.ts')).match(/\nexport const m3FrameStyles = stylex\.create\(\{[\s\S]*?\n\}\);/)?.[0] ?? '';
         const frameAdapterSource = readRepoFile('app/lib/frontend-frames/index.ts');
-        const frameDomSource = readRepoFile('app/lib/frontend-frames/frontend-frame-mount.js');
+        const frameDomSource = readRepoFile('app/lib/frontend-frames/frontend-frame-mount.ts');
         const cardStyles = (readRepoFile('app/styles/m3-chat.styles.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part1.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part2.ts') + readRepoFile('app/styles/m3-chat.m3-chat-styles.styles-part3.ts') + readRepoFile('app/styles/m3-chat.m3-frame-styles.styles.ts')).match(/\n {4}block: \{[\s\S]*?\n {4}\},/)?.[0] ?? '';
 
         expect(cardStyles).toContain('borderWidth: 0');

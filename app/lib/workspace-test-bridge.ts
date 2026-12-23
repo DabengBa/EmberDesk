@@ -328,9 +328,9 @@ const MODULE_LOADERS: Record<string, ModuleLoader> = {
         ]);
         return { ...ui, ...store };
     },
-    'local-dialogs': () => import('./dialogs/local-dialogs.js') as Promise<Record<string, unknown>>,
+    'local-dialogs': () => import('./dialogs/local-dialogs.ts') as Promise<Record<string, unknown>>,
     'message-service': () => import('./chat/messages/message-service.js') as Promise<Record<string, unknown>>,
-    'popup': () => import('./dialogs/popup.js') as Promise<Record<string, unknown>>,
+    'popup': () => import('./dialogs/popup.ts') as Promise<Record<string, unknown>>,
     'popup-runtime': () => import('../components/local-dialogs/PopupRuntime') as Promise<Record<string, unknown>>,
     'tags': () => import('./tags/index.js') as Promise<Record<string, unknown>>,
     'world-info': () => import('./world-info/world-info.js') as Promise<Record<string, unknown>>,
@@ -344,7 +344,7 @@ const MODULE_LOADERS: Record<string, ModuleLoader> = {
     'workspace-panels-react-bridge': () => import('./workspace/panels-bridge.ts') as Promise<Record<string, unknown>>,
     'utils': () => import('./utils/utils.ts') as Promise<Record<string, unknown>>,
     'main-chat-failure': () => import('./chat/runtime/main-chat-failure.js') as Promise<Record<string, unknown>>,
-    'frontend-frame': () => import('./frontend-frames/frontend-frame.js') as Promise<Record<string, unknown>>,
+    'frontend-frame': () => import('./frontend-frames/frontend-frame.ts') as Promise<Record<string, unknown>>,
     'system-messages': () => import('./chat/messages/system-messages.js') as Promise<Record<string, unknown>>,
     'chat-branch': () => import('./chat/runtime/chat-branch.js') as Promise<Record<string, unknown>>,
     'chat-message-render-service': () => import('./chat/messages/chat-message-render-service.js') as Promise<Record<string, unknown>>,

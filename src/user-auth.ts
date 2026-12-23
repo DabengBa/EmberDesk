@@ -6,7 +6,7 @@ import os from 'node:os';
 
 import storage from 'node-persist';
 import { sync as writeFileAtomicSync } from 'write-file-atomic';
-import ipMatching from 'ip-matching';
+import ipMatching from './ip-matching.ts';
 import { getEnableAccounts, toKey, getAllUserHandles, getAccountVersion } from './user-storage.ts';
 import { getConfigValue, color } from './util.ts';
 import { readSecret, writeSecret } from './endpoints/secrets.ts';

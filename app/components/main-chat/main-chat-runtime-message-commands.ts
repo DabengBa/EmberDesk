@@ -2,7 +2,7 @@ import { createChatMessageCommands } from './chat-message-commands.ts';
 import type { MainChatCommands } from '../../lib/workspace/commands.ts';
 import { createChatMessageRowCommands } from '../../lib/chat/messages/chat-message-row-commands.js';
 import { uuidv4 } from '../../lib/utils/index.ts';
-import { POPUP_TYPE, Popup, callGenericPopup } from '../../lib/dialogs/popup.js';
+import { POPUP_TYPE, Popup, callGenericPopup } from '../../lib/dialogs/popup.ts';
 import { t } from '../../lib/i18n/runtime.ts';
 import { chat, chat_metadata, getChatMetadataSession, editedMessageId as this_edit_mes_id, setEditedMessageId } from '../../stores/chat-store.ts';
 import { characters, this_chid, getCurrentChatId } from '../../lib/characters/workspace-characters.ts';

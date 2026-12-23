@@ -4,7 +4,7 @@ import {
     getCachedFrontendFrameHeight,
     mountFrontendFrames,
     setCachedFrontendFrameHeight,
-} from '../app/lib/frontend-frames/frontend-frame.js';
+} from '../app/lib/frontend-frames/frontend-frame.ts';
 
 function fakeDomForMount(sourceHtml) {
     const iframe = {

@@ -4,7 +4,7 @@ import { getRequestHeaders } from '../request-context.ts';
 import toastr from '../notifications.js';
 import { applyFontIconPickerPresentation } from '../dom/font-icon-picker-presentation.ts';
 import { this_chid, characters, getTagsList, importWorldInfo } from '../characters/workspace-characters.ts';
-import { POPUP_RESULT, POPUP_TYPE, Popup } from '../dialogs/popup.js';
+import { POPUP_RESULT, POPUP_TYPE, Popup } from '../dialogs/popup.ts';
 import { requestExternalCharacterImport } from '../characters/external-import.ts';
 
 export { extractDataFromPng } from './utils-png.ts';

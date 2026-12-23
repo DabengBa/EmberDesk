@@ -12,7 +12,7 @@ import { popupSafariStyles } from './popup-safari.styles';
 import { popupAnimationStyles } from './popup-animation.styles';
 import { importConfirmStyles } from './import-confirm.styles';
 import { popupLayoutStyles } from './popup-layout.styles';
-import type { Popup, PopupOptions, CustomPopupButton, CustomPopupInput } from '../../lib/dialogs/popup.js';
+import type { Popup, PopupOptions, CustomPopupButton, CustomPopupInput } from '../../lib/dialogs/popup.ts';
 
 type PopupValue = string | number | boolean | null | undefined;
 type PopupRefs = Pick<Popup, 'dlg' | 'body' | 'content' | 'mainInput' | 'inputControls' | 'buttonControls' | 'okButton' | 'cancelButton' | 'closeButton' | 'cropWrap' | 'cropImage'>;

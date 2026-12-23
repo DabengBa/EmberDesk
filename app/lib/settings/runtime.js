@@ -407,6 +407,6 @@ export {
 } from './feature-settings.js';
 export { power_user, registerDebugFunction, forceCharacterEditorTokenize } from './power-user.js';
 export { hideLoader, showLoader } from '../dom/loader.js';
-export { callGenericPopup, Popup, POPUP_RESULT, POPUP_TYPE } from '../dialogs/popup.js';
+export { callGenericPopup, Popup, POPUP_RESULT, POPUP_TYPE } from '../dialogs/popup.ts';
 export { humanizedDateTime, isMobile, shouldSendOnEnter } from '../dom/RossAscends-mods.js';
 export { importFromExternalUrl } from '../utils/utils.ts';

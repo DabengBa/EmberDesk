@@ -3,7 +3,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import process from 'node:process';
 import dns from 'node:dns';
-import ipMatching from 'ip-matching';
+import ipMatching from '../ip-matching.ts';
 import { filterValidIpPatterns, getIpFromRequest, getRealOrForwardedIp } from '../express-common.ts';
 import type { RequestHandler } from 'express';
 import { color, getConfigValue, safeReadFileSync } from '../util.ts';

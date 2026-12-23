@@ -21,7 +21,7 @@ vi.doMock('../app/lib/characters/external-media-authorization.ts', () => ({
     reconcileCharacterAuthorizationBaseline: vi.fn(),
 }));
 vi.doMock('../app/lib/constants.ts', () => ({ debounce_timeout: {} }));
-vi.doMock('../app/lib/dialogs/world-cascade-dialog.js', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
+vi.doMock('../app/lib/dialogs/world-cascade-dialog.ts', () => ({ buildCascadeSectionHtml: vi.fn(), showDeleteConfirmWithCascade: vi.fn() }));
 vi.doMock('../app/lib/workspace-session-scope.ts', () => ({ beginWorkspaceSessionScope: vi.fn(), isWorkspaceAbortError: vi.fn(() => false) }));
 
 const defaultState = { characters: [], this_chid: undefined, chat_metadata: {} };

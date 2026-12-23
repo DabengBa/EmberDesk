@@ -100,7 +100,7 @@ const sizingScript = `<script>(function () {
     }, { once: true });
 })();</script>`;
 
-export function withCardHelpers(source) {
+export function withCardHelpers(source: string): string {
     const preamble = /^(?:(?:\s+|<!--[\s\S]*?-->|<!doctype\s[^>]*>)|<(?:html|head)(?=[\s>])(?:"[^"]*"|'[^']*'|[^'">])*>)*/i;
     const offset = source.match(preamble)?.[0].length ?? 0;
     return source.slice(0, offset) + clipboardScript + sizingScript + source.slice(offset);
