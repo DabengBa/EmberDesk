@@ -23,38 +23,54 @@ export const ActionLoaderToastMode = {
     NONE: 'none',
     STATIC: 'static',
     STOPPABLE: 'stoppable',
-};
+} as const;
+
+export type ActionLoaderToastModeValue = (typeof ActionLoaderToastMode)[keyof typeof ActionLoaderToastMode];
+
+export interface ActionLoaderOptions {
+    blocking?: boolean;
+    toastMode?: ActionLoaderToastModeValue | string;
+    slug?: string | null;
+    message?: string;
+    title?: string;
+    stopTooltip?: string;
+    overlayContent?: string | HTMLElement | null;
+    overlayHideMode?: 'auto' | 'immediate';
+    onStop?: ((this: ActionLoaderHandle) => unknown) | null;
+    onHide?: ((this: ActionLoaderHandle) => unknown) | null;
+    predisposed?: boolean;
+}
 
 let loaderIdCounter = 0;
-const activeHandles = new Set();
+const activeHandles = new Set<ActionLoaderHandle>();
 
-function generateLoaderId() {
+function generateLoaderId(): string {
     return `loader_${++loaderIdCounter}`;
 }
 
-function hasBlockingLoaders() {
+function hasBlockingLoaders(): boolean {
     for (const handle of activeHandles) {
         if (handle.isBlocking && handle.isActive) return true;
     }
     return false;
 }
 
-function className(element, value) {
+function className(element: Element, value: string | undefined): void {
     if (value) element.className = `${element.className} ${value}`.trim();
 }
 
 export class ActionLoaderHandle {
-    static get EMPTY() {
+    static get EMPTY(): ActionLoaderHandle {
         return new ActionLoaderHandle({ predisposed: true });
     }
 
-    #id;
-    #slug = null;
-    #toast = null;
-    #onStop = null;
-    #onHide = null;
+    #id: string | undefined;
+    #slug: string | null = null;
+    #toast: any = null;
+    #onStop: ((this: ActionLoaderHandle) => unknown) | null = null;
+    #onHide: ((this: ActionLoaderHandle) => unknown) | null = null;
     #blocking = true;
-    #overlayHideMode = 'auto';
+    #overlayHideMode: 'auto' | 'immediate' = 'auto';
     #disposed = false;
 
     constructor({
@@ -69,7 +85,7 @@ export class ActionLoaderHandle {
         onStop = null,
         onHide = null,
         predisposed = false,
-    } = {}) {
+    }: ActionLoaderOptions = {}) {
         if (predisposed) {
             this.#disposed = true;
             return;
@@ -97,13 +113,13 @@ export class ActionLoaderHandle {
         }
     }
 
-    #createToast(toastMessage, title, toastMode, stopTooltip) {
+    #createToast(toastMessage: string, title: string, toastMode: string, stopTooltip: string): void {
         const toastContent = document.createElement('div');
         toastContent.className = 'action-loader-toast';
         className(toastContent, classes.toast);
 
         if (this.#slug) toastContent.dataset.slug = this.#slug;
-        toastContent.dataset.loaderId = this.#id;
+        if (this.#id) toastContent.dataset.loaderId = this.#id;
         toastContent.dataset.blocking = this.#blocking.toString();
 
         const messageSpan = document.createElement('span');
@@ -122,7 +138,7 @@ export class ActionLoaderHandle {
             stopButton.addEventListener('click', event => {
                 event.preventDefault();
                 event.stopPropagation();
-                this.stop();
+                void this.stop();
             });
             toastContent.appendChild(stopButton);
         }
@@ -141,14 +157,14 @@ export class ActionLoaderHandle {
         if (actualContainer) className(actualContainer, classes.toastContainer);
     }
 
-    #clearToast() {
+    #clearToast(): void {
         if (this.#toast) {
             toastr.clear(this.#toast, { force: true });
             this.#toast = null;
         }
     }
 
-    async #dispose() {
+    async #dispose(): Promise<void> {
         if (this.#disposed) return;
         this.#disposed = true;
         this.#clearToast();
@@ -158,12 +174,12 @@ export class ActionLoaderHandle {
         }
     }
 
-    get id() { return this.#id; }
-    get slug() { return this.#slug; }
-    get isActive() { return !this.#disposed; }
-    get isBlocking() { return this.#blocking; }
+    get id(): string | undefined { return this.#id; }
+    get slug(): string | null { return this.#slug; }
+    get isActive(): boolean { return !this.#disposed; }
+    get isBlocking(): boolean { return this.#blocking; }
 
-    async #runLifecycleCallback(callback, label) {
+    async #runLifecycleCallback(callback: (this: ActionLoaderHandle) => unknown, label: string): Promise<void> {
         try {
             await callback.call(this);
         } catch (error) {
@@ -171,7 +187,7 @@ export class ActionLoaderHandle {
         }
     }
 
-    async stop() {
+    async stop(): Promise<void> {
         if (this.#disposed) return;
         if (this.#onStop) {
             await this.#runLifecycleCallback(this.#onStop, 'onStop');
@@ -181,7 +197,7 @@ export class ActionLoaderHandle {
         await this.#dispose();
     }
 
-    async hide() {
+    async hide(): Promise<void> {
         if (this.#disposed) return;
         if (this.#onHide) {
             await this.#runLifecycleCallback(this.#onHide, 'onHide');
@@ -190,11 +206,11 @@ export class ActionLoaderHandle {
     }
 }
 
-export function showActionLoader(options = {}) {
+export function showActionLoader(options: ActionLoaderOptions = {}): ActionLoaderHandle {
     return new ActionLoaderHandle(options);
 }
 
-export async function hideActionLoader(handle = null) {
+export async function hideActionLoader(handle: ActionLoaderHandle | null = null): Promise<boolean> {
     if (handle instanceof ActionLoaderHandle) {
         if (handle.isActive) {
             await handle.hide();
@@ -207,11 +223,11 @@ export async function hideActionLoader(handle = null) {
     return handles.length > 0;
 }
 
-export function getActiveLoaderHandles() {
+export function getActiveLoaderHandles(): ActionLoaderHandle[] {
     return Array.from(activeHandles);
 }
 
-export function getLoaderHandleById(id) {
+export function getLoaderHandleById(id: string): ActionLoaderHandle | undefined {
     for (const handle of activeHandles) {
         if (handle.id === id) return handle;
     }
@@ -229,10 +245,10 @@ export const loader = {
     createOverlay: createDefaultLoaderOverlay,
 };
 
-let loaderPopup = null;
+let loaderPopup: Popup | null = null;
 let preloaderYoinked = false;
 
-export function createDefaultLoaderOverlay() {
+export function createDefaultLoaderOverlay(): HTMLDivElement {
     const loaderElement = document.createElement('div');
     loaderElement.id = 'loader';
     const spinnerElement = document.createElement('div');
@@ -243,20 +259,20 @@ export function createDefaultLoaderOverlay() {
     return loaderElement;
 }
 
-function getOverlayContent(customContent) {
+function getOverlayContent(customContent: string | HTMLElement | null): string | HTMLElement {
     if (typeof customContent === 'string') return customContent;
     if (customContent instanceof HTMLElement) return customContent;
     return createDefaultLoaderOverlay();
 }
 
-function isOverlayDisplayed() {
+function isOverlayDisplayed(): boolean {
     return !!loaderPopup;
 }
 
-function showOverlay(customContent = null, message = t`Generating...`) {
-    if (loaderPopup) loaderPopup.complete(POPUP_RESULT.CANCELLED);
+function showOverlay(customContent: string | HTMLElement | null = null, message = t`Generating...`): void {
+    if (loaderPopup) void loaderPopup.complete(POPUP_RESULT.CANCELLED);
     const content = getOverlayContent(customContent);
-    if (!customContent) {
+    if (!customContent && content instanceof HTMLElement) {
         const status = document.createElement('p');
         status.className = 'action-loader-overlay-message';
         className(status, classes.overlayMessage);
@@ -274,13 +290,15 @@ function showOverlay(customContent = null, message = t`Generating...`) {
     loaderPopup.dlg.setAttribute('aria-busy', 'true');
     loaderPopup.dlg.setAttribute('aria-label', message);
     loaderPopup.dlg.removeAttribute('aria-labelledby');
-    loaderPopup.closeButton.style.display = 'none';
-    loaderPopup.show();
+    if (loaderPopup.closeButton) {
+        loaderPopup.closeButton.style.display = 'none';
+    }
+    void loaderPopup.show();
 }
 
-async function hideOverlay({ immediate = false } = {}) {
+async function hideOverlay({ immediate = false } = {}): Promise<void> {
     if (!loaderPopup) return;
-    return new Promise(resolve => {
+    return new Promise<void>(resolve => {
         const loaderElement = document.getElementById('loader');
         const spinnerElement = document.getElementById('load-spinner');
         if (!loaderElement) {
@@ -292,7 +310,7 @@ async function hideOverlay({ immediate = false } = {}) {
         const hasTransitions = shouldAnimateOverlayHide({ transitionDuration, immediate });
         if (hasTransitions) {
             const events = ['transitionend', 'webkitTransitionEnd', 'oTransitionEnd', 'MSTransitionEnd'];
-            new Promise(done => {
+            new Promise<void>(done => {
                 const finish = () => {
                     clearTimeout(timeout);
                     for (const event of events) loaderElement.removeEventListener(event, finish);
@@ -328,7 +346,7 @@ async function hideOverlay({ immediate = false } = {}) {
     });
 }
 
-function yoinkPreloader() {
+function yoinkPreloader(): void {
     if (preloaderYoinked) return;
     document.getElementById('preloader')?.remove();
     preloaderYoinked = true;

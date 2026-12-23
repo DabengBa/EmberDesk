@@ -55,7 +55,7 @@ test('browser feature hydration initializes native controls with the installed d
 test('message avatar preview binds in preparation and reads the shared motion duration live', () => {
     const nativeStartup = readFileSync(new URL('../app/lib/workspace-startup-orchestrator.ts', import.meta.url), 'utf8');
 
-    const powerUser = readFileSync(new URL('../app/lib/settings/power-user.js', import.meta.url), 'utf8');
+    const powerUser = readFileSync(new URL('../app/lib/settings/power-user.ts', import.meta.url), 'utf8');
     expect(nativeStartup).toContain('bindMessageAvatarPreview({ getCharacters: () => characters, getDuration: () => animation_duration })');
 
     expect(powerUser).toContain('setAnimationDuration(osReduced ? 0 : ANIMATION_DURATION_DEFAULT)');

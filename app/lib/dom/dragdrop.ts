@@ -1,31 +1,39 @@
 import { debounce_timeout } from '../constants.ts';
 
+export type DragEventWithOriginal = DragEvent & { originalEvent: DragEvent };
+
+interface DragDropDispatcherState {
+    handlers: Set<DragAndDropHandler>;
+    listeners: Map<string, (event: Event) => void>;
+}
+
 // jQuery's delegated handlers run before body handlers, even when the latter
 // were registered first. Keep that ordering for the nested drop zones.
-const dispatchers = new WeakMap();
-const eventTypes = ['dragover', 'dragleave', 'drop'];
+const dispatchers = new WeakMap<HTMLElement, DragDropDispatcherState>();
+const eventTypes = ['dragover', 'dragleave', 'drop'] as const;
 
-function createBodyListener(body, state) {
+function createBodyListener(body: HTMLElement, state: DragDropDispatcherState): (event: Event) => void {
     return event => {
+        const dragEvent = event as DragEvent;
         const handlers = [...state.handlers];
-        let target = event.target;
+        let target = dragEvent.target as Node | null;
         if (target?.nodeType && target.nodeType !== 1) target = target.parentElement;
-        for (let node = target; node && node !== body; node = node.parentElement) {
+        for (let node = target as Element | null; node && node !== body; node = node.parentElement) {
             const matches = handlers.filter(item => item.selector !== 'body' && node.matches?.(item.selector));
             if (matches.length) {
                 for (const item of matches) {
-                    if (item.dispatch(event, node, body)) break;
+                    if (item.dispatch(dragEvent, node, body)) break;
                 }
                 return;
             }
         }
         for (const item of handlers) {
-            if (item.selector === 'body' && item.dispatch(event, body, body)) break;
+            if (item.selector === 'body' && item.dispatch(dragEvent, body, body)) break;
         }
     };
 }
 
-function subscribe(handler) {
+function subscribe(handler: DragAndDropHandler): void {
     const body = document.body;
     let state = dispatchers.get(body);
     if (!state) {
@@ -41,10 +49,10 @@ function subscribe(handler) {
     handler.subscriptionBody = body;
 }
 
-function unsubscribe(handler) {
+function unsubscribe(handler: DragAndDropHandler): void {
     const body = handler.subscriptionBody;
-    const state = body && dispatchers.get(body);
-    if (!state) return;
+    const state = body ? dispatchers.get(body) : undefined;
+    if (!state || !body) return;
     state.handlers.delete(handler);
     handler.subscriptionBody = null;
     if (!state.handlers.size) {
@@ -55,12 +63,17 @@ function unsubscribe(handler) {
 
 /** Drag and drop styling and file callbacks, delegated from the document body. */
 export class DragAndDropHandler {
-    /**
-     * @param {string} selector CSS selector for the drop targets
-     * @param {(files: File[], event: DragEvent & {originalEvent: DragEvent}) => void} onDropCallback
-     * @param {{noAnimation?: boolean}} options
-     */
-    constructor(selector, onDropCallback, { noAnimation = false } = {}) {
+    selector: string;
+    onDropCallback: (files: File[], event: DragEventWithOriginal) => void;
+    noAnimation: boolean;
+    dragLeaveTimeout: ReturnType<typeof setTimeout> | null;
+    subscriptionBody: HTMLElement | null;
+
+    constructor(
+        selector: string,
+        onDropCallback: (files: File[], event: DragEventWithOriginal) => void,
+        { noAnimation = false }: { noAnimation?: boolean } = {},
+    ) {
         this.selector = selector;
         this.onDropCallback = onDropCallback;
         this.noAnimation = noAnimation;
@@ -70,13 +83,15 @@ export class DragAndDropHandler {
     }
 
     /** Stop this handler without affecting other drop zones. */
-    destroy() {
+    destroy(): void {
         const body = this.subscriptionBody;
         if (!body) return;
         unsubscribe(this);
-        clearTimeout(this.dragLeaveTimeout);
-        this.dragLeaveTimeout = null;
-        const remaining = body && dispatchers.get(body)?.handlers;
+        if (this.dragLeaveTimeout !== null) {
+            clearTimeout(this.dragLeaveTimeout);
+            this.dragLeaveTimeout = null;
+        }
+        const remaining = dispatchers.get(body)?.handlers;
         this.forEachTarget(target => {
             const owners = remaining ? [...remaining].filter(handler => target.matches(handler.selector)) : [];
             if (!owners.length) target.classList.remove('drop_target', 'dragover');
@@ -85,7 +100,7 @@ export class DragAndDropHandler {
     }
 
     /** Start (or restart) this handler without registering it twice. */
-    init() {
+    init(): void {
         if (!this.subscriptionBody) subscribe(this);
         this.forEachTarget(target => {
             target.classList.add('drop_target');
@@ -93,14 +108,17 @@ export class DragAndDropHandler {
         });
     }
 
-    forEachTarget(callback) {
+    forEachTarget(callback: (target: Element) => void): void {
         document.querySelectorAll(this.selector).forEach(callback);
     }
 
-    dispatch(event, currentTarget, delegateTarget) {
+    dispatch(event: DragEvent, currentTarget: Element, delegateTarget: HTMLElement): boolean {
         event.preventDefault();
         event.stopPropagation();
-        clearTimeout(this.dragLeaveTimeout);
+        if (this.dragLeaveTimeout !== null) {
+            clearTimeout(this.dragLeaveTimeout);
+            this.dragLeaveTimeout = null;
+        }
         if (event.type === 'dragover') {
             this.forEachTarget(target => {
                 target.classList.add('drop_target', 'dragover');
@@ -127,8 +145,8 @@ export class DragAndDropHandler {
                     const value = Reflect.get(nativeEvent, property, nativeEvent);
                     return typeof value === 'function' ? value.bind(nativeEvent) : value;
                 },
-            });
-            this.onDropCallback(Array.from(event.dataTransfer.files), compatibleEvent);
+            }) as DragEventWithOriginal;
+            this.onDropCallback(event.dataTransfer?.files ? Array.from(event.dataTransfer.files) : [], compatibleEvent);
             return immediateStopped;
         }
         return false;

@@ -60,8 +60,8 @@ type ContextModules = {
     chatState: typeof import('../stores/chat-store');
     genRuntime: typeof import('./generation/runtime.js');
     chatOps: typeof import('./chat/chat-ops-service.js');
-    settingsRuntime: typeof import('./settings/runtime.js');
-    actionLoader: typeof import('./dom/action-loader.js');
+    settingsRuntime: typeof import('./settings/runtime.ts');
+    actionLoader: typeof import('./dom/action-loader.ts');
 };
 
 let cachedContextModules: Promise<ContextModules> | null = null;
@@ -76,8 +76,8 @@ function loadContextModules(): Promise<ContextModules> {
         import('../stores/chat-store'),
         import('./generation/runtime.js'),
         import('./chat/chat-ops-service.js'),
-        import('./settings/runtime.js'),
-        import('./dom/action-loader.js'),
+        import('./settings/runtime.ts'),
+        import('./dom/action-loader.ts'),
     ]).then(([
         foundation,
         chatMod,
@@ -294,7 +294,7 @@ const MODULE_LOADERS: Record<string, ModuleLoader> = {
         };
     },
     'foundation': loadFoundationModule,
-    'action-loader': () => import('./dom/action-loader.js') as Promise<Record<string, unknown>>,
+    'action-loader': () => import('./dom/action-loader.ts') as Promise<Record<string, unknown>>,
     'notifications': () => import('./notifications.js') as Promise<Record<string, unknown>>,
     'drawer-domain': () => import('./workspace-drawer-domain') as Promise<Record<string, unknown>>,
     'drawer-state': () => import('./workspace-drawer-state') as Promise<Record<string, unknown>>,
@@ -314,7 +314,7 @@ const MODULE_LOADERS: Record<string, ModuleLoader> = {
     'options-menu-state': () => import('../components/options-menu/options-menu-state') as Promise<Record<string, unknown>>,
     'generation-service': () => import('./generation/service') as Promise<Record<string, unknown>>,
     'generation-attempt': () => import('./generation/attempt-executor') as Promise<Record<string, unknown>>,
-    'settings-runtime': () => import('./settings/runtime.js') as Promise<Record<string, unknown>>,
+    'settings-runtime': () => import('./settings/runtime.ts') as Promise<Record<string, unknown>>,
     'character-library-runtime': () => import('./characters/library-runtime.js') as Promise<Record<string, unknown>>,
     'character-lifecycle-ports': () => import('./characters/lifecycle-ports.js') as Promise<Record<string, unknown>>,
     'chat-session-runtime': () => import('./chat/session-runtime.js') as Promise<Record<string, unknown>>,
@@ -339,8 +339,8 @@ const MODULE_LOADERS: Record<string, ModuleLoader> = {
     'world-info-import-ui': () => import('./world-info/world-info-import-ui.js') as Promise<Record<string, unknown>>,
     'workspace-interaction-commands': () => import('./workspace/interaction-commands.ts') as Promise<Record<string, unknown>>,
     'chats': () => import('./chat/runtime/chats.js') as Promise<Record<string, unknown>>,
-    'power-user': () => import('./settings/power-user.js') as Promise<Record<string, unknown>>,
-    'feature-settings': () => import('./settings/feature-settings.js') as Promise<Record<string, unknown>>,
+    'power-user': () => import('./settings/power-user.ts') as Promise<Record<string, unknown>>,
+    'feature-settings': () => import('./settings/feature-settings.ts') as Promise<Record<string, unknown>>,
     'workspace-panels-react-bridge': () => import('./workspace/panels-bridge.ts') as Promise<Record<string, unknown>>,
     'utils': () => import('./utils/utils.ts') as Promise<Record<string, unknown>>,
     'main-chat-failure': () => import('./chat/runtime/main-chat-failure.js') as Promise<Record<string, unknown>>,

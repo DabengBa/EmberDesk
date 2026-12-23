@@ -12,7 +12,7 @@ export const deferredStartup = createDeferredWorkspaceStartup({
     setClientVersion: version => { CLIENT_VERSION = version; },
     measure: (stage, task) => createWorkspaceStartupProfile(getWorkspaceStartupProfile()).measureStartupStage(stage, task),
     initCoreFeatures: async () => {
-        const { initCoreFeatures } = await import('./settings/feature-settings.js');
+        const { initCoreFeatures } = await import('./settings/feature-settings.ts');
         await initCoreFeatures();
     },
     notifyCoreFailure: async () => {

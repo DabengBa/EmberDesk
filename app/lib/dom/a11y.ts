@@ -37,16 +37,11 @@ const nativeInteractiveSelectors = [
     'summary',
 ].join(', ');
 
-/**
- * @param {Element} element Element to check.
- * @returns {boolean} True when the element already has native interactive semantics.
- */
-function isNativeInteractiveElement(element) {
+function isNativeInteractiveElement(element: Element): boolean {
     return element.matches(nativeInteractiveSelectors);
 }
 
-/** @type {Record<string, (element: Element) => void>} */
-const a11yRules = {
+const a11yRules: Record<string, (element: Element) => void> = {
     [buttonSelectors]: (element) => {
         element.setAttribute('role', 'button');
     },
@@ -67,9 +62,8 @@ const a11yRules = {
 
 /**
  * Apply accessibility rules to an element.
- * @param {Element} element Element to process.
  */
-function applyA11yRules(element) {
+function applyA11yRules(element: Element): void {
     try {
         for (const [selector, rule] of Object.entries(a11yRules)) {
             // Apply if the element directly matches the selector
@@ -84,7 +78,7 @@ function applyA11yRules(element) {
     }
 }
 
-function setAccessibilityObserver() {
+function setAccessibilityObserver(): void {
     // Apply for existing elements
     applyA11yRules(document.body);
 
@@ -93,8 +87,8 @@ function setAccessibilityObserver() {
         for (const mutation of mutationsList) {
             if (mutation.type === 'childList') {
                 for (const addedNode of mutation.addedNodes) {
-                    if (addedNode instanceof Element && addedNode.nodeType === Node.ELEMENT_NODE) {
-                        applyA11yRules(addedNode);
+                    if (addedNode.nodeType === Node.ELEMENT_NODE) {
+                        applyA11yRules(addedNode as Element);
                     }
                 }
             }
@@ -107,6 +101,6 @@ function setAccessibilityObserver() {
     });
 }
 
-export function initAccessibility() {
+export function initAccessibility(): void {
     setAccessibilityObserver();
 }

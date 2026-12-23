@@ -21,7 +21,7 @@ import {
     router as workspaceEventsRouter,
 } from '../src/endpoints/workspace-events.ts';
 import { settingsChanges } from '../app/lib/settings/document-changes.ts';
-import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-settings-persistence.js';
+import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-settings-persistence.ts';
 import { createSettingsWriteOwner } from '../app/lib/settings-write-owner.ts';
 import { createWorkspaceRealtimeClient } from '../app/lib/realtime/workspace-realtime.ts';
 import { createSessionScopeController, isWorkspaceAbortError } from '../app/lib/workspace-session-scope.ts';

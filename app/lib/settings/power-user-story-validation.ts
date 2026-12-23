@@ -4,15 +4,30 @@ import { getStringHash } from '../utils/index.ts';
 
 const storage_keys = { storyStringValidationCache: 'StoryStringValidationCache' };
 
+interface StoryStringValidationCache {
+    hashCache: Record<string, { fieldsWarned: Record<string, boolean> }>;
+}
+
 /**
  * Validate the story string for possible warnings or issues
- *
- * @param {string} storyString - The story string
- * @param {Object} params - The story string parameters
  */
-export function validateStoryString(storyString, params) {
-    /** @type {{hashCache: {[hash: string]: {fieldsWarned: {[key: string]: boolean}}}}} */
-    const cache = JSON.parse(accountStorage.getItem(storage_keys.storyStringValidationCache)) ?? { hashCache: {} };
+export function validateStoryString(storyString: string, params: Record<string, unknown>): void {
+    const rawCache = accountStorage.getItem(storage_keys.storyStringValidationCache);
+    let parsedCache: unknown = null;
+    if (rawCache) {
+        try {
+            parsedCache = JSON.parse(rawCache);
+        } catch {
+            parsedCache = null;
+        }
+    }
+    const cache: StoryStringValidationCache = (
+        parsedCache
+        && typeof parsedCache === 'object'
+        && 'hashCache' in parsedCache
+        && parsedCache.hashCache
+        && typeof parsedCache.hashCache === 'object'
+    ) ? (parsedCache as StoryStringValidationCache) : { hashCache: {} };
 
     const hash = getStringHash(storyString);
 
@@ -22,9 +37,9 @@ export function validateStoryString(storyString, params) {
     }
 
     const currentCache = cache.hashCache[hash];
-    const fieldsToWarn = [];
+    const fieldsToWarn: string[] = [];
 
-    function validateMissingField(field, fallbackLegacyField = null) {
+    function validateMissingField(field: string, fallbackLegacyField: string | null = null): void {
         const contains = storyString.includes(`{{${field}}}`) || (!!fallbackLegacyField && storyString.includes(`{{${fallbackLegacyField}}}`));
         if (!contains && params[field]) {
             const wasLogged = currentCache.fieldsWarned[field];

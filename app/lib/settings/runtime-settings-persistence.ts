@@ -1,12 +1,77 @@
-import { equalSettingsValues as equal, settingsChanges, settingsValue, setSettingsValue } from './document-changes.ts';
+import { equalSettingsValues as equal, settingsChanges, settingsValue, setSettingsValue, type SettingsDocumentChange } from './document-changes.ts';
+import type { SettingsWriteOwner } from '../settings-write-owner.ts';
 
 // These are resume/version markers, not settings that the user needs to merge.
 const resumeMetadata = new Set(['active_character', 'currentVersion', 'main_api']);
 
+export interface SettingsConflictRow {
+    id: string;
+    path: string[];
+    mine: any;
+    saved: any;
+}
+
+export interface SettingsConflictChoice extends SettingsConflictRow {
+    use: 'mine' | 'saved';
+}
+
+export interface SaveSettingsOptions {
+    strict?: boolean;
+}
+
+export interface CanonicalSettingsRecord {
+    document: Record<string, any>;
+    revision: number;
+}
+
+export interface RuntimeSettingsPersistencePorts {
+    conflict: SettingsWriteOwner;
+    isReady: () => boolean;
+    schedule: (loopCounter?: number) => unknown;
+    isResponseCustomized: () => boolean;
+    restoreResponse: () => unknown;
+    version: () => string;
+    ensureVersion: () => Promise<unknown>;
+    persistedCurrentVersion: () => string | null | undefined;
+    accountStorage: () => Record<string, any>;
+    activeCharacter: () => any;
+    amountGen: () => any;
+    maxContext: () => any;
+    mainApi: () => any;
+    worldInfoSettings: () => any;
+    powerUser: () => any;
+    featureSettings: () => Record<string, any>;
+    tags: () => any;
+    tagMap: () => any;
+    oaiSettings: () => any;
+    background: () => any;
+    getRevision: () => number | null;
+    setRevision: (revision: number) => unknown;
+    setDocument: (document: Record<string, any>) => unknown;
+    beginSnapshot: (revision: number | null) => any;
+    finishSnapshot: (snapshot: any, revision: number | undefined) => unknown;
+    compress: (request: RequestInit) => Promise<RequestInit> | RequestInit;
+    headers: () => Record<string, string>;
+    post: (request: RequestInit) => Promise<Response>;
+    fetchLatest: () => Promise<CanonicalSettingsRecord>;
+    applyResolution: (changes: Array<{ path: string[]; value: any }>) => unknown;
+    onConflict: (notify: boolean) => unknown;
+    onError: () => unknown;
+    emitUpdated: () => Promise<unknown> | unknown;
+}
+
+interface PersistenceState {
+    canonical: CanonicalSettingsRecord | undefined;
+    known: Record<string, any> | undefined;
+    liveBaseline: Record<string, any> | undefined;
+    pending: { changes: SettingsDocumentChange[]; live: Record<string, any> } | undefined;
+    rows: SettingsConflictRow[];
+}
+
 // Associate a synchronous strict-save invocation with its optimistic rollback.
 // The wrapper restores the previous handler immediately, before any await.
-let strictSaveFailureHandler;
-export function withStrictSettingsSaveFailureHandler(onFailure, save) {
+let strictSaveFailureHandler: (() => void) | undefined;
+export function withStrictSettingsSaveFailureHandler<T>(onFailure: () => void, save: () => T): T {
     const previous = strictSaveFailureHandler;
     strictSaveFailureHandler = onFailure;
     try {
@@ -17,7 +82,7 @@ export function withStrictSettingsSaveFailureHandler(onFailure, save) {
 }
 
 /** Runtime settings payload and guarded persistence over the existing settings owner. */
-function buildRuntimeSettingsPayload(ports, _state) {
+function buildRuntimeSettingsPayload(ports: RuntimeSettingsPersistencePorts, _state: PersistenceState): Record<string, any> {
     const persistedCurrentVersion = ports.persistedCurrentVersion();
     return {
         accountStorage: ports.accountStorage(),
@@ -37,12 +102,13 @@ function buildRuntimeSettingsPayload(ports, _state) {
     };
 }
 
-function snapshot(ports, state) {
-    const live = buildRuntimeSettingsPayload(ports, state); delete live.settings_revision;
+function snapshot(ports: RuntimeSettingsPersistencePorts, state: PersistenceState): Record<string, any> {
+    const live = buildRuntimeSettingsPayload(ports, state);
+    delete live.settings_revision;
     return JSON.parse(JSON.stringify(live));
 }
 
-function publish(ports, state, document, revision) {
+function publish(ports: RuntimeSettingsPersistencePorts, state: PersistenceState, document: Record<string, any>, revision: number): void {
     state.canonical = { document: structuredClone(document), revision };
     ports.setDocument(document);
     if (revision != null) ports.setRevision(Math.max(ports.getRevision() ?? 0, revision));
@@ -53,7 +119,7 @@ function publish(ports, state, document, revision) {
  * overwriting `state.known` or `state.liveBaseline`, so disjoint edits save without
  * 409 while true same-field conflicts remain detectable.
  */
-function syncRemoteCanonical(ports, state, document, revision) {
+function syncRemoteCanonical(ports: RuntimeSettingsPersistencePorts, state: PersistenceState, document: Record<string, any>, revision: number): boolean {
     if (!state.canonical || !Number.isSafeInteger(revision) || revision <= state.canonical.revision || ports.conflict.hasConflict()) {
         return false;
     }
@@ -73,7 +139,7 @@ function syncRemoteCanonical(ports, state, document, revision) {
     return true;
 }
 
-function initialize(ports, state, document, revision) {
+function initialize(ports: RuntimeSettingsPersistencePorts, state: PersistenceState, document: Record<string, any>, revision: number): void {
     state.canonical = { document: structuredClone(document), revision };
     state.known = structuredClone(document);
     state.liveBaseline = snapshot(ports, state);
@@ -81,27 +147,40 @@ function initialize(ports, state, document, revision) {
     state.liveBaseline.accountStorage = structuredClone(document.accountStorage ?? {});
 }
 
-function publishForm(ports, state, document, revision, editedPaths, apply) {
+function publishForm(
+    ports: RuntimeSettingsPersistencePorts,
+    state: PersistenceState,
+    document: Record<string, any>,
+    revision: number | null | undefined,
+    editedPaths: string[][] | undefined,
+    apply: (canApply: (path: string[]) => boolean) => void,
+): void {
     const before = snapshot(ports, state);
     const edited = editedPaths && new Set(editedPaths.map(path => JSON.stringify(path)));
     apply(path => !edited || edited.has(JSON.stringify(path)));
     if (!state.known || !Number.isSafeInteger(revision)) return;
     const saved = { ...document };
     delete saved.settings_revision;
-    publish(ports, state, saved, revision);
+    publish(ports, state, saved, revision as number);
     for (const { path, value } of settingsChanges(before, snapshot(ports, state))) {
-        setSettingsValue(state.liveBaseline, path, value);
+        setSettingsValue(state.liveBaseline!, path, value);
         setSettingsValue(state.known, path, settingsValue(saved, path));
     }
     for (const path of editedPaths ?? []) setSettingsValue(state.known, path, settingsValue(saved, path));
 }
 
-async function writeChanges(ports, state, changes, live, choices) {
-    const sortSnapshot = ports.beginSnapshot(state.canonical.revision);
-    let savedRevision;
+async function writeChanges(
+    ports: RuntimeSettingsPersistencePorts,
+    state: PersistenceState,
+    changes: SettingsDocumentChange[],
+    live: Record<string, any>,
+    choices?: SettingsConflictChoice[],
+): Promise<boolean> {
+    const sortSnapshot = ports.beginSnapshot(state.canonical!.revision);
+    let savedRevision: number | undefined;
     try {
         if (changes.length === 0 && !choices) {
-            savedRevision = state.canonical.revision;
+            savedRevision = state.canonical!.revision;
             return false;
         }
         let fresh = Boolean(choices);
@@ -111,9 +190,9 @@ async function writeChanges(ports, state, changes, live, choices) {
                 live = snapshot(ports, state);
                 changes = getPendingChanges(ports, state, live);
             }
-            const latest = state.canonical;
+            const latest = state.canonical!;
             const merged = structuredClone(latest.document);
-            const conflicts = [];
+            const conflicts: SettingsConflictRow[] = [];
             let needsChoice = false;
             const accepted = changes.map(({ id, path, value: mine }) => {
                 const saved = settingsValue(latest.document, path);
@@ -168,8 +247,8 @@ async function writeChanges(ports, state, changes, live, choices) {
                 for (const { path } of update) setSettingsValue(live, path, settingsValue(applied, path));
             }
             for (const { path, value } of accepted) {
-                setSettingsValue(state.known, path, value);
-                setSettingsValue(state.liveBaseline, path, settingsValue(live, path));
+                setSettingsValue(state.known!, path, value);
+                setSettingsValue(state.liveBaseline!, path, settingsValue(live, path));
             }
             if (choices) {
                 state.pending = undefined;
@@ -185,7 +264,12 @@ async function writeChanges(ports, state, changes, live, choices) {
     }
 }
 
-async function saveSettingsCore(ports, state, loopCounter = 0, options) {
+async function saveSettingsCore(
+    ports: RuntimeSettingsPersistencePorts,
+    state: PersistenceState,
+    loopCounter = 0,
+    options?: SaveSettingsOptions,
+): Promise<boolean | undefined> {
     const strict = options?.strict === true;
     if (ports.conflict.hasConflict()) {
         if (strict) ports.conflict.assertWritable();
@@ -213,7 +297,7 @@ async function saveSettingsCore(ports, state, loopCounter = 0, options) {
     }
     try {
         const live = snapshot(ports, state);
-        return await writeChanges(ports, state, settingsChanges(state.liveBaseline, live), live);
+        return await writeChanges(ports, state, settingsChanges(state.liveBaseline!, live), live);
     } catch (error) {
         if (!ports.conflict.hasConflict()) {
             console.error('Error saving settings:', error);
@@ -223,7 +307,7 @@ async function saveSettingsCore(ports, state, loopCounter = 0, options) {
     }
 }
 
-async function emitUpdated(ports, _state) {
+async function emitUpdated(ports: RuntimeSettingsPersistencePorts, _state: PersistenceState): Promise<void> {
     try {
         await ports.emitUpdated();
     } catch (error) {
@@ -232,15 +316,20 @@ async function emitUpdated(ports, _state) {
     }
 }
 
-async function saveSettings(ports, state, loopCounter = 0, options) {
+async function saveSettings(
+    ports: RuntimeSettingsPersistencePorts,
+    state: PersistenceState,
+    loopCounter = 0,
+    options?: SaveSettingsOptions,
+): Promise<void> {
     const onFailure = options?.strict === true ? strictSaveFailureHandler : undefined;
     const operation = ports.conflict.runWrite(() => saveSettingsCore(ports, state, loopCounter, options).catch(error => {
         if (onFailure) {
             const before = state.pending && snapshot(ports, state);
             onFailure();
             if (before) for (const { path, value } of settingsChanges(before, snapshot(ports, state))) {
-                if (equal(settingsValue(state.pending.live, path), settingsValue(before, path))) {
-                    setSettingsValue(state.pending.live, path, value);
+                if (equal(settingsValue(state.pending!.live, path), settingsValue(before, path))) {
+                    setSettingsValue(state.pending!.live, path, value);
                 }
             }
         }
@@ -251,16 +340,24 @@ async function saveSettings(ports, state, loopCounter = 0, options) {
     if (await operation) await emitUpdated(ports, state);
 }
 
-function getPendingChanges(ports, state, live) {
-    const changes = new Map(state.pending.changes.map(change => [change.id, change]));
-    for (const change of settingsChanges(state.pending.live, live)) {
+function getPendingChanges(
+    _ports: RuntimeSettingsPersistencePorts,
+    state: PersistenceState,
+    live: Record<string, any>,
+): SettingsDocumentChange[] {
+    const changes = new Map(state.pending!.changes.map(change => [change.id, change]));
+    for (const change of settingsChanges(state.pending!.live, live)) {
         if (equal(settingsValue(state.liveBaseline, change.path), change.value)) changes.delete(change.id);
         else changes.set(change.id, change);
     }
     return [...changes.values()];
 }
 
-async function resolveConflict(ports, state, choices) {
+async function resolveConflict(
+    ports: RuntimeSettingsPersistencePorts,
+    state: PersistenceState,
+    choices: SettingsConflictChoice[],
+): Promise<void> {
     if (await ports.conflict.runWrite(async () => {
         if (!state.pending) return false;
         const live = snapshot(ports, state);
@@ -268,22 +365,26 @@ async function resolveConflict(ports, state, choices) {
     })) await emitUpdated(ports, state);
 }
 
-function recoveryDocument(ports, state) {
+function recoveryDocument(ports: RuntimeSettingsPersistencePorts, state: PersistenceState): Record<string, any> {
     const live = snapshot(ports, state);
     if (state.pending) for (const { path, value } of getPendingChanges(ports, state, live)) setSettingsValue(live, path, value);
     return live;
 }
 
-
-export function createRuntimeSettingsPersistence(ports) {
-    const state = { canonical: undefined, known: undefined, liveBaseline: undefined, pending: undefined, rows: [] };
+export function createRuntimeSettingsPersistence(ports: RuntimeSettingsPersistencePorts) {
+    const state: PersistenceState = { canonical: undefined, known: undefined, liveBaseline: undefined, pending: undefined, rows: [] };
     return {
         buildRuntimeSettingsPayload: () => buildRuntimeSettingsPayload(ports, state),
-        initialize: (document, revision) => initialize(ports, state, document, revision),
-        publishForm: (document, revision, editedPaths, apply) => publishForm(ports, state, document, revision, editedPaths, apply),
-        syncRemoteCanonical: (document, revision) => syncRemoteCanonical(ports, state, document, revision),
-        saveSettings: (loopCounter = 0, options) => saveSettings(ports, state, loopCounter, options),
-        resolveConflict: choices => resolveConflict(ports, state, choices),
+        initialize: (document: Record<string, any>, revision: number) => initialize(ports, state, document, revision),
+        publishForm: (
+            document: Record<string, any>,
+            revision: number | null | undefined,
+            editedPaths: string[][] | undefined,
+            apply: (canApply: (path: string[]) => boolean) => void,
+        ) => publishForm(ports, state, document, revision, editedPaths, apply),
+        syncRemoteCanonical: (document: Record<string, any>, revision: number) => syncRemoteCanonical(ports, state, document, revision),
+        saveSettings: (loopCounter = 0, options?: SaveSettingsOptions) => saveSettings(ports, state, loopCounter, options),
+        resolveConflict: (choices: SettingsConflictChoice[]) => resolveConflict(ports, state, choices),
         recoveryDocument: () => recoveryDocument(ports, state),
         conflictRows: () => state.rows,
     };

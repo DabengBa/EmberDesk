@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 const REPO_ROOT = new URL('../', import.meta.url);
 const CALLERS = [
     'app/lib/generation/variables.js',
-    'app/lib/settings/power-user.js',
-    'app/lib/dom/RossAscends-mods.js',
+    'app/lib/settings/power-user.ts',
+    'app/lib/dom/RossAscends-mods.ts',
     'app/lib/regex/regex-settings-migration.js',
     'app/lib/regex/engine.js',
     'app/lib/generation/tools/tool-bindings.js',

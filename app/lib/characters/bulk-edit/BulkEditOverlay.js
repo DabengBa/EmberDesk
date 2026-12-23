@@ -4,7 +4,7 @@ import toastr from '../../notifications.js';
 import { requireCharacterLifecycleShellContext } from '../lifecycle-shell-context.ts';
 
 import { eventSource, event_types } from '../../events.ts';
-import { loader } from '../../dom/action-loader.js';
+import { loader } from '../../dom/action-loader.ts';
 import { t } from '../../i18n/runtime.ts';
 import {
     fetchDeletePreflight,

@@ -29,7 +29,7 @@ function providerScope(extra = {}) {
 
 test('provider owns the original defaults and live generation settings', () => {
     const source = readFileSync(new URL('../app/lib/generation/openai/openai-context.js', import.meta.url), 'utf8');
-    const root = readFileSync(new URL('../app/lib/settings/runtime.js', import.meta.url), 'utf8');
+    const root = readFileSync(new URL('../app/lib/settings/runtime.ts', import.meta.url), 'utf8');
     const start = source.indexOf('export let amount_gen');
     const end = source.indexOf('export function installOpenAIContext', start);
     expect(start).toBeGreaterThan(-1);

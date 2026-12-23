@@ -1,9 +1,10 @@
 import { expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 
 test('a stale settings response preserves authorization and concurrent edits while applying unchanged fields', () => {
-    const source = readFileSync(new URL('../app/lib/settings/runtime.js', import.meta.url), 'utf8');
-    const start = source.indexOf('        saveSettings: (settings, baseline, revision, editedPaths) =>');
+    const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/settings/runtime.ts', import.meta.url), 'utf8'));
+    const start = source.indexOf('        saveSettings: (');
     const end = source.indexOf('\n        hasSettingsConflict:', start);
     expect(start).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(start);

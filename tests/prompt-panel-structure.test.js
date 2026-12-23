@@ -90,7 +90,7 @@ describe('prompt panel + side-nav defaults', () => {
     });
 
     test('side panels seed viewport-aware open+lock defaults without overriding stored preference', async () => {
-        const mods = read('app/lib/dom/RossAscends-mods.js');
+        const mods = read('app/lib/dom/RossAscends-mods.ts');
         expect(mods).toContain('drawerService.initializePins({ mobile: isMobile(), width: window.innerWidth })');
         const { createWorkspaceDrawerService } = await loadTsModule('app/lib/workspace-drawer-domain.ts');
         for (const width of [1200, 1000]) {

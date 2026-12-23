@@ -10,7 +10,7 @@ import { getChat, getCurrentChatGenerationTarget, hasUnresolvedChatWrite, retryP
 import { createWorkspaceConnectivityController } from './realtime/workspace-connectivity.ts';
 import { createWorkspaceRealtimeClient, publishLocalWorkspaceEvent } from './realtime/workspace-realtime.ts';
 import { fetchWithCsrfRecovery, getRequestHeaders, refreshCsrfToken } from './request-context.ts';
-import { runtimeSettingsConflict, settingsLifecycle } from './settings/runtime.js';
+import { runtimeSettingsConflict, settingsLifecycle } from './settings/runtime.ts';
 
 import { usesWorkspaceGeneration, workspaceGeneration } from './generation/runtime.js';
 

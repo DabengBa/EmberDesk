@@ -13,7 +13,7 @@ import {
     getCharacterSource as getCharacterSourceFromCard,
     setRossHotswapPorts,
 } from './workspace-characters.ts';
-import { settingsOwner, runtimeSettingsConflict, saveSettingsDebounced, settingsLifecycle } from '../settings/runtime.js';
+import { settingsOwner, runtimeSettingsConflict, saveSettingsDebounced, settingsLifecycle } from '../settings/runtime.ts';
 import {
     authoringOwner,
     getCurrentCharacterAuthoringMode,
@@ -30,7 +30,7 @@ import {
     authoringCharacterOperations,
     getCharacterCardTarget,
 } from './authoring-runtime.js';
-import { favsToHotswap, isMobile } from '../dom/RossAscends-mods.js';
+import { favsToHotswap, isMobile } from '../dom/RossAscends-mods.ts';
 import {
     checkEmbeddedWorld,
     charSetAuxWorlds,
@@ -40,9 +40,9 @@ import {
     world_names,
     setWorldInfoButtonClass,
 } from '../world-info/world-info.js';
-import { power_user } from '../settings/power-user.js';
+import { power_user } from '../settings/power-user.ts';
 import { delay, timestampToMoment, getCharaFilename, ensureImageFormatSupported, cancelDebounce } from '../utils/index.ts';
-import { feature_settings } from '../settings/feature-settings.js';
+import { feature_settings } from '../settings/feature-settings.ts';
 import {
     tag_map,
     tags,

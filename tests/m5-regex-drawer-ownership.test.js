@@ -3,7 +3,7 @@ import { readRepoFile } from './helpers/frontend-compatibility-contract.js';
 
 const host = readRepoFile('app/components/workspace/WorkspaceHost.tsx');
 const regexInit = readRepoFile('app/lib/regex/index.js');
-const script = readRepoFile('app/lib/settings/runtime.js');
+const script = readRepoFile('app/lib/settings/runtime.ts');
 const startup = readRepoFile('app/lib/workspace-startup.ts');
 
 test('WorkspaceHost delegates only the Regex drawer to the declarative owner', () => {

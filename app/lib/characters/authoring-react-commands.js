@@ -14,9 +14,9 @@ import {
 } from '../world-info/world-info.js';
 import { openBoundWorldInfoBook } from '../world-info/world-info-bound-book.js';
 import { registerWorldInfoUiPorts } from '../world-info/ui-ports.js';
-import { power_user } from '../settings/power-user.js';
+import { power_user } from '../settings/power-user.ts';
 import { delay, getCharaFilename } from '../utils/index.ts';
-import { cancelDebouncedMetadataSave } from '../settings/feature-settings.js';
+import { cancelDebouncedMetadataSave } from '../settings/feature-settings.ts';
 import { t } from '../i18n/runtime.ts';
 import { invalidateMainChatRenderProjection } from '../chat/chat-render-model.js';
 import { createCharacterAuthoringDraft } from './authoring-model.js';
@@ -33,7 +33,7 @@ import {
 import { setCharacterExternalMediaAuthorization } from './external-media-authorization.ts';
 import { saveChatConditional } from '../chat/chat-ops-service.js';
 import { getRequestHeaders } from '../request-context.ts';
-import { runtimeSettingsConflict } from '../settings/runtime.js';
+import { runtimeSettingsConflict } from '../settings/runtime.ts';
 import { duplicateCharacter } from './library-runtime.js';
 import { getCharacterSource } from './lifecycle-ports.js';
 import {

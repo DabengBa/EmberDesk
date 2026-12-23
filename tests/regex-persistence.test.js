@@ -4,8 +4,8 @@ import { runInNewContext } from 'node:vm';
 import { stripTypeScriptTypes } from 'node:module';
 import { createRegexListBridge } from '../app/lib/regex/list-controller.js';
 import { deleteValueByPath, setValueByPath } from '../app/lib/utils/primitives.ts';
-import { createRuntimeSettingsConflictGuard } from '../app/lib/settings/react-runtime-provider.js';
-import { createRuntimeSettingsPersistence, withStrictSettingsSaveFailureHandler } from '../app/lib/settings/runtime-settings-persistence.js';
+import { createRuntimeSettingsConflictGuard } from '../app/lib/settings/react-runtime-provider.ts';
+import { createRuntimeSettingsPersistence, withStrictSettingsSaveFailureHandler } from '../app/lib/settings/runtime-settings-persistence.ts';
 import { createBackgroundSettingsController, createWorkspaceSettingsOwner } from '../app/lib/settings/workspace-settings.ts';
 
 // Unit proof: production functions with controlled browser and persistence boundaries.
@@ -256,7 +256,8 @@ test('remote sync preserves an unsaved local regex global edit', () => {
 });
 
 function extract(path, start, end, context) {
-    const source = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+    const raw = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+    const source = path.endsWith('.ts') ? stripTypeScriptTypes(raw) : raw;
     const i = source.indexOf(start);
     return runInNewContext(`(${source.slice(i, source.indexOf(end, i)).replace('export ', '')})`, context);
 }
@@ -282,7 +283,7 @@ function settingsSetup(featureSettings = {}) {
         runtimeSettingsConflict: createRuntimeSettingsConflictGuard(), window: { dispatchEvent: vi.fn() }, Event: class Event {},
     };
     context.createRuntimeSettingsPersistence = createRuntimeSettingsPersistence;
-    const source = readFileSync(new URL('../app/lib/settings/runtime.js', import.meta.url), 'utf8');
+    const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/settings/runtime.ts', import.meta.url), 'utf8'));
     const start = source.indexOf('const runtimeSettingsPersistence = createRuntimeSettingsPersistence({');
     const end = source.indexOf('\n}', source.indexOf('export async function saveSettings(', start)) + 2;
     const { saveSettings: save, buildRuntimeSettingsPayload } = runInNewContext(
@@ -379,7 +380,7 @@ test('character strict non-OK rejects without reverting a later edit', async () 
         deleteValueByPath: vi.fn(), getRequestHeaders: () => ({}), console,
         fetch: () => new Promise(resolve => { finish = resolve; }),
     };
-    const write = extract('app/lib/settings/feature-settings.js', 'export async function writeExtensionField(', '\n/**', context);
+    const write = extract('app/lib/settings/feature-settings.ts', 'export async function writeExtensionField(', '\n/**', context);
     const first = write(0, 'regex_scripts', [{ id: 'first' }], { strict: true });
     character.data.extensions.regex_scripts = [{ id: 'later' }];
     await tick();
@@ -399,7 +400,7 @@ test('bulk extension write sends roster snapshots and applies only successful ve
         acknowledgeLegacyCharacterWrite: vi.fn(),
         getRequestHeaders: () => ({}), setValueByPath, deleteValueByPath: vi.fn(), fetch, console,
     };
-    const write = extract('app/lib/settings/feature-settings.js', 'export async function writeExtensionFieldBulk(', '\nconst coreFeatureInitPromises', context);
+    const write = extract('app/lib/settings/feature-settings.ts', 'export async function writeExtensionFieldBulk(', '\nconst coreFeatureInitPromises', context);
     const result = await write([], 'example', 'value', { filterPath: 'data.extensions.example' });
     expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ avatars: [], expected_card_json_by_avatar: { 'alice.png': 'alice-old', 'bob.png': 'bob-old' }, data: { data: { extensions: { example: 'value' } } }, filter: { path: 'data.extensions.example' } });
     expect(result).toBe(response);
@@ -772,7 +773,7 @@ function integratedMoveSetup(sourceType, { noJQuery = false, missingField = fals
         } : null },
     };
     if (noJQuery) delete characterContext.$;
-    const writeExtensionField = extract('app/lib/settings/feature-settings.js', 'export async function writeExtensionField(', '\n/**', characterContext);
+    const writeExtensionField = extract('app/lib/settings/feature-settings.ts', 'export async function writeExtensionField(', '\n/**', characterContext);
     const engineContext = { SCRIPT_TYPES: { GLOBAL: 0, SCOPED: 1, PRESET: 2 }, SCRIPT_TYPE_UNKNOWN: -1,
         DEFAULT_GET_REGEX_SCRIPTS_OPTIONS: { allowedOnly: false }, characters: [character], this_chid: 0,
         requestSettingsSave: vi.fn(),

@@ -2,9 +2,9 @@ import { substituteParams, name1, extension_prompt_roles, getExtensionPromptByNa
 import toastr from '../notifications.js';
 import { characters, this_chid, menu_type, create_save, getCurrentChatId } from './workspace-characters.ts';
 import { openWorkspaceShellWorldInfo, world_names, importEmbeddedWorldInfo } from '../world-info/world-info.js';
-import { power_user } from '../settings/power-user.js';
+import { power_user } from '../settings/power-user.ts';
 import { getCharaFilename } from '../utils/index.ts';
-import { feature_settings } from '../settings/feature-settings.js';
+import { feature_settings } from '../settings/feature-settings.ts';
 import { getTagKeyForEntity } from '../tags/index.js';
 import { getRegexedString, regex_placement, isScopedScriptsAllowed, allowScopedScripts } from '../regex/engine.js';
 import { registerImportConfirmPorts } from './import-confirm/shell-context.js';
@@ -17,7 +17,7 @@ import { createOrEditCharacter, getOneCharacter, select_selected_character } fro
 import { saveMetadata } from '../chat/chat-ops-service.js';
 import { getRequestHeaders } from '../request-context.ts';
 import { getCharacterWorldDraftIdentity, saveCharacterDebounced, authoringCharacterOperations } from './authoring-runtime.js';
-import { saveSettings } from '../settings/runtime.js';
+import { saveSettings } from '../settings/runtime.ts';
 
 export function installWorldInfoRuntime() {
     registerImportConfirmPorts({

@@ -2,7 +2,7 @@ import { getCharactersOwner } from '../../stores/characters-store.ts';
 import { feature_settings, writeExtensionField, getPresetManager, saveSettingsStrict } from './shell-context.js';
 import { setPath } from '../utils/object-path.ts';
 import { requestSettingsSave } from '../settings/save-entry.ts';
-import { withStrictSettingsSaveFailureHandler } from '../settings/runtime-settings-persistence.js';
+import { withStrictSettingsSaveFailureHandler } from '../settings/runtime-settings-persistence.ts';
 
 const charactersOwner = getCharactersOwner();
 let characters = charactersOwner.getCharacters();

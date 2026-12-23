@@ -52,7 +52,7 @@ interface FrontendFrameRuntime {
 let runtime: FrontendFrameRuntime | undefined;
 
 export async function installFrontendFrameRuntime(): Promise<void> {
-    const { power_user } = await import('../settings/power-user.js');
+    const { power_user } = await import('../settings/power-user.ts');
     runtime = {
         getSettings: () => power_user.frontend_frames,
         emit: (eventName, frameId) => eventSource.emit(eventName, frameId),

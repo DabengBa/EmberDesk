@@ -1,9 +1,10 @@
 /* global document */
 import { afterEach, beforeEach, describe, expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { runInNewContext } from 'node:vm';
-import { createRuntimeSettingsConflictGuard } from '../app/lib/settings/react-runtime-provider.js';
-import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-settings-persistence.js';
+import { createRuntimeSettingsConflictGuard } from '../app/lib/settings/react-runtime-provider.ts';
+import { createRuntimeSettingsPersistence } from '../app/lib/settings/runtime-settings-persistence.ts';
 import { createBackgroundSettingsController, createWorkspaceSettingsOwner } from '../app/lib/settings/workspace-settings.ts';
 
 // Component-level DOM double: real browser/dialog and real jQuery integration are
@@ -204,7 +205,7 @@ describe('native notifications compatibility', () => {
 
     test.each([409, 500])('real settings save reports HTTP %i without jQuery masking the failure', async status => {
         delete globalThis.jQuery;
-        const source = readFileSync(new URL('../app/lib/settings/runtime.js', import.meta.url), 'utf8');
+        const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/settings/runtime.ts', import.meta.url), 'utf8'));
         const start = source.indexOf('const runtimeSettingsPersistence = createRuntimeSettingsPersistence({');
         const end = source.indexOf('\n}', source.indexOf('export async function saveSettings(', start)) + 2;
         const context = {

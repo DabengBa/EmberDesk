@@ -1,22 +1,30 @@
+import type { FuseResult } from 'fuse.js';
 import { Fuse } from '../shared-libs.ts';
 import { fuzzySearchCategories } from '../characters/workspace-characters.ts';
 
+export interface FuzzySearchKey<T = any> {
+    name: string;
+    weight: number;
+    getFn?: (obj: T) => string;
+}
+
+export type FuzzySearchCacheMap = Record<string, { resultMap: Map<string, FuseResult<any>[]> }>;
+
 /**
  * Common function to perform fuzzy search with optional caching
- * @template T
- * @param {string} type - Type of search from fuzzySearchCategories
- * @param {T[]} data - Data array to search in
- * @param {Array<{name: string, weight: number, getFn?: (obj: T) => string}>} keys - Fuse.js keys configuration
- * @param {string} searchValue - The search term
- * @param {Object.<string, { resultMap: Map<string, any> }>} [fuzzySearchCaches=null] - Optional fuzzy search caches
- * @returns {import('fuse.js').FuseResult<T>[]} Results as items with their score
  */
-export function performFuzzySearch(type, data, keys, searchValue, fuzzySearchCaches = null) {
+export function performFuzzySearch<T>(
+    type: string,
+    data: T[],
+    keys: FuzzySearchKey<T>[],
+    searchValue: string,
+    fuzzySearchCaches: FuzzySearchCacheMap | null = null,
+): FuseResult<T>[] {
     // Check cache if provided
     if (fuzzySearchCaches) {
         const cache = fuzzySearchCaches[type];
         if (cache?.resultMap.has(searchValue)) {
-            return cache.resultMap.get(searchValue);
+            return cache.resultMap.get(searchValue) as FuseResult<T>[];
         }
     }
 
@@ -32,21 +40,20 @@ export function performFuzzySearch(type, data, keys, searchValue, fuzzySearchCac
 
     // Store in cache if provided
     if (fuzzySearchCaches) {
-        fuzzySearchCaches[type].resultMap.set(searchValue, results);
+        fuzzySearchCaches[type]?.resultMap.set(searchValue, results);
     }
     return results;
 }
 
-
 /**
  * Fuzzy search world info entries by a search term
- * @param {*[]} data - WI items data array
- * @param {string} searchValue - The search term
- * @param {Object.<string, { resultMap: Map<string, any> }>} [fuzzySearchCaches=null] - Optional fuzzy search caches
- * @returns {import('fuse.js').FuseResult<any>[]} Results as items with their score
  */
-export function fuzzySearchWorldInfo(data, searchValue, fuzzySearchCaches = null) {
-    const keys = [
+export function fuzzySearchWorldInfo<T = any>(
+    data: T[],
+    searchValue: string,
+    fuzzySearchCaches: FuzzySearchCacheMap | null = null,
+): FuseResult<T>[] {
+    const keys: FuzzySearchKey<T>[] = [
         { name: 'key', weight: 20 },
         { name: 'group', weight: 15 },
         { name: 'comment', weight: 10 },

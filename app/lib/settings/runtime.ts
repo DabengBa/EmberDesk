@@ -12,9 +12,11 @@ import {
     publishOnlineStatus,
     settings,
     settingsReady,
+    main_api,
+    setMainApi,
 } from './workspace-settings.ts';
 import { getWorldInfoSettings, setWorldInfoSettings, world_names } from '../world-info/world-info.js';
-import { loadPowerUserSettings, power_user, forceCharacterEditorTokenize, applyPowerUserSettings, DEFAULT_CONTEXT, INERT_INSTRUCT } from './power-user.js';
+import { loadPowerUserSettings, power_user, forceCharacterEditorTokenize, applyPowerUserSettings, DEFAULT_CONTEXT, INERT_INSTRUCT } from './power-user.ts';
 import {
     setupChatCompletionPromptManager,
     loadOpenAISettings,
@@ -27,10 +29,9 @@ import {
     setAmountGen,
     setMaxContext,
 } from '../generation/openai/openai.js';
-import { main_api, setMainApi } from './workspace-settings.ts';
 import { debounce, download, cancelDebounce } from '../utils/index.ts';
 import { DEFAULT_SAVE_EDIT_TIMEOUT } from '../constants.ts';
-import { feature_settings } from './feature-settings.js';
+import { feature_settings } from './feature-settings.ts';
 import { tag_map, tags, loadTagsSettings, getTagKeyForEntity } from '../tags/index.js';
 import { t } from '../i18n/runtime.ts';
 import { resolvePersistedCurrentVersion, resolveStartupSettingsPlan } from '../startup-helpers.ts';
@@ -56,7 +57,8 @@ import { compressRequest, setRequestCompressionConfig } from '../generation/requ
 import { loadEarlierChatMessages } from '../chat/chat-ops-service.js';
 import { withWorkspaceTabHeader } from '../realtime/workspace-realtime.ts';
 import { fetchWithCsrfRecovery, getRequestHeaders } from '../request-context.ts';
-import { createReactRuntimeProvider } from './react-runtime-provider.js';
+import { createReactRuntimeProvider, type RuntimeContextLike } from './react-runtime-provider.ts';
+import type { SaveSettingsOptions } from './runtime-settings-persistence.ts';
 import { mountReactMainChatMessageListPanel } from '../../components/main-chat/main-chat-runtime.ts';
 import { measureStartupStage } from '../workspace-perf-hooks.js';
 import { deferredStartup } from '../workspace-startup-state.ts';
@@ -92,10 +94,10 @@ const runtimeSettingsConflict = createSettingsWriteOwner();
 
 const reactRuntimePort = createReactRuntimeProvider({
     getContext: () => ({
-        chatId: characters[this_chid]?.chat,
+        chatId: this_chid !== undefined ? characters[Number(this_chid)]?.chat : undefined,
         characterId: this_chid,
         name2,
-        streamingProcessor,
+        streamingProcessor: streamingProcessor as RuntimeContextLike['streamingProcessor'],
         providerStatus: settingsOwner.getOnlineStatus(),
         chatCompletionSettings: oai_settings,
         powerUserSettings: power_user,
@@ -113,16 +115,16 @@ const reactRuntimePort = createReactRuntimeProvider({
                 Number.isInteger(numericAnchorId) && numericAnchorId >= 0 ? numericAnchorId : null,
             );
         },
-        saveSettings: (settings, baseline, revision, editedPaths) => runtimeSettingsPersistence.publishForm(settings, revision, editedPaths, canApply => {
+        saveSettings: (savedDoc, baseline, revision, editedPaths) => runtimeSettingsPersistence.publishForm(savedDoc, revision, editedPaths, canApply => {
             // A response already in flight may arrive after a runtime conflict.
             // Do not let it replace any of the still-unreconciled local values.
             if (runtimeSettingsConflict.hasConflict()) return;
-            const runtimeTargets = {
+            const runtimeTargets: Record<string, Record<string, any>> = {
                 chatCompletionSettings: oai_settings,
                 powerUserSettings: power_user,
                 featureSettings: feature_settings,
             };
-            const mappings = [
+            const mappings: Array<[string, string]> = [
                 ['chatCompletionSettings', 'oai_settings'],
                 ['powerUserSettings', 'power_user'],
                 ['featureSettings', 'feature_settings'],
@@ -130,7 +132,7 @@ const reactRuntimePort = createReactRuntimeProvider({
 
             for (const [runtimeKey, settingsKey] of mappings) {
                 const runtimeSettings = runtimeTargets[runtimeKey];
-                const savedSettings = settings?.[settingsKey];
+                const savedSettings = savedDoc?.[settingsKey];
                 if (
                     runtimeSettings
                     && typeof runtimeSettings === 'object'
@@ -186,19 +188,18 @@ const reactRuntimePort = createReactRuntimeProvider({
     },
 });
 
-export function installSettingsDrawer() {
+export function installSettingsDrawer(): void {
     installWorkspaceSettingsDrawerRuntime(reactRuntimePort);
 }
 
 export { DEFAULT_SAVE_EDIT_TIMEOUT } from '../constants.ts';
 
-export let saveSettingsDebounced;
+export let saveSettingsDebounced: (...args: any[]) => void;
 
 /**
  * Pings the STserver to check if it is reachable.
- * @returns {Promise<boolean>} True if the server is reachable, false otherwise.
  */
-export async function pingServer() {
+export async function pingServer(): Promise<boolean> {
     try {
         const result = await fetch('api/ping', {
             method: 'POST',
@@ -216,33 +217,31 @@ export async function pingServer() {
     }
 }
 
-export function cancelStatusCheck(reason = 'Manually cancelled status check') {
+export function cancelStatusCheck(reason = 'Manually cancelled status check'): void {
     settingsLifecycle.cancelStatusCheck(new AbortReason(reason));
 }
 
 /**
  * Sets the currently active character
- * @param {object|number|string} [entityOrKey] - An entity with id property (character or tag), or directly an id or tag key. If not provided, the active character is reset to `null`.
  */
-export function setActiveCharacter(entityOrKey) {
+export function setActiveCharacter(entityOrKey?: unknown): void {
     settingsLifecycle.setActiveCharacter(entityOrKey);
 }
 
 /**
  * Sets the API connection status of the application
- * @param {string|'no_connection'} value Connection status value
  */
-export function setOnlineStatus(value) {
+export function setOnlineStatus(value: string): void {
     publishOnlineStatus(value, () => { void mountReactMainChatMessageListPanel(); }, status => {
         void eventSource.emitAndWait(event_types.ONLINE_STATUS_CHANGED, status);
     });
 }
 
-export function changeMainAPI(api = null) {
+export function changeMainAPI(api: string | null = null) {
     return settingsLifecycle.changeMainAPI(api);
 }
 
-function requestSettings() {
+function requestSettings(): Promise<Response> {
     return fetch('/api/settings/get', {
         method: 'POST',
         headers: getRequestHeaders(),
@@ -259,7 +258,7 @@ const runtimeSettingsPersistence = createRuntimeSettingsPersistence({
     restoreResponse: () => generationCaller.TempResponseLength.restore(null),
     version: () => deferredStartup.version(),
     ensureVersion: () => deferredStartup.ensureVersion(),
-    persistedCurrentVersion: () => resolvePersistedCurrentVersion({ currentVersion: deferredStartup.version(), settingsVersion: settings?.currentVersion ?? null }),
+    persistedCurrentVersion: () => resolvePersistedCurrentVersion({ currentVersion: deferredStartup.version(), settingsVersion: (settings as Record<string, any>)?.currentVersion ?? null }),
     accountStorage: () => accountStorage.getState(), activeCharacter: () => active_character,
     amountGen: () => amount_gen, maxContext: () => max_context, mainApi: () => main_api,
     worldInfoSettings: () => getWorldInfoSettings(), powerUser: () => power_user,
@@ -274,7 +273,7 @@ const runtimeSettingsPersistence = createRuntimeSettingsPersistence({
     headers: getRequestHeaders,
     post: request => fetchWithCsrfRecovery('/api/settings/save', {
         ...request,
-        headers: withWorkspaceTabHeader(request?.headers),
+        headers: withWorkspaceTabHeader(request?.headers as Record<string, string> | undefined),
     }),
     fetchLatest: async () => {
         const response = await requestSettings();
@@ -284,10 +283,10 @@ const runtimeSettingsPersistence = createRuntimeSettingsPersistence({
         if (!document || !Number.isSafeInteger(data.settings_revision)) throw new Error('Current settings response is missing its revision');
         return { document, revision: data.settings_revision };
     },
-    applyResolution: changes => settingsLifecycle.applyResolvedRuntimeSettings(changes),
+    applyResolution: changes => settingsLifecycle.applyResolvedRuntimeSettings(changes as any),
     onConflict: (() => {
-        let toast;
-        return notify => {
+        let toast: any;
+        return (notify: boolean) => {
             window.dispatchEvent(new Event('emberdesk:runtime-settings-conflict'));
             if (notify) {
                 toast = toastr.warning(t`Open Settings to choose which values to keep.`, t`Settings conflict`, { timeOut: 0, extendedTimeOut: 0, closeButton: true });
@@ -305,8 +304,8 @@ function buildRuntimeSettingsPayload() {
     return runtimeSettingsPersistence.buildRuntimeSettingsPayload();
 }
 
-export async function saveSettings(loopCounter = 0) {
-    return runtimeSettingsPersistence.saveSettings(loopCounter, arguments[1]);
+export async function saveSettings(loopCounter = 0, options?: SaveSettingsOptions): Promise<void> {
+    return runtimeSettingsPersistence.saveSettings(loopCounter, options);
 }
 
 export const setGenerationParamsFromPreset = createGenerationParamsController({
@@ -327,11 +326,11 @@ const settingsLifecycle = installWorkspaceSettingsLifecycle({
         getTagMap: () => structuredClone(tag_map),
         getAmountGen: () => amount_gen,
         getMaxContext: () => max_context,
-        replaceAccountStorage: state => accountStorage.replaceState(state),
+        replaceAccountStorage: state => accountStorage.replaceState(state as Record<string, string> | null | undefined),
         loadTagsSettings,
         loadBackgroundSettings,
         setSelectedWorldInfo: value => setSelectedWorldInfo(value),
-        setWorldInfoSettings: (settings, data) => setWorldInfoSettings(settings, data),
+        setWorldInfoSettings: (settingsObj, data) => setWorldInfoSettings(settingsObj, data),
         applyPowerUserSettings,
         refreshOpenAIPresetService,
         forceCharacterEditorTokenize,
@@ -344,14 +343,14 @@ const settingsLifecycle = installWorkspaceSettingsLifecycle({
     conflict: runtimeSettingsConflict,
     getPersistence: () => runtimeSettingsPersistence,
     fetchSettings: requestSettings,
-    resolveStartupSettingsPlan,
+    resolveStartupSettingsPlan: input => resolveStartupSettingsPlan(input as { data?: { result?: string; settings?: unknown } | null }),
     document,
     debounce,
     cancelDebounce,
     saveEditTimeout: DEFAULT_SAVE_EDIT_TIMEOUT,
     measureStartupStage,
     startup: {
-        initAccountStorage: value => accountStorage.init(value),
+        initAccountStorage: value => accountStorage.init(value as Record<string, string> | null | undefined),
         setUserControls,
         dispatchRecoveryDraftsChanged: () => window.dispatchEvent(new Event('emberdesk:recovery-drafts-changed')),
         setRequestCompressionConfig,
@@ -385,7 +384,7 @@ const settingsLifecycle = installWorkspaceSettingsLifecycle({
     oaiSettings: oai_settings,
 });
 
-export function installSettingsLifecycle() {
+export function installSettingsLifecycle(): void {
     saveSettingsDebounced = settingsLifecycle.saveSettingsDebounced;
 }
 
@@ -404,9 +403,9 @@ export {
     UNSET_VALUE,
     writeExtensionField,
     writeExtensionFieldBulk,
-} from './feature-settings.js';
-export { power_user, registerDebugFunction, forceCharacterEditorTokenize } from './power-user.js';
-export { hideLoader, showLoader } from '../dom/loader.js';
+} from './feature-settings.ts';
+export { power_user, registerDebugFunction, forceCharacterEditorTokenize } from './power-user.ts';
+export { hideLoader, showLoader } from '../dom/loader.ts';
 export { callGenericPopup, Popup, POPUP_RESULT, POPUP_TYPE } from '../dialogs/popup.ts';
-export { humanizedDateTime, isMobile, shouldSendOnEnter } from '../dom/RossAscends-mods.js';
+export { humanizedDateTime, isMobile, shouldSendOnEnter } from '../dom/RossAscends-mods.ts';
 export { importFromExternalUrl } from '../utils/utils.ts';

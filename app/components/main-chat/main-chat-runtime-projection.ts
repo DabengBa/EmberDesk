@@ -15,14 +15,14 @@ import { ToolManager } from '../../lib/generation/tools/tool-calling.js';
 import { t } from '../../lib/i18n/runtime.ts';
 import { formatLocaleDateTime } from '../../lib/i18n/ui-locale.ts';
 import { isCharacterExternalMediaAllowed } from '../../lib/chat/external-media-policy.ts';
-import { power_user } from '../../lib/settings/power-user.js';
+import { power_user } from '../../lib/settings/power-user.ts';
 import { formatGenerationTimer, getMediaDisplay, messageFormatting } from '../../lib/chat/messages/message-service.js';
 import { timestampToMoment } from '../../lib/utils/index.ts';
 import { buildGreetingOptions, canSwitchGreeting } from '../../lib/chat/greetings.ts';
 import { getChatMemoryDisplayItems } from '../../lib/chat/memory/chat-memory-service.js';
 import { getComposerValue, getComposerSnapshot } from '../../stores/composer-store.ts';
 import { getMainChatComposerState } from '../../lib/chat/runtime/main-chat-composer-state.js';
-import { settingsOwner } from '../../lib/settings/runtime.js';
+import { settingsOwner } from '../../lib/settings/runtime.ts';
 
 export interface MainChatRuntimeProjectionDeps {
     getMainChatReactVisibleWindow?: (projectedChat: unknown[]) => { visibleMessageIds: string[]; showMoreVisible: boolean };

@@ -3,7 +3,7 @@ import { this_chid, getCurrentChatId } from './characters/workspace-characters.t
 import { charactersOwner, setCharacterId } from './characters/lifecycle-ports.js';
 import { selectCharacterById as selectCharacterInLifecycle } from './characters/character-lifecycle-service.js';
 import { closeCurrentChat as closeCurrentChatService, getPastCharacterChats, openCharacterChatLegacy } from './chat/chat-ops-service.js';
-import { setActiveCharacter } from './settings/runtime.js';
+import { setActiveCharacter } from './settings/runtime.ts';
 
 export function installWorkspaceRoutes() {
     installWorkspaceRouteDomainOwners({

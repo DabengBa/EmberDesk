@@ -3,8 +3,8 @@ import { substituteParams, name1, getStoppingStrings, converter } from '../../li
 import { characters, this_chid, name2, default_user_avatar, getThumbnailUrl } from '../../lib/characters/workspace-characters.ts';
 import DOMPurify from 'dompurify';
 import { hljs } from '../../lib/hljs.ts';
-import { getMessageTimeStamp } from '../../lib/dom/RossAscends-mods.js';
-import { collapseNewlines, power_user } from '../../lib/settings/power-user.js';
+import { getMessageTimeStamp } from '../../lib/dom/RossAscends-mods.ts';
+import { collapseNewlines, power_user } from '../../lib/settings/power-user.ts';
 import { main_api } from '../../lib/settings/workspace-settings.ts';
 import {
     delay,

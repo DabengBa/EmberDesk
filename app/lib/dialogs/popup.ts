@@ -1,8 +1,8 @@
 import type { PopupRuntime, PopupRuntimeFactory } from '../../components/local-dialogs/PopupRuntime.tsx';
 import toastr from '../notifications.js';
-import { shouldSendOnEnter } from '../dom/RossAscends-mods.js';
+import { shouldSendOnEnter } from '../dom/RossAscends-mods.ts';
 import { translate } from '../i18n/runtime.ts';
-import { toastPositionClasses } from '../settings/power-user.js';
+import { toastPositionClasses } from '../settings/power-user.ts';
 import { loadFileToDocument, removeFromArray, runAfterAnimation, uuidv4 } from '../utils/index.ts';
 
 let cropScript: Promise<unknown> | undefined;

@@ -6,7 +6,7 @@ import { loadTsModule } from './helpers/load-ts-module.mjs';
 
 
 test('retired shell controls are not registered when their markup is absent', () => {
-    const handlers = readFileSync(new URL('../app/lib/dom/numeric-input-wheel.js', import.meta.url), 'utf8');
+    const handlers = readFileSync(new URL('../app/lib/dom/numeric-input-wheel.ts', import.meta.url), 'utf8');
     assert.doesNotMatch(handlers, /sliderId: '#(?:amount_gen|max_context)'/);
     assert.doesNotMatch(handlers, /sliderLocked|OpenAllWIEntries|CloseAllWIEntries/);
     assert.doesNotMatch(handlers, /doDrawerOpenClick|\.on\('click', '\.drawer-opener'/);
@@ -171,13 +171,13 @@ test('retired inline and counter delegates do not own React controls', () => {
     assert.doesNotMatch(source, /\.on\('click', '\.inline-drawer-maximize'/);
     assert.doesNotMatch(source, /\.on\('(?:input|change|keydown|keyup|mouseup blur)', '\.range-block-counter input, \.neo-range-input'/);
     // The separate native wheel compatibility handler still covers non-React numbers.
-    const wheel = readFileSync(new URL('../app/lib/dom/numeric-input-wheel.js', import.meta.url), 'utf8');
+    const wheel = readFileSync(new URL('../app/lib/dom/numeric-input-wheel.ts', import.meta.url), 'utf8');
     assert.match(wheel, /dataset\.workspaceNumeric !== 'react'/);
 });
 
 test('workspace bootstrap installs drawer service and restores through it', () => {
     const shell = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-view-commands.ts', import.meta.url), 'utf8');
-    const ross = readFileSync(new URL('../app/lib/dom/RossAscends-mods.js', import.meta.url), 'utf8');
+    const ross = readFileSync(new URL('../app/lib/dom/RossAscends-mods.ts', import.meta.url), 'utf8');
     const entry = readFileSync(new URL('../app/components/workspace/workspace-entry.ts', import.meta.url), 'utf8');
     assert.match(entry, /installWorkspaceDrawerPorts\(\{ storage: accountStorage, factory: createWorkspaceDrawerService \}\)/);
     const domain = readFileSync(new URL('../app/lib/workspace-drawer-domain.ts', import.meta.url), 'utf8');
