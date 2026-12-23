@@ -7,103 +7,6 @@ declare module '*/app/lib/world-info/world-info-import-placement.js' {
 
 }
 
-declare module '*/app/lib/chat/memory/chat-memory-shared.js' {
-    /** Browser-independent chat memory rules; translations and ignore key are supplied by the caller. */
-    export function createChatMemoryCore(translate: any, IGNORE_SYMBOL: any): ChatMemoryCore;
-    interface ChatMemoryCore {
-        CHAT_MEMORY_METADATA_KEY: string;
-        CHAT_MEMORY_HISTORY_LIMIT: number;
-        TURN_SUMMARY_STATUS: Readonly<{
-            /** Masking the covered turn in prompt assembly and (later) display. */
-            ACTIVE: "active";
-            /** Turn is inside the recent-verbatim window (or pinned): raw text stays. */
-            EXPANDED: "expanded";
-            /** Covered content changed since the summary was generated. */
-            STALE: "stale";
-            /** Queued for or currently in background generation. */
-            PENDING: "pending";
-            /** Auto attempts exhausted; dormant until manual re-trigger or content change. */
-            FAILED: "failed";
-        }>;
-        CHAT_MEMORY_MAX_AUTO_ATTEMPTS: number;
-        getDefaultChatMemoryPrompt: () => string;
-        getDefaultChatMemoryWrap: () => any;
-        CHAT_MEMORY_ROLES: readonly string[];
-        ensureChatMessageIds: (chat: object[], idFactory: () => string) => number;
-        partitionChatTurns: (chat: object[]) => {
-            leading: {
-                items: object[];
-            };
-            turns: object[];
-        };
-        computeMemoryWindow: (partition: {
-            turns: object[];
-        }, keepTurns: number) => {
-            verbatimTurnKeys: Set<string>;
-            summarizableTurns: object[];
-        };
-        stripMarkupForSummary: (content: string, invocations: any[] | undefined) => string;
-        extractTurnSourceText: (chat: object[], turn: object) => string;
-        computeTurnHash: (chat: object[], turn: object) => string;
-        resolveChatMemorySettings: (oaiSettings: object, chatMetadata: object) => {
-            enabled: boolean;
-            keepTurns: number;
-            prompt: string;
-            wrap: string;
-            role: string;
-            maxTokens: number;
-        };
-        getChatMemoryMetadata: (chatMetadata: object) => {
-            summaries: object[];
-            notes: object[];
-            history: object[];
-            disabled?: boolean;
-            keepTurns?: number;
-        };
-        appendChatMemoryHistory: (memory: any, entry: any) => {
-            at: any;
-            action: any;
-            turnKey: any;
-            status: string;
-            error?: string | undefined;
-        }[];
-        reconcileChatMemory: (chat: object[], memory: object, keepTurns: number) => {
-            partition: object;
-            summaries: object[];
-            activeSummaries: object[];
-            pending: {
-                turn: object;
-                contentHash: string;
-                retries: number;
-                record: object | null;
-            }[];
-            stats: {
-                totalTurns: number;
-                verbatimTurns: number;
-                summarizedTurns: number;
-            };
-        };
-        renderSummaryWrap: (template: string, { summary, turnIndex, name1, name2 }: {
-            summary: string;
-            turnIndex: number;
-            name1?: string;
-            name2?: string;
-        }) => string;
-        applySummariesToCoreChat: (coreChat: object[], activeSummaries: object[], { role, wrap, name1, name2, includeTurns }?: {
-            role: string;
-            wrap: string;
-            name1: string;
-            name2: string;
-            includeTurns?: boolean;
-        }) => {
-            items: object[];
-            summarized: object[];
-        };
-        filterMemoryForBranch: (memory: object, chat: object[], upToIndex: number) => object | null;
-    };
-
-}
-
 declare module '*/app/lib/generation/openai/openai-provider-capabilities.js' {
     export const CHAT_COMPLETION_SOURCES: {
         OPENAI: string;
@@ -136,10 +39,6 @@ declare module '*/app/lib/generation/openai/openai-provider-capabilities.js' {
         };
     };
 
-}
-
-declare module '*/app/lib/chat/memory/pipeline-markup.js' {
-    export function stripPipelineMarkup(content: string, invocations: readonly unknown[]): string;
 }
 
 declare module '*/app/lib/generation/pipeline/reply-pipeline-core.js' {

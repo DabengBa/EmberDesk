@@ -6,11 +6,11 @@ import { is_send_press } from '../generation/facade.js';
 import { characters, this_chid, getThumbnailUrl, getCurrentChatId } from '../characters/workspace-characters.ts';
 import * as chatDomain from './index.js';
 import { projectHistoryChats, restoreChatRecoveryDraft } from './index.js';
-import { backToMainChat } from './runtime/chat-branch.js';
+import { backToMainChat } from './runtime/chat-branch.ts';
 import { debounce, sortMoments, timestampToMoment, download, flashHighlight } from '../utils/index.ts';
 import { debounce_timeout } from '../constants.ts';
 import { feature_settings } from '../settings/feature-settings.ts';
-import { openFileAttachmentPicker } from './runtime/chats.js';
+import { openFileAttachmentPicker } from './runtime/chats.ts';
 import { getCurrentUserHandle } from '../user.ts';
 import { fixToastrForDialogs } from '../dialogs/popup.ts';
 import { renderTemplateAsync, renderTemplateFragment } from '../templates.ts';
@@ -22,12 +22,12 @@ import {
     setChatMemoryPinned,
     subscribeChatMemory,
     updateChatMemorySettings,
-} from './memory/chat-memory-service.js';
+} from './memory/chat-memory-service.ts';
 import { event_types, eventSource } from '../events.ts';
-import { createChatHistoryCommands } from './runtime/chat-history-commands.js';
+import { createChatHistoryCommands } from './runtime/chat-history-commands.ts';
 import { animation_duration } from '../workspace-motion.ts';
 import { installWorkspaceInteractionCommands, runHistoryRowCommand as dispatchHistoryRowCommand } from '../workspace/interaction-commands.ts';
-import { createChatBackupRestore } from './runtime/chat-backups.js';
+import { createChatBackupRestore } from './runtime/chat-backups.ts';
 import { createDetachedCharacterChat, fetchChatHistory, getChatSessionVersion, openCharacterChat, saveChatConditional, suspendCurrentChatSaveForDelete } from './chat-ops-service.js';
 import { getRequestHeaders } from '../request-context.ts';
 import {

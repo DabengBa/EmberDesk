@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 async function importFreshComposerStateModule() {
     vi.resetModules();
-    return import('../app/lib/chat/runtime/main-chat-composer-state.js');
+    return import('../app/lib/chat/runtime/main-chat-composer-state.ts');
 }
 
 describe('main chat composer bridge state', () => {

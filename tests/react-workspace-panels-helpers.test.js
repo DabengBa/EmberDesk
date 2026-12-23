@@ -305,7 +305,7 @@ describe('React workspace panels bridge helpers', () => {
         const indexHtmlSource = read('app/components/workspace/WorkspaceHost.tsx');
         const scriptSource = read('app/components/workspace/workspace-entry.ts');
         const tagsSource = read('app/lib/tags/index.ts');
-        const bookmarksSource = read('app/lib/chat/runtime/chat-branch.js');
+        const bookmarksSource = read('app/lib/chat/runtime/chat-branch.ts');
         const settingsSurfaceSource = read('app/components/settings/SettingsSurface.tsx');
 
         expect(indexHtmlSource).not.toContain('id="rm_group_chats_block"');

@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { afterEach, describe, expect, vi, test } from 'vitest';
-import { createChatImportOperation } from '../app/lib/chat/runtime/chat-import-protocol.js';
+import { createChatImportOperation } from '../app/lib/chat/runtime/chat-import-protocol.ts';
 
 import { setConfigFilePath } from '../src/util.ts';
 import { canonicalSqliteManager } from '../src/canonical-sqlite.ts';

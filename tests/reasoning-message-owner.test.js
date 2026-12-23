@@ -46,8 +46,8 @@ describe('reasoning message owner', () => {
         globalThis.document = { querySelector: selector => selector.startsWith('#chat') ? row : {}, getElementById: () => ({ dataset: {} }) };
         globalThis.$ = () => ({ on: vi.fn() });
         try {
-            const reasoning = await import('../app/lib/chat/reasoning/reasoning.js');
-            const { registerReasoningShellContext } = await import('../app/lib/chat/reasoning/shell-context.js');
+            const reasoning = await import('../app/lib/chat/reasoning/reasoning.ts');
+            const { registerReasoningShellContext } = await import('../app/lib/chat/reasoning/shell-context.ts');
             const { registerMessageShellContext, clearMessageShellContext } = await import('../app/lib/chat/message-shell-context.ts');
             registerReasoningShellContext({
                 chat_completion_sources: { OPENAI: 'openai' },

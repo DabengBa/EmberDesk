@@ -76,7 +76,7 @@ describe('options menu + character context menu React surfaces', () => {
         expect(options).toContain('placement: \'top-start\', modifiers: [{ name: \'offset\', options: { offset: [0, 7] } }]');
         expect(handlers).not.toContain('document.getElementById(\'options\').style.display');
         expect(handlers).not.toContain('getOptionsMenuControllerFactory');
-        expect(readRepoFile('app/lib/chat/runtime/chat-history-commands.js')).toContain('hideMenu: closeOptionsMenu');
+        expect(readRepoFile('app/lib/chat/runtime/chat-history-commands.ts')).toContain('hideMenu: closeOptionsMenu');
     });
 
     test('options component preserves item IDs', () => {
@@ -110,7 +110,7 @@ describe('options menu + character context menu React surfaces', () => {
     test('React options invoke explicit menu commands', () => {
         expect(options).toContain('onCommand');
         expect(script).toContain('runOptionsMenuCommand');
-        expect(readRepoFile('app/lib/chat/runtime/chat-history-commands.js')).toContain('async function runOptionsMenuCommand');
+        expect(readRepoFile('app/lib/chat/runtime/chat-history-commands.ts')).toContain('async function runOptionsMenuCommand');
     });
 
     test('current-chat memory is a Wire Log peer with lazy panel lifecycle and chat-change cleanup', () => {
@@ -119,7 +119,7 @@ describe('options menu + character context menu React surfaces', () => {
         expect(options.indexOf('id="option_chat_memory"')).toBeLessThan(options.indexOf('id="option_wire_log"'));
         expect(historyService).toContain('id === \'option_chat_memory\'');
         expect(historyService).toContain('await ports.memory()');
-        expect(readRepoFile('app/lib/chat/runtime/chat-history-commands.js')).toContain('memory: openChatMemoryPanel');
+        expect(readRepoFile('app/lib/chat/runtime/chat-history-commands.ts')).toContain('memory: openChatMemoryPanel');
         expect(script).toContain('openChatMemoryPanel,');
         expect(script).toContain('eventSource.on(event_types.CHAT_CHANGED, closeChatMemoryPanel)');
         expect(script).toContain('await openChatMemory({');
@@ -138,8 +138,8 @@ describe('options menu + character context menu React surfaces', () => {
         expect(script).toContain('export async function regenerateLastReply');
         // The React command supplies the live eligibility check and action to
         // the shared history command owner.
-        expect(readRepoFile('app/lib/chat/runtime/chat-history-commands.js')).toContain('canRegenerate: canRegenerateLastReply');
-        expect(readRepoFile('app/lib/chat/runtime/chat-history-commands.js')).toContain('regenerate: () => { void regenerateLastReply(); }');
+        expect(readRepoFile('app/lib/chat/runtime/chat-history-commands.ts')).toContain('canRegenerate: canRegenerateLastReply');
+        expect(readRepoFile('app/lib/chat/runtime/chat-history-commands.ts')).toContain('regenerate: () => { void regenerateLastReply(); }');
         // Availability is synced every time the menu opens.
         expect(readRepoFile('app/lib/generation/runtime-workspace.js')).toContain('setOptionsMenuRegenerateAvailability(canRegenerateLastReply())');
     });
@@ -158,7 +158,7 @@ describe('options menu + character context menu React surfaces', () => {
     });
 
     test('branch-chat visibility is owned by the React options-menu state, not jQuery writes', () => {
-        const chatBranch = readRepoFile('app/lib/chat/runtime/chat-branch.js');
+        const chatBranch = readRepoFile('app/lib/chat/runtime/chat-branch.ts');
         const panels = readRepoFile('app/workspace-panels.tsx');
         expect(chatBranch).toContain('from \'../../../components/options-menu/options-menu-state.ts\'');
         expect(chatBranch).not.toContain('requestWorkspaceSetOptionsMenuBranchVisibility');

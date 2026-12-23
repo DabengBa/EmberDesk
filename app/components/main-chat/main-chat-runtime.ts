@@ -26,7 +26,7 @@ import {
     createWorkspacePanelFallbackResult,
     createWorkspacePanelMountedResult,
 } from '../../lib/workspace/panel-host.ts';
-import { getMainChatFailure, showMainChatFailure } from '../../lib/chat/runtime/main-chat-failure.js';
+import { getMainChatFailure, showMainChatFailure } from '../../lib/chat/runtime/main-chat-failure.ts';
 
 import {
     replaceGenerationRecoveryMessage,

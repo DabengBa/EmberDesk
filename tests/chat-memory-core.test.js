@@ -22,7 +22,7 @@ const {
     renderSummaryWrap,
     resolveChatMemorySettings,
     stripMarkupForSummary,
-} = await import('../app/lib/chat/memory/chat-memory-core.js');
+} = await import('../app/lib/chat/memory/chat-memory-core.ts');
 
 let idCounter = 0;
 const nextId = () => `id-${++idCounter}`;

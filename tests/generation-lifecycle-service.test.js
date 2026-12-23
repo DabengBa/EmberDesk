@@ -451,7 +451,7 @@ test('typed prompt policy owns preview support, tool eligibility, and assembly m
 
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: { emit: vi.fn(async () => {}) }, event_types: {} }));
 vi.doMock('../app/lib/world-info/world-info-service.js', () => ({ getWorldInfoPrompt: vi.fn() }));
-vi.doMock('../app/lib/chat/memory/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
+vi.doMock('../app/lib/chat/memory/chat-memory-service.ts', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: strings => strings[0] }));
 vi.doMock('../app/lib/generation/openai/openai.js', () => ({ oai_settings: {} }));
 vi.doMock('../app/lib/generation/tools/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));

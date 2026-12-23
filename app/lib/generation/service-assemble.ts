@@ -2,7 +2,7 @@ import type { PreparedGeneration } from './service-prepare';
 import type { GenerationState } from './service';
 import { TOKEN_PADDING, inject_ids } from '../constants.ts';
 import { getWorldInfoPrompt } from '../world-info/world-info-service.js';
-import { applyChatMemoryToCoreChat } from '../chat/memory/chat-memory-service.js';
+import { applyChatMemoryToCoreChat } from '../chat/memory/chat-memory-service.ts';
 import {
     getPipelineTriggerTag, getPreviewPipelineTriggerTag, getRunnablePipeline,
     previewPipelineRequestShaping, resolvePipelineModel, resolvePreviewPipelineModel,

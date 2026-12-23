@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { applyResetChatState } from '../app/lib/chat/runtime/chat-state-reset.js';
+import { applyResetChatState } from '../app/lib/chat/runtime/chat-state-reset.ts';
 
 describe('applyResetChatState', () => {
     test('preserves the in-memory character list when requested for delete UI refresh', () => {

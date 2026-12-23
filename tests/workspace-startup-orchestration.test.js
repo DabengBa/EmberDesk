@@ -29,7 +29,7 @@ test('provider connection updates are wired to the settings owner by browser sta
 });
 
 test('chat recovery initializes independently of panel factories', () => {
-    const native = readFileSync(new URL('../app/lib/chat/runtime/chat-recovery-coordinator.js', import.meta.url), 'utf8');
+    const native = readFileSync(new URL('../app/lib/chat/runtime/chat-recovery-coordinator.ts', import.meta.url), 'utf8');
     const contexts = readFileSync(new URL('../app/lib/workspace-ui-contexts.ts', import.meta.url), 'utf8');
     const startup = readFileSync(new URL('../app/lib/workspace-startup-orchestrator.ts', import.meta.url), 'utf8');
 

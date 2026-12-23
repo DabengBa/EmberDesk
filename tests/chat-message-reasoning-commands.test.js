@@ -186,7 +186,7 @@ describe('reasoning row event ownership', () => {
         globalThis.document = { getElementById: () => ({ dataset: { reactMainChatOwner: 'react' } }), addEventListener: (type, handler) => handlers.set(type, handler) };
         globalThis.$ = () => { throw new Error('reasoning delegation must not use jQuery'); };
         try {
-            const { initReasoning } = await import('../app/lib/chat/reasoning/reasoning.js');
+            const { initReasoning } = await import('../app/lib/chat/reasoning/reasoning.ts');
             initReasoning();
             const start = vi.spyOn(f.commands, 'startMessageReasoningEdit');
             expect(handlers.has('click')).toBe(false);

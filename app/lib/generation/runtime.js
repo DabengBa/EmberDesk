@@ -55,7 +55,7 @@ import {
 } from '../../stores/chat-store.ts';
 import { setComposerValue, getComposerSnapshot } from '../../stores/composer-store.ts';
 
-import { removeReasoningFromString } from '../chat/reasoning/reasoning.js';
+import { removeReasoningFromString } from '../chat/reasoning/reasoning.ts';
 import { system_message_types } from '../chat/messages/system-messages.js';
 import { event_types, eventSource } from '../events.ts';
 

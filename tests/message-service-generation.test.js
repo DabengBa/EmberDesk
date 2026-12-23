@@ -1,6 +1,7 @@
 import { beforeEach, expect, vi, test } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 
 const emit = vi.fn(async () => {});
 const notificationInfo = vi.fn();
@@ -11,7 +12,7 @@ vi.doMock('../app/lib/chat/messages/chat-message-render-service.js', () => ({ bu
 vi.doMock('../app/lib/chat/external-media-policy.ts', () => ({ isCharacterExternalMediaAllowed: vi.fn() }));
 vi.doMock('../app/lib/chat/message-css-policy.ts', () => ({ filterMessageInlineStyles: vi.fn() }));
 vi.doMock('../app/lib/world-info/world-info-service.js', () => ({ getWorldInfoPrompt: vi.fn() }));
-vi.doMock('../app/lib/chat/memory/chat-memory-service.js', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
+vi.doMock('../app/lib/chat/memory/chat-memory-service.ts', () => ({ applyChatMemoryToCoreChat: vi.fn() }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: strings => strings[0] }));
 vi.doMock('../app/lib/generation/openai/openai.js', () => ({ oai_settings: {} }));
 vi.doMock('../app/lib/generation/tools/tool-bindings.js', () => ({ syncPipelineToolBindings: vi.fn() }));
@@ -195,7 +196,7 @@ test('empty or disconnected native message rows preserve call order without jQue
 });
 
 test('React swipe reaches the real media service without a global jQuery binding', async () => {
-    const source = readFileSync(new URL('../app/lib/chat/runtime/chat-interactions.js', import.meta.url), 'utf8');
+    const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/runtime/chat-interactions.ts', import.meta.url), 'utf8'), { mode: 'strip' });
     const code = source.slice(source.indexOf('async function onImageSwiped('), source.indexOf('\nlet openAttachmentPicker'));
     const refresh = vi.fn();
     const save = vi.fn(async () => {});

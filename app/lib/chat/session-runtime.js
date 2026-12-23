@@ -7,13 +7,13 @@ import { createChatPublicationAccessors } from './index.js';
 import { chatHistoryOperations, pastChatsPresenter, displayPastChats } from './history-runtime.js';
 import { charactersOwner, setCharacterId, setCharacterName } from '../characters/lifecycle-ports.js';
 import { humanizedDateTime, getMessageTimeStamp } from '../dom/RossAscends-mods.ts';
-import { applyResetChatState } from './runtime/chat-state-reset.js';
-import { createChatImportOperation } from './runtime/chat-import-protocol.js';
+import { applyResetChatState } from './runtime/chat-state-reset.ts';
+import { createChatImportOperation } from './runtime/chat-import-protocol.ts';
 import { sortMoments, timestampToMoment, uuidv4 } from '../utils/index.ts';
 import { systemUserName } from '../constants.ts';
 import { getRegexedString, regex_placement } from '../regex/engine.ts';
 import { t } from '../i18n/runtime.ts';
-import { populateFileAttachment } from './runtime/chats.js';
+import { populateFileAttachment } from './runtime/chats.ts';
 import { preserveNeutralChat, restoreNeutralChat } from './neutral-state.ts';
 import { getCurrentUserHandle } from '../user.ts';
 import {
@@ -25,7 +25,7 @@ import { getComposerSnapshot } from '../../stores/composer-store.ts';
 import { buildGreetingOptions } from './greetings.ts';
 import { SAFETY_CHAT, sendSystemMessage, system_message_types } from './messages/system-messages.js';
 import { event_types, eventSource } from '../events.ts';
-import { configureWorkspaceChatRecovery } from './runtime/chat-recovery-coordinator.js';
+import { configureWorkspaceChatRecovery } from './runtime/chat-recovery-coordinator.ts';
 import { getCharacters, select_selected_character } from '../characters/character-lifecycle-service.js';
 import { addOneMessage } from './messages/message-service.js';
 import {

@@ -8,7 +8,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 
 describe('chat backups React surface (Wave A)', () => {
     test('workspace-owned history presentation receives backup restore commands directly', () => {
-        const adapter = readRepoFile('app/lib/chat/runtime/chat-backups.js');
+        const adapter = readRepoFile('app/lib/chat/runtime/chat-backups.ts');
         const history = readRepoFile('app/components/select-chat/SelectChatPopup.tsx');
         const host = (readRepoFile('app/components/workspace/WorkspaceHost.tsx') + readRepoFile('app/components/workspace/WorkspaceHostTemplates.tsx') + readRepoFile('app/components/workspace/WorkspaceHostSelectChatPopup.tsx'));
 
@@ -27,7 +27,7 @@ describe('chat backups React surface (Wave A)', () => {
     });
 
     test('the restore adapter receives the same import and refresh commands as history', () => {
-        const adapter = readRepoFile('app/lib/chat/runtime/chat-backups.js');
+        const adapter = readRepoFile('app/lib/chat/runtime/chat-backups.ts');
         const historySource = readRepoFile('app/lib/chat/history-runtime.js');
 
         expect(adapter).toContain('importCharacterChat');
