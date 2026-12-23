@@ -41,7 +41,7 @@ import { installSettingsDrawerCloseGuard } from './WorkspaceSettingsPanel';
 import { getWorkspaceMainChat, refreshMainChatPresentation, scheduleMainChatMessageListPanelRefresh } from '../../lib/chat/main-chat-store';
 import { animation_duration, animation_easing } from '../../lib/workspace-motion';
 import { updateOptionsMenuState } from '../options-menu/options-menu-state';
-import { getWorkspaceHistoryProps } from '../../lib/chat/history-ops.js';
+import { getWorkspaceHistoryProps } from '../../lib/chat/history-ops.ts';
 
 /* Font Awesome variants were previously injected alongside the retired legacy
    stylesheet; they only need a stable insertion point in the document head. */
@@ -141,9 +141,9 @@ const worldInfo = await import('../../lib/characters/world-info-runtime.js');
 worldInfo.installWorldInfoRuntime();
 const generation = await import('../../lib/generation/runtime.js');
 generation.installGenerationContext();
-const history = await import('../../lib/chat/history-runtime.js');
+const history = await import('../../lib/chat/history-runtime.ts');
 history.installHistoryCommands();
-const chat = await import('../../lib/chat/session-runtime.js');
+const chat = await import('../../lib/chat/session-runtime.ts');
 chat.installChatSessionRuntime();
 const library = await import('../../lib/characters/library-runtime.js');
 library.installCharacterTags();
@@ -171,7 +171,7 @@ character.installCharacterHotswapRuntime();
 history.installChatHistoryRuntime();
 const routes = await import('../../lib/workspace-route-owners.ts');
 routes.installWorkspaceRoutes();
-const { deleteMessagesFrom } = await import('../../lib/chat/chat-ops-service.js');
+const { deleteMessagesFrom } = await import('../../lib/chat/chat-ops-service.ts');
 const { createOrEditCharacter, getCharacters, startCharacterRealtime, openWorkspaceShellCharacterLibrary, openWorkspaceShellCharacterAuthoring, getCharacterAuthoringMirror, runCharacterNavigation, toggleCharacterFormFavorite } = await import('../../lib/characters/character-lifecycle-service.js');
 await installFrontendFrameRuntime();
 const { cancelWorkspaceSpeech, deferredStartup, loadWorkspaceNativeStartupTasks } = await import('../../lib/workspace-startup-orchestrator');

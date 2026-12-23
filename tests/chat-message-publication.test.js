@@ -1,5 +1,5 @@
 import { expect, vi, test } from 'vitest';
-import { createUserMessageService, publishQuietToLoud } from '../app/lib/chat/index.js';
+import { createUserMessageService, publishQuietToLoud } from '../app/lib/chat/index.ts';
 
 function deferred() {
     let resolve;

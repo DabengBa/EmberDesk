@@ -7,7 +7,7 @@ import { characters, this_chid, getCurrentChatId } from '../../characters/worksp
 import { getRequestHeaders } from '../../request-context.ts';
 import { getUniqueName } from '../../utils/index.ts';
 import { CHAT_MEMORY_METADATA_KEY, filterMemoryForBranch, getChatMemoryMetadata } from '../memory/chat-memory-core.ts';
-import { getChatSessionVersion, saveChat, openCharacterChatLegacy as openCharacterChat } from '../chat-ops-service.js';
+import { getChatSessionVersion, saveChat, openCharacterChatLegacy as openCharacterChat } from '../chat-ops-service.ts';
 
 const branchNameToken = 'Checkpoint #';
 

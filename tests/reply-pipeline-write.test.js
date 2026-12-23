@@ -29,7 +29,7 @@ vi.doMock('../app/stores/chat-store.ts', () => ({ ...actualChatStore, chat: [] }
 vi.doMock('../app/lib/dom/font-icon-picker-presentation.ts', () => ({ applyFontIconPickerPresentation: vi.fn() }));
 vi.doMock('../app/lib/settings/workspace-settings.ts', () => ({ main_api: 'openai', setMainApi: vi.fn() }));
 vi.doMock('../app/lib/generation/runtime.js', () => ({ getGeneratingApi: () => '', getGeneratingModel: () => '' }));
-vi.doMock('../app/lib/chat/chat-ops-service.js', () => ({ saveChatConditional: vi.fn(async () => true) }));
+vi.doMock('../app/lib/chat/chat-ops-service.ts', () => ({ saveChatConditional: vi.fn(async () => true) }));
 
 const { chat } = await import('../app/stores/chat-store.ts');
 

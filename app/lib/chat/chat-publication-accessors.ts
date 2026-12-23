@@ -6,10 +6,24 @@
  * guarded refresh used after an external write. It does not write storage
  * directly and does not touch the DOM.
  */
-import { createChatSaveGuard, createReloadOperations } from './reload-ops.js';
-import { createUserMessageService } from './user-message-service.js';
+import { createChatSaveGuard, createReloadOperations, type ChatSaveGuardPorts, type ReloadOperationsPorts } from './reload-ops.ts';
+import { createUserMessageService, type UserMessageServiceDeps } from './user-message-service.ts';
 
-function createUserMessagePorts(ports, reloadPorts, reload) {
+export interface ChatPublicationAccessorsPorts
+    extends Omit<ReloadOperationsPorts, 'getChat'>,
+        Omit<UserMessageServiceDeps, 'reload'>,
+        ChatSaveGuardPorts {
+    getName1?: () => string | undefined;
+    reloadChat: () => Promise<unknown>;
+    cancelDebouncedMetadataSave: () => void;
+    refreshChat: () => Promise<unknown>;
+}
+
+function createUserMessagePorts(
+    ports: ChatPublicationAccessorsPorts,
+    _reloadPorts: ChatSaveGuardPorts,
+    reload: () => Promise<unknown>,
+): UserMessageServiceDeps {
     const {
         getChat,
         getComposerSnapshot,
@@ -29,12 +43,16 @@ function createUserMessagePorts(ports, reloadPorts, reload) {
         getChat, getComposerSnapshot, regexUserInput, timestamp, substitute, uuid,
         removeMacros, populateAttachment, taint, save, emitSent, emitRendered,
         addMessage, reload,
-        getChatSaveTimeout: reloadPorts.getChatSaveTimeout,
-        setChatSaveTimeout: reloadPorts.setChatSaveTimeout,
     };
 }
 
-function createReloadCoordinator({ reloadChat, cancelDebouncedMetadataSave, clearTimeout, refreshChat, ...reloadPorts }) {
+function createReloadCoordinator({
+    reloadChat,
+    cancelDebouncedMetadataSave,
+    clearTimeout,
+    refreshChat,
+    ...reloadPorts
+}: ChatPublicationAccessorsPorts) {
     const reloadOperations = createReloadOperations({ ...reloadPorts, getChat: reloadChat });
     const chatSaveGuard = createChatSaveGuard({
         getChatSaveTimeout: reloadPorts.getChatSaveTimeout,
@@ -44,11 +62,11 @@ function createReloadCoordinator({ reloadChat, cancelDebouncedMetadataSave, clea
 
     let reloadBusy = false;
 
-    async function reloadCurrentChatUnsafe() {
+    async function reloadCurrentChatUnsafe(): Promise<unknown> {
         return reloadOperations.reloadCurrentChatUnsafe();
     }
 
-    async function withGuard(work, busyValue) {
+    async function withGuard<T>(work: () => Promise<T>, busyValue: T): Promise<T> {
         if (reloadBusy) return busyValue;
         reloadBusy = true;
         try {
@@ -75,7 +93,7 @@ function createReloadCoordinator({ reloadChat, cancelDebouncedMetadataSave, clea
     };
 }
 
-export function createChatPublicationAccessors(ports) {
+export function createChatPublicationAccessors(ports: ChatPublicationAccessorsPorts) {
     const {
         getName1 = () => undefined,
         reloadChat,
@@ -97,11 +115,22 @@ export function createChatPublicationAccessors(ports) {
         ...createUserMessagePorts(ports, reloadPorts, reloadCoordinator.reloadCurrentChat),
     });
 
-    async function buildUserMessage(messageText, messageBias, { compact = false, name = getName1() } = {}) {
+    async function buildUserMessage(
+        messageText: string,
+        messageBias: string,
+        { compact = false, name = getName1() }: { compact?: boolean; name?: string } = {},
+    ) {
         return userMessageService.buildUserMessage(messageText, messageBias, { compact, name });
     }
 
-    async function sendMessageAsUser(messageText, messageBias, insertAt = null, compact = false, name = getName1(), { signal } = {}) {
+    async function sendMessageAsUser(
+        messageText: string,
+        messageBias: string,
+        insertAt: number | null = null,
+        compact = false,
+        name = getName1(),
+        { signal }: { signal?: AbortSignal } = {},
+    ) {
         return userMessageService.sendMessageAsUser(messageText, messageBias, insertAt, compact, name, { signal });
     }
 

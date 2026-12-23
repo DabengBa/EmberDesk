@@ -18,7 +18,7 @@ vi.doMock('../app/lib/characters/delete-preflight.ts', () => ({ runDeleteCharact
 vi.doMock('../app/lib/chat/ops-shell-context.ts', () => ({ getChatOpsShellContext: () => shell, requireChatOpsShellContext: () => shell }));
 vi.doMock('../app/lib/chat/greetings.ts', () => ({ buildGreetingOptions: vi.fn(), canSwitchGreeting: vi.fn(), replaceGreeting: vi.fn() }));
 const { getComposerSnapshot, setComposerDraftContext, setComposerValue } = await import('../app/stores/composer-store.ts');
-const { getChat, saveChat, withCurrentChatDeleteVersion, renamePastChats, deleteCharacterChatByName, renameCharacterChat } = await import('../app/lib/chat/chat-ops-service.js');
+const { getChat, saveChat, withCurrentChatDeleteVersion, renamePastChats, deleteCharacterChatByName, renameCharacterChat } = await import('../app/lib/chat/chat-ops-service.ts');
 const response = (data, version) => ({ ok: true, headers: new Headers(version ? { 'X-Chat-Version': version } : {}), json: async () => structuredClone(data) });
 
 beforeEach(() => {

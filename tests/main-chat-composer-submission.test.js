@@ -2,7 +2,7 @@ import { beforeEach, expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
-import { createUserMessageService } from '../app/lib/chat/user-message-service.js';
+import { createUserMessageService } from '../app/lib/chat/user-message-service.ts';
 
 const events = { emit: vi.fn(async () => {}) };
 vi.doMock('../app/lib/notifications.ts', () => ({ default: { info: vi.fn(), warning: vi.fn(), error: vi.fn(), success: vi.fn() } }));

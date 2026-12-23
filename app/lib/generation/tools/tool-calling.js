@@ -5,7 +5,7 @@ import { chat } from '../../../stores/chat-store.ts';
 import { main_api } from '../../settings/workspace-settings.ts';
 import { getGeneratingApi, getGeneratingModel } from '../facade.js';
 import { system_avatar, systemUserName } from '../../constants.ts';
-import { saveChatConditional } from '../../chat/chat-ops-service.js';
+import { saveChatConditional } from '../../chat/chat-ops-service.ts';
 import { eventSource, event_types } from '../../events.ts';
 import { feature_settings } from '../ui-ports.js';
 import { getRegexedString, regex_placement } from '../../regex/engine.ts';

@@ -32,7 +32,7 @@ import {
     getGeneratingApi,
     getGeneratingModel,
 } from '../../lib/generation/runtime.js';
-import { saveChatDebounced } from '../../lib/chat/chat-ops-service.js';
+import { saveChatDebounced } from '../../lib/chat/chat-ops-service.ts';
 import { updateEditArrowClasses } from '../../lib/generation/service.ts';
 import {
     chat,

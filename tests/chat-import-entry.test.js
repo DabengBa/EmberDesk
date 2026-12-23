@@ -1,8 +1,9 @@
+import { stripTypeScriptTypes } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { vi } from 'vitest';
 import { createChatImportOperation } from '../app/lib/chat/runtime/chat-import-protocol.ts';
 
-const source = readFileSync(new URL('../app/lib/chat/session-runtime.js', import.meta.url), 'utf8');
+const source = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/session-runtime.ts', import.meta.url), 'utf8'), { mode: 'strip' });
 const code = source.match(/export (async function importCharacterChat\([\s\S]*?\n}\n)/)[1];
 const zh = JSON.parse(readFileSync(new URL('../public/locales/zh-cn.json', import.meta.url), 'utf8'));
 

@@ -1,8 +1,16 @@
 import { buildGreetingOptions, canSwitchGreeting, replaceGreeting } from './greetings.ts';
-import { shell, state, publishChatEvent, cancelDebouncedChatSave, getCurrentChatId, mountReactMainChatMessageListPanel } from './chat-ops-shell.js';
-import { saveChat } from './chat-ops-writes.js';
+import { shell, state, publishChatEvent, cancelDebouncedChatSave, getCurrentChatId, mountReactMainChatMessageListPanel } from './chat-ops-shell.ts';
+import { saveChat } from './chat-ops-writes.ts';
 
-export async function selectChatGreeting({ index, characterId, chatId }) {
+export async function selectChatGreeting({
+    index,
+    characterId,
+    chatId,
+}: {
+    index: number;
+    characterId: unknown;
+    chatId: unknown;
+}): Promise<boolean> {
     if (
         String(state.this_chid) !== String(characterId)
         || getCurrentChatId() !== chatId
@@ -13,10 +21,13 @@ export async function selectChatGreeting({ index, characterId, chatId }) {
     ) {
         return false;
     }
+    const normalizedCharacterId = typeof characterId === 'string' || typeof characterId === 'number'
+        ? characterId
+        : null;
     const eligible = state.chat.length === 0
         ? state.chat_metadata.tainted !== true
         : canSwitchGreeting({
-            characterId,
+            characterId: normalizedCharacterId,
             chat: state.chat,
             metadata: state.chat_metadata,
             isGenerating: state.is_send_press,
@@ -34,9 +45,13 @@ export async function selectChatGreeting({ index, characterId, chatId }) {
     const metadata = state.chat_metadata;
     const original = state.chat[0];
     const message = shell().getFirstMessage(selected.text);
-    const nextChat = original
-        ? replaceGreeting({ characterId, chat: state.chat, metadata, message }).chat
-        : [message];
+    const replaced = original
+        ? replaceGreeting({ characterId: normalizedCharacterId, chat: state.chat, metadata, message })
+        : null;
+    if (original && !replaced) {
+        return false;
+    }
+    const nextChat = replaced ? replaced.chat : [message];
     const nextMetadata = { ...metadata, greeting: { index, text: selected.text } };
 
     cancelDebouncedChatSave();

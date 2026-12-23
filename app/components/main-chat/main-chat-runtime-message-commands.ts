@@ -6,7 +6,7 @@ import { POPUP_TYPE, Popup, callGenericPopup } from '../../lib/dialogs/popup.ts'
 import { t } from '../../lib/i18n/runtime.ts';
 import { chat, chat_metadata, getChatMetadataSession, editedMessageId as this_edit_mes_id, setEditedMessageId } from '../../stores/chat-store.ts';
 import { characters, this_chid, getCurrentChatId } from '../../lib/characters/workspace-characters.ts';
-import { saveChatConditional, saveChatDebounced } from '../../lib/chat/chat-ops-service.js';
+import { saveChatConditional, saveChatDebounced } from '../../lib/chat/chat-ops-service.ts';
 import { event_types, eventSource } from '../../lib/events.ts';
 import { CHAT_TRUNCATION } from '../../lib/constants.ts';
 

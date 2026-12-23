@@ -24,7 +24,7 @@ import { t } from '../i18n/runtime.ts';
 import { POPUP_RESULT, POPUP_TYPE, Popup, callGenericPopup } from '../dialogs/popup.ts';
 import { renderTemplateAsync } from '../templates.ts';
 import { INTERACTABLE_CONTROL_CLASS } from '../keyboard.ts';
-import { invalidateMainChatRenderProjection } from '../chat/chat-render-model.js';
+import { invalidateMainChatRenderProjection } from '../chat/chat-render-model.ts';
 import { chat_metadata, getChatMetadataSession } from '../../stores/chat-store.ts';
 import { event_types, eventSource } from '../events.ts';
 import {
@@ -36,7 +36,7 @@ import {
     saveCharacterAuthoringFromPayload,
     setLegacyCharacterShellVisibility,
 } from './character-lifecycle-service.js';
-import { saveMetadata } from '../chat/chat-ops-service.js';
+import { saveMetadata } from '../chat/chat-ops-service.ts';
 import { getRequestHeaders } from '../request-context.ts';
 import { getCharacterPatchVersion } from './version.ts';
 import { reactRuntimePort } from '../settings/runtime.ts';

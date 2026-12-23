@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { formatMessageHistoryItem } from '../app/lib/chat/history-ops.js';
+import { formatMessageHistoryItem } from '../app/lib/chat/history-ops.ts';
 import { IGNORE_SYMBOL } from '../app/lib/constants.ts';
 
 test('history formatter preserves names, narrator text, and ignored messages', () => {

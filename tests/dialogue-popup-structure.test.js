@@ -23,10 +23,10 @@ describe('legacy dialogue popup structure', () => {
         const controls = read('app/components/dialogue-popups/DialoguePopups.tsx');
         expect(controls).toContain('controller.confirm(deletingLabel(), deleteFrom)');
         const entry = read('app/components/workspace/workspace-entry.ts');
-        const chat = read('app/lib/chat/chat-ops-history.js');
+        const chat = read('app/lib/chat/chat-ops-history.ts');
         expect(entry).toContain('createWorkspaceBulkDeleteProps(deleteMessagesFrom, requestComposerFocus)');
         expect(chat).toMatch(/export async function deleteMessagesFrom\(index\)\s*\{\s*return getChatMessageCommands\(\)\.deleteFrom\(index\);/);
-        expect(read('app/lib/chat/chat-ops-service.js')).toContain('export { deleteMessagesFrom } from \'./chat-ops-history.js\';');
+        expect(read('app/lib/chat/chat-ops-service.ts')).toContain('export { deleteMessagesFrom } from \'./chat-ops-history.js\';');
     });
     test('dialogue controls accept direct React command callbacks', () => {
         const source = read('app/components/dialogue-popups/DialoguePopups.tsx');

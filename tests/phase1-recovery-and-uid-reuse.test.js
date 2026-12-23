@@ -26,7 +26,7 @@ vi.doMock('../app/stores/composer-store.ts', () => ({
 }));
 
 
-const { reconcileReloadedMessages } = await import('../app/lib/chat/chat-ops-service.js');
+const { reconcileReloadedMessages } = await import('../app/lib/chat/chat-ops-service.ts');
 
 describe('Phase 1 recovery and UID reuse', () => {
     test('preserveMessageUid copies UID onto replacement and does not overwrite an existing UID', () => {

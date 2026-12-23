@@ -23,7 +23,7 @@ import { updateOptionsMenuState } from '../../components/options-menu/options-me
 import { scheduleMainChatMessageListPanelRefresh } from '../chat/main-chat-store.ts';
 import { this_chid, name2, getCurrentChatId } from '../characters/workspace-characters.ts';
 
-import { neutralCharacterName, newAssistantChat } from '../chat/session-runtime.js';
+import { neutralCharacterName, newAssistantChat } from '../chat/session-runtime.ts';
 import { settingsOwner } from '../settings/runtime.ts';
 import { flushEphemeralStoppingStrings } from '../settings/power-user.ts';
 import {
@@ -62,7 +62,7 @@ import { event_types, eventSource } from '../events.ts';
 import { executeGenerationRequestInShell, getCurrentGenerationContextIdentity, isUserStoppedGeneration } from './service.ts';
 import { cleanUpMessage, scrollChatToBottom } from '../chat/messages/message-service.ts';
 import { createGenerationRuntimeControls, getGenerationLifecycleService, registerGenerationShellContext } from './generation-shell-context.js';
-import { saveChatConditional, saveChatDebounced } from '../chat/chat-ops-service.js';
+import { saveChatConditional, saveChatDebounced } from '../chat/chat-ops-service.ts';
 
 
 import {

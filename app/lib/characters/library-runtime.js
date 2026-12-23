@@ -55,7 +55,7 @@ import {
     selectRightMenuWithAnimation,
 } from './character-lifecycle-service.js';
 import { registerCharacterTagsShellContext } from '../tags/shell-context.ts';
-import { clearChat, shouldPreserveCharacterChatTarget, prepareChatTransition, printMessages } from '../chat/chat-ops-service.js';
+import { clearChat, shouldPreserveCharacterChatTarget, prepareChatTransition, printMessages } from '../chat/chat-ops-service.ts';
 import { createCharacterListLifecycle } from './list-state.ts';
 import {
     CHARACTER_LIST_PAGE_SIZE_OPTIONS,
@@ -71,7 +71,7 @@ import { parseCharacterLibraryFetchResponse } from './query-helpers.ts';
 import { getRequestHeaders } from '../request-context.ts';
 import { markPerfInteractionMetric } from '../workspace-perf-hooks.ts';
 import { saveSettingsDebounced } from '../settings/runtime.ts';
-import { resetChatStateWithOptions } from '../chat/session-runtime.js';
+import { resetChatStateWithOptions } from '../chat/session-runtime.ts';
 import { authoringCharacterOperations, openCharacterFilePicker } from './authoring-runtime.js';
 import { createCharacterLibraryPanelBridge } from './library-toolbar-state.js';
 import { createCharacterLibraryRuntimeDom } from './library-runtime-dom.js';

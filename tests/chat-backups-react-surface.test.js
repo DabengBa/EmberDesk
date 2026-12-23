@@ -28,7 +28,7 @@ describe('chat backups React surface (Wave A)', () => {
 
     test('the restore adapter receives the same import and refresh commands as history', () => {
         const adapter = readRepoFile('app/lib/chat/runtime/chat-backups.ts');
-        const historySource = readRepoFile('app/lib/chat/history-runtime.js');
+        const historySource = readRepoFile('app/lib/chat/history-runtime.ts');
 
         expect(adapter).toContain('importCharacterChat');
         expect(adapter).toContain('displayPastChats');

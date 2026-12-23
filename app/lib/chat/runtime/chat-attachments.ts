@@ -4,7 +4,7 @@ import { t } from '../../i18n/runtime.ts';
 import { chat } from '../../../stores/chat-store.ts';
 import { getCurrentChatId, name2 } from '../../characters/workspace-characters.ts';
 import { addCopyToCodeBlocks, appendMediaToMessage } from '../messages/message-service.ts';
-import { saveChatConditional } from '../chat-ops-service.js';
+import { saveChatConditional } from '../chat-ops-service.ts';
 import { eventSource, event_types } from '../../events.ts';
 import {
     getBase64Async, getStringHash, getFileExtension, convertTextToBase64, humanFileSize, saveBase64AsFile,

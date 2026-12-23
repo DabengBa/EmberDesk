@@ -1,5 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import { updateChatMetadata as mergeChatMetadata } from '../lib/chat/chat-lifecycle.js';
+import { updateChatMetadata as mergeChatMetadata } from '../lib/chat/chat-lifecycle.ts';
 
 import { normalizeSnapshot } from './chat-store-snapshot.ts';
 export type MainChatMessageRole = 'user' | 'character' | 'system';

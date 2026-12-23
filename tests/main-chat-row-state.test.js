@@ -1,5 +1,5 @@
 import { expect, vi, test } from 'vitest';
-import { createMainChatRowState } from '../app/lib/chat/main-chat-row-state.js';
+import { createMainChatRowState } from '../app/lib/chat/main-chat-row-state.ts';
 
 test('row state keeps one expanded action menu and removes invisible state', () => {
     const refresh = vi.fn();

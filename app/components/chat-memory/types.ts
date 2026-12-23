@@ -35,6 +35,7 @@ export interface ChatMemoryPanelBridge {
     regenerate(turnKey: string): Promise<{ ok: boolean; error?: string }>;
     retry(turnKey: string): Promise<{ ok: boolean; error?: string }>;
     setPinned(turnKey: string, pinned: boolean): Promise<{ ok: boolean; error?: string }>;
+    runImmediateConsolidation?: () => unknown;
     close(): void;
     onDraftDiscarded(): void;
 }

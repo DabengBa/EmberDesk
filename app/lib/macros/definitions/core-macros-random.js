@@ -2,7 +2,7 @@ import { seedrandom } from '../../shared-libs.ts';
 import { rollDice } from '../../utils/dice.ts';
 import { chat_metadata } from '../../../stores/chat-store.ts';
 import { getCharactersOwner } from '../../../stores/characters-store.ts';
-import { getCurrentChatId as _selectChatId } from '../../chat/chat-operations.js';
+import { getCurrentChatId as _selectChatId } from '../../chat/chat-operations.ts';
 function getCurrentChatId() { const o = getCharactersOwner(); return _selectChatId(o.getCharacters(), o.getCharacterId()); }
 import { getStringHash } from '../../utils/primitives.ts';
 import { MacroRegistry, MacroCategory, MacroValueType } from '../engine/MacroRegistry.js';

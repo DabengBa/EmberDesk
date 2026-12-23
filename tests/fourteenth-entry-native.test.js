@@ -6,11 +6,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createCharacterAuthoringMirror, createCharacterSaveScheduler } from '../app/lib/characters/authoring-ops.js';
 import { createGenerationControls } from '../app/lib/generation/shared-state.ts';
-import { createMessageEditDeleteCommands } from '../app/lib/chat/message-edit-delete.js';
+import { createMessageEditDeleteCommands } from '../app/lib/chat/message-edit-delete.ts';
 import { createCharacterExportPopupAdapter } from '../app/lib/characters/export-popup-adapter.js';
-import { createHistoryPanelRuntime, createPastChatsPresenter } from '../app/lib/chat/history-ops.js';
+import { createHistoryPanelRuntime, createPastChatsPresenter } from '../app/lib/chat/history-ops.ts';
 import { createDialogueController, createLegacyDialogueRuntime } from '../app/lib/dialogue-service.ts';
-import { createChatViewCommands } from '../app/lib/chat/view-commands.js';
+import { createChatViewCommands } from '../app/lib/chat/view-commands.ts';
 import { createCharacterImportExportOperations } from '../app/lib/characters/import-export.js';
 import { createCharacterLibrarySearchPerf } from '../app/lib/characters/library-search-perf.js';
 
@@ -27,7 +27,7 @@ const messageRuntimeSource = readFileSync(new URL('../app/components/main-chat/m
 const messageCommandsSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-message-commands.ts', import.meta.url), 'utf8');
 const messageUiSource = readFileSync(new URL('../app/components/main-chat/main-chat-runtime-message-ui.ts', import.meta.url), 'utf8');
 const authoringBridgeSource = readFileSync(new URL('../app/lib/characters/authoring-runtime.js', import.meta.url), 'utf8');
-const sessionRuntimeSource = readFileSync(new URL('../app/lib/chat/session-runtime.js', import.meta.url), 'utf8');
+const sessionRuntimeSource = readFileSync(new URL('../app/lib/chat/session-runtime.ts', import.meta.url), 'utf8');
 const authoringRuntimeSource = readFileSync(new URL('../app/lib/characters/authoring-runtime.js', import.meta.url), 'utf8');
 const generationRuntimeSource = readFileSync(new URL('../app/lib/generation/runtime.js', import.meta.url), 'utf8');
 
@@ -67,13 +67,13 @@ test('native chat facade wires message-id and editor commands through the app ch
     const chatStoreSource = readFileSync(new URL('../app/stores/chat-store.ts', import.meta.url), 'utf8');
     expect(chatStoreSource).toContain('setChatMetadata(mergeChatMetadata(chat_metadata, newValues, reset, getChatMetadataSession, chatMetadataSessions));');
     expect(messageRuntimeSource).not.toContain('function saveMetadata(');
-    const chatOpsSource = readFileSync(new URL('../app/lib/chat/chat-ops-history.js', import.meta.url), 'utf8');
+    const chatOpsSource = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/chat-ops-history.ts', import.meta.url), 'utf8'), { mode: 'strip' });
     expect(chatOpsSource).toMatch(/export async function saveMetadata\(\)\s*\{\s*return await saveChatConditional\(\);/);
     expect(messageRuntimeSource).toMatch(/return getChatViewCommands\(\)\.updateViewMessageIds\(startIndex(?:\s+as\s+[^)]+)?\);/);
     expect(messageRuntimeSource).toContain('return getChatViewCommands().getFirstDisplayedMessageId();');
     expect(messageRuntimeSource).toContain('return getChatViewCommands().closeMessageEditor(what);');
     expect(sessionRuntimeSource).toContain('return await renameChatService(oldFileName, newName);');
-    expect(messageRuntimeSource).toMatch(/addOneMessage:\s*\(\.\.\.args(?::\s*unknown\[\])?\)\s*=>\s*(?:\(messageOperations\.addOneMessage[^)]*\)|messageOperations\.addOneMessage)\(\.\.\.args\),/);
+    expect(stripTypeScriptTypes(messageRuntimeSource, { mode: 'strip' })).toMatch(/addOneMessage:\s*\(\.\.\.args\s*\)\s*=>\s*\(?messageOperations\.addOneMessage\s*\)?\(\.\.\.args\),/);
 });
 
 test('chat view commands own message IDs, editor close and metadata delegation in the app layer', () => {
@@ -139,7 +139,7 @@ test('temporary chat status updates hidden and aria state without jQuery', () =>
     const start = sessionRuntimeSource.indexOf('function setTemporaryChatStatus(');
     const end = sessionRuntimeSource.indexOf('\n}', start) + 2;
     expect(start).toBeGreaterThanOrEqual(0);
-    const run = new Function('document', `${sessionRuntimeSource.slice(start, end)}; return setTemporaryChatStatus;`)({ getElementById: () => status });
+    const run = new Function('document', `${stripTypeScriptTypes(sessionRuntimeSource.slice(start, end), { mode: 'strip' })}; return setTemporaryChatStatus;`)({ getElementById: () => status });
     run(true);
     expect(status.hidden).toBe(false);
     expect(status.setAttribute).toHaveBeenLastCalledWith('aria-hidden', 'false');
@@ -411,13 +411,14 @@ test('authoring bridge reads title and token summaries from native shell nodes',
 
 
 test.each([false, true])('replace current chat honors session changes during the list request (%s)', async stale => {
-    let start = sessionRuntimeSource.indexOf('async function replaceCurrentChat(isCurrent)');
+    const strippedSessionRuntimeSource = stripTypeScriptTypes(sessionRuntimeSource, { mode: 'strip' });
+    let start = strippedSessionRuntimeSource.indexOf('async function replaceCurrentChat(');
     expect(start).toBeGreaterThanOrEqual(0);
     let braceDepth = 0;
     let end = -1;
-    for (let i = sessionRuntimeSource.indexOf('{', start); i < sessionRuntimeSource.length; i++) {
-        if (sessionRuntimeSource[i] === '{') braceDepth++;
-        else if (sessionRuntimeSource[i] === '}' && --braceDepth === 0) { end = i + 1; break; }
+    for (let i = strippedSessionRuntimeSource.indexOf('{', start); i < strippedSessionRuntimeSource.length; i++) {
+        if (strippedSessionRuntimeSource[i] === '{') braceDepth++;
+        else if (strippedSessionRuntimeSource[i] === '}' && --braceDepth === 0) { end = i + 1; break; }
     }
     expect(end).toBeGreaterThan(start);
     const field = { value: '' }, getChat = vi.fn(), save = vi.fn();
@@ -429,7 +430,7 @@ test.each([false, true])('replace current chat honors session changes during the
         return [{ file_name: 'saved.jsonl' }];
     } });
     const setMetadata = vi.fn();
-    const run = new Function('document', 'clearChat', 'fetch', 'getRequestHeaders', 'sortMoments', 'timestampToMoment', 'saveCharacterDebounced', 'getChat', 'getChatSessionVersion', 'getCurrentUserHandle', 'setChatMetadata', 'name2', 'humanizedDateTime', `let chat_metadata, characters = [${JSON.stringify(character)}], this_chid = 0; ${sessionRuntimeSource.slice(start, end)}; return replaceCurrentChat;`)({ getElementById: () => field }, clearChat, fetch, () => ({}), vi.fn(), vi.fn(), save, getChat, () => session, () => 'user', setMetadata, 'Bot', vi.fn(() => 'now'));
+    const run = new Function('document', 'clearChat', 'fetch', 'getRequestHeaders', 'sortMoments', 'timestampToMoment', 'saveCharacterDebounced', 'getChat', 'getChatSessionVersion', 'getCurrentUserHandle', 'setChatMetadata', 'name2', 'humanizedDateTime', `let chat_metadata, characters = [${JSON.stringify(character)}], this_chid = 0; ${strippedSessionRuntimeSource.slice(start, end)}; return replaceCurrentChat;`)({ getElementById: () => field }, clearChat, fetch, () => ({}), vi.fn(), vi.fn(), save, getChat, () => session, () => 'user', setMetadata, 'Bot', vi.fn(() => 'now'));
     await run(() => session === 0);
     expect(field.value).toBe(stale ? '' : 'saved');
     expect(clearChat).toHaveBeenCalledTimes(stale ? 0 : 1);
@@ -440,7 +441,7 @@ test.each([false, true])('replace current chat honors session changes during the
 });
 
 test('closing a chat clears the direct character heading and emits chat change', async () => {
-    const serviceSource = readFileSync(new URL('../app/lib/chat/chat-ops-lifecycle.js', import.meta.url), 'utf8');
+    const serviceSource = stripTypeScriptTypes(readFileSync(new URL('../app/lib/chat/chat-ops-lifecycle.ts', import.meta.url), 'utf8'), { mode: 'strip' });
     let start = serviceSource.indexOf('export async function closeCurrentChat()');
     expect(start).toBeGreaterThanOrEqual(0);
     let braceDepth = 0;

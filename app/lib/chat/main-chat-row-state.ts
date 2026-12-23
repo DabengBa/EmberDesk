@@ -1,4 +1,20 @@
-function hasVisibleState(state) {
+export interface MainChatMessageUiState {
+    recoveryStatus?: string | null;
+    recoveryStage?: 'primary' | 'fallback' | null;
+    regenerationStatus?: string | null;
+    replyRetryAvailable?: boolean;
+    failureNoticeVisible?: boolean;
+    actionsExpanded?: boolean;
+    editing?: boolean;
+    editText?: string;
+    reasoningOpen?: boolean;
+    reasoningEditing?: boolean;
+    reasoningEditText?: string;
+    lastInContext?: boolean;
+    [key: string]: unknown;
+}
+
+function hasVisibleState(state: MainChatMessageUiState): boolean {
     return Boolean(state.recoveryStatus
         || state.failureNoticeVisible
         || state.actionsExpanded
@@ -8,7 +24,7 @@ function hasVisibleState(state) {
         || state.lastInContext);
 }
 
-function putState(states, key, next) {
+function putState(states: Map<string, MainChatMessageUiState>, key: string, next: MainChatMessageUiState): void {
     if (hasVisibleState(next)) {
         states.set(key, next);
     } else {
@@ -17,10 +33,10 @@ function putState(states, key, next) {
 }
 
 // Owns the existing main-chat row UI state and its refresh notifications.
-export function createMainChatRowState(scheduleMainChatMessageListPanelRefresh) {
-    const mainChatMessageUiState = new Map();
+export function createMainChatRowState(scheduleMainChatMessageListPanelRefresh: () => void) {
+    const mainChatMessageUiState = new Map<string, MainChatMessageUiState>();
 
-    function getMainChatMessageUiStateById() {
+    function getMainChatMessageUiStateById(): Record<string, MainChatMessageUiState> {
         return Object.fromEntries(
             Array.from(mainChatMessageUiState.entries(), ([messageId, state]) => [
                 messageId,
@@ -29,7 +45,7 @@ export function createMainChatRowState(scheduleMainChatMessageListPanelRefresh) 
         );
     }
 
-    function setMainChatMessageUiState(messageId, patch) {
+    function setMainChatMessageUiState(messageId: number | string, patch: MainChatMessageUiState | null | undefined): void {
         const normalizedMessageId = Number(messageId);
         if (!Number.isInteger(normalizedMessageId) || normalizedMessageId < 0 || !patch || typeof patch !== 'object') {
             return;
@@ -42,7 +58,7 @@ export function createMainChatRowState(scheduleMainChatMessageListPanelRefresh) 
         scheduleMainChatMessageListPanelRefresh();
     }
 
-    function setMainChatMessageUiFlag(flag, enabled, messageId = null) {
+    function setMainChatMessageUiFlag(flag: string, enabled: boolean, messageId: number | string | null = null): void {
         const normalizedMessageId = messageId === null || messageId === undefined
             ? null
             : Number(messageId);
@@ -85,15 +101,15 @@ export function createMainChatRowState(scheduleMainChatMessageListPanelRefresh) 
         }
     }
 
-    function clearMainChatMessageUiState(messageId) {
+    function clearMainChatMessageUiState(messageId: number | string): void {
         const key = String(Number(messageId));
         if (mainChatMessageUiState.delete(key)) {
             scheduleMainChatMessageListPanelRefresh();
         }
     }
 
-    function setMainChatMessageActionsExpanded(messageId, expanded) {
-        if (expanded) {
+    function setMainChatMessageActionsExpanded(messageId: number | string | null, expanded: boolean): void {
+        if (expanded && messageId !== null) {
             setMainChatMessageUiFlag('actionsExpanded', false);
             setMainChatMessageUiState(messageId, { actionsExpanded: true });
             return;

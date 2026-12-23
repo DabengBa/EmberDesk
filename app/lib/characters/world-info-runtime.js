@@ -14,7 +14,7 @@ import { extension_prompts } from '../generation/shared-state-runtime.ts';
 import { event_types, eventSource } from '../events.ts';
 import { registerWorldInfoShellContext } from '../world-info/world-info-shell-context.js';
 import { createOrEditCharacter, getOneCharacter, select_selected_character } from './character-lifecycle-service.js';
-import { saveMetadata } from '../chat/chat-ops-service.js';
+import { saveMetadata } from '../chat/chat-ops-service.ts';
 import { getRequestHeaders } from '../request-context.ts';
 import { getCharacterWorldDraftIdentity, saveCharacterDebounced, authoringCharacterOperations } from './authoring-runtime.js';
 import { saveSettings } from '../settings/runtime.ts';

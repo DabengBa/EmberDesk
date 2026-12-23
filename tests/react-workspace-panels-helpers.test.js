@@ -961,12 +961,12 @@ describe('React workspace panels bridge helpers', () => {
 
     test('expands only the React window when loading earlier messages', () => {
         const scriptSource = read('app/components/main-chat/main-chat-runtime.ts');
-        const chatOpsSource = read('app/lib/chat/chat-ops-history.js');
+        const chatOpsSource = read('app/lib/chat/chat-ops-history.ts');
         const loadEarlierBlock = chatOpsSource.match(
             /export async function loadEarlierChatMessages\([\s\S]*?\n\}/,
         )?.[0] ?? '';
 
-        const windowSource = read('app/lib/chat/main-chat-scroll-window.js');
+        const windowSource = read('app/lib/chat/main-chat-scroll-window.ts');
         expect(scriptSource).toContain('const mainChatScrollWindow = createMainChatScrollWindow({');
         expect(windowSource).toContain('const getMainChatReactVisibleWindow =');
         expect(windowSource).toContain('const mainChatVisibleStartIndices = new Map();');

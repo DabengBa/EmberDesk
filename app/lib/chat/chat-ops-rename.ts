@@ -1,13 +1,13 @@
 import toastr from '../notifications.ts';
-import { getRequestHeaders, state, publishChatEvent, compressRequest, equalsIgnoreCaseAndAccents, getCurrentChatId, t } from './chat-ops-shell.js';
+import { getRequestHeaders, state, publishChatEvent, compressRequest, equalsIgnoreCaseAndAccents, getCurrentChatId, t } from './chat-ops-shell.ts';
 import { createOrEditCharacter } from '../characters/character-lifecycle-service.js';
 import { renameComposerDraftContext } from '../../stores/composer-store.ts';
-import { reloadCurrentChat } from './chat-ops-service.js';
-import { chatSessionVersion, chatVersions, chatSaveKey } from './chat-ops-session.js';
-import { serializeChatWrite, sendChatWrite, withCurrentChatDeleteVersion } from './chat-ops-writes.js';
-import { getPastCharacterChats } from './chat-ops-history.js';
+import { reloadCurrentChat } from './chat-ops-service.ts';
+import { chatSessionVersion, chatVersions, chatSaveKey } from './chat-ops-session.ts';
+import { serializeChatWrite, sendChatWrite, withCurrentChatDeleteVersion } from './chat-ops-writes.ts';
+import { getPastCharacterChats } from './chat-ops-history.ts';
 
-export async function renamePastChats(oldAvatar, newAvatar, newName) {
+export async function renamePastChats(oldAvatar: string, newAvatar: string, newName: string): Promise<void> {
     const pastChats = await getPastCharacterChats();
 
     for (const { file_name } of pastChats) {
@@ -76,17 +76,19 @@ export async function renamePastChats(oldAvatar, newAvatar, newName) {
     }
 }
 
+export interface RenameCharacterChatParams {
+    characterId?: string | number;
+    oldFileName: string;
+    newFileName: string;
+    loader?: boolean;
+}
+
 /**
  * Renames a character chat.
- * @param {object} param Parameters for renaming chat
- * @param {string} [param.characterId] Character ID to rename chat for
- * @param {string} param.oldFileName Old name of the chat (no JSONL extension)
- * @param {string} param.newFileName New name for the chat (no JSONL extension)
- * @param {boolean} [param.loader=true] Whether to show loader during the operation
  */
-export async function renameCharacterChat({ characterId, oldFileName, newFileName, loader: showLoader }) {
+export async function renameCharacterChat({ characterId, oldFileName, newFileName, loader: showLoader }: RenameCharacterChatParams): Promise<boolean | undefined> {
     const currentChatId = getCurrentChatId();
-    const character = state.characters[characterId];
+    const character = characterId !== undefined ? state.characters[characterId] : undefined;
     const activeCharacter = state.characters[state.this_chid];
     const activeName = activeCharacter?.chat;
     const chatReference = state.chat;
@@ -95,7 +97,7 @@ export async function renameCharacterChat({ characterId, oldFileName, newFileNam
     const wasCurrent = isTargetCurrent();
 
     const body = {
-        avatar_url: state.characters[characterId]?.avatar,
+        avatar_url: character?.avatar as string | undefined,
         original_file: `${oldFileName}.jsonl`,
         renamed_file: `${newFileName.trim()}.jsonl`,
     };
@@ -116,12 +118,12 @@ export async function renameCharacterChat({ characterId, oldFileName, newFileNam
     }) : null;
 
     try {
-        const rename = async version => await sendChatWrite({
+        const rename = async (version: string) => await sendChatWrite({
             method: 'POST', headers: getRequestHeaders(),
             body: JSON.stringify({ ...body, version, operationId: crypto.randomUUID() }),
         }, '/api/chats/rename');
         const response = wasCurrent
-            ? await withCurrentChatDeleteVersion({ avatar: body.avatar_url, chat: oldFileName }, rename, { suspendConditionalSaves: false })
+            ? await withCurrentChatDeleteVersion({ avatar: body.avatar_url ?? '', chat: oldFileName }, rename, { suspendConditionalSaves: false })
             : await serializeChatWrite(chatSaveKey(body.avatar_url, oldFileName), async () => {
                 if (isTargetCurrent()) throw new Error('Chat became current before rename');
                 return await renamePastChat(body, character, oldFileName, isTargetCurrent, rename);
@@ -153,7 +155,7 @@ export async function renameCharacterChat({ characterId, oldFileName, newFileNam
 
         if (characterId !== undefined && String(characterId) === String(state.this_chid) && state.characters[characterId]?.chat === oldFileName) {
             state.characters[characterId].chat = newFileName;
-            const selectedChatInput = globalThis.document?.getElementById('selected_chat_pole');
+            const selectedChatInput = globalThis.document?.getElementById('selected_chat_pole') as HTMLInputElement | null;
             if (selectedChatInput) selectedChatInput.value = state.characters[characterId].chat ?? '';
             await createOrEditCharacter();
         }
@@ -173,7 +175,13 @@ export async function renameCharacterChat({ characterId, oldFileName, newFileNam
     }
 }
 
-async function renamePastChat(body, character, oldFileName, isTargetCurrent, rename) {
+async function renamePastChat(
+    body: { avatar_url?: string; original_file: string; renamed_file: string },
+    character: Record<string, any> | undefined,
+    oldFileName: string,
+    isTargetCurrent: () => boolean,
+    rename: (version: string) => Promise<Response>,
+): Promise<Response> {
     const read = await fetch('/api/chats/get', {
         method: 'POST', headers: getRequestHeaders(),
         body: JSON.stringify({ avatar_url: body.avatar_url, file_name: oldFileName, ch_name: character?.name }),

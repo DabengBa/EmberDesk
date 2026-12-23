@@ -6,7 +6,7 @@ import { debounce_timeout } from '../constants.ts';
 import { getCurrentUserHandle } from '../user.ts';
 import { getComposerValue, setComposerValue, subscribeComposerValue } from '../../stores/composer-store.ts';
 import { scrollChatTo } from '../chat/ui-motion.ts';
-import { getWorkspaceBulkDeleteController, runDialoguePopupCommand } from '../chat/index.js';
+import { getWorkspaceBulkDeleteController, runDialoguePopupCommand } from '../chat/index.ts';
 
 import { online_status, requestSettingsSave } from '../settings/workspace-settings.ts';
 import { menu_type, getHotswapEntitiesList, buildHotswapAvatarList, setHotswapActiveCharacter } from '../characters/workspace-characters.ts';

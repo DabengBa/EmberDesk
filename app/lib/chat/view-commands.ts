@@ -1,11 +1,24 @@
-export function getFirstDisplayedMessageId(documentPort = globalThis.document) {
+export interface ChatViewCommandsPorts {
+    document?: Pick<Document, 'querySelectorAll'>;
+    getChatElement?: () => Pick<HTMLElement, 'querySelectorAll'> | null | undefined;
+    getFirstDisplayedMessageId: () => number;
+    updateEditArrowClasses: () => void;
+    getChatMessageCommands: () => unknown;
+    state: {
+        this_edit_mes_id: number | undefined;
+        mainChatMessageUiState: Map<string, { reasoningEditing?: boolean }>;
+    };
+    saveChatConditional: () => unknown;
+}
+
+export function getFirstDisplayedMessageId(documentPort: Pick<Document, 'querySelectorAll'> | undefined = globalThis.document): number {
     const allIds = Array.from(documentPort?.querySelectorAll('#chat .mes[mesid]') ?? [])
         .map(element => Number(element.getAttribute('mesid')))
         .filter(value => !Number.isNaN(value));
     return Math.min(...allIds);
 }
 
-export function createChatViewCommands(ports) {
+export function createChatViewCommands(ports: ChatViewCommandsPorts) {
     const {
         document: documentPort = globalThis.document,
         getChatElement,
@@ -16,7 +29,7 @@ export function createChatViewCommands(ports) {
         saveChatConditional,
     } = ports;
 
-    function updateViewMessageIds(startIndex = null) {
+    function updateViewMessageIds(startIndex: number | null = null): void {
         const minId = startIndex ?? getFirstDisplayedMessageIdPort();
         const chatElement = getChatElement?.();
 
@@ -35,20 +48,24 @@ export function createChatViewCommands(ports) {
     }
 
 
-    function closeMessageEditor(what = 'all') {
+    function closeMessageEditor(what: 'all' | 'message' | 'reasoning' = 'all'): void {
+        const commands = getChatMessageCommands() as {
+            cancelMessageEdit: (messageId: number) => unknown;
+            cancelMessageReasoningEdit: (messageId: string | number) => unknown;
+        };
         if (what === 'message' || what === 'all') {
-            if (state.this_edit_mes_id >= 0) {
-                void getChatMessageCommands().cancelMessageEdit(state.this_edit_mes_id);
+            if (state.this_edit_mes_id !== undefined && state.this_edit_mes_id >= 0) {
+                void commands.cancelMessageEdit(state.this_edit_mes_id);
             }
         }
         if (what === 'reasoning' || what === 'all') {
             for (const [messageId, messageState] of state.mainChatMessageUiState) {
-                if (messageState.reasoningEditing) void getChatMessageCommands().cancelMessageReasoningEdit(messageId);
+                if (messageState.reasoningEditing) void commands.cancelMessageReasoningEdit(messageId);
             }
         }
     }
 
-    async function saveMetadata() {
+    async function saveMetadata(): Promise<unknown> {
         return await saveChatConditional();
     }
 

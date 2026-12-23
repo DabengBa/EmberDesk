@@ -1,12 +1,27 @@
 import toastr from '../notifications.ts';
 import { workspaceDiagnostics } from '../workspace-diagnostics.ts';
 import * as requestContext from '../request-context.ts';
-import { getRequestHeaders, shell, state, compressRequest, cancelDebouncedChatSave, t, waitUntilCondition, Popup } from './chat-ops-shell.js';
+import { getRequestHeaders, shell, state, compressRequest, cancelDebouncedChatSave, t, waitUntilCondition, Popup } from './chat-ops-shell.ts';
 import { publishLocalWorkspaceEvent, withWorkspaceTabHeader } from '../realtime/workspace-realtime.ts';
-import { activeCharacterChatLoad, failedCharacterChatLoad, chatSessionVersion, chatVersions, chatWriteQueues, pendingDeleteSaves, chatClearInProgress, chatSaveKey, currentChatSaveKey } from './chat-ops-session.js';
-import { saveChatConditional } from './chat-ops-history.js';
+import { activeCharacterChatLoad, failedCharacterChatLoad, chatSessionVersion, chatVersions, chatWriteQueues, pendingDeleteSaves, chatClearInProgress, chatSaveKey, currentChatSaveKey, type CharacterChatLoadRecord, type ChatVersionRecord } from './chat-ops-session.ts';
+import { saveChatConditional } from './chat-ops-history.ts';
 
-export function suspendCurrentChatSaveForDelete(identity) {
+interface ChatWriteError extends Error {
+    unknownChatWriteOutcome?: boolean;
+    integrity?: boolean;
+    overwriteIntegrity?: boolean;
+}
+
+export interface SaveChatOptions {
+    chatName?: string;
+    withMetadata?: Record<string, any>;
+    mesId?: number;
+    force?: boolean;
+    chatData?: Array<Record<string, any>>;
+    inheritMetadata?: boolean;
+}
+
+export function suspendCurrentChatSaveForDelete(identity: { avatar?: string; chat?: string } | null | undefined): (resume?: boolean) => void {
     if (!identity?.avatar || !identity?.chat) return () => undefined;
     const key = chatSaveKey(identity.avatar, identity.chat);
     const hadTimeout = Boolean(state.chatSaveTimeout && key === currentChatSaveKey());
@@ -28,7 +43,7 @@ export function suspendCurrentChatSaveForDelete(identity) {
     };
 }
 
-export function hasUnresolvedChatWrite() {
+export function hasUnresolvedChatWrite(): boolean {
     const character = state.characters[state.this_chid];
     if (!character?.avatar || !character?.chat) return false;
     const key = chatSaveKey(character.avatar, character.chat);
@@ -36,7 +51,7 @@ export function hasUnresolvedChatWrite() {
     return Boolean(chatWriteQueues.has(key) || (record && (record.pending || record.conflicted)));
 }
 
-export async function serializeChatWrite(key, work) {
+export async function serializeChatWrite<T>(key: string, work: () => Promise<T>): Promise<T> {
     const previous = chatWriteQueues.get(key) ?? Promise.resolve();
     const next = previous.catch(() => {}).then(work);
     chatWriteQueues.set(key, next);
@@ -45,7 +60,7 @@ export async function serializeChatWrite(key, work) {
     }
 }
 
-export async function sendChatWrite(request, url = '/api/chats/save') {
+export async function sendChatWrite(request: RequestInit, url = '/api/chats/save'): Promise<Response> {
     const send = async () => {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 15000);
@@ -53,7 +68,7 @@ export async function sendChatWrite(request, url = '/api/chats/save') {
             const transport = requestContext.fetchWithCsrfRecovery ?? fetch;
             return await transport(url, {
                 ...request,
-                headers: withWorkspaceTabHeader(request?.headers ?? {}),
+                headers: withWorkspaceTabHeader((request?.headers ?? {}) as Record<string, string>),
                 signal: controller.signal,
             });
         } finally {
@@ -67,7 +82,7 @@ export async function sendChatWrite(request, url = '/api/chats/save') {
         try {
             return await send();
         } catch (error) {
-            error.unknownChatWriteOutcome = true;
+            (error as ChatWriteError).unknownChatWriteOutcome = true;
             throw error;
         }
     }
@@ -77,13 +92,12 @@ export async function sendChatWrite(request, url = '/api/chats/save') {
  * Run a current-chat deletion under the same queue as saves. `remove` must
  * reject unless the deletion has been confirmed; it is responsible for its
  * own durable operation ID and retry. No fresh GET is performed.
- * @template T
- * @param {{avatar: string, chat: string}} identity
- * @param {(version: string) => Promise<T>} remove
- * @param {{suspendConditionalSaves?: boolean}} [options]
- * @returns {Promise<T>}
  */
-export async function withCurrentChatDeleteVersion(identity, remove, { suspendConditionalSaves = true } = {}) {
+export async function withCurrentChatDeleteVersion<T>(
+    identity: { avatar: string; chat: string },
+    remove: (version: string) => Promise<T>,
+    { suspendConditionalSaves = true }: { suspendConditionalSaves?: boolean } = {},
+): Promise<T> {
     const character = state.characters[state.this_chid];
     const chat = state.chat;
     const session = chatSessionVersion;
@@ -114,7 +128,7 @@ export async function withCurrentChatDeleteVersion(identity, remove, { suspendCo
     });
 }
 
-export function saveChatDebounced(shouldSave = () => true) {
+export function saveChatDebounced(shouldSave: () => boolean = () => true): void {
     const chid = state.this_chid;
     const key = currentChatSaveKey();
     const chat = state.chat;
@@ -133,20 +147,36 @@ export function saveChatDebounced(shouldSave = () => true) {
     }, state.DEFAULT_SAVE_EDIT_TIMEOUT);
 }
 
-export async function saveChat({ chatName, withMetadata, mesId, force = false, chatData = undefined, inheritMetadata = true } = {}) {
+export async function saveChat(optionsOrChatName: SaveChatOptions | string = {}, ...legacyArgs: any[]): Promise<boolean | undefined> {
     if (chatClearInProgress) return false;
-    if (arguments.length > 0 && typeof arguments[0] !== 'object') {
+    let options: SaveChatOptions;
+    if (typeof optionsOrChatName !== 'object' || optionsOrChatName === null) {
         workspaceDiagnostics.positionalCall('saveChat');
-        [chatName, withMetadata, mesId, force] = arguments;
+        options = {
+            chatName: optionsOrChatName as string | undefined,
+            withMetadata: legacyArgs[0],
+            mesId: legacyArgs[1],
+            force: legacyArgs[2],
+        };
+    } else {
+        options = optionsOrChatName;
     }
+    const { chatName, withMetadata, mesId, force = false, chatData = undefined, inheritMetadata = true } = options;
     return await saveChatImpl({ chatName, withMetadata, mesId, force, chatData, inheritMetadata });
 }
 
-async function saveChatImpl({ chatName, withMetadata, mesId, force, chatData, inheritMetadata }) {
+async function saveChatImpl({
+    chatName,
+    withMetadata,
+    mesId,
+    force = false,
+    chatData,
+    inheritMetadata = true,
+}: SaveChatOptions): Promise<boolean | undefined> {
     // A cleared or failed load has no reliable metadata for an integrity-safe save.
     const current = state.characters[state.this_chid];
-    const matchesCurrent = load => Boolean(load && current && load.avatar === current.avatar && load.chat === current.chat);
-    if ((matchesCurrent(activeCharacterChatLoad) && !activeCharacterChatLoad.ready) || matchesCurrent(failedCharacterChatLoad)) {
+    const matchesCurrent = (load: CharacterChatLoadRecord | undefined): boolean => Boolean(load && current && load.avatar === current.avatar && load.chat === current.chat);
+    if ((matchesCurrent(activeCharacterChatLoad) && !activeCharacterChatLoad?.ready) || matchesCurrent(failedCharacterChatLoad)) {
         console.warn('Cannot save a chat that has not been loaded successfully.');
         return false;
     }
@@ -173,7 +203,7 @@ async function saveChatImpl({ chatName, withMetadata, mesId, force, chatData, in
     const isCurrent = () => session === chatSessionVersion && state.chat === chatReference
         && state.characters[state.this_chid]?.avatar === character.avatar
         && state.characters[state.this_chid]?.chat === currentName;
-    let recovery = null;
+    let recovery: unknown = null;
 
     if (!explicitCreate) {
         try { recovery = shell().captureChatSaveRecovery?.(); } catch { /* Recovery failure is reported if the save conflicts. */ }
@@ -186,7 +216,6 @@ async function saveChatImpl({ chatName, withMetadata, mesId, force, chatData, in
             ? state.chat.slice(0, Number(mesId) + 1)
             : state.chat.slice();
 
-    /** @type {ChatHeader} */
     const chatHeader = {
         chat_metadata: metadata,
         user_name: 'unused',
@@ -198,7 +227,7 @@ async function saveChatImpl({ chatName, withMetadata, mesId, force, chatData, in
             key, isCurrent, session, chatReference, character, fileName, recovery, explicitCreate, force, chatHeader, trimmedChat,
         }));
     } catch (error) {
-        if (error.overwriteIntegrity) {
+        if ((error as ChatWriteError)?.overwriteIntegrity) {
             if (!isCurrent()) return false;
             return await saveChat({ chatName, withMetadata, mesId, force: true, chatData, inheritMetadata });
         }
@@ -208,8 +237,17 @@ async function saveChatImpl({ chatName, withMetadata, mesId, force, chatData, in
     }
 }
 
-function createSaveRecovery({ record, character, fileName, recovery, isCurrent }) {
-    const preserveConflict = async () => {
+interface SaveRecoveryContext {
+    record: ChatVersionRecord;
+    character: Record<string, any>;
+    fileName: string;
+    recovery: unknown;
+    isCurrent: () => boolean;
+    explicitCreate: boolean;
+}
+
+function createSaveRecovery({ record, character, fileName, recovery, isCurrent }: SaveRecoveryContext) {
+    const preserveConflict = async (): Promise<void> => {
         record.recoveryFailed = true;
         try {
             if (!shell().preserveChatSaveConflict || !recovery) throw new Error('Recovery storage is unavailable');
@@ -222,7 +260,7 @@ function createSaveRecovery({ record, character, fileName, recovery, isCurrent }
             toastr.error('Local edits could not be saved to a recovery draft. Keep this chat open and retry saving after storage is available.', 'Recovery storage error', { timeOut: 0 });
         }
     };
-    const handleUnknownSaveOutcome = async () => {
+    const handleUnknownSaveOutcome = async (): Promise<boolean> => {
         record.recoveryFailed = true;
         try {
             const latest = isCurrent() ? shell().captureChatSaveRecovery?.() : recovery;
@@ -241,12 +279,12 @@ function createSaveRecovery({ record, character, fileName, recovery, isCurrent }
     return { preserveConflict, handleUnknownSaveOutcome };
 }
 
-async function handleChatIntegrityError(error, { explicitCreate, record, isCurrent, recovery, character, fileName }) {
+async function handleChatIntegrityError(error: ChatWriteError, { explicitCreate, record, isCurrent, recovery, character, fileName }: SaveRecoveryContext): Promise<boolean> {
     if (explicitCreate) {
         toastr.error('The chat could not be saved. Keep this page open and copy your work before leaving.', 'Chat integrity error', { timeOut: 0 });
         return false;
     }
-    const checkpoint = async () => {
+    const checkpoint = async (): Promise<boolean> => {
         record.recoveryFailed = true;
         try {
             const latest = isCurrent() ? shell().captureChatSaveRecovery?.() : recovery;
@@ -276,37 +314,64 @@ async function handleChatIntegrityError(error, { explicitCreate, record, isCurre
 }
 
 async function writeChatSnapshot({
-    key, isCurrent, session, chatReference, character, fileName, recovery, explicitCreate, force, chatHeader, trimmedChat,
-}) {
+    key,
+    isCurrent,
+    session,
+    chatReference,
+    character,
+    fileName,
+    recovery,
+    explicitCreate,
+    force,
+    chatHeader,
+    trimmedChat,
+}: {
+    key: string;
+    isCurrent: () => boolean;
+    session: number;
+    chatReference: Array<Record<string, any>>;
+    character: Record<string, any>;
+    fileName: string;
+    recovery: unknown;
+    explicitCreate: boolean;
+    force: boolean;
+    chatHeader: Record<string, any>;
+    trimmedChat: Array<Record<string, any>>;
+}): Promise<boolean> {
     if (!isCurrent()) return false;
     let record = chatVersions.get(key);
     if (!record && explicitCreate) {
         record = { version: null, pending: null, conflicted: false, session, chatReference };
         chatVersions.set(key, record);
     }
-    const recoveryContext = { record, character, fileName, recovery, isCurrent, explicitCreate };
-    const { preserveConflict, handleUnknownSaveOutcome } = createSaveRecovery(recoveryContext);
-    if (record?.conflicted && record.recoveryFailed && !explicitCreate && record.session === session && record.chatReference === chatReference) {
-        await preserveConflict();
-        return false;
-    }
-    if (!record || record.conflicted || record.session !== session || record.chatReference !== chatReference) {
+    if (!record) {
         toastr.error('Chat version is unavailable or conflicted. Reload the chat before saving.', 'Chat could not be saved', { timeOut: 0 });
         return false;
     }
-    if (record?.pending && record.recoveryFailed && !explicitCreate && !await handleUnknownSaveOutcome()) return false;
-    const finishRequest = async request => {
+    const recoveryContext: SaveRecoveryContext = { record, character, fileName, recovery, isCurrent, explicitCreate };
+    const { preserveConflict, handleUnknownSaveOutcome } = createSaveRecovery(recoveryContext);
+    if (record.conflicted && record.recoveryFailed && !explicitCreate && record.session === session && record.chatReference === chatReference) {
+        await preserveConflict();
+        return false;
+    }
+    if (record.conflicted || record.session !== session || record.chatReference !== chatReference) {
+        toastr.error('Chat version is unavailable or conflicted. Reload the chat before saving.', 'Chat could not be saved', { timeOut: 0 });
+        return false;
+    }
+    if (record.pending && record.recoveryFailed && !explicitCreate && !await handleUnknownSaveOutcome()) return false;
+    const finishRequest = async (request: RequestInit): Promise<boolean> => {
         const result = await sendChatWrite(request);
         return await finishChatSaveResponse({ result, explicitCreate, force, record, preserveConflict, character, fileName });
     };
-    const finish = async request => {
+    const finish = async (request: RequestInit): Promise<boolean> => {
         try {
             return await finishRequest(request);
         } catch (error) {
-            if (error.integrity) {
-                return await handleChatIntegrityError(error, recoveryContext);
+            const writeError = error as ChatWriteError;
+            if (writeError?.integrity) {
+                return await handleChatIntegrityError(writeError, recoveryContext);
             }
-            if (error.unknownChatWriteOutcome && !explicitCreate) {
+            if (writeError?.unknownChatWriteOutcome && !explicitCreate) {
                 await handleUnknownSaveOutcome();
                 return false;
             }
@@ -321,7 +386,7 @@ async function writeChatSnapshot({
         toastr.error('A chat with this name already exists. Choose another name.', 'Chat creation conflict');
         return false;
     }
-    const saveChatRequest = await compressRequest({
+    const saveChatRequest: RequestInit = await compressRequest({
         method: 'POST',
         cache: 'no-cache',
         headers: getRequestHeaders(),
@@ -340,7 +405,23 @@ async function writeChatSnapshot({
     return await finish(saveChatRequest);
 }
 
-async function finishChatSaveResponse({ result, explicitCreate, force, record, preserveConflict, character, fileName }) {
+async function finishChatSaveResponse({
+    result,
+    explicitCreate,
+    force,
+    record,
+    preserveConflict,
+    character,
+    fileName,
+}: {
+    result: Response;
+    explicitCreate: boolean;
+    force: boolean;
+    record: ChatVersionRecord;
+    preserveConflict: () => Promise<void>;
+    character: Record<string, any>;
+    fileName: string;
+}): Promise<boolean> {
     if (result.status === 409 || result.status === 428) {
         record.pending = null;
         record.conflicted = true;
@@ -355,17 +436,17 @@ async function finishChatSaveResponse({ result, explicitCreate, force, record, p
         if (result.status < 500) record.pending = null;
         const data = await result.json().catch(() => ({}));
         if (data?.error === 'integrity' && !force) {
-            const error = new Error('Chat integrity check failed');
+            const error: ChatWriteError = new Error('Chat integrity check failed');
             error.integrity = true;
             throw error;
         }
-        const error = new Error(result.statusText || 'Chat save failed');
+        const error: ChatWriteError = new Error(result.statusText || 'Chat save failed');
         if (result.status >= 500) error.unknownChatWriteOutcome = true;
         throw error;
     }
     const data = await result.json().catch(() => null);
     if (typeof data?.version !== 'string' || !data.version) {
-        const error = new Error('Chat save response is missing its version');
+        const error: ChatWriteError = new Error('Chat save response is missing its version');
         error.unknownChatWriteOutcome = true;
         throw error;
     }

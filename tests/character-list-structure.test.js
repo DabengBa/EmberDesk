@@ -401,7 +401,7 @@ describe('character list structure', () => {
     });
 
     test('keeps temporary-chat warning integrated into character delete confirmation', () => {
-        const sessionSource = read('app/lib/chat/session-runtime.js');
+        const sessionSource = read('app/lib/chat/session-runtime.ts');
         const authoringSource = read('app/lib/characters/authoring-react-commands.js');
         const styleSource = read('app/styles/character-contract.character-shell-styles.styles.ts');
         const overlaySource = read('app/lib/characters/bulk-edit/BulkEditOverlay.ts');

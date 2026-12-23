@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { loadTsModule } from './helpers/load-ts-module.mjs';
 
 test.each(['bridge', 'list', 'popup', 'stale'])('past chat failures notify only the active query: %s', async scenario => {
-    const { createPastChatsPresenter } = await loadTsModule('app/lib/chat/history-ops.js');
+    const { createPastChatsPresenter } = await loadTsModule('app/lib/chat/history-ops.ts');
     const errors = [];
     const presenter = createPastChatsPresenter({
         notifyError: message => errors.push(message),
@@ -27,7 +27,7 @@ test.each(['bridge', 'list', 'popup', 'stale'])('past chat failures notify only 
 });
 
 async function createRecoveryOps(overrides = {}) {
-    const { createHistoryRecoveryOperations } = await loadTsModule('app/lib/chat/history-ops.js');
+    const { createHistoryRecoveryOperations } = await loadTsModule('app/lib/chat/history-ops.ts');
     const calls = [];
     let account = 'alice';
     let selected = { avatar: 'selected.png', chat: 'current' };

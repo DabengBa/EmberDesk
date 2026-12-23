@@ -7,7 +7,7 @@ const {
     buildMainChatMessageRecord,
     buildMainChatSnapshotFromLegacyChat,
     invalidateMainChatRenderProjection,
-} = await import('../app/lib/chat/chat-render-model.js');
+} = await import('../app/lib/chat/chat-render-model.ts');
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const projectionPath = path.join(repoRoot, 'app', 'lib', 'chat', 'chat-render-model.js');

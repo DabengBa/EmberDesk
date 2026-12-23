@@ -1,4 +1,4 @@
-import * as chatDomain from '../../lib/chat/index.js';
+import * as chatDomain from '../../lib/chat/index.ts';
 import { getInstalledWorkspaceDrawerService } from '../../lib/workspace-drawer-domain.ts';
 import { installMainChatPresentationRefresh } from '../../lib/chat/main-chat-store.ts';
 import { getWorkspaceBulkDeleteController } from '../../lib/chat/dialogue-store.ts';
@@ -6,7 +6,7 @@ import { extractMessageBias } from '../../lib/generation/prompt-runtime.js';
 import { getRegexedString, regex_placement } from '../../lib/regex/engine.ts';
 import { removeMacros } from '../../lib/generation/runtime.js';
 import { chat, chat_metadata, editedMessageId as this_edit_mes_id } from '../../stores/chat-store.ts';
-import { saveChatConditional } from '../../lib/chat/chat-ops-service.js';
+import { saveChatConditional } from '../../lib/chat/chat-ops-service.ts';
 
 export interface MainChatRuntimeViewCommandsDeps {
     getChatElement: () => HTMLElement | null;
@@ -40,7 +40,7 @@ export function createMainChatRuntimeViewCommands(deps: MainChatRuntimeViewComma
         regexEdit: (text: string, placement: number, options?: Record<string, unknown>) => getRegexedString(text, placement, options),
         extractMessageBias,
         substitute: (text: string) => substituteParams(text),
-        removeMacros: (...args: unknown[]) => (removeMacros as (...a: unknown[]) => unknown)(...args),
+        removeMacros: (text: string) => String((removeMacros as (value: string) => unknown)(text)),
         closeMessageEditor: (...args: unknown[]) => closeMessageEditor(args[0] as 'message' | 'reasoning' | 'all' | undefined),
         isGenerating,
         getBulkDeleteController: getWorkspaceBulkDeleteController,
