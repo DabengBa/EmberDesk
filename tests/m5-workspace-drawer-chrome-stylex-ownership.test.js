@@ -32,7 +32,7 @@ describe('M5 workspace drawer chrome StyleX ownership', () => {
         expect(base).not.toMatch(/\.fillRight\.openDrawer\s*\{/);
         expect(styles).toMatch(/drawerContent[\s\S]*?':is\(\.fillLeft\)'[\s\S]*?position:\s*'fixed'/);
         expect(styles).toMatch(/drawerContent[\s\S]*?':is\(\.fillRight\)'[\s\S]*?position:\s*'fixed'/);
-        expect(base).toMatch(/#SettingsPanel:not\(\.openDrawer\),\s*#RegexPanel:not\(\.openDrawer\)\s*\{[\s\S]*?pointer-events:\s*none/);
+        expect(styles).toMatch(/drawerContent[\s\S]*?':not\(\.openDrawer\)'[\s\S]*?pointerEvents:\s*'none'/);
         expect(styles).toContain('\':is(.closedDrawer)\'');
         expect(styles).toContain('\':is(.openDrawer)\'');
         expect(host).toContain('id="SettingsPanel"');

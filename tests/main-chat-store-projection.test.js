@@ -10,7 +10,7 @@ const {
 } = await import('../app/lib/chat/chat-render-model.ts');
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const projectionPath = path.join(repoRoot, 'app', 'lib', 'chat', 'chat-render-model.js');
+const projectionPath = path.join(repoRoot, 'app', 'lib', 'chat', 'chat-render-model.ts');
 
 function createFormatMessage() {
     return (text, _name, _isSystem, _isUser, messageId, _sanitizerOverrides = {}, isReasoning = false) => {
@@ -322,7 +322,7 @@ describe('main chat store projection', () => {
     test('is connected to the main-chat composition root as a data snapshot', () => {
         const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime-projection.ts'), 'utf8');
 
-        expect(scriptSource).toContain('from \'../../lib/chat/chat-render-model.js\';');
+        expect(scriptSource).toContain('from \'../../lib/chat/chat-render-model.ts\';');
         expect(scriptSource).toContain('const mainChatSnapshot = buildMainChatSnapshot(deps, proj);');
         expect(scriptSource).toContain('messageCount: mainChatSnapshot.orderedMessageIds.length,');
         expect(scriptSource).toContain('chat: projectedChat,');

@@ -66,7 +66,7 @@ describe('React runtime boundary', () => {
         expect(bridgeStateSource).toContain('const messageUiById = deps.getMessageUiStateById()');
         expect(scriptSource).toContain('getMessageUiStateById: getMainChatMessageUiStateById,');
         expect(bridgeStateSource).toMatch(/buildMainChatSnapshotFromLegacyChat\(\{[\s\S]*?\bmessageUiById,/);
-        const rowStateSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'chat', 'main-chat-row-state.js'), 'utf8');
+        const rowStateSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'chat', 'main-chat-row-state.ts'), 'utf8');
         expect(fs.readFileSync(path.join(repoRoot, 'app/components/main-chat/main-chat-runtime-projection.ts'), 'utf8')).toContain('createMainChatRowState(deps.scheduleMainChatMessageListPanelRefresh)');
         expect(rowStateSource).toContain('function setMainChatMessageUiState(');
         expect(scriptSource).not.toContain('isReactMainChatOwner');
@@ -197,7 +197,7 @@ describe('React runtime boundary', () => {
             'utf8',
         );
         const projectionSource = fs.readFileSync(
-            path.join(repoRoot, 'app', 'lib', 'chat', 'chat-render-model.js'),
+            path.join(repoRoot, 'app', 'lib', 'chat', 'chat-render-model.ts'),
             'utf8',
         );
         const scriptSource = fs.readFileSync(path.join(repoRoot, 'app', 'components', 'main-chat', 'main-chat-runtime.ts'), 'utf8');
@@ -284,7 +284,7 @@ describe('React runtime boundary', () => {
         expect(rowSource).toContain('mes_button mes_edit_delete');
         expect(rowSource).toContain('commands?.copyMessage(messageUid)');
         expect(rowSource).toContain('commands?.deleteMessage(messageUid)');
-        const rowStateSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'chat', 'main-chat-row-state.js'), 'utf8');
+        const rowStateSource = fs.readFileSync(path.join(repoRoot, 'app', 'lib', 'chat', 'main-chat-row-state.ts'), 'utf8');
         expect(rowStateSource).toContain('setMainChatMessageUiState(messageId, { actionsExpanded: true });');
         expect(actionBlock).not.toContain('document.querySelector');
         expect(actionBlock).not.toContain('mainChatMessageActionsController');

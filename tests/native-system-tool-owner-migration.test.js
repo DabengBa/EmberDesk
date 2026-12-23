@@ -9,7 +9,7 @@ test('native modules import message, generation and chat-ops owners without the 
     expect(systemSource).toContain('import { addOneMessage } from \'./message-service.ts\';');
     expect(systemSource).toContain('import { setSending } from \'../../generation/shared-state-runtime.ts\';');
     expect(toolSource).toContain('import { addOneMessage, updateMessageBlock } from \'../../chat/messages/message-service.ts\';');
-    expect(toolSource).toContain('import { saveChatConditional } from \'../../chat/chat-ops-service.js\';');
+    expect(toolSource).toContain('import { saveChatConditional } from \'../../chat/chat-ops-service.ts\';');
     expect(systemSource).not.toMatch(/requestAddOneMessage|requestSetSendButtonState/);
     expect(toolSource).not.toMatch(/requestAddOneMessage|requestSaveChatConditional/);
 });

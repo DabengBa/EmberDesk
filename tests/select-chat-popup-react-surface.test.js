@@ -141,7 +141,7 @@ describe('select chat popup React surface', () => {
         // Stale responses must not overwrite newer searches.
         expect(readRepoFile('app/lib/history-panel-service.ts')).toContain('current !== generation');
         // The shell owns only data commands; declarative React owns the rows.
-        expect(sessionShellState).toContain('displayHistoryCompat: (...args) => pastChatsPresenter.displayHistoryCompat(...args)');
+        expect(sessionShellState).toMatch(/displayHistoryCompat: \(\.\.\.args\b[^)]*\) => pastChatsPresenter\.displayHistoryCompat\(\.\.\.args\)/);
         expect(script).not.toContain('renderSelectChatListReact:');
         expect(script).not.toContain('mountSelectChatList');
     });
@@ -153,7 +153,7 @@ describe('select chat popup React surface', () => {
         expect(readRepoFile('app/lib/chat/runtime/chat-history-commands.ts')).toMatch(/await displayPastChats\(\);[\s\S]*?openHistory\(\)/);
 
 
-        expect(script).toContain('openHistory: () => getHistoryPanelRuntime().presentation()?.open()');
+        expect(script).toMatch(/openHistory: \(\) => getHistoryPanelRuntime\(\)\.presentation\(\)\?\.open\??\.\(\)/);
         expect(script).not.toContain('registerSelectChatPresentation');
         expect(script).not.toContain('focusSelectChatSearch');
         expect(runtime).toContain('controller.endSession()');
