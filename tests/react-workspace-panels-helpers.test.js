@@ -969,7 +969,7 @@ describe('React workspace panels bridge helpers', () => {
         const windowSource = read('app/lib/chat/main-chat-scroll-window.ts');
         expect(scriptSource).toContain('const mainChatScrollWindow = createMainChatScrollWindow({');
         expect(windowSource).toContain('const getMainChatReactVisibleWindow =');
-        expect(windowSource).toContain('const mainChatVisibleStartIndices = new Map();');
+        expect(windowSource).toMatch(/const mainChatVisibleStartIndices = new Map(?:<[^>]+>)?\(\);/);
         expect(loadEarlierBlock).toContain('state.mainChatVisibleStartIndices.set(getCurrentChatId(), Math.max(');
         expect(loadEarlierBlock).toContain('await publishChatEvent(\'MORE_MESSAGES_LOADED\');');
         expect(loadEarlierBlock).not.toContain('updateMessageElement(');
