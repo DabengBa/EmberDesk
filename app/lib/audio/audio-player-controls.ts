@@ -1,26 +1,29 @@
+import type { AudioPlayer } from './audio-player.ts';
+
 // Imperative playback, seek, volume and source controls
 // Responsibility-focused method bundle for AudioPlayer; methods are assigned to the prototype.
 export const methods = {
-    play: function () {
-        if (this.isDestroyed) return;
+    play: function (this: AudioPlayer): void {
+        if (this.isDestroyed || !this.audio) return;
         if (this.audio.paused) {
             const playPromise = this.audio.play();
             if (playPromise !== undefined) {
-                playPromise.catch(error => {
+                playPromise.catch((error: unknown) => {
                     console.error('Audio play failed:', error);
                 });
             }
         }
     },
 
-    pause: function () {
-        if (this.isDestroyed) return;
+    pause: function (this: AudioPlayer): void {
+        if (this.isDestroyed || !this.audio) return;
         if (!this.audio.paused) {
             this.audio.pause();
         }
     },
 
-    togglePlay: function () {
+    togglePlay: function (this: AudioPlayer): void {
+        if (!this.audio) return;
         if (this.audio.paused) {
             this.play();
         } else {
@@ -28,15 +31,15 @@ export const methods = {
         }
     },
 
-    seek: function (time) {
-        if (this.isDestroyed) return;
+    seek: function (this: AudioPlayer, time: number): void {
+        if (this.isDestroyed || !this.audio) return;
         if (isFinite(time) && time >= 0 && time <= this.audio.duration) {
             this.audio.currentTime = time;
         }
     },
 
-    setVolume: function (volume) {
-        if (this.isDestroyed) return;
+    setVolume: function (this: AudioPlayer, volume: number): void {
+        if (this.isDestroyed || !this.audio) return;
         volume = Math.max(0, Math.min(1, volume));
         this.audio.volume = volume;
 
@@ -45,30 +48,30 @@ export const methods = {
         }
     },
 
-    mute: function () {
-        if (this.isDestroyed) return;
+    mute: function (this: AudioPlayer): void {
+        if (this.isDestroyed || !this.audio) return;
         this.audio.muted = true;
     },
 
-    unmute: function () {
-        if (this.isDestroyed) return;
+    unmute: function (this: AudioPlayer): void {
+        if (this.isDestroyed || !this.audio) return;
         this.audio.muted = false;
     },
 
-    toggleMute: function () {
-        if (this.isDestroyed) return;
+    toggleMute: function (this: AudioPlayer): void {
+        if (this.isDestroyed || !this.audio) return;
         this.audio.muted = !this.audio.muted;
     },
 
-    setSrc: function (src) {
-        if (this.isDestroyed) return;
+    setSrc: function (this: AudioPlayer, src: string): void {
+        if (this.isDestroyed || !this.audio) return;
         this.audio.src = src;
     },
 
-    setTitle: function (title) {
-        if (this.isDestroyed) return;
+    setTitle: function (this: AudioPlayer, title: string): void {
+        if (this.isDestroyed || !this.options) return;
         this.options.title = title;
-        if (this.elements.title) {
+        if (this.elements?.title) {
             this.elements.title.textContent = title;
         }
     },

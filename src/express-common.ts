@@ -1,8 +1,31 @@
-import ipaddr from 'ipaddr.js';
+import { isIP } from 'node:net';
 import ipMatching from 'ip-matching';
 import { RateLimiterRes } from 'rate-limiter-flexible';
 import type { Request, Response } from 'express';
 import { getConfigValue } from './util.ts';
+
+const ipv4MappedDottedRE = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i;
+const ipv4MappedHexRE = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i;
+
+/**
+ * Normalizes a client IP string, unwrapping IPv4-mapped IPv6 addresses (e.g. `::ffff:127.0.0.1` -> `127.0.0.1`).
+ */
+export function normalizeClientIp(rawIp: string): string {
+    const trimmed = rawIp.trim();
+    const zoneIndex = trimmed.indexOf('%');
+    const addr = zoneIndex === -1 ? trimmed : trimmed.slice(0, zoneIndex);
+    const mappedDotted = ipv4MappedDottedRE.exec(addr);
+    if (mappedDotted && isIP(mappedDotted[1]) === 4) {
+        return mappedDotted[1];
+    }
+    const mappedHex = ipv4MappedHexRE.exec(addr);
+    if (mappedHex) {
+        const hi = Number.parseInt(mappedHex[1], 16);
+        const lo = Number.parseInt(mappedHex[2], 16);
+        return `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+    }
+    return addr.toLowerCase();
+}
 
 /**
  * Gets the IP address of the client from the request object.
@@ -10,19 +33,11 @@ import { getConfigValue } from './util.ts';
  * @returns {string} IP address of the client
  */
 export function getIpFromRequest(req: Request): string {
-    let clientIp = req.socket.remoteAddress;
+    const clientIp = req.socket.remoteAddress;
     if (!clientIp) {
         return 'unknown';
     }
-    let ip = ipaddr.parse(clientIp);
-    // Check if the IP address is IPv4-mapped IPv6 address
-    if (ip.kind() === 'ipv6' && ip instanceof ipaddr.IPv6 && ip.isIPv4MappedAddress()) {
-        const ipv4 = ip.toIPv4Address().toString();
-        clientIp = ipv4;
-    } else {
-        clientIp = ip.toString();
-    }
-    return clientIp;
+    return normalizeClientIp(clientIp);
 }
 
 /**

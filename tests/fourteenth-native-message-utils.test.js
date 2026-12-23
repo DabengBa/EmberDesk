@@ -1,14 +1,16 @@
 import { afterEach, beforeEach, expect, vi, test } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 
 const read = name => {
     const map = {
-        utils: '../app/lib/utils/utils.js',
+        utils: '../app/lib/utils/utils.ts',
         'chat-interactions': '../app/lib/chat/runtime/chat-interactions.js',
     };
     const target = map[name];
     if (!target) throw new Error(`Unmapped native module key: ${name}`);
-    return readFileSync(new URL(target, import.meta.url), 'utf8');
+    const raw = readFileSync(new URL(target, import.meta.url), 'utf8');
+    return target.endsWith('.ts') ? stripTypeScriptTypes(raw) : raw;
 };
 const extract = (source, start, end, env = {}) => new Function(...Object.keys(env), `${source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start))).replace('export ', '')}; return ${start.match(/function\s+(\w+)/)[1]};`)(...Object.values(env));
 
@@ -84,7 +86,7 @@ test('message adapters no longer use jQuery or collection-specific shell contrac
 vi.doMock('../app/lib/notifications.js', () => ({ default: {} }));
 vi.doMock('../app/lib/events.ts', () => ({ eventSource: {}, event_types: {} }));
 vi.doMock('../app/lib/frontend-frames/frontend-frame.js', () => ({ isFrontendContent: () => false }));
-vi.doMock('../app/lib/utils/utils.js', () => ({ uuidv4: () => 'id', formatTime: value => String(value) }));
+vi.doMock('../app/lib/utils/utils.ts', () => ({ uuidv4: () => 'id', formatTime: value => String(value) }));
 const { registerMessageShellContext } = await import('../app/lib/chat/message-shell-context.ts');
 const { appendMediaToMessage, updateMessageBlock } = await import('../app/lib/chat/messages/message-service.js');
 

@@ -14,7 +14,7 @@ vi.doMock('../app/lib/characters/filters.js', () => {
     const stateKey = state => typeof state === 'string' ? state : Object.keys(FILTER_STATES).find(key => FILTER_STATES[key] === state);
     return { FILTER_TYPES: { TAG: 'tag', FAV: 'fav' }, FILTER_STATES, DEFAULT_FILTER_STATE: 'UNDEFINED', isFilterState: (a, b) => stateKey(a) === stateKey(b), FilterHelper: class {} };
 });
-vi.doMock('../app/lib/utils/utils.js', () => ({ download: vi.fn(), parseJsonFile: vi.fn(), loadFileToDocument: vi.fn().mockResolvedValue(undefined), uuidv4: () => 'id', equalsIgnoreCaseAndAccents: (a, b) => a.toLowerCase() === b.toLowerCase(), includesIgnoreCaseAndAccents: vi.fn(), removeFromArray: (items, item) => { const index = items.indexOf(item); if (index === -1) return false; items.splice(index, 1); return true; }, getFreeName: vi.fn(), findChar: vi.fn(), escapeHtml: x => x }));
+vi.doMock('../app/lib/utils/utils.ts', () => ({ download: vi.fn(), parseJsonFile: vi.fn(), loadFileToDocument: vi.fn().mockResolvedValue(undefined), uuidv4: () => 'id', equalsIgnoreCaseAndAccents: (a, b) => a.toLowerCase() === b.toLowerCase(), includesIgnoreCaseAndAccents: vi.fn(), removeFromArray: (items, item) => { const index = items.indexOf(item); if (index === -1) return false; items.splice(index, 1); return true; }, getFreeName: vi.fn(), findChar: vi.fn(), escapeHtml: x => x }));
 vi.doMock('../app/lib/settings/power-user.js', () => ({ power_user: { tag_sort_mode: 'manual' } }));
 vi.doMock('../app/lib/workspace/popup-panels.ts', () => ({ getDeclarativePopupPanelsActivation: () => 1, isDeclarativePopupPanelsActivationCurrent: () => true }));
 const popupMock = { POPUP_RESULT: { AFFIRMATIVE: 1, NEGATIVE: 0, CANCELLED: null }, POPUP_TYPE: { CONFIRM: 1, TEXT: 1 }, Popup: vi.fn(), callGenericPopup: vi.fn() };
@@ -26,7 +26,7 @@ vi.doMock('../app/lib/keyboard.ts', () => ({ INTERACTABLE_CONTROL_CLASS: 'intera
 vi.doMock('../app/lib/templates.ts', () => ({ renderTemplateFragment: vi.fn() }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ t: parts => parts.join(''), translate: x => x }));
 vi.doMock('../app/lib/account-storage.ts', () => ({ accountStorage: { getItem: vi.fn(() => null), setItem: vi.fn() } }));
-vi.doMock('../app/lib/workspace/panels-bridge.js', () => ({ loadWorkspacePanelsModule: vi.fn() }));
+vi.doMock('../app/lib/workspace/panels-bridge.ts', () => ({ loadWorkspacePanelsModule: vi.fn() }));
 
 const { registerCharacterTagsShellContext: rawRegisterCharacterTagsShellContext } = await import('../app/lib/tags/shell-context.js');
 const registerCharacterTagsShellContext = context => {
@@ -387,7 +387,7 @@ test('bulk editor uses live character owner and persists only valid captured ava
 
 test('character library manager publishes React owner props and cleans up on close', async () => {
     const { Popup } = await import('../app/lib/dialogs/popup.js');
-    const { loadWorkspacePanelsModule } = await import('../app/lib/workspace/panels-bridge.js');
+    const { loadWorkspacePanelsModule } = await import('../app/lib/workspace/panels-bridge.ts');
     const originalDocument = globalThis.document;
     const originalDollar = globalThis.$;
     const cleanup = vi.fn();
@@ -477,7 +477,7 @@ test('tag initialization handles delegated manager click and registers events wi
     const freshShell = await import('../app/lib/tags/shell-context.js');
     const { eventSource } = await import('../app/lib/events.ts');
     const { Popup } = await import('../app/lib/dialogs/popup.js');
-    const { loadWorkspacePanelsModule } = await import('../app/lib/workspace/panels-bridge.js');
+    const { loadWorkspacePanelsModule } = await import('../app/lib/workspace/panels-bridge.ts');
     const original = { document: globalThis.document, Element: globalThis.Element, $: globalThis.$ };
     class Element extends EventTarget {
         closest(selector) { return selector === '.tags_view' ? this : null; }

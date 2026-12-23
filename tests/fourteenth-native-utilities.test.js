@@ -7,7 +7,7 @@ import { parseI18nAttributeSpecs } from '../app/lib/i18n/data.ts';
 function load(name, context, exports) {
     const pathMap = {
         'action-loader': '../app/lib/dom/action-loader.js',
-        'workspace-panel-host-controller': '../app/lib/workspace/panel-host.js',
+        'workspace-panel-host-controller': '../app/lib/workspace/panel-host.ts',
         user: '../app/lib/user.ts',
         i18n: '../app/lib/i18n/runtime.ts',
     };

@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { sync as writeFileAtomicSync } from 'write-file-atomic';
-import sanitize from 'sanitize-filename';
+import sanitize from './util-filename.ts';
 
 import { write as writeCharacterCard } from './character-card-parser.ts';
 import { listImportLedgerEntries, recordImportLedgerEntry } from './canonical-import-ledger.ts';

@@ -4,7 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import sanitize from 'sanitize-filename';
+import sanitize from '../util-filename.ts';
 import { sync as writeFileAtomicSync } from 'write-file-atomic';
 import validateAvatarUrlMiddleware from '../middleware/validateFileName.ts';
 import { tryParse, tryReadFileSync, tryWriteFileSync, tryDeleteFile, isPathUnderParent } from '../util.ts';

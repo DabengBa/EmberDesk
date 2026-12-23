@@ -4,7 +4,7 @@ import path from 'node:path';
 import { Buffer } from 'node:buffer';
 
 import express from 'express';
-import sanitize from 'sanitize-filename';
+import sanitize from '../util-filename.ts';
 
 import { clientRelativePath, removeFileExtension, getImages, isPathUnderParent } from '../util.ts';
 import { MEDIA_EXTENSIONS, MEDIA_REQUEST_TYPE } from '../constants.ts';

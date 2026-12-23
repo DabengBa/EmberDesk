@@ -22,7 +22,7 @@ import {
     secret_state,
 } from '../generation/runtime.js';
 import { power_user } from '../settings/power-user.js';
-import { debounce, getStringHash, isValidUrl } from '../utils/utils.js';
+import { debounce, getStringHash, isValidUrl } from '../utils/utils.ts';
 import { Popup } from '../dialogs/popup.js';
 import { selectCharacterById } from '../characters/character-lifecycle-service.js';
 import { createDragController, dragElementWithController, getContentSize, setContentSize } from './RossAscends-drag.js';

@@ -19,7 +19,7 @@ import DOMPurify from 'dompurify';
 import { humanizedDateTime, favsToHotswap } from '../dom/RossAscends-mods.js';
 import { power_user, sortEntitiesList, applyCharacterSortSelection, fuzzySearchWorldInfo } from '../settings/power-user.js';
 import { debounce, delay, flashHighlight, cancelDebounce } from '../utils/index.ts';
-import { importFromExternalUrl, findChar } from '../utils/utils.js';
+import { importFromExternalUrl, findChar } from '../utils/utils.ts';
 import { debounce_timeout, default_avatar } from '../constants.ts';
 import {
     tag_map,

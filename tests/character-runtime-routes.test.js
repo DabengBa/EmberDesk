@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, beforeAll, describe, expect, vi, test } from 'vitest';
 import extract from '../src/png/extract.ts';
 import * as PNGtext from '../src/png/text.ts';
-import sanitize from 'sanitize-filename';
+import sanitize from '../src/util-filename.ts';
 
 import { createCanonicalSqliteManager } from '../src/canonical-sqlite.ts';
 import { runCanonicalMigrations } from '../src/canonical-sqlite-migrations.ts';

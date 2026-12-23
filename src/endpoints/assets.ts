@@ -4,7 +4,7 @@ import { finished } from 'node:stream/promises';
 
 import mime from 'mime-types';
 import express from 'express';
-import sanitize from 'sanitize-filename';
+import sanitize from '../util-filename.ts';
 
 import { clientRelativePath, isValidUrl } from '../util.ts';
 import { getImportDomainAllowlist } from './content-manager.ts';

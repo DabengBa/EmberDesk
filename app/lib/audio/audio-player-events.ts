@@ -1,19 +1,20 @@
 import { formatTime } from '../utils/index.ts';
+import type { AudioPlayer } from './audio-player.ts';
 
 // Audio and control event handlers plus progress/volume rendering
 // Responsibility-focused method bundle for AudioPlayer; methods are assigned to the prototype.
 export const methods = {
-    onAudioLoadedMetadata: function () {
+    onAudioLoadedMetadata: function (this: AudioPlayer): void {
         if (this.isDestroyed) return;
         this.updateTimeDisplays();
     },
 
-    onAudioTimeUpdate: function () {
-        if (this.isDestroyed || this.isDragging) return;
+    onAudioTimeUpdate: function (this: AudioPlayer): void {
+        if (this.isDestroyed || this.isDragging || !this.audio || !this.elements || !this.options) return;
 
         const percent = (this.audio.currentTime / this.audio.duration) * 100 || 0;
         if (this.elements.progressBar) {
-            /** @type {HTMLElement} */ (this.elements.progressBar).style.transform = `scaleX(${percent / 100})`;
+            (this.elements.progressBar as HTMLElement).style.transform = `scaleX(${percent / 100})`;
         }
         if (this.elements.currentTime) {
             this.elements.currentTime.textContent = formatTime(this.audio.currentTime);
@@ -24,8 +25,8 @@ export const methods = {
         }
     },
 
-    onAudioPlay: function () {
-        if (this.isDestroyed) return;
+    onAudioPlay: function (this: AudioPlayer): void {
+        if (this.isDestroyed || !this.elements || !this.options) return;
 
         if (this.elements.playPauseBtn) {
             this.elements.playPauseBtn.classList.remove('fa-play');
@@ -38,8 +39,8 @@ export const methods = {
         }
     },
 
-    onAudioPause: function () {
-        if (this.isDestroyed) return;
+    onAudioPause: function (this: AudioPlayer): void {
+        if (this.isDestroyed || !this.elements || !this.options) return;
 
         if (this.elements.playPauseBtn) {
             this.elements.playPauseBtn.classList.remove('fa-pause');
@@ -52,8 +53,8 @@ export const methods = {
         }
     },
 
-    onAudioEnded: function () {
-        if (this.isDestroyed) return;
+    onAudioEnded: function (this: AudioPlayer): void {
+        if (this.isDestroyed || !this.elements || !this.options) return;
 
         if (this.elements.playPauseBtn) {
             this.elements.playPauseBtn.classList.remove('fa-pause');
@@ -66,8 +67,8 @@ export const methods = {
         }
     },
 
-    onAudioVolumeChange: function () {
-        if (this.isDestroyed) return;
+    onAudioVolumeChange: function (this: AudioPlayer): void {
+        if (this.isDestroyed || !this.audio || !this.options) return;
 
         this.updateVolumeIcon();
 
@@ -76,57 +77,58 @@ export const methods = {
         }
     },
 
-    onPlayPauseClick: function (e) {
+    onPlayPauseClick: function (this: AudioPlayer, e: Event): void {
         e.preventDefault();
         this.togglePlay();
     },
 
-    onVolumeClick: function (e) {
+    onVolumeClick: function (this: AudioPlayer, e: Event): void {
         e.preventDefault();
         this.toggleMute();
     },
 
-    onVolumeInput: function (e) {
+    onVolumeInput: function (this: AudioPlayer, e: Event): void {
         if (!(e.target instanceof HTMLInputElement)) return;
         const value = parseFloat(e.target.value);
         this.setVolume(value);
     },
 
-    onProgressMouseDown: function (e) {
+    onProgressMouseDown: function (this: AudioPlayer, e: MouseEvent): void {
+        if (!this.boundHandlers) return;
         this.isDragging = true;
         this.updateProgress(e);
         document.addEventListener('mousemove', this.boundHandlers.documentMouseMove);
         document.addEventListener('mouseup', this.boundHandlers.documentMouseUp);
     },
 
-    onProgressClick: function (e) {
+    onProgressClick: function (this: AudioPlayer, e: MouseEvent): void {
         if (!this.isDragging) {
             this.updateProgress(e);
         }
     },
 
-    onProgressMouseMove: function (e) {
+    onProgressMouseMove: function (this: AudioPlayer, e: MouseEvent): void {
         if (!this.isDragging) {
             this.updateProgressTitle(e);
         }
     },
 
-    onDocumentMouseMove: function (e) {
+    onDocumentMouseMove: function (this: AudioPlayer, e: MouseEvent): void {
         if (this.isDragging) {
             this.updateProgress(e);
         }
     },
 
-    onDocumentMouseUp: function () {
-        if (this.isDragging) {
+    onDocumentMouseUp: function (this: AudioPlayer): void {
+        if (this.isDragging && this.boundHandlers) {
             this.isDragging = false;
             document.removeEventListener('mousemove', this.boundHandlers.documentMouseMove);
             document.removeEventListener('mouseup', this.boundHandlers.documentMouseUp);
         }
     },
 
-    updateProgress: function (e) {
-        if (!this.elements.progress) return;
+    updateProgress: function (this: AudioPlayer, e: MouseEvent): void {
+        if (!this.elements?.progress || !this.audio) return;
 
         const rect = this.elements.progress.getBoundingClientRect();
         const offsetX = e.clientX - rect.left;
@@ -134,7 +136,7 @@ export const methods = {
         const percent = Math.max(0, Math.min(100, (offsetX / width) * 100));
 
         if (this.elements.progressBar) {
-            /** @type {HTMLElement} */ (this.elements.progressBar).style.transform = `scaleX(${percent / 100})`;
+            (this.elements.progressBar as HTMLElement).style.transform = `scaleX(${percent / 100})`;
         }
 
         const seekTime = (percent / 100) * this.audio.duration;
@@ -146,8 +148,8 @@ export const methods = {
         }
     },
 
-    updateVolumeIcon: function () {
-        if (!this.elements.volumeBtn) return;
+    updateVolumeIcon: function (this: AudioPlayer): void {
+        if (!this.elements?.volumeBtn || !this.audio) return;
 
         const volume = this.audio.volume;
         const isMuted = this.audio.muted;
@@ -163,7 +165,8 @@ export const methods = {
         }
     },
 
-    updateTimeDisplays: function () {
+    updateTimeDisplays: function (this: AudioPlayer): void {
+        if (!this.elements || !this.audio) return;
         if (this.elements.currentTime) {
             this.elements.currentTime.textContent = formatTime(this.audio.currentTime || 0);
         }
@@ -172,8 +175,8 @@ export const methods = {
         }
     },
 
-    updateProgressTitle: function (e) {
-        if (!this.elements.progress) return;
+    updateProgressTitle: function (this: AudioPlayer, e: MouseEvent): void {
+        if (!this.elements?.progress || !this.audio) return;
 
         const rect = this.elements.progress.getBoundingClientRect();
         const offsetX = e.clientX - rect.left;

@@ -326,7 +326,7 @@ describe('world info import feedback', () => {
     test('world import overwrite confirmation includes context and safe action labels', () => {
         const worldInfoSource = read('app/lib/world-info/world-info-import-runtime-conflicts.js');
         const formattingSource = read('app/lib/world-info/world-info-import-runtime-formatting.js');
-        const utilsSource = read('app/lib/utils/utils.js');
+        const utilsSource = read('app/lib/utils/utils.ts');
         const importSource = read('app/lib/world-info/world-info-import-command.js');
         const prepareOverwriteSource = extractBlock(
             worldInfoSource,

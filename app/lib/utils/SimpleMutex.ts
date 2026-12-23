@@ -1,26 +1,15 @@
 /**
  * A simple mutex class to prevent concurrent updates.
  */
-export class SimpleMutex {
-    /**
-     * @type {boolean}
-     */
+export class SimpleMutex<TArgs extends unknown[] = unknown[]> {
     isBusy = false;
+    callback: (...args: TArgs) => unknown;
 
-    /**
-     * Constructs a SimpleMutex.
-     * @param {Function} callback Callback function.
-     */
-    constructor(callback) {
+    constructor(callback: (...args: TArgs) => unknown) {
         this.callback = callback;
     }
 
-    /**
-     * Updates the mutex by calling the callback if not busy.
-     * @param  {...any} args Callback args
-     * @returns {Promise<void>}
-     */
-    async update(...args) {
+    async update(...args: TArgs): Promise<void> {
         // Don't touch me I'm busy...
         if (this.isBusy) {
             return;

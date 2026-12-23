@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-import sanitize from 'sanitize-filename';
+import sanitize from '../util-filename.ts';
 import { setPath } from '../object-utils.ts';
 
 import { DEFAULT_AVATAR_PATH } from '../constants.ts';

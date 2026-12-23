@@ -1,69 +1,112 @@
 const DEFAULT_CHANNEL_NAME = 'emberdesk-tab-sync';
 const DEDUPE_WINDOW_MS = 2000;
 
-// A duplicated tab inherits sessionStorage, but must not suppress the opener’s events.
-const documentId = globalThis[Symbol.for('emberdesk:document-id')] ??= generateId();
+const DOCUMENT_ID_KEY = Symbol.for('emberdesk:document-id');
+const ACTIVE_LOCAL_BROADCASTER_KEY = Symbol.for('emberdesk:active-local-broadcaster');
 
-function generateId() {
+type WorkspaceRealtimeEvent = Record<string, unknown> & {
+    type?: string;
+    revision?: string | number;
+    version?: string | number;
+    avatar?: string;
+    chat?: string;
+    action?: string;
+    sourceTabId?: string;
+    at?: number;
+};
+
+type LocalBroadcaster = (event: WorkspaceRealtimeEvent) => boolean;
+
+type RealtimeGlobal = typeof globalThis & {
+    [DOCUMENT_ID_KEY]?: string;
+    [ACTIVE_LOCAL_BROADCASTER_KEY]?: LocalBroadcaster | null;
+};
+
+type EventSourceLike = {
+    readyState?: number;
+    close?: () => void;
+    addEventListener?: (type: string, listener: (event: MessageEvent | Event) => void) => void;
+};
+
+type BroadcastChannelLike = {
+    postMessage: (message: unknown) => void;
+    close?: () => void;
+    addEventListener?: (type: string, listener: (event: MessageEvent) => void) => void;
+    onmessage?: ((event: MessageEvent) => void) | null;
+};
+
+type TimerHandle = ReturnType<typeof setTimeout> & { unref?: () => void };
+
+function generateId(): string {
     if (typeof globalThis.crypto?.randomUUID === 'function') {
         return globalThis.crypto.randomUUID();
     }
     return `tab-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+// A duplicated tab inherits sessionStorage, but must not suppress the opener’s events.
+const realtimeGlobal = globalThis as RealtimeGlobal;
+const documentId: string = realtimeGlobal[DOCUMENT_ID_KEY] ??= generateId();
+
 /**
  * Returns a cloned headers object carrying `X-Tab-Id` without mutating caller objects.
- * @param {Record<string, string>} [headers]
- * @returns {Record<string, string>}
  */
-export function withWorkspaceTabHeader(headers = {}) {
+export function withWorkspaceTabHeader(headers: Record<string, string> = {}): Record<string, string> {
     return {
         ...headers,
         'X-Tab-Id': documentId,
     };
 }
 
-const ACTIVE_LOCAL_BROADCASTER_KEY = Symbol.for('emberdesk:active-local-broadcaster');
-
 /**
  * Publishes an event on the currently active local BroadcastChannel bridge if started.
  * Safe no-op when called before startup or in headless unit tests.
- * @param {Record<string, unknown>} event
- * @returns {boolean}
  */
-export function publishLocalWorkspaceEvent(event) {
-    const broadcaster = globalThis[ACTIVE_LOCAL_BROADCASTER_KEY];
+export function publishLocalWorkspaceEvent(event: WorkspaceRealtimeEvent): boolean {
+    const broadcaster = realtimeGlobal[ACTIVE_LOCAL_BROADCASTER_KEY];
     if (!broadcaster || !event || typeof event !== 'object') {
         return false;
     }
     return broadcaster(event);
 }
 
+export type WorkspaceRealtimeClientOptions = {
+    url?: string;
+    channelName?: string;
+    tabId?: string;
+    createEventSource?: (targetUrl: string) => EventSourceLike | null;
+    createBroadcastChannel?: (name: string) => BroadcastChannelLike | null;
+    onEvent?: (event: WorkspaceRealtimeEvent) => void;
+    onConnected?: () => void;
+    onDisconnected?: () => void;
+    pingTimeoutMs?: number;
+    backoffMs?: number[];
+};
+
 /**
  * Creates a multiplexed workspace realtime sync client combining server SSE (`/api/workspace/events`)
  * and same-browser `BroadcastChannel` notifications with ping watchdog + backoff reconnect.
- * @param {object} [options]
  */
 export function createWorkspaceRealtimeClient({
     url = '/api/workspace/events',
     channelName = DEFAULT_CHANNEL_NAME,
     tabId = documentId,
-    createEventSource = targetUrl => (typeof EventSource === 'function' ? new EventSource(targetUrl) : null),
-    createBroadcastChannel = name => (typeof BroadcastChannel === 'function' ? new BroadcastChannel(name) : null),
+    createEventSource = (targetUrl: string) => (typeof EventSource === 'function' ? new EventSource(targetUrl) : null),
+    createBroadcastChannel = (name: string) => (typeof BroadcastChannel === 'function' ? new BroadcastChannel(name) : null),
     onEvent = () => {},
     onConnected = () => {},
     onDisconnected = () => {},
     pingTimeoutMs = 45_000,
     backoffMs = [1000, 2000, 4000, 8000, 10_000],
-} = {}) {
-    let source = null;
-    let channel = null;
-    let watchdogTimer = null;
-    let reconnectTimer = null;
+}: WorkspaceRealtimeClientOptions = {}) {
+    let source: EventSourceLike | null = null;
+    let channel: BroadcastChannelLike | null = null;
+    let watchdogTimer: TimerHandle | null = null;
+    let reconnectTimer: TimerHandle | null = null;
     let attempt = 0;
     let started = false;
     let connected = false;
-    const recentEvents = new Map();
+    const recentEvents = new Map<string, number>();
 
     const clearWatchdog = () => {
         if (watchdogTimer != null) {
@@ -90,7 +133,7 @@ export function createWorkspaceRealtimeClient({
             if (started) {
                 connectSse();
             }
-        }, delay);
+        }, delay) as TimerHandle;
         reconnectTimer.unref?.();
     };
 
@@ -106,11 +149,11 @@ export function createWorkspaceRealtimeClient({
             onDisconnected();
             closeSse();
             scheduleReconnect();
-        }, pingTimeoutMs);
+        }, pingTimeoutMs) as TimerHandle;
         watchdogTimer.unref?.();
     };
 
-    const pruneRecent = now => {
+    const pruneRecent = (now: number) => {
         for (const [key, seenAt] of recentEvents.entries()) {
             if (now - seenAt > DEDUPE_WINDOW_MS) {
                 recentEvents.delete(key);
@@ -118,7 +161,7 @@ export function createWorkspaceRealtimeClient({
         }
     };
 
-    const buildDedupeKey = event => [
+    const buildDedupeKey = (event: WorkspaceRealtimeEvent): string => [
         event.type ?? '',
         event.revision ?? event.version ?? '',
         event.avatar ?? '',
@@ -127,23 +170,24 @@ export function createWorkspaceRealtimeClient({
         event.sourceTabId ?? '',
     ].join(':');
 
-    const dispatchIncoming = rawEvent => {
+    const dispatchIncoming = (rawEvent: unknown) => {
         if (!rawEvent || typeof rawEvent !== 'object') {
             return;
         }
-        if (rawEvent.sourceTabId && rawEvent.sourceTabId === tabId) {
+        const event = rawEvent as WorkspaceRealtimeEvent;
+        if (event.sourceTabId && event.sourceTabId === tabId) {
             return;
         }
         const now = Date.now();
         pruneRecent(now);
-        const key = buildDedupeKey(rawEvent);
+        const key = buildDedupeKey(event);
         const seenAt = recentEvents.get(key);
         if (seenAt !== undefined && now - seenAt <= DEDUPE_WINDOW_MS) {
             return;
         }
         recentEvents.set(key, now);
         try {
-            onEvent(rawEvent);
+            onEvent(event);
         } catch (error) {
             console.warn('Workspace realtime handler failed:', error);
         }
@@ -167,7 +211,7 @@ export function createWorkspaceRealtimeClient({
         if (!started) {
             return;
         }
-        let nextSource;
+        let nextSource: EventSourceLike | null;
         try {
             nextSource = createEventSource(url);
         } catch {
@@ -181,7 +225,7 @@ export function createWorkspaceRealtimeClient({
         }
         source = nextSource;
 
-        const handleSsePayload = (eventName, messageEvent) => {
+        const handleSsePayload = (eventName: string, messageEvent: MessageEvent | Event) => {
             if (source !== nextSource) return;
             armWatchdog();
             if (!connected) {
@@ -193,8 +237,9 @@ export function createWorkspaceRealtimeClient({
                 return;
             }
             try {
-                const parsed = typeof messageEvent?.data === 'string' && messageEvent.data
-                    ? JSON.parse(messageEvent.data)
+                const rawData = (messageEvent as MessageEvent)?.data;
+                const parsed = typeof rawData === 'string' && rawData
+                    ? (JSON.parse(rawData) as Record<string, unknown>)
                     : {};
                 dispatchIncoming({ type: eventName, ...parsed });
             } catch {
@@ -220,7 +265,7 @@ export function createWorkspaceRealtimeClient({
         armWatchdog();
     }
 
-    function broadcastLocal(event) {
+    function broadcastLocal(event: WorkspaceRealtimeEvent): boolean {
         if (!event || typeof event !== 'object') {
             return false;
         }
@@ -244,7 +289,7 @@ export function createWorkspaceRealtimeClient({
         try {
             channel = createBroadcastChannel(channelName);
             if (channel) {
-                const handleMessage = event => dispatchIncoming(event?.data ?? event);
+                const handleMessage = (event: MessageEvent) => dispatchIncoming(event?.data ?? event);
                 if (typeof channel.addEventListener === 'function') {
                     channel.addEventListener('message', handleMessage);
                 } else {
@@ -254,7 +299,7 @@ export function createWorkspaceRealtimeClient({
         } catch {
             channel = null;
         }
-        globalThis[ACTIVE_LOCAL_BROADCASTER_KEY] = broadcastLocal;
+        realtimeGlobal[ACTIVE_LOCAL_BROADCASTER_KEY] = broadcastLocal;
         connectSse();
     }
 
@@ -272,8 +317,8 @@ export function createWorkspaceRealtimeClient({
             }
             channel = null;
         }
-        if (globalThis[ACTIVE_LOCAL_BROADCASTER_KEY] === broadcastLocal) {
-            globalThis[ACTIVE_LOCAL_BROADCASTER_KEY] = null;
+        if (realtimeGlobal[ACTIVE_LOCAL_BROADCASTER_KEY] === broadcastLocal) {
+            realtimeGlobal[ACTIVE_LOCAL_BROADCASTER_KEY] = null;
         }
     }
 

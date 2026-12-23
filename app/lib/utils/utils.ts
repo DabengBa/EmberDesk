@@ -5,10 +5,9 @@ import toastr from '../notifications.js';
 import { applyFontIconPickerPresentation } from '../dom/font-icon-picker-presentation.ts';
 import { this_chid, characters, getTagsList, importWorldInfo } from '../characters/workspace-characters.ts';
 import { POPUP_RESULT, POPUP_TYPE, Popup } from '../dialogs/popup.js';
-import { isMobile } from '../dom/RossAscends-mods.js';
 import { requestExternalCharacterImport } from '../characters/external-import.ts';
 
-export { extractDataFromPng } from './utils-png.js';
+export { extractDataFromPng } from './utils-png.ts';
 export {
     // primitives
     getStringHash,
@@ -85,16 +84,16 @@ export {
     loadFileToDocument,
 } from './index.ts';
 
-export const localizePagination = function (container) {
+export const localizePagination = function (container: ParentNode) {
     for (const [title, translated] of [['Next page', t`Next page`], ['Previous page', t`Previous page`], ['First page', t`First page`], ['Last page', t`Last page`]]) {
-        container.querySelectorAll(`[title="${title}"]`).forEach(element => { element.title = translated; });
+        container.querySelectorAll<HTMLElement>(`[title="${title}"]`).forEach(element => { element.title = translated; });
     }
 };
 
 /**
  * Updates selected attribute on pagination size dropdown.
  */
-export const paginationDropdownChangeHandler = function (event, size) {
+export const paginationDropdownChangeHandler = function (event: { currentTarget: ParentNode }, size: number | string) {
     const dropdown = event.currentTarget.querySelector('select');
     dropdown?.querySelectorAll('[selected]').forEach(option => option.removeAttribute('selected'));
     Array.from(dropdown?.options ?? []).filter(option => option.value === String(size)).forEach(option => option.setAttribute('selected', ''));
@@ -103,17 +102,15 @@ export const paginationDropdownChangeHandler = function (event, size) {
 /**
  * Resets an element's height to its scroll height.
  */
-export async function resetScrollHeight(element) {
+export async function resetScrollHeight(element: HTMLElement) {
     element.style.height = '0px';
     element.style.height = element.scrollHeight + 3 + 'px';
 }
 
 /**
  * Sets the height of an element to its scroll height.
- * @param {HTMLElement} element The element to initialize the scroll height of.
- * @returns {Promise<void>} A promise that resolves when the scroll height has been initialized.
  */
-export async function initScrollHeight(element) {
+export async function initScrollHeight(element: HTMLElement): Promise<void> {
     await delay(1);
 
     const curHeight = Number(getComputedStyle(element).height.replace('px', ''));
@@ -129,20 +126,31 @@ export async function initScrollHeight(element) {
 
 /**
  * Compares elements by their CSS order property. Used for sorting.
- * @param {any} a The first element.
- * @param {any} b The second element.
- * @returns {number}
  */
-export function sortByCssOrder(a, b) {
+export function sortByCssOrder(a: Element, b: Element): number {
     const _a = Number(getComputedStyle(a).order);
     const _b = Number(getComputedStyle(b).order);
     return _a - _b;
 }
 
+export type CheckOverwriteOptions = {
+    interactive?: boolean;
+    actionName?: string;
+    deleteAction?: ((existing: string) => unknown) | null;
+    contextHtml?: string | null;
+    confirmOptions?: Record<string, unknown>;
+    confirm?: ((info: { title: string; typeLabel: string; existing: string }) => Promise<unknown> | unknown) | null;
+};
+
 /**
  * Confirms if the user wants to overwrite an existing data object if one exists.
  */
-export async function checkOverwriteExistingData(type, existingNames, name, { interactive = false, actionName = 'Overwrite', deleteAction = null, contextHtml = null, confirmOptions = {}, confirm = null } = {}) {
+export async function checkOverwriteExistingData(
+    type: string,
+    existingNames: string[],
+    name: string,
+    { interactive = false, actionName = 'Overwrite', deleteAction = null, contextHtml = null, confirmOptions = {}, confirm = null }: CheckOverwriteOptions = {},
+): Promise<boolean> {
     const existing = existingNames.find(x => equalsIgnoreCaseAndAccents(x, name));
     if (!existing) {
         return true;
@@ -172,8 +180,11 @@ export async function checkOverwriteExistingData(type, existingNames, name, { in
 /**
  * Imports content from an external URL.
  */
-export async function importFromExternalUrl(url, { preserveFileName = null, showDownloadErrors = true } = {}) {
-    let request;
+export async function importFromExternalUrl(
+    url: string,
+    { preserveFileName = null, showDownloadErrors = true }: { preserveFileName?: string | null; showDownloadErrors?: boolean } = {},
+) {
+    let request: Response;
 
     if (isValidUrl(url)) {
         console.debug('Custom content import started for URL: ', url);
@@ -203,7 +214,7 @@ export async function importFromExternalUrl(url, { preserveFileName = null, show
     if (!fileName) return 'failed';
     const file = new File([data], fileName, { type: data.type });
 
-    const extraData = new Map();
+    const extraData = new Map<File, string>();
     if (preserveFileName) {
         extraData.set(file, preserveFileName);
     }
@@ -223,19 +234,20 @@ export async function importFromExternalUrl(url, { preserveFileName = null, show
     }
 }
 
-export async function fetchFaFile(name) {
+export async function fetchFaFile(name: string): Promise<string[][]> {
     const style = document.createElement('style');
     style.textContent = await (await fetch(`/css/${name}`)).text();
     document.head.append(style);
     const sheet = style.sheet;
     style.remove();
-    const icons = [];
-    const glyphs = new Map();
+    const icons: string[][] = [];
+    const glyphs = new Map<string, string[]>();
+    if (!sheet) return icons;
     for (const rule of sheet.cssRules) {
         if (!(rule instanceof CSSStyleRule)) continue;
         const names = rule.selectorText.split(/,\s*/)
             .map(selector => /^\.(fa-[\w-]+)(?:::?before)?$/.exec(selector)?.[1])
-            .filter(Boolean);
+            .filter((item): item is string => Boolean(item));
         if (!names.length) continue;
 
         const glyph = rule.style.getPropertyValue('--fa');
@@ -253,13 +265,13 @@ export async function fetchFaFile(name) {
     return icons;
 }
 
-export async function fetchFa() {
+export async function fetchFa(): Promise<string[][]> {
     return [...new Set(await fetchFaFile('fontawesome.min.css'))];
 }
 
-export async function showFontAwesomePicker(customList = null) {
+export async function showFontAwesomePicker(customList: string[][] | null = null): Promise<string | null> {
     const faList = customList ?? await fetchFa();
-    const fas = {};
+    const fas = new Map<string[], HTMLDivElement>();
     const dom = document.createElement('div'); {
         dom.classList.add('faPicker-container');
         const search = document.createElement('div'); {
@@ -273,10 +285,12 @@ export async function showFontAwesomePicker(customList = null) {
                 const qryDebounced = debounce(() => {
                     const result = faList.filter(fa => fa.find(className => className.includes(qry.value.toLowerCase())));
                     for (const fa of faList) {
+                        const element = fas.get(fa);
+                        if (!element) continue;
                         if (!result.includes(fa)) {
-                            fas[fa].classList.add('hidden');
+                            element.classList.add('hidden');
                         } else {
-                            fas[fa].classList.remove('hidden');
+                            element.classList.remove('hidden');
                         }
                     }
                 });
@@ -289,7 +303,7 @@ export async function showFontAwesomePicker(customList = null) {
             grid.classList.add('faPicker');
             for (const fa of faList) {
                 const opt = document.createElement('div'); {
-                    fas[fa] = opt;
+                    fas.set(fa, opt);
                     opt.classList.add('menu_button');
                     opt.classList.add('fa-solid');
                     opt.classList.add(fa[0]);
@@ -303,7 +317,7 @@ export async function showFontAwesomePicker(customList = null) {
         }
     }
     let value = '';
-    const picker = new Popup(dom, POPUP_TYPE.TEXT, null, { allowVerticalScrolling: true, okButton: 'No Icon', cancelButton: 'Cancel' });
+    const picker = new Popup(dom, POPUP_TYPE.TEXT, undefined, { allowVerticalScrolling: true, okButton: 'No Icon', cancelButton: 'Cancel' });
     applyFontIconPickerPresentation(dom, picker.dlg, picker.content);
     await picker.show();
     if (picker.result == POPUP_RESULT.AFFIRMATIVE) {
@@ -312,19 +326,34 @@ export async function showFontAwesomePicker(customList = null) {
     return null;
 }
 
-export function findChar({ name = null, allowAvatar = true, insensitive = true, filteredByTags = null, preferCurrentChar = true, quiet = false } = {}) {
-    const matches = (char) => !name || (allowAvatar && char.avatar === name) || (insensitive ? equalsIgnoreCaseAndAccents(char.name, name) : char.name === name);
+export type FindCharOptions = {
+    name?: string | null;
+    allowAvatar?: boolean;
+    insensitive?: boolean;
+    filteredByTags?: string[] | null;
+    preferCurrentChar?: boolean;
+    quiet?: boolean;
+};
 
-    const allCharacters = characters;
+type CharacterLike = {
+    name?: string;
+    avatar?: string;
+    [key: string]: unknown;
+};
+
+export function findChar({ name = null, allowAvatar = true, insensitive = true, filteredByTags = null, preferCurrentChar = true, quiet = false }: FindCharOptions = {}) {
+    const matches = (char: CharacterLike) => !name || (allowAvatar && char.avatar === name) || (insensitive ? equalsIgnoreCaseAndAccents(String(char.name ?? ''), name) : char.name === name);
+
+    const allCharacters = characters as CharacterLike[];
     let filteredCharacters = allCharacters;
     if (filteredByTags) {
         filteredCharacters = allCharacters.filter(char => {
-            const charTags = getTagsList(char.avatar, false);
+            const charTags = getTagsList(char.avatar ?? '', false) as Array<{ name?: string }>;
             return filteredByTags.every(tagName => charTags.some(x => x.name == tagName));
         });
     }
 
-    const currentChar = allCharacters[this_chid];
+    const currentChar = allCharacters[Number(this_chid)];
     const currentChars = filteredCharacters.filter(char => currentChar?.avatar === char.avatar);
 
     if (preferCurrentChar) {

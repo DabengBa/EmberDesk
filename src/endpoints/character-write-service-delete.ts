@@ -1,4 +1,4 @@
-import sanitize from 'sanitize-filename';
+import sanitize from '../util-filename.ts';
 
 import {
     buildProjectionRepairDetails,

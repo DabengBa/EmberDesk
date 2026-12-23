@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { getPath } from './object-utils.ts';
-import sanitize from 'sanitize-filename';
+import sanitize from './util-filename.ts';
 import { sync as writeFileAtomicSync } from 'write-file-atomic';
 import { extractFileFromZipBuffer, extractFilesFromZipBuffer, normalizeZipEntryPath, ensureDirectory } from './util.ts';
 import { DEFAULT_AVATAR_PATH } from './constants.ts';

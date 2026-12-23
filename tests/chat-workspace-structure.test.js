@@ -37,7 +37,7 @@ describe('chat workspace structure', () => {
 
 
     test('retires same-version shell takeover flags and fallback diagnostics', () => {
-        const bridgeSource = readRepoFile('app/lib/workspace/panels-bridge.js');
+        const bridgeSource = readRepoFile('app/lib/workspace/panels-bridge.ts');
 
         expect(bridgeSource).not.toContain('workspace-shell-takeover-contract');
         expect(bridgeSource).not.toContain('Falling back to legacy chrome');

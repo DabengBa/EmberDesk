@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stripTypeScriptTypes } from 'node:module';
 import { runInNewContext } from 'node:vm';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -88,7 +89,7 @@ describe('select chat popup React surface', () => {
     });
 
     test('explicit command adapters preserve arguments', () => {
-        const commands = readRepoFile('app/lib/workspace/interaction-commands.js');
+        const commands = stripTypeScriptTypes(readRepoFile('app/lib/workspace/interaction-commands.ts'));
         const adapter = runInNewContext(`(() => { ${commands.replaceAll('export function', 'function')}
             return { runHistoryRowCommand, installWorkspaceInteractionCommands };
         })()`);

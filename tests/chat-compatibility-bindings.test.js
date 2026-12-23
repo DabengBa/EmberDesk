@@ -135,7 +135,7 @@ describe('app-owned chat compatibility bindings', () => {
         const entry = read('app/components/workspace/workspace-entry.ts');
         expect(native).toContain('createChatCompatibilityBindings({');
         expect(native).toContain('getCharacterLibraryPopup: (node: Element) => Popup.util.popups.find');
-        expect(native).toContain('import(\'./workspace/interaction-commands.js\')');
+        expect(native).toContain('import(\'./workspace/interaction-commands.ts\')');
         expect(native).toContain('HTMLInputElement, loadEarlierChatMessages, runHistoryRowCommand,');
         expect(native).toContain('openAlternateGreetings, openCharacterLibrary,');
         expect(entry).toContain('...getChatPreparationTasks(openWorkspaceShellCharacterLibrary),');

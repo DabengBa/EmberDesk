@@ -26,7 +26,7 @@ import {
 import { event_types, eventSource } from '../events.ts';
 import { createChatHistoryCommands } from './runtime/chat-history-commands.js';
 import { animation_duration } from '../workspace-motion.ts';
-import { installWorkspaceInteractionCommands, runHistoryRowCommand as dispatchHistoryRowCommand } from '../workspace/interaction-commands.js';
+import { installWorkspaceInteractionCommands, runHistoryRowCommand as dispatchHistoryRowCommand } from '../workspace/interaction-commands.ts';
 import { createChatBackupRestore } from './runtime/chat-backups.js';
 import { createDetachedCharacterChat, fetchChatHistory, getChatSessionVersion, openCharacterChat, saveChatConditional, suspendCurrentChatSaveForDelete } from './chat-ops-service.js';
 import { getRequestHeaders } from '../request-context.ts';

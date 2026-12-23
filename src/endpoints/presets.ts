@@ -1,6 +1,6 @@
 import express from 'express';
 import type { Response } from 'express';
-import sanitize from 'sanitize-filename';
+import sanitize from '../util-filename.ts';
 
 import { getDefaultPresetFile, getDefaultPresets } from './content-manager.ts';
 import type { ContentItem } from './content-manager.ts';
