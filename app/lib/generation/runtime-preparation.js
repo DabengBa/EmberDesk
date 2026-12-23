@@ -1,4 +1,4 @@
-import { WorldInfoBuffer } from '../world-info/world-info-service.js';
+import { WorldInfoBuffer } from '../world-info/world-info-service.ts';
 import { settingsLifecycle } from '../settings/runtime.ts';
 import { readStoredUiLocale } from '../i18n/ui-locale.ts';
 import { populateFileAttachment } from '../chat/runtime/chats.ts';

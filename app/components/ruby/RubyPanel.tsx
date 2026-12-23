@@ -117,7 +117,7 @@ function RubyPanel({ session, close }: { session: Session; close: () => void }) 
         setOpenBookError('');
         actionMutation.reset();
         try {
-            const world = await import('../../lib/world-info/world-info.js');
+            const world = await import('../../lib/world-info/world-info.ts');
             await world.updateWorldInfoList();
             if (!await world.openWorldInfoEditor(view.book)) throw new Error('无法打开聊天世界书');
             close();

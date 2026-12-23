@@ -17,8 +17,8 @@ import {
     publishReactWorldInfoPanelSnapshot,
     world_info,
     world_names,
-} from '../world-info/world-info.js';
-import { createWorldInfoMountScheduler } from '../world-info/world-info-workbench-service.js';
+} from '../world-info/world-info.ts';
+import { createWorldInfoMountScheduler } from '../world-info/world-info-workbench-service.ts';
 import { debounce, getBase64Async, getCharaFilename } from '../utils/index.ts';
 import { t } from '../i18n/runtime.ts';
 import { POPUP_RESULT, POPUP_TYPE, Popup, callGenericPopup } from '../dialogs/popup.ts';

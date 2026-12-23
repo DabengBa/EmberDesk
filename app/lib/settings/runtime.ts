@@ -15,7 +15,7 @@ import {
     main_api,
     setMainApi,
 } from './workspace-settings.ts';
-import { getWorldInfoSettings, setWorldInfoSettings, world_names } from '../world-info/world-info.js';
+import { getWorldInfoSettings, setWorldInfoSettings, world_names } from '../world-info/world-info.ts';
 import { loadPowerUserSettings, power_user, forceCharacterEditorTokenize, applyPowerUserSettings, DEFAULT_CONTEXT, INERT_INSTRUCT } from './power-user.ts';
 import {
     setupChatCompletionPromptManager,
@@ -35,7 +35,7 @@ import { feature_settings } from './feature-settings.ts';
 import { tag_map, tags, loadTagsSettings, getTagKeyForEntity } from '../tags/index.ts';
 import { t } from '../i18n/runtime.ts';
 import { resolvePersistedCurrentVersion, resolveStartupSettingsPlan } from '../startup-helpers.ts';
-import { setSelectedWorldInfo } from '../world-info/world-info-state.js';
+import { setSelectedWorldInfo } from '../world-info/world-info-state.ts';
 import { beginSettingsSaveSnapshot, finishSettingsSaveSnapshot } from '../characters/sort-save-guard.ts';
 import { initMacros } from '../macros/legacy-macros.js';
 import { registerMacrosShellContext } from '../macros/shell-context.js';

@@ -11,9 +11,9 @@ import {
     publishReactWorldInfoPanelSnapshot,
     loadWorldInfo,
     worldInfoCache,
-} from '../world-info/world-info.js';
-import { openBoundWorldInfoBook } from '../world-info/world-info-bound-book.js';
-import { registerWorldInfoUiPorts } from '../world-info/ui-ports.js';
+} from '../world-info/world-info.ts';
+import { openBoundWorldInfoBook } from '../world-info/world-info-bound-book.ts';
+import { registerWorldInfoUiPorts } from '../world-info/ui-ports.ts';
 import { power_user } from '../settings/power-user.ts';
 import { delay, getCharaFilename } from '../utils/index.ts';
 import { cancelDebouncedMetadataSave } from '../settings/feature-settings.ts';

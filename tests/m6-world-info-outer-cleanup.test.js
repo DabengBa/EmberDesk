@@ -3,7 +3,7 @@ import { readRepoFile } from './helpers/frontend-compatibility-contract.js';
 
 test('World Info retires its legacy editor shell and routes imports directly through the drawer', () => {
     const panel = readRepoFile('app/components/panels/WorldInfoPanel.tsx');
-    const ui = readRepoFile('app/lib/world-info/world-info-panel-ui.js');
+    const ui = readRepoFile('app/lib/world-info/world-info-panel-ui.ts');
     expect(panel).not.toContain('translate(\'World Info Editor\')');
     expect(panel).not.toContain('id="wiEditorPanel"');
     expect(panel).not.toContain('data-deferred-panel="world-info-body"');

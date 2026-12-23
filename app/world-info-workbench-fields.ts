@@ -2,13 +2,13 @@ import { translate } from './lib/i18n/index.ts';
 import * as stylex from '@stylexjs/stylex';
 import type { CompiledStyles } from '@stylexjs/stylex';
 import { z } from 'zod';
-import { customTokenizer } from './lib/world-info/world-info-keywords.js';
+import { customTokenizer } from './lib/world-info/world-info-keywords.ts';
 
 import type { WorldInfoReactEntrySummary } from './world-info-workbench-types';
 
 export function splitKeywordInput(input: string): string[] {
     const tokens: string[] = [];
-    const { term } = customTokenizer({ _type: 'custom_call', term: input }, undefined, item => tokens.push(item.text));
+    const { term } = customTokenizer({ _type: 'custom_call', term: input }, undefined, (item: any) => tokens.push(item.text));
     return [...tokens, term];
 }
 

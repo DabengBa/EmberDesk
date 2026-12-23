@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, vi, test } from 'vitest';
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: text => text }));
-const state = await import('../app/lib/world-info/world-info-state.js');
-const { createWorldInfoWorkbenchSession } = await import('../app/lib/world-info/world-info-workbench-service.js');
-const { createWorldInfoBookSync } = await import('../app/lib/world-info/world-info-book-sync.js');
+const state = await import('../app/lib/world-info/world-info-state.ts');
+const { createWorldInfoWorkbenchSession } = await import('../app/lib/world-info/world-info-workbench-service.ts');
+const { createWorldInfoBookSync } = await import('../app/lib/world-info/world-info-book-sync.ts');
 beforeEach(() => { state.setWorldNames(['A', 'B']); state.setSelectedWorldInfo(['A']); });
 const originalFetch = globalThis.fetch;
 const originalDollar = globalThis.$;

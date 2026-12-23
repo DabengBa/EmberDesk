@@ -14,7 +14,7 @@ function read(relativePath) {
 
 async function importContextModule() {
     vi.resetModules();
-    return import('../app/lib/world-info/world-info-shell-context.js');
+    return import('../app/lib/world-info/world-info-shell-context.ts');
 }
 
 afterEach(async () => {
@@ -28,8 +28,8 @@ afterEach(async () => {
 
 describe('world info shell context', () => {
     test('shell adapter observes replacement metadata and preserves bound emitter methods', async () => {
-        const context = await import('../app/lib/world-info/world-info-shell-context.js');
-        const adapter = await import('../app/lib/world-info/world-info-shell-adapter.js');
+        const context = await import('../app/lib/world-info/world-info-shell-context.ts');
+        const adapter = await import('../app/lib/world-info/world-info-shell-adapter.ts');
         let metadata = { current: 'first' };
         const emitter = { count: 0, emit() { this.count++; } };
         context.registerWorldInfoShellContext({ getChatMetadata: () => metadata, eventSource: emitter });
@@ -46,7 +46,7 @@ describe('world info shell context', () => {
     });
 
     test('requires an explicit shell context before shell-owned world-info paths run', async () => {
-        const module = await import('../app/lib/world-info/world-info-shell-context.js');
+        const module = await import('../app/lib/world-info/world-info-shell-context.ts');
 
         expect(() => module.requireWorldInfoShellContext()).toThrow('World Info shell context is not registered.');
 
@@ -102,13 +102,13 @@ describe('world info shell context', () => {
     });
 
     test('routes world-info shell dependencies through the dedicated context seam', () => {
-        const worldInfoSource = read('app/lib/world-info/world-info.js');
-        const adapterSource = read('app/lib/world-info/world-info-shell-adapter.js');
+        const worldInfoSource = read('app/lib/world-info/world-info.ts');
+        const adapterSource = read('app/lib/world-info/world-info-shell-adapter.ts');
         const scriptSource = read('app/lib/characters/world-info-runtime.ts');
 
-        expect(worldInfoSource).toContain('from \'./world-info-shell-adapter.js\'');
+        expect(worldInfoSource).toContain('from \'./world-info-shell-adapter.ts\'');
         expect(worldInfoSource).not.toContain('from \'../script.js\'');
-        expect(adapterSource).toContain('from \'./world-info-shell-context.js\'');
+        expect(adapterSource).toContain('from \'./world-info-shell-context.ts\'');
         expect(adapterSource).toContain('requireWorldInfoShellContext');
         expect(adapterSource).toContain('getWorldInfoShellEventSourceProperty');
         expect(adapterSource).toContain('function getWorldInfoShell()');

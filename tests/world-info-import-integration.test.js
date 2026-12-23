@@ -7,7 +7,7 @@ const toast = [toastNode];
 const notify = { info: vi.fn(() => toast), clear: vi.fn(), warning: vi.fn(), success: vi.fn(), error: vi.fn() };
 vi.doMock('../app/lib/notifications.ts', () => ({ default: notify, setNotificationHtml: vi.fn() }));
 vi.doMock('../app/lib/i18n/runtime.ts', () => ({ translate: text => text }));
-const { createWorldInfoImportUi } = await import('../app/lib/world-info/world-info-import-ui.js');
+const { createWorldInfoImportUi } = await import('../app/lib/world-info/world-info-import-ui.ts');
 
 test('batch import uses native progress cancellation while the in-flight file completes', async () => {
     const input = {}, icon = { classList: { add: vi.fn(), remove: vi.fn() } };

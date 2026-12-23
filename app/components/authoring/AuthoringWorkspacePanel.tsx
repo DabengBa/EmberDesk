@@ -11,7 +11,7 @@ import { CharacterTagManagerDialog } from '../fields/CharacterTagManagerDialog';
 import { authoringStyles } from '../../styles/workspace-panels.styles.js';
 import { WorkspacePanelShell } from '../panels/WorkspacePanelShell';
 import { CharacterAuthoringTextReplaceDialog } from './CharacterAuthoringTextReplaceDialog';
-import { resolveBoundWorldInfoBookName } from '../../lib/world-info/world-info-bound-book.js';
+import { resolveBoundWorldInfoBookName } from '../../lib/world-info/world-info-bound-book.ts';
 import { type AuthoringManagementAction, type AuthoringWorkspacePanelState, AuthoringActionsMenu, AuthoringFieldLabel, AuthoringTextarea } from './AuthoringWorkspacePanelParts';
 
 const EMPTY_AUTHORING_STATE: AuthoringWorkspacePanelState = {};

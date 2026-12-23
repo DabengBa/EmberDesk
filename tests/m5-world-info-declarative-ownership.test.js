@@ -23,7 +23,7 @@ test('World Info workbench is a declarative WorkspaceHost descendant', () => {
 });
 
 test('native World Info publishes ordered snapshots instead of mounting a second writer', () => {
-    const script = readRepoFile('app/lib/world-info/world-info.js');
+    const script = readRepoFile('app/lib/world-info/world-info.ts');
     const panelModule = readRepoFile('app/workspace-panels.tsx');
 
     expect(script).toContain('import { publishWorldInfoPanelProps } from \'./panel-store.ts\';');
