@@ -122,40 +122,45 @@ function createRangeMatch(rawPattern: string, version: 4 | 6, min: bigint, max: 
     };
 }
 
-function parseIpv4Wildcard(pattern: string): IPMatch | null {
-    if (!pattern.includes('*')) {
-        return null;
+function createMaskMatch(rawPattern: string, version: 4 | 6, value: bigint, mask: bigint): IPMatch {
+    return {
+        matches(ip: string): boolean {
+            const parsed = parseIp(ip, true);
+            if (!parsed) return false;
+            const candidate = version === 4
+                ? (parsed.version === 4 ? parsed.value : parsed.mappedIpv4)
+                : (parsed.version === 6 ? parsed.value : null);
+            return candidate !== null && (candidate & mask) === (value & mask);
+        },
+        toString(): string { return rawPattern; },
+    };
+}
+
+function parseWildcard(pattern: string): IPMatch | null {
+    if (pattern.includes(':')) {
+        if (pattern.split(':').some(part => part.includes('*') && part !== '*')) return null;
+        const base = parseIp(pattern.replaceAll('*', '0'), false);
+        const high = parseIp(pattern.replaceAll('*', 'ffff'), false);
+        if (!base || !high || base.version !== 6 || high.version !== 6) return null;
+        return createMaskMatch(pattern, 6, base.value, IPV6_MAX ^ (base.value ^ high.value));
     }
     const octets = pattern.split('.');
-    if (octets.length !== 4) {
-        return null;
-    }
-    let min = 0n;
-    let max = 0n;
-    let seenWildcard = false;
+    if (octets.length !== 4) return null;
+    let value = 0n;
+    let mask = 0n;
     for (const octet of octets) {
-        min <<= 8n;
-        max <<= 8n;
-        if (octet === '*') {
-            seenWildcard = true;
-            max |= 0xffn;
-            continue;
-        }
-        if (seenWildcard || !/^(?:0|[1-9]\d{0,2})$/.test(octet)) {
-            return null;
-        }
-        const value = Number(octet);
-        if (value < 0 || value > 255) {
-            return null;
-        }
-        min |= BigInt(value);
-        max |= BigInt(value);
+        value <<= 8n;
+        mask <<= 8n;
+        if (octet === '*') continue;
+        if (!/^(?:0|[1-9]\d{0,2})$/.test(octet) || Number(octet) > 255) return null;
+        value |= BigInt(octet);
+        mask |= 0xffn;
     }
-    return createRangeMatch(pattern, 4, min, max);
+    return createMaskMatch(pattern, 4, value, mask);
 }
 
 /**
- * Parses an IP address, CIDR subnet, IP range (`start-end`), or trailing IPv4 wildcard (`192.168.1.*`).
+ * Parses an IP address, CIDR subnet, IP range (`start-end`), or IPv4/IPv6 wildcard.
  * Throws an Error when the pattern is invalid.
  */
 export function getMatch(pattern: string): IPMatch {
@@ -170,12 +175,16 @@ export function getMatch(pattern: string): IPMatch {
             throw new Error(`Invalid CIDR notation: ${pattern}`);
         }
         const [ipPart, prefixPart] = slashParts;
-        if (!/^\d+$/.test(prefixPart)) {
-            throw new Error(`Invalid CIDR prefix length: ${pattern}`);
-        }
         const parsed = parseIp(ipPart, false);
         if (!parsed) {
             throw new Error(`Invalid IP address in CIDR: ${pattern}`);
+        }
+        if (!/^\d+$/.test(prefixPart)) {
+            const mask = parseIp(prefixPart, false);
+            if (!mask || mask.version !== parsed.version) {
+                throw new Error(`Invalid IP mask: ${pattern}`);
+            }
+            return createMaskMatch(trimmed, parsed.version, parsed.value, mask.value);
         }
         const prefix = Number(prefixPart);
         const bits = parsed.version === 4 ? 32 : 128;
@@ -207,7 +216,7 @@ export function getMatch(pattern: string): IPMatch {
     }
 
     if (trimmed.includes('*')) {
-        const wildcard = parseIpv4Wildcard(trimmed);
+        const wildcard = parseWildcard(trimmed);
         if (!wildcard) {
             throw new Error(`Invalid IP wildcard pattern: ${pattern}`);
         }

@@ -384,10 +384,10 @@ export function getSeparator(n: number) {
 
 /**
  * converts string to boolean accepts 'true' or 'false' else it returns the string put in
- * @param {string|null} str Input string or null
+ * @param {string|boolean|null} str Input value
  * @returns {boolean|string|null} boolean else original input string or null if input is
  */
-export function stringToBool(str: string|null) {
+export function stringToBool(str: string | boolean | null) {
     if (String(str).trim().toLowerCase() === 'true') return true;
     if (String(str).trim().toLowerCase() === 'false') return false;
     return str;

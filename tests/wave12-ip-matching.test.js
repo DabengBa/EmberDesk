@@ -74,6 +74,34 @@ describe('Wave 12 native ip-matching', () => {
         expect(matches('10.20.30.40', '10.*.*.*')).toBe(true);
     });
 
+    test('matches nontrailing IPv4 wildcard without including intervening addresses', () => {
+        expect(matches('192.168.5.12', '192.168.*.12')).toBe(true);
+        expect(matches('::ffff:192.168.255.12', '192.168.*.12')).toBe(true);
+        expect(matches('192.168.5.13', '192.168.*.12')).toBe(false);
+        expect(matches('192.169.5.12', '192.168.*.12')).toBe(false);
+    });
+
+    test('matches compressed IPv6 wildcard without broadening fixed groups', () => {
+        expect(matches('fd00::1234', 'fd00::*')).toBe(true);
+        expect(matches('fd00::', 'fd00::*')).toBe(true);
+        expect(matches('fd00::1:1234', 'fd00::*')).toBe(false);
+        expect(matches('fd01::1234', 'fd00::*')).toBe(false);
+        expect(matches('fd00:1234::1', 'fd00:*::1')).toBe(true);
+        expect(matches('fd00:1234::2', 'fd00:*::1')).toBe(false);
+    });
+
+    test('matches explicit IPv4 masks and rejects malformed masks', () => {
+        expect(matches('10.0.0.255', '10.0.0.0/255.255.255.0')).toBe(true);
+        expect(matches('10.0.1.0', '10.0.0.0/255.255.255.0')).toBe(false);
+        expect(matches('10.42.0.7', '10.0.0.7/255.0.255.255')).toBe(true);
+        expect(matches('10.42.1.7', '10.0.0.7/255.0.255.255')).toBe(false);
+        expect(matches('fd00:1234::1', 'fd00::1/ffff:0:ffff:ffff:ffff:ffff:ffff:ffff')).toBe(true);
+        expect(() => getMatch('10.0.0.0/255.255.256.0')).toThrow();
+        expect(() => getMatch('10.0.0.0/255.255.255')).toThrow();
+        expect(() => getMatch('fd00::/255.255.255.0')).toThrow();
+        expect(() => getMatch('fd00:::*')).toThrow();
+    });
+
     test('rejects malformed patterns and filters via filterValidIpPatterns', () => {
         const invalid = [
             '',
@@ -87,7 +115,6 @@ describe('Wave 12 native ip-matching', () => {
             '192.168.1.20-192.168.1.10',
             '1.1.1.1-2.2.2.2-3.3.3.3',
             '127.0.0.1-::1',
-            '192.*.1.1',
             '192.168.01.*',
             '256.0.0.*',
             '*',

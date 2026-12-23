@@ -24,12 +24,12 @@ const DEPS = [
 export type RegexEmbeddedScriptsDeps = Record<(typeof DEPS)[number], any>;
 
 function purgeEmbeddedRegexScripts(d: RegexEmbeddedScriptsDeps, { character }: { character?: { avatar?: string } }): void {
-    const { characters, this_chid, disallowScopedScripts } = d;
+    const { disallowScopedScripts } = d;
     const avatar = character?.avatar;
     if (!avatar) return;
     const checkKey = `AlertRegex_${avatar}`;
     if (accountStorage.getItem(checkKey)) accountStorage.removeItem(checkKey);
-    disallowScopedScripts(characters?.[this_chid]);
+    disallowScopedScripts(character);
 }
 
 function purgePresetEmbeddedRegexScripts(d: RegexEmbeddedScriptsDeps, { apiId, name }: { apiId: string; name: string }): void {
