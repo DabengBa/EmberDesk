@@ -60,8 +60,11 @@ function parseCliTokens(tokens: string[]): Record<string, unknown> {
         let isNegated = false;
         let resolvedKey = CLI_OPTION_LOOKUP.get(rawFlag);
         if (!resolvedKey && rawFlag.startsWith('no-')) {
-            resolvedKey = CLI_OPTION_LOOKUP.get(rawFlag.slice(3));
-            if (resolvedKey) isNegated = true;
+            const candidate = CLI_OPTION_LOOKUP.get(rawFlag.slice(3));
+            if (candidate && CLI_DEFINITIONS[candidate].type === 'boolean') {
+                resolvedKey = candidate;
+                isNegated = true;
+            }
         }
         if (!resolvedKey) continue;
 
@@ -92,14 +95,27 @@ function parseCliTokens(tokens: string[]): Record<string, unknown> {
             continue;
         }
 
-        const rawValue = inlineValue !== undefined
-            ? inlineValue
-            : (i + 1 < tokens.length ? tokens[++i] : undefined);
+        let rawValue: string | undefined;
+        if (inlineValue !== undefined) {
+            rawValue = inlineValue;
+        } else if (i + 1 < tokens.length) {
+            const nextToken = tokens[i + 1];
+            const isConsumable = def.type === 'number'
+                ? (!nextToken.startsWith('-') || /^-?\d+(?:\.\d+)?$/.test(nextToken))
+                : !nextToken.startsWith('--');
+            if (isConsumable) {
+                rawValue = tokens[++i];
+            }
+        }
         if (rawValue === undefined) continue;
 
         if (def.type === 'number') {
-            const parsed = Number(rawValue);
-            values[resolvedKey] = Number.isNaN(parsed) ? null : parsed;
+            if (rawValue.trim() === '') {
+                values[resolvedKey] = null;
+            } else {
+                const parsed = Number(rawValue);
+                values[resolvedKey] = Number.isNaN(parsed) ? null : parsed;
+            }
         } else {
             values[resolvedKey] = rawValue;
         }

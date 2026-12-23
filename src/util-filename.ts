@@ -31,27 +31,27 @@ function truncateUtf8Bytes(input: string, byteLength: number): string {
     return input.slice(0, endIndex);
 }
 
+function applyReplacement(value: string, pattern: RegExp, replacement: SanitizeReplacement): string {
+    return typeof replacement === 'function'
+        ? value.replace(pattern, replacement)
+        : value.replace(pattern, () => replacement);
+}
+
 function sanitizeInternal(input: string, replacement: SanitizeReplacement): string {
     if (typeof input !== 'string') {
         throw new Error('Input must be string');
     }
-    const replaceWith = (value: string, pattern: RegExp) =>
-        typeof replacement === 'function' ? value.replace(pattern, replacement) : value.replace(pattern, replacement);
 
-    const sanitized = replaceWith(
-        replaceWith(
-            replaceWith(
-                replaceWith(
-                    replaceWith(input, illegalRe),
-                    controlRe,
-                ),
-                reservedRe,
-            ),
-            windowsReservedRe,
-        ),
-        windowsTrailingRe,
-    );
-    return truncateUtf8Bytes(sanitized, 255);
+    let sanitized = applyReplacement(input, illegalRe, replacement);
+    sanitized = applyReplacement(sanitized, controlRe, replacement);
+    sanitized = applyReplacement(sanitized, windowsTrailingRe, replacement);
+    sanitized = applyReplacement(sanitized, reservedRe, replacement);
+    sanitized = applyReplacement(sanitized, windowsReservedRe, replacement);
+    sanitized = truncateUtf8Bytes(sanitized, 255);
+    sanitized = applyReplacement(sanitized, windowsTrailingRe, replacement);
+    sanitized = applyReplacement(sanitized, reservedRe, replacement);
+    sanitized = applyReplacement(sanitized, windowsReservedRe, replacement);
+    return sanitized;
 }
 
 /**

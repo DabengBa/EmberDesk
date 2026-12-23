@@ -32,6 +32,7 @@ type BroadcastChannelLike = {
     postMessage: (message: unknown) => void;
     close?: () => void;
     addEventListener?: (type: string, listener: (event: MessageEvent) => void) => void;
+    removeEventListener?: (type: string, listener: (event: MessageEvent) => void) => void;
     onmessage?: ((event: MessageEvent) => void) | null;
 };
 
@@ -281,6 +282,8 @@ export function createWorkspaceRealtimeClient({
         }
     }
 
+    let channelMessageHandler: ((event: MessageEvent) => void) | null = null;
+
     function start() {
         if (started) {
             return;
@@ -289,15 +292,19 @@ export function createWorkspaceRealtimeClient({
         try {
             channel = createBroadcastChannel(channelName);
             if (channel) {
-                const handleMessage = (event: MessageEvent) => dispatchIncoming(event?.data ?? event);
+                channelMessageHandler = (event: MessageEvent) => {
+                    if (!started) return;
+                    dispatchIncoming(event?.data ?? event);
+                };
                 if (typeof channel.addEventListener === 'function') {
-                    channel.addEventListener('message', handleMessage);
+                    channel.addEventListener('message', channelMessageHandler);
                 } else {
-                    channel.onmessage = handleMessage;
+                    channel.onmessage = channelMessageHandler;
                 }
             }
         } catch {
             channel = null;
+            channelMessageHandler = null;
         }
         realtimeGlobal[ACTIVE_LOCAL_BROADCASTER_KEY] = broadcastLocal;
         connectSse();
@@ -311,11 +318,17 @@ export function createWorkspaceRealtimeClient({
         closeSse();
         if (channel) {
             try {
+                if (channelMessageHandler && typeof channel.removeEventListener === 'function') {
+                    channel.removeEventListener('message', channelMessageHandler);
+                } else if ('onmessage' in channel) {
+                    channel.onmessage = null;
+                }
                 channel.close?.();
             } catch {
                 // ignore
             }
             channel = null;
+            channelMessageHandler = null;
         }
         if (realtimeGlobal[ACTIVE_LOCAL_BROADCASTER_KEY] === broadcastLocal) {
             realtimeGlobal[ACTIVE_LOCAL_BROADCASTER_KEY] = null;

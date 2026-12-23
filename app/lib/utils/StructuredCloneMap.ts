@@ -32,6 +32,9 @@ export class StructuredCloneMap<K = unknown, V = unknown> extends Map<K, V> {
         }
 
         const value = super.get(key);
+        if (value === undefined) {
+            return undefined;
+        }
         return structuredClone(value);
     }
 }

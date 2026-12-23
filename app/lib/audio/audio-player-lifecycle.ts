@@ -142,8 +142,10 @@ export const methods = {
         }
 
         // Pause and clear audio
-        this.pause();
         if (this.audio) {
+            if (!this.audio.paused) {
+                this.audio.pause();
+            }
             this.audio.src = '';
         }
 

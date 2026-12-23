@@ -6,7 +6,7 @@ import process from 'node:process';
 import { DatabaseSync } from 'node:sqlite';
 import { parseArgs } from 'node:util';
 
-import sanitize from 'sanitize-filename';
+import sanitize from '../src/util-filename.ts';
 
 import { resolveCanonicalDatabasePath } from '../src/canonical-sqlite.ts';
 import { CANONICAL_SQLITE_MIGRATIONS } from '../src/canonical-sqlite-migrations.ts';
